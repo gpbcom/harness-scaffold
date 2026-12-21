@@ -61,6 +61,10 @@ and is the only place where the engine keeps its data. The rule is held by the d
 - **A screen page is offered only to a project with a screen.** The two screen templates are written only in a project that
   declares a graphical interface, since a project with none has no mock-up or screenshot
   ([BR-F10-01](../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-01-only-a-project-with-a-graphical-interface-has-mock-ups-and-screenshots.md)).
+- **Two tickets may change the same manifest at once.** A `pyproject.toml` or a `package.json` is listed under its pack,
+  and the lock file beside it as `generated`, so a ticket that shares only those files with another starts at once, in
+  its own worktree ([BR-F5-08](../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md)).
+  A file that is not listed holds its ticket as before.
 - **A template belongs to the pack or the adapter that renders it.** A first-party template is found under its owner's
   folder, and a third party keeps its own templates beside its module, which the engine reads from there instead
   ([D56](../../../docs/specs/06-decisions/technical/d56-the-engine-s-data-and-templates-in-one-conf-folder.md)).
@@ -97,12 +101,26 @@ its own section. The sections, and the code that reads each one:
 | `spec-tree-kinds` | The kinds of the specification tree | [`module/spec/tree/tree.py`](../module/spec/tree/tree.py) |
 | `spec-templates` | The shipped templates of the specification pages | [`module/spec/page/template/template.py`](../module/spec/page/template/template.py) |
 | `spec-screen-templates` | The two templates of the screen pages, `gui-screen` and `gui-list`, installed only in a project that declares a graphical interface ([BR-F10-01](../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-01-only-a-project-with-a-graphical-interface-has-mock-ups-and-screenshots.md)) | [`module/spec/screen/screen.py`](../module/spec/screen/screen.py) |
-| `pack` | Per pack (`pack.python`, `pack.typescript`): its `rules`, its `interview` and its `hook-set` | [`extension/pack/catalog.py`](../extension/pack/catalog.py), [`module/rule/hook/set/set.py`](../module/rule/hook/set/set.py) and [`module/setup/generation/step/file/file.py`](../module/setup/generation/step/file/file.py) |
+| `mergeable-files` | The files that two tickets may both change in one project, each `{pattern, kind}`, with `kind` `list` (the lines of both sides are kept) or `generated` (the development branch's version, written again by its command). A `README.md` and the code graphs are mergeable in every project ([D52](../../../docs/specs/06-decisions/product/d52-tickets-that-share-only-mergeable-files-run-at-once.md)) | `MergeableFileSet` of the start rule, in [`module/ticket/start/rule/`](../module/ticket/start/rule/) |
+| `pack` | Per pack (`pack.python`, `pack.typescript`): its `rules`, its `interview`, its `hook-set` and its `mergeable-files` (the manifest and its lock file for Python and TypeScript, as [I-T02-01](../../../docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md) declares) | [`extension/pack/catalog.py`](../extension/pack/catalog.py), [`extension/pack/pack.py`](../extension/pack/pack.py), [`module/rule/hook/set/set.py`](../module/rule/hook/set/set.py) and [`module/setup/generation/step/file/file.py`](../module/setup/generation/step/file/file.py) |
 | `adapter` | Per AI tool (`adapter.ai.<tool>`): its `templates` | [`module/lifecycle/upgrade/render/render.py`](../module/lifecycle/upgrade/render/render.py) and [`module/setup/generation/step/file/file.py`](../module/setup/generation/step/file/file.py) |
 
 A missing section is refused by name, with the file and the keys asked for: the reader raises `SEAppConfigSectionMissing`,
 and a file that cannot be read or parsed raises `SEAppConfigUnreadable`
 ([`core/config/`](../core/config/README.md)).
+
+### The mergeable files
+
+The `mergeable-files` lists say which files two tickets may both change. The top-level list holds the files of every
+project, and each pack's list (`pack.python`, `pack.typescript`) holds the files of its language:
+
+1. **The project's list** names `README.md`, `.graphify` and `.graphify/*`, which every project has, as `generated`
+   for the graphs and `list` for the READMEs.
+2. **The pack's list** names its manifest and its lock file. The Python pack adds `pyproject.toml`, `uv.lock` and
+   `mkdocs.yml`, the TypeScript pack `package.json` and `pnpm-lock.yaml`. A `generated` file names the command that
+   writes it again, such as `install`.
+3. **The set** is read by `MergeableFileSet` of the start rule, from the top-level list and from the lists of the packs
+   of the project. A file that matches one of these patterns is mergeable, and any other file is not.
 
 ### The logging file
 

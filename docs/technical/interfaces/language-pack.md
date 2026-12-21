@@ -33,7 +33,7 @@ Each operation of `OPERATIONS` is one abstract method, and every pack implements
 | `agent_instructions` | Lists the instructions the pack gives to an agent. |
 | `scan` | Lists the code items of one source file. |
 
-The class also has optional operations that are not abstract and not in `OPERATIONS`: `scanned_kinds`, `tree_languages`,
+The class also has optional operations that are not abstract and not in `OPERATIONS`: `scanned_kinds`, `tree_languages`, `mergeable_files`,
 `configured`, `lacks` and `propose_commands`. `configured` refuses an entry of `languages` that sets `commands` for a
 pack that does not take them (`TAKES_COMMANDS` is `False` by default).
 
@@ -48,6 +48,7 @@ class LanguagePack(ABC):
     def __init__(self, logger: Optional[Logger] = None) -> None: ...
     def scanned_kinds(self) -> List[CodeItemKind]: ...
     def tree_languages(self) -> List[TreeLanguage]: ...
+    def mergeable_files(self) -> List[MergeableFile]: ...
     def configured(self, config: HarnessConfig) -> LanguagePack: ...
     def lacks(self) -> List[PackLack]: ...
     def propose_commands(self, folder: Path) -> List[CommandProposal]: ...
@@ -81,6 +82,7 @@ The operations take and return these Pydantic models, each in the module named b
 | `PackSetting` | `hscaffold.model.extension.pack.settings.setting` |
 | `PackRule` | `hscaffold.model.extension.pack.rule.rule` |
 | `PackLack` | `hscaffold.model.extension.pack.lack.lack` |
+| `MergeableFile` | `hscaffold.model.extension.pack.merge.file.file` |
 
 ## Errors
 

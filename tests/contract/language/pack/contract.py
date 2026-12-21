@@ -16,6 +16,8 @@ from hscaffold.model.extension.pack.ci.step.step import CiStep
 from hscaffold.model.extension.pack.code.item.item import CodeItem
 from hscaffold.model.extension.pack.description.description import PackDescription
 from hscaffold.model.extension.pack.exception import SELanguagePackToolchainUnknownError
+from hscaffold.model.extension.pack.merge.enums import MergeKind
+from hscaffold.model.extension.pack.merge.file.file import MergeableFile
 from hscaffold.model.extension.pack.recognition.recognition import PackRecognition
 from hscaffold.model.extension.pack.rule.rule import PackRule
 from hscaffold.model.extension.pack.skeleton.file.file import SkeletonFile
@@ -142,9 +144,31 @@ class LanguagePackContract:
             "rules": lambda: pack.rules(),
             "agent_instructions": lambda: pack.agent_instructions("unknown"),
             "scan": lambda: pack.scan("sample.txt", "x"),
+            "mergeable_files": lambda: pack.mergeable_files(),
         }
         for operation, call in calls.items():
             self._require(type(pack), call() == call(), f"{operation} gives different answers for the same input.")
+
+    def check_mergeable_files(self, pack: LanguagePack) -> None:
+        """Check the mergeable files: their model, repeatability, no command on a list file, known commands."""
+        kind = type(pack)
+        files = pack.mergeable_files()
+        self._all_of(pack, files, MergeableFile, "mergeable_files")
+        self._require(kind, files == pack.mergeable_files(), "mergeable_files gives different answers twice.")
+        known = {
+            toolchain: {command.name for command in pack.commands(toolchain)}
+            for toolchain in pack.describe().toolchains
+        }
+        for file in files:
+            if file.kind == MergeKind.LIST:
+                self._require(kind, file.command is None, f"the list file {file.pattern!r} names a command.")
+            elif file.command is not None:
+                for toolchain, names in known.items():
+                    self._require(
+                        kind,
+                        file.command in names,
+                        f"the command {file.command!r} of {file.pattern!r} is unknown to the toolchain {toolchain!r}.",
+                    )
 
     def check_agent_instructions(self, pack: LanguagePack) -> None:
         """Check that an unknown kind gives an empty list, never an error."""

@@ -8,7 +8,7 @@ from logging import Logger, getLogger
 from pathlib import Path
 from re import Pattern
 from re import compile as compile_pattern
-from typing import ClassVar, Dict, List, Optional
+from typing import ClassVar, Dict, List, Optional, Tuple
 
 # First-party imports
 from hscaffold.core.file.text.exception import SETextFileUnreadable
@@ -228,11 +228,52 @@ class Roadmap:
         self.logger.debug("Read %d ticket rows in all.", len(rows))
         return rows
 
-    def _prerequisites(self, ticket_id: str) -> List[str]:
+    def _order(self, ticket_id: str) -> Tuple[int, int]:
+        """Give the sort key of a ticket ID.
+
+        Args:
+            ticket_id (str): The ticket ID, as ``T5.06``.
+
+        Returns:
+            Tuple[int, int]: The phase number and the ticket number, as integers.
+        """
+        phase, number = ticket_id[1:].split(".")
+        self.logger.debug("Sorting %s as phase %s, number %s.", ticket_id, phase, number)
+        return int(phase), int(number)
+
+    def _graph(self) -> Dict[str, List[str]]:
+        """Read the ticket graph once.
+
+        Returns:
+            Dict[str, List[str]]: The prerequisites of each ticket that has a valid entry, by ticket ID.
+
+        Raises:
+            SETicketRoadmapUnreadable: If the graph is missing or malformed.
+        """
+        path = self.root / self.PHASES_FOLDER / self.GRAPH_FILE
+        try:
+            data = json.loads(self.text_file.read(path))
+        except (SETextFileUnreadable, JSONDecodeError) as error:
+            self.logger.error("Cannot read the ticket graph %s.", self.GRAPH_FILE)
+            raise SETicketRoadmapUnreadable(
+                f"Cannot read the ticket graph {self.GRAPH_FILE}.",
+                f"Check {self.GRAPH_FILE} in {self.PHASES_FOLDER}.",
+            ) from error
+        tickets = data.get("tickets") if isinstance(data, dict) else None
+        graph: Dict[str, List[str]] = {}
+        for ticket_id, entry in tickets.items() if isinstance(tickets, dict) else []:
+            deps = entry.get("deps") if isinstance(entry, dict) else None
+            if isinstance(deps, list) and all(isinstance(item, str) for item in deps):
+                graph[str(ticket_id)] = [str(item) for item in deps]
+        self.logger.debug("Read %d tickets in the ticket graph.", len(graph))
+        return graph
+
+    def _prerequisites(self, ticket_id: str, graph: Optional[Dict[str, List[str]]] = None) -> List[str]:
         """Read the prerequisites of a ticket from the ticket graph.
 
         Args:
             ticket_id (str): The ticket ID.
+            graph (Optional[Dict[str, List[str]]]): The graph already read, read now when ``None``.
 
         Returns:
             List[str]: The IDs the ticket depends on.
@@ -240,27 +281,16 @@ class Roadmap:
         Raises:
             SETicketRoadmapUnreadable: If the graph is missing, malformed or does not hold the ticket.
         """
-        path = self.root / self.PHASES_FOLDER / self.GRAPH_FILE
-        action = f"Check {self.GRAPH_FILE} in {self.PHASES_FOLDER}."
-        try:
-            data = json.loads(self.text_file.read(path))
-        except (SETextFileUnreadable, JSONDecodeError) as error:
-            self.logger.error("Cannot read the ticket graph %s.", self.GRAPH_FILE)
-            raise SETicketRoadmapUnreadable(
-                f"Cannot read the ticket graph {self.GRAPH_FILE}.",
-                action,
-            ) from error
-        tickets = data.get("tickets") if isinstance(data, dict) else None
-        entry = tickets.get(ticket_id) if isinstance(tickets, dict) else None
-        deps = entry.get("deps") if isinstance(entry, dict) else None
-        if not isinstance(deps, list) or not all(isinstance(item, str) for item in deps):
+        known = graph if graph is not None else self._graph()
+        deps = known.get(ticket_id)
+        if deps is None:
             self.logger.error("The ticket graph holds no valid entry for %s.", ticket_id)
             raise SETicketRoadmapUnreadable(
                 f"The ticket graph holds no valid entry for {ticket_id}.",
-                action,
+                f"Check {self.GRAPH_FILE} in {self.PHASES_FOLDER}.",
             )
         self.logger.debug("%s has %d prerequisites.", ticket_id, len(deps))
-        return [str(item) for item in deps]
+        return list(deps)
 
     ############################
     # Publicly Exposed Methods #
@@ -295,3 +325,20 @@ class Roadmap:
             raise SETicketUnknown(f"Unknown ticket {ticket_id}.", action)
         self.logger.info("Found the row of %s.", ticket_id)
         return RoadmapTicketRow(**fields, prerequisites=self._prerequisites(ticket_id))
+
+    def rows(self) -> List[RoadmapTicketRow]:
+        """Read every ticket row, with its prerequisites, the graph read once.
+
+        Returns:
+            List[RoadmapTicketRow]: The rows, sorted by phase number then ticket number.
+
+        Raises:
+            SETicketRoadmapUnreadable: If no page, a page or the graph cannot be read, or the graph holds no
+                valid entry for a row.
+        """
+        fields = self._all_rows()
+        graph = self._graph()
+        ordered = sorted(fields, key=self._order)
+        result = [RoadmapTicketRow(**fields[item], prerequisites=self._prerequisites(item, graph)) for item in ordered]
+        self.logger.info("Read %d ticket rows with their prerequisites.", len(result))
+        return result

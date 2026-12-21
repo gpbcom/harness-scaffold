@@ -491,6 +491,16 @@ class TicketPlanFile:
         self.text_file.write(self.path, self.AWAITING + line_end + rest)
         self.logger.info("Voided the approval of %s.", self.path)
 
+    def approve(self) -> None:
+        """Write ``APPROVED`` in place of the status line, and change nothing else.
+
+        Notes:
+            - Only the person's confirmation leads to it: ``hscaffold ticket approve`` calls it once they confirm.
+        """
+        _, line_end, rest = self._text().partition("\n")
+        self.text_file.write(self.path, self.APPROVED + line_end + rest)
+        self.logger.info("Approved the plan %s.", self.path)
+
     def render(self, waves: List[List[PlanTask]]) -> str:
         """Render the view of a plan: its waves, its dependency graph and one section per task.
 

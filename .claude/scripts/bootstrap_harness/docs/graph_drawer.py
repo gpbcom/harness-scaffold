@@ -31,6 +31,8 @@ class GraphDrawer:
         GOD_NODE (re.Pattern[str]): A line of the most connected nodes in graphify's report.
         MATPLOTLIBRC (str): The matplotlib settings that make a graph drawn twice the same.
         sources (ReadmeSources): The folders and the code files of the tree.
+        drawn (Optional[Dict[str, Tuple[bytes, List[str]]]]): The graphs already drawn in this process, by folder and
+            digest of their sources, each SVG with its most connected nodes; ``None`` when nothing is kept.
         most_connected (List[str]): The most connected nodes of the last graph drawn, such as ``Store (12 edges)``.
         logger (Logger): Logger instance.
 
@@ -52,6 +54,10 @@ class GraphDrawer:
           the same bytes (``readmes.py verify``).
         - On another architecture (an ARM laptop), the baseline is another code: its graphs may differ from CI's, and
           the drawer warns.
+        - **A graph already drawn from the same sources is written again, never drawn twice** (``drawn``, L-142): the
+          SVG is a function of the folder and the digest of its sources, so the bytes kept are the bytes graphify
+          would draw. ``finish`` and ``refresh`` in the main checkout draw their graphs before they take
+          ``finish.lock``, then write them from ``drawn`` under it, so that a redraw never holds another ticket.
     """
 
     MATPLOTLIB: ClassVar[str] = "matplotlib==3.10.7"
@@ -69,15 +75,23 @@ class GraphDrawer:
     GOD_NODE: ClassVar[re.Pattern[str]] = re.compile(r"^\d+\. `([^`]+)` - (\d+) edges?$", re.M)
     MATPLOTLIBRC: ClassVar[str] = "svg.hashsalt: simpleerp\nsvg.fonttype: none\n"
 
-    def __init__(self, sources: Optional[ReadmeSources] = None, logger: Optional[Logger] = None) -> None:
+    def __init__(
+        self,
+        sources: Optional[ReadmeSources] = None,
+        drawn: Optional[Dict[str, Tuple[bytes, List[str]]]] = None,
+        logger: Optional[Logger] = None,
+    ) -> None:
         """Create the drawer.
 
         Args:
             sources (Optional[ReadmeSources]): The tree to draw from. Defaults to the repository that holds the harness.
+            drawn (Optional[Dict[str, Tuple[bytes, List[str]]]]): The graphs already drawn, filled as graphs are
+                drawn. Defaults to none kept.
             logger (Optional[Logger]): Logger instance.
         """
         self.logger = logger if logger else getLogger(__name__)
         self.sources = sources if sources else ReadmeSources(logger=self.logger)
+        self.drawn = drawn
         self.most_connected: List[str] = []
 
     ############################
@@ -137,6 +151,28 @@ class GraphDrawer:
         (target / "graph.svg").write_text(svg, encoding="utf-8")
         self.logger.debug("Wrote the graph of %s with %d nodes.", folder, nodes)
 
+    def _take_drawn(self, folder: str, key: str, target: Path) -> bool:
+        """Write a graph already drawn from the same sources, as ``draw`` would write it.
+
+        Args:
+            folder (str): The folder whose graph is written.
+            key (str): The folder and the digest of its sources.
+            target (Path): The folder of the graph, ``<folder>/.graphify/``.
+
+        Returns:
+            bool: ``True`` when the graph was already drawn and is written, ``False`` when it must be drawn.
+        """
+        if self.drawn is None or key not in self.drawn:
+            self.logger.debug("The graph of %s was not drawn from these sources yet.", folder)
+            return False
+        svg, nodes = self.drawn[key]
+        target.mkdir(parents=True, exist_ok=True)
+        (target / "graph.svg").write_bytes(svg)
+        (target / "GRAPH_REPORT.md").unlink(missing_ok=True)
+        self.most_connected = list(nodes)
+        self.logger.info("Wrote the graph of %s already drawn from the same sources.", folder)
+        return True
+
     def _god_nodes(self, out: Path) -> List[str]:
         """Read the most connected nodes of a graph in graphify's report.
 
@@ -191,6 +227,10 @@ class GraphDrawer:
             self.logger.debug("No code to draw in %s.", folder)
             return None
         root = self.sources.root
+        graph = root / folder / ReadmeSources.GRAPH_FOLDER
+        key = f"{folder}\0{self.sources.digest(folder, files)}"
+        if self._take_drawn(folder, key, graph):
+            return root / folder / ReadmeSources.GRAPH_SVG
         with tempfile.TemporaryDirectory(prefix="erp-readme-graph-") as temp:
             corpus = Path(temp) / (Path(folder).name or "repository")
             for name in files:
@@ -204,10 +244,11 @@ class GraphDrawer:
             self._graphify(["update", str(corpus), "--force"], Path(temp), env)
             out = corpus / "graphify-out"
             self._graphify(["export", "svg", "--graph", str(out / "graph.json")], Path(temp), env)
-            target = root / folder / ReadmeSources.GRAPH_FOLDER
-            target.mkdir(parents=True, exist_ok=True)
-            self._write_svg(folder, files, out, target)
-            (target / "GRAPH_REPORT.md").unlink(missing_ok=True)
+            graph.mkdir(parents=True, exist_ok=True)
+            self._write_svg(folder, files, out, graph)
+            (graph / "GRAPH_REPORT.md").unlink(missing_ok=True)
             self.most_connected = self._god_nodes(out)
+        if self.drawn is not None:
+            self.drawn[key] = ((graph / "graph.svg").read_bytes(), list(self.most_connected))
         self.logger.info("Drew the graph of %s.", folder)
         return root / folder / ReadmeSources.GRAPH_SVG

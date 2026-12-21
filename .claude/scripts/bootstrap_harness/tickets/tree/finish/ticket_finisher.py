@@ -92,6 +92,10 @@ class TicketFinisher:
           checkout, which every running ticket shares, and a lock of its own in a ticket's own home, so the tickets of
           different homes finish at once. Only the local merge into ``develop``, with no remote, changes a shared
           branch from an own home: it holds ``finish.lock`` around that step alone.
+        - **A finish in the main checkout draws its graphs before it takes ``finish.lock``** (``_predraw``,
+          ``BranchRebuild.predraw``, L-142): the rebuild on ``develop`` and the ticket's commit are made once in
+          temporary trees, and under the lock each graph is written from what was drawn, so that one ticket's redraw,
+          about a minute a graph, never holds the finishes and refreshes of the others.
     """
 
     FIXUP_BODY: ClassVar[str] = "A fix of the ticket's open pull request, committed by ticket_tree.py fixup (TKT-15)."
@@ -126,7 +130,8 @@ class TicketFinisher:
             homes (Optional[TicketHomes]): Finds the homes. Defaults to new ones on ``git``.
             table (Optional[ChangesTable]): Rewrites the changes table. Defaults to a new one.
             documents (Optional[TicketDocuments]): Checks the documents. Defaults to a new one on ``table``.
-            locks (Optional[LockRebuilder]): Rebuilds the locks. Defaults to a new one.
+            locks (Optional[LockRebuilder]): Rebuilds the locks. Defaults to the one of ``rebuild``, so that the graphs
+                drawn before the lock are written under it (L-142), else to a new one.
             publisher (Optional[TicketPublisher]): Pushes the branch. Defaults to a new one.
             merge (Optional[LocalMerge]): Merges the branch locally. Defaults to a new one.
             integrator (Optional[TicketIntegrator]): Removes the worktrees. Defaults to a new one.
@@ -143,7 +148,9 @@ class TicketFinisher:
         self.homes = homes if homes else TicketHomes(self.git)
         self.table = table if table else ChangesTable(self.git, self.trees, self.states, self.homes)
         self.documents = documents if documents else TicketDocuments(self.table)
-        self.locks = locks if locks else LockRebuilder(notes, git=self.git, trees=self.trees)
+        self.locks = (
+            locks if locks else rebuild.locks if rebuild else LockRebuilder(notes, git=self.git, trees=self.trees)
+        )
         self.publisher = publisher if publisher else TicketPublisher(notes, self.git)
         self.integrator = (
             integrator if integrator else TicketIntegrator(notes, self.git, self.trees, self.states, self.homes)
@@ -317,6 +324,25 @@ class TicketFinisher:
         merged = self.git.command(home, "merge-base", "--is-ancestor", published, onto, check=False)[0] == 0
         self.logger.debug("Published head %s: held %s, merged %s.", published, holds, merged)
         return not holds and not merged
+
+    def _predraw(self, home: Path, ticket: str) -> None:
+        """Draw the graphs of the ticket's commit before the lock of the main checkout is taken (L-142).
+
+        Args:
+            home (Path): The ticket's home.
+            ticket (str): The ticket ID.
+
+        Notes:
+            - The ticket's own files are read from its state as ``_own_paths`` reads them, with no refusal: a ticket
+              with no state, or one whose state records no own files, only has the rebuild of its branch drawn, and
+              the locked finish refuses it as before.
+        """
+        paths: List[str] = []
+        if self.states.has_state(home, ticket):
+            paths = self.states.ticket_paths(self.states.load_state(home, ticket), ticket)
+        own = [] if paths == ["."] else paths
+        self.logger.debug("Drawing the graphs of %s before the lock, %d own paths.", ticket, len(own))
+        self.rebuild.predraw(home, own=own)
 
     def _publish(
         self,
@@ -526,9 +552,12 @@ class TicketFinisher:
         Notes:
             - One finish runs at a time in one home: the main checkout's lock serialises the finishes there, and a
               ticket's own home has a lock of its own, so it never waits for the finishes of other homes (``HomeLock``).
+            - In the main checkout the graphs are drawn before the lock is taken (``_predraw``), and written from
+              there under it.
         """
         self.logger.debug("Finish: top %s, ticket %s.", top, ticket)
         home = self.homes.require_home(top, ticket)
+        self._predraw(home, ticket)
         with self.lock.held(home):
             return self._finish_locked(home, ticket, open_pull_request, resolved, mark_readmes)
 

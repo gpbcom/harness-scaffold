@@ -28,6 +28,12 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   objects, and the refs git locks one by one, `origin/develop` fetched and `feature/<ID>` pushed with its lease). The
   one step of an own home that changes a shared branch, the local merge into `develop` when there is no remote, holds
   `finish.lock` around itself alone.
+- **No graph is drawn under `finish.lock`.** A `finish` or a `refresh` in the main checkout first makes, in temporary
+  trees of its own, what it will commit: the branch replayed on `origin/develop` when it is behind, and the ticket's
+  commit on top of it, drawing every README graph they make stale (`BranchRebuild.predraw`), again on `develop` when
+  it moved meanwhile. Only then does it take `finish.lock`, and under it the same rebuild writes each graph from the
+  one drawn from the same sources (`GraphDrawer.drawn`), the same bytes, and draws only a graph whose sources changed
+  since. What is committed and pushed is unchanged; the temporary trees are removed whatever happens (TKT-27).
 - **Start rule**, checked by `python3 .claude/scripts/tickets/tickets.py check --ticket <ID>` at the gate of `/ticket-run`:
   - every prerequisite of the ticket in `docs/specs/00-vision/roadmap/phases/gantt/ticket-graph.json` is **done**: merged on
     `origin/develop` (its `EXPLAIN.md` is there), or committed on `feature/tickets` (finished, its pull request open),
@@ -170,7 +176,9 @@ same way: `finish` refused on two READMEs of `qa/` that `develop` and the runnin
 rebuild never took `--mark-readmes`, and the run ended without its pull request (L-139). The same day T3.10's
 `refresh --push`, run in its own home to rebuild its pull request #421 on `develop`, waited more than 40 minutes behind
 the finishes of T8.03, T7.06 and T7.03, each in a home of its own, while #421 conflicted: every finish, refresh and
-fix-up took one lock for the whole repository (L-141).
+fix-up took one lock for the whole repository (L-141). Later that day T3.10's `refresh --push` held `finish.lock` for
+more than 100 minutes, redrawing its README graphs one folder after another, about a minute each, while the finish of
+T7.04 waited behind it (L-142).
 
 **Check:** the tests of `tests/harness/tickets/` and `tests/harness/ticket_tree/` pass, among them
 `tests/harness/tickets/file_lock/test_tickets_file_lock_lock_files.py` (a manifest holds its lock file),
@@ -211,7 +219,10 @@ folder, and its commit holding the lines of both), `tests/harness/ticket_tree/re
 (a refresh, finish or fixup in an own home never waits for `finish.lock`, two runs in one home go one at a time, a
 refresh in the main checkout still waits for `finish.lock` and never for an own home),
 `tests/harness/ticket_tree/lock/test_home_lock.py` (which lock each home holds, and the shared lock around one step of
-an own home, never taken twice by a run of the main checkout), `tests/harness/layout/test_mergeable_files.py` (what merges, the
+an own home, never taken twice by a run of the main checkout),
+`tests/harness/ticket_tree/lock/test_graphs_outside_lock.py` (a finish, on its head or behind `develop`, and a refresh
+in the main checkout run graphify only while `finish.lock` is free, and once a graph, their commits holding fresh
+graphs), `tests/harness/layout/test_mergeable_files.py` (what merges, the
 sections of `app.yaml` kept whole, and what is left to a person), `tests/harness/ticket_tree/derived/test_ticket_tree_derived.py` (`integrate`, `finish` and
 `follow-develop` on a derived file), `tests/harness/layout/` (both layouts, the importers' areas, the container
 folders) and `tests/ci/models/test_model_importers.py` (`importers.yaml` matches the imports).

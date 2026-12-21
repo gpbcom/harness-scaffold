@@ -141,6 +141,7 @@ happened, so that each problem is closed once and never met twice
 | [L-139](#l-139) | 2026-12-21 | A finish whose only conflicts with develop were READMEs stopped the run | 🟢 Closed |
 | [L-140](#l-140) | 2026-12-21 | A test keyring became the default keyring of later tests | 🟢 Closed |
 | [L-141](#l-141) | 2026-12-21 | A refresh in a ticket's own home waited for the finishes of other homes | 🟢 Closed |
+| [L-142](#l-142) | 2026-12-21 | A refresh held finish.lock for 100 minutes drawing its graphs while other finishes waited | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -1952,4 +1953,27 @@ happened, so that each problem is closed once and never met twice
   alone
 - **Test:** `tests/harness/ticket_tree/refresh/test_ticket_tree_home_lock.py`,
   `tests/harness/ticket_tree/lock/test_home_lock.py`
+- **Rule:** [TKT-16](../../.claude/rules/tickets.md#tkt-16)
+
+### <a id="l-142"></a>L-142: A refresh held finish.lock for 100 minutes drawing its graphs while other finishes waited
+
+- **Status:** 🟢 Closed
+- **Seen:** T3.10, 2026-12-21: ticket_tree.py refresh --ticket T3.10 --merged ... --push, started at 13:16 before #434
+  merged, held <git common dir>/erp/finish.lock from its start, while the finish of T7.04, run in a home built before
+  #434, waited on the same lock
+- **What happened:** The refresh redrew the README graphs of every replayed commit with uvx graphify, one folder after
+  another, about a minute each, for more than 100 minutes, all under finish.lock; T7.04's finish waited behind it the
+  whole time
+- **Cause:** BranchRebuild.refresh and TicketFinisher.finish drew every graph inside the lock of their home
+  (LockRebuilder.rebuilt_locks through DerivedFiles.refresh and GraphDrawer.draw), in the rebuild on origin/develop, in
+  the ticket's commit and in the landing; in the main checkout, and in every home whose harness predates #434, that lock
+  is finish.lock, shared by every ticket
+- **Fix:** A run in the main checkout draws its graphs before it takes finish.lock (BranchRebuild.predraw,
+  TicketFinisher._predraw): the branch is replayed on origin/develop in a temporary worktree of its own when it is
+  behind, the ticket's own changes are laid on it and its commit's locks and graphs are rebuilt in a clean tree, again
+  when develop moved meanwhile, all thrown away but the graphs, which GraphDrawer keeps by folder and digest of their
+  sources (drawn, shared through DerivedFiles.graphs and one LockRebuilder); under the lock the same rebuild writes each
+  graph from there, the same bytes, and draws only one whose sources changed since. A run in a ticket's own home holds
+  its own lock and draws under it. A home whose harness predates #434 keeps its old code until it is rebuilt on develop
+- **Test:** `tests/harness/ticket_tree/lock/test_graphs_outside_lock.py`
 - **Rule:** [TKT-16](../../.claude/rules/tickets.md#tkt-16)

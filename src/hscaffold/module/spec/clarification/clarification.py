@@ -175,7 +175,10 @@ class SpecClarification:
                 if text not in self.notices:
                     self.notices.append(text)
                     kept += 1
-            self.logger.debug("The %s check gave %d notices, %d kept.", check.NAME.value, len(check.notices), kept)
+            if check.notices:
+                self.logger.warning(
+                    "The %s check gave %d notices, %d kept.", check.NAME.value, len(check.notices), kept
+                )
         return findings
 
     def _reason(self, cause: str) -> str:

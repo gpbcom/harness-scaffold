@@ -13,6 +13,7 @@ from hscaffold.model.module.spec.clarification.finding.finding import Clarificat
 from hscaffold.model.module.spec.clarification.option.option import ClarificationOption
 from hscaffold.module.spec.clarification.clarification import SpecClarification
 from tests.module.spec.clarification.clarification.helpers import ClarificationProject
+from tests.module.spec.clarification.clarification.stand_in_check import StandInCheck
 
 
 class TestRaise:
@@ -195,10 +196,8 @@ class TestRaise:
     ) -> None:
         project = ClarificationProject(monkeypatch, tmp_path)
         flow = project.clarification()
-        first = project.check(project.finding())
-        first.notices = ["First one.", "First two."]
-        second = project.check()
-        second.notices = ["Second one."]
+        first = StandInCheck(lambda: [project.finding()], notices=["First one.", "First two."])
+        second = StandInCheck(lambda: [], notices=["Second one."])
         flow.raise_all([first, second], project.config)
         assert flow.notices == ["First one.", "First two.", "Second one."]
 
@@ -207,10 +206,8 @@ class TestRaise:
     ) -> None:
         project = ClarificationProject(monkeypatch, tmp_path)
         flow = project.clarification()
-        first = project.check()
-        first.notices = ["Same text.", "Other text."]
-        second = project.check()
-        second.notices = ["Same text."]
+        first = StandInCheck(lambda: [], notices=["Same text.", "Other text."])
+        second = StandInCheck(lambda: [], notices=["Same text."])
         flow.raise_all([first, second], project.config)
         assert flow.notices == ["Same text.", "Other text."]
 
@@ -229,10 +226,35 @@ class TestRaise:
     ) -> None:
         project = ClarificationProject(monkeypatch, tmp_path)
         flow = project.clarification()
-        check = project.check()
-        check.notices = ["A glossary page cannot be read.", "A hint."]
+        check = StandInCheck(lambda: [], notices=["A glossary page cannot be read.", "A hint."])
         questions = flow.raise_all([check], project.config)
         assert flow.settle(questions, 0, ExitCode.SUCCESS) == []
         written = project.out.getvalue()
         assert "WARN  A glossary page cannot be read." in written
         assert "WARN  A hint." in written
+
+    def test_the_notices_of_a_check_that_ran_come_after_those_of_a_check_that_stopped(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        project = ClarificationProject(monkeypatch, tmp_path)
+        flow = project.clarification()
+        ran = StandInCheck(lambda: [project.finding()], notices=["Pages were skipped.", "An agent is down."])
+        flow.raise_all([project.crashing(), ran], project.config)
+        assert flow.notices == [
+            "The wording check stopped with RuntimeError and was skipped.",
+            "Pages were skipped.",
+            "An agent is down.",
+        ]
+
+    def test_settling_a_question_prints_the_notices_of_a_check_that_ran_and_keeps_the_exit_code(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        project = ClarificationProject(monkeypatch, tmp_path, interactive=False)
+        flow = project.clarification()
+        ran = StandInCheck(lambda: [project.finding()], notices=["The agent cannot be reached."])
+        questions = flow.raise_all([ran], project.config)
+        code = ExitCode.SUCCESS
+        settled = flow.settle(questions, 0, code)
+        assert [question.finding for question in settled] == ["The word quickly is vague."]
+        assert "WARN  The agent cannot be reached." in project.out.getvalue()
+        assert code is ExitCode.SUCCESS

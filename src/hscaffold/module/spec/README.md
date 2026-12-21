@@ -206,6 +206,11 @@ through [`SpecPageTemplate`](page/template/template.py), and the render of a pag
   match its base row, or nothing is written.
 - **A contradiction is a question, never a failure.** The check of a proposal prints the contradictions with their
   options, and no contradiction changes the exit code ([BR-F4-08](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)).
+- **A contradiction is searched for across the whole folder.** `spec check` runs the contradiction check by default. The
+  `spec contradictions` command is Proposed (UC-F4-09) and not wired yet: its flow, `ContradictionSearch`, would call the same check. Two statements are candidates when two pages cite the same IDs and state different
+  values. An AI coding tool, when one is set up, confirms or clears each candidate, and a candidate it cannot judge stays
+  a possible contradiction. The search asks and never changes a page or the behaviour the pages state
+  ([UC-F4-09](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-09-find-contradictions-across-the-specifications.md), [D47](../../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
 - **The module must be on.** `spec init`, `spec new` and `spec check` refuse to run while `modules.specs` is `false` in `harness.yaml`.
 
 ## ⚙️ How it works
@@ -406,8 +411,10 @@ its kind needs. The check reads only the override's text, so it never judges the
 `spec check` runs the flow of [`SpecCheck`](check/check.py), which writes no file. It is the part of
 [UC-F4-03](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md) that reads
 the structure of the pages. Its semantic checks, step 8 of that use case, run after the structural ones through the
-[clarification flow](#the-clarification-flow), which asks and never changes the exit code. The wording and measure
-checks, in [`wording/`](wording/README.md), are such semantic checks, not yet wired into this flow.
+[clarification flow](#the-clarification-flow), which asks and never changes the exit code. The contradiction check runs by
+default: a `SpecCheck` built with no `checks` runs `ContradictionCheck`, and the exit code is still the structural one,
+decided before any question is asked. The wording and measure checks, in [`wording/`](wording/README.md), are such semantic
+checks, not yet wired into this flow.
 
 ```mermaid
 flowchart TD
@@ -540,6 +547,81 @@ indent of two, and nothing else:
 ```
 
 `--format text` is the default. The format accepts only `text` and `json`, and any other value is a usage error (exit `2`).
+
+### The contradiction search
+
+The contradiction search finds two statements of two pages that are about the same thing and disagree, such as two
+pages that give a different limit for the same ID. [`ContradictionSearch`](contradiction/search/search.py) is the module flow that the
+Proposed `hscaffold spec contradictions` command will call, and that command is not wired yet: it reads every page of the folder, runs the [`ContradictionCheck`](contradiction/contradiction.py)
+through the clarification flow, and prints the questions, as text in a terminal or as one JSON object. It exits with
+`SUCCESS` once the pages are read, whatever it finds, and it never changes a page
+([UC-F4-09](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-09-find-contradictions-across-the-specifications.md),
+[BR-F4-08](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)).
+
+```mermaid
+flowchart TD
+    tree[SpecTree of the pages] --> ids{Pages whose IDs check fails?}
+    ids -- yes --> skip[Left out, with a notice]
+    ids -- no --> pairs[CitingPairs: pages sharing at least two IDs]
+    skip --> pairs
+    pairs --> lines[Lines of the two pages citing the same IDs]
+    lines --> values{Values about the same thing differ?}
+    values -- no --> drop[Dropped]
+    values -- yes --> cand[ContradictionCandidate, possible]
+    cand --> tool{AI coding tool set up?}
+    tool -- no --> keep[Stays possible]
+    tool -- yes --> agent[ContradictionAgent: confirm or clear]
+    agent -- cleared --> gone[Dropped]
+    agent -- confirmed --> keep
+    agent -- failed --> stays[Stays possible, with a notice]
+    keep --> finding[Finding with four options]
+    stays --> finding
+    finding --> ask[SpecClarification: asks, or writes JSON]
+```
+
+1. **The pages are read.** `ContradictionSearch.read` builds the [`SpecTree`](tree/tree.py) of the folder. A folder that
+   does not exist raises `SESpecFolderMissing`, and a page that is not UTF-8 text raises `SESpecPageUnreadable`. A
+   progress line is shown on a rich terminal in the text format only.
+2. **The pages with a broken ID are left out.** `ContradictionCheck.candidates` runs
+   [`SpecIdCheck`](check/structure/reference/id.py) and drops every page it reports. The notice counts the pages and names
+   them, so the person knows what was not searched.
+3. **The pages are paired through the IDs.** [`CitingPairs`](contradiction/pair/pair.py) reads the IDs each line cites, skipping
+   code spans and fences, and builds an index from each ID to the pages that cite it. Two pages are paired when they share
+   at least `SHARED_IDS_MIN` IDs, which is two. The corpus is never compared pair by pair.
+4. **The lines are compared.** For each pair of pages, `CitingPairs._candidate` takes each line of the first page and each
+   line of the second. It keeps two lines that share at least two IDs, and whose values differ.
+5. **The values are read.** [`StatementValues`](contradiction/value/value.py) reads the numbers with their unit, the
+   limits such as `at most` or `at least`, the modals such as `must not` or `may`, and the enum values in code spans. Its
+   spellings come from the `spec-contradiction` section of `app.yaml`, read into `ContradictionVocabulary`. A number with
+   no known unit gives nothing. `StatementValues.differences` pairs the values that are about the same thing, the same kind
+   and key, whose sets disagree. The text of a line is never logged.
+6. **The candidate is possible.** [`ContradictionCandidate`](../../model/module/spec/contradiction/candidate/candidate.py) holds
+   its two statements, each with its page, its line, its text, its IDs and its values, the IDs they share and the status
+   `POSSIBLE`.
+7. **The agent confirms or clears each candidate.** `ContradictionCheck.confirm` uses the adapter given, or the first AI
+   tool of `harness.yaml`. When there is none, every candidate stays possible. Otherwise
+   [`ContradictionAgent`](contradiction/agent/agent.py) reviews each candidate in order, at the light tier, with a
+   timeout of `TIMEOUT_S` seconds, and a request that holds no tool. It answers whether the two statements contradict, and
+   never which one holds. A cleared candidate is dropped, and any other one is kept. An agent that fails, or answers
+   outside its brief, keeps its candidate as possible, and the notice counts those candidates.
+8. **The finding has four options.** `ContradictionCheck.finding` writes one line, marked `Confirmed` or `Possible`, that
+   quotes both statements with their pages and lines. Its options are, in this order:
+
+   | Option | Label | Edit |
+   | --- | --- | --- |
+   | 1 | The first page holds | Changes the second line to the values of the first, when the span is unique in its line |
+   | 2 | The second page holds | Changes the first line to the values of the second, when the span is unique in its line |
+   | 3 | Both hold, for different cases | None: the person keeps both |
+   | 4 | Neither: I will write a new value | Free text: the person writes the new value |
+
+9. **The questions are asked.** `SpecClarification.raise_all` runs the check, numbers the questions and, in the text
+   format on a terminal, asks each one in turn, with the edit shown first. In the JSON format the questions are written as
+   one object and nothing is asked.
+
+**The notices.** The check gives two notices, a `SemanticCheck` notice in the sense of the clarification flow:
+`SKIPPED_NOTICE`, for the pages left out at step 2, and `UNCONFIRMED_NOTICE`, for the candidates the agent could not judge,
+or none could be checked because the adapter lookup failed. `SpecClarification` shows them beside the findings, and they
+never change the exit code.
 
 ### The glossary checks
 
@@ -788,6 +870,11 @@ the merge again.
 | | `settle(questions, failure_count, code)` | Prints the list, asks each question in turn and records the answers; nothing when no question is asked |
 | `SemanticCheck` | `questions(tree, config)` | The abstract method of a check: returns its findings, each with at least two options |
 | | `notices` | The lines a check gives beside its findings, emptied at each `questions` call and shown once by `SpecClarification` |
+| `ContradictionSearch` | `read()`, `write_json(questions)`, `search()` | Read every page of the folder, write the questions as one JSON object, and run the search that the Proposed `spec contradictions` command will call (not wired yet), which returns `SUCCESS` once the pages are read |
+| `ContradictionCheck` | `candidates(tree)`, `adapter_for(config)`, `confirm(tree, config, candidates)`, `finding(tree, candidate)`, `questions(tree, config)` | Find the candidates of the IDs and the values, pick the adapter, have the agent confirm or clear them, build each finding with its four options, and collect the findings |
+| `CitingPairs` | `citations(document)`, `pairs(documents)`, `candidates(documents)` | Read the IDs each line cites, pair the pages that share at least two of them, and build the candidates of the lines whose values differ |
+| `StatementValues` | `of_line(text)`, `differences(first, second)` | Read the values of a line, and pair the values about the same thing that differ |
+| `ContradictionAgent` | `review(candidate, number)` | Ask the AI coding tool whether two statements contradict, with no tool, and read its answer |
 | `GlossaryPage` | `exists()`, `document()`, `rows()`, `exceptions()` | Tell whether the glossary page is a file, read it as a document, read its term rows with their lines, and read the words of its `Exceptions` section. `rows()` raises `SEGlossaryUnreadable` when it has no table of terms |
 | `GlossaryVariant` | `normalised(text)`, `key(text)`, `exact(text)`, `pattern(text)` | Give the normal form of a text, its key without spaces, the pattern of its exact spelling and the stem pattern that also finds its other endings |
 | `GlossaryCheck` | `questions(tree, config)` | Asks about the terms defined twice, the aliases that are terms, the second words and the bold texts that are no term, and gives the hints |
@@ -967,7 +1054,7 @@ to prompt, and nothing is written by the gate.
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together, and
-a dashed edge a link graphify inferred rather than read. Its most connected nodes are `SpecDocument` (85 edges), the parsed page, `SpecTree` (65), the index of the pages, `SESpecError` (28), `SpecInventory` (28), the scan of the code, `SpecChangePlan` (26), the plan of a change merge, `SpecPageTemplate` (24), the template of a page, `SpecCheck` (23), the flow of `spec check`, `SpecClarification` (23), the clarification flow, `SpecCoverage` (20), the flow of the coverage check, `SpecCoverageFile` (21), the coverage file, and `SpecPageCreation` (20), the flow of `spec new`.
+a dashed edge a link graphify inferred rather than read. Its most connected nodes are `SpecDocument` (103 edges), the parsed page, `SpecTree` (79), the index of the pages, `SESpecError` (28), `SpecInventory` (28), the scan of the code, `SpecChangePlan` (26), the plan of a change merge, `SpecCheck` (24), the flow of `spec check`, `SpecClarification` (24), the runner of the semantic checks, `SpecPageTemplate` (24), the template of a page, `ContradictionCheck` (21), the semantic check of the contradictions, and `SpecCoverage` (20), the coverage of the code by the pages.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/module/spec
@@ -1027,6 +1114,24 @@ spec/
 │   └── report/
 │       ├── __init__.py
 │       └── report.py          # ClarificationReport: prints the questions, the edits, the warnings and the summary
+├── contradiction/
+│   ├── __init__.py
+│   ├── contradiction.py       # ContradictionCheck: the semantic check of the contradictions, with its four options
+│   ├── agent/
+│   │   ├── __init__.py
+│   │   └── agent.py           # ContradictionAgent: asks the AI coding tool whether two statements contradict
+│   ├── exception/
+│   │   ├── __init__.py
+│   │   └── contradiction_errors.py # SEContradictionError and its agent failure
+│   ├── pair/
+│   │   ├── __init__.py
+│   │   └── pair.py            # CitingPairs: the pages that share IDs, and the lines whose values differ
+│   ├── search/
+│   │   ├── __init__.py
+│   │   └── search.py          # ContradictionSearch: the flow the Proposed spec contradictions command will call
+│   └── value/
+│       ├── __init__.py
+│       └── value.py           # StatementValues: reads the values of a line and compares two lines
 ├── coverage/
 │   ├── __init__.py
 │   ├── coverage.py            # SpecCoverage: the coverage skeleton of an owner and the judge of its files

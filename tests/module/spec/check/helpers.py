@@ -173,9 +173,9 @@ class CheckProject:
         return ScopeRoots(project=self.root, home=self.home)
 
     def flow(self, folder: Optional[str] = None) -> SpecCheck:
-        """Return the check flow on the project, with a plain console that writes to ``self.probe``."""
+        """Return the structural check flow on the project (no semantic check), on a plain console at ``self.probe``."""
         self.probe = TtyProbe(interactive=False)
-        return SpecCheck(self.roots(), folder=folder, console=TerminalConsole(probe=self.probe))
+        return SpecCheck(self.roots(), folder=folder, console=TerminalConsole(probe=self.probe), checks=[])
 
     def run(self, folder: Optional[str] = None) -> Tuple[ExitCode, str]:
         """Run the check and return its exit code with what it printed."""

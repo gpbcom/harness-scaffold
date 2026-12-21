@@ -1,0 +1,78 @@
+{
+ "ticket": "T3.36",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T3.36/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/model/module/spec/contradiction/__init__.py src/hscaffold/model/module/spec/contradiction/candidate/__init__.py src/hscaffold/model/module/spec/contradiction/candidate/candidate.py src/hscaffold/model/module/spec/contradiction/candidate/exception/__init__.py src/hscaffold/model/module/spec/contradiction/candidate/exception/contradiction_candidate_exceptions.py src/hscaffold/model/module/spec/contradiction/enums.py src/hscaffold/model/module/spec/contradiction/statement/__init__.py src/hscaffold/model/module/spec/contradiction/statement/exception/__init__.py src/hscaffold/model/module/spec/contradiction/statement/exception/contradiction_statement_exceptions.py src/hscaffold/model/module/spec/contradiction/statement/statement.py src/hscaffold/model/module/spec/contradiction/value/__init__.py src/hscaffold/model/module/spec/contradiction/value/exception/__init__.py src/hscaffold/model/module/spec/contradiction/value/exception/statement_value_exceptions.py src/hscaffold/model/module/spec/contradiction/value/value.py src/hscaffold/model/module/spec/contradiction/vocabulary/__init__.py src/hscaffold/model/module/spec/contradiction/vocabulary/exception/__init__.py src/hscaffold/model/module/spec/contradiction/vocabulary/exception/contradiction_vocabulary_exceptions.py src/hscaffold/model/module/spec/contradiction/vocabulary/vocabulary.py src/hscaffold/module/spec/check/check.py src/hscaffold/module/spec/clarification/clarification.py src/hscaffold/module/spec/contradiction/__init__.py src/hscaffold/module/spec/contradiction/agent/__init__.py src/hscaffold/module/spec/contradiction/agent/agent.py src/hscaffold/module/spec/contradiction/contradiction.py src/hscaffold/module/spec/contradiction/exception/__init__.py src/hscaffold/module/spec/contradiction/exception/contradiction_errors.py src/hscaffold/module/spec/contradiction/pair/__init__.py src/hscaffold/module/spec/contradiction/pair/pair.py src/hscaffold/module/spec/contradiction/search/__init__.py src/hscaffold/module/spec/contradiction/search/search.py src/hscaffold/module/spec/contradiction/value/__init__.py src/hscaffold/module/spec/contradiction/value/value.py tests/model/module/spec/contradiction/candidate/test_candidate.py tests/model/module/spec/contradiction/statement/test_statement.py tests/model/module/spec/contradiction/test_enums.py tests/model/module/spec/contradiction/value/test_value.py tests/model/module/spec/contradiction/vocabulary/test_vocabulary.py tests/module/spec/check/helpers.py tests/module/spec/check/semantic/stand_in_check.py tests/module/spec/clarification/clarification/stand_in_check.py tests/module/spec/clarification/clarification/test_raise.py tests/module/spec/contradiction/agent/test_agent.py tests/module/spec/contradiction/contradiction/helpers.py tests/module/spec/contradiction/contradiction/test_confirmation.py tests/module/spec/contradiction/contradiction/test_question.py tests/module/spec/contradiction/contradiction/test_record.py tests/module/spec/contradiction/contradiction/test_skip.py tests/module/spec/contradiction/exception/test_contradiction_errors.py tests/module/spec/contradiction/pair/test_pair.py tests/module/spec/contradiction/search/helpers.py tests/module/spec/contradiction/search/test_check.py tests/module/spec/contradiction/search/test_search.py tests/module/spec/contradiction/search/test_speed.py tests/module/spec/contradiction/value/test_value.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.36/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/model/module/spec/contradiction/__init__.py src/hscaffold/model/module/spec/contradiction/candidate/__init__.py src/hscaffold/model/module/spec/contradiction/candidate/candidate.py src/hscaffold/model/module/spec/contradiction/candidate/exception/__init__.py src/hscaffold/model/module/spec/contradiction/candidate/exception/contradiction_candidate_exceptions.py src/hscaffold/model/module/spec/contradiction/enums.py src/hscaffold/model/module/spec/contradiction/statement/__init__.py src/hscaffold/model/module/spec/contradiction/statement/exception/__init__.py src/hscaffold/model/module/spec/contradiction/statement/exception/contradiction_statement_exceptions.py src/hscaffold/model/module/spec/contradiction/statement/statement.py src/hscaffold/model/module/spec/contradiction/value/__init__.py src/hscaffold/model/module/spec/contradiction/value/exception/__init__.py src/hscaffold/model/module/spec/contradiction/value/exception/statement_value_exceptions.py src/hscaffold/model/module/spec/contradiction/value/value.py src/hscaffold/model/module/spec/contradiction/vocabulary/__init__.py src/hscaffold/model/module/spec/contradiction/vocabulary/exception/__init__.py src/hscaffold/model/module/spec/contradiction/vocabulary/exception/contradiction_vocabulary_exceptions.py src/hscaffold/model/module/spec/contradiction/vocabulary/vocabulary.py src/hscaffold/module/spec/check/check.py src/hscaffold/module/spec/clarification/clarification.py src/hscaffold/module/spec/contradiction/__init__.py src/hscaffold/module/spec/contradiction/agent/__init__.py src/hscaffold/module/spec/contradiction/agent/agent.py src/hscaffold/module/spec/contradiction/contradiction.py src/hscaffold/module/spec/contradiction/exception/__init__.py src/hscaffold/module/spec/contradiction/exception/contradiction_errors.py src/hscaffold/module/spec/contradiction/pair/__init__.py src/hscaffold/module/spec/contradiction/pair/pair.py src/hscaffold/module/spec/contradiction/search/__init__.py src/hscaffold/module/spec/contradiction/search/search.py src/hscaffold/module/spec/contradiction/value/__init__.py src/hscaffold/module/spec/contradiction/value/value.py tests/model/module/spec/contradiction/candidate/test_candidate.py tests/model/module/spec/contradiction/statement/test_statement.py tests/model/module/spec/contradiction/test_enums.py tests/model/module/spec/contradiction/value/test_value.py tests/model/module/spec/contradiction/vocabulary/test_vocabulary.py tests/module/spec/check/helpers.py tests/module/spec/check/semantic/stand_in_check.py tests/module/spec/clarification/clarification/stand_in_check.py tests/module/spec/clarification/clarification/test_raise.py tests/module/spec/contradiction/agent/test_agent.py tests/module/spec/contradiction/contradiction/helpers.py tests/module/spec/contradiction/contradiction/test_confirmation.py tests/module/spec/contradiction/contradiction/test_question.py tests/module/spec/contradiction/contradiction/test_record.py tests/module/spec/contradiction/contradiction/test_skip.py tests/module/spec/contradiction/exception/test_contradiction_errors.py tests/module/spec/contradiction/pair/test_pair.py tests/module/spec/contradiction/search/helpers.py tests/module/spec/contradiction/search/test_check.py tests/module/spec/contradiction/search/test_search.py tests/module/spec/contradiction/search/test_speed.py tests/module/spec/contradiction/value/test_value.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.36/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.36/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.36/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T3.36/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T3.36",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.36/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T3.36",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.36/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

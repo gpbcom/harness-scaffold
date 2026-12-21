@@ -25,7 +25,7 @@
 > [`clarification/`](clarification/): `ClarificationFinding`, `ClarificationOption`, `ClarificationEdit` and
 > `ClarificationQuestion`, with the enums `ClarificationAnswer`, `ClarificationCheck` and `ClarificationMode`, each with its
 > exceptions, and the enum `SpecReportFormat` of the report, under [`check/`](check/). The reading of `templates.yaml` and of `kinds.yaml`, the writing of the pages and the checks themselves are in
-> the module [`module/spec/`](../../../module/spec/README.md). T3.08 writes the models of the specification inventory and coverage, under [`inventory/`](inventory/) and [`coverage/`](coverage/), the models of the retro-spec run, under [`retro/`](retro/), and the model of a drawn fact, under [`drawing/`](drawing/), each with its exceptions. T3.35 writes the model of a citation, `SpecCitation`, under [`impact/`](impact/), with the enums `SpecCitationKind` and `SpecImpactFormat` in [`impact/enums.py`](impact/enums.py), and its exceptions. T3.37 writes the models of a change proposal, under [`change/`](change/): `SpecChangeProposal`, the items it adds, modifies or removes as `SpecChangeItem`, the contradictions a semantic check finds between two pages, `SpecChangeContradiction`, and the enum `SpecChangeState`, in [`change/enums.py`](change/enums.py), each with its exceptions. The roadmap is in [the roadmap](../../../../../docs/specs/00-vision/roadmap/README.md).
+> the module [`module/spec/`](../../../module/spec/README.md). T3.08 writes the models of the specification inventory and coverage, under [`inventory/`](inventory/) and [`coverage/`](coverage/), the models of the retro-spec run, under [`retro/`](retro/), and the model of a drawn fact, under [`drawing/`](drawing/), each with its exceptions. T3.35 writes the model of a citation, `SpecCitation`, under [`impact/`](impact/), with the enums `SpecCitationKind` and `SpecImpactFormat` in [`impact/enums.py`](impact/enums.py), and its exceptions. T3.37 writes the models of a change proposal, under [`change/`](change/): `SpecChangeProposal`, the items it adds, modifies or removes as `SpecChangeItem`, the contradictions a semantic check finds between two pages, `SpecChangeContradiction`, and the enum `SpecChangeState`, in [`change/enums.py`](change/enums.py), each with its exceptions. T3.36 writes the models of the contradiction search, under [`contradiction/`](contradiction/): `ContradictionCandidate`, the two `ContradictionStatement`s it holds, each with its `StatementValue`s, and the vocabulary the values are read with, `ContradictionVocabulary`, each with its exceptions. The roadmap is in [the roadmap](../../../../../docs/specs/00-vision/roadmap/README.md).
 
 ## 📑 Table of contents
 
@@ -57,10 +57,11 @@ one folder per entity (D580, a decision of SimpleERP with no page here) rule ask
 | [`drawing/`](drawing/) | `DrawnFact` | One fact drawn from the code for a section of a page, with the ID of the page or decision that states it |
 | [`glossary/`](glossary/) | `GlossaryTerm` | One term of the glossary page of the specifications: its term, its definition, its aliases and the pages that use it |
 | [`impact/`](impact/) | `SpecCitation` | One line of one file that cites an asked specification ID, with the kind of the file and, for a task, its ID |
+| [`contradiction/`](contradiction/) | `ContradictionCandidate`, `ContradictionStatement`, `StatementValue`, `ContradictionVocabulary` | The search of the specifications for two statements that disagree: a candidate pair of lines, each statement with its page, its line, its IDs and its values, and the vocabulary of the values read from `app.yaml` |
 | [`change/`](change/) | `SpecChangeProposal`, `SpecChangeItem`, `SpecChangeContradiction` | One change of the specifications as items added, modified and removed, the item of a page with its whole new text, and one contradiction between two statements, with the options that settle it |
 | [`wording/`](wording/) | `WordingCatalog` | The `spec-wording` section of `app.yaml`: the words and headings the wording and measure checks read |
 
-The enum of the template folder, `SpecTemplateKind`, is in [`template/enums.py`](template/enums.py), the enum of the kind
+The enums of the contradiction folder, `ContradictionStatus` and `ContradictionValueKind`, are in [`contradiction/enums.py`](contradiction/enums.py). The enum of the template folder, `SpecTemplateKind`, is in [`template/enums.py`](template/enums.py), the enum of the kind
 folder, `SpecOwnerKind`, is in [`kind/enums.py`](kind/enums.py), the enums of the check folder, `SpecCheckName` and `SpecReportFormat`, are in
 [`check/enums.py`](check/enums.py), the enums of the clarification folder, `ClarificationAnswer`, `ClarificationCheck` and `ClarificationMode`, are in
 [`clarification/enums.py`](clarification/enums.py), and the exceptions of each folder are in its `exception/` folder. The enum of the coverage folder, `SpecCoverageState`, is in [`coverage/enums.py`](coverage/enums.py), and the enum of the retro folder, `RetroRole`, is in [`retro/report/enums.py`](retro/report/enums.py). The enum of the change folder, `SpecChangeState`, is in [`change/enums.py`](change/enums.py). The enums of the impact folder, `SpecCitationKind` and `SpecImpactFormat`, are in [`impact/enums.py`](impact/enums.py). The models deliver
@@ -589,6 +590,56 @@ flowchart LR
    without its hashes, a `text` and an optional `source`. Its `text` folds its line breaks, and an empty `source` is refused
    while an absent one is `None`.
 
+### The contradiction models
+
+A candidate is a [`ContradictionCandidate`](contradiction/candidate/candidate.py): two [`ContradictionStatement`](contradiction/statement/statement.py)s
+on two different pages, the IDs they share, and a `ContradictionStatus`, `possible` at first, then `confirmed` or
+`cleared` once the agent has judged it. Each statement keeps its page, its line, its text, its IDs and its
+[`StatementValue`](contradiction/value/value.py)s. A value has a `ContradictionValueKind` (`enum`, `limit`, `modal` or
+`number`), its canonical unit key when it has one, the value and the span of the line it was read from. The spellings of
+the units, the limits and the modals come from [`ContradictionVocabulary`](contradiction/vocabulary/vocabulary.py), which
+reads the `spec-contradiction` section of `app.yaml`.
+
+```mermaid
+classDiagram
+    class ContradictionCandidate {
+        first ContradictionStatement
+        second ContradictionStatement
+        shared_ids List
+        status ContradictionStatus
+    }
+    class ContradictionStatement {
+        page str
+        line int
+        text str
+        ids List
+        values List
+    }
+    class StatementValue {
+        kind ContradictionValueKind
+        unit str
+        value str
+        span str
+    }
+    class ContradictionVocabulary {
+        units Dict
+        limits Dict
+        modals Dict
+    }
+    ContradictionCandidate --> ContradictionStatement : first and second
+    ContradictionStatement --> StatementValue : values
+    ContradictionVocabulary ..> StatementValue : reads the spellings of
+```
+
+- **Every field has a validator that raises its own exception.** A statement refuses a text that is empty or runs over
+  one line, a list of no IDs, and a list of values that are not values. A value refuses a kind that is not a
+  `ContradictionValueKind`, a unit that is not a kebab-case key, and a value or a span that is empty or runs over one line.
+- **A candidate compares two pages, never one.** A candidate whose two statements are on the same page is refused by
+  `SEContradictionCandidateSamePage`, so the search only ever sets two pages against each other.
+- **The vocabulary is checked when it is read.** Its units, limits and modals must each be a mapping with at least one
+  entry, or its own exceptions refuse it, so a bad `app.yaml` stops the search and does not give wrong values.
+- **The models never log.** The text of a statement is never written to a log, and nothing here logs a value.
+
 ### The glossary term
 
 One term of the glossary is a [`GlossaryTerm`](glossary/term/term.py), read from one row of the table of terms of the
@@ -614,11 +665,7 @@ The glossary reader leaves `pages` empty, and no check fills it yet.
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together, and a
-dashed edge a link graphify inferred rather than read. Its most connected nodes are `ClarificationQuestion` (15 edges),
-`SpecKind` (15), `SpecChangeProposal` (13), `SEInvalidSpecChangeProposalException` (12), `ClarificationFinding` (11),
-`ClarificationOption` (11), `SEInvalidSpecKindException` (11), `SpecTemplate` (11), `ClarificationEdit` (10) and
-`SEInvalidClarificationQuestionException` (10), the models of the clarification questions, the kinds, the templates and the
-change proposals.
+dashed edge a link graphify inferred rather than read. Its most connected nodes are `ClarificationQuestion` (15 edges), `SpecKind` (15), `SpecChangeProposal` (13), `SEInvalidSpecChangeProposalException` (12), `ContradictionStatement` (12), `ClarificationFinding` (11), `ClarificationOption` (11), `SEInvalidSpecKindException` (11), `SpecTemplate` (11) and `ClarificationEdit` (10), the models of the clarification questions, the kinds, the change proposals, the contradiction statements and the templates.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/model/module/spec
@@ -670,6 +717,25 @@ spec/
 │       ├── __init__.py                      # The package of the clarification question model
 │       ├── question.py                      # ClarificationQuestion: a finding put to the person, with its answer
 │       └── exception/                       # The base and one exception per field
+├── contradiction/
+│   ├── __init__.py                          # The package of the contradiction models
+│   ├── enums.py                             # ContradictionStatus: cleared, confirmed or possible; ContradictionValueKind: enum, limit, modal or number
+│   ├── candidate/
+│   │   ├── __init__.py                      # The package of the candidate model
+│   │   ├── candidate.py                     # ContradictionCandidate: two statements of two pages, the IDs they share and the status
+│   │   └── exception/                       # The base and its exceptions, one per field and the same-page refusal
+│   ├── statement/
+│   │   ├── __init__.py                      # The package of the statement model
+│   │   ├── statement.py                     # ContradictionStatement: one line of a page, with its IDs and its values
+│   │   └── exception/                       # The base and its exceptions, one per field
+│   ├── value/
+│   │   ├── __init__.py                      # The package of the value model
+│   │   ├── value.py                         # StatementValue: one value read from a line, with its kind, unit and span
+│   │   └── exception/                       # The base and its exceptions, one per field
+│   └── vocabulary/
+│       ├── __init__.py                      # The package of the vocabulary model
+│       ├── vocabulary.py                    # ContradictionVocabulary: the spellings of the units, the limits and the modals
+│       └── exception/                       # The base and its exceptions, one per field
 ├── coverage/
 │   ├── __init__.py                          # The package of the coverage models
 │   ├── enums.py                             # SpecCoverageState: covered, empty, invalid, missing or stale

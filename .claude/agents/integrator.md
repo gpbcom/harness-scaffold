@@ -47,7 +47,11 @@ is needed. You get the wave when it stopped, with what it printed:
 - **Finish** (only when asked): `ticket_tree.py finish --ticket <ID>` commits **only the ticket's own files** on
   `feature/tickets` (the other running tickets stay uncommitted), pushes the branch, opens or updates its pull request
   to `develop` (one `Closes #<issue>` per ticket, label `automerge`: GitHub merges it once CI passes), and removes the
-  remaining worktrees. Without a remote it merges into `develop` locally instead. **Never push or merge by hand.**
+  remaining worktrees. Without a remote it merges into `develop` locally instead. **Never push or merge by hand.** The
+  workflow asks for `finish --mark-readmes` (L-139): when it exits 3, `develop` moved and the only files that conflict
+  with it are the READMEs it lists under `readmes`, nothing committed, each written with its three-way merge as above.
+  Keep both sides of each exactly as for the gate's READMEs, run no git command, then run `finish --mark-readmes` again
+  with `--resolved <file>` for each, and list them in `conflicts_resolved`. Any other refusal goes in `blocked`.
 
 **In the agent team, you are the release engineer (D567, UC-F25-33).** A team integration runs
 `python3 .claude/scripts/tickets/ticket_tree.py integrate-team --ticket <ID> --contract <file> --handoff <file>...`,

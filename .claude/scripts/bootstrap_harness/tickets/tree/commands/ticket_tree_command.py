@@ -6,7 +6,7 @@ import json
 import sys
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, List, Optional, Tuple, Union
+from typing import ClassVar, Dict, List, Optional, Tuple, Union
 
 # First-party imports
 from bootstrap_harness.commands.harness_command import HarnessCommand
@@ -37,8 +37,11 @@ class TicketTreeCommand(HarnessCommand):
     Attributes:
         USAGE (str): The description ``--help`` prints.
         COMMANDS (Tuple[str, ...]): The sub-commands, in the order of the usage.
-        README_CONFLICT (int): The exit code of ``prepare`` and ``follow-develop`` when they wrote READMEs with their
-            conflict markers instead of moving (``--mark-readmes``, L-126).
+        README_CONFLICT (int): The exit code of ``prepare``, ``follow-develop`` and ``finish`` when they wrote READMEs
+            with their conflict markers instead of moving (``--mark-readmes``, L-126, L-139).
+        README_RERUNS (Dict[str, str]): For each command that marks READMEs, the command to run once they are merged,
+            with them named ``--resolved``: ``finish`` runs again itself, since ``follow-develop`` refuses a branch that
+            holds a finished ticket's commit.
         notes (List[str]): The notes for the person, in the order they arise, printed on stderr at the end.
         git (TicketGit): Runs git.
         trees (GitTrees): Writes the trees and patches.
@@ -64,8 +67,8 @@ class TicketTreeCommand(HarnessCommand):
         ``follow-develop``, ``refresh`` (``--push`` to republish a rebuilt branch whose pull request is open),
         ``fixup``, ``adopt`` and ``unchanged``, each with ``--ticket <ID>``. Each prints JSON (or the diff or
         table asked for) on stdout, and a failure on stderr with exit code 1; a ticket ID of the wrong shape exits 2.
-        ``prepare`` and ``follow-develop`` with ``--mark-readmes`` exit 3 when the only files that conflict with
-        ``develop`` are READMEs, written with their conflict markers and listed under ``readmes``.
+        ``prepare``, ``follow-develop`` and ``finish`` with ``--mark-readmes`` exit 3 when the only files that
+        conflict with ``develop`` are READMEs, written with their conflict markers and listed under ``readmes``.
         The work is done by the classes of ``bootstrap_harness.tickets.tree``.
 
         - The notes the classes report (a worktree that could not be removed, a pull request step that failed after
@@ -98,7 +101,7 @@ Usage (any command but start and handoff may run from the main checkout or from 
     python3 .claude/scripts/tickets/ticket_tree.py docs      --ticket T0.07                 (prints nothing when all is well)
     python3 .claude/scripts/tickets/ticket_tree.py follow-develop --ticket T0.07 [--resolved <file> ...] [--mark-readmes]
     python3 .claude/scripts/tickets/ticket_tree.py refresh   --ticket T0.07 [--resolved <file> ...] [--merged <file> ...] [--push]
-    python3 .claude/scripts/tickets/ticket_tree.py finish    --ticket T0.07 [--no-pull-request]
+    python3 .claude/scripts/tickets/ticket_tree.py finish    --ticket T0.07 [--no-pull-request] [--resolved <file> ...] [--mark-readmes]
     python3 .claude/scripts/tickets/ticket_tree.py fixup     --ticket T0.07 --subject <what it fixes> --path <file> [--path ...]
 
 A ticket lives in the main checkout, on ``feature/tickets``, which the running tickets share. One that shares only
@@ -197,7 +200,10 @@ the script uses git *trees* (``git write-tree`` on a temporary index), which nev
   remote, it merges the branch into ``develop`` in the main checkout with ``--no-ff``. Once the commit is pushed or
   merged, it removes the state whatever the pull request step did: a failed pull request step is reported under
   ``pull_request_error`` and in the exit code, for the person to finish by hand. The home stays until
-  ``tickets.py prune`` finds the branch merged. When the ticket changed a ``pyproject.toml`` or a ``package.json``
+  ``tickets.py prune`` finds the branch merged. With ``--mark-readmes``, when the only files of the running tickets'
+  work that conflict with ``origin/develop`` are READMEs, it commits and pushes nothing: each gets its three-way merge
+  with conflict markers, as for ``follow-develop``, they are listed under ``readmes`` and it exits 3; once both sides
+  are kept in each, ``finish --resolved <file>`` keeps their working copies and finishes (L-139). When the ticket changed a ``pyproject.toml`` or a ``package.json``
   (or the lock itself), the commit holds ``uv.lock`` and ``pnpm-lock.yaml`` rebuilt (``uv lock``, ``pnpm install
   --lockfile-only``) in a clean tree of ``HEAD`` with the ticket's own files only, never the shared checkout's lock,
   which holds every running ticket's changes; that working copy is left as it is. A missing ``uv`` or ``pnpm`` leaves
@@ -208,7 +214,7 @@ the script uses git *trees* (``git write-tree`` on a temporary index), which nev
   open pull request, a file another open ticket holds, and paths with no change, and then commits nothing.
 
 Each command prints JSON (or the diff or table asked for) on stdout, and a failure on stderr with exit code 1;
-``prepare`` and ``follow-develop`` exit 3 when ``--mark-readmes`` wrote READMEs with their conflict markers.
+``prepare``, ``follow-develop`` and ``finish`` exit 3 when ``--mark-readmes`` wrote READMEs with their conflict markers.
 """  # noqa: E501
     COMMANDS: ClassVar[Tuple[str, ...]] = (
         "prepare",
@@ -230,6 +236,11 @@ Each command prints JSON (or the diff or table asked for) on stdout, and a failu
         "unchanged",
     )
     README_CONFLICT: ClassVar[int] = 3
+    README_RERUNS: ClassVar[Dict[str, str]] = {
+        "prepare": "follow-develop",
+        "follow-develop": "follow-develop",
+        "finish": "finish --mark-readmes",
+    }
 
     def __init__(self, logger: Optional[Logger] = None) -> None:
         """Create the command and the classes that do its work.
@@ -285,9 +296,9 @@ Each command prints JSON (or the diff or table asked for) on stdout, and a failu
                 command.add_argument("--task", action="append", required=True)
             if name == "integrate":
                 command.add_argument("--resolved", action="store_true")
-            if name in ("follow-develop", "refresh"):
+            if name in ("follow-develop", "refresh", "finish"):
                 command.add_argument("--resolved", action="append", default=[])
-            if name in ("follow-develop", "prepare"):
+            if name in ("follow-develop", "prepare", "finish"):
                 command.add_argument("--mark-readmes", action="store_true")
             if name == "refresh":
                 command.add_argument("--push", action="store_true")
@@ -412,10 +423,13 @@ Each command prints JSON (or the diff or table asked for) on stdout, and a failu
             case "fixup":
                 return self.finisher.fixup(top, ticket, args.subject, args.path), 0
             case _:
-                return self.finisher.finish(top, ticket, not args.no_pull_request), 0
+                return (
+                    self.finisher.finish(top, ticket, not args.no_pull_request, args.resolved, args.mark_readmes),
+                    0,
+                )
 
     def _readme_conflict(self, command: str, ticket: str, output: Union[str, JsonTypes.Object]) -> bool:
-        """Tell whether ``prepare`` or ``follow-develop`` wrote READMEs with their conflict markers, and say so.
+        """Tell whether a command of ``README_RERUNS`` wrote READMEs with their conflict markers, and say so.
 
         Args:
             command (str): The sub-command that ran.
@@ -426,14 +440,15 @@ Each command prints JSON (or the diff or table asked for) on stdout, and a failu
             bool: ``True`` when it listed READMEs to merge, whose names and next step it printed on stderr.
         """
         readmes = output.get(SharedBranch.READMES_KEY) if isinstance(output, dict) else None
-        if command not in ("prepare", "follow-develop") or not isinstance(readmes, list) or not readmes:
+        rerun = self.README_RERUNS.get(command)
+        if rerun is None or not isinstance(readmes, list) or not readmes:
             return False
         names = " ".join(str(name) for name in readmes)
         resolved = " ".join(f"--resolved {name}" for name in readmes)
         self.logger.info("%s stopped on %d READMEs to merge.", command, len(readmes))
         print(
             f"❌ develop and the ticket both changed these READMEs, written with their conflict markers: {names}. "  # noqa: E501
-            f"Keep both sides in each, then run ticket_tree.py follow-develop --ticket {ticket} {resolved}.",
+            f"Keep both sides in each, then run ticket_tree.py {rerun} --ticket {ticket} {resolved}.",
             file=sys.stderr,
         )
         return True
@@ -457,7 +472,7 @@ Each command prints JSON (or the diff or table asked for) on stdout, and a failu
 
         Returns:
             int: 0 when done, 1 on a failure or a conflict, 2 on a ticket ID of the wrong shape, 3 when
-            ``--mark-readmes`` wrote READMEs with their conflict markers.
+            ``--mark-readmes`` wrote READMEs with their conflict markers (``prepare``, ``follow-develop``, ``finish``).
         """
         args = self._parser().parse_args(argv)
         if not self.states.TICKET_PATTERN.match(args.ticket):

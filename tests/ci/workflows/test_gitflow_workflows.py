@@ -9,11 +9,11 @@ from typing import ClassVar, Dict, List, cast
 import pytest
 
 # First-party imports
-from tests.ci.workflows.helpers import jobs, runs, steps, triggers
+from tests.ci.workflows.helpers import jobs, runs, steps, triggers, workflow, workflow_paths
 
 
 class TestGitflowWorkflows:
-    WAITED_FOR: ClassVar[List[str]] = ["CI", "gitflow"]
+    WAITED_FOR: ClassVar[List[str]] = ["CI", "gitflow", "Package binaries"]
     MERGE_PERMISSIONS: ClassVar[Dict[str, str]] = {
         "contents": "write",
         "pull-requests": "write",
@@ -31,6 +31,16 @@ class TestGitflowWorkflows:
 
     def test_automerge_waits_for_every_workflow_that_checks_a_commit(self) -> None:
         assert triggers("automerge.yml")["workflow_run"]["workflows"] == self.WAITED_FOR
+
+    def test_automerge_runs_again_when_any_workflow_that_checks_a_pull_request_finishes(self) -> None:
+        # L-136: a pull request whose last check to finish was the binaries' stayed open, every check green.
+        checking = sorted(
+            str(workflow(path.name)["name"])
+            for path in workflow_paths()
+            if path.name != "automerge.yml" and any(key.startswith("pull_request") for key in triggers(path.name))
+        )
+        assert "Package binaries" in checking
+        assert sorted(triggers("automerge.yml")["workflow_run"]["workflows"]) == checking
 
     def test_automerge_may_read_the_checks_and_merge_in_its_job_only(self) -> None:
         assert jobs("automerge.yml")["merge"]["permissions"] == self.MERGE_PERMISSIONS
@@ -51,7 +61,7 @@ class TestGitflowWorkflows:
         script = runs("automerge.yml", "merge")
         assert "repos/$REPO/pulls/$pr/files" in script
         assert "needs-person" in script
-        assert script.index("^\\.github/workflows/") < script.rindex("gh pr merge")
+        assert script.index("^\\.github/workflows/") < script.rindex("retried merge")
 
     def test_automerge_keeps_the_gitflow_merge_commit(self) -> None:
         script = runs("automerge.yml", "merge")

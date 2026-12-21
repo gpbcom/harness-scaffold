@@ -10,9 +10,11 @@ name: automerge
 # once nothing under them is open (close_done.py): a merge made with GITHUB_TOKEN closes none of them.
 # TKT-25: once merged into develop, the head branch is deleted (never develop or master), unless it moved since.
 # A draft pull request is never merged by this workflow, only by a maintainer.
+# TKT-15, L-136: it runs again when any workflow that checks a pull request finishes, whichever ends last or is run
+# again, so a pull request whose checks are all green never stays open for want of a run.
 on:
   workflow_run:
-    workflows: [CI, gitflow]
+    workflows: [CI, gitflow, "Package binaries"]
     types: [completed]
 
 permissions:
@@ -82,6 +84,23 @@ jobs:
             echo "#$pr: left to a person."
             exit 0
           }
+          # TKT-15, L-137: a GitHub API call that fails for a moment ("GraphQL: Something went wrong") is made again,
+          # three times at most, RETRY_WAIT_S apart. Only the calls that read the title and merge are made again,
+          # once every check passed: a check is never judged again here.
+          retried() {
+            for attempt in 1 2 3; do
+              "$@" && return 0
+              echo "#$pr: attempt $attempt of 3 failed ($1)." >&2
+              [ "$attempt" = 3 ] || sleep "${RETRY_WAIT_S:-10}"
+            done
+            echo "#$pr: still failing after 3 attempts ($1), left open." >&2
+            return 1
+          }
+          # A merge whose answer was lost may have been made: when the pull request is merged, it is not made again.
+          merge() {
+            GH_TOKEN="$1" gh pr merge "$pr" -R "$REPO" --merge --match-head-commit "$HEAD_SHA" --subject "$2" \
+              || [ "$(gh pr view "$pr" -R "$REPO" --json state --jq .state)" = MERGED ]
+          }
           release=false
           case "$HEAD_BRANCH" in release/*|hotfix/*) release=true ;; esac
           if [ "$base" = master ]; then
@@ -90,8 +109,7 @@ jobs:
             [ -n "$RELEASE_TOKEN" ] || person "✅ Every check passed, but the secret RELEASE_TOKEN is missing: a release cannot reach master by itself (TKT-26)."
             version=$(printf '%s' "${HEAD_BRANCH#*/}" | sed -nE 's/^v?([0-9]+\.[0-9]+\.[0-9]+)([-_].*)?$/\1/p')
             [ -n "$version" ] || person "✅ Every check passed, but no version x.y.z starts the name of $HEAD_BRANCH: tag and release it by hand (GIT-8)."
-            GH_TOKEN="$RELEASE_TOKEN" gh pr merge "$pr" -R "$REPO" --merge --match-head-commit "$HEAD_SHA" \
-              --subject "Release v$version: merge $HEAD_BRANCH into master (#$pr)"
+            retried merge "$RELEASE_TOKEN" "Release v$version: merge $HEAD_BRANCH into master (#$pr)"
             sha=$(gh pr view "$pr" -R "$REPO" --json mergeCommit --jq .mergeCommit.oid)
             if ! gh api "repos/$REPO/contents/docs/releases/v$version/RELEASE_NOTES.md?ref=$sha" \
               -H "Accept: application/vnd.github.raw" > "$RUNNER_TEMP/notes.md"; then
@@ -118,8 +136,8 @@ jobs:
             # GitHub never lets GITHUB_TOKEN change .github/workflows/: a change to CI is merged by a person (TKT-15).
             person "✅ Every check passed. This pull request changes \`.github/workflows/\`, which GitHub lets only a person merge: merge it with a merge commit (TKT-15)."
           fi
-          GH_TOKEN="$token" gh pr merge "$pr" -R "$REPO" --merge --match-head-commit "$HEAD_SHA" \
-            --subject "$(gh pr view "$pr" -R "$REPO" --json title --jq '.title | split(":")[0]'): merge $HEAD_BRANCH into develop (#$pr)"
+          prefix=$(retried gh pr view "$pr" -R "$REPO" --json title --jq '.title | split(":")[0]')
+          retried merge "$token" "$prefix: merge $HEAD_BRANCH into develop (#$pr)"
           echo "Merged #$pr into develop."
           # TKT-15, TKT-17: GitHub closes the issues a pull request names only when a person merges it, never when
           # GITHUB_TOKEN does, and it never closes a parent issue or a milestone. Close the ticket's issues, then every

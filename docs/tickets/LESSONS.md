@@ -135,6 +135,8 @@ happened, so that each problem is closed once and never met twice
 | [L-133](#l-133) | 2026-12-21 | A guard test already fixed in the same round stopped the run | 🟢 Closed |
 | [L-134](#l-134) | 2026-12-21 | A blocked worker was retried before the owner of its blocking file, done in the same wave, was integrated | 🟢 Closed |
 | [L-135](#l-135) | 2026-12-21 | A worker's false claim on a file no task owns gave it the file and stopped the run | 🟢 Closed |
+| [L-136](#l-136) | 2026-12-21 | A pull request with every check green stayed open: automerge did not run after the binaries workflow | 🟢 Closed |
+| [L-137](#l-137) | 2026-12-21 | A GitHub API error in the merge step left a pull request with every check green unmerged | 🟢 Closed |
 | [L-138](#l-138) | 2026-12-21 | The progress report dropped its whole worktrees section when a worktree vanished mid-read | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
@@ -1841,6 +1843,39 @@ happened, so that each problem is closed once and never met twice
   test_unchanged_blockers.py fail on the workflow of origin/develop)
 - **Test:** `tests/harness/workflows/claims/test_unchanged_blockers.py`
 - **Rule:** [TKT-19](../../.claude/rules/tickets.md#tkt-19)
+
+### <a id="l-136"></a>L-136: A pull request with every check green stayed open: automerge did not run after the binaries workflow
+
+- **Status:** 🟢 Closed
+- **Seen:** PR #424 (T8.02), 2026-12-21
+- **What happened:** The macOS job of the workflow Package binaries was cancelled after 15 minutes, run again and
+  passed. Every check of the head commit was then green and the pull request was labelled automerge, yet it stayed open
+  until a new run of gitflow set off automerge
+- **Cause:** automerge.yml ran only on workflow_run of CI and gitflow. When Package binaries, which also checks a pull
+  request, finished last or was run again, nothing started automerge, and its earlier runs had waited on the binaries'
+  checks still going
+- **Fix:** automerge.yml also runs on workflow_run of Package binaries, so it runs again when any workflow that checks a
+  pull request finishes; a run that ends failed or cancelled still merges nothing
+  (test_automerge_runs_again_when_any_workflow_that_checks_a_pull_request_finishes fails on the automerge.yml of
+  origin/develop)
+- **Test:** `tests/ci/workflows/test_gitflow_workflows.py`
+- **Rule:** [TKT-15](../../.claude/rules/tickets.md#tkt-15)
+
+### <a id="l-137"></a>L-137: A GitHub API error in the merge step left a pull request with every check green unmerged
+
+- **Status:** 🟢 Closed
+- **Seen:** PR #425 (T3.33), 2026-12-21: automerge run 50776796667
+- **What happened:** The merge step printed Checks of #425: skipped success, then GraphQL: Something went wrong while
+  executing your query, and ended with exit code 1. The pull request stayed open until the run was started again
+- **Cause:** The merge step made each gh call once: the title read and the merge itself (both GraphQL, the log does not
+  say which one failed, but the step ended before Merged was printed), so one transient error of GitHub's API ended the
+  run with nothing left to start another
+- **Fix:** Once every check passed, automerge.yml makes the title read and the merge (into develop and into master)
+  through retried, three attempts at most, RETRY_WAIT_S apart (10 s); a merge whose answer was lost but which GitHub
+  made (state MERGED) is not made again, and a red check still merges nothing
+  (test_a_merge_that_fails_for_a_moment_is_made_again and three more fail on the automerge.yml of origin/develop)
+- **Test:** `tests/ci/release/test_automerge.py`
+- **Rule:** [TKT-15](../../.claude/rules/tickets.md#tkt-15)
 
 ### <a id="l-138"></a>L-138: The progress report dropped its whole worktrees section when a worktree vanished mid-read
 

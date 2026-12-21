@@ -61,8 +61,8 @@ class TicketTreeCommand(HarnessCommand):
         Carry the uncommitted work of a ticket between worktrees, and commit it once, when the ticket is done (TKT-5,
         TKT-16). Its usage, which ``--help`` prints, is ``USAGE``: ``prepare``, ``home``, ``status``, ``start``,
         ``handoff``, ``integrate``, ``integrate-team``, ``track``, ``diff``, ``changes``, ``docs``, ``finish``,
-        ``follow-develop`` and ``refresh`` (``--push`` to republish a rebuilt branch whose pull request is open),
-        each with ``--ticket <ID>``. Each prints JSON (or the diff or
+        ``follow-develop``, ``refresh`` (``--push`` to republish a rebuilt branch whose pull request is open),
+        ``fixup``, ``adopt`` and ``unchanged``, each with ``--ticket <ID>``. Each prints JSON (or the diff or
         table asked for) on stdout, and a failure on stderr with exit code 1; a ticket ID of the wrong shape exits 2.
         ``prepare`` and ``follow-develop`` with ``--mark-readmes`` exit 3 when the only files that conflict with
         ``develop`` are READMEs, written with their conflict markers and listed under ``readmes``.
@@ -92,6 +92,7 @@ Usage (any command but start and handoff may run from the main checkout or from 
     python3 .claude/scripts/tickets/ticket_tree.py integrate-team --ticket T1.13 --contract <file> --handoff <file> [--handoff ...]
     python3 .claude/scripts/tickets/ticket_tree.py track     --ticket T0.07 --path <file> [--path ...]   (coordinator only)
     python3 .claude/scripts/tickets/ticket_tree.py adopt     --ticket T0.07 --task K07 --path <file> [--path ...] [--present-only]
+    python3 .claude/scripts/tickets/ticket_tree.py unchanged --ticket T0.07 --path <file> [--path ...]
     python3 .claude/scripts/tickets/ticket_tree.py diff      --ticket T0.07 [--from TREE] [--name-only]
     python3 .claude/scripts/tickets/ticket_tree.py changes   --ticket T0.07 [--write | --check]
     python3 .claude/scripts/tickets/ticket_tree.py docs      --ticket T0.07                 (prints nothing when all is well)
@@ -145,6 +146,11 @@ the script uses git *trees* (``git write-tree`` on a temporary index), which nev
   it did not have before is listed under ``problems``. A path that names no file or folder of the repository is never
   a guard test; with ``--present-only`` it is not given either, but listed under ``absent``: the workflow then sends
   the failing test the blocked task's problem names to the task that owns it (TKT-19, T3.28).
+- ``unchanged`` tells which of the files a worker blamed the ticket left as its base has them (TKT-19, L-135): in
+  ``HEAD`` of the home, with no change there, staged or not, the same on ``origin/develop`` when it is known, none of
+  the ticket's own files and in no pending hand-off. It prints ``unchanged`` and ``changed``, and exits 1 when none is
+  unchanged. ``ticket-run.js`` runs it before ``adopt``: a file unchanged whose named check passes in the home is not
+  given, and the worker is retried, told that the failure is in its own files.
 - ``track`` adds files the coordinator (the person's session, never a worker) changed in the home outside the plan,
   such as a backlog line in ``pyproject.toml``, to the ticket's own files, so that ``diff``, ``changes``, the
   verifier's clean tree and ``finish`` include them (TKT-5, TKT-19). It refuses a path that names no file, a worker
@@ -221,6 +227,7 @@ Each command prints JSON (or the diff or table asked for) on stdout, and a failu
         "refresh",
         "fixup",
         "adopt",
+        "unchanged",
     )
     README_CONFLICT: ClassVar[int] = 3
 
@@ -287,7 +294,7 @@ Each command prints JSON (or the diff or table asked for) on stdout, and a failu
                 command.add_argument("--merged", action="append", default=[])
             if name in ("status", "prepare"):
                 command.add_argument("--brief", action="store_true")
-            if name in ("track", "adopt"):
+            if name in ("track", "adopt", "unchanged"):
                 command.add_argument("--path", action="append", required=True)
             if name == "adopt":
                 command.add_argument("--task", required=True)
@@ -393,6 +400,8 @@ Each command prints JSON (or the diff or table asked for) on stdout, and a failu
                 return self.tracker.track(top, ticket, args.path), 0
             case "adopt":
                 return self.integrator.adopt(top, ticket, args.task, args.path, args.present_only), 0
+            case "unchanged":
+                return self.reads.unchanged(top, ticket, args.path)
             case "diff":
                 return self.reads.diff(top, ticket, args.from_tree, args.name_only), 0
             case "changes":

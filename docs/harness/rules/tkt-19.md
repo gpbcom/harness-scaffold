@@ -78,6 +78,17 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   passes now holds nothing: its blocker is dropped with a 🔄 event saying so, and the task it blocked is retried once,
   as any task whose blocker was cleared. One that still fails stops the run as above. The test is still never changed,
   exempted or given to a fixer.
+- **A blocking file is checked before it is given on a worker's word** (L-135). Before `adopt` gives a task a file
+  no task owns, the workflow runs, in the ticket's home and in one fixed runner step (TKT-7), `ticket_tree.py
+  unchanged --ticket <ID> --path <file>`, which tells whether the file is in `HEAD`, has no change in the home, is the
+  same on `origin/develop` when that is known, is none of the ticket's own files and is in no pending hand-off, then
+  the check the worker's problem names (`uv run pytest <test path> -q -n 2`, each path under `tests/` it names, or the
+  blocker itself when it is a test). A file unchanged whose check passes is not given and stops nothing: a 🔎 event
+  says so, and the task is retried once, told that the file is unchanged from the ticket's base, that the check it
+  named passes, and that the failure is in its own files; a finished task that reported it sends nothing. A changed
+  file, a check that fails, a problem that names no check, or a path of a hand-off `integrate` refused (its judgement,
+  not a worker's word) is given as above; so is the file a task names again after that retry, since its own work may
+  need it changed.
 - **A path that names no file or folder of the repository is never a guard test** (L-124): neither in the ticket's
   home nor in `HEAD`, it guards nothing, under `tests/convention/` too. When the blocked task's problem names a failing
   test that another task of the plan owns, the workflow runs `adopt --present-only`, which lists such a path under
@@ -148,6 +159,11 @@ a user's project: `adopt` refused it as a guard test, and the run stopped while 
 On 2026-12-21 T7.04's K08 and K09 reported the same convention failure: K09 named K03's folder, whose owner renamed the
 classes in the same round, and K08 named `tests/convention/test_repository_conventions.py`, refused as a guard test.
 The run stopped for a plan change although the convention tests passed by then, and running it again simply went on.
+The same day T6.06's K07 named `src/hscaffold/model/module/qa/release/verdict/verdict.py`, "an enum outside `enums.py`,
+without `@unique`, so tests/convention enum-placement and enum-unique fail": the file was unchanged from
+`origin/develop`, `ReleaseVerdict` there is a Pydantic model, and the convention tests passed in the ticket's home. `adopt`
+gave the file to K07, the plan then failed `check_plan.py` (no task owned the README of the folder now touched), and the
+run stopped for a plan change the ticket never needed.
 
 **Check:** `grep -n 'tkt-19' .claude/rules/tickets.md docs/harness/rules/tkt-19.md` finds the index entry and the
 heading; the wave of the workflow logs the blockers it sends before its retry, and so does `fixRound`;
@@ -209,3 +225,10 @@ the task that owns it before its retry, or when the run stops on it as a guard t
 `tests/harness/workflows/blockers/test_adopted_blockers.py` also fails when a guard test is not run again before the
 wave stops on it, when one that passes after the round's fixes still stops the run or its blocked task is not retried
 once, or when one that still fails no longer stops it (L-133).
+`tests/harness/workflows/claims/test_unchanged_blockers.py` fails when a file no task owns, unchanged from the ticket's
+base and whose named check passes in the home, is given to the task that blamed it or stops the run, when that task is
+not retried once with the fact that the failure is in its own files, when a finished task's such report sends anything,
+or when a changed file, a failing check, a problem naming no check or a file named again after the retry is no longer
+given as before; and `tests/harness/ticket_tree/unchanged/test_ticket_tree_unchanged.py` when `ticket_tree.py
+unchanged` takes for unchanged a file changed in the home, not in `HEAD`, integrated for the ticket or in a pending
+hand-off (L-135).

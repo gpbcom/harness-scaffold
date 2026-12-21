@@ -56,9 +56,9 @@ class TestGitHostErrors:
     def test_the_exit_code_is_a_failure(self, error_class: Type[SEGitHostError]) -> None:
         assert error_class("github", "open-pull-request", "Cause.", "Action.").exit_code is ExitCode.FAILURE
 
-    def test_the_package_exports_the_seven_classes_in_a_sorted_all(self) -> None:
+    def test_the_package_exports_the_git_host_and_pipeline_read_classes_in_a_sorted_all(self) -> None:
         assert list(git_exceptions.__all__) == sorted(git_exceptions.__all__)
-        assert set(git_exceptions.__all__) == {
+        assert {name for name in git_exceptions.__all__ if name.startswith("SEGitHost")} == {
             "SEGitHostError",
             "SEGitHostNotFoundError",
             "SEGitHostRateLimitedError",

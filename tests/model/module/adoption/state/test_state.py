@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
-from typing import List, Type, Union
+from typing import Dict, List, Type, Union
 
 import pytest
 from pydantic import ValidationError
@@ -11,8 +11,11 @@ from hscaffold.model.module.adoption.rule.enums import ExtractedRuleOrigin
 from hscaffold.model.module.adoption.rule.rule import ExtractedRule
 from hscaffold.model.module.adoption.rule.source.enums import RuleSourceKind
 from hscaffold.model.module.adoption.rule.source.source import RuleSource
+from hscaffold.model.module.adoption.scan.enums import GapKind, ScanPart
+from hscaffold.model.module.adoption.scan.gap.gap import ScanGap
 from hscaffold.model.module.adoption.scan.result.result import ScanResult
 from hscaffold.model.module.adoption.state.exception import (
+    SEAdoptStateInvalidNotRead,
     SEAdoptStateInvalidRoot,
     SEAdoptStateInvalidRules,
     SEAdoptStateInvalidScan,
@@ -31,11 +34,16 @@ class TestAdoptState:
         source = RuleSource(kind=RuleSourceKind.CI, path="ci.yml", read_by="ci")
         return ExtractedRule(id="AR-01", statement="Run the tests.", origin=ExtractedRuleOrigin.CI, sources=[source])
 
+    @pytest.fixture
+    def a_gap(self) -> ScanGap:
+        return ScanGap(kind=GapKind.NOT_READ, part=ScanPart.CI, subject="ci.yml", reason="It is not valid YAML.")
+
     def test_defaults(self, root: Path) -> None:
         state = AdoptState(root=root)
         assert state.root == root
         assert state.scan is None
         assert state.rules == []
+        assert state.not_read == []
 
     def test_a_missing_root_is_refused(self) -> None:
         with pytest.raises(ValidationError):
@@ -48,14 +56,29 @@ class TestAdoptState:
         assert state.scan == scan
         assert state.rules == [rule]
 
+    def test_full_valid_construction_with_not_read(self, root: Path, a_gap: ScanGap) -> None:
+        state = AdoptState(root=root, not_read=[a_gap])
+        assert state.not_read == [a_gap]
+
+    def test_not_read_holds_dicts_as_scan_gaps(self, root: Path, a_gap: ScanGap) -> None:
+        gap: Dict[str, str] = {"kind": "not-read", "part": "ci", "subject": "ci.yml", "reason": "It is not valid YAML."}
+        state = AdoptState.model_validate({"root": root, "not-read": [gap]})
+        assert state.not_read == [a_gap]
+
+    def test_not_read_is_written_under_its_kebab_case_alias(self, root: Path, a_gap: ScanGap) -> None:
+        dumped = AdoptState(root=root, not_read=[a_gap]).model_dump(by_alias=True)
+        assert "not-read" in dumped
+        assert "not_read" not in dumped
+
     def test_it_is_built_from_python_names_and_serialised_by_alias(self, root: Path) -> None:
         state = AdoptState.model_validate({"root": root, "scan": ScanResult(root=root)})
         assert state.model_dump(by_alias=True)["root"] == root
 
     def test_none_becomes_the_default(self, root: Path) -> None:
-        state = AdoptState.model_validate({"root": root, "scan": None, "rules": None})
+        state = AdoptState.model_validate({"root": root, "scan": None, "rules": None, "not-read": None})
         assert state.scan is None
         assert state.rules == []
+        assert state.not_read == []
 
     def test_none_for_the_root_raises_its_own_exception(self) -> None:
         with pytest.raises(SEAdoptStateInvalidRoot):
@@ -73,6 +96,8 @@ class TestAdoptState:
             ("scan", 3, SEAdoptStateInvalidScan),
             ("rules", "rule", SEAdoptStateInvalidRules),
             ("rules", [3], SEAdoptStateInvalidRules),
+            ("not-read", "gap", SEAdoptStateInvalidNotRead),
+            ("not-read", [3], SEAdoptStateInvalidNotRead),
         ],
     )
     def test_rejects_bad_values(
@@ -89,9 +114,10 @@ class TestAdoptState:
         with pytest.raises(ValidationError):
             AdoptState.model_validate({"root": root, "colour": "red"})
 
-    def test_round_trip(self, root: Path, a_rule: ExtractedRule) -> None:
-        state = AdoptState(root=root, scan=ScanResult(root=root), rules=[a_rule])
+    def test_round_trip(self, root: Path, a_rule: ExtractedRule, a_gap: ScanGap) -> None:
+        state = AdoptState(root=root, scan=ScanResult(root=root), rules=[a_rule], not_read=[a_gap])
         assert AdoptState.model_validate(state.model_dump(by_alias=True)) == state
+        assert AdoptState.model_validate(state.model_dump(by_alias=True)).not_read == [a_gap]
 
     def test_the_state_can_be_changed(self, root: Path) -> None:
         state = AdoptState(root=root)
@@ -112,6 +138,8 @@ class TestAdoptState:
             ("scan", "scan", SEAdoptStateInvalidScan),
             ("rules", "rule", SEAdoptStateInvalidRules),
             ("rules", [3], SEAdoptStateInvalidRules),
+            ("not_read", "gap", SEAdoptStateInvalidNotRead),
+            ("not_read", [3], SEAdoptStateInvalidNotRead),
         ],
     )
     def test_an_assignment_is_validated(
@@ -125,12 +153,17 @@ class TestAdoptState:
         with pytest.raises(exception):
             setattr(state, field, value)
 
+    def test_the_not_read_list_can_be_replaced(self, root: Path, a_gap: ScanGap) -> None:
+        state = AdoptState(root=root)
+        state.not_read = [a_gap]
+        assert state.not_read == [a_gap]
+
     def test_the_model_exception_subclasses_the_invalid_model_root(self) -> None:
         assert issubclass(SEInvalidAdoptStateException, SEInvalidModelException)
 
     @pytest.mark.parametrize(
         "exception",
-        [SEAdoptStateInvalidRoot, SEAdoptStateInvalidRules, SEAdoptStateInvalidScan],
+        [SEAdoptStateInvalidNotRead, SEAdoptStateInvalidRoot, SEAdoptStateInvalidRules, SEAdoptStateInvalidScan],
     )
     def test_every_field_exception_is_an_error_of_the_model(
         self, exception: Type[SEInvalidAdoptStateException]

@@ -9,6 +9,11 @@ from hscaffold.model.extension.adapter.git.exception.git_host_errors import (
     SEGitHostUnauthorizedError,
     SEGitHostUnreachableError,
 )
+from hscaffold.model.extension.adapter.git.exception.pipeline_read_errors import (
+    SEPipelineReadError,
+    SEPipelineReadUnparsableError,
+    SEPipelineReadUnreadableError,
+)
 
 __all__ = [
     "SEGitHostError",
@@ -18,4 +23,7 @@ __all__ = [
     "SEGitHostReservedError",
     "SEGitHostUnauthorizedError",
     "SEGitHostUnreachableError",
+    "SEPipelineReadError",
+    "SEPipelineReadUnparsableError",
+    "SEPipelineReadUnreadableError",
 ]

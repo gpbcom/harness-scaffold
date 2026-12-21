@@ -49,7 +49,9 @@ class BranchRebuild:
           and what to run: the same commit replayed onto the same base would otherwise conflict forever, and the
           branch may hold no merge commit.
         - The main checkout then moves to the new head with ``SharedBranch.move_to``, which keeps the running tickets'
-          uncommitted work.
+          uncommitted work. With ``mark_readmes`` (``finish --mark-readmes``, L-139), READMEs of that work that are the
+          only conflicts with the new head get their merge with conflict markers and nothing moves, as at the gate
+          (L-126); a run named ``resolved`` then keeps their working copies.
         - **The temporary worktree is always removed**, failure included (TKT-27).
         - ``refresh`` pushes nothing, unless it is given the ticket to push for (``refresh --push``): the branch must be
           the shared one or the ticket's own, published, with an open pull request, which is checked before anything
@@ -359,7 +361,11 @@ class BranchRebuild:
         return [line for line in listing.splitlines() if line]
 
     def rebuild(
-        self, top: Path, resolved: Optional[List[str]] = None, merged: Optional[List[str]] = None
+        self,
+        top: Path,
+        resolved: Optional[List[str]] = None,
+        merged: Optional[List[str]] = None,
+        mark_readmes: bool = False,
     ) -> JsonTypes.Object:
         """Replay the shared branch's own commits on ``origin/develop`` and move the main checkout there.
 
@@ -368,10 +374,15 @@ class BranchRebuild:
             resolved (Optional[List[str]]): The files already merged by hand, as ``SharedBranch.move_to`` takes them.
             merged (Optional[List[str]]): The files a replayed commit conflicts on that the person merged by hand in
                 the checkout's working copy, staged instead of refusing.
+            mark_readmes (bool): Whether READMEs of the running tickets' uncommitted work that are the only conflicts
+                with the rebuilt head get their merge with conflict markers, as ``SharedBranch.move_to`` writes it,
+                instead of a refusal (L-126).
 
         Returns:
             JsonTypes.Object: The result of ``move_to``, with ``onto``, ``rebuilt`` (old, new, subject of each commit)
-            and ``dropped``. Nothing moves when the branch is not behind.
+            and ``dropped``. Nothing moves when the branch is not behind, nor when READMEs were written with their
+            conflict markers: they are listed under ``readmes`` and the replayed commits are left with the temporary
+            worktree.
 
         Raises:
             SETicketTreeError: When the main checkout is not on the shared branch, when a commit conflicts on a file
@@ -424,12 +435,16 @@ class BranchRebuild:
                 else:
                     rebuilt.append({"old": commit, "new": new, "subject": subject})
             target = self.git.head(worktree)
-            result = self.shared.move_to(home, target, resolved)
+            result = self.shared.move_to(home, target, resolved, mark_readmes)
         finally:
             self._remove(home, worktree)
         result["onto"] = onto
         result["rebuilt"] = list(rebuilt)
         result["dropped"] = list(dropped)
+        readmes = result.get(self.shared.READMES_KEY)
+        if isinstance(readmes, list) and readmes:
+            self.logger.warning("The branch stays: %d READMEs to merge with %s first.", len(readmes), onto)
+            return result
         self.logger.info("Rebuilt %d commits on %s, dropped %d.", len(rebuilt), onto, len(dropped))
         return result
 

@@ -62,6 +62,11 @@ class TicketFinisher:
         - **Finish rebuilds the branch on ``origin/develop`` first when develop moved** (UC-F5-08 step 3): the branch's
           commits and the ticket's work are replayed on it, the generated files regenerated, and the result reports
           ``rebuilt``. A ticket already on ``origin/develop`` finishes as before (D47).
+        - **READMEs that are the only conflicts of that rebuild are merged as at the gate** (``mark_readmes``, L-139):
+          each is written with its three-way merge and conflict markers, as ``SharedBranch.move_to`` does for
+          ``prepare`` (L-126), nothing is committed nor pushed, and the result lists them under ``readmes``. Once both
+          sides are kept in each, finish runs again with them named ``resolved``. T8.03's finish refused on two READMEs
+          of ``qa/`` and its run ended without its pull request. Any other conflict still refuses, and nothing changes.
         - **Finish never publishes a commit that does not land on the current ``origin/develop``** (L-121): just before
           the push, it fetches ``develop`` again and, when ``develop`` moved while the locks and graphs were rebuilt,
           rebuilds the branch on it once more (``develop_moved``), at most ``BranchRebuild.LANDING_ATTEMPTS`` times
@@ -308,7 +313,13 @@ class TicketFinisher:
         return not holds and not merged
 
     def _publish(
-        self, home: Path, ticket: str, open_pull_request: bool, published: str, own: List[str]
+        self,
+        home: Path,
+        ticket: str,
+        open_pull_request: bool,
+        published: str,
+        own: List[str],
+        resolved: Optional[List[str]] = None,
     ) -> JsonTypes.Object:
         """Land the branch on the current ``origin/develop``, then push it and open or update its pull request.
 
@@ -318,6 +329,8 @@ class TicketFinisher:
             open_pull_request (bool): Whether to open or update the pull request after the push.
             published (str): The head the remote had for the branch before the finish fetched, or an empty string.
             own (List[str]): The ticket's own files, empty when it has no state, which bound what the push may change.
+            resolved (Optional[List[str]]): The files already merged with ``develop`` by hand, whose working copy is
+                kept when they conflict.
 
         Returns:
             JsonTypes.Object: The push and its pull request, with ``develop_moved`` when the branch was rebuilt, and
@@ -327,7 +340,7 @@ class TicketFinisher:
             SETicketTreeError: When ``BranchRebuild.land`` refuses, a commit to push changes a file outside the ticket's
                 scope (``PushScope``), or the push fails. Nothing is pushed before the scope is checked.
         """
-        landed = self.rebuild.land(home, f"ticket_tree.py finish --ticket {ticket}")
+        landed = self.rebuild.land(home, f"ticket_tree.py finish --ticket {ticket}", resolved)
         self.scope.refuse_outside(home, ticket, own, published)
         if self._rewritten(home, published):
             pushed = self.publisher.republish(home, ticket, published, open_pull_request)
@@ -386,16 +399,29 @@ class TicketFinisher:
         self.logger.info("Pushed the fix-up %s of %s.", commit, ticket)
         return result
 
-    def _finish_locked(self, home: Path, ticket: str, open_pull_request: bool) -> JsonTypes.Object:
+    def _finish_locked(
+        self,
+        home: Path,
+        ticket: str,
+        open_pull_request: bool,
+        resolved: Optional[List[str]] = None,
+        mark_readmes: bool = False,
+    ) -> JsonTypes.Object:
         """Commit and publish the ticket, the finish lock held.
 
         Args:
             home (Path): The ticket's home.
             ticket (str): The ticket ID.
             open_pull_request (bool): Whether to open or update the pull request after the push.
+            resolved (Optional[List[str]]): The files already merged with ``develop`` by hand, whose working copy is
+                kept when they conflict.
+            mark_readmes (bool): Whether READMEs that are the only conflicts with ``develop`` get their merge with
+                conflict markers, instead of a refusal (L-139).
 
         Returns:
-            JsonTypes.Object: The commit, the home, the tasks, the locks rebuilt, and the push or merge.
+            JsonTypes.Object: The commit, the home, the tasks, the locks rebuilt, and the push or merge; or, when
+            READMEs were written with their conflict markers, the home and those READMEs (``readmes``), nothing
+            committed.
 
         Raises:
             SETicketTreeError: When ``.rej`` files are left, the state records no own files on the shared branch,
@@ -409,7 +435,15 @@ class TicketFinisher:
             raise SETicketTreeError(f"Resolve and delete these .rej files first: {', '.join(left)}.")
         remote = self.git.has_remote(home)
         published = self.publisher.published_head(home, self.git.current_branch(home)) if remote else ""
-        rebuilt = self.rebuild.rebuild(home) if remote and self.rebuild.behind(home) else None
+        rebuilt = (
+            self.rebuild.rebuild(home, resolved, mark_readmes=mark_readmes)
+            if remote and self.rebuild.behind(home)
+            else None
+        )
+        readmes = rebuilt.get(self.rebuild.shared.READMES_KEY) if rebuilt is not None else None
+        if isinstance(readmes, list) and readmes:
+            self.logger.warning("Finish of %s waits for %d READMEs to be merged with develop.", ticket, len(readmes))
+            return {"home": str(home), "committed": False, self.rebuild.shared.READMES_KEY: list(readmes)}
         state = self.states.load_state(home, ticket)
         paths = self._own_paths(home, ticket, state)
         changed = bool(paths) and bool(
@@ -425,7 +459,7 @@ class TicketFinisher:
                 "home": str(home),
                 "tasks": list(self.states.integrated_ids(state)),
             }
-            resumed.update(self._publish(home, ticket, open_pull_request, published, paths))
+            resumed.update(self._publish(home, ticket, open_pull_request, published, paths, resolved))
             resumed["resumed"] = True
             if rebuilt is not None:
                 resumed["rebuilt"] = rebuilt
@@ -447,7 +481,7 @@ class TicketFinisher:
         if rebuilt is not None:
             result["rebuilt"] = rebuilt
         if remote:
-            result.update(self._publish(home, ticket, open_pull_request, published, paths))
+            result.update(self._publish(home, ticket, open_pull_request, published, paths, resolved))
         else:
             result.update(
                 {"pushed": False, "merge": self.merge.merge_locally(home, ticket), "branch": self.git.DEVELOP}
@@ -459,16 +493,29 @@ class TicketFinisher:
     # Publicly Exposed Methods #
     ############################
 
-    def finish(self, top: Path, ticket: str, open_pull_request: bool = True) -> JsonTypes.Object:
+    def finish(
+        self,
+        top: Path,
+        ticket: str,
+        open_pull_request: bool = True,
+        resolved: Optional[List[str]] = None,
+        mark_readmes: bool = False,
+    ) -> JsonTypes.Object:
         """Commit the ticket's own files once on the shared branch, then publish it or merge it locally.
 
         Args:
             top (Path): The checkout the command runs in.
             ticket (str): The ticket ID.
             open_pull_request (bool): Whether to open or update the pull request after the push.
+            resolved (Optional[List[str]]): The files already merged with ``develop`` by hand (``--resolved``), whose
+                working copy is kept when they conflict.
+            mark_readmes (bool): Whether READMEs that are the only conflicts with ``develop`` get their merge with
+                conflict markers, instead of a refusal (``--mark-readmes``, L-139).
 
         Returns:
-            JsonTypes.Object: The commit, the home, the tasks, the locks rebuilt, and the push or merge.
+            JsonTypes.Object: The commit, the home, the tasks, the locks rebuilt, and the push or merge; or, when
+            READMEs were written with their conflict markers, the home and those READMEs (``readmes``), nothing
+            committed.
 
         Notes:
             One finish runs at a time: a lock in the common git directory serialises them.
@@ -479,7 +526,7 @@ class TicketFinisher:
         lock_path.parent.mkdir(parents=True, exist_ok=True)
         with lock_path.open("w", encoding="utf-8") as lock:
             fcntl.flock(lock, fcntl.LOCK_EX)
-            return self._finish_locked(home, ticket, open_pull_request)
+            return self._finish_locked(home, ticket, open_pull_request, resolved, mark_readmes)
 
     def fixup(self, top: Path, ticket: str, subject: str, paths: List[str]) -> JsonTypes.Object:
         """Commit a fix of a finished ticket whose pull request is open, as a second commit of it, and push it.

@@ -72,6 +72,44 @@ class TestAutomerge:
         calls = run_automerge(tmp_path, scenario("feature/x", "master", [], self.GREEN))
         assert not calls_to(calls, "pr", "merge")
 
+    def test_a_merge_that_fails_for_a_moment_is_made_again(self, tmp_path: Path) -> None:
+        # L-137: a GraphQL error of GitHub left a pull request with every check green unmerged.
+        case = scenario("feature/tickets", "develop", ["backend/sales/x.py"], self.GREEN)
+        case["failures"] = {"pr merge": 2, "pr view": 1}
+        calls = run_automerge(tmp_path, case)
+        merges = calls_to(calls, "pr", "merge")
+        assert len(merges) == 3
+        assert all("--match-head-commit" in argv(merge) for merge in merges)
+        assert "T0.10: merge feature/tickets into develop (#12)" in argv(merges[-1])
+        assert [call for call in calls if "DELETE" in argv(call)]
+
+    def test_a_merge_that_keeps_failing_is_made_three_times_then_fails_the_run(self, tmp_path: Path) -> None:
+        case = scenario("feature/tickets", "develop", ["backend/sales/x.py"], self.GREEN)
+        case["failures"] = {"pr merge": 9}
+        calls = run_automerge(tmp_path, case, returncode=1)
+        assert len(calls_to(calls, "pr", "merge")) == 3
+        assert not [call for call in calls if "DELETE" in argv(call)]
+
+    def test_a_merge_made_though_its_answer_was_lost_is_not_made_again(self, tmp_path: Path) -> None:
+        case = scenario("feature/tickets", "develop", ["backend/sales/x.py"], self.GREEN)
+        case["failures"] = {"pr merge": 1}
+        case["state"] = "MERGED"
+        calls = run_automerge(tmp_path, case)
+        assert len(calls_to(calls, "pr", "merge")) == 1
+        assert [call for call in calls if "DELETE" in argv(call)]
+
+    def test_a_release_merge_that_fails_for_a_moment_is_made_again_with_the_release_token(self, tmp_path: Path) -> None:
+        case = scenario("release/0.1.0", "master", [".github/workflows/ci.yml"], self.GREEN)
+        case["failures"] = {"pr merge": 1}
+        merges = calls_to(run_automerge(tmp_path, case), "pr", "merge")
+        assert [merge["token"] for merge in merges] == [RELEASE_TOKEN, RELEASE_TOKEN]
+
+    def test_a_red_check_is_never_tried_again(self, tmp_path: Path) -> None:
+        case = scenario("feature/tickets", "develop", ["backend/sales/x.py"], {**self.GREEN, "result": "failure"})
+        case["failures"] = {"pr merge": 1}
+        calls = run_automerge(tmp_path, case)
+        assert not calls_to(calls, "pr", "merge")
+
     def test_a_red_check_holds_the_release(self, tmp_path: Path) -> None:
         checks = {**self.GREEN, "python / repository": "failure"}
         calls = run_automerge(tmp_path, scenario("release/0.1.0", "master", [], checks))

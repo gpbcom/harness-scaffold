@@ -803,7 +803,7 @@
    {
     "kind": "test",
     "path": "tests/ci/workflows/test_gitflow_workflows.py",
-    "what": "the GitFlow workflows"
+    "what": "the GitFlow workflows; automerge runs again when any workflow that checks a pull request finishes (L-136)"
    },
    {
     "kind": "test",
@@ -818,7 +818,7 @@
    {
     "kind": "test",
     "path": "tests/ci/release/test_automerge.py",
-    "what": "a check that failed then passed merges; a latest failed run or status holds; a latest queued run waits; same-name checks of two apps are judged apart; every run and page is read; a ticket merged by the workflow has its issues closed after the merge, and a release closes none"
+    "what": "a check that failed then passed merges; a latest failed run or status holds; a latest queued run waits; same-name checks of two apps are judged apart; every run and page is read; a ticket merged by the workflow has its issues closed after the merge, and a release closes none; a merge that fails for a moment is made again, three times at most, and one GitHub made is not made again (L-137)"
    },
    {
     "kind": "script",

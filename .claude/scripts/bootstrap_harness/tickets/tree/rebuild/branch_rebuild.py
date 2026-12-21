@@ -49,7 +49,7 @@ class BranchRebuild:
           and what to run: the same commit replayed onto the same base would otherwise conflict forever, and the
           branch may hold no merge commit.
         - **A file named ``merged`` must keep the lines ``develop`` added** since the branch's base (``AddedLines``,
-          L-145): one that drops them is refused before anything changes, naming the first ones, for the person to
+          L-146): one that drops them is refused before anything changes, naming the first ones, for the person to
           merge them in. T3.10's refresh of #421 took README copies written before ``develop`` gained other tickets'
           lines, and pushed a commit that deleted them with no warning.
         - The main checkout then moves to the new head with ``SharedBranch.move_to``, which keeps the running tickets'
@@ -470,7 +470,7 @@ class BranchRebuild:
         Raises:
             SETicketTreeError: When the main checkout is not on the shared branch, when a commit conflicts on a file
                 that is not generated nor merged by hand, when a file named merged is missing, holds a conflict
-                marker or drops a line ``develop`` added (L-145), when a merge commit is among the own commits, when a
+                marker or drops a line ``develop`` added (L-146), when a merge commit is among the own commits, when a
                 lock cannot be rebuilt, or when the running tickets' work conflicts. Nothing is changed.
 
         Notes:

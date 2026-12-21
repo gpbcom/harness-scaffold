@@ -5,7 +5,7 @@ develop and the running tickets both changed ``src/hscaffold/model/module/qa/REA
 ``src/hscaffold/module/qa/README.md``. The rebuild on ``origin/develop`` that finish runs first never took
 ``--mark-readmes`` (L-126), so nothing was committed or pushed and the person merged the READMEs by hand.
 
-A README named ``--resolved`` whose copy drops a line ``develop`` added is refused, with nothing committed (L-145).
+A README named ``--resolved`` whose copy drops a line ``develop`` added is refused, with nothing committed (L-146).
 """
 
 from __future__ import annotations

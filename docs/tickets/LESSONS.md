@@ -144,7 +144,7 @@ happened, so that each problem is closed once and never met twice
 | [L-142](#l-142) | 2026-12-21 | A refresh held finish.lock for 100 minutes drawing its graphs while other finishes waited | 🟢 Closed |
 | [L-143](#l-143) | 2026-12-21 | The report counted a cancelled check nowhere, so a pull request automerge could not merge looked green | 🟢 Closed |
 | [L-144](#l-144) | 2026-12-21 | README graphs drawn during every ticket | 🟢 Closed |
-| [L-145](#l-145) | 2026-12-21 | A refresh --merged copy that predates develop's lines dropped them from the rebuilt commit | 🟢 Closed |
+| [L-146](#l-146) | 2026-12-21 | A refresh --merged copy that predates develop's lines dropped them from the rebuilt commit | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -2021,7 +2021,7 @@ happened, so that each problem is closed once and never met twice
   `tests/harness/docs/milestone/test_milestone_graphs.py`
 - **Rule:** [TKT-29](../../.claude/rules/tickets.md#tkt-29)
 
-### <a id="l-145"></a>L-145: A refresh --merged copy that predates develop's lines dropped them from the rebuilt commit
+### <a id="l-146"></a>L-146: A refresh --merged copy that predates develop's lines dropped them from the rebuilt commit
 
 - **Status:** 🟢 Closed
 - **Seen:** 2026-12-21, PR #421 (T3.10)

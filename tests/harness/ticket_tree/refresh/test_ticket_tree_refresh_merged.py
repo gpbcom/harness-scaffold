@@ -6,7 +6,7 @@ commit onto the same base, and the branch may hold no merge commit, so it refuse
 
 On 2026-12-21, T3.10's ``refresh --push --merged`` of #421 took README copies written before ``develop`` gained other
 tickets' lines in them, and pushed a commit that deleted T8.04's ``qa doctor`` section and T8.03's rows with no warning
-(L-145): a copy that drops a line ``develop`` added is now refused, with nothing changed.
+(L-146): a copy that drops a line ``develop`` added is now refused, with nothing changed.
 """
 
 from __future__ import annotations

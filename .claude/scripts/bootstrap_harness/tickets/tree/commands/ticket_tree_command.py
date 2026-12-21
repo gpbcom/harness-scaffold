@@ -184,7 +184,7 @@ the script uses git *trees* (``git write-tree`` on a temporary index), which nev
   ``origin/develop``, with no conflict marker, then run ``refresh`` again with ``--merged <file>`` (repeatable, L-114),
   and its working copy is the file of the rebuilt commit, with no merge commit; a conflicting file not named still
   refuses, its message naming every ``--merged`` to give. A ``--merged`` or ``--resolved`` copy that drops a line
-  ``develop`` added since the branch's base is refused, with nothing changed and its first lost lines named (L-145):
+  ``develop`` added since the branch's base is refused, with nothing changed and its first lost lines named (L-146):
   merge them in, then run again. The uncommitted work of the running tickets stays, as for
   ``follow-develop``, and ``--resolved <file>`` keeps a file's working copy.
   It pushes nothing. It prints ``moved``, ``rebuilt`` and ``dropped``, and changes nothing when the branch is up to date.

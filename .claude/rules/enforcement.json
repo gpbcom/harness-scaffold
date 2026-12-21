@@ -905,7 +905,7 @@
    {
     "kind": "test",
     "path": "tests/harness/ticket_tree/readme/test_finish_readmes.py",
-    "what": "finish --mark-readmes whose only conflicts with develop are READMEs writes their three-way merge with conflict markers and commits and pushes nothing (exit 3), then finishes on develop once they are named --resolved; a conflict in another file, or no --mark-readmes, changes nothing (L-139); a README named --resolved that drops a line develop added is refused with nothing committed (L-145)"
+    "what": "finish --mark-readmes whose only conflicts with develop are READMEs writes their three-way merge with conflict markers and commits and pushes nothing (exit 3), then finishes on develop once they are named --resolved; a conflict in another file, or no --mark-readmes, changes nothing (L-139); a README named --resolved that drops a line develop added is refused with nothing committed (L-146)"
    },
    {
     "kind": "test",
@@ -1583,12 +1583,12 @@
    {
     "kind": "test",
     "path": "tests/harness/ticket_tree/refresh/test_ticket_tree_refresh_merged.py",
-    "what": "a replayed commit that conflicts on a file not generated refuses with nothing changed and names the --merged to give; refresh --merged <file> stages the file the person merged by hand in the checkout, so that the rebuilt commit holds it with no merge commit, and with --push publishes it; a conflicting file not named, or one still holding a conflict marker, is refused with nothing changed (L-114); a --merged copy that drops a line develop added since the branch's base is refused with nothing changed and the line named, and one that keeps it lands (L-145)"
+    "what": "a replayed commit that conflicts on a file not generated refuses with nothing changed and names the --merged to give; refresh --merged <file> stages the file the person merged by hand in the checkout, so that the rebuilt commit holds it with no merge commit, and with --push publishes it; a conflicting file not named, or one still holding a conflict marker, is refused with nothing changed (L-114); a --merged copy that drops a line develop added since the branch's base is refused with nothing changed and the line named, and one that keeps it lands (L-146)"
    },
    {
     "kind": "script",
     "path": ".claude/scripts/bootstrap_harness/tickets/tree/git/added_lines.py",
-    "what": "AddedLines refuses a --merged or --resolved copy that drops a line develop added since the base, naming the first lost lines (L-145)"
+    "what": "AddedLines refuses a --merged or --resolved copy that drops a line develop added since the base, naming the first lost lines (L-146)"
    },
    {
     "kind": "test",

@@ -11,7 +11,7 @@ from bootstrap_harness.tickets.tree.models.exceptions import SETicketTreeError
 
 
 class AddedLines:
-    """The lines ``develop`` added to a file that a copy merged by hand must keep (TKT-16, TKT-25, L-145).
+    """The lines ``develop`` added to a file that a copy merged by hand must keep (TKT-16, TKT-25, L-146).
 
     Attributes:
         SHOWN_MAX (int): How many lost lines a refusal quotes.
@@ -29,7 +29,7 @@ class AddedLines:
         - Lines are compared with their surrounding blanks stripped.
         - T3.10's refresh of #421 took copies of three READMEs written before ``develop`` gained other tickets' lines
           in them, and pushed a commit that deleted T8.04's ``qa doctor`` section, T8.03's ``templates/qa/`` rows and
-          T3.33's wording catalogue, with no warning (L-145).
+          T3.33's wording catalogue, with no warning (L-146).
     """
 
     SHOWN_MAX: ClassVar[int] = 3

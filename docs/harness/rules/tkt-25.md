@@ -71,7 +71,7 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   conflict marker, then runs `ticket_tree.py refresh --ticket <ID> --merged <file> [--push]` (one `--merged` per file):
   that working copy is the file of the replayed commit. A conflicting file not named, or one still holding a conflict
   marker, refuses as before, with nothing changed. **A `--merged` copy that drops a line `develop` added since the
-  branch's base is refused too, with nothing changed** (`AddedLines`, L-145): its message names the file and the first
+  branch's base is refused too, with nothing changed** (`AddedLines`, L-146): its message names the file and the first
   lost lines, and the person merges them in, never works around it (TKT-19).
 
 **Why:** after a few weeks of parallel tickets, a repository holds many local branches, merged branches on GitHub and

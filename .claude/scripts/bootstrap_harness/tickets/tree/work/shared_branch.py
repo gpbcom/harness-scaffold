@@ -55,7 +55,7 @@ class SharedBranch:
         - **A file named ``resolved`` keeps its working copy** when it conflicts: the person or a fixer already
           merged ``develop``'s version into it, so the old base no longer tells the change apart. It is refused while
           it still holds a conflict marker, and a resolved file that does not conflict is merged as any other.
-        - **A file named ``resolved`` that drops lines ``develop`` added is refused** (``AddedLines``, L-145), and
+        - **A file named ``resolved`` that drops lines ``develop`` added is refused** (``AddedLines``, L-146), and
           nothing changes: a copy written before ``develop`` gained them would otherwise delete them, as T3.10's
           READMEs did. The person merges them in and runs again.
         - **Only READMEs left in conflict are written with their markers when asked** (``mark_readmes``, L-126): each
@@ -131,7 +131,7 @@ class SharedBranch:
 
         Raises:
             SETicketTreeError: When a file named resolved still holds a conflict marker, or drops a line the target
-                added (L-145).
+                added (L-146).
         """
         if name not in resolved:
             return False
@@ -429,7 +429,7 @@ class SharedBranch:
 
         Raises:
             SETicketTreeError: When the target and the running tickets changed a file in ways that conflict, or when
-                a file named resolved still holds a conflict marker or drops a line the target added (L-145).
+                a file named resolved still holds a conflict marker or drops a line the target added (L-146).
 
         Notes:
             - It does no ancestry check: the caller says the target is the right one.

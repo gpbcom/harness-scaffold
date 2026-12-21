@@ -1,0 +1,78 @@
+{
+ "ticket": "T6.06",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T6.06/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/command/board/board.py src/hscaffold/command/board/release.py src/hscaffold/model/module/board/release/__init__.py src/hscaffold/model/module/board/release/change/__init__.py src/hscaffold/model/module/board/release/change/change.py src/hscaffold/model/module/board/release/change/exception/__init__.py src/hscaffold/model/module/board/release/change/exception/release_change_exceptions.py src/hscaffold/model/module/board/release/enums.py src/hscaffold/model/module/board/release/record/__init__.py src/hscaffold/model/module/board/release/record/exception/__init__.py src/hscaffold/model/module/board/release/record/exception/release_record_exceptions.py src/hscaffold/model/module/board/release/record/record.py src/hscaffold/model/module/board/release/suite/__init__.py src/hscaffold/model/module/board/release/suite/exception/__init__.py src/hscaffold/model/module/board/release/suite/exception/suite_result_exceptions.py src/hscaffold/model/module/board/release/suite/suite.py src/hscaffold/module/board/release/__init__.py src/hscaffold/module/board/release/document/__init__.py src/hscaffold/module/board/release/document/document.py src/hscaffold/module/board/release/exception/__init__.py src/hscaffold/module/board/release/exception/release_errors.py src/hscaffold/module/board/release/history/__init__.py src/hscaffold/module/board/release/history/history.py src/hscaffold/module/board/release/release.py src/hscaffold/module/board/release/report/__init__.py src/hscaffold/module/board/release/report/report.py src/hscaffold/module/board/release/suite/__init__.py src/hscaffold/module/board/release/suite/factory/__init__.py src/hscaffold/module/board/release/suite/factory/factory.py src/hscaffold/module/board/release/suite/suite.py src/hscaffold/module/board/release/version/__init__.py src/hscaffold/module/board/release/version/version.py src/hscaffold/module/setup/generation/pipeline/render.py tests/command/board/test_release.py tests/extension/adapter/git/pipeline/project/test_bare.py tests/extension/adapter/git/pipeline/test_release.py tests/model/module/board/release/change/test_change.py tests/model/module/board/release/record/test_record.py tests/model/module/board/release/suite/test_suite.py tests/model/module/board/release/test_enums.py tests/module/board/release/document/test_document.py tests/module/board/release/exception/test_release_errors.py tests/module/board/release/history/test_history.py tests/module/board/release/release/conftest.py tests/module/board/release/release/stand_in_host.py tests/module/board/release/release/test_host.py tests/module/board/release/release/test_plain.py tests/module/board/release/release/test_refusal.py tests/module/board/release/report/test_report.py tests/module/board/release/sample_release.py tests/module/board/release/suite/test_suite.py tests/module/board/release/version/test_version.py tests/module/setup/generation/pipeline/test_release.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T6.06/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/command/board/board.py src/hscaffold/command/board/release.py src/hscaffold/model/module/board/release/__init__.py src/hscaffold/model/module/board/release/change/__init__.py src/hscaffold/model/module/board/release/change/change.py src/hscaffold/model/module/board/release/change/exception/__init__.py src/hscaffold/model/module/board/release/change/exception/release_change_exceptions.py src/hscaffold/model/module/board/release/enums.py src/hscaffold/model/module/board/release/record/__init__.py src/hscaffold/model/module/board/release/record/exception/__init__.py src/hscaffold/model/module/board/release/record/exception/release_record_exceptions.py src/hscaffold/model/module/board/release/record/record.py src/hscaffold/model/module/board/release/suite/__init__.py src/hscaffold/model/module/board/release/suite/exception/__init__.py src/hscaffold/model/module/board/release/suite/exception/suite_result_exceptions.py src/hscaffold/model/module/board/release/suite/suite.py src/hscaffold/module/board/release/__init__.py src/hscaffold/module/board/release/document/__init__.py src/hscaffold/module/board/release/document/document.py src/hscaffold/module/board/release/exception/__init__.py src/hscaffold/module/board/release/exception/release_errors.py src/hscaffold/module/board/release/history/__init__.py src/hscaffold/module/board/release/history/history.py src/hscaffold/module/board/release/release.py src/hscaffold/module/board/release/report/__init__.py src/hscaffold/module/board/release/report/report.py src/hscaffold/module/board/release/suite/__init__.py src/hscaffold/module/board/release/suite/factory/__init__.py src/hscaffold/module/board/release/suite/factory/factory.py src/hscaffold/module/board/release/suite/suite.py src/hscaffold/module/board/release/version/__init__.py src/hscaffold/module/board/release/version/version.py src/hscaffold/module/setup/generation/pipeline/render.py tests/command/board/test_release.py tests/extension/adapter/git/pipeline/project/test_bare.py tests/extension/adapter/git/pipeline/test_release.py tests/model/module/board/release/change/test_change.py tests/model/module/board/release/record/test_record.py tests/model/module/board/release/suite/test_suite.py tests/model/module/board/release/test_enums.py tests/module/board/release/document/test_document.py tests/module/board/release/exception/test_release_errors.py tests/module/board/release/history/test_history.py tests/module/board/release/release/conftest.py tests/module/board/release/release/stand_in_host.py tests/module/board/release/release/test_host.py tests/module/board/release/release/test_plain.py tests/module/board/release/release/test_refusal.py tests/module/board/release/report/test_report.py tests/module/board/release/sample_release.py tests/module/board/release/suite/test_suite.py tests/module/board/release/version/test_version.py tests/module/setup/generation/pipeline/test_release.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T6.06/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T6.06/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-1926224-qnz5myl4-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T6.06/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T6.06/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T6.06",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T6.06/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T6.06",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T6.06/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

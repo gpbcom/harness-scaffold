@@ -50,7 +50,10 @@
 > to a group of tickets, built by T5.11: a ticket, an epic, a phase, or several at once, and one ticket ID behaves as
 > before. `ticket approve <refs>` approves the plans that pass their check, after the person confirms. The run of the approved plan, `ticket run`, is built by T5.07: it
 > runs the waves of the plan and leaves the files uncommitted. The sub-group `board`, built by T6.05, gives each branch
-> its verdict with `board branches` and deletes the finished ones with `board prune`, in [`board/`](board/board.py).
+> its verdict with `board branches` and deletes the finished ones with `board prune`, in [`board/`](board/board.py). The
+> top-level command `release`, built by T6.06, cuts a version with `hscaffold release [<version>] [--dry-run]`, and its
+> hidden `--local` option is the one the host's release job runs. It is registered by `BoardCommand`, in
+> [`board/release.py`](board/release.py).
 > Only these two commands of the group are built, and their names are Proposed, so they may change before the roadmap
 > settles them. The sub-group `telemetry`, built by T9.14, turns the anonymous usage telemetry on with
 > `telemetry on` and off with `telemetry off`, in [`telemetry/`](telemetry/telemetry.py). The sub-command `adopt` scans an existing project and stops after the scan, with its `--scan-only` option, in
@@ -117,6 +120,7 @@ setup, rule, spec, ticket and board. Nothing imports it except the console scrip
 | Print the status line: the branch, the running tickets and the board's counts, without the network | [REQ-T13-06](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-06-the-status-line.md) |
 | Give each branch its verdict, and print the verdicts of the local and remote branches | [UC-F6-05](../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-05-give-each-branch-its-verdict-and-prune.md) |
 | Delete the branches whose verdict allows it, after a backup bundle, never the main or the development branch | [UC-F6-05](../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-05-give-each-branch-its-verdict-and-prune.md), [BR-F6-04](../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-04-a-branch-is-deleted-only-after-a-backup.md) |
+| Cut a release: the next version or the one given, the changes since the last tag, and the release on the host or its files written here | [UC-F6-06](../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-06-release-a-version.md), [FL-F6-02](../../../docs/specs/02-functional/f06-board-gitflow-and-release/flows/fl-f6-02-release-a-version.md) |
 | Change the long-lived branches only through pull requests | [BR-F6-01](../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-01-long-lived-branches-change-only-through-pull-requests.md) |
 | Open a ticket of the roadmap, write its plan as a task graph, and check its approval | [UC-F5-01](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-01-open-a-ticket-from-the-roadmap.md), [UC-F5-02](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-02-plan-a-ticket-as-a-task-graph.md), [UC-F5-03](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-03-approve-a-plan.md) |
 | Start the requirements interview from the command line | [UC-F11-01](../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-01-start-the-requirements-interview.md) |
@@ -621,6 +625,10 @@ each command in the order `HscaffoldCommand.application()` registers it.
     - `0`: the listing is printed, or the prune is done, or nothing is to do;
     - `1`: a failed backup, a deletion or a rebase that failed, or `--force`;
     - `2`: a `harness.yaml` that cannot be used, or the board module switched off.
+18. **`release`.** [`ReleaseCommand`](board/release.py) registers the top-level command `release`, with the optional
+    `version` argument, `--dry-run` and the hidden `--local`. It calls `ReleaseFlow.release()` in
+    [`module/board/release/`](../module/board/release/release.py) once, with `asyncio.run`, and leaves with the code the
+    flow returns (UC-F6-06, FL-F6-02). It holds no logic.
 
 ### The status line
 
@@ -699,6 +707,7 @@ The exit codes of `qa doctor`, from the result of the three checks:
 | `TicketCommand` | [`ticket/ticket.py`](ticket/ticket.py) | `LifecycleCommand` | `register(app)`, `open_ticket(ctx, ticket_id)`, `plan_ticket(ctx, ticket_id)`, `run_ticket(ctx, ticket_id)` |
 | `BoardCommand` | [`board/board.py`](board/board.py) | `LifecycleCommand` | `callback()`, `register(app)`, which adds the group `board` |
 | `BranchesCommand` | [`board/branches.py`](board/branches.py) | `LifecycleCommand` | `callback()`, `register(app)`, `branches(ctx)`, `prune(ctx, dry_run, rebase_live, force)` |
+| `ReleaseCommand` | [`board/release.py`](board/release.py) | `LifecycleCommand` | `callback()`, `register(app)`, `release(ctx, version, dry_run, local)` |
 | `QaCommand` | [`qa/qa.py`](qa/qa.py) | None | `register(app)`, which adds the group `qa` with its sub-commands |
 | `QaPersonasCommand` | [`qa/personas.py`](qa/personas.py) | `LifecycleCommand` | `callback()`, `personas(ctx, dry_run)` |
 | `QaDoctorCommand` | [`qa/doctor.py`](qa/doctor.py) | `LifecycleCommand` | `callback()`, `doctor(ctx, allowlist)` |
@@ -733,7 +742,8 @@ src/hscaffold/command/
 ├── board/             # The board group
 │   ├── __init__.py    # Makes the folder a package
 │   ├── board.py       # BoardCommand: the board group, which registers branches and prune
-│   └── branches.py    # BranchesCommand: the branches and prune commands, with --dry-run, --rebase-live and --force
+│   ├── branches.py    # BranchesCommand: the branches and prune commands, with --dry-run, --rebase-live and --force
+│   └── release.py     # ReleaseCommand: the top-level release command, with --dry-run and the hidden --local
 ├── adoption/          # The adopt command
 │   ├── __init__.py    # Makes the folder a package
 │   └── adopt.py       # AdoptCommand: the adopt command, with --scan-only, calling AdoptFlow
@@ -960,6 +970,13 @@ changes no verdict, as the main and the development branches are always refused.
 it is done or nothing is to do, `1` for a failed backup, a deletion or a rebase, or `--force`, and `2` for a
 `harness.yaml` that cannot be used or a board module switched off.
 
+`release [<version>]` cuts a version. Without a version it takes the next minor one after the last `v<x.y.z>` tag, and a
+version at or below an existing tag is refused. `--dry-run` prints the last tag, the version and the number of changes,
+and changes nothing. On a host with workflows it asks for confirmation, starts the release workflow and follows it. With
+the hidden `--local` option, or on a host without workflows, it runs the test suites here and writes the changelog, the
+release notes and the test report, then prints the Git commands that finish the release. A refusal, such as a missing
+credential, a branch that is not pushed or a failed suite, stops the command with the message of its error.
+
 The interview modes are told apart by their options, and they cannot be combined:
 
 | Command | Needs a terminal | Exit code |
@@ -1060,7 +1077,9 @@ The tests of the credentials group are in [`tests/command/credential/`](../../..
   with [UC-F5-01](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-01-open-a-ticket-from-the-roadmap.md),
   [UC-F5-02](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-02-plan-a-ticket-as-a-task-graph.md) and
   [UC-F5-03](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-03-approve-a-plan.md).
-- [module/board](../module/board/README.md), the board modules that `board branches` and `board prune` call, with
+- [module/board](../module/board/README.md), the board modules that `board branches`, `board prune` and `release` call, with
+  [UC-F6-06, release a version](../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-06-release-a-version.md),
+  [FL-F6-02, release a version](../../../docs/specs/02-functional/f06-board-gitflow-and-release/flows/fl-f6-02-release-a-version.md),
   [UC-F6-05, give each branch its verdict and prune](../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-05-give-each-branch-its-verdict-and-prune.md),
   [BR-F6-04, a branch is deleted only after a backup](../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-04-a-branch-is-deleted-only-after-a-backup.md)
   and [BR-F6-01, long-lived branches change only through pull requests](../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-01-long-lived-branches-change-only-through-pull-requests.md).

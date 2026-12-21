@@ -17,9 +17,10 @@
 
 > [!NOTE]
 > **Status: partly built, in phase [P6](../../../../docs/specs/00-vision/roadmap/phases/07-p6-board-gitflow-and-release.md).**
-> T6.05 builds the branch verdicts (`hscaffold board branches`) and the prune (`hscaffold board prune`), with the models of
+> T6.05 builds the branch verdicts (`hscaffold board branches`) and the prune (`hscaffold board prune`), and T6.06
+> builds the release (`hscaffold release`), with the models of
 > [`model/module/board/`](../../model/module/board/README.md). The other tickets of P6 (the board, the publication, the
-> release, the issue forms, the claims and the work in progress) are still to come, in the sprints S17 and S18. What
+> issue forms, the claims and the work in progress) are still to come, in the sprints S17 and S18. What
 > the adapters those tickets will call can do today is listed in the overview.
 
 ## 📑 Table of contents
@@ -42,10 +43,11 @@ It never names a tool: it reaches the Git host through `GitHostAdapter` ([`host.
 which `AdapterLookup` builds from `harness.yaml`, and reads the local repository through `BranchRepository`. The
 project-management interface `ProjectToolAdapter` ([`tool.py`](../../extension/adapter/pm/tool.py)) is not used yet.
 
-### What is built: the branch verdicts and the prune
+### What is built: the branch verdicts, the prune and the release
 
 | Ticket | Built | Where | Specification |
 | --- | --- | --- | --- |
+| T6.06 | `hscaffold release [<version>]`: the release on the host's workflow, or the files written here with `--local`, with the changelog and the notes on `release/<version>` | [`release/`](release/), [`command/board/release.py`](../../command/board/release.py) | [UC-F6-06](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-06-release-a-version.md), [FL-F6-02](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/flows/fl-f6-02-release-a-version.md), [E-F6-03](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-03-release.md), [BR-F6-03](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-03-a-release-reaches-the-main-branch-by-itself.md) |
 | T6.05 | One verdict per branch, local and on the host, and `prune` after a backup bundle | [`branch/`](branch/), [`flow.py`](flow.py), [`command/board/branches.py`](../../command/board/branches.py) | [UC-F6-05](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-05-give-each-branch-its-verdict-and-prune.md), [E-F6-02](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-02-branch-verdict.md), [BR-F6-04](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-04-a-branch-is-deleted-only-after-a-backup.md) |
 
 ### What the roadmap will deliver
@@ -58,7 +60,6 @@ The planned paths are those of the roadmap, and each ticket's plan may name them
 | T6.02 | The six ticket states mapped to columns, and the moves the ticket commands make at each step | `module/board/column/`, `module/board/move/`, `module/ticket/run/` | [UC-F6-02](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-02-move-a-card-as-its-ticket-progresses.md), [FL-F6-01](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/flows/fl-f6-01-a-ticket-from-backlog-to-done.md), [BR-F6-06](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-06-columns-map-to-each-tool-s-own-states.md) |
 | T6.03 | `hscaffold board`: the board in the terminal, with each ticket's worktree and pull request, and a plain form for CI | `module/board/view/`, `core/terminal/output/view/board/`, `command/board/show.py` | [UC-F6-03](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-03-show-the-board-in-the-terminal.md), [S-F6-01](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/screens/s-f6-01-board-in-the-terminal.md) |
 | T6.04 | Publish a branch with its automerge pull request (the command name `board publish` is Proposed) | `module/board/publication/`, `command/board/publish.py` | [UC-F6-04](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-04-publish-a-branch-with-its-automerge-pull-request.md), [BR-F6-01](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-01-long-lived-branches-change-only-through-pull-requests.md) |
-| T6.06 | `hscaffold release <version>`: the host's release workflow, with the changelog and notes written on `release/<version>` | `module/board/release/`, `command/release.py` | [UC-F6-06](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-06-release-a-version.md), [FL-F6-02](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/flows/fl-f6-02-release-a-version.md), [BR-F6-03](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-03-a-release-reaches-the-main-branch-by-itself.md) |
 | T6.07 | The customer issue forms of each host, and the approval label on an issue an agent creates | `module/board/issue/` | [UC-F6-07](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-07-report-a-customer-issue.md) |
 | T6.09 | A person claims a ticket, and the claim shows on the card | `module/board/claim/`, `command/claim.py` | [UC-F9-03](../../../../docs/specs/02-functional/f09-team-collaboration/use-cases/uc-f9-03-claim-a-ticket.md), [REQ-T04-07](../../../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-07-assignees-of-the-board-items.md) |
 | T6.12 | Everyone's work in progress: each person, their claimed tickets and pull requests | `module/board/work/in/progress/` | [UC-F9-07](../../../../docs/specs/02-functional/f09-team-collaboration/use-cases/uc-f9-07-see-everyone-s-work-in-progress.md), [S-F9-01](../../../../docs/specs/02-functional/f09-team-collaboration/README.md) |
@@ -241,6 +242,66 @@ classDiagram
     BranchReport --> BranchVerdict
 ```
 
+### The release flow
+
+`hscaffold release [<version>]` cuts a version. The flow is in [`release/`](release/), and it runs in one of two places:
+on the host's release workflow, which the person starts, or on this machine with the hidden `--local` option, which the
+host's release job runs. A release never commits, merges, tags, pushes or creates a branch from the flow itself
+([BR-F6-03](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-03-a-release-reaches-the-main-branch-by-itself.md)).
+
+```mermaid
+flowchart TD
+    cmd[hscaffold release version] --> guard{started by an agent?}
+    guard -->|yes| refuse[SEReleaseReserved]
+    guard -->|no| plan[ReleaseVersions and ReleaseHistory: last tag, version, changes]
+    plan --> dry{--dry-run?}
+    dry -->|yes| stop[print the plan, change nothing]
+    dry -->|no| where{--local, or no workflows on the host?}
+    where -->|yes| local[ReleaseSuites: run the CI steps of the packs]
+    local --> reports[ReleaseReports: one JUnit report per suite, one verdict]
+    reports --> docs[ReleaseDocuments: changelog, notes, test report, raw reports]
+    docs --> print[print the Git commands that finish by hand]
+    where -->|no| host[check the credential, the pushed branch, then the person's yes]
+    host --> start[GitHostAdapter.start_workflow: the release.yml of the host]
+    start --> follow[follow the run every 10 s, for at most one hour]
+    follow --> hostjob[host job: hscaffold release --local, then a pull request to main]
+    hostjob --> merged[automerge merges, the tag and the release are published, main is merged back]
+```
+
+1. **Plan.** `ReleaseFlow.release()` refuses a process started for an agent (the variable `HSCAFFOLD_AGENT` is set), then
+   reads the tags of the repository. `ReleaseVersions` finds the last `v<x.y.z>` tag and chooses the version: the next
+   minor one when none is given. A version at or below an existing tag is refused, so a repeated release of the same
+   version does nothing twice. `ReleaseHistory` lists the changes since the last tag, one `ReleaseChange` per pull request
+   or branch, with its kind (`feature`, `bugfix`, `hotfix`, `release` or `other`).
+2. **Test.** `ReleaseSuitesFactory` builds one `ReleaseSuites` run, an `AsyncRunnable`, which runs the CI steps of the
+   language packs in a temporary folder and writes one JUnit report per suite. Nothing is written under the project root
+   during this step, and no step output is logged.
+3. **Judge.** `ReleaseReports` reads the reports into `SuiteResult` records, and `verdict` gives `PASSED` only when every
+   suite passed.
+4. **Write.** `ReleaseRecord` gathers the version, the tag `v<version>`, the branch `release/<version>`, the head commit
+   of the development branch and the verdict. `ReleaseDocuments` checks and renders every text before the first byte is
+   written: the changelog section in `CHANGELOG.md`, `docs/releases/v<version>/RELEASE_NOTES.md`,
+   `docs/releases/v<version>/TEST_REPORT.md` and the raw reports under `docs/releases/v<version>/tests/`. A failed suite
+   writes nothing and raises `SEReleaseSuiteFailed`.
+5. **Hand over.** Locally, the flow prints the Git commands that the person runs to finish: create `release/<version>`,
+   commit the documents, merge into the main branch with `--no-ff`, tag, merge back and delete the release branch.
+6. **On the host.** `_on_host` checks that the person's credential works, that the development branch is on the remote,
+   and that the person answered yes to the question (a missing answer, or no terminal, is read as no). It then
+   starts the workflow of the host's pipeline with the `version` input, and follows the run. A failed run raises
+   `SEReleaseSuiteFailed`; a time-out prints the address of the run, which goes on without the flow.
+
+**The host's release job** is rendered from `templates/adapter/git/<host>/pipeline/release.yml` by
+[`PipelineRender`](../setup/generation/pipeline/render.py), after the jobs it waits for. The job runs
+`hscaffold release "$VERSION" --local`, opens a pull request from `release/<version>` to the main branch with the
+`automerge` label, waits for it to merge, tags the main branch, publishes the release and merges the main branch back
+into the development branch.
+
+**A host without workflows** (a plain Git host) takes the local path, so the release is always written the same way.
+
+> [!NOTE]
+> `ReleaseFlow` is a plain class that asks the other classes for each step. The suites run in `ReleaseSuites`, an
+> `AsyncRunnable` built by `ReleaseSuitesFactory`, and the writes are in `ReleaseDocuments`. The classes are in [`release/`](release/).
+
 ## 🕸️ Code graph
 
 ![graphify graph of this folder](.graphify/graph.svg)
@@ -268,6 +329,7 @@ board/
 │   └── ticket/        # BranchTicket: the ticket ids of names and subjects
 ├── exception/         # The SEBoard errors
 ├── flow.py            # BoardFlow: the project root and its harness.yaml, shared by the commands
+├── release/           # ReleaseFlow: the release, its suites, its reports and its documents, one entity per folder
 ├── README.md          # This page
 └── __init__.py        # The package
 ```

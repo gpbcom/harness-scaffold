@@ -1,0 +1,36 @@
+release:
+  stage: release
+  image: {{ image }}
+  needs: {{ needs }}
+  rules:
+    - if: $version
+  variables:
+    GIT_DEPTH: "0"
+  script:
+{{ setups }}
+    - pip install harness-scaffold
+    - git checkout -B "{{ development-branch }}" "$CI_COMMIT_SHA"
+    - hscaffold release "$version" --local
+    - |
+      set -e
+      git config user.name "release"
+      git config user.email "release@users.noreply.gitlab.com"
+      git checkout -b "release/$version"
+      git add -A
+      git commit -m "Release $version"
+      git push "https://oauth2:${RELEASE_TOKEN}@${CI_SERVER_HOST}/${CI_PROJECT_PATH}.git" "release/$version"
+      api="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}"
+      curl --fail --silent --show-error --request POST --header "PRIVATE-TOKEN: ${RELEASE_TOKEN}" "${api}/merge_requests" --data-urlencode "source_branch=release/$version" --data-urlencode "target_branch={{ main-branch }}" --data-urlencode "title=Release $version" --data-urlencode "description=Release notes: {{ notes-dir }}/v$version" --data-urlencode "labels=automerge" > /dev/null
+    - |
+      set -e
+      api="${CI_API_V4_URL}/projects/${CI_PROJECT_ID}"
+      for attempt in $(seq 1 120); do
+        state=$(curl --fail --silent --header "PRIVATE-TOKEN: ${RELEASE_TOKEN}" "${api}/merge_requests?source_branch=release/$version&target_branch={{ main-branch }}" | python -c "import json,sys; print(json.load(sys.stdin)[0]['state'])")
+        if [ "$state" = "merged" ]; then break; fi
+        sleep 30
+      done
+      test "$state" = "merged"
+      curl --fail --silent --show-error --request POST --header "PRIVATE-TOKEN: ${RELEASE_TOKEN}" "${api}/repository/tags" --data-urlencode "tag_name=v$version" --data-urlencode "ref={{ main-branch }}" > /dev/null
+      curl --fail --silent --show-error --request POST --header "PRIVATE-TOKEN: ${RELEASE_TOKEN}" "${api}/releases" --data-urlencode "tag_name=v$version" --data-urlencode "name=v$version" --data-urlencode "description=Release notes: {{ notes-dir }}/v$version" > /dev/null
+      curl --fail --silent --show-error --request POST --header "PRIVATE-TOKEN: ${RELEASE_TOKEN}" "${api}/merge_requests" --data-urlencode "source_branch={{ main-branch }}" --data-urlencode "target_branch={{ development-branch }}" --data-urlencode "title=Release $version back" --data-urlencode "labels=automerge" > /dev/null
+      curl --fail --silent --show-error --request DELETE --header "PRIVATE-TOKEN: ${RELEASE_TOKEN}" "${api}/repository/branches/release%2F$version" > /dev/null

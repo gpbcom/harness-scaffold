@@ -171,6 +171,7 @@ A template is found through [`AppConfigFile.templates`](../core/config/app/file.
 | Folder | Renders | Found by |
 | --- | --- | --- |
 | `templates/ticket/` | The ticket page and the planner's and ticket writer's prompts; the planner's prompt asks for `covers`, the requirement IDs that each task meets | [`module/ticket/opening/opening.py`](../module/ticket/opening/opening.py) and [`module/ticket/plan/planning.py`](../module/ticket/plan/planning.py) |
+| `templates/board/release/` | The release documents that `hscaffold release` writes: `CHANGELOG.md`'s section (`changelog.md`), the release notes (`notes.md`) and the test report (`report.md`) | [`module/board/release/document/document.py`](../module/board/release/document/document.py) |
 | `templates/spec/` | The specification pages and the READMEs of the specification tree. The screen pages `pages/gui-screen.md` and `pages/gui-list.md` are installed only in a project that declares a graphical interface, as [UC-F10-02](../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-02-specify-a-screen-and-its-states.md) sets out. The mock-up templates `mockup/brief.md`, the brief of the generation agent, and `mockup/skeleton.html`, the skeleton mock-up written before an AI tool fills it, are read by [`module/spec/mockup/generation/generation.py`](../module/spec/mockup/generation/generation.py) and [`module/spec/mockup/skeleton/skeleton.py`](../module/spec/mockup/skeleton/skeleton.py) | [`module/spec/page/template/template.py`](../module/spec/page/template/template.py), [`module/spec/screen/screen.py`](../module/spec/screen/screen.py) and the two mock-up modules above |
 | `templates/pack/python/` | The Python pack's files and its convention suite | [`extension/pack/python/python.py`](../extension/pack/python/python.py) and [`extension/pack/catalog.py`](../extension/pack/catalog.py) |
 | `templates/pack/typescript/` | The TypeScript pack's files | [`extension/pack/typescript/skeleton/skeleton.py`](../extension/pack/typescript/skeleton/skeleton.py) |
@@ -216,6 +217,7 @@ branches on a host's name: a host differs only by its files.
 | Part | Filled once per | Placeholders | Holds |
 | --- | --- | --- | --- |
 | `ci.yml` | The pipeline file of the host, named by the adapter's `pipeline_files` (for example `pipeline/ci.yml`) | `main-branch`, `development-branch`, `jobs` | The triggers and the list of the jobs |
+| `release.yml` | The release job of the host, once for the whole pipeline, and only when the part exists (GitHub, GitLab and Bitbucket have one) | `needs` (the ids of the jobs it waits for, as a JSON list), `main-branch`, `development-branch`, `notes-dir` | The job that runs `hscaffold release --local` on the host, opens the release pull request to the main branch, waits for its merge, tags and publishes the release, then merges the main branch back |
 | `job.yml` | Each job, one per folder of each language pack that gives CI steps | `id`, `name`, `image` (GitLab and Bitbucket only), `steps` | One job: its runner, and its steps |
 | `step.yml` | Each CI step of a job | `name`, `script` (the command, run in a subshell of its folder when it is not the root) | One step, in the host's syntax |
 | `tool/<tool>.yml` | Each tool a job's steps declare, once per job | `version` | The lines that set the tool up, such as `astral-sh/setup-uv` on GitHub or `pip install "uv==…"` on GitLab |
@@ -276,6 +278,7 @@ src/hscaffold/conf/
 ├── logger.yaml            # The logging: the console on stderr and a rotating file
 └── templates/             # Every shipped template, one folder per owner
     ├── adapter/           # The AI coding tools (ai/<tool>/, and ai/common/ for the common layer) and the Git hosts (git/<host>/)
+    ├── board/             # The release documents of hscaffold release: changelog, notes and test report (release/)
     ├── pack/              # The language packs: python/ and typescript/
     ├── qa/                # The prompt of the QA fleet's scenario compiler agent (scenario-compiler.md)
     ├── spec/              # The specification pages (pages/), the READMEs (readmes/) and the mock-up brief and skeleton (mockup/)

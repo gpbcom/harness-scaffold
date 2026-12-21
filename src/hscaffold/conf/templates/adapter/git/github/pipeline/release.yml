@@ -1,0 +1,52 @@
+  release:
+    name: Release
+    needs: {{ needs }}
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      VERSION: ${{ inputs.version }}
+      GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ secrets.RELEASE_TOKEN }}
+{{ setups }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install the engine
+        run: pip install harness-scaffold
+      - name: Write the release files
+        run: hscaffold release "$VERSION" --local
+      - name: Open the release pull request
+        run: |
+          set -e
+          git config user.name "release"
+          git config user.email "release@users.noreply.github.com"
+          git checkout -b "release/$VERSION"
+          git add -A
+          git commit -m "Release $VERSION"
+          git push origin "release/$VERSION"
+          gh pr create --base "{{ main-branch }}" --head "release/$VERSION" --title "Release $VERSION" --body "Release notes: {{ notes-dir }}/v$VERSION" --label automerge
+      - name: Wait for the merge, tag and publish
+        run: |
+          set -e
+          for attempt in $(seq 1 120); do
+            state=$(gh pr view "release/$VERSION" --json state --jq .state)
+            if [ "$state" = "MERGED" ]; then break; fi
+            sleep 30
+          done
+          test "$state" = "MERGED"
+          git fetch origin "{{ main-branch }}"
+          git tag "v$VERSION" "origin/{{ main-branch }}"
+          git push origin "v$VERSION"
+          gh release create "v$VERSION" --title "v$VERSION" --notes-file "{{ notes-dir }}/v$VERSION/{{ notes-file }}"
+      - name: Bring the release back to the development branch
+        run: |
+          set -e
+          gh pr create --base "{{ development-branch }}" --head "{{ main-branch }}" --title "Release $VERSION back" --body "Back-merge of v$VERSION." --label automerge
+          git push origin --delete "release/$VERSION"

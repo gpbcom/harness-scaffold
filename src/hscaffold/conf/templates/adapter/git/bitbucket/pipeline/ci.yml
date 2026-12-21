@@ -4,3 +4,8 @@ pipelines:
 {{ jobs }}
   branches:
     "{{{ main-branch }},{{ development-branch }}}": *checks
+  custom:
+    release:
+      - variables:
+          - name: version
+{{ release }}

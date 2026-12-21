@@ -67,11 +67,17 @@ rewritten by `upgrade`. A hand edit is drift: `hscaffold doctor --drift-only` fl
 To change the pipeline, write an override in the configuration and the overrides folder, which is merged into the file
 on each render, and never edit `.gitlab-ci.yml` itself.
 
+The release job is rendered from `templates/adapter/git/gitlab/pipeline/release.yml`, as the last stage of the pipeline. It
+waits for the jobs the pipeline has, through `needs`, and it runs only when the pipeline gets a `version` variable, which
+`hscaffold release` sets when the person starts it. It runs `hscaffold release "$version" --local`, pushes `release/<version>`,
+opens a merge request to the main branch with the `automerge` label, waits for its merge, creates the tag and the release,
+then opens the merge request that brings the main branch back into the development branch. Only the person starts it, through
+`hscaffold release`, never an agent ([REQ-T08-04](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)).
+
 **Not in it yet.** These are Proposed in the specifications and are not rendered:
 
 - the run only for what changed;
 - the rebase of open merge requests after a merge, `git.rebase-after-merge`;
-- the release job;
 - the safeguards of projects with images, an API or front ends, of [REQ-T03-08](../../specs/03-technical/t03-git-host-adapters/requirements/req-t03-08-pipelines-of-projects-with-images-an-api-or-front-ends.md);
 - the names of the secrets the pipeline reads, which are the GitLab variables of the project.
 

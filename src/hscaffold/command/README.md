@@ -620,6 +620,19 @@ The exit codes of `telemetry on` and `telemetry off`, from the errors of the con
 - `2`: the project is missing (`SETelemetryProjectMissingError`), or nobody can answer the confirmation
   (`SETelemetryUnattendedError`).
 
+### The qa group
+
+`hscaffold qa personas` draws the personas of the product from its specifications, with the read-only agent of
+[`module/qa/`](../module/qa/README.md) ([UC-F8-01](../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-01-draw-the-personas-from-the-specifications.md),
+[BR-F8-01](../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-01-the-fleet-never-sees-the-code.md)).
+`QaCommand` registers the group, and `QaPersonasCommand` holds no logic: it calls `PersonaFlow`. `--dry-run` prints the
+table and writes nothing. The command name is Proposed, as the module's README says.
+
+The exit codes of `qa personas`, from the errors of the flow:
+- `0`: the personas are written or unchanged, or a dry run ends with every record accepted;
+- `1`: the module `qa` is off in `harness.yaml`, or a record was refused;
+- `2`: `harness.yaml` is missing or invalid, or the usage is wrong.
+
 ### The classes of the folder
 
 | Class | File | Base | Public methods |
@@ -642,6 +655,8 @@ The exit codes of `telemetry on` and `telemetry off`, from the errors of the con
 | `TicketCommand` | [`ticket/ticket.py`](ticket/ticket.py) | `LifecycleCommand` | `register(app)`, `open_ticket(ctx, ticket_id)`, `plan_ticket(ctx, ticket_id)`, `run_ticket(ctx, ticket_id)` |
 | `BoardCommand` | [`board/board.py`](board/board.py) | `LifecycleCommand` | `callback()`, `register(app)`, which adds the group `board` |
 | `BranchesCommand` | [`board/branches.py`](board/branches.py) | `LifecycleCommand` | `callback()`, `register(app)`, `branches(ctx)`, `prune(ctx, dry_run, rebase_live, force)` |
+| `QaCommand` | [`qa/qa.py`](qa/qa.py) | None | `register(app)`, which adds the group `qa` with its sub-commands |
+| `QaPersonasCommand` | [`qa/personas.py`](qa/personas.py) | `LifecycleCommand` | `callback()`, `personas(ctx, dry_run)` |
 
 Every class keeps its help texts as `ClassVar` constants (`NAME`, `HELP` and one `*_HELP` per option), so that a test
 can read them, and takes its logger as its last constructor argument.
@@ -686,6 +701,10 @@ src/hscaffold/command/
 │   ├── lifecycle.py   # LifecycleCommand: the base of every command class, with its roots, its exit and its registration
 │   ├── uninstall.py   # UninstallCommand: the uninstall command, with --scope, --dry-run, --yes and --purge-overrides
 │   └── upgrade.py     # UpgradeCommand: the upgrade command, with --scope, --dry-run and --yes
+├── qa/                # The qa group, with the personas command
+│   ├── __init__.py    # Makes the folder a package
+│   ├── personas.py    # QaPersonasCommand: the personas command, with --dry-run, calling PersonaFlow
+│   └── qa.py          # QaCommand: the qa group, which registers personas
 ├── rule/              # The rule group, its rule pack group and the hook command
 │   ├── __init__.py    # Makes the folder a package
 │   ├── hook.py        # HookCommand: the hook command, with NAME, --list, --tool and --mode, calling HookFlow
@@ -723,6 +742,8 @@ uv run hscaffold uninstall --scope global --yes --purge-overrides
 uv run hscaffold doctor --drift-only
 uv run hscaffold telemetry on
 uv run hscaffold telemetry off
+uv run hscaffold qa personas
+uv run hscaffold qa personas --dry-run
 uv run hscaffold init ./my-project
 uv run hscaffold init --config harness.yaml
 uv run hscaffold interview --tool claude-code
@@ -917,6 +938,16 @@ command and the version reader, and run `--version` and `--help` twice to check 
 The tests of the credentials group are in [`tests/command/credential/`](../../../tests/command/credential).
 
 ## 📖 Related documentation
+
+- [UC-F8-01](../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-01-draw-the-personas-from-the-specifications.md) and
+  [E-F8-01](../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-01-qa-persona.md): the draw of the personas, and the record of a persona.
+- [BR-F8-01](../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-01-the-fleet-never-sees-the-code.md) and
+  [BR-F8-03](../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-03-every-bug-cites-the-specification-it-contradicts.md): the fleet never sees the code,
+  and every bug cites the specification it contradicts.
+- [BR-F4-04](../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md): nothing is invented.
+- [REQ-T05-01](../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-01-one-interface-for-every-ai-coding-tool.md):
+  one interface for every AI coding tool.
+- [D14](../../../docs/specs/06-decisions/product/d14-qa-fleet-module-built-with-it.md): the QA fleet module built with the harness.
 
 - [module/lifecycle](../module/lifecycle/README.md), the modules that the three lifecycle commands call.
 - [UC-F4-01, create the specifications folder](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-01-create-the-specifications-folder.md),

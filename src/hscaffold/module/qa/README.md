@@ -5,7 +5,7 @@
 <p align="center">
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic%202-E92063">
-  <img alt="Status: contracts built" src="https://img.shields.io/badge/status-contracts%20built-yellow">
+  <img alt="Status: personas built" src="https://img.shields.io/badge/status-personas%20built-yellow">
   <img alt="Phase P8" src="https://img.shields.io/badge/roadmap-P8-6f42c1">
   <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
 </p>
@@ -13,22 +13,24 @@
 <p align="center">
   <b>The QA module</b> will run a <b>fleet of AI personas</b> against a running copy of a product, <b>black box</b>, and
   report only the bugs that a <b>script reproduces</b> and that <b>cite the specification</b> they contradict.
-  <b>Its contracts are built</b>: the seven <b>JSON Schema</b> files, their examples and the models that read them.
+  <b>Its contracts and its personas are built</b>: the seven <b>JSON Schema</b> files, their examples and the models
+  that read them, and the <b>personas</b> drawn from the specifications by a <b>read-only agent</b>.
   The runner, the verdicts and the reports are still to come.
 </p>
 
 > [!NOTE]
-> **Status: contracts built, the rest to come, in phase [P8](../../../../docs/specs/00-vision/roadmap/phases/09-p8-qa-persona-fleet.md).**
+> **Status: contracts and personas built, the rest to come, in phase [P8](../../../../docs/specs/00-vision/roadmap/phases/09-p8-qa-persona-fleet.md).**
 > T8.01 built the [`contract/`](contract/contract.py) package and the models of
-> [`model/module/qa/`](../../model/module/qa/enums.py). The tickets T8.02 to T8.07 build the rest, in the sprints S21 and
-> S22. No `qa` command exists in the [command line](../../command/README.md). The test-environment contract below is
-> documentation only: nothing calls it before T8.04.
+> [`model/module/qa/`](../../model/module/qa/enums.py). T8.02 built the [`persona/`](persona/flow.py) package and the
+> `hscaffold qa personas` command, which draws the personas. The tickets T8.03 to T8.07 build the rest, in the sprints S21
+> and S22. The test-environment contract below is documentation only: nothing calls it before T8.04.
 
 ## 📑 Table of contents
 
 - [🔭 Overview](#-overview)
 - [💼 Business logic](#-business-logic)
 - [⚙️ How it works](#️-how-it-works)
+- [🧬 How the personas are drawn](#-how-the-personas-are-drawn)
 - [📜 The contracts](#-the-contracts)
 - [🧪 The test-environment contract](#-the-test-environment-contract)
 - [🕸️ Code graph](#️-code-graph)
@@ -52,7 +54,7 @@ are those of the roadmap, and each ticket's plan may name them differently.
 | Ticket | Delivers | Place under `src/hscaffold/` | Status | Specification |
 | --- | --- | --- | --- | --- |
 | T8.01 | The contracts of the fleet as JSON Schema files, examples and models: persona, scenario, verdict, bug report, release manifest, release event, release verdict | `module/qa/contract/`, `model/module/qa/`, `tests/contract/qa/` | Built, its tests to come | [E-F8-01 to E-F8-04](../../../../docs/specs/02-functional/f08-qa-persona-fleet/README.md) and the roadmap row |
-| T8.02 | The personas, drawn from the specifications by a read-only agent started through an AI tool adapter | `module/qa/persona/`, `command/qa/personas.py` | To come | [UC-F8-01](../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-01-draw-the-personas-from-the-specifications.md), [E-F8-01](../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-01-qa-persona.md) |
+| T8.02 | The personas, drawn from the specifications by a read-only agent started through an AI tool adapter | `module/qa/persona/`, `command/qa/personas.py` | Built | [UC-F8-01](../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-01-draw-the-personas-from-the-specifications.md), [E-F8-01](../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-01-qa-persona.md) |
 | T8.03 | The scenarios of a release: what the manifest declares delivered must work, the rest is "not yet delivered" and never a bug | `module/qa/scenario/` | To come | [UC-F8-02](../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-02-plan-the-scenarios-of-a-release.md), [E-F8-02](../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-02-scenario.md) |
 | T8.04 | The isolated runner: an ephemeral non-root container, the specifications handed in read-only and checked by checksum, an allowlisted network | `module/qa/runner/`, `command/qa/doctor.py`, `tests/e2e/qa/runner/` | To come | [UC-F8-03](../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-03-run-the-fleet-against-a-test-environment.md), [BR-F8-01](../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-01-the-fleet-never-sees-the-code.md), [BR-F8-04](../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-04-the-fleet-runs-isolated.md) |
 | T8.05 | The verdicts: pass or fail from scripts on a fresh restore, a failure re-run before it counts, an agent's finding a bug only once a script reproduces it | `module/qa/verdict/` | To come | [UC-F8-04](../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-04-judge-the-results-deterministically.md), [E-F8-03](../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-03-verdict.md), [BR-F8-02](../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-02-verdicts-come-from-deterministic-scripts.md) |
@@ -112,6 +114,80 @@ flowchart LR
 4. **Verdict.** Scripts run on a fresh restore of the test environment decide, and a failure is re-run before it counts.
 5. **Report and replay.** The report counts coverage, findings and cost by stage and model, files each bug through the
    adapter, and names the command that replays it.
+
+## 🧬 How the personas are drawn
+
+`hscaffold qa personas` ([UC-F8-01](../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-01-draw-the-personas-from-the-specifications.md))
+draws the personas of the product from its specifications, and never from its code
+([BR-F8-01](../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-01-the-fleet-never-sees-the-code.md)).
+Each persona is a record of [E-F8-01](../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-01-qa-persona.md),
+and each one cites the specification IDs it comes from, never an ID it has not read
+([BR-F4-04](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md)).
+The agent is started through an AI tool adapter ([REQ-T05-01](../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-01-one-interface-for-every-ai-coding-tool.md)),
+as [D14](../../../../docs/specs/06-decisions/product/d14-qa-fleet-module-built-with-it.md) builds the fleet with the harness.
+
+```mermaid
+flowchart TD
+    cmd[hscaffold qa personas] --> off{modules.qa on?}
+    off -- no --> refused[SEPersonaModuleOff, exit 1]
+    off -- yes --> ids[SpecBundle: IDs and checksum of docs/specs]
+    ids --> same{index.yaml has the same checksum, and personas exist?}
+    same -- yes --> keep[Print the table, write nothing, exit 0]
+    same -- no --> export[Export the specifications to a temporary folder]
+    export --> agent[PersonaAgent: read-only headless run, one retry]
+    agent -- invalid twice --> invalid[agent-output-invalid]
+    agent -- valid --> roster[PersonaRoster: validate, refuse, merge with the previous records]
+    roster --> dry{--dry-run?}
+    dry -- yes --> print[Print the table and the refusals, write nothing]
+    dry -- no --> store[PersonaStore: write the changed files and index.yaml]
+    store --> print2[Print the table and the refusals]
+```
+
+1. **The module is on.** `PersonaFlow` reads `harness.yaml`, and refuses with `SEPersonaModuleOff` when `modules.qa` is
+   false, so the command names the line to add. Nothing is read or written before that check.
+2. **The specifications are indexed.** [`SpecBundle`](persona/bundle/bundle.py) lists the IDs of `docs/specs/` and
+   computes their SHA-256 checksum over the files of the bundle. The IDs are the only input the roster checks citations
+   against, and the checksum is what the index records.
+3. **The unchanged path.** When `index.yaml` holds the same checksum and at least one persona is on disk, the command
+   prints the current table and exits with `0` without drawing, without writing and without starting an agent.
+4. **The export.** `SpecBundle.export` copies the specifications to a temporary folder outside the project, so the agent
+   reads a copy, and that folder is removed afterwards.
+5. **The read-only agent.** [`PersonaAgent`](persona/agent/agent.py) runs the adapter's headless mode with the read and
+   search tools only. Its answer is one YAML mapping: a `personas` list, and a `denied` list of the reads the tool refused.
+   Every denied read is logged at `WARNING`. Neither the prompt nor the answer is logged or quoted.
+6. **One retry.** An answer that is not YAML, has no `personas` list, has a `denied` key that is not a list of strings,
+   or comes from a run that did not end `done` is refused, and the agent runs once more with the refusal in its prompt.
+   After the second refusal the agent raises `SEPersonaOutputInvalid` with the report `agent-output-invalid`, and the
+   command writes nothing.
+7. **The roster.** [`PersonaRoster`](persona/roster/roster.py) refuses each record that is not a mapping, that fails the
+   [`QaPersona`](../../model/module/qa/persona/persona.py) model, or whose ID is already drawn. Each refusal names the
+   persona and is logged at `WARNING`, and the other records are kept.
+8. **Stable IDs.** A drawn persona that has the same name as a record on disk keeps that record's ID. A new one is a
+   draft. A record already on disk and not drawn again is kept as `retired`, and is listed as retired only the first time.
+   A persona that was `approved` stays `approved` when it is drawn again; every other drawn record is a `draft`.
+9. **The dry run.** `--dry-run` prints the table, the added and retired IDs and the refusals, and writes nothing.
+10. **The write.** [`PersonaStore`](persona/store/store.py) writes each `qa/personas/<id>.yaml` and `index.yaml` as
+    UTF-8 bytes, so the same records give the same files on every system. A file whose bytes are unchanged is not
+    rewritten. The index holds the checksum and the sorted IDs ([`PersonaInventory`](../../model/module/qa/persona/inventory/inventory.py)).
+11. **The table.** [`PersonaTable`](persona/table/table.py) prints each persona with its specification counts.
+
+### Exit codes
+
+| Code | When |
+| --- | --- |
+| `0` | The personas are written or unchanged, or the dry run ends, with every record accepted |
+| `1` | The module is off, or a record was refused |
+| `2` | A missing or invalid `harness.yaml`, or a usage error |
+
+### Proposed, not yet settled
+
+The following are Proposed in this page and not yet fixed by the specifications:
+
+- the command name `hscaffold qa personas`, in the roadmap row of T8.02;
+- the configuration key `qa.personas-dir`, which defaults to `qa/personas`; the code uses this folder as a constant
+  for now, and it is not read from `harness.yaml`;
+- the index file `index.yaml` beside the persona records;
+- the report `agent-output-invalid`, given when the agent gives no valid answer after its retry.
 
 ## 📜 The contracts
 
@@ -201,9 +277,11 @@ and [BR-F8-04](../../../../docs/specs/02-functional/f08-qa-persona-fleet/busines
 
 ![graphify graph of this folder](.graphify/graph.svg)
 
-The most connected nodes are `FleetContract`, the class that reads each contract, then the fields of the release manifest
-(`delivers`, `later`, `release`, `build`, `manifest`, `target`) and `SEQaError`, the base of the refusals. The graph is
-drawn from the code without the tests, and is redrawn with `python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/module/qa`.
+The most connected nodes are `FleetContract`, the class that reads each contract, then `PersonaFlow`, which runs
+`hscaffold qa personas`, `SpecBundle`, which indexes and hashes the specifications, and `PersonaRoster` and `PersonaStore`,
+which validate and write the personas. `SEPersonaError` is the base of the persona refusals, and `SEQaError` the base of
+the contract refusals. The graph is drawn from the code without the tests, and is redrawn with
+`python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/module/qa`.
 
 ## 📁 Structure
 
@@ -214,16 +292,37 @@ qa/
 │   ├── example/     # One example per contract, valid against its schema
 │   └── schema/      # One JSON Schema per contract
 ├── exception/       # SEQaError and its refusals, qa_errors.py
+├── persona/         # The personas drawn from the specifications (T8.02)
+│   ├── agent/       # PersonaAgent: the read-only headless run, its retry and its denied reads
+│   ├── bundle/      # SpecBundle: the IDs, the checksum and the export of docs/specs
+│   ├── exception/   # SEPersona errors: the module off, the missing specifications, the invalid output
+│   ├── roster/      # PersonaRoster: the validation, the refusals and the stable IDs
+│   ├── store/       # PersonaStore: the byte-identical writes of the records and index.yaml
+│   ├── table/       # PersonaTable: the plain table of the personas
+│   └── flow.py      # PersonaFlow: the whole run of hscaffold qa personas
 ├── README.md        # This page
 └── __init__.py      # The package, with no code of its own
 ```
 
 ## 📖 Related documentation
 
+- [UC-F8-01](../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-01-draw-the-personas-from-the-specifications.md) and
+  [E-F8-01](../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-01-qa-persona.md): the draw of the personas, and the record of a persona.
+- [BR-F8-01](../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-01-the-fleet-never-sees-the-code.md) and
+  [BR-F8-03](../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-03-every-bug-cites-the-specification-it-contradicts.md): the fleet never sees the code,
+  and every bug cites the specification it contradicts.
+- [BR-F4-04](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md): nothing is invented.
+- [REQ-T05-01](../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-01-one-interface-for-every-ai-coding-tool.md):
+  one interface for every AI coding tool.
+- [D14](../../../../docs/specs/06-decisions/product/d14-qa-fleet-module-built-with-it.md): the QA fleet module built with the harness.
+
 - [P8, QA persona fleet](../../../../docs/specs/00-vision/roadmap/phases/09-p8-qa-persona-fleet.md) and
   [F8, QA persona fleet](../../../../docs/specs/02-functional/f08-qa-persona-fleet/README.md).
 - [D14, the QA fleet module built with the harness](../../../../docs/specs/06-decisions/product/d14-qa-fleet-module-built-with-it.md).
 - [The modules](../README.md), [the orchestrator](../../engine/orchestrator/README.md) and
   [the repository layout](../../../../docs/specs/03-technical/repository-layout.md).
+- [UC-F8-01](../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-01-draw-the-personas-from-the-specifications.md),
+  [BR-F8-03](../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-03-every-bug-cites-the-specification-it-contradicts.md):
+  the draw of the personas and the citations they carry.
 
 <p align="center"><sub>Part of <a href="../../../../README.md">Harness-Scaffold</a>, the generic engine of the SimpleERP ticket harness · Apache-2.0</sub></p>

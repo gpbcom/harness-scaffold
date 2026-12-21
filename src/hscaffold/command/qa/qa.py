@@ -1,0 +1,50 @@
+from __future__ import annotations
+
+# Standard library imports
+from logging import Logger, getLogger
+from typing import ClassVar, Optional
+
+# Third-party imports
+import typer
+
+# First-party imports
+from hscaffold.command.qa.personas import QaPersonasCommand
+
+
+class QaCommand:
+    """Command class of ``hscaffold qa``, which holds no logic and registers the QA persona fleet commands.
+
+    Attributes:
+        NAME (str): Name of the command group.
+        HELP (str): Help of the group.
+        logger (Logger): Logger instance.
+
+    Notes:
+        - Usage: ``hscaffold qa personas [--dry-run]``.
+    """
+
+    NAME: ClassVar[str] = "qa"
+    HELP: ClassVar[str] = "Run the QA persona fleet of this project."
+
+    def __init__(self, logger: Optional[Logger] = None) -> None:
+        """Create the command.
+
+        Args:
+            logger (Optional[Logger]): Logger to use, a default one when ``None``.
+        """
+        self.logger = logger if logger else getLogger(__name__)
+
+    ############################
+    # Publicly Exposed Methods #
+    ############################
+
+    def register(self, app: typer.Typer) -> None:
+        """Add the ``qa`` group, with its sub-commands, to a Typer application.
+
+        Args:
+            app (typer.Typer): The application.
+        """
+        group = typer.Typer(name=self.NAME, help=self.HELP, no_args_is_help=True)
+        QaPersonasCommand().register(group)
+        app.add_typer(group, name=self.NAME, help=self.HELP)
+        self.logger.debug("Registered the %s group.", self.NAME)

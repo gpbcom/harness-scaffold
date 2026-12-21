@@ -1,0 +1,78 @@
+{
+ "ticket": "T8.02",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T8.02/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/command/hscaffold.py src/hscaffold/command/qa/__init__.py src/hscaffold/command/qa/personas.py src/hscaffold/command/qa/qa.py src/hscaffold/model/module/qa/persona/inventory/__init__.py src/hscaffold/model/module/qa/persona/inventory/exception/__init__.py src/hscaffold/model/module/qa/persona/inventory/exception/persona_inventory_exceptions.py src/hscaffold/model/module/qa/persona/inventory/inventory.py src/hscaffold/module/qa/persona/__init__.py src/hscaffold/module/qa/persona/agent/__init__.py src/hscaffold/module/qa/persona/agent/agent.py src/hscaffold/module/qa/persona/bundle/__init__.py src/hscaffold/module/qa/persona/bundle/bundle.py src/hscaffold/module/qa/persona/exception/__init__.py src/hscaffold/module/qa/persona/exception/persona_errors.py src/hscaffold/module/qa/persona/flow.py src/hscaffold/module/qa/persona/roster/__init__.py src/hscaffold/module/qa/persona/roster/roster.py src/hscaffold/module/qa/persona/store/__init__.py src/hscaffold/module/qa/persona/store/store.py src/hscaffold/module/qa/persona/table/__init__.py src/hscaffold/module/qa/persona/table/table.py tests/command/qa/test_personas.py tests/command/qa/test_qa.py tests/model/module/qa/persona/inventory/test_inventory.py tests/module/qa/persona/agent/test_agent.py tests/module/qa/persona/bundle/test_bundle.py tests/module/qa/persona/exception/test_persona_errors.py tests/module/qa/persona/fake/adapter.py tests/module/qa/persona/flow/conftest.py tests/module/qa/persona/flow/helpers.py tests/module/qa/persona/flow/test_flow.py tests/module/qa/persona/flow/test_refusal.py tests/module/qa/persona/flow/test_rerun.py tests/module/qa/persona/roster/test_roster.py tests/module/qa/persona/store/test_store.py tests/module/qa/persona/table/test_table.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T8.02/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/command/hscaffold.py src/hscaffold/command/qa/__init__.py src/hscaffold/command/qa/personas.py src/hscaffold/command/qa/qa.py src/hscaffold/model/module/qa/persona/inventory/__init__.py src/hscaffold/model/module/qa/persona/inventory/exception/__init__.py src/hscaffold/model/module/qa/persona/inventory/exception/persona_inventory_exceptions.py src/hscaffold/model/module/qa/persona/inventory/inventory.py src/hscaffold/module/qa/persona/__init__.py src/hscaffold/module/qa/persona/agent/__init__.py src/hscaffold/module/qa/persona/agent/agent.py src/hscaffold/module/qa/persona/bundle/__init__.py src/hscaffold/module/qa/persona/bundle/bundle.py src/hscaffold/module/qa/persona/exception/__init__.py src/hscaffold/module/qa/persona/exception/persona_errors.py src/hscaffold/module/qa/persona/flow.py src/hscaffold/module/qa/persona/roster/__init__.py src/hscaffold/module/qa/persona/roster/roster.py src/hscaffold/module/qa/persona/store/__init__.py src/hscaffold/module/qa/persona/store/store.py src/hscaffold/module/qa/persona/table/__init__.py src/hscaffold/module/qa/persona/table/table.py tests/command/qa/test_personas.py tests/command/qa/test_qa.py tests/model/module/qa/persona/inventory/test_inventory.py tests/module/qa/persona/agent/test_agent.py tests/module/qa/persona/bundle/test_bundle.py tests/module/qa/persona/exception/test_persona_errors.py tests/module/qa/persona/fake/adapter.py tests/module/qa/persona/flow/conftest.py tests/module/qa/persona/flow/helpers.py tests/module/qa/persona/flow/test_flow.py tests/module/qa/persona/flow/test_refusal.py tests/module/qa/persona/flow/test_rerun.py tests/module/qa/persona/roster/test_roster.py tests/module/qa/persona/store/test_store.py tests/module/qa/persona/table/test_table.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T8.02/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T8.02/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T8.02/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T8.02/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T8.02",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T8.02/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T8.02",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T8.02/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

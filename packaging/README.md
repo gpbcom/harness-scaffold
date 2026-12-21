@@ -5,6 +5,7 @@
 <p align="center">
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="cx_Freeze" src="https://img.shields.io/badge/freeze-cx__Freeze-0A9EDC">
+  <img alt="PyPI" src="https://img.shields.io/badge/distribution-PyPI-3775A9?logo=pypi&logoColor=white">
   <img alt="Tests: pytest" src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white">
   <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
 </p>
@@ -56,6 +57,14 @@ package and never changes it. Its entry scripts import the engine's command line
 
 - **No Python needed.** A user who installs the engine from a binary does not have to install Python or manage an
   environment first ([REQ-T10-01](../docs/specs/03-technical/t10-distribution/requirements/req-t10-01-frozen-binaries-for-every-platform.md)).
+- **Install with the Python tools.** A user who already has `uv` or `pipx` installs the engine with
+  `uv tool install harness-scaffold` or `pipx install harness-scaffold`, and gets the `hscaffold` command
+  ([REQ-T10-02](../docs/specs/03-technical/t10-distribution/requirements/req-t10-02-pypi-package.md)).
+- **Python 3.10 is refused.** The package requires Python `>=3.11`, so an install on Python 3.10 fails, names the bound
+  and installs nothing. The bound is proposed and still open ([Q1](../docs/specs/07-questions/q1-minimum-python-version.md)).
+- **A third-party pack installed beside the tool is found.** A pack installed with the tool is listed by the registry of
+  the installed environment, so the command finds it without a change to the engine
+  ([REQ-T01-05](../docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md)).
 - **The same programs everywhere.** One freeze set-up builds the same two programs on every operating system, so that
   a fix reaches every channel at once ([D17](../docs/specs/06-decisions/distribution/d17-install-channels.md)).
 - **Licences travel with the programs.** The build carries the licence of the engine and the licence files of every
@@ -70,10 +79,63 @@ package and never changes it. Its entry scripts import the engine's command line
 - **The frozen build finds what the package finds.** The registry listing program lets CI check that a frozen build
   sees the same packs and adapters as the Python package, third-party ones included
   ([REQ-T01-05](../docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md)).
+- **Nothing is published twice.** A version that already exists on the index is skipped and reported, so a second run for
+  one tag publishes nothing ([REQ-T01-03](../docs/specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)).
 - **Supported platforms.** The three operating systems and their architectures are those of
   [NFR-PLAT-02](../docs/specs/05-non-functional/platforms.md).
+- **The licence travels with the package.** The wheel and the source package both carry the Apache-2.0 licence file
+  ([D8](../docs/specs/06-decisions/vision/d8-apache-2-licence.md)).
 
 ## ⚙️ How it works
+
+### The PyPI package
+
+```mermaid
+flowchart LR
+    build[uv build] --> dist[(dist/ wheel and sdist)]
+    dist --> check[uvx twine check --strict]
+    dist --> metadata[metadata.py]
+    dist --> matrix[install matrix: uv and pipx, Windows, macOS, Linux]
+    matrix --> refusal[Python 3.10 refused]
+    matrix --> sample[sample.py writes a throw-away pack]
+    sample --> install[wheel installed with the sample pack]
+    install --> environment[environment.py finds the pack]
+    environment --> index[index.py asks the index]
+    index --> testpypi[test index]
+    testpypi --> pypi[PyPI, on a tag only]
+```
+
+1. **The package is built.** `uv build --out-dir dist` writes the wheel and the source package of the `harness-scaffold`
+   distribution ([`pyproject.toml`](../pyproject.toml)).
+2. **The archives are checked.** `uvx twine check --strict dist/*` checks the long description and the metadata that
+   PyPI reads, and [`metadata.py`](pypi/metadata.py) checks what the archives hold: the name, the licence, the
+   `Requires-Python` bound, the `hscaffold` console script and its target, the `Project-URL` labels and the licence file
+   in both archives.
+3. **The install matrix runs.** The `package-pypi.yml` workflow of [`.github/workflows/`](../.github/workflows/package-pypi.yml)
+   installs the wheel with `uv tool install` and with `pipx install` on Windows, macOS and Linux. On Python 3.10 the
+   install must fail, and [`sample.py`](pypi/sample.py) writes a throw-away language pack, which the workflow installs
+   beside the tool with `--with`, or with `pipx inject`.
+4. **The environment is read.** [`environment.py`](pypi/environment.py) finds the interpreter of the tool's environment
+   and runs the registry listing with it, to check that the sample pack is listed.
+5. **The index is asked.** [`index.py`](pypi/index.py) asks the JSON API of the index whether the version already exists,
+   and writes the answer to the step summary and the workflow outputs. An existing version is skipped.
+6. **The package is published.** The workflow uploads to the test index, then installs from it, and uploads to PyPI only
+   when the ref is a tag. Publication uses trusted publishing (OIDC), with no token secret.
+
+### Build, check and test the package
+
+Build and check the package locally, from the repository root:
+
+```bash
+uv build --out-dir dist
+uvx twine check --strict dist/*
+uv run --no-project python packaging/pypi/metadata.py
+```
+
+Once the package is installed, the `hscaffold` command is on the path with `uv tool install` or `pipx install`. The
+PyPI scripts are tested with `uv run pytest tests/packaging/pypi -n 2`.
+
+### The frozen programs
 
 ```mermaid
 flowchart LR
@@ -131,6 +193,10 @@ flowchart LR
 | `BuildArchive` | [`build_archive.py`](freeze/build_archive.py) | `name()` gives `hscaffold-<version>-<os>-<arch>` from the system and the machine, `suffix()` gives `.zip` on Windows and `.tar.gz` elsewhere, and `write()` packs the build into `build/archive/` after checking it holds a `LICENSE` file |
 | `hscaffold_entry.py` | [`hscaffold_entry.py`](freeze/hscaffold_entry.py) | Has no class: its `__main__` block calls `HscaffoldCommand.main()`, so the frozen `hscaffold` is the console script |
 | `RegistryListingEntry` | [`registry_listing_entry.py`](freeze/registry_listing_entry.py) | `listing()` gives the sorted names of every kind of the registry, keyed by the kind's value (and raises `SERegistryDuplicateNameError` when two packages declare one name for one kind), `text()` renders it as one JSON line with sorted keys, and the static `main()` configures the logs on stderr, so that standard output holds the listing alone, and writes it. It imports no target: it only reads the entry points |
+| `DistributionMetadata` | [`metadata.py`](pypi/metadata.py) | Reads the wheel and the source package that `uv build` wrote to `dist/`, and lists every way their metadata misses what PyPI must receive. Reads the environment variables of its `main()` only through the folder it is given |
+| `PackageIndex` | [`index.py`](pypi/index.py) | Asks the JSON API of an index whether one version is published: `HSCAFFOLD_RELEASE_VERSION` is the version, `HSCAFFOLD_PACKAGE_INDEX` the index (PyPI by default), and `GITHUB_OUTPUT` and `GITHUB_STEP_SUMMARY` receive the answer |
+| `ToolEnvironment` | [`environment.py`](pypi/environment.py) | Finds the interpreter of the environment that `uv tool install` or `pipx install` made, and checks the registry listing of that interpreter for a pack. `HSCAFFOLD_TOOL_FOLDER` is the environment's folder, `HSCAFFOLD_EXPECTED_PACK` the pack's name (`throwaway` by default) |
+| `SamplePack` | [`sample.py`](pypi/sample.py) | Writes the source of a throw-away third-party language pack, a second Python project written at run time and never committed. `HSCAFFOLD_SAMPLE_FOLDER` is the folder to write (`build/sample-pack` by default) |
 
 **Why the scripts are loaded by path.** The folder is named `packaging`, which is also the name of a library on the
 Python package index. Nothing imports `packaging` as a package: the set-up and the entry scripts are run as files, so

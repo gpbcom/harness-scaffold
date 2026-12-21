@@ -10,6 +10,7 @@ from typing import ClassVar, Dict, FrozenSet, Generic, List, Optional, Tuple, Ty
 
 # First-party imports
 from hscaffold.core.config.app.file import AppConfigFile
+from hscaffold.core.instruction.reader import InstructionReader
 from hscaffold.extension.adapter.ai.hook import HookMapping
 from hscaffold.extension.adapter.ai.layout import RuleLayout
 from hscaffold.extension.adapter.ai.output import AgentOutputReader
@@ -93,6 +94,8 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
         - **The adapter never writes a file and opens none**: it only says what to write and where.
         - An adapter declares its tool in the class variables above, and the base class turns them into the
           answers of the interface: it writes only what its tool does differently.
+        - The optional operations ``rule_layout``, ``hook_mapping`` and ``instruction_reader`` return ``None`` unless
+          the adapter's tool has the matching file, hooks or instruction files to read.
     """
 
     INTERFACE_VERSION: ClassVar[str] = "1"
@@ -567,6 +570,14 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
 
         Returns:
             Optional[HookMapping]: The mapping, ``None`` when the adapter has no hooks.
+        """
+        return None
+
+    def instruction_reader(self) -> Optional[InstructionReader]:
+        """Give the reader of the tool's instruction files.
+
+        Returns:
+            Optional[InstructionReader]: The reader, ``None`` when the adapter reads no instruction file.
         """
         return None
 

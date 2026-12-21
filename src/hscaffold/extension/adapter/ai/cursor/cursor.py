@@ -5,7 +5,9 @@ from logging import Logger, getLogger
 from typing import ClassVar, Dict, FrozenSet, Optional, Tuple
 
 # First-party imports
+from hscaffold.core.instruction.reader import InstructionReader
 from hscaffold.extension.adapter.ai.cursor.hook.mapping import CursorHookMapping
+from hscaffold.extension.adapter.ai.cursor.instruction.reader import CursorInstructionReader
 from hscaffold.extension.adapter.ai.cursor.output.output import CursorOutputReader
 from hscaffold.extension.adapter.ai.cursor.rule.layout import CursorRuleLayout
 from hscaffold.extension.adapter.ai.hook import HookMapping
@@ -48,6 +50,8 @@ class CursorAdapter(AiToolAdapter[CursorOutputReader]):
         logger (Logger): Logger instance.
 
     Notes:
+        - ``instruction_reader`` gives the ``CursorInstructionReader``, which reads ``.mdc`` rule files and follows
+          no include.
         - The ``cursor`` catalogue holds one model for every tier and no reasoning setting, and the command line has
           no option for a reasoning level or a turn limit, so the base reports both as lacks.
         - No folder exception and no file managed key by key.
@@ -248,6 +252,14 @@ class CursorAdapter(AiToolAdapter[CursorOutputReader]):
             Optional[RuleLayout]: A new ``CursorRuleLayout``.
         """
         return CursorRuleLayout()
+
+    def instruction_reader(self) -> Optional[InstructionReader]:
+        """Give the reader of the instruction files of the tool.
+
+        Returns:
+            Optional[InstructionReader]: A new ``CursorInstructionReader``.
+        """
+        return CursorInstructionReader()
 
     def hook_mapping(self) -> Optional[HookMapping]:
         """Give the mapping between Cursor and the hooks.

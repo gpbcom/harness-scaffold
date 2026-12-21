@@ -1,0 +1,78 @@
+{
+ "ticket": "T7.02",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T7.02/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/core/instruction/__init__.py src/hscaffold/core/instruction/reader.py src/hscaffold/extension/adapter/ai/claude/claude.py src/hscaffold/extension/adapter/ai/claude/instruction/__init__.py src/hscaffold/extension/adapter/ai/claude/instruction/reader.py src/hscaffold/extension/adapter/ai/codex/codex.py src/hscaffold/extension/adapter/ai/codex/instruction/__init__.py src/hscaffold/extension/adapter/ai/codex/instruction/reader.py src/hscaffold/extension/adapter/ai/cursor/cursor.py src/hscaffold/extension/adapter/ai/cursor/instruction/__init__.py src/hscaffold/extension/adapter/ai/cursor/instruction/reader.py src/hscaffold/extension/adapter/ai/gemini/gemini.py src/hscaffold/extension/adapter/ai/gemini/instruction/__init__.py src/hscaffold/extension/adapter/ai/gemini/instruction/reader.py src/hscaffold/extension/adapter/ai/tool.py src/hscaffold/model/extension/adapter/ai/instruction/__init__.py src/hscaffold/model/extension/adapter/ai/instruction/enums.py src/hscaffold/model/extension/adapter/ai/instruction/exception/__init__.py src/hscaffold/model/extension/adapter/ai/instruction/exception/tool_instruction_exceptions.py src/hscaffold/model/extension/adapter/ai/instruction/include/__init__.py src/hscaffold/model/extension/adapter/ai/instruction/include/exception/__init__.py src/hscaffold/model/extension/adapter/ai/instruction/include/exception/instruction_include_exceptions.py src/hscaffold/model/extension/adapter/ai/instruction/include/include.py src/hscaffold/model/extension/adapter/ai/instruction/instruction.py src/hscaffold/model/module/adoption/instruction/__init__.py src/hscaffold/model/module/adoption/instruction/extraction/__init__.py src/hscaffold/model/module/adoption/instruction/extraction/exception/__init__.py src/hscaffold/model/module/adoption/instruction/extraction/exception/instruction_extraction_exceptions.py src/hscaffold/model/module/adoption/instruction/extraction/extraction.py src/hscaffold/model/module/adoption/instruction/gap/__init__.py src/hscaffold/model/module/adoption/instruction/gap/enums.py src/hscaffold/model/module/adoption/instruction/gap/exception/__init__.py src/hscaffold/model/module/adoption/instruction/gap/exception/instruction_gap_exceptions.py src/hscaffold/model/module/adoption/instruction/gap/gap.py src/hscaffold/module/adoption/instruction/__init__.py src/hscaffold/module/adoption/instruction/document/__init__.py src/hscaffold/module/adoption/instruction/document/document.py src/hscaffold/module/adoption/instruction/extraction/__init__.py src/hscaffold/module/adoption/instruction/extraction/extraction.py src/hscaffold/module/adoption/instruction/file/__init__.py src/hscaffold/module/adoption/instruction/file/file.py src/hscaffold/module/adoption/instruction/rule/__init__.py src/hscaffold/module/adoption/instruction/rule/rule.py src/hscaffold/module/adoption/instruction/secret/__init__.py src/hscaffold/module/adoption/instruction/secret/secret.py src/hscaffold/module/adoption/instruction/step/__init__.py src/hscaffold/module/adoption/instruction/step/step.py src/hscaffold/module/adoption/instruction/view/__init__.py src/hscaffold/module/adoption/instruction/view/view.py tests/core/instruction/reader/stand_in_reader.py tests/core/instruction/reader/test_enforcers.py tests/core/instruction/reader/test_files.py tests/core/instruction/reader/test_includes.py tests/core/instruction/reader/test_split.py tests/extension/adapter/ai/claude/instruction/test_reader.py tests/extension/adapter/ai/codex/instruction/test_reader.py tests/extension/adapter/ai/cursor/instruction/test_reader.py tests/extension/adapter/ai/gemini/instruction/test_reader.py tests/extension/adapter/ai/instruction/test_adapter.py tests/model/extension/adapter/ai/instruction/include/test_include.py tests/model/extension/adapter/ai/instruction/test_enums.py tests/model/extension/adapter/ai/instruction/test_instruction.py tests/model/module/adoption/instruction/extraction/test_extraction.py tests/model/module/adoption/instruction/gap/test_enums.py tests/model/module/adoption/instruction/gap/test_gap.py tests/module/adoption/instruction/document/stand_in_reader.py tests/module/adoption/instruction/document/test_document.py tests/module/adoption/instruction/extraction/test_extraction.py tests/module/adoption/instruction/file/test_file.py tests/module/adoption/instruction/rule/test_rule.py tests/module/adoption/instruction/secret/test_secret.py tests/module/adoption/instruction/step/test_step.py tests/module/adoption/instruction/view/test_view.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T7.02/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/core/instruction/__init__.py src/hscaffold/core/instruction/reader.py src/hscaffold/extension/adapter/ai/claude/claude.py src/hscaffold/extension/adapter/ai/claude/instruction/__init__.py src/hscaffold/extension/adapter/ai/claude/instruction/reader.py src/hscaffold/extension/adapter/ai/codex/codex.py src/hscaffold/extension/adapter/ai/codex/instruction/__init__.py src/hscaffold/extension/adapter/ai/codex/instruction/reader.py src/hscaffold/extension/adapter/ai/cursor/cursor.py src/hscaffold/extension/adapter/ai/cursor/instruction/__init__.py src/hscaffold/extension/adapter/ai/cursor/instruction/reader.py src/hscaffold/extension/adapter/ai/gemini/gemini.py src/hscaffold/extension/adapter/ai/gemini/instruction/__init__.py src/hscaffold/extension/adapter/ai/gemini/instruction/reader.py src/hscaffold/extension/adapter/ai/tool.py src/hscaffold/model/extension/adapter/ai/instruction/__init__.py src/hscaffold/model/extension/adapter/ai/instruction/enums.py src/hscaffold/model/extension/adapter/ai/instruction/exception/__init__.py src/hscaffold/model/extension/adapter/ai/instruction/exception/tool_instruction_exceptions.py src/hscaffold/model/extension/adapter/ai/instruction/include/__init__.py src/hscaffold/model/extension/adapter/ai/instruction/include/exception/__init__.py src/hscaffold/model/extension/adapter/ai/instruction/include/exception/instruction_include_exceptions.py src/hscaffold/model/extension/adapter/ai/instruction/include/include.py src/hscaffold/model/extension/adapter/ai/instruction/instruction.py src/hscaffold/model/module/adoption/instruction/__init__.py src/hscaffold/model/module/adoption/instruction/extraction/__init__.py src/hscaffold/model/module/adoption/instruction/extraction/exception/__init__.py src/hscaffold/model/module/adoption/instruction/extraction/exception/instruction_extraction_exceptions.py src/hscaffold/model/module/adoption/instruction/extraction/extraction.py src/hscaffold/model/module/adoption/instruction/gap/__init__.py src/hscaffold/model/module/adoption/instruction/gap/enums.py src/hscaffold/model/module/adoption/instruction/gap/exception/__init__.py src/hscaffold/model/module/adoption/instruction/gap/exception/instruction_gap_exceptions.py src/hscaffold/model/module/adoption/instruction/gap/gap.py src/hscaffold/module/adoption/instruction/__init__.py src/hscaffold/module/adoption/instruction/document/__init__.py src/hscaffold/module/adoption/instruction/document/document.py src/hscaffold/module/adoption/instruction/extraction/__init__.py src/hscaffold/module/adoption/instruction/extraction/extraction.py src/hscaffold/module/adoption/instruction/file/__init__.py src/hscaffold/module/adoption/instruction/file/file.py src/hscaffold/module/adoption/instruction/rule/__init__.py src/hscaffold/module/adoption/instruction/rule/rule.py src/hscaffold/module/adoption/instruction/secret/__init__.py src/hscaffold/module/adoption/instruction/secret/secret.py src/hscaffold/module/adoption/instruction/step/__init__.py src/hscaffold/module/adoption/instruction/step/step.py src/hscaffold/module/adoption/instruction/view/__init__.py src/hscaffold/module/adoption/instruction/view/view.py tests/core/instruction/reader/stand_in_reader.py tests/core/instruction/reader/test_enforcers.py tests/core/instruction/reader/test_files.py tests/core/instruction/reader/test_includes.py tests/core/instruction/reader/test_split.py tests/extension/adapter/ai/claude/instruction/test_reader.py tests/extension/adapter/ai/codex/instruction/test_reader.py tests/extension/adapter/ai/cursor/instruction/test_reader.py tests/extension/adapter/ai/gemini/instruction/test_reader.py tests/extension/adapter/ai/instruction/test_adapter.py tests/model/extension/adapter/ai/instruction/include/test_include.py tests/model/extension/adapter/ai/instruction/test_enums.py tests/model/extension/adapter/ai/instruction/test_instruction.py tests/model/module/adoption/instruction/extraction/test_extraction.py tests/model/module/adoption/instruction/gap/test_enums.py tests/model/module/adoption/instruction/gap/test_gap.py tests/module/adoption/instruction/document/stand_in_reader.py tests/module/adoption/instruction/document/test_document.py tests/module/adoption/instruction/extraction/test_extraction.py tests/module/adoption/instruction/file/test_file.py tests/module/adoption/instruction/rule/test_rule.py tests/module/adoption/instruction/secret/test_secret.py tests/module/adoption/instruction/step/test_step.py tests/module/adoption/instruction/view/test_view.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T7.02/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T7.02/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T7.02/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T7.02/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T7.02",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T7.02/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T7.02",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T7.02/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

@@ -261,6 +261,24 @@ Tier models and tool names:
 The output of a headless run is `json`. The version of the tool is read by the base class, with the default option
 `--version` and the default time limit of 30 seconds (`VERSION_TIMEOUT_S`), as [`ai/README.md`](../README.md) explains.
 
+### Reading the instruction files
+
+`ClaudeCodeInstructionReader` is the claude member of the reading of instruction files, the common interface of
+[REQ-T05-01](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-01-one-interface-for-every-ai-coding-tool.md) (one interface for every AI coding tool), specified by [I-T05-01](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md) and used by the
+extraction of [UC-F2-02](../../../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-02-extract-the-rules-of-the-ai-coding-tool-instructions.md). It overrides `instruction_reader()` of the adapter, which gives a new reader, and it
+reads `CLAUDE.md` at the project root and every Markdown file of `.claude/`, and follows the `@path` includes of those files.
+
+The instruction files are the rules a person writes for the agent. Claude Code loads `CLAUDE.md`, and every `@path` line of it or of the files it includes is loaded too, so the reader follows those includes as the tool does. Its base, [`core/instruction/`](../../../../core/instruction/README.md), does the expansion, the sorting and the reading, so this class only names the files and the include pattern.
+
+```mermaid
+flowchart LR
+    A[CLAUDE.md] -->|@path include| B[included Markdown]
+    C[.claude/ Markdown] --> D[ClaudeCodeInstructionReader]
+    A --> D
+    B --> D
+    D --> E[rules of the project]
+```
+
 ### Classes and methods
 
 | Class | File | Role |
@@ -399,6 +417,9 @@ src/hscaffold/extension/adapter/ai/claude/
 ├── README.md                   # This page
 ├── __init__.py                 # Makes the package importable
 ├── claude.py                   # ClaudeCodeAdapter: the paths, templates, settings check and headless command of Claude Code
+├── instruction/                # The reader of the instruction files of Claude Code: CLAUDE.md and .claude/, with @path includes
+│   ├── __init__.py             # Makes the package importable
+│   └── reader.py               # ClaudeCodeInstructionReader: follows the @path includes of CLAUDE.md
 ├── output/                     # The reader of the JSON output of claude -p
 │   ├── __init__.py             # Makes the package importable
 │   └── output.py               # ClaudeCodeOutputReader: the JSON object into an AgentOutput

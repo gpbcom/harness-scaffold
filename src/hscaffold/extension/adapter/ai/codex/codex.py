@@ -5,7 +5,9 @@ from logging import Logger, getLogger
 from typing import ClassVar, Dict, FrozenSet, List, Optional, Tuple
 
 # First-party imports
+from hscaffold.core.instruction.reader import InstructionReader
 from hscaffold.extension.adapter.ai.codex.hook.mapping import CodexHookMapping
+from hscaffold.extension.adapter.ai.codex.instruction.reader import CodexInstructionReader
 from hscaffold.extension.adapter.ai.codex.output.output import CodexOutputReader
 from hscaffold.extension.adapter.ai.codex.rule.layout import CodexRuleLayout
 from hscaffold.extension.adapter.ai.hook import HookMapping
@@ -60,6 +62,7 @@ class CodexAdapter(AiToolAdapter[CodexOutputReader]):
         logger (Logger): Logger instance.
 
     Notes:
+        - ``instruction_reader`` gives the ``CodexInstructionReader``, which follows no include.
         - The models of the tiers come from the ``openai`` catalogue, and the reasoning level is passed as
           ``model_reasoning_effort``.
         - Codex has the project scope only, no folder exception and no file merged key by key: its
@@ -270,6 +273,14 @@ class CodexAdapter(AiToolAdapter[CodexOutputReader]):
             Optional[RuleLayout]: A new ``CodexRuleLayout``.
         """
         return CodexRuleLayout()
+
+    def instruction_reader(self) -> Optional[InstructionReader]:
+        """Give the reader of the instruction files of the tool.
+
+        Returns:
+            Optional[InstructionReader]: A new ``CodexInstructionReader``.
+        """
+        return CodexInstructionReader()
 
     def hook_mapping(self) -> Optional[HookMapping]:
         """Give the mapping between Codex and the hooks.

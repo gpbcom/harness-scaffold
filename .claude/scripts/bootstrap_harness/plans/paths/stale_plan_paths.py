@@ -79,6 +79,12 @@ class StalePlanPaths:
           of a bracketed collection is not read (T7.01 K10 and K27, 2026-12-19). A path quoted alone
           (``open("docs/x.md")``), cited outside quotes, quoted in a ``done_when`` or quoted by a task of the harness
           is still read.
+        - **A task of the product reads the targets of include lines as data** (the parser of ``@path`` lines of an
+          AI tool's instruction files, ``See @docs/rules.md.`` gives ``docs/rules.md``): when no file of a task is in
+          ``HARNESS_AREAS``, a path its ``brief`` or its ``interface`` writes right after an ``@`` (``@docs/x.md``,
+          ``@./docs/x.md``), and the same path written bare in the same text, is not read (T7.02 K10, 2026-12-21).
+          A path the text never writes after an ``@``, any path of a ``done_when`` and every path of a task of the
+          harness are still read.
         - **A test task of the product reads made-up paths as the data of its fixtures** (a path matcher fed
           ``docs/technical/data/data-model.md``): when every file of a task sits in a ``TESTS_FOLDER`` and none in
           ``HARNESS_AREAS``, a path it cites in its ``brief`` or its ``interface`` is not refused when its parent folder
@@ -272,6 +278,21 @@ class StalePlanPaths:
             self.logger.debug("%s is one quoted candidate of a collection in code: not read.", reference.path)
         return candidate
 
+    def _include_target(self, reference: PathReference, product: bool) -> bool:
+        """Tell whether a product task cites a path as the target of an include line, data of the parser it specifies.
+
+        Args:
+            reference (PathReference): The cited path.
+            product (bool): Whether no file of the task is in the harness.
+
+        Returns:
+            bool: ``True`` when the path is ``included`` and cited in a field of ``DESCRIBING_FIELDS``.
+        """
+        target = product and reference.included and reference.field in self.DESCRIBING_FIELDS
+        if target:
+            self.logger.debug("%s is the target of an include line, data of a parser: not read.", reference.path)
+        return target
+
     def _in_tests(self, entry: str) -> bool:
         """Tell whether a path a task owns is a test file: one of its folders is ``TESTS_FOLDER``.
 
@@ -444,7 +465,11 @@ class StalePlanPaths:
             for reference in self.references.references(task, ticket, roots):
                 if harness and not self._in_harness(reference.path):
                     continue
-                if self._generated(reference, product) or self._candidate(reference, product):
+                if (
+                    self._generated(reference, product)
+                    or self._candidate(reference, product)
+                    or self._include_target(reference, product)
+                ):
                     continue
                 problem = self._reference_problem(reference, entries, paths, own_folder, test_task, in_tmp_path)
                 if problem and (reference.path, reference.field) not in seen:

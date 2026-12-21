@@ -21,6 +21,7 @@ from tests.harness.plan_paths.helpers import (
     K26_FIXED,
     K26_STALE,
     T7_01_PLACES,
+    T7_02_INCLUDES,
     TICKET,
     a_task,
     git,
@@ -246,3 +247,57 @@ class TestStalePlanPaths:
         result = run_check(tmp_path)
         assert result.returncode == 1
         assert "specifications/index.md, which does not exist" in result.stdout
+
+    @pytest.mark.parametrize(
+        "files",
+        [
+            [
+                "src/hscaffold/extension/adapter/ai/instruction/__init__.py",
+                "src/hscaffold/extension/adapter/ai/instruction/reader.py",
+            ],
+            ["tests/extension/adapter/ai/instruction/test_reader.py"],
+        ],
+    )
+    def test_t7_02_k10_a_product_task_reads_its_include_targets_as_data(self, tmp_path: Path, files: List[str]) -> None:
+        task = a_task("K10", f"Write InstructionReader.\n{T7_02_INCLUDES}", files=files)
+        task["interface"] = T7_02_INCLUDES
+        write_plan(make_tree(tmp_path), [task])
+        result = run_check(tmp_path)
+        assert (result.returncode, result.stdout) == (0, "")
+
+    @pytest.mark.parametrize(
+        ("brief", "files", "done_when", "refused"),
+        [
+            (
+                "Read docs/rules.md first.",
+                ["src/hscaffold/module/reader.py"],
+                "It works.",
+                "its brief cites docs/rules.md",
+            ),
+            (
+                f"{T7_02_INCLUDES}Then read docs/specifications/index.md first.",
+                ["src/hscaffold/module/reader.py"],
+                "It works.",
+                "its brief cites docs/specifications/index.md",
+            ),
+            (
+                "Write it.",
+                ["src/hscaffold/module/reader.py"],
+                "`See @docs/rules.md.` gives `docs/rules.md`.",
+                "its done_when cites docs/rules.md",
+            ),
+            (
+                "`See @.claude/rules/style.md.` gives `.claude/rules/style.md`.",
+                [".claude/scripts/rules/rule_index.py"],
+                "It works.",
+                "its brief cites .claude/rules/style.md",
+            ),
+        ],
+    )
+    def test_a_path_with_no_include_a_done_when_include_or_a_harness_include_is_still_refused(
+        self, tmp_path: Path, brief: str, files: List[str], done_when: str, refused: str
+    ) -> None:
+        write_plan(make_tree(tmp_path), [a_task("K10", brief, files=files, done_when=done_when)])
+        result = run_check(tmp_path)
+        assert result.returncode == 1
+        assert f"K10: {refused}, which does not exist" in result.stdout

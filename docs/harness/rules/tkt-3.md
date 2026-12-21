@@ -41,7 +41,11 @@ hooks (`.claude/hooks/guard_ownership.py` and `.claude/hooks/guard_git.py`) refu
   A task of the product that quotes a path in its brief or interface as one of several strings of a bracketed
   collection in its code (`("docs/specs", "docs/specifications", "specs")`) names a candidate the product looks for in
   a project it reads, not a path of this repository: it is not read. A path quoted alone (`open("docs/x.md")`), cited
-  outside quotes, quoted in a done-when or by a task of the harness still is.
+  outside quotes, quoted in a done-when or by a task of the harness still is. A task of the product whose brief or
+  interface writes a path right after an `@` (`See @docs/rules.md.`, `@./docs/style.md`) names the target of an
+  include line of an instruction file, the data of a parser it specifies: neither that path nor the same path written
+  bare in the same text is read. A path never written after an `@`, any path of a done-when and every path of a task
+  of the harness still are.
   A missing page of a folder that is there (cited by a test task that writes nothing in `tmp_path`, or as a link), an
   attributed path, a `--folder` and every path of a done-when are still refused, as is every path of a task that owns
   code.
@@ -58,7 +62,9 @@ gate refused T5.22's approved plan for the sample paths its test task K04 feeds 
 (`docs/technical/data/data-model.md`), which nobody is meant to build, and the same day T3.35's for the kinds of file
 its test task K05 writes in `tmp_path` (`docs/guide.md`, `docs/specs/mockup.html`), in folders that exist. On 2026-12-19 it refused T7.01's for
 `docs/specifications`, one of the candidate folders the engine looks for in a scanned project, which K10 and K27 quote
-in a tuple of their interface (L-127).
+in a tuple of their interface (L-127). On 2026-12-21 it refused T7.02's for `docs/rules.md` and `docs/style.md`, the
+targets K10's examples give for the include lines `See @docs/rules.md.` and `@./docs/style.md` of the parser it
+specifies (L-132).
 
 **Check:** `/ticket-run` reads the status first and stops when it is not approved. `python3 .claude/skills/ticket/scripts/check_plan.py <ID>`
 prints nothing (graph, waves, file ownership, tests first, and the pinned interfaces): `/ticket-plan` runs it after
@@ -74,6 +80,7 @@ both briefs) pass. `/ticket-run` runs `python3 .claude/skills/ticket/scripts/che
 stops before `prepare` when it prints anything: `tests/harness/plan_paths/` fails when the T1.12 K25 or K26 plan
 passes, a plan whose paths are all real is refused, T5.22's K04 is refused for its sample paths, T3.35's K05 is
 refused for the paths it writes in `tmp_path`, T7.01's K10 or K27 is refused for a folder quoted beside other
-candidates in a tuple of its code, a path quoted alone, in a done-when or by a harness task passes, or a test task's missing page of an existing folder passes (one that
+candidates in a tuple of its code, T7.02's K10 is refused for the targets of its `@` include examples, a path
+never written after an `@` passes, a path quoted alone, in a done-when or by a harness task passes, or a test task's missing page of an existing folder passes (one that
 writes nothing in `tmp_path`, or one that links the page), a task owning code or a done-when path passes, and `tests/harness/workflows/stale_paths/` when a stale path
 does not stop the run before any wave with the plan change to make.

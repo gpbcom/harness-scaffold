@@ -131,6 +131,7 @@ happened, so that each problem is closed once and never met twice
 | [L-129](#l-129) | 2026-12-19 | Tickets that each add a section to conf/app.yaml waited for each other | 🟢 Closed |
 | [L-130](#l-130) | 2026-12-19 | Every integration redrew the graph of the whole package, which took 20 minutes | 🟢 Closed |
 | [L-131](#l-131) | 2026-12-19 | check_ticket.py refused every screen page of this repository | 🟢 Closed |
+| [L-132](#l-132) | 2026-12-21 | The made-up targets of an @include parser's examples in a plan were read as stale paths | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -1753,3 +1754,20 @@ happened, so that each problem is closed once and never met twice
   screen pages of f02.
 - **Test:** `tests/harness/check_ticket/test_check_ticket_front_end.py`
 - **Rule:** [TKT-21](../../.claude/rules/tickets.md#tkt-21)
+
+### <a id="l-132"></a>L-132: The made-up targets of an @include parser's examples in a plan were read as stale paths
+
+- **Status:** 🟢 Closed
+- **Seen:** T7.02, 2026-12-21: check_plan_paths.py at the gate of the approved plan
+- **What happened:** The gate refused K10 for docs/rules.md and docs/style.md in its brief and interface, the targets
+  its examples give for the include lines See @docs/rules.md. and @./docs/style.md of the parser of AI tool instruction
+  files it specifies, and the run could not start
+- **Cause:** PlanPathReferences read every word with a slash as a path of this repository: the target an example of an
+  @include gives, written bare in the same text, was read as cited, although it is data of the parser, not a file of the
+  repository
+- **Fix:** PlanPathReferences marks a path included when the text writes it right after an @ (@docs/x.md, @./docs/x.md),
+  and the same path written bare in the same text; StalePlanPaths does not read an included path in the brief or
+  interface of a product task. A path never written after an @, any path of a done_when and every path of a harness task
+  are still read (test_t7_02_k10_a_product_task_reads_its_include_targets_as_data)
+- **Test:** `tests/harness/plan_paths/test_stale_plan_paths.py`
+- **Rule:** [TKT-3](../../.claude/rules/tickets.md#tkt-3)

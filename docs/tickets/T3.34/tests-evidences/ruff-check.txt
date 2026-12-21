@@ -1,0 +1,10 @@
+$ uv run ruff check src/hscaffold/model/module/spec/glossary/__init__.py src/hscaffold/model/module/spec/glossary/term/__init__.py src/hscaffold/model/module/spec/glossary/term/exception/__init__.py src/hscaffold/model/module/spec/glossary/term/exception/glossary_term_exceptions.py src/hscaffold/model/module/spec/glossary/term/term.py src/hscaffold/module/spec/check/semantic/semantic.py src/hscaffold/module/spec/clarification/clarification.py src/hscaffold/module/spec/glossary/__init__.py src/hscaffold/module/spec/glossary/check/__init__.py src/hscaffold/module/spec/glossary/check/check.py src/hscaffold/module/spec/glossary/drift/__init__.py src/hscaffold/module/spec/glossary/drift/drift.py src/hscaffold/module/spec/glossary/exception/__init__.py src/hscaffold/module/spec/glossary/exception/glossary_errors.py src/hscaffold/module/spec/glossary/page/__init__.py src/hscaffold/module/spec/glossary/page/page.py src/hscaffold/module/spec/glossary/variant/__init__.py src/hscaffold/module/spec/glossary/variant/variant.py tests/model/module/spec/glossary/term/test_term.py tests/module/spec/check/semantic/test_semantic.py tests/module/spec/clarification/clarification/test_raise.py tests/module/spec/glossary/check/test_check.py tests/module/spec/glossary/drift/test_drift.py tests/module/spec/glossary/exception/test_glossary_errors.py tests/module/spec/glossary/page/test_page.py tests/module/spec/glossary/test_flow.py tests/module/spec/glossary/test_speed.py tests/module/spec/glossary/variant/test_variant.py
+(cwd ., on the main checkout)
+
+All checks passed!
+warning: `VIRTUAL_ENV=/home/guillaume/Documents/Projects/Others/harness-scaffold/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+Using CPython 3.13.15
+Creating virtual environment at: .venv
+   Building harness-scaffold @ file:///home/guillaume/Documents/Projects/Others/harness-scaffold-tickets/T3.34
+      Built harness-scaffold @ file:///home/guillaume/Documents/Projects/Others/harness-scaffold-tickets/T3.34
+Installed 75 packages in 192ms

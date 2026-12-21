@@ -48,7 +48,8 @@ class SpecClarification:
         record (ClarificationRecord): The record of the answers.
         report (ClarificationReport): The printed side of the flow.
         page_edit (SpecPageEdit): The write of an approved edit.
-        notices (List[str]): The notices to print, one per check passed over.
+        notices (List[str]): The notices to print, one per check passed over, then those of each check
+            that ran, in order and never twice.
         unrecorded (bool): Whether the record could not be written, so that its notice is given once.
         logger (Logger): The logger of the flow.
 
@@ -156,6 +157,7 @@ class SpecClarification:
         Notes:
             - The broad ``except Exception`` is the one allowed: a check that fails must be reported, never end the run.
             - Only the type of the error is logged and printed.
+            - The notices of a check that returned are kept once each, and their text is never logged.
         """
         findings: List[ClarificationFinding] = []
         for check in checks:
@@ -168,6 +170,12 @@ class SpecClarification:
                 continue
             self.logger.debug("The %s check found %d findings.", check.NAME.value, len(found))
             findings.extend(found)
+            kept = 0
+            for text in check.notices:
+                if text not in self.notices:
+                    self.notices.append(text)
+                    kept += 1
+            self.logger.debug("The %s check gave %d notices, %d kept.", check.NAME.value, len(check.notices), kept)
         return findings
 
     def _reason(self, cause: str) -> str:

@@ -189,3 +189,50 @@ class TestRaise:
         assert flow.settle(questions, 0, ExitCode.SUCCESS) == []
         assert project.out.getvalue() == ""
         assert not (tmp_path / ".hscaffold").exists()
+
+    def test_the_notices_a_check_left_are_kept_in_the_order_of_the_checks(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        project = ClarificationProject(monkeypatch, tmp_path)
+        flow = project.clarification()
+        first = project.check(project.finding())
+        first.notices = ["First one.", "First two."]
+        second = project.check()
+        second.notices = ["Second one."]
+        flow.raise_all([first, second], project.config)
+        assert flow.notices == ["First one.", "First two.", "Second one."]
+
+    def test_two_checks_giving_the_same_notice_give_it_once(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        project = ClarificationProject(monkeypatch, tmp_path)
+        flow = project.clarification()
+        first = project.check()
+        first.notices = ["Same text.", "Other text."]
+        second = project.check()
+        second.notices = ["Same text."]
+        flow.raise_all([first, second], project.config)
+        assert flow.notices == ["Same text.", "Other text."]
+
+    def test_a_check_that_crashes_adds_only_its_skipped_notice(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        project = ClarificationProject(monkeypatch, tmp_path)
+        flow = project.clarification()
+        crashing = project.crashing()
+        crashing.notices = ["Never read."]
+        flow.raise_all([crashing], project.config)
+        assert flow.notices == ["The wording check stopped with RuntimeError and was skipped."]
+
+    def test_settling_without_a_question_writes_every_notice_and_keeps_the_exit_code(
+        self, monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+    ) -> None:
+        project = ClarificationProject(monkeypatch, tmp_path)
+        flow = project.clarification()
+        check = project.check()
+        check.notices = ["A glossary page cannot be read.", "A hint."]
+        questions = flow.raise_all([check], project.config)
+        assert flow.settle(questions, 0, ExitCode.SUCCESS) == []
+        written = project.out.getvalue()
+        assert "WARN  A glossary page cannot be read." in written
+        assert "WARN  A hint." in written

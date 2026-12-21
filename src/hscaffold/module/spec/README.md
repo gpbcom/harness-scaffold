@@ -22,8 +22,10 @@
 > `hscaffold spec init`, a page through `hscaffold spec new`, the checks through `hscaffold spec check` and the change
 > proposals through the four sub-commands of `hscaffold spec change`, all wired in the command layer. The clarification flow that turns the findings of the semantic checks into questions
 > ([BR-F4-08](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md))
-> exists with its base class `SemanticCheck` and its tests, but no semantic check is built yet: `spec check` asks
-> nothing until the checks of `T3.33` to `T3.36` come, in the [roadmap](../../../../docs/specs/00-vision/roadmap/README.md).
+> exists with its base class `SemanticCheck` and its tests. The glossary check and the drift check (`T3.34`) are built and
+> tested, but `spec check` still passes no semantic check: they run only when they are passed through
+> `SpecCheck(checks=[...])`, and the `specs.glossary` and `specs.checks` keys of `app.yaml` are not read yet, as the
+> [roadmap](../../../../docs/specs/00-vision/roadmap/README.md) orders the wiring.
 > The impact flow, `spec impact` (`T3.35`), lists what cites some IDs: the pages, the plan tasks and the other files.
 > It only reads. Its flow and its readers are built and tested; the command class of `spec impact` is task `K15` of the
 > same ticket, which wires it in the command layer.
@@ -96,6 +98,8 @@ through [`SpecPageTemplate`](page/template/template.py), and the render of a pag
 | Check the specifications: sections, IDs, links, navigation and flowcharts, with the page and the line of each breach | [UC-F4-03](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md) |
 | The semantic checks ask a question and never change the behaviour, the exit code included | [BR-F4-08](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md), [FL-F4-03](../../../../docs/specs/02-functional/f04-specifications/flows/fl-f4-03-from-a-change-to-its-clarifications.md) |
 | The questions of a check, asked one at a time, with the recommended option first, and their record | [S-F4-02](../../../../docs/specs/02-functional/f04-specifications/screens/s-f4-02-clarification-questions.md), [E-F4-06](../../../../docs/specs/02-functional/f04-specifications/data/e-f4-06-clarification-question.md) |
+| The glossary of the specifications: one row per term, with its definition and its aliases | [E-F4-04](../../../../docs/specs/02-functional/f04-specifications/data/e-f4-04-glossary-term.md) |
+| One term, one word: a page that spells a glossary term another way is asked about | [BR-F4-10](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-10-one-term-one-word.md), [UC-F4-08](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-08-check-the-wording-and-terminology-of-a-change.md) |
 | The report of the check: one line per breach, and the exit code | [S-F4-01](../../../../docs/specs/02-functional/f04-specifications/screens/s-f4-01-specification-check-report.md) |
 | The templates are adapted to a developer tool | [D25](../../../../docs/specs/06-decisions/product/d25-spec-templates-adapted-to-a-developer-tool.md) |
 | The layout of the templates and of the overrides | [I-T07-01](../../../../docs/specs/03-technical/t07-templates-and-managed-files/interfaces/i-t07-01-template-and-override-layout.md) |
@@ -152,6 +156,13 @@ through [`SpecPageTemplate`](page/template/template.py), and the render of a pag
   edit is written only when the person approves it, and no question changes the exit code
   ([BR-F4-08](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md),
   [FL-F4-03](../../../../docs/specs/02-functional/f04-specifications/flows/fl-f4-03-from-a-change-to-its-clarifications.md)).
+- **A glossary term has one word, and its other spellings are asked about.** The glossary gives each term once, with its
+  definition and its aliases. A check asks when a page spells a term another way, uses it as a second word or in another
+  sense, or writes a bold word that is no term. Nothing changes until the person answers
+  ([BR-F4-10](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-10-one-term-one-word.md),
+  [UC-F4-08](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-08-check-the-wording-and-terminology-of-a-change.md)).
+- **A hint is no question.** An alias that a page uses in place of its term is a notice, shown once, that never changes
+  the exit code ([BR-F4-08](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)).
 - **A page keeps its sections, its IDs and its links.** The checks refuse a section that is missing, out of order, repeated or
   blank, an ID that is duplicated or cited but unknown, and a relative link or anchor that resolves to nothing
   ([BR-F4-03](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-03-a-page-keeps-its-template-s-sections-in-order-none-blank.md),
@@ -461,7 +472,7 @@ the question's data is [E-F4-06](../../../../docs/specs/02-functional/f04-specif
 flowchart TD
     raise[SpecClarification.raise_all: run each SemanticCheck] --> gather{A check fails?}
     gather -- yes --> skip[Pass it over with a notice] --> sort
-    gather -- no --> sort[Sort the findings and number them Q-001 on]
+    gather -- no --> notes[Keep its notices, each text once] --> sort[Sort the findings and number them Q-001 on]
     sort --> closed{Closed in a record?}
     closed -- yes --> gone[Not raised again]
     closed -- no --> mode{Text format and a terminal?}
@@ -527,6 +538,63 @@ indent of two, and nothing else:
 ```
 
 `--format text` is the default. The format accepts only `text` and `json`, and any other value is a usage error (exit `2`).
+
+### The glossary checks
+
+The glossary page gives each term of the project once. [`GlossaryPage`](glossary/page/page.py) reads its first table with
+a `Term` and a `Definition` column: one row per term, its definition, and in the optional `Also called` column its aliases,
+separated by commas. It reads the words of ordinary English from the list of the section whose heading ends with
+`Exceptions`. The default page is `00-vision/glossary.md`. A page that is missing, is not UTF-8 text, has no such table or
+holds an invalid row raises `SEGlossaryUnreadable` ([BR-F4-10](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-10-one-term-one-word.md)).
+
+Two semantic checks read the glossary and the pages. They only ask ([BR-F4-08](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md),
+[D47](../../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)):
+
+- [`GlossaryCheck`](glossary/check/check.py) asks about the words that the glossary does not settle: a term defined twice,
+  an alias that is also a term of its own, a second word for a term, and a bold text that is no term. A bold text of at
+  most four words, not ending with a colon, a full stop, a comma, an exclamation or a question mark, is a candidate, and
+  the nearest term, at least 0.6 alike, is offered first. A page that uses an alias in place of its term gives a hint.
+- [`DriftCheck`](glossary/drift/drift.py) asks about the other spellings and the other senses of the terms over the whole
+  corpus. A spelling is a run of words whose key, the normal form without its spaces, is the key of a term or an alias, so
+  that `Work-flow` and `workflow` agree. A sense is a line that starts with a bold term and a colon and defines the term again.
+
+[`GlossaryVariant`](glossary/variant/variant.py) gives the spellings. Its normal form lower-cases the words, reads `-` and
+`_` as spaces and drops the plural ending of each word. Its exact pattern finds a term with its optional plural, and its
+stem pattern also finds the other endings of a word longer than five letters: `workflow` finds `workflows`, while `scope`
+does not find `scoped`.
+
+```mermaid
+flowchart TD
+    read[GlossaryPage: the table of terms and the Exceptions] --> exists{Is the glossary page a file?}
+    exists -- no --> missing[GlossaryCheck: one question, create the page or go on without one]
+    exists -- yes --> rows{Readable, with a table of terms?}
+    rows -- no --> unread[One notice and one warning, no question from either check]
+    rows -- yes --> glossary[GlossaryCheck: terms defined twice, aliases that are terms]
+    glossary --> pages[Each other page of the tree]
+    pages --> second[Second words, by stem pattern]
+    pages --> bold[Bold texts that are no term, nearest term at least 0.6 alike]
+    pages --> hints[Aliases used in place of their term]
+    pages --> drift[DriftCheck: other spellings by key, other senses in definition lines]
+    second --> asks[Questions, the recommended option first]
+    bold --> asks
+    drift --> asks
+    glossary --> asks
+    missing --> asks
+    hints --> notice[Notices, each text shown once]
+    unread --> notice
+```
+
+- **The checks only ask.** Each finding is a question with at least two options, and no page changes unless the person
+  approves an edit ([BR-F4-08](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)).
+- **An unreadable glossary gives one warning.** Both checks then skip their work and give the same notice, which
+  `SpecClarification` shows once, and the exit code does not change.
+- **A hint is a notice.** The text `Hint: <page> line <n> says <alias>, the glossary's main word is <term>.` is printed
+  beside the questions and is never a question of its own.
+- **The glossary page is not checked against itself.** Its own rows are read for the terms, and its `Exceptions` words are
+  never asked about.
+- **Not wired yet.** `spec check` still passes no semantic check. The two checks run only when they are passed through
+  `SpecCheck(checks=[...])`, and the `specs.glossary` and `specs.checks` keys of `app.yaml` are not read yet, so the page
+  is always the default one.
 
 ### The impact flow
 
@@ -717,6 +785,11 @@ the merge again.
 | | `can_ask()` | Tells whether the input and the out stream are a terminal |
 | | `settle(questions, failure_count, code)` | Prints the list, asks each question in turn and records the answers; nothing when no question is asked |
 | `SemanticCheck` | `questions(tree, config)` | The abstract method of a check: returns its findings, each with at least two options |
+| | `notices` | The lines a check gives beside its findings, emptied at each `questions` call and shown once by `SpecClarification` |
+| `GlossaryPage` | `exists()`, `document()`, `rows()`, `exceptions()` | Tell whether the glossary page is a file, read it as a document, read its term rows with their lines, and read the words of its `Exceptions` section. `rows()` raises `SEGlossaryUnreadable` when it has no table of terms |
+| `GlossaryVariant` | `normalised(text)`, `key(text)`, `exact(text)`, `pattern(text)` | Give the normal form of a text, its key without spaces, the pattern of its exact spelling and the stem pattern that also finds its other endings |
+| `GlossaryCheck` | `questions(tree, config)` | Asks about the terms defined twice, the aliases that are terms, the second words and the bold texts that are no term, and gives the hints |
+| `DriftCheck` | `questions(tree, config)` | Asks about the other spellings of the terms, by key, and the other senses, in a line that defines a term again |
 | | `_clarification(document, line, finding, options)` | Builds one finding with the page and the name of the check |
 | `ClarificationRecord` | `closed()` | Collects the keys of the questions closed in every record of `.hscaffold/clarifications/`, passing over an unreadable one |
 | | `write(questions)` | Replaces the file of this run with the questions of the run |
@@ -892,7 +965,7 @@ to prompt, and nothing is written by the gate.
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together, and
-a dashed edge a link graphify inferred rather than read. Its most connected nodes are `SpecDocument` (85 edges), the parsed page, `SpecTree` (65), the index of the pages, `SESpecError` (28), `SpecInventory` (28), the scan of the code, `SpecChangePlan` (26), the plan of a change merge, `SpecPageTemplate` (24), the template of a page, `SpecCheck` (23), the flow of `spec check`, `SpecClarification` (23), the clarification flow, `SpecCoverage` (20), the flow of the coverage check, and `SpecPageCreation` (20), the flow of `spec new`.
+a dashed edge a link graphify inferred rather than read. Its most connected nodes are `SpecDocument` (85 edges), the parsed page, `SpecTree` (65), the index of the pages, `SESpecError` (28), `SpecInventory` (28), the scan of the code, `SpecChangePlan` (26), the plan of a change merge, `SpecPageTemplate` (24), the template of a page, `SpecCheck` (23), the flow of `spec check`, `SpecClarification` (23), the clarification flow, `SpecCoverage` (20), the flow of the coverage check, `SpecCoverageFile` (21), the coverage file, and `SpecPageCreation` (20), the flow of `spec new`.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/module/spec
@@ -979,6 +1052,23 @@ spec/
 │   └── base/
 │       ├── __init__.py
 │       └── base.py            # SpecGateBase: the Git base, its changed files and their text there
+├── glossary/
+│   ├── __init__.py
+│   ├── check/
+│   │   ├── __init__.py
+│   │   └── check.py           # GlossaryCheck: the words the glossary does not settle, the second words and the hints
+│   ├── drift/
+│   │   ├── __init__.py
+│   │   └── drift.py           # DriftCheck: the other spellings and the other senses of the terms, over the whole corpus
+│   ├── exception/
+│   │   ├── __init__.py
+│   │   └── glossary_errors.py # SEGlossaryError and SEGlossaryUnreadable
+│   ├── page/
+│   │   ├── __init__.py
+│   │   └── page.py            # GlossaryPage: reads the table of terms and the Exceptions section
+│   └── variant/
+│       ├── __init__.py
+│       └── variant.py         # GlossaryVariant: the normal form, the key and the patterns of a term
 ├── impact/
 │   ├── __init__.py
 │   ├── impact.py              # SpecImpact: the flow behind spec impact, the IDs asked, the citations sorted and printed
@@ -1118,11 +1208,14 @@ merge with its preview, the archive and the contradiction search, each in its ow
 
 The clarification flow is covered by `tests/module/spec/clarification/`: the raise of the questions, the asking and the
 applied edits (`clarification/`), the edit of a page (`edit/`), the record (`record/`), the report (`report/`) and the
-errors (`exception/`). The semantic check base is covered by `tests/module/spec/check/semantic/`. The impact flow is covered by
+errors (`exception/`). The semantic check base is covered by `tests/module/spec/check/semantic/`, and the glossary and drift checks by
+`tests/module/spec/glossary/`. The impact flow is covered by
 `tests/module/spec/impact/` and its command by `tests/command/spec/impact/`.
 
 ## 📖 Related documentation
 
+- [UC-F4-08, check the wording and terminology of a change](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-08-check-the-wording-and-terminology-of-a-change.md), [BR-F4-10, one term, one word](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-10-one-term-one-word.md), [BR-F4-08](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md), and [D47, v2 keeps today's behaviour and asks when in doubt](../../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
+- [E-F4-04, the glossary term](../../../../docs/specs/02-functional/f04-specifications/data/e-f4-04-glossary-term.md)
 - [f04-specifications](../../../../docs/specs/02-functional/f04-specifications/README.md): the use cases, screens and
   business rules of the specifications folder.
 - [t07-templates-and-managed-files](../../../../docs/specs/03-technical/t07-templates-and-managed-files/README.md): the

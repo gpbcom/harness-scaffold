@@ -19,11 +19,15 @@ class SemanticCheck(ABC):
 
     Attributes:
         NAME (ClassVar[ClarificationCheck]): The name of the check, set by each subclass.
+        notices (List[str]): The lines the check gives the person beside its findings, such as a warning that
+            it skipped its work or a hint, each one line ending with a full stop.
         logger (Logger): The logger of the check.
 
     Notes:
         - **A semantic check only proposes options: it never changes a page or the behaviour
           the pages state** (BR-F4-08).
+        - A subclass empties ``notices`` at the start of each ``questions`` call, and the base never fills it.
+        - ``SpecClarification`` shows the notices of a check that ran, and they never change the exit code.
         - It raises nothing to ``spec check``: ``SpecClarification`` runs it and passes it over when it fails.
     """
 
@@ -35,6 +39,7 @@ class SemanticCheck(ABC):
         Args:
             logger (Optional[Logger]): The logger to use, a module logger by default.
         """
+        self.notices: List[str] = []
         self.logger = logger if logger else getLogger(__name__)
 
     ############################

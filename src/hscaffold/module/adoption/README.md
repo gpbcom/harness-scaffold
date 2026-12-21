@@ -4,7 +4,7 @@
 
 <p align="center">
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
-  <img alt="Status: scan, instructions, pipeline and review built" src="https://img.shields.io/badge/status-scan%2C%20instructions%2C%20pipeline%20and%20review%20built-yellow">
+  <img alt="Status: scan, instructions, linter, pipeline and review built" src="https://img.shields.io/badge/status-scan%2C%20instructions%2C%20linter%2C%20pipeline%20and%20review%20built-yellow">
   <img alt="Phase P7" src="https://img.shields.io/badge/roadmap-P7-6f42c1">
   <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
 </p>
@@ -13,19 +13,19 @@
   <b>The adoption module</b> installs the harness on a project that <b>already has code</b>. It scans the folder,
   extracts the <b>rules the project already follows</b> from four sources, <b>merges</b> the rules that several sources
   state, lets the maintainer <b>confirm each one</b> in a review, then installs with <b>backups</b>. <b>The scan, the
-  instruction step, the pipeline source and the review are built</b>: the scan reads the folder and shows what it found,
-  the instruction step extracts the rules of the AI coding tool instructions, the pipeline reads what CI, hooks,
-  CODEOWNERS and branch protection enforce, and the review keeps the decisions in a file of the project.
+  instruction step, the linter rules, the pipeline source and the review are built</b>: the scan reads the folder and
+  shows what it found, the instruction step extracts the rules of the AI coding tool instructions, the linter step
+  extracts the rules of the linter and formatter configuration, the pipeline reads what CI, hooks, CODEOWNERS and branch
+  protection enforce, and the review keeps the decisions in a file of the project.
   <b>Nothing is installed yet.</b>
 </p>
 
 > [!NOTE]
-> **Status: the scan (T7.01), the extraction of the AI coding tool instructions (T7.02), the pipeline rules (T7.04) and the review (T7.06) are built, in phase [P7](../../../../docs/specs/00-vision/roadmap/phases/08-p7-project-adoption.md).**
-> The extraction of the linter (T7.03) and of the inference (T7.05), the installation (T7.07), and the screens,
-> captures and imports (T7.08 to T7.11) are **not built yet**. Until those extractions come, the review shows only the
-> rules of the instructions and of the pipeline, and says so when it has none. `hscaffold adopt` runs the scan, the
-> instruction step and the pipeline step, with `--scan-only`: the [command layer](../../command/README.md) registers
-> the `adopt` command
+> **Status: the scan (T7.01), the extraction of the AI coding tool instructions (T7.02), the linter step (T7.03), the pipeline rules (T7.04) and the review (T7.06) are built, in phase [P7](../../../../docs/specs/00-vision/roadmap/phases/08-p7-project-adoption.md).**
+> The inference (T7.05), the installation (T7.07), and the screens, captures and imports (T7.08 to T7.11) are **not
+> built yet**. Until the inference comes, the review shows only the rules of the instructions, of the linter and of the
+> pipeline, and says so when it has none. `hscaffold adopt` runs the scan, the instruction step, the linter step and the
+> pipeline step, with `--scan-only`: the [command layer](../../command/README.md) registers the `adopt` command
 > (`command/adoption/adopt.py`). Everything in *How it works* is what the code does today, except where it says that a
 > later ticket brings it.
 
@@ -65,7 +65,7 @@ third-party ones included.
 | --- | --- | --- | --- |
 | T7.01 | **Built.** The scan: languages, package managers, Git host (from the remote), CI files, AI tool files and specifications, changing nothing | `module/adoption/scan/`, `model/module/adoption/scan/`, `model/module/adoption/rule/`, `command/adoption/adopt.py` (the command, which stops after the scan) | [UC-F2-01](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-01-scan-an-existing-project.md) |
 | T7.02 | **Built.** One proposed rule per instruction of `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `.cursor/rules`, `.claude/` and `.codex/` | `module/adoption/instruction/`, `extension/adapter/ai/<tool>/instruction/` | [UC-F2-02](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-02-extract-the-rules-of-the-ai-coding-tool-instructions.md) |
-| T7.03 | To come. One rule per enforced setting of ruff, mypy, ESLint, Prettier and `tsconfig`, the setting being its enforcer | `module/adoption/linter/`, `extension/pack/<pack>/linter/` | [UC-F2-03](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-03-extract-the-rules-of-the-linter-and-formatter-configuration.md) |
+| T7.03 | **Built.** One rule per enforced setting of ruff, mypy, ESLint, Prettier and `tsconfig`, the setting being its enforcer | `module/adoption/linter/`, `model/module/adoption/linter/`, `extension/pack/<pack>/linter/` | [UC-F2-03](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-03-extract-the-rules-of-the-linter-and-formatter-configuration.md) |
 | T7.04 | **Built.** Rules from CI files, pre-commit and Git hooks, CODEOWNERS and the branch protection a host adapter can read | `module/adoption/pipeline/`, `extension/adapter/git/<host>/protection/` | [UC-F2-04](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-04-extract-what-ci-hooks-codeowners-and-branch-protection-enforce.md) |
 | T7.05 | To come. Conventions inferred by a read-only agent, each "(Proposed)" with the files that show it | `module/adoption/inference/` | [UC-F2-05](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-05-infer-the-code-conventions-with-an-agent.md) |
 | T7.06 | **Built.** The review: rules grouped by source, one rule merged from several sources, unenforced ones marked, confirm, edit or reject, the decisions kept in `.hscaffold/adoption/review.yaml` | `module/adoption/review/` (with `merge/` and `merge/step/`), `model/module/adoption/review/` | [UC-F2-06](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-06-review-and-confirm-the-proposed-rules.md) |
@@ -96,8 +96,9 @@ the review are built; the report comes with T7.07.
   are asked through the registry as well.
 - `AiToolAdapter.instruction_files(root)` lists, read-only, the instruction and agent files a tool already holds. The
   scan calls it, through [`scan/tool/tool.py`](scan/tool/tool.py).
-- `LanguagePack.recognise(folder)` is the hook the scan calls to find languages. `read_settings(file)` and `scan(path,
-  source)` are the hooks for T7.03 and T7.08: no code outside the packs calls them yet, and the Python pack's versions
+- `LanguagePack.recognise(folder)` is the hook the scan calls to find languages. `read_settings(file)` is the hook the
+  linter step calls (T7.03), and `scan(path, source)` is the hook of T7.08. All four Python hooks are built: `recognise`
+  (`PythonRecogniser`), `scan` (`PythonCodeItemScanner`), and `config_files` and `read_settings` (`PythonLinter`).
   return nothing yet (`None` and empty lists).
 - The protection readers of the Git host adapters, [`extension/adapter/git/protection.py`](../../extension/adapter/git/protection.py),
   are what the pipeline asks for branch protection. The GitHub, GitLab and Bitbucket adapters have one each; the plain
@@ -116,10 +117,10 @@ What F2 requires of the module, and why a company needs it:
 | Rule | Why it matters | Source |
 | --- | --- | --- |
 | No existing file is changed without a backup and a confirmation | A team's own files are never lost to a tool. The scan and the review change none, and the installation of T7.07 keeps this rule | [BR-F2-01](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-01-adoption-changes-no-existing-file-without-a-backup-and-a-confirmation.md) |
-| Every extracted rule cites its source file and line | A maintainer can check where a rule comes from. Built for the instructions (T7.02) and for the rules of CI, hooks, CODEOWNERS and branch protection (T7.04); the others come with their tickets | [BR-F2-02](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-02-every-extracted-rule-cites-its-source-file-and-line.md) |
+| Every extracted rule cites its source file and line | A maintainer can check where a rule comes from. Built for the instructions (T7.02), for the linter rules (T7.03) and for the rules of CI, hooks, CODEOWNERS and branch protection (T7.04), each citing its file and line; the other sources follow | [BR-F2-02](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-02-every-extracted-rule-cites-its-source-file-and-line.md) |
 | An inferred convention stays "(Proposed)" until confirmed | A guess of an agent never passes for a decision of the team. The review shows the "(Proposed)" marker and keeps a rule undecided until the person confirms it. The inference itself comes with T7.05 | [BR-F2-03](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-03-an-inferred-convention-stays-proposed-until-confirmed.md) |
-| A rule with no enforcer is listed as unenforced | The team sees which of its rules nothing checks: the review marks it `[unenforced]`, the instruction step records the enforcers it names (T7.02), and each rule of the pipeline has its enforcer | [BR-F2-04](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-04-a-rule-with-no-enforcer-is-listed-as-unenforced.md) |
-| The same rule from several sources is one rule with all its sources | The review does not ask twice: the merge step gives one rule with every source, and flags the rules that conflict. Identical instruction statements are joined already (T7.02), and the CI rule of a check joins the linter rule of the same tool (T7.04) | [BR-F2-05](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-05-the-same-rule-from-several-sources-is-one-rule-with-all-its-sources.md) |
+| A rule with no enforcer is listed as unenforced | The team sees which of its rules nothing checks: the review marks it `[unenforced]`, the instruction step records the enforcers it names (T7.02), a linter rule without a command is marked unenforced (T7.03), and each rule of the pipeline has its enforcer | [BR-F2-04](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-04-a-rule-with-no-enforcer-is-listed-as-unenforced.md) |
+| The same rule from several sources is one rule with all its sources | The review does not ask twice: the merge step gives one rule with every source, and flags the rules that conflict. Identical instruction statements are joined already (T7.02), for the linter rules (T7.03) the same statement in the same language is one rule, and the CI rule of a check joins the linter rule of the same tool (T7.04) | [BR-F2-05](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-05-the-same-rule-from-several-sources-is-one-rule-with-all-its-sources.md) |
 | The inference agent only reads the code | A scan of a project never edits it. Not yet built (T7.05) | [BR-F2-06](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-06-the-inference-agent-only-reads-the-code.md) |
 | The four sources of rules are fixed | Instructions, linter configuration, CI with hooks and branch protection, and inference | [D11](../../../../docs/specs/06-decisions/product/d11-adopt-extracts-from-four-sources.md) |
 | No secret is read into a rule, a file or a log | A CI command or a host's answer never carries a token into the extracted rules or the logs | [REQ-T08-03](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md) |
@@ -130,17 +131,17 @@ What F2 requires of the module, and why a company needs it:
 ## ⚙️ How it works
 
 The flow the specification gives ([FL-F2-01](../../../../docs/specs/02-functional/f02-project-adoption/flows/fl-f2-01-adopt-an-existing-project.md))
-is drawn below. The solid path runs the scan, the instruction step, the pipeline, the merge and the review, which are
-built. The dashed steps and the boxes after the review belong to the tickets named in the diagram.
+is drawn below. The solid path runs the scan, the instruction step, the linter step, the pipeline step, the merge and
+the review, which are built. The dashed steps and the boxes after the review belong to the tickets named in the diagram.
 
 ```mermaid
 flowchart LR
     flow[AdoptFlow: managed check] --> scan[Scan, built in T7.01]
     scan --> q{Continue? interactive only}
     q -- "no, or --scan-only" --> stop[Stop, nothing written]
-    q -- yes --> pip[CI, hooks, CODEOWNERS, protection, built in T7.04]
     q -- yes --> ins[Instructions, built in T7.02]
-    q -- yes --> lin[Linter and formatter, T7.03]
+    q -- yes --> lin[Linter and formatter, built in T7.03]
+    q -- yes --> pip[CI, hooks, CODEOWNERS, protection, built in T7.04]
     q -- yes --> inf[Inference by a read-only agent, T7.05]
     ins -.-> mer[Merge, built in T7.06]
     lin -.-> mer
@@ -162,8 +163,10 @@ Today's run, in the order the code runs it:
 2. **Steps in order.** `AdoptFlow` asks the `AdoptStepRegistry` ([`step/registry/registry.py`](step/registry/registry.py))
    for the steps, the one it finds in the folder of each stage, in the order of the members of `AdoptStage`. Each one is
    built by `AdoptStepFactory` ([`step/factory/factory.py`](step/factory/factory.py)) and run once, as an `AsyncRunnable`
-   ([`step/step.py`](step/step.py)). The first is `ScanStep` ([`scan/step/step.py`](scan/step/step.py)), and the
-   pipeline step, [`pipeline/step/step.py`](pipeline/step/step.py), is the one after the question.
+   ([`step/step.py`](step/step.py)). The first is `ScanStep` ([`scan/step/step.py`](scan/step/step.py)), the second
+   `InstructionStep`, the third `LinterStep` ([`linter/step/step.py`](linter/step/step.py)), found in `linter/step/`
+   with no registration, and the fourth the pipeline step, [`pipeline/step/step.py`](pipeline/step/step.py), which comes
+   after the question.
 3. **Scan.** `ScanStep` runs `ProjectScan` ([`scan/scan.py`](scan/scan.py)) on the folder. It lists the files, asks each
    finder below, and gives one `ScanResult`. An empty result is an error (`SEAdoptionNothingFoundError`), which tells the
    person to run `hscaffold init`. Otherwise the result is kept in the state and shown by `ScanView`
@@ -171,14 +174,18 @@ Today's run, in the order the code runs it:
 4. **The question.** When the scan step is done, the flow asks whether to continue to the extraction. Without an
    interactive terminal it goes on without asking. `--scan-only` ends the flow here. Answering no ends it here too, with
    nothing written. Once the question is answered yes, the flow runs the steps after the scan, in the order of
-   `AdoptStage`: the instruction step and the pipeline step, both described below, then the merge and the review.
-5. **Pipeline.** `PipelineStep` ([`pipeline/step/step.py`](pipeline/step/step.py)) reads what the project enforces, in
+   `AdoptStage`: the instruction step, the linter step and the pipeline step, each described below, then the merge and
+   the review.
+5. **Linter.** `LinterStep` ([`linter/step/step.py`](linter/step/step.py)) prints the number of linter rules it
+   extracted and the lines of its configuration files it could not read.
+6. **Pipeline.** `PipelineStep` ([`pipeline/step/step.py`](pipeline/step/step.py)) reads what the project enforces, in
    the four readers of the next section, and joins the rules it finds into the rules of the state. It shows the count of
    rules per source, whether the project has any CI, and each gap. It writes nothing.
-6. **Merge.** `MergeStep` ([`merge/step/step.py`](merge/step/step.py)) runs `RuleMerge` ([`review/merge/merge.py`](review/merge/merge.py)).
+7. **Merge.** `MergeStep` ([`merge/step/step.py`](merge/step/step.py)) runs `RuleMerge` ([`review/merge/merge.py`](review/merge/merge.py)).
    It gives one `ExtractedRule` per rule, with the sources of every copy, and flags the pairs of rules that conflict.
-   It does no IO and is idempotent. Until the extraction steps of T7.03 and T7.05 exist, the state holds only the rules of the instruction step and of the pipeline.
-7. **Review.** `ReviewStep` ([`review/step/step.py`](review/step/step.py)) runs `RuleReview` ([`review/review.py`](review/review.py)).
+   It does no IO and is idempotent. Until the extraction step of T7.05 exists, the state holds only the rules of the
+   instruction step, of the linter step and of the pipeline step.
+8. **Review.** `ReviewStep` ([`review/step/step.py`](review/step/step.py)) runs `RuleReview` ([`review/review.py`](review/review.py)).
    With no rule, it says so and returns. Otherwise it reads the decisions already saved, applies them to the rules
    through `ReviewLedger` ([`review/ledger/ledger.py`](review/ledger/ledger.py)) and then either:
    - **Without a terminal**, `_unattended` prints the conflicts and the count of rules that wait, asks nothing and
@@ -190,21 +197,21 @@ Today's run, in the order the code runs it:
      word, its marker `(Proposed)` until it is confirmed, `[unenforced]` when no tool enforces it, and its sources.
      `ReviewInteraction` ([`review/interaction/interaction.py`](review/interaction/interaction.py)) then asks for each rule
      one of the keys below. Every decision is saved to the review file at once, so a review that stops can resume.
-8. **Keys.** The keys of the rule prompt are `c` to confirm, `e` to edit the statement (`StatementPrompt`
+9. **Keys.** The keys of the rule prompt are `c` to confirm, `e` to edit the statement (`StatementPrompt`
    ([`review/interaction/statement.py`](review/interaction/statement.py)) checks its length and refuses an empty or a
    secret-looking text), `r` to reject, `a` to confirm every rule of the group, `d` for the details (the default), `n` to
    skip, `s` for the summary and `q` to quit. Once every rule is asked, the summary is shown and the person is asked to
    continue to the installation. An answer of no, or `q`, is a cancelled review.
-9. **Outcome.** `RuleReview` gives a `ReviewOutcome`: every rule with its decision, the accepted ones (confirmed or edited,
+10. **Outcome.** `RuleReview` gives a `ReviewOutcome`: every rule with its decision, the accepted ones (confirmed or edited,
    with no unsettled conflict) and the count of those still waiting. `ReviewStep` keeps the accepted rules in the state.
    A cancelled review sets the exit code to `ExitCode.CANCELLED` (130), keeps the review file and prints that nothing was
    installed. Otherwise the exit code is success. Ctrl+C in the review ends the flow with the same code.
-10. **Review file.** `ReviewFile` ([`review/file/file.py`](review/file/file.py)) reads and writes
+11. **Review file.** `ReviewFile` ([`review/file/file.py`](review/file/file.py)) reads and writes
    `.hscaffold/adoption/review.yaml`, with one entry under `decisions` per rule: its `id`, its `statement`, its `status`
    (`confirmed`, `edited` or `rejected`), the `edited-statement` and the `decided-by`. A write goes to a temporary file in
    the same folder first, which then replaces the file, so an interrupted write leaves the old file whole. A file that
    cannot be read raises `SEReviewFileError` and is left untouched; a bad entry raises the error of its field.
-11. **Ctrl+C.** The flow raises `KeyboardInterrupt` where it stands, so that a question waiting for its answer is
+12. **Ctrl+C.** The flow raises `KeyboardInterrupt` where it stands, so that a question waiting for its answer is
     interrupted. It then prints that the adoption was cancelled and returns `CANCELLED`.
 
 ### The scan and its finders
@@ -268,12 +275,45 @@ extraction of [UC-F2-02](../../../../docs/specs/02-functional/f02-project-adopti
    read. It prints no statement and no excerpt.
    The gaps are kept in the extraction, so that a later review can show them.
 
+### The linter step
+
+`LinterStep` ([`linter/step/step.py`](linter/step/step.py)) is the third step, run at `AdoptStage.LINTER` after the
+scan, and reads the configuration of the linters and formatters the scan found (UC-F2-03). It needs no registration: the
+registry finds it in `linter/step/`. Its work is split between four classes, one per entity or action:
+
+1. **Ask the packs.** `LinterStep` pairs each language the scan found with its pack, through `PluginRoll`, so that a pack
+   that fails becomes a gap and the others still run. Each pack reads the configuration files the scan listed for its
+   language through its `read_settings(file)` hook. The step names no pack, no tool and no file type, so a pack that
+   adds a reader adds no change to the engine (REQ-T02-01).
+2. **Read each file.** `LinterExtraction` ([`linter/extraction/extraction.py`](linter/extraction/extraction.py)) asks the
+   pack for the settings of each file. A file that its pack's pattern matches but no reader reads is listed as
+   `no-reader`; a file a reader cannot parse is listed as `unparsable`, with the line when the reader names it. A file
+   that fails never stops the others, and each one is logged with its path and reason only.
+3. **Turn each setting into a rule.** `SettingRule` ([`linter/rule/rule.py`](linter/rule/rule.py)) makes one
+   `ExtractedRule` per setting, with its origin `linter` and a `RuleSource` that cites the file and the line
+   (BR-F2-02, E-F2-01, E-F2-02). When the setting names a command, the command is its enforcer, so the rule is
+   enforced. A setting with no command is kept, and it is listed as unenforced (BR-F2-04). When the enforcer's program
+   is not on the path, the enforcer is marked as not installed, and the rule is still listed.
+4. **Merge the same rules.** `SettingMerge` ([`linter/merge/merge.py`](linter/merge/merge.py)) makes one rule of the rules
+   that have the same language and the same statement (BR-F2-05). The merged rule keeps the id and the place of the
+   first, and every source and enforcer once. `LinterExtraction` then numbers the rules from the highest id of the state
+   (`AR-01`, `AR-02`...), appends them to the state, and `LinterView` ([`linter/view/view.py`](linter/view/view.py))
+   prints the number of rules and one warning line for each file not read.
+
+The result is a `LinterOutcome` ([`model/module/adoption/linter/outcome/outcome.py`](../../model/module/adoption/linter/outcome/outcome.py)),
+holding the rules and the `UnreadFile`s ([`linter/file/file.py`](../../model/module/adoption/linter/file/file.py)).
+
+**No secret reaches a rule, an unread file or a log.** A statement, or the cause of a refusal, that holds a credential
+is replaced by a line that names the file and the line and says that it is hidden. A message of an exception that is no
+engine error is replaced by the name of its type.
+
 ### The pipeline: CI, hooks, CODEOWNERS and branch protection
 
-`PipelineStep` runs four readers, each of which turns what it reads into extracted rules with a source (the file and
-its line, or the branch) and an enforcer (the check that runs). A rule has `enforced` set, since each comes from a
-setting that does run. Every reader writes its gaps under `not read`, the word `PipelineStep.NOT_READ` gives, next to
-the subject and the reason.
+`PipelineStep` ([`pipeline/step/step.py`](pipeline/step/step.py)) is the fourth step, run at `AdoptStage.PIPELINE`. It
+runs four readers, each of which turns what it reads into extracted rules with a source (the file and its line, or the
+branch) and an enforcer (the check that runs). A rule has `enforced` set, since each comes from a setting that does run.
+Every reader writes its gaps under `not read`, the word `PipelineStep.NOT_READ` gives, next to the subject and the
+reason.
 
 | Reader | Reads | A rule says | Source of the rule | Enforcer |
 | --- | --- | --- | --- | --- |
@@ -340,11 +380,11 @@ must run after the question is one whose stage comes after `AdoptStage.SCAN`: th
 ![graphify graph of this folder](.graphify/graph.svg)
 
 How to read it: each node is a class or a file of the folder, and each edge is a use: the review, the scan, the
-instruction step, their views and the pipeline readers are the densest part. The most connected nodes are
-`ReviewLedger` (21 edges), `ReviewView` (21 edges), `ProjectTree` (21 edges), `AdoptStep` (19 edges) and `ReviewFile`
-(17 edges), with `InstructionExtractor` and `InstructionDocument` among the nodes that the instruction step adds. The
-drawing is redone with `python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/module/adoption`, whenever
-the code changes.
+instruction step, the linter, the pipeline readers and their views are the densest part. The most connected nodes are
+`ReviewLedger` (21 edges), `ReviewView` (21 edges), `ProjectTree` (21 edges), `AdoptStep` (19 edges), `ReviewFile`
+(17 edges) and `LinterStep` (12 edges), with `InstructionExtractor` and `InstructionDocument` among the nodes that the
+instruction step adds. The drawing is redone with
+`python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/module/adoption`, whenever the code changes.
 
 ## 📁 Structure
 
@@ -363,17 +403,23 @@ adoption/
 │   ├── secret/           # SecretRemoval: removes the values of key words
 │   ├── step/             # InstructionStep: the second step of the flow
 │   └── view/             # InstructionView: prints the files read and the gaps
+├── linter/               # The linter and formatter rules (T7.03)
+│   ├── extraction/       # LinterExtraction: asks the packs to read each file, merges the rules
+│   ├── merge/            # SettingMerge: one rule for the same statement in the same language
+│   ├── rule/             # SettingRule: one setting to one rule, with its source and enforcer
+│   ├── step/             # LinterStep: the linter step of the flow, at AdoptStage.LINTER
+│   └── view/             # LinterView: prints the rules and the files not read
 ├── merge/                # The merge of the rules, one step
 │   └── step/             # MergeStep: merges the rules of every source, one rule each
 ├── pipeline/             # The pipeline step (T7.04): what CI, hooks, CODEOWNERS and protection enforce
-│   ├── step/             # PipelineStep: the step of the stage PIPELINE, joins and shows the rules
+│   ├── check/            # CheckCommand: the check a shell command runs, read as text
 │   ├── ci/               # CiRuleReader: the jobs of the CI files, one rule per job that runs a check
 │   ├── hook/             # HookRuleReader: pre-commit and Git hook files, never run
+│   ├── join/             # RuleJoin: a CI rule joins the linter rule of the same tool
+│   ├── number/           # RuleNumbering: gives each extracted rule its id, never twice
 │   ├── owner/            # CodeOwnerRuleReader: the lines of the code owners files
 │   ├── protection/       # ProtectionRuleReader: the branch protection a Git host adapter reads
-│   ├── check/            # CheckCommand: the check a shell command runs, read as text
-│   ├── join/             # RuleJoin: a CI rule joins the linter rule of the same tool
-│   └── number/           # RuleNumbering: gives each extracted rule its id, never twice
+│   └── step/             # PipelineStep: the step of the stage PIPELINE, joins and shows the rules
 ├── review/               # The review of the proposed rules (UC-F2-06)
 │   ├── review.py         # RuleReview: interactive or unattended, confirms what is kept
 │   ├── exception/        # review_errors.py: SEReviewError and SEReviewFileError
@@ -421,6 +467,13 @@ adoption/
   with [BR-F2-02, every extracted rule cites its source file and line](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-02-every-extracted-rule-cites-its-source-file-and-line.md),
   [BR-F2-04, a rule with no enforcer is listed as unenforced](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-04-a-rule-with-no-enforcer-is-listed-as-unenforced.md)
   and [BR-F2-05, the same rule from several sources is one rule](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-05-the-same-rule-from-several-sources-is-one-rule-with-all-its-sources.md).
+- [UC-F2-03, extract the rules of the linter and formatter configuration](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-03-extract-the-rules-of-the-linter-and-formatter-configuration.md),
+  [BR-F2-02, every extracted rule cites its source file and line](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-02-every-extracted-rule-cites-its-source-file-and-line.md),
+  [BR-F2-04, a rule with no enforcer is listed as unenforced](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-04-a-rule-with-no-enforcer-is-listed-as-unenforced.md),
+  [BR-F2-05, the same rule from several sources is one rule](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-05-the-same-rule-from-several-sources-is-one-rule-with-all-its-sources.md),
+  [E-F2-01, extracted rule](../../../../docs/specs/02-functional/f02-project-adoption/data/e-f2-01-extracted-rule.md),
+  [E-F2-02, rule source](../../../../docs/specs/02-functional/f02-project-adoption/data/e-f2-02-rule-source.md) and
+  [REQ-T02-01, a language is added by a pack, never by changing the engine](../../../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-01-a-language-is-added-by-a-pack-never-by-changing-the-engine.md).
 - [D11, adopt extracts from four sources](../../../../docs/specs/06-decisions/product/d11-adopt-extracts-from-four-sources.md).
 - [The modules](../README.md), [the setup module](../setup/README.md) and
   [the repository layout](../../../../docs/specs/03-technical/repository-layout.md).

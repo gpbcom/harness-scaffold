@@ -20,10 +20,11 @@
 > **Status:** the models `ExtractedRule` with its enums `ExtractedRuleOrigin` and `ExtractedRuleStatus`, `RuleSource` with
 > `RuleSourceKind`, the scan models `ScanResult`, `FileFinding`, `HostFinding`, `LanguageFinding`, `ToolFinding` and
 > `ScanGap` with `GapKind` and `ScanPart`, the review models `ReviewDecision` with `DecisionStatus`, `ReviewOutcome`,
-> and the enums `ReviewAction` and `ReviewGroup`, `AdoptState`, with its `not_read` list of the sources the extraction
-> steps could not read, and the enum `AdoptStage` are written, with their exceptions. The instruction step's models
-> `InstructionExtraction` and `InstructionGap`, with its enum `InstructionGapReason`, are written too. The steps that
-> read the project, merge and review the rules and install the harness are not written here: their logic is in
+> and the enums `ReviewAction` and `ReviewGroup`, the linter models `LinterOutcome` and `UnreadFile` with
+> `UnreadFileReason` (T7.03), `AdoptState`, with its `not_read` list of the sources the extraction steps could not read,
+> and the enum `AdoptStage` are written, with their exceptions. The instruction step's models `InstructionExtraction`
+> and `InstructionGap`, with its enum `InstructionGapReason`, are written too. The steps that read the project, merge
+> and review the rules and install the harness are not written here: their logic is in
 > [`module/adoption/`](../../../module/adoption/README.md), and this folder holds only their data.
 
 ## 📑 Table of contents
@@ -48,6 +49,8 @@ rule asks:
 | [`rule/`](rule/) | `ExtractedRule`, `ExtractedRuleOrigin`, `ExtractedRuleStatus` | One rule read from the project, its origin, its review status and its sources |
 | [`rule/source/`](rule/source/) | `RuleSource`, `RuleSourceKind` | One file and line, one host setting or one piece of inferred evidence a rule comes from |
 | [`rule/secret/`](rule/secret/) | `SecretText` | The checker that tells whether a text holds a credential, so that no secret reaches a rule |
+| [`linter/file/`](linter/file/) | `UnreadFile`, `UnreadFileReason` | One configuration file the linter step found and did not read, and why |
+| [`linter/outcome/`](linter/outcome/) | `LinterOutcome` | What the linter step extracted: its rules and the files it did not read |
 | [`review/`](review/) | `ReviewAction`, `ReviewGroup` | The actions the person takes on a rule, and the groups the rules are shown in |
 | [`review/decision/`](review/decision/) | `ReviewDecision`, `DecisionStatus` | What the person decided about one rule, kept in the review file |
 | [`review/outcome/`](review/outcome/) | `ReviewOutcome` | What the review gives: every rule after the review, the accepted ones and the count still waiting |
@@ -65,9 +68,9 @@ rule asks:
 The enums are in each folder's `enums.py`: `ExtractedRuleOrigin` and `ExtractedRuleStatus` in
 [`rule/enums.py`](rule/enums.py), `RuleSourceKind` in [`rule/source/enums.py`](rule/source/enums.py), `ReviewAction` and
 `ReviewGroup` in [`review/enums.py`](review/enums.py), `DecisionStatus` in [`review/decision/enums.py`](review/decision/enums.py),
-`GapKind` and `ScanPart` in [`scan/enums.py`](scan/enums.py), `InstructionGapReason` in
-[`instruction/gap/enums.py`](instruction/gap/enums.py), and `AdoptStage` in [`step/enums.py`](step/enums.py). The models
-deliver the following specifications:
+`UnreadFileReason` in [`linter/file/enums.py`](linter/file/enums.py), `GapKind` and `ScanPart` in
+[`scan/enums.py`](scan/enums.py), `InstructionGapReason` in [`instruction/gap/enums.py`](instruction/gap/enums.py), and
+`AdoptStage` in [`step/enums.py`](step/enums.py). The models deliver the following specifications:
 
 | Delivers | Specification |
 | --- | --- |
@@ -97,6 +100,9 @@ deliver the following specifications:
   statement is stripped, is at most 200 characters, and is refused when it holds a secret.
 - **An accepted rule was decided and is among the rules.** A `ReviewOutcome` accepts only rules that are `confirmed` or
   `edited`, and only rules of the review, so that nothing rejected or undecided reaches the installation.
+- **A file that was not read is listed with its reason.** An `UnreadFile` names the file, the pack that found it, and
+  why it was not read: `no-reader` when no reader of the pack reads it, `unparsable` when a reader cannot parse it. Its
+  message names the file and, when there is one, the line, and it is refused when it holds a credential.
 - **No secret reaches a rule or a log.** The statement, the original statement, the edited statement and the text fields of
   a source (its path, setting, excerpt, reader and tool) are refused when they hold something that looks like an access
   token.
@@ -216,6 +222,16 @@ classDiagram
         +List~ExtractedRule~ rules
         +List~ScanGap~ not_read
     }
+    class LinterOutcome {
+        +List~ExtractedRule~ rules
+        +List~UnreadFile~ unread
+    }
+    class UnreadFile {
+        +str path
+        +str read_by
+        +UnreadFileReason reason
+        +str message
+    }
     class AdoptStage {
         <<enumeration>>
         SCAN
@@ -239,6 +255,8 @@ classDiagram
     AdoptState --> ScanResult
     AdoptState --> ExtractedRule
     AdoptState --> ScanGap
+    LinterOutcome --> ExtractedRule
+    LinterOutcome --> UnreadFile
     class InstructionGap {
         +str path
         +InstructionGapReason reason
@@ -290,13 +308,17 @@ The mechanism, in the order the flow runs:
    source the extraction steps could not read. It validates on assignment, so a step that sets its result is checked at once.
 8. **The stages are ordered.** [`AdoptStage`](step/enums.py) lists the steps of `adopt` in the order of FL-F2-01: scan,
    instruction, linter, pipeline, inference, merge, review and install.
-7. **The instruction step reports what it extracted.** [`InstructionExtraction`](instruction/extraction/extraction.py)
+9. **The instruction step reports what it extracted.** [`InstructionExtraction`](instruction/extraction/extraction.py)
    holds the paths of the files read, the `ExtractedRule`s, the `RuleSource`s of the paragraphs that state no behaviour
    (its `context`) and the `InstructionGap`s. Each [`InstructionGap`](instruction/gap/gap.py) names one file not read or
    one include not followed, with its `InstructionGapReason` (`binary`, `encoding`, `missing-include`,
    `outside-project`, `too-large`, `unclaimed` or `unreadable`), the adapter that found it, and, when it is an include,
    the line and the target as written. Its size is kept for a file too large to read, and it never holds the content of
    the file.
+10. **The linter step reports what it read.** [`UnreadFile`](linter/file/file.py) validates its `path` (relative, with `/`),
+   its `read_by` pack id, its `reason` (an `UnreadFileReason`, `no-reader` or `unparsable`) and its `message`, which is
+   refused when it holds a secret. [`LinterOutcome`](linter/outcome/outcome.py) holds the `ExtractedRule`s the step
+   extracted and the `UnreadFile`s it did not read, and checks each list in its own validator.
 
 Nothing in this folder logs: the models raise, and the step that runs the flow logs the outcome. The folder imports only
 `hscaffold.model` and `hscaffold.core.exception`, as the layer rule of D37 requires. `SecretText` is a plain class with
@@ -309,7 +331,7 @@ no validator of its own: the validators of `ExtractedRule`, `RuleSource` and `Re
 The graph draws every class and function of this folder as a node, grouped by community. A solid edge is a call or an
 inheritance, and a dashed edge is a link the analysis infers. Among the most connected nodes are `ScanResult`,
 `ExtractedRule`, `SEInvalidExtractedRuleException`, `SEInvalidScanResultException`, `RuleSource`, `ReviewDecision`,
-`ReviewOutcome`, and the instruction step's `InstructionGap` and `InstructionExtraction`. Redraw it with:
+`ReviewOutcome`, `UnreadFile`, and the instruction step's `InstructionGap` and `InstructionExtraction`. Redraw it with:
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/model/module/adoption
@@ -354,6 +376,14 @@ adoption/
 │       ├── gap.py         # Path, reason, adapter, line, target and size, with their validators
 │       ├── enums.py       # InstructionGapReason
 │       └── exception/     # SEInvalidInstructionGapException and its field errors
+├── linter/                # The linter step's data (T7.03)
+│   ├── file/              # UnreadFile, a configuration file not read, with UnreadFileReason
+│   │   ├── file.py        # Path, read by, reason and message, with their validators
+│   │   ├── enums.py       # UnreadFileReason: no-reader and unparsable
+│   │   └── exception/     # SEUnreadFileInvalid* and their field errors
+│   └── outcome/           # LinterOutcome, the rules and the files the linter step found
+│       ├── outcome.py     # Rules and unread files, with their validators
+│       └── exception/     # SELinterOutcomeInvalid* and their field errors
 ├── state/                 # AdoptState, what the steps of adopt share
 │   ├── state.py           # Root, scan result, rules and sources not read, with their validators
 │   └── exception/         # SEInvalidAdoptStateException and its field errors

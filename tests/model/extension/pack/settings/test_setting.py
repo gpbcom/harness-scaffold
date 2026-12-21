@@ -10,8 +10,10 @@ from hscaffold.model.extension.pack.settings.exception import (
     SEInvalidPackSettingException,
     SEPackSettingInvalidCommand,
     SEPackSettingInvalidFile,
+    SEPackSettingInvalidKey,
     SEPackSettingInvalidLine,
     SEPackSettingInvalidStatement,
+    SEPackSettingInvalidTool,
 )
 from hscaffold.model.extension.pack.settings.setting import PackSetting
 
@@ -27,10 +29,21 @@ class TestPackSetting:
         }
 
     def test_defaults(self, values: Dict[str, Union[str, int, float, bool, None]]) -> None:
-        assert PackSetting.LINE_MIN == 1
-        assert PackSetting.model_validate(values).line == 12
+        setting = PackSetting.model_validate(values)
 
-    @pytest.mark.parametrize("missing", ["statement", "file", "line", "command"])
+        assert PackSetting.LINE_MIN == 1
+        assert setting.line == 12
+        assert setting.key is None
+        assert setting.tool is None
+
+    def test_a_setting_without_a_command_keeps_none(
+        self, values: Dict[str, Union[str, int, float, bool, None]]
+    ) -> None:
+        del values["command"]
+
+        assert PackSetting.model_validate(values).command is None
+
+    @pytest.mark.parametrize("missing", ["statement", "file", "line"])
     def test_a_missing_required_field_is_refused(
         self, values: Dict[str, Union[str, int, float, bool, None]], missing: str
     ) -> None:
@@ -45,12 +58,16 @@ class TestPackSetting:
                 "file": " config/ruff.toml ",
                 "line": 1,
                 "command": "  ruff check ",
+                "key": " tool.ruff.line-length ",
+                "tool": " ruff ",
             }
         )
         assert setting.statement == "Lines are short."
         assert setting.file == "config/ruff.toml"
         assert setting.line == 1
         assert setting.command == "ruff check"
+        assert setting.key == "tool.ruff.line-length"
+        assert setting.tool == "ruff"
 
     @pytest.mark.parametrize(
         ("field", "exception"),
@@ -58,10 +75,9 @@ class TestPackSetting:
             ("statement", SEPackSettingInvalidStatement),
             ("file", SEPackSettingInvalidFile),
             ("line", SEPackSettingInvalidLine),
-            ("command", SEPackSettingInvalidCommand),
         ],
     )
-    def test_none_becomes_the_default(
+    def test_none_is_refused_for_a_required_field(
         self,
         values: Dict[str, Union[str, int, float, bool, None]],
         field: str,
@@ -70,6 +86,12 @@ class TestPackSetting:
         values[field] = None
         with pytest.raises(exception):
             PackSetting.model_validate(values)
+
+    @pytest.mark.parametrize("field", ["command", "key", "tool"])
+    def test_none_becomes_the_default(self, values: Dict[str, Union[str, int, float, bool, None]], field: str) -> None:
+        values[field] = None
+
+        assert getattr(PackSetting.model_validate(values), field) is None
 
     @pytest.mark.parametrize(
         ("field", "value", "exception"),
@@ -94,6 +116,14 @@ class TestPackSetting:
             ("command", 7, SEPackSettingInvalidCommand),
             ("command", "", SEPackSettingInvalidCommand),
             ("command", "   ", SEPackSettingInvalidCommand),
+            ("key", True, SEPackSettingInvalidKey),
+            ("key", 7, SEPackSettingInvalidKey),
+            ("key", "", SEPackSettingInvalidKey),
+            ("key", "   ", SEPackSettingInvalidKey),
+            ("tool", True, SEPackSettingInvalidTool),
+            ("tool", 7, SEPackSettingInvalidTool),
+            ("tool", "", SEPackSettingInvalidTool),
+            ("tool", "   ", SEPackSettingInvalidTool),
         ],
     )
     def test_rejects_bad_values(
@@ -113,6 +143,7 @@ class TestPackSetting:
             PackSetting.model_validate(values)
 
     def test_round_trip(self, values: Dict[str, Union[str, int, float, bool, None]]) -> None:
+        values.update({"key": "tool.ruff.line-length", "tool": "ruff"})
         setting = PackSetting.model_validate(values)
         assert PackSetting.model_validate(setting.model_dump()) == setting
 

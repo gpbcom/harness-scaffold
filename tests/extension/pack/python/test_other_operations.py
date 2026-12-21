@@ -8,9 +8,11 @@ from typing import Dict, List, Union
 import pytest
 
 # First-party imports
+from hscaffold.extension.pack.python.linter.linter import PythonLinter
 from hscaffold.extension.pack.python.python import PythonPack
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.extension.pack.enums import CodeItemKind
+from hscaffold.model.extension.pack.exception import SELanguagePackSettingsUnreadableError
 
 
 class TestPythonPackOtherOperations:
@@ -131,9 +133,9 @@ class TestPythonPackOtherOperations:
         assert pack.ci_steps(config)
         assert pack.ci_steps(config) == pack.ci_steps(config)
 
-    def test_config_files_give_nothing(self) -> None:
+    def test_config_files_give_the_patterns_of_the_linter_in_order(self) -> None:
         pack = PythonPack()
-        assert pack.config_files() == []
+        assert pack.config_files() == list(PythonLinter.PATTERNS)
         assert pack.config_files() == pack.config_files()
 
     def test_rules_are_those_of_the_catalogue(self) -> None:
@@ -142,17 +144,17 @@ class TestPythonPackOtherOperations:
         assert pack.rules()
         assert pack.rules() == pack.rules()
 
-    def test_read_settings_gives_nothing_for_a_file_that_does_not_exist(self, tmp_path: Path) -> None:
-        pack = PythonPack()
+    def test_read_settings_refuses_a_pyproject_that_does_not_exist(self, tmp_path: Path) -> None:
         file = tmp_path / "pyproject.toml"
-        assert pack.read_settings(file) == []
-        assert pack.read_settings(file) == pack.read_settings(file)
+        with pytest.raises(SELanguagePackSettingsUnreadableError):
+            PythonPack().read_settings(file)
         assert not file.exists()
 
-    def test_read_settings_gives_nothing_for_a_file_that_exists(self, tmp_path: Path) -> None:
+    def test_read_settings_gives_the_line_length_of_a_pyproject_and_changes_nothing(self, tmp_path: Path) -> None:
         file = tmp_path / "pyproject.toml"
         file.write_text("[tool.ruff]\nline-length = 100\n", encoding="utf-8")
-        assert PythonPack().read_settings(file) == []
+        settings = PythonPack().read_settings(file)
+        assert [(setting.statement, setting.line) for setting in settings] == [("Lines are at most 100 characters.", 2)]
         assert file.read_text(encoding="utf-8") == "[tool.ruff]\nline-length = 100\n"
 
     @pytest.mark.parametrize("kind", ["planner", "worker", "reviewer", "no-such-kind"])

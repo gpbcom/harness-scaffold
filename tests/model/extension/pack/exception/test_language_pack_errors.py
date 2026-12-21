@@ -13,6 +13,7 @@ from hscaffold.model.extension.pack import exception as language_pack_exceptions
 from hscaffold.model.extension.pack.exception import (
     SELanguagePackError,
     SELanguagePackSettingsUnreadableError,
+    SELanguagePackSettingsUnsupportedError,
     SELanguagePackTargetOutsideError,
     SELanguagePackToolchainUnknownError,
 )
@@ -26,12 +27,23 @@ class TestLanguagePackErrors:
         "error_class",
         [
             SELanguagePackSettingsUnreadableError,
+            SELanguagePackSettingsUnsupportedError,
             SELanguagePackTargetOutsideError,
             SELanguagePackToolchainUnknownError,
         ],
     )
     def test_each_subclass_is_a_language_pack_error(self, error_class: Type[SELanguagePackError]) -> None:
         assert issubclass(error_class, SELanguagePackError)
+
+    def test_an_unsupported_file_error_is_an_unreadable_settings_error(self) -> None:
+        assert issubclass(SELanguagePackSettingsUnsupportedError, SELanguagePackSettingsUnreadableError)
+
+    def test_an_unsupported_file_error_keeps_pack_id_cause_and_action(self) -> None:
+        error = SELanguagePackSettingsUnsupportedError(" python ", " A cause. ", " An action. ")
+
+        assert error.pack_id == "python"
+        assert error.cause == "A cause."
+        assert error.action == "An action."
 
     def test_the_pack_id_is_stored_stripped(self) -> None:
         error = SELanguagePackError("  python ", "A cause.", "An action.")
@@ -48,7 +60,12 @@ class TestLanguagePackErrors:
 
     @pytest.mark.parametrize(
         "error_class",
-        [SELanguagePackError, SELanguagePackSettingsUnreadableError, SELanguagePackTargetOutsideError],
+        [
+            SELanguagePackError,
+            SELanguagePackSettingsUnreadableError,
+            SELanguagePackSettingsUnsupportedError,
+            SELanguagePackTargetOutsideError,
+        ],
     )
     def test_these_errors_exit_with_failure(self, error_class: Type[SELanguagePackError]) -> None:
         error = error_class("python", "A cause.", "An action.")
@@ -62,11 +79,12 @@ class TestLanguagePackErrors:
         assert error.exit_code == ExitCode.USAGE
         assert error.exit_code == 2
 
-    def test_the_package_re_exports_the_five_classes_in_a_sorted_all(self) -> None:
+    def test_the_package_re_exports_the_six_classes_in_a_sorted_all(self) -> None:
         names: List[str] = [
             "SELanguagePackCommandsRefusedError",
             "SELanguagePackError",
             "SELanguagePackSettingsUnreadableError",
+            "SELanguagePackSettingsUnsupportedError",
             "SELanguagePackTargetOutsideError",
             "SELanguagePackToolchainUnknownError",
         ]

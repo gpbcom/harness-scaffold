@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import ClassVar
+from typing import ClassVar, Optional
 
 # Third-party imports
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
@@ -11,8 +11,10 @@ from hscaffold.model.extension.pack.relative.path.path import RelativePath
 from hscaffold.model.extension.pack.settings.exception import (
     SEPackSettingInvalidCommand,
     SEPackSettingInvalidFile,
+    SEPackSettingInvalidKey,
     SEPackSettingInvalidLine,
     SEPackSettingInvalidStatement,
+    SEPackSettingInvalidTool,
 )
 
 
@@ -24,7 +26,9 @@ class PackSetting(BaseModel):
         statement (str): The rule the setting makes.
         file (str): The relative POSIX path of the file that holds the setting.
         line (int): The line of the file that holds the setting.
-        command (str): The command that enforces the rule.
+        command (Optional[str]): The command that enforces the rule, None when no command enforces it.
+        key (Optional[str]): The key path of the setting, such as ``tool.ruff.line-length``.
+        tool (Optional[str]): The tool whose setting it is, such as ``ruff``.
     """
 
     LINE_MIN: ClassVar[int] = 1
@@ -34,7 +38,11 @@ class PackSetting(BaseModel):
     statement: str = Field(description="The rule the setting makes.")
     file: str = Field(description="The relative POSIX path of the file that holds the setting.")
     line: int = Field(description="The line of the file that holds the setting.")
-    command: str = Field(description="The command that enforces the rule.")
+    command: Optional[str] = Field(
+        default=None, description="The command that enforces the rule, None when no command enforces it."
+    )
+    key: Optional[str] = Field(default=None, description="The key path of the setting.")
+    tool: Optional[str] = Field(default=None, description="The tool whose setting it is.")
 
     ############################
     # Publicly Exposed Methods #
@@ -92,18 +100,58 @@ class PackSetting(BaseModel):
         return value
 
     @field_validator("command", mode="before")
-    def validate_command(cls, value: JsonValue) -> str:
-        """Check that ``command`` is a non-empty string and strip it.
+    def validate_command(cls, value: JsonValue) -> Optional[str]:
+        """Check that ``command`` is None or a non-empty string and strip it.
 
         Args:
             value (JsonValue): The raw input.
 
         Returns:
-            str: The stripped command.
+            Optional[str]: The stripped command, or None.
 
         Raises:
-            SEPackSettingInvalidCommand: If the value is no string or is empty.
+            SEPackSettingInvalidCommand: If the value is neither None nor a non-empty string.
         """
+        if value is None:
+            return None
         if not isinstance(value, str) or not value.strip():
             raise SEPackSettingInvalidCommand(f"Invalid command: {value!r}.", "Must be a non-empty string.")
+        return value.strip()
+
+    @field_validator("key", mode="before")
+    def validate_key(cls, value: JsonValue) -> Optional[str]:
+        """Check that ``key`` is None or a non-empty string and strip it.
+
+        Args:
+            value (JsonValue): The raw input.
+
+        Returns:
+            Optional[str]: The stripped key, or None.
+
+        Raises:
+            SEPackSettingInvalidKey: If the value is neither None nor a non-empty string.
+        """
+        if value is None:
+            return None
+        if not isinstance(value, str) or not value.strip():
+            raise SEPackSettingInvalidKey(f"Invalid key: {value!r}.", "Must be a non-empty string.")
+        return value.strip()
+
+    @field_validator("tool", mode="before")
+    def validate_tool(cls, value: JsonValue) -> Optional[str]:
+        """Check that ``tool`` is None or a non-empty string and strip it.
+
+        Args:
+            value (JsonValue): The raw input.
+
+        Returns:
+            Optional[str]: The stripped tool, or None.
+
+        Raises:
+            SEPackSettingInvalidTool: If the value is neither None nor a non-empty string.
+        """
+        if value is None:
+            return None
+        if not isinstance(value, str) or not value.strip():
+            raise SEPackSettingInvalidTool(f"Invalid tool: {value!r}.", "Must be a non-empty string.")
         return value.strip()

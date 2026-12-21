@@ -20,7 +20,7 @@
 > [!NOTE]
 > **Status:** the pack is registered as the entry point `typescript` of `hscaffold.language_packs` and answers every
 > operation of its interface: description, recognition, skeleton, commands, checks, hooks, CI steps, configuration
-> settings, rules, agent instructions and code items. The toolchain names and the `typecheck` and end-to-end commands
+> settings, rules, agent instructions and code items. Its linter names the ESLint, Prettier and TypeScript configuration files, and refuses the ones no reader parses yet. The toolchain names and the `typecheck` and end-to-end commands
 > are marked Proposed in the specifications, pending the owner's confirmation. The pack is specified in
 > [t02-language-packs](../../../../../docs/specs/03-technical/t02-language-packs/README.md) and was built in phase P2 of the
 > [roadmap](../../../../../docs/specs/00-vision/roadmap/README.md).
@@ -31,6 +31,7 @@
 - [💼 Business logic](#-business-logic)
 - [🧰 Toolchains](#-toolchains)
 - [📏 Rules](#-rules)
+- [🧹 Linter](#-linter)
 - [⚙️ How it works](#️-how-it-works)
 - [🧭 Interview fragment](#-interview-fragment)
 - [🧩 Classes and operations](#-classes-and-operations)
@@ -53,6 +54,9 @@ the second pack that proves the interface is not Python's.
 | Delivers | Specification |
 | --- | --- |
 | A TypeScript project: pnpm, Vite, ESLint, Prettier, Vitest and Playwright | [REQ-T02-03](../../../../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-03-typescript-pack-pnpm-vite-eslint-prettier-vitest-playwright.md) |
+| Extracting the rules of the ESLint, Prettier and tsconfig configuration | [UC-F2-03](../../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-03-extract-the-rules-of-the-linter-and-formatter-configuration.md) |
+| Every extracted rule cites its source file and line | [BR-F2-02](../../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-02-every-extracted-rule-cites-its-source-file-and-line.md) |
+| A language is added by a pack, never by changing the engine | [REQ-T02-01](../../../../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-01-a-language-is-added-by-a-pack-never-by-changing-the-engine.md) |
 | The `npm` and `jest` variants of the pack | [REQ-T02-05](../../../../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-05-variants-of-a-pack-for-other-tools.md) |
 | The pack interface it implements | [I-T02-01](../../../../../docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md) |
 | The rules come from the language pack, only when it is chosen | [BR-F7-05](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-05-language-rules-come-from-the-language-packs.md) |
@@ -75,6 +79,9 @@ the second pack that proves the interface is not Python's.
 - **TypeScript's options join the questions only when TypeScript is chosen.** The pack's interview fragment adds the
   toolchain, the back-end frameworks and the front-end frameworks of TypeScript to the requirements interview, and a
   project that does not use TypeScript never sees them (see [Interview fragment](#-interview-fragment)).
+- **A project's existing lint and format rules are read, not retyped.** The pack reads the rules that a project's ESLint,
+  Prettier and tsconfig files set, and each one cites the file and the line it was read from (UC-F2-03, BR-F2-02,
+  [Linter](#-linter)). An ESLint or Prettier file no reader parses is refused, never skipped, so no rule is lost quietly.
 
 ## 📏 Rules
 
@@ -150,6 +157,32 @@ The fragment is read by the interview, not by the pack: the pack only ships the 
 [I-T02-01, the language pack interface](../../../../../docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md),
 with [D3, the language packs](../../../../../docs/specs/06-decisions/product/d3-language-packs.md) as the decision behind them.
 
+## 🧹 Linter
+
+[`TypeScriptLinter`](linter/linter.py) holds the name patterns of the configuration files and the readers, tried in
+order. A file is read in three steps:
+
+| Step | What happens | Refused with |
+| --- | --- | --- |
+| Pattern | The base name must match one of the patterns: `eslint.config.*`, `.eslintrc`, `.eslintrc.*`, `.prettierrc`, `.prettierrc.*`, `prettier.config.*`, `tsconfig.json` and `tsconfig.*.json`. A name that matches none gives nothing | |
+| Reader | The first reader that accepts the name reads it: ESLint for `eslint.config.*`, Prettier for `.prettierrc`, `.prettierrc.json`, `.prettierrc.yaml` and `.prettierrc.yml`, tsconfig for `tsconfig.json` and `tsconfig.*.json` | `SELanguagePackSettingsUnsupportedError` when a pattern matches but no reader accepts |
+| Parse | The reader parses the file and reports each setting with its line | `SELanguagePackSettingsUnreadableError`, naming the file and the line |
+
+- **The patterns are wider than the readers.** `.eslintrc`, `.eslintrc.*`, `prettier.config.*` and the other
+  `.prettierrc.*` names match a pattern but have no reader yet, so the pack refuses them with
+  `SELanguagePackSettingsUnsupportedError` and names the file, rather than skipping its rules without a word.
+- **Each setting names its key and its tool.** The key is `rules.<rule>` for an ESLint rule, the option's name for a
+  Prettier option, and `compilerOptions.<key>` for a tsconfig option. The tool is `eslint`, `prettier` or `tsc`, and each
+  setting gives the command that enforces it (`pnpm run lint`, `pnpm exec prettier --check .` or `pnpm run typecheck`).
+- **Secrets are shown as key names.** A value that `SecretText` flags as a secret is shown by its key, never by its value,
+  so a configuration file cannot leak a token into the extracted rules.
+- **Path-only compiler options give no rule.** The tsconfig options `outDir`, `rootDir`, `baseUrl`, `paths`,
+  `declarationDir`, `tsBuildInfoFile`, `typeRoots` and `plugins` only name paths or tools, so they are read but give no
+  setting.
+- **A reader for a new tool needs no change to the engine.** The engine calls the pack's `config_files` and
+  `read_settings` only, so a tool is added by a reader of this pack, which is how a language is added without changing
+  the engine (REQ-T02-01).
+
 ## ⚙️ How it works
 
 ```mermaid
@@ -162,7 +195,9 @@ flowchart LR
     hookset["HookSetFile (module/rule/hook)"] -->|"reads pack.typescript.hook-set of app.yaml"| hooks[(pack.typescript.hook-set)]
     hookset -.-> pack
     rules --> ruleyaml[(pack.typescript.rules)]
-    pack --> readers[Setting readers]
+    pack --> linter[TypeScriptLinter]
+    linter -->|"config_files, read_settings"| readers[Setting readers]
+    adopt["Adoption: the linter step of adopt"] -->|"config_files, then read_settings"| linter
     pack --> scanner[TypeScriptCodeItemScanner]
     skeleton --> templates[(conf/templates/pack/typescript/)]
     readers --> eslint[EslintSettingReader]
@@ -183,10 +218,13 @@ flowchart LR
 4. **The toolchain gives the commands.** [`TypeScriptToolchain`](toolchain/toolchain.py) holds the command tables, the
    CI steps and the hooks. Its checks run lint, typecheck and test when a changed path is a source or a configuration
    file outside `node_modules`. Its hooks run Prettier then ESLint on an edited source file, though no code outside the tests calls them: the hook runtime reads the `pack.typescript.hook-set` section of `app.yaml`.
-5. **The setting readers read the configuration.** Each reader in [`settings/`](settings/) accepts the files it knows and
-   reads their settings: [`eslint.py`](settings/eslint.py),
-   [`prettier.py`](settings/prettier.py) and [`tsconfig.py`](settings/tsconfig.py),
-   all built on [`reader.py`](settings/reader.py). A file no reader accepts gives no settings.
+5. **The linter reads the configuration.** [`TypeScriptLinter`](linter/linter.py) names the configuration files with its
+   patterns, and `read_settings(file)` gives the settings of a file that a pattern matches, through the first reader
+   that accepts it. The readers in [`settings/`](settings/) do the reading: [`eslint.py`](settings/eslint.py),
+   [`prettier.py`](settings/prettier.py) and [`tsconfig.py`](settings/tsconfig.py), all built on
+   [`reader.py`](settings/reader.py). The adoption scan calls `config_files()` on the folders it recognised, and
+   `read_settings(file)` is the hook the linter step of adopt calls (see
+   [`module/adoption/`](../../../module/adoption/README.md)). A name no pattern matches gives no settings.
 6. **The rules are read from their catalogue.** `rules()` hands the call to [`PackRuleCatalog`](../catalog.py), which every
    pack shares. It reads the `pack.typescript.rules` section of [`app.yaml`](../../../conf/app.yaml) in file order and gives one rule per entry.
 7. **The scanner finds the code items.** [`TypeScriptCodeItemScanner`](code/scanner.py) reports the
@@ -204,6 +242,7 @@ The folders work as follows, and the classes of each are described in [Classes a
   which ignore `pnpm.onlyBuiltDependencies` in `package.json`: the `default` and `jest` toolchains get it as
   `pnpm-workspace.yaml` beside `package.json`, and `npm` does not.
 - The rules of the pack are the `pack.typescript.rules` section of [`app.yaml`](../../../conf/app.yaml).
+- [`linter/`](linter/) names the ESLint, Prettier and TypeScript configuration files, and reads them through [`settings/`](settings/).
 - [`settings/`](settings/) reads ESLint, Prettier and TypeScript configuration files.
 - [`code/`](code/) scans source files for their classes, functions and routes.
 
@@ -227,8 +266,8 @@ printed.
 | `checks(changed_paths)` | Lint, typecheck and test, or nothing when no changed path counts | |
 | `hook_commands(path)` | Prettier then ESLint for a source file, otherwise nothing. Nothing in `src/` calls it: the hooks run from `pack.typescript.hook-set` of `app.yaml` | |
 | `ci_steps(config)` | The seven CI steps, in order | |
-| `config_files()` | The name patterns of the files the readers understand: `eslint.config.*`, `.prettierrc`, `.prettierrc.json`, `.prettierrc.yaml`, `.prettierrc.yml`, `tsconfig.json`, `tsconfig.*.json` | |
-| `read_settings(file)` | The settings of the first reader that accepts the file name, or an empty list when none does | `SELanguagePackSettingsUnreadableError` |
+| `config_files()` | The name patterns of the linter's files, `eslint.config.*`, `.eslintrc`, `.eslintrc.*`, `.prettierrc`, `.prettierrc.*`, `prettier.config.*`, `tsconfig.json` and `tsconfig.*.json`, through `TypeScriptLinter`. See [Linter](#-linter) | |
+| `read_settings(file)` | The settings of a file a pattern matches, through the first reader that accepts it, or an empty list for a name no pattern matches. See [Linter](#-linter) | `SELanguagePackSettingsUnreadableError`, `SELanguagePackSettingsUnsupportedError` |
 | `rules()` | The five rules of the `pack.typescript.rules` section of [`app.yaml`](../../../conf/app.yaml), through `PackRuleCatalog` | `SEPackRuleInvalidName`, `SEPackRuleInvalidStatement`, `SEPackRuleInvalidEnforcers` |
 | `agent_instructions(kind)` | The instructions of `planner`, `worker` or `reviewer` (three, four and three lines), and an empty list for any other kind | |
 | `scan(path, source)` | The code items of one file, delegated to `TypeScriptCodeItemScanner.items_of` | |
@@ -274,7 +313,7 @@ the line of the key and the command that enforces it. A file that cannot be pars
 | [`SettingReader`](settings/reader.py) | Abstract base | Reads a file as UTF-8, a byte-order mark accepted, and builds the unreadable error; subclasses implement `accepts` and `settings_of` | |
 | [`EslintSettingReader`](settings/eslint.py) | `eslint.config.*` | Every rule set to a warning or an error in a `rules: { ... }` object, without evaluating the file: a small tokeniser skips strings, comments and regular expressions. Severities `"warn"`, `"error"`, `1` and `2` count, also as the first item of an array; `"off"` and `0` do not | `ESLint rule <rule> is set to <severity>.`, enforced by `pnpm run lint` |
 | [`PrettierSettingReader`](settings/prettier.py) | `.prettierrc`, `.prettierrc.json`, `.prettierrc.yaml`, `.prettierrc.yml` | Each top-level option of a YAML or JSON mapping, `overrides` and `$schema` left out, each key once. An empty file gives nothing | `Prettier option <key> is <json value>.`, enforced by `pnpm exec prettier --check .` |
-| [`TsconfigSettingReader`](settings/tsconfig.py) | `tsconfig.json`, `tsconfig.*.json` | Each key of `compilerOptions`, comments and trailing commas accepted. A file with no `compilerOptions` gives nothing | `TypeScript compiler option <key> is <json value>.`, enforced by `pnpm run typecheck` |
+| [`TsconfigSettingReader`](settings/tsconfig.py) | `tsconfig.json`, `tsconfig.*.json` | Each key of `compilerOptions`, comments and trailing commas accepted, but the path-only options, which give no setting. A file with no `compilerOptions` gives nothing | `TypeScript compiler option <key> is <json value>.`, enforced by `pnpm run typecheck` |
 
 ### The code scanner
 
@@ -388,8 +427,9 @@ paths. Each command is a list of arguments run in the project root, never a shel
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together, and a
-dashed edge a link graphify inferred rather than read. Its most connected nodes are `TypeScriptPack` (the facade, 29
-edges), `TypeScriptCodeItemScanner`, `SettingReader`, `EslintSettingReader` and `TypeScriptToolchain`.
+dashed edge a link graphify inferred rather than read. Its most connected nodes are `TypeScriptPack` (the facade, 26
+edges), `TypeScriptCodeItemScanner`, `SettingReader`, `EslintSettingReader` and `TypeScriptToolchain`. `TypeScriptLinter`,
+the holder of the configuration patterns, sits between the facade and the three setting readers.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/extension/pack/typescript
@@ -404,6 +444,8 @@ typescript/
 ├── typescript.py      # TypeScriptPack, the facade the engine calls
 ├── code/              # Scanner of the code items
 │   └── scanner.py     # TypeScriptCodeItemScanner
+├── linter/            # TypeScriptLinter: the configuration patterns and their readers
+│   └── linter.py      # TypeScriptLinter
 ├── settings/          # Readers of the configuration files
 │   ├── eslint.py      # EslintSettingReader
 │   ├── prettier.py    # PrettierSettingReader

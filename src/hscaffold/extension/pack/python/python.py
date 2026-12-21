@@ -12,6 +12,7 @@ from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.extension.pack.catalog import PackRuleCatalog
 from hscaffold.extension.pack.pack import LanguagePack
 from hscaffold.extension.pack.python.code.item.scanner import PythonCodeItemScanner
+from hscaffold.extension.pack.python.linter.linter import PythonLinter
 from hscaffold.extension.pack.python.recognition.recogniser import PythonRecogniser
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.file.enums import CommentStyle
@@ -52,6 +53,7 @@ class PythonPack(LanguagePack):
         PACKAGE_FALLBACK (ClassVar[str]): The package name when the project name leaves nothing usable.
         TREE_LANGUAGES (ClassVar[Tuple[TreeLanguage, ...]]): The languages whose syntax trees the pack declares.
         scanner (PythonCodeItemScanner): The scanner of routes, jobs, events and states.
+        linter (PythonLinter): The reader of the configuration files of ruff, mypy and ``.editorconfig``.
         catalog(PackRuleCatalog): The rules of the pack and the convention suite that enforces them.
         logger (Logger): Logger instance.
 
@@ -60,8 +62,9 @@ class PythonPack(LanguagePack):
           project folder of the skeleton.
         - The CI steps are the install, lint, typecheck and test commands of the selected toolchain, with no format
           step, since it rewrites files.
-        - Adoption, checks, hooks, settings and instructions come in later tickets: their operations return nothing
-          here.
+        - The configuration files and their settings come from the linter, which reads ruff, mypy and
+          ``.editorconfig`` and keeps the line of each setting.
+        - Adoption, checks, hooks and instructions come in later tickets: their operations return nothing here.
     """
 
     ID: ClassVar[str] = "python"
@@ -111,6 +114,7 @@ class PythonPack(LanguagePack):
         """
         super().__init__()
         self.scanner = PythonCodeItemScanner()
+        self.linter = PythonLinter()
         self.catalog = PackRuleCatalog(Path(__file__).resolve().parent)
         self.logger = logger if logger else getLogger(__name__)
 
@@ -326,20 +330,24 @@ class PythonPack(LanguagePack):
         """List the name patterns of the tools' configuration files.
 
         Returns:
-            List[str]: Always empty here.
+            List[str]: The patterns of the Python tools' files.
         """
-        return []
+        return self.linter.config_files()
 
     def read_settings(self, file: Path) -> List[PackSetting]:
-        """Read the settings of one configuration file, which comes in a later ticket.
+        """Read the settings of one configuration file.
 
         Args:
             file (Path): The file to read.
 
         Returns:
-            List[PackSetting]: Always empty here, and the file is not read.
+            List[PackSetting]: Its settings, with the line of each.
+
+        Raises:
+            SELanguagePackSettingsUnreadableError: If the file cannot be parsed.
+            SELanguagePackSettingsUnsupportedError: If the pack knows the file but has no reader for it.
         """
-        return []
+        return self.linter.read_settings(file)
 
     def rules(self) -> List[PackRule]:
         """List the rules the pack enforces.

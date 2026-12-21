@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 from typing import ClassVar, List, Tuple
 
@@ -125,3 +126,17 @@ class TestPrettierSettingReader:
         file.write_text(self.JSON_SAMPLE, encoding="utf-8")
         reader = PrettierSettingReader()
         assert reader.settings_of(file) == reader.settings_of(file)
+
+    def test_each_setting_carries_its_key_and_tool(self, tmp_path: Path) -> None:
+        settings = self._read(tmp_path, self.JSON_SAMPLE)
+        assert [item.key for item in settings] == ["semi", "tabWidth", "singleQuote"]
+        assert {item.tool for item in settings} == {"prettier"}
+
+    def test_a_value_holding_a_token_is_shown_as_its_key(
+        self, tmp_path: Path, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        token = "ghp_" + "a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8"
+        with caplog.at_level(logging.DEBUG):
+            settings = self._read(tmp_path, '{\n  "plugin": "' + token + '"\n}\n')
+        assert [item.statement for item in settings] == ["Prettier option plugin is plugin."]
+        assert all(token not in record.getMessage() for record in caplog.records)

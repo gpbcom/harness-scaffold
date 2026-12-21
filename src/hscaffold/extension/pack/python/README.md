@@ -18,8 +18,9 @@
 
 > [!NOTE]
 > **Status:** the pack declares its two toolchains, lists the skeleton and the commands, lists its rules and writes
-> their convention suite, recognises the Python projects of a folder, and is registered as an entry point. Its other operations (checks, hook commands,
-> CI steps, settings and agent instructions) answer nothing yet, and the hooks run from the `pack.python.hook-set` section of `app.yaml`, not
+> their convention suite, recognises the Python projects of a folder, reads the settings of the ruff, mypy and
+> `.editorconfig` files, and is registered as an entry point. Its other operations (checks, hook commands and agent
+> instructions) answer nothing yet, and the hooks run from the `pack.python.hook-set` section of `app.yaml`, not
 > from those operations: they are filled from P2 of the
 > [roadmap](../../../../../docs/specs/00-vision/roadmap/README.md) on, with the language packs of
 > [t02-language-packs](../../../../../docs/specs/03-technical/t02-language-packs/README.md).
@@ -30,6 +31,7 @@
 - [💼 Business logic](#-business-logic)
 - [⚙️ How it works](#️-how-it-works)
 - [🔎 Recognition](#-recognition)
+- [🧹 Linter](#-linter)
 - [🧩 The pack class](#-the-pack-class)
 - [🔍 The code scanner](#the-code-scanner)
 - [📏 Rules and convention suite](#-rules-and-convention-suite)
@@ -52,6 +54,8 @@ only the engine's own models and its base class, `LanguagePack`. No other pack o
 | --- | --- |
 | The Python pack with uv, ruff, mypy and pytest, and the Poetry variant | [REQ-T02-02](../../../../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-02-python-pack-uv-ruff-mypy-pytest.md) |
 | Variants of a pack for other tools (Poetry) | [REQ-T02-05](../../../../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-05-variants-of-a-pack-for-other-tools.md) |
+| Extracting the rules of the ruff, mypy and `.editorconfig` configuration | [UC-F2-03](../../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-03-extract-the-rules-of-the-linter-and-formatter-configuration.md) |
+| Every extracted rule cites its source file and line | [BR-F2-02](../../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-02-every-extracted-rule-cites-its-source-file-and-line.md) |
 | The language pack interface the pack implements | [I-T02-01](../../../../../docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md) |
 | Recognising an existing Python project from its marker files | [UC-F2-01](../../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-01-scan-an-existing-project.md) |
 | The convention tests of the pack, run with `uv run pytest tests/convention` | [UC-F7-03](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-03-run-the-convention-tests-of-the-language-packs.md) |
@@ -77,6 +81,9 @@ only the engine's own models and its base class, `LanguagePack`. No other pack o
   TypeScript-only project never reads them (BR-F7-05).
 - **An undeclared toolchain is refused.** Asking for a toolchain the pack does not declare stops with an error that
   names the toolchains it does declare, so a typing mistake never produces a half-set project (I-T02-01).
+- **A project's existing linter rules are read, not retyped.** The pack reads the rules that a Python project's ruff,
+  mypy and `.editorconfig` files already set, and each one cites the file and the line it was read from (UC-F2-03,
+  BR-F2-02, [Linter](#-linter)). A `pytest.ini` is refused rather than skipped, as no reader for it exists yet.
 - **Nothing is written without a plan.** The skeleton is only listed. The engine decides what to write, and the pack
   only says which files a Python project needs (I-T02-01).
 - **Edited Python code is formatted at once.** Each edit of a `.py` file is formatted with `ruff format`, so that style
@@ -109,6 +116,11 @@ flowchart LR
     conv --> suite["Generated project: tests/convention/"]
     cmds --> toolchain["install, format, lint, typecheck, test"]
     toolchain --> project
+    linter["PythonLinter: config_files and read_settings"] --> ruff["RuffSettingReader"]
+    linter --> mypy["MypySettingReader"]
+    linter --> editorconfig["EditorConfigSettingReader"]
+    pack --> linter
+    adopt["Adoption: the linter step of adopt"] -->|"config_files, then read_settings"| linter
 ```
 
 1. **The pack is found by its entry point.** `pyproject.toml` registers `PythonPack` in the group
@@ -150,8 +162,13 @@ The commands of each toolchain:
 | typecheck | `uv run mypy` | `poetry run mypy` |
 | test | `uv run pytest` | `poetry run pytest` |
 
-The other operations (`checks`, `hook_commands`, `config_files`, `read_settings`
-and `agent_instructions`) answer nothing yet, and the phases that fill them are named in the status above.
+8. **The linter reads the settings of the tools.** `config_files()` and `read_settings(file)` are answered by
+   [`PythonLinter`](linter/linter.py), described in [Linter](#-linter). The adoption scan calls `config_files()` on the
+   folders it recognised, and the linter step of adopt calls `read_settings(file)` on each configuration file it finds
+   ([`module/adoption/`](../../../module/adoption/README.md)), so the settings reach the adoption through that step.
+
+The other operations (`checks`, `hook_commands` and `agent_instructions`) answer nothing yet, and the phases that fill
+them are named in the status above.
 
 ## 🔎 Recognition
 
@@ -190,6 +207,32 @@ flowchart TD
    When no rule applies, the manager is unknown and the result carries `None`. A `pyproject.toml` that cannot be read
    is logged as a warning and counts as a file with no tool table.
 
+## 🧹 Linter
+
+[`PythonLinter`](linter/linter.py) names the configuration files of the Python tools and reads the rules they set. It
+holds one reader per tool and gives every reader the file names it accepts, so a file is read by each reader that
+accepts its name:
+
+| Reader | Files it reads | What it reads | Key, tool and command given |
+| --- | --- | --- | --- |
+| [`RuffSettingReader`](linter/ruff/ruff.py) | `pyproject.toml` (table `tool.ruff`), `ruff.toml`, `.ruff.toml` | The `line-length`, and each rule family listed in `select` or `extend-select`, under `lint` and at the top level | `uv run ruff check`, tool `ruff` |
+| [`MypySettingReader`](linter/mypy/mypy.py) | `pyproject.toml` (table `tool.mypy`), `mypy.ini`, `.mypy.ini`, `setup.cfg` (section `mypy`) | Reads `strict`, and the fixed `MypySettingReader.CHECKS` booleans that are on | `uv run mypy`, tool `mypy` |
+| [`EditorConfigSettingReader`](linter/editorconfig/editorconfig.py) | `.editorconfig` | The `max_line_length` of a section | No command, tool `editorconfig` |
+
+- **Each setting cites its file and line.** [`KeyLines`](linter/source/source.py) finds the line of a key, bare, quoted
+  or dotted, under the table or section that holds it, so a setting names the line that makes it (BR-F2-02). When a key
+  is not found, the line is `1`.
+- **A value that looks like a secret is shown by its key.** The text of a setting replaces a value that
+  `SecretText` flags with the key that holds it.
+- **A file that cannot be parsed is refused.** A TOML error gives its line, and an unreadable file raises
+  `SELanguagePackSettingsUnreadableError`, naming the file and the line.
+- **A name without a reader is refused, never skipped.** `pytest.ini` matches a pattern but has no reader yet, so
+  `read_settings` raises `SELanguagePackSettingsUnsupportedError`, so the caller is told rather than losing the rules
+  silently.
+- **A reader for a new tool needs no change to the engine.** The engine calls the pack's `config_files` and
+  `read_settings` only. Adding a tool is a reader of this pack, which is how a language is added without changing the
+  engine (REQ-T02-01).
+
 ## 🧩 The pack class
 
 [`PythonPack`](python.py) subclasses [`LanguagePack`](../pack.py). Its constructor builds a `PackRuleCatalog` on its own
@@ -204,7 +247,9 @@ folder. It keeps no other state, writes nothing, runs nothing and prints nothing
 | `commands(toolchain)` | The five commands in the order install, format, lint, typecheck, test, all run in the project root. Install, typecheck and test are heavy | `SELanguagePackToolchainUnknownError` |
 | `scan(path, source)` | The code items of one file, through `PythonCodeItemScanner.items_of`, described in [the code scanner](#the-code-scanner) | |
 | `ci_steps(config)` | The four CI steps of the selected toolchain, through `commands`: install, lint, typecheck and test, with the tool versions of the toolchain. See [the CI steps](#the-ci-steps) | `SELanguagePackToolchainUnknownError` |
-| `checks(changed_paths)`, `hook_commands(path)`, `config_files()`, `read_settings(file)`, `agent_instructions(kind)` | An empty list: they come with the later phases named in the status above. `read_settings` does not read the file. Nothing in `src/` calls `checks` or `hook_commands`: the hooks run from `pack.python.hook-set` of `app.yaml` | |
+| `config_files()` | The name patterns of the linter's files, `pyproject.toml`, `ruff.toml`, `.ruff.toml`, `mypy.ini`, `.mypy.ini`, `setup.cfg`, `.editorconfig` and `pytest.ini`, through `PythonLinter`. See [Linter](#-linter) | |
+| `read_settings(file)` | The settings of a configuration file the linter knows, each with its file, line and command, through `PythonLinter`. A name no pattern matches gives nothing. See [Linter](#-linter) | `SELanguagePackSettingsUnreadableError`, `SELanguagePackSettingsUnsupportedError` |
+| `checks(changed_paths)`, `hook_commands(path)`, `agent_instructions(kind)` | An empty list: they come with the later phases named in the status above. Nothing in `src/` calls `checks` or `hook_commands`: the hooks run from `pack.python.hook-set` of `app.yaml` | |
 | `rules()` | The forty rules of the `pack.python.rules` section of [`app.yaml`](../../../conf/app.yaml), through `PackRuleCatalog` | `SEPackRuleInvalidName`, `SEPackRuleInvalidStatement`, `SEPackRuleInvalidEnforcers` |
 | `package_name(config)` | The package folder: the project name in lower case, each run of characters outside `a-z0-9` as one underscore, `project` when nothing is left, `project_` before a name that starts with a digit, and a trailing `_` after a Python keyword | |
 | `template_path(template)` | The path of one template in `conf/templates/pack/python/`, without reading it | |
@@ -470,8 +515,9 @@ paths. The command is a list of arguments run in the project root, never a shell
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together, and a
 dashed edge a link graphify inferred rather than read. Its most connected nodes are `PythonPack`, which holds every
-operation of the pack, and `PythonCodeItemScanner`, which reads the code items of a file. `PackRuleCatalog` of the packs' folder
-reads its rules and lists the convention suite.
+operation of the pack, `PythonSettingReader`, the base of the linter's readers, and `PythonCodeItemScanner`, which reads
+the code items of a file. `PythonLinter` and its three readers, `RuffSettingReader`, `MypySettingReader` and
+`EditorConfigSettingReader`, form the linter's part of the graph.
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/extension/pack/python
@@ -486,6 +532,13 @@ python/
 ├── __init__.py                     # Empty: the package of the pack
 ├── python.py                       # PythonPack: the toolchains, the skeleton, the commands and the rules
 ├── recognition/                    # PythonRecogniser: the Python projects of a folder and their package manager
+├── linter/                         # PythonLinter: the configuration files of the tools and their settings
+│   ├── linter.py                   # PythonLinter: the patterns, the readers and read_settings
+│   ├── reader.py                   # PythonSettingReader: the base of the readers, shared file helpers
+│   ├── ruff/ruff.py                # RuffSettingReader: line length and rule families
+│   ├── mypy/mypy.py                # MypySettingReader: the options of the mypy table or section
+│   ├── editorconfig/editorconfig.py # EditorConfigSettingReader: the line length of .editorconfig
+│   └── source/source.py            # KeyLines: the line of each key of a TOML or INI file
 ├── code/                           # PythonCodeItemScanner: the code items of a Python file
 └── (src/hscaffold/conf/)           # Shipped with the engine, beside this folder's parent
     ├── app.yaml                    # pack.python: the hook set, the interview fragment and the rules

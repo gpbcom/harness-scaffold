@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 from pathlib import Path
 from typing import ClassVar, List, Tuple
 
@@ -26,7 +27,7 @@ class TestTsconfigSettingReader:
         "}\n"
     )
     EXPECTED: ClassVar[List[Tuple[str, int]]] = [
-        ("TypeScript compiler option strict is true.", 7),
+        ("TypeScript compiles in strict mode.", 7),
         ('TypeScript compiler option target is "ES2022".', 8),
         ('TypeScript compiler option lib is ["ES2022", "DOM"].', 9),
     ]
@@ -96,3 +97,32 @@ class TestTsconfigSettingReader:
         file.write_text(self.SAMPLE, encoding="utf-8")
         reader = TsconfigSettingReader()
         assert reader.settings_of(file) == reader.settings_of(file)
+
+    def test_each_setting_carries_its_key_and_tool(self, tmp_path: Path) -> None:
+        settings = self._read(tmp_path, self.SAMPLE)
+        assert [item.key for item in settings] == [
+            "compilerOptions.strict",
+            "compilerOptions.target",
+            "compilerOptions.lib",
+        ]
+        assert {item.tool for item in settings} == {"tsc"}
+
+    def test_a_value_holding_a_token_is_shown_as_its_key(
+        self, tmp_path: Path, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        token = "ghp_" + "a1B2c3D4e5F6g7H8i9J0k1L2m3N4o5P6q7R8"
+        text = '{\n  "compilerOptions": {\n    "jsxImportSource": "' + token + '"\n  }\n}\n'
+        with caplog.at_level(logging.DEBUG):
+            settings = self._read(tmp_path, text)
+        assert [item.statement for item in settings] == [
+            "TypeScript compiler option jsxImportSource is jsxImportSource."
+        ]
+        assert all(token not in record.getMessage() for record in caplog.records)
+
+    @pytest.mark.parametrize(
+        "option",
+        ["outDir", "rootDir", "baseUrl", "paths", "declarationDir", "tsBuildInfoFile", "typeRoots", "plugins"],
+    )
+    def test_a_path_only_option_gives_no_setting(self, tmp_path: Path, option: str) -> None:
+        text = '{\n  "compilerOptions": {\n    "' + option + '": "./x"\n  }\n}\n'
+        assert self._read(tmp_path, text) == []

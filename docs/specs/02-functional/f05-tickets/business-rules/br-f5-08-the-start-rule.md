@@ -23,7 +23,8 @@ Tickets share the main checkout, each with its own files. Two tickets on one fil
 | A ticket that shares a mergeable file, with a prerequisite finished but not merged yet | Held until the prerequisite is merged, since its own worktree starts from the development branch (Proposed) |
 | Two tickets each added a line to `pyproject.toml` at the same place | Both lines are kept, those already on the development branch first |
 | One ticket changed the line of `pyproject.toml` that another removed | A conflict, resolved at the rebuild before the commit |
-| `uv.lock` or a code graph changed by two tickets | The development branch's version, then written again by its command |
+| `uv.lock` changed by two tickets | The development branch's version, then written again by its command |
+| A code graph | Never written by a ticket: the engine draws every code graph once, when the phase is done ([D57](../../../06-decisions/product/d57-code-graphs-are-drawn-only-when-a-phase-ends.md)) |
 | A manifest and its lock file, within one ticket | One owner for both |
 | A ticket whose run is live but not yet recorded | Counts as running |
 | A group of five tickets, two on one file | Never both running |

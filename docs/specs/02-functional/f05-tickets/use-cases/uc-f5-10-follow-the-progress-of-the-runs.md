@@ -39,7 +39,7 @@ Every two minutes of a run. The efficiency report once per phase.
 2. Every interval, it reads the journal and the machine, and prints the progress report ([S-F5-01](../../../02-functional/f05-tickets/screens/s-f5-01-progress-report.md)): one line per agent with its task, what it is doing, its result so far, then the CPU and RAM.
 3. When a task ends, the engine records its elapsed time and the tokens of each model, each API call counted once.
 4. When the run ends, the engine writes the timings of the run to `PROGRESS.md` ([REQ-T06-07](../../../03-technical/t06-orchestrator/requirements/req-t06-07-timings-tokens-and-costs-of-each-run.md)).
-5. When every ticket of a phase is done, `hscaffold ticket efficiency P<n>` collects the facts and an analyst agent writes `docs/tickets/HARNESS-EFFICIENCY-P<n>.md`: where time and tokens went, the rework, the harness gaps, the person's load and a ranked list of levers. A check that every figure comes from the collected facts passes.
+5. When every ticket of a phase is done, `hscaffold ticket efficiency P<n>` collects the facts and an analyst agent writes `docs/tickets/HARNESS-EFFICIENCY-P<n>.md`: where time and tokens went, the rework, the harness gaps, the person's load and a ranked list of levers. A check that every figure comes from the collected facts passes. At the same moment, the engine draws every code graph of the project once and publishes them as a change of their own, apart from the report ([D57](../../../06-decisions/product/d57-code-graphs-are-drawn-only-when-a-phase-ends.md)).
 
 ## Alternative flows
 
@@ -72,6 +72,7 @@ Every two minutes of a run. The efficiency report once per phase.
 
 - `docs/tickets/<ID>/PROGRESS.md`: timings and tokens.
 - `docs/tickets/HARNESS-EFFICIENCY-P<n>.md`.
+- The project's code graphs, once per phase, in a change of their own ([D57](../../../06-decisions/product/d57-code-graphs-are-drawn-only-when-a-phase-ends.md)).
 
 ## Adapters involved
 

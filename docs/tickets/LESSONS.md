@@ -135,6 +135,7 @@ happened, so that each problem is closed once and never met twice
 | [L-133](#l-133) | 2026-12-21 | A guard test already fixed in the same round stopped the run | 🟢 Closed |
 | [L-134](#l-134) | 2026-12-21 | A blocked worker was retried before the owner of its blocking file, done in the same wave, was integrated | 🟢 Closed |
 | [L-135](#l-135) | 2026-12-21 | A worker's false claim on a file no task owns gave it the file and stopped the run | 🟢 Closed |
+| [L-136](#l-136) | 2026-12-21 | The progress report dropped its whole worktrees section when a worktree vanished mid-read | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -1840,3 +1841,18 @@ happened, so that each problem is closed once and never met twice
   test_unchanged_blockers.py fail on the workflow of origin/develop)
 - **Test:** `tests/harness/workflows/claims/test_unchanged_blockers.py`
 - **Rule:** [TKT-19](../../.claude/rules/tickets.md#tkt-19)
+
+### <a id="l-136"></a>L-136: The progress report dropped its whole worktrees section when a worktree vanished mid-read
+
+- **Status:** 🟢 Closed
+- **Seen:** tickets.py watch at 11:38: the 🌿 section was one line, ⚠️ worktrees: could not be read
+  (SEReportSourceFailed: git -C .../T3.34-rebuild-3p01ef7p exited 128: fatal: cannot change to ...).
+- **What happened:** A finish removed its temporary rebuild worktree between git worktree list and the git -C that read
+  it, so every worktree and every pull request line of the report was lost.
+- **Cause:** WorktreesSection read each listed worktree with git -C and let any failure end the whole section, a removed
+  folder included.
+- **Fix:** WorktreesSection._present_tree_lines skips a listed worktree whose folder is gone before or while git -C
+  reads it, with one DEBUG line, so the other worktrees and the pull requests still print. A worktree still on disk that
+  git cannot read keeps the section's warning line.
+- **Test:** `tests/harness/progress/report/test_worktrees_section.py`
+- **Rule:** [TKT-9](../../.claude/rules/tickets.md#tkt-9)

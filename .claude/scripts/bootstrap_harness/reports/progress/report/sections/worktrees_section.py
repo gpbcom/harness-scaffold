@@ -45,6 +45,10 @@ class WorktreesSection:
           ``automerge.yml`` never merges it, and on 2026-12-18 #365 and #367 sat for more than 30 minutes on a line
           that showed every check passed (L-110). UNKNOWN, which GitHub gives for a few seconds after a push, shows
           nothing.
+        - **A worktree removed while the report reads it is skipped**, with one ``DEBUG`` line, and the other
+          worktrees and the pull requests still print: ``git worktree list`` names it, then a finish removes it (its
+          ``<ID>-rebuild-*`` tree) before ``git -C`` reads it. On 2026-12-21 that one ``git -C`` exit 128 made the
+          whole section one ⚠️ line (L-136). A worktree still on disk that git cannot read keeps that ⚠️ line.
     """
 
     CACHES: ClassVar[FrozenSet[str]] = frozenset(
@@ -168,6 +172,35 @@ class WorktreesSection:
         lines += [f"  - 🧾 {line}" for line in log.splitlines()[: self.COMMITS_SHOWN]]
         return lines
 
+    def _present_tree_lines(self, path: str, branch: str) -> List[str]:
+        """Return the lines of one background worktree, none when it was removed before or while it is read.
+
+        Args:
+            path (str): The folder of the worktree.
+            branch (str): The branch the worktree has checked out.
+
+        Returns:
+            List[str]: The lines of the worktree, empty when its folder is gone.
+
+        Raises:
+            SEReportSourceFailed: When git cannot read a worktree whose folder is still there.
+
+        Notes:
+            - A finish removes its temporary ``<ID>-rebuild-*`` worktree at any moment, so a worktree that
+              ``git worktree list`` gave may be gone before or during ``git -C`` (L-136).
+        """
+        if not Path(path).is_dir():
+            self.logger.debug("Worktree %s was removed before the report read it: skipped.", path)
+            return []
+        try:
+            return self._tree_lines(path, branch)
+        except SEReportSourceFailed:
+            if Path(path).is_dir():
+                self.logger.error("Worktree %s is there, but git cannot read it.", path)
+                raise
+            self.logger.debug("Worktree %s was removed while the report read it: skipped.", path)
+            return []
+
     def _merge_problem(self, pull: JsonTypes.Object) -> str:
         """Return what keeps an open pull request from merging, as the end of its line.
 
@@ -290,7 +323,7 @@ class WorktreesSection:
         ]
         for path, branch, _ in others:
             if not self.hidden(main, Path(path)):
-                lines += self._tree_lines(path, branch)
+                lines += self._present_tree_lines(path, branch)
         main_branch = next((branch for path, branch, _ in trees if Path(path) == main), "?")
         lines.append(f"✏️ uncommitted files in the main checkout ({main_branch}): {len(self._status(main))}")
         lines += self._pull_request_lines(main)

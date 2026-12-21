@@ -2,6 +2,7 @@ from __future__ import annotations
 
 # Standard library imports
 import json
+import logging
 import os
 import time
 from pathlib import Path
@@ -11,8 +12,10 @@ from typing import Dict
 import pytest
 
 # First-party imports
+from bootstrap_harness.reports.progress.models.exceptions import SEReportSourceFailed
 from bootstrap_harness.reports.progress.report.sections.worktrees_section import WorktreesSection
 from tests.harness.progress.report.helpers import a_repository
+from tests.harness.progress.report.sections.vanishing_tree import VanishingTree
 from tests.harness.tickets.helpers import git
 
 CACHES = [
@@ -99,3 +102,30 @@ class TestWorktreesSection:
         (tmp_path / "bin" / "pulls.json").write_text(json.dumps([{**PROBE, **states}]), encoding="utf-8")
         lines = WorktreesSection().lines(main)
         assert "- 🔀 #7 Harness: probe · 🏷️ automerge · CI: pass 2 · pending 1" in lines
+
+    def test_a_worktree_removed_while_the_report_reads_it_is_skipped_and_the_rest_still_prints(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+    ) -> None:
+        main = a_repository(tmp_path, monkeypatch)
+        kept, gone = tmp_path / "T3.34-kept", tmp_path / "T3.34-rebuild-3p01ef7p"
+        git(main, "worktree", "add", "-q", "-b", "feature/harness-kept", str(kept), "develop")
+        git(main, "worktree", "add", "-q", "--detach", str(gone), "develop")
+        caplog.set_level(logging.DEBUG)
+        lines = WorktreesSection(VanishingTree(main, gone)).lines(main)
+        assert not gone.exists()
+        assert "🌳 worktrees besides the main checkout: 2 · 🔒 in use 0 · 💤 left over 2" in lines
+        assert any(line.startswith("- 🤖 feature/harness-kept · 📂 T3.34-kept") for line in lines)
+        assert not [line for line in lines if gone.name in line]
+        assert "- 🔀 #7 Harness: probe · 🏷️ automerge · CI: pass 2 · pending 1" in lines
+        about_gone = [record for record in caplog.records if str(gone) in record.getMessage()]
+        assert [record.levelno for record in about_gone] == [logging.DEBUG]
+
+    def test_a_worktree_still_there_that_git_cannot_read_fails_the_section(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        main = a_repository(tmp_path, monkeypatch)
+        broken = tmp_path / "broken"
+        git(main, "worktree", "add", "-q", "-b", "feature/harness-broken", str(broken), "develop")
+        (broken / ".git").write_text(f"gitdir: {tmp_path / 'nowhere'}\n", encoding="utf-8")
+        with pytest.raises(SEReportSourceFailed):
+            WorktreesSection().lines(main)

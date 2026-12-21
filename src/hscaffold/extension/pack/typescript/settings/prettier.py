@@ -87,13 +87,16 @@ class PrettierSettingReader(SettingReader):
             if key in self.SKIPPED or key in seen:
                 continue
             seen.append(key)
-            self.logger.debug("Found Prettier option %s.", key)
+            self.logger.debug("Found Prettier option at line %d.", key_node.start_mark.line + 1)
+            value = self._shown(key, json.dumps(values.get(key), default=str))
             settings.append(
                 PackSetting(
-                    statement=f"Prettier option {key} is {json.dumps(values.get(key), default=str)}.",
+                    statement=f"Prettier option {key} is {value}.",
                     file=self._name(file),
                     line=key_node.start_mark.line + 1,
                     command=self.COMMAND,
+                    key=key,
+                    tool="prettier",
                 )
             )
         self.logger.info("Read %d Prettier options of %s.", len(settings), self._name(file))

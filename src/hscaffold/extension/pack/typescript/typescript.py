@@ -10,10 +10,7 @@ from typing import ClassVar, Dict, List, Optional, Sequence, Tuple
 from hscaffold.extension.pack.catalog import PackRuleCatalog
 from hscaffold.extension.pack.pack import LanguagePack
 from hscaffold.extension.pack.typescript.code.scanner import TypeScriptCodeItemScanner
-from hscaffold.extension.pack.typescript.settings.eslint import EslintSettingReader
-from hscaffold.extension.pack.typescript.settings.prettier import PrettierSettingReader
-from hscaffold.extension.pack.typescript.settings.reader import SettingReader
-from hscaffold.extension.pack.typescript.settings.tsconfig import TsconfigSettingReader
+from hscaffold.extension.pack.typescript.linter.linter import TypeScriptLinter
 from hscaffold.extension.pack.typescript.skeleton.skeleton import TypeScriptSkeleton
 from hscaffold.extension.pack.typescript.toolchain.toolchain import TypeScriptToolchain
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
@@ -45,7 +42,7 @@ class TypeScriptPack(LanguagePack):
         catalog(PackRuleCatalog): The rules the pack enforces, read from its catalogue.
         toolchain (TypeScriptToolchain): The commands, checks, hooks and CI steps.
         skeleton_builder (TypeScriptSkeleton): The skeleton files.
-        readers (List[SettingReader]): The readers of the configuration files.
+        linter (TypeScriptLinter): The reader of the configuration files.
         scanner (TypeScriptCodeItemScanner): The scanner of code items.
 
     Notes:
@@ -73,15 +70,7 @@ class TypeScriptPack(LanguagePack):
         ),
         TreeLanguage(id="tsx", suffixes=[".tsx"], module="tree_sitter_typescript", function="language_tsx"),
     )
-    CONFIG_PATTERNS: ClassVar[Tuple[str, ...]] = (
-        "eslint.config.*",
-        ".prettierrc",
-        ".prettierrc.json",
-        ".prettierrc.yaml",
-        ".prettierrc.yml",
-        "tsconfig.json",
-        "tsconfig.*.json",
-    )
+    CONFIG_PATTERNS: ClassVar[Tuple[str, ...]] = TypeScriptLinter.PATTERNS
     INSTRUCTIONS: ClassVar[Dict[str, Tuple[str, ...]]] = {
         "planner": (
             "Plan each task so that it touches the files of one package of the project.",
@@ -112,11 +101,7 @@ class TypeScriptPack(LanguagePack):
         self.catalog = PackRuleCatalog(Path(__file__).resolve().parent)
         self.toolchain = TypeScriptToolchain()
         self.skeleton_builder = TypeScriptSkeleton()
-        self.readers: List[SettingReader] = [
-            EslintSettingReader(),
-            PrettierSettingReader(),
-            TsconfigSettingReader(),
-        ]
+        self.linter = TypeScriptLinter()
         self.scanner = TypeScriptCodeItemScanner()
 
     ############################
@@ -322,7 +307,7 @@ class TypeScriptPack(LanguagePack):
         Returns:
             List[str]: The patterns.
         """
-        return list(self.CONFIG_PATTERNS)
+        return self.linter.config_files()
 
     def read_settings(self, file: Path) -> List[PackSetting]:
         """Read the settings of one configuration file.
@@ -331,17 +316,13 @@ class TypeScriptPack(LanguagePack):
             file (Path): The file to read.
 
         Returns:
-            List[PackSetting]: The settings, or nothing when no reader accepts the file.
+            List[PackSetting]: The settings, or nothing when no pattern matches the file.
 
         Raises:
             SELanguagePackSettingsUnreadableError: When the file cannot be read.
+            SELanguagePackSettingsUnsupportedError: When the file matches a pattern but no reader accepts it.
         """
-        for reader in self.readers:
-            if reader.accepts(file.name):
-                self.logger.debug("Reading %s with %s.", file.name, type(reader).__name__)
-                return reader.settings_of(file)
-        self.logger.debug("No reader accepts %s.", file.name)
-        return []
+        return self.linter.read_settings(file)
 
     def rules(self) -> List[PackRule]:
         """List the rules the pack enforces.

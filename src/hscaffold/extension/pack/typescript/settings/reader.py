@@ -9,6 +9,7 @@ from typing import ClassVar, List, Optional
 # First-party imports
 from hscaffold.model.extension.pack.exception import SELanguagePackSettingsUnreadableError
 from hscaffold.model.extension.pack.settings.setting import PackSetting
+from hscaffold.model.module.adoption.rule.secret.secret import SecretText
 
 
 class SettingReader(ABC):
@@ -43,6 +44,21 @@ class SettingReader(ABC):
             str: The POSIX path of a relative file, or the base name of an absolute one.
         """
         return file.name if file.is_absolute() else file.as_posix()
+
+    def _shown(self, key: str, value: str) -> str:
+        """Choose what a statement shows of a value.
+
+        Args:
+            key (str): The key of the setting, shown instead of a value that looks like a secret.
+            value (str): The value read from the file.
+
+        Returns:
+            str: The value, or the key when ``SecretText`` flags the value.
+        """
+        if SecretText().holds_secret(value):
+            self.logger.warning("A value of %s looks like a secret and is replaced by its key.", self.PACK_ID)
+            return key
+        return value
 
     def _lines(self, file: Path) -> List[str]:
         """Read the lines of a file as UTF-8, a byte-order mark accepted.

@@ -9,6 +9,7 @@ from hscaffold.extension.pack.typescript.typescript import TypeScriptPack
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.extension.pack.enums import CodeItemKind
 from hscaffold.model.extension.pack.exception import (
+    SELanguagePackSettingsUnsupportedError,
     SELanguagePackTargetOutsideError,
     SELanguagePackToolchainUnknownError,
 )
@@ -137,3 +138,13 @@ class TestTypeScriptPackOperations:
 
     def test_scan_gives_nothing_for_another_file(self) -> None:
         assert TypeScriptPack().scan("sample.txt", "x") == []
+
+    def test_a_tool_file_with_no_reader_is_unsupported(self, tmp_path: Path) -> None:
+        file = tmp_path / ".eslintrc.js"
+        file.write_text("module.exports = {};\n", encoding="utf-8")
+        with pytest.raises(SELanguagePackSettingsUnsupportedError):
+            TypeScriptPack().read_settings(file)
+
+    def test_the_pack_reads_settings_through_its_linter(self) -> None:
+        pack = TypeScriptPack()
+        assert pack.config_files() == pack.linter.config_files()

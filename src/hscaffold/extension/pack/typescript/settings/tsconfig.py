@@ -5,7 +5,10 @@ import fnmatch
 import json
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, Dict, List, Optional
+from typing import ClassVar, Dict, List, Optional, Tuple
+
+# Third-party imports
+from pydantic import JsonValue
 
 # First-party imports
 from hscaffold.extension.pack.typescript.settings.reader import SettingReader
@@ -18,11 +21,22 @@ class TsconfigSettingReader(SettingReader):
     Attributes:
         COMMAND (ClassVar[str]): The command that enforces the options.
         SECTION (ClassVar[str]): The key that holds the compiler options.
+        PATH_OPTIONS (ClassVar[Tuple[str, ...]]): The options that only name paths, which give no setting.
         logger (Logger): The logger of the reader.
     """
 
     COMMAND: ClassVar[str] = "pnpm run typecheck"
     SECTION: ClassVar[str] = "compilerOptions"
+    PATH_OPTIONS: ClassVar[Tuple[str, ...]] = (
+        "outDir",
+        "rootDir",
+        "baseUrl",
+        "paths",
+        "declarationDir",
+        "tsBuildInfoFile",
+        "typeRoots",
+        "plugins",
+    )
 
     def __init__(self, logger: Optional[Logger] = None) -> None:
         """Create one reader.
@@ -36,6 +50,22 @@ class TsconfigSettingReader(SettingReader):
     ############################
     # Internal Helpers Methods #
     ############################
+
+    def _statement(self, key: str, value: JsonValue) -> str:
+        """Write the statement of one compiler option.
+
+        Args:
+            key (str): The option name.
+            value (JsonValue): The value of the option.
+
+        Returns:
+            str: The strict-mode sentence for ``strict: true``, otherwise the option with its shown value.
+        """
+        if key == "strict" and value is True:
+            self.logger.debug("The compiler is in strict mode.")
+            return "TypeScript compiles in strict mode."
+        shown = self._shown(key, json.dumps(value))
+        return f"TypeScript compiler option {key} is {shown}."
 
     def _clean(self, file: Path, text: str) -> str:
         """Remove the comments and the trailing commas outside strings, keeping every line end.
@@ -174,12 +204,15 @@ class TsconfigSettingReader(SettingReader):
         lines = self._option_lines(cleaned)
         settings = [
             PackSetting(
-                statement=f"TypeScript compiler option {key} is {json.dumps(value)}.",
+                statement=self._statement(key, value),
                 file=self._name(file),
                 line=lines.get(key, 1),
                 command=self.COMMAND,
+                key=f"{self.SECTION}.{key}",
+                tool="tsc",
             )
             for key, value in options.items()
+            if key not in self.PATH_OPTIONS
         ]
         self.logger.info("Read %d TypeScript compiler options of %s.", len(settings), self._name(file))
         return settings

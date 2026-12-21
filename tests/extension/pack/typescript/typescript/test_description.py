@@ -32,10 +32,11 @@ class TestTypeScriptPackDescription:
     ]
     CONFIG_FILES: List[str] = [
         "eslint.config.*",
+        ".eslintrc",
+        ".eslintrc.*",
         ".prettierrc",
-        ".prettierrc.json",
-        ".prettierrc.yaml",
-        ".prettierrc.yml",
+        ".prettierrc.*",
+        "prettier.config.*",
         "tsconfig.json",
         "tsconfig.*.json",
     ]

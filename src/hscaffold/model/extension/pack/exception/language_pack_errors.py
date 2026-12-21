@@ -41,6 +41,10 @@ class SELanguagePackSettingsUnreadableError(SELanguagePackError):
     """Raised when a configuration file of the pack cannot be parsed."""
 
 
+class SELanguagePackSettingsUnsupportedError(SELanguagePackSettingsUnreadableError):
+    """Raised when a configuration file matches a name pattern of the pack and none of its readers reads it."""
+
+
 class SELanguagePackTargetOutsideError(SELanguagePackError):
     """Raised when a skeleton target is outside the folders of the pack."""
 

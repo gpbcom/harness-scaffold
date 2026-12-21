@@ -1,0 +1,78 @@
+{
+ "ticket": "T7.03",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T7.03/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/extension/pack/python/linter/__init__.py src/hscaffold/extension/pack/python/linter/editorconfig/__init__.py src/hscaffold/extension/pack/python/linter/editorconfig/editorconfig.py src/hscaffold/extension/pack/python/linter/linter.py src/hscaffold/extension/pack/python/linter/mypy/__init__.py src/hscaffold/extension/pack/python/linter/mypy/mypy.py src/hscaffold/extension/pack/python/linter/reader.py src/hscaffold/extension/pack/python/linter/ruff/__init__.py src/hscaffold/extension/pack/python/linter/ruff/ruff.py src/hscaffold/extension/pack/python/linter/source/__init__.py src/hscaffold/extension/pack/python/linter/source/source.py src/hscaffold/extension/pack/python/python.py src/hscaffold/extension/pack/typescript/linter/__init__.py src/hscaffold/extension/pack/typescript/linter/linter.py src/hscaffold/extension/pack/typescript/settings/eslint.py src/hscaffold/extension/pack/typescript/settings/prettier.py src/hscaffold/extension/pack/typescript/settings/reader.py src/hscaffold/extension/pack/typescript/settings/tsconfig.py src/hscaffold/extension/pack/typescript/typescript.py src/hscaffold/model/extension/pack/exception/__init__.py src/hscaffold/model/extension/pack/exception/language_pack_errors.py src/hscaffold/model/extension/pack/settings/exception/__init__.py src/hscaffold/model/extension/pack/settings/exception/pack_setting_exceptions.py src/hscaffold/model/extension/pack/settings/setting.py src/hscaffold/model/module/adoption/linter/__init__.py src/hscaffold/model/module/adoption/linter/file/__init__.py src/hscaffold/model/module/adoption/linter/file/enums.py src/hscaffold/model/module/adoption/linter/file/exception/__init__.py src/hscaffold/model/module/adoption/linter/file/exception/unread_file_exceptions.py src/hscaffold/model/module/adoption/linter/file/file.py src/hscaffold/model/module/adoption/linter/outcome/__init__.py src/hscaffold/model/module/adoption/linter/outcome/exception/__init__.py src/hscaffold/model/module/adoption/linter/outcome/exception/linter_outcome_exceptions.py src/hscaffold/model/module/adoption/linter/outcome/outcome.py src/hscaffold/module/adoption/linter/__init__.py src/hscaffold/module/adoption/linter/extraction/__init__.py src/hscaffold/module/adoption/linter/extraction/extraction.py src/hscaffold/module/adoption/linter/merge/__init__.py src/hscaffold/module/adoption/linter/merge/merge.py src/hscaffold/module/adoption/linter/rule/__init__.py src/hscaffold/module/adoption/linter/rule/rule.py src/hscaffold/module/adoption/linter/step/__init__.py src/hscaffold/module/adoption/linter/step/step.py src/hscaffold/module/adoption/linter/view/__init__.py src/hscaffold/module/adoption/linter/view/view.py tests/extension/pack/python/linter/editorconfig/test_editorconfig.py tests/extension/pack/python/linter/mypy/test_mypy.py tests/extension/pack/python/linter/ruff/test_ruff.py tests/extension/pack/python/linter/source/test_source.py tests/extension/pack/python/linter/test_linter.py tests/extension/pack/python/test_other_operations.py tests/extension/pack/typescript/linter/test_linter.py tests/extension/pack/typescript/settings/test_eslint.py tests/extension/pack/typescript/settings/test_prettier.py tests/extension/pack/typescript/settings/test_tsconfig.py tests/extension/pack/typescript/typescript/test_description.py tests/extension/pack/typescript/typescript/test_operations.py tests/model/extension/pack/exception/test_language_pack_errors.py tests/model/extension/pack/settings/test_setting.py tests/model/module/adoption/linter/file/test_enums.py tests/model/module/adoption/linter/file/test_file.py tests/model/module/adoption/linter/outcome/test_outcome.py tests/module/adoption/linter/extraction/stand_in_pack.py tests/module/adoption/linter/extraction/test_extraction.py tests/module/adoption/linter/extraction/test_secret.py tests/module/adoption/linter/merge/test_merge.py tests/module/adoption/linter/rule/test_rule.py tests/module/adoption/linter/step/test_acceptance.py tests/module/adoption/linter/step/test_step.py tests/module/adoption/linter/view/test_view.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T7.03/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/extension/pack/python/linter/__init__.py src/hscaffold/extension/pack/python/linter/editorconfig/__init__.py src/hscaffold/extension/pack/python/linter/editorconfig/editorconfig.py src/hscaffold/extension/pack/python/linter/linter.py src/hscaffold/extension/pack/python/linter/mypy/__init__.py src/hscaffold/extension/pack/python/linter/mypy/mypy.py src/hscaffold/extension/pack/python/linter/reader.py src/hscaffold/extension/pack/python/linter/ruff/__init__.py src/hscaffold/extension/pack/python/linter/ruff/ruff.py src/hscaffold/extension/pack/python/linter/source/__init__.py src/hscaffold/extension/pack/python/linter/source/source.py src/hscaffold/extension/pack/python/python.py src/hscaffold/extension/pack/typescript/linter/__init__.py src/hscaffold/extension/pack/typescript/linter/linter.py src/hscaffold/extension/pack/typescript/settings/eslint.py src/hscaffold/extension/pack/typescript/settings/prettier.py src/hscaffold/extension/pack/typescript/settings/reader.py src/hscaffold/extension/pack/typescript/settings/tsconfig.py src/hscaffold/extension/pack/typescript/typescript.py src/hscaffold/model/extension/pack/exception/__init__.py src/hscaffold/model/extension/pack/exception/language_pack_errors.py src/hscaffold/model/extension/pack/settings/exception/__init__.py src/hscaffold/model/extension/pack/settings/exception/pack_setting_exceptions.py src/hscaffold/model/extension/pack/settings/setting.py src/hscaffold/model/module/adoption/linter/__init__.py src/hscaffold/model/module/adoption/linter/file/__init__.py src/hscaffold/model/module/adoption/linter/file/enums.py src/hscaffold/model/module/adoption/linter/file/exception/__init__.py src/hscaffold/model/module/adoption/linter/file/exception/unread_file_exceptions.py src/hscaffold/model/module/adoption/linter/file/file.py src/hscaffold/model/module/adoption/linter/outcome/__init__.py src/hscaffold/model/module/adoption/linter/outcome/exception/__init__.py src/hscaffold/model/module/adoption/linter/outcome/exception/linter_outcome_exceptions.py src/hscaffold/model/module/adoption/linter/outcome/outcome.py src/hscaffold/module/adoption/linter/__init__.py src/hscaffold/module/adoption/linter/extraction/__init__.py src/hscaffold/module/adoption/linter/extraction/extraction.py src/hscaffold/module/adoption/linter/merge/__init__.py src/hscaffold/module/adoption/linter/merge/merge.py src/hscaffold/module/adoption/linter/rule/__init__.py src/hscaffold/module/adoption/linter/rule/rule.py src/hscaffold/module/adoption/linter/step/__init__.py src/hscaffold/module/adoption/linter/step/step.py src/hscaffold/module/adoption/linter/view/__init__.py src/hscaffold/module/adoption/linter/view/view.py tests/extension/pack/python/linter/editorconfig/test_editorconfig.py tests/extension/pack/python/linter/mypy/test_mypy.py tests/extension/pack/python/linter/ruff/test_ruff.py tests/extension/pack/python/linter/source/test_source.py tests/extension/pack/python/linter/test_linter.py tests/extension/pack/python/test_other_operations.py tests/extension/pack/typescript/linter/test_linter.py tests/extension/pack/typescript/settings/test_eslint.py tests/extension/pack/typescript/settings/test_prettier.py tests/extension/pack/typescript/settings/test_tsconfig.py tests/extension/pack/typescript/typescript/test_description.py tests/extension/pack/typescript/typescript/test_operations.py tests/model/extension/pack/exception/test_language_pack_errors.py tests/model/extension/pack/settings/test_setting.py tests/model/module/adoption/linter/file/test_enums.py tests/model/module/adoption/linter/file/test_file.py tests/model/module/adoption/linter/outcome/test_outcome.py tests/module/adoption/linter/extraction/stand_in_pack.py tests/module/adoption/linter/extraction/test_extraction.py tests/module/adoption/linter/extraction/test_secret.py tests/module/adoption/linter/merge/test_merge.py tests/module/adoption/linter/rule/test_rule.py tests/module/adoption/linter/step/test_acceptance.py tests/module/adoption/linter/step/test_step.py tests/module/adoption/linter/view/test_view.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T7.03/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T7.03/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-270049-h83gm9jx-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T7.03/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T7.03/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T7.03",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T7.03/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T7.03",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T7.03/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

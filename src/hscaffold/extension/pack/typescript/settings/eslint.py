@@ -196,7 +196,7 @@ class EslintSettingReader(SettingReader):
             elif self._is_key(tokens, index, depth):
                 severity = self._severity(tokens, index + 2)
                 if severity:
-                    self.logger.debug("Found ESLint rule %s at line %d.", text, line)
+                    self.logger.debug("Found an ESLint rule at line %d.", line)
                     found.append((text, severity, line))
             index += 1
         return index
@@ -237,14 +237,18 @@ class EslintSettingReader(SettingReader):
                 index = self._read_rules(tokens, index + 2, found)
             else:
                 index += 1
-        settings = [
-            PackSetting(
-                statement=f"ESLint rule {rule} is set to {severity}.",
-                file=self._name(file),
-                line=line,
-                command=self.COMMAND,
+        settings: List[PackSetting] = []
+        for rule, severity, line in found:
+            shown = self._shown("rules", rule)
+            settings.append(
+                PackSetting(
+                    statement=f"ESLint rule {shown} is set to {severity}.",
+                    file=self._name(file),
+                    line=line,
+                    command=self.COMMAND,
+                    key="rules" if shown != rule else f"rules.{rule}",
+                    tool="eslint",
+                )
             )
-            for rule, severity, line in found
-        ]
         self.logger.info("Read %d ESLint rules of %s.", len(settings), self._name(file))
         return settings

@@ -120,6 +120,8 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   when `develop` moved takes `--mark-readmes` too, so READMEs that are its only conflicts are written with their
   markers, nothing is committed nor pushed, and it exits 3 listing them; the integrator that runs it keeps both sides
   of each, then runs `finish --mark-readmes --resolved <file>...`, which keeps their working copies and finishes. A
+  file named `--resolved` whose copy drops a line `develop` added is refused, with nothing changed and the first lost
+  lines named, for the person to merge them in (`AddedLines`, L-145). A
   README one side deleted, or any other file in conflict, still changes nothing and stops the run. While the branch cannot move, `checks.py` still checks each ticket's own changes merged onto
   `origin/develop`, as CI will (TKT-6).
 - **A done ticket is never open** (TKT-23): merged on `develop` or its issue closed, it is left out of the open

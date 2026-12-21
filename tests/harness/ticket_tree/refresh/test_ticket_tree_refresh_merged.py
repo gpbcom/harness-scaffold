@@ -3,6 +3,10 @@
 Before it, ``refresh --push`` refused T3.25's pull request #381, whose one commit conflicted with ``develop`` on
 ``src/hscaffold/conf/README.md``, and told the person to merge it by hand and run again: running again replayed the same
 commit onto the same base, and the branch may hold no merge commit, so it refused forever.
+
+On 2026-12-21, T3.10's ``refresh --push --merged`` of #421 took README copies written before ``develop`` gained other
+tickets' lines in them, and pushed a commit that deleted T8.04's ``qa doctor`` section and T8.03's rows with no warning
+(L-145): a copy that drops a line ``develop`` added is now refused, with nothing changed.
 """
 
 from __future__ import annotations
@@ -25,6 +29,10 @@ OTHER_FILE = "other.txt"
 TICKETS_VERSION = "ONE\ntwo\nthree\n"
 DEVELOPS_VERSION = "uno\ntwo\nthree\n"
 HAND_MERGED = "uno and ONE\ntwo\nthree\n"
+DEVELOP_ADDS = "| qa doctor | UC-8 |"
+DEVELOPS_VERSION_WITH_A_ROW = f"uno\ntwo\nthree\n{DEVELOP_ADDS}\n"
+STALE_HAND_MERGED = HAND_MERGED
+KEPT_HAND_MERGED = f"{HAND_MERGED}{DEVELOP_ADDS}\n"
 
 
 def conflicting_main(tmp_path: Path, files: Dict[str, Tuple[str, str]]) -> Path:
@@ -109,3 +117,28 @@ class TestTicketTreeRefreshMerged:
         assert git(home, "show", f"HEAD:{SHARED_FILE}") == HAND_MERGED.rstrip("\n")
         assert git(home, "log", "--format=%s", f"origin/develop..{OWN_BRANCH}") == TICKET_COMMIT_SUBJECT
         assert git(home, "rev-list", "--merges", f"origin/develop..{OWN_BRANCH}") == ""
+
+    def test_a_hand_merged_copy_that_drops_a_line_develop_added_is_refused_and_nothing_changes(
+        self, tmp_path: Path
+    ) -> None:
+        main = conflicting_main(tmp_path, {SHARED_FILE: (TICKETS_VERSION, DEVELOPS_VERSION_WITH_A_ROW)})
+        (main / SHARED_FILE).write_text(STALE_HAND_MERGED, encoding="utf-8")
+        before = snapshot(main)
+        result = run(main, "refresh", "--merged", SHARED_FILE)
+        assert result.returncode == 1
+        assert f"{SHARED_FILE} is named --merged" in result.stderr
+        assert repr(DEVELOP_ADDS) in result.stderr
+        assert "Merge them into it" in result.stderr
+        assert "Nothing was changed." in result.stderr
+        assert snapshot(main) == before
+        assert (main / SHARED_FILE).read_text(encoding="utf-8") == STALE_HAND_MERGED
+
+    def test_a_hand_merged_copy_that_keeps_the_lines_develop_added_lands_in_the_rebuilt_commit(
+        self, tmp_path: Path
+    ) -> None:
+        main = conflicting_main(tmp_path, {SHARED_FILE: (TICKETS_VERSION, DEVELOPS_VERSION_WITH_A_ROW)})
+        (main / SHARED_FILE).write_text(KEPT_HAND_MERGED, encoding="utf-8")
+        result = run_json(main, "refresh", "--merged", SHARED_FILE)
+        assert result["moved"] is True
+        assert git(main, "show", f"HEAD:{SHARED_FILE}") == KEPT_HAND_MERGED.rstrip("\n")
+        assert git(main, "rev-parse", "HEAD~1") == git(main, "rev-parse", "origin/develop")

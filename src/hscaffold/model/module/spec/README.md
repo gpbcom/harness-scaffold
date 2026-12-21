@@ -55,6 +55,7 @@ one folder per entity (D580, a decision of SimpleERP with no page here) rule ask
 | [`coverage/`](coverage/) | `SpecCoverageRow`, `SpecCoverageFinding` | One row of the coverage file, that maps an item of the code to the page that covers it, and one problem found in that file, with its state |
 | [`retro/`](retro/) | `RetroNote`, `RetroReport` | One line a retro-spec agent reports, and the report of one agent about one owner, with its role |
 | [`drawing/`](drawing/) | `DrawnFact` | One fact drawn from the code for a section of a page, with the ID of the page or decision that states it |
+| [`glossary/`](glossary/) | `GlossaryTerm` | One term of the glossary page of the specifications: its term, its definition, its aliases and the pages that use it |
 | [`impact/`](impact/) | `SpecCitation` | One line of one file that cites an asked specification ID, with the kind of the file and, for a task, its ID |
 | [`change/`](change/) | `SpecChangeProposal`, `SpecChangeItem`, `SpecChangeContradiction` | One change of the specifications as items added, modified and removed, the item of a page with its whole new text, and one contradiction between two statements, with the options that settle it |
 
@@ -69,6 +70,7 @@ the following specifications:
 | The layout of the template and override folders, with the file each template is read from | [I-T07-01](../../../../../docs/specs/03-technical/t07-templates-and-managed-files/interfaces/i-t07-01-template-and-override-layout.md) |
 | The specification templates, adapted to a developer tool | [D25](../../../../../docs/specs/06-decisions/product/d25-spec-templates-adapted-to-a-developer-tool.md) |
 | Every use case and every flow has its flowchart, so a template of a page holds the flowchart section | [BR-F4-07](../../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-07-every-use-case-and-every-flow-has-its-flowchart.md) |
+| The glossary of the specifications: one row per term, with its definition and its aliases | [E-F4-04](../../../../../docs/specs/02-functional/f04-specifications/data/e-f4-04-glossary-term.md), [BR-F4-10](../../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-10-one-term-one-word.md) |
 | The layer rule of the models | [D37](../../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md) |
 | Create a page with its next free ID: the kind, the ID and the request of one page | [UC-F4-02](../../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-02-create-a-page-with-its-next-free-id.md) |
 | One page per item, with its ID | [BR-F4-01](../../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-01-one-page-per-item-with-its-id.md) |
@@ -153,6 +155,9 @@ the following specifications:
   the finding on one line and at least two options, the recommended one first. The finding stays a question for the person,
   and the check never settles it ([BR-F4-08](../../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)).
 
+- **A glossary term names one word, once.** A term is one line of one word or phrase, with a definition and aliases that
+  differ from the term and from each other, ignoring case, so that a page names a thing one way
+  ([E-F4-04](../../../../../docs/specs/02-functional/f04-specifications/data/e-f4-04-glossary-term.md), [BR-F4-10](../../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-10-one-term-one-word.md)).
 ## ⚙️ How it works
 
 ```mermaid
@@ -570,6 +575,25 @@ flowchart LR
    without its hashes, a `text` and an optional `source`. Its `text` folds its line breaks, and an empty `source` is refused
    while an absent one is `None`.
 
+### The glossary term
+
+One term of the glossary is a [`GlossaryTerm`](glossary/term/term.py), read from one row of the table of terms of the
+glossary page ([E-F4-04](../../../../../docs/specs/02-functional/f04-specifications/data/e-f4-04-glossary-term.md)). The model forbids extra keys and is frozen. Each field
+is stripped and checked by its own validator, and a cross-field check refuses an alias that is the term itself.
+
+| Model | Field | Rule | Default |
+| --- | --- | --- | --- |
+| `GlossaryTerm` | `term` | A non-empty string on one line | none, required |
+| | `definition` | A non-empty string | none, required |
+| | `aliases` | A list of distinct non-empty strings on one line, none equal to another or to the term ignoring case | empty list |
+| | `pages` | A list of distinct non-empty strings, the ids of the pages that use the term | empty list |
+
+| Model | Base and field exceptions |
+| --- | --- |
+| `GlossaryTerm` | [`SEInvalidGlossaryTermException`](glossary/term/exception/glossary_term_exceptions.py) and `SEGlossaryTermInvalidAliases`, `SEGlossaryTermInvalidDefinition`, `SEGlossaryTermInvalidPages`, `SEGlossaryTermInvalidTerm` |
+
+The glossary reader leaves `pages` empty, and no check fills it yet.
+
 ## 🕸️ Code graph
 
 ![graphify graph of specs](.graphify/graph.svg)
@@ -653,6 +677,12 @@ spec/
 │   ├── __init__.py                          # The package of the ID model
 │   ├── id.py                                # SpecId: one ID of a page, with its text and its slug
 │   └── exception/                           # The base and one exception per field
+├── glossary/
+│   ├── __init__.py                          # The package of the glossary models
+│   └── term/
+│       ├── __init__.py                      # The package of the glossary term model
+│       ├── term.py                          # GlossaryTerm: one term of the glossary, with its definition and its aliases
+│       └── exception/                       # The base and one exception per field
 ├── impact/
 │   ├── __init__.py                          # The package of the impact models
 │   ├── enums.py                             # SpecCitationKind: file, page, task, test or ticket; SpecImpactFormat: json or text
@@ -703,6 +733,7 @@ uv run pytest tests/model/module/spec -n 2
 ## 📖 Related documentation
 
 - [E-F4-05, the change proposal](../../../../../docs/specs/02-functional/f04-specifications/data/e-f4-05-change-proposal.md)
+- [E-F4-04, the glossary term](../../../../../docs/specs/02-functional/f04-specifications/data/e-f4-04-glossary-term.md), and [BR-F4-10, one term, one word](../../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-10-one-term-one-word.md)
 - [E-F4-06, the clarification question](../../../../../docs/specs/02-functional/f04-specifications/data/e-f4-06-clarification-question.md), and [BR-F4-08, the semantic checks ask and never change the behaviour](../../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)
 - [UC-F4-02, create a page with its next free ID](../../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-02-create-a-page-with-its-next-free-id.md), and [E-F4-02, the specification ID](../../../../../docs/specs/02-functional/f04-specifications/data/e-f4-02-specification-id.md)
 - [UC-F4-03, check the specifications](../../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md), and its report [S-F4-01](../../../../../docs/specs/02-functional/f04-specifications/screens/s-f4-01-specification-check-report.md)

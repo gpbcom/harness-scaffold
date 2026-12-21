@@ -1,0 +1,78 @@
+{
+ "ticket": "T3.34",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T3.34/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/model/module/spec/glossary/__init__.py src/hscaffold/model/module/spec/glossary/term/__init__.py src/hscaffold/model/module/spec/glossary/term/exception/__init__.py src/hscaffold/model/module/spec/glossary/term/exception/glossary_term_exceptions.py src/hscaffold/model/module/spec/glossary/term/term.py src/hscaffold/module/spec/check/semantic/semantic.py src/hscaffold/module/spec/clarification/clarification.py src/hscaffold/module/spec/glossary/__init__.py src/hscaffold/module/spec/glossary/check/__init__.py src/hscaffold/module/spec/glossary/check/check.py src/hscaffold/module/spec/glossary/drift/__init__.py src/hscaffold/module/spec/glossary/drift/drift.py src/hscaffold/module/spec/glossary/exception/__init__.py src/hscaffold/module/spec/glossary/exception/glossary_errors.py src/hscaffold/module/spec/glossary/page/__init__.py src/hscaffold/module/spec/glossary/page/page.py src/hscaffold/module/spec/glossary/variant/__init__.py src/hscaffold/module/spec/glossary/variant/variant.py tests/model/module/spec/glossary/term/test_term.py tests/module/spec/check/semantic/test_semantic.py tests/module/spec/clarification/clarification/test_raise.py tests/module/spec/glossary/check/test_check.py tests/module/spec/glossary/drift/test_drift.py tests/module/spec/glossary/exception/test_glossary_errors.py tests/module/spec/glossary/page/test_page.py tests/module/spec/glossary/test_flow.py tests/module/spec/glossary/test_speed.py tests/module/spec/glossary/variant/test_variant.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.34/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/model/module/spec/glossary/__init__.py src/hscaffold/model/module/spec/glossary/term/__init__.py src/hscaffold/model/module/spec/glossary/term/exception/__init__.py src/hscaffold/model/module/spec/glossary/term/exception/glossary_term_exceptions.py src/hscaffold/model/module/spec/glossary/term/term.py src/hscaffold/module/spec/check/semantic/semantic.py src/hscaffold/module/spec/clarification/clarification.py src/hscaffold/module/spec/glossary/__init__.py src/hscaffold/module/spec/glossary/check/__init__.py src/hscaffold/module/spec/glossary/check/check.py src/hscaffold/module/spec/glossary/drift/__init__.py src/hscaffold/module/spec/glossary/drift/drift.py src/hscaffold/module/spec/glossary/exception/__init__.py src/hscaffold/module/spec/glossary/exception/glossary_errors.py src/hscaffold/module/spec/glossary/page/__init__.py src/hscaffold/module/spec/glossary/page/page.py src/hscaffold/module/spec/glossary/variant/__init__.py src/hscaffold/module/spec/glossary/variant/variant.py tests/model/module/spec/glossary/term/test_term.py tests/module/spec/check/semantic/test_semantic.py tests/module/spec/clarification/clarification/test_raise.py tests/module/spec/glossary/check/test_check.py tests/module/spec/glossary/drift/test_drift.py tests/module/spec/glossary/exception/test_glossary_errors.py tests/module/spec/glossary/page/test_page.py tests/module/spec/glossary/test_flow.py tests/module/spec/glossary/test_speed.py tests/module/spec/glossary/variant/test_variant.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.34/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.34/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.34/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T3.34/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T3.34",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.34/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T3.34",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.34/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

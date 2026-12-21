@@ -61,3 +61,6 @@ class TestSemanticCheck:
         document = SpecDocument(tmp_path / "a.md", "a.md", "# A\n")
         with pytest.raises(SEInvalidModelException):
             StandInCheck(lambda: [])._clarification(document, 1, "Vague.", self._options()[:1])
+
+    def test_a_new_check_has_no_notices(self) -> None:
+        assert StandInCheck(lambda: []).notices == []

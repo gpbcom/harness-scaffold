@@ -110,7 +110,7 @@ class TestWorktreesSection:
         kept, gone = tmp_path / "T3.34-kept", tmp_path / "T3.34-rebuild-3p01ef7p"
         git(main, "worktree", "add", "-q", "-b", "feature/harness-kept", str(kept), "develop")
         git(main, "worktree", "add", "-q", "--detach", str(gone), "develop")
-        caplog.set_level(logging.DEBUG)
+        caplog.set_level(logging.DEBUG, logger="bootstrap_harness")
         lines = WorktreesSection(VanishingTree(main, gone)).lines(main)
         assert not gone.exists()
         assert "🌳 worktrees besides the main checkout: 2 · 🔒 in use 0 · 💤 left over 2" in lines

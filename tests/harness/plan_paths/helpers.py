@@ -108,6 +108,12 @@ T7_01_PLACES = (
     '"specifications")\n'
     '    HOOK_PLACES: ClassVar[Tuple[str, ...]] = (\n        ".githooks",\n        "docs/hooks",\n    )\n'
 )
+T7_02_INCLUDES = (
+    "`includes(text)` gives one `InstructionInclude(line, target)` per `@target`. Examples:\n"
+    "  - `See @docs/rules.md.` gives `docs/rules.md`;\n"
+    "  - `@./docs/style.md` gives `./docs/style.md`;\n"
+    "  - `@~/.claude/mine.md` gives `~/.claude/mine.md`.\n"
+)
 K01: Dict[str, JsonValue] = {
     "id": "K01",
     "title": "Tests",

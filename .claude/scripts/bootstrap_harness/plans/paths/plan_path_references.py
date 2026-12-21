@@ -35,6 +35,7 @@ class PlanPathReferences:
         LISTED_AFTER (re.Pattern[str]): What follows a quoted string that a collection in code holds: the quoted
             strings after it, each after a comma, then its closing bracket.
         LISTED_WINDOW (int): How many characters on each side of a quoted string its collection may span.
+        INCLUDE_MARK (str): What opens an include line's target in an instruction file (``@docs/rules.md``).
         MADE_UP (re.Pattern[str]): A folder or file name that marks a made-up path (``x``, ``a.py``, ``newlib``,
             ``T9.99``).
         WINDOW (int): How many characters on each side of a path its clause may span.
@@ -62,6 +63,10 @@ class PlanPathReferences:
           (``SPECIFICATION_FOLDERS = ("docs/specs", "docs/specifications", "specs")``) is marked ``listed``: the
           collection names candidates the product looks for in a project it reads, not paths of this repository. A
           quoted string alone (``open("docs/x.md")``, ``("docs/x.md")``) is not.
+        - A path written right after an ``@`` (``See @docs/rules.md.``, ``@./docs/style.md``) is marked ``included``,
+          and so is the same path written bare in the same text (``gives `docs/rules.md` ``): the text speaks of the
+          target of an include line of an instruction file, which the product parses. A path the text never writes
+          after an ``@`` is not.
     """
 
     FIELDS: ClassVar[Tuple[str, ...]] = ("brief", "interface", "done_when")
@@ -87,6 +92,7 @@ class PlanPathReferences:
     LISTED_BEFORE: ClassVar[re.Pattern[str]] = re.compile(r"[(\[{]\s*((?:([\"'])[^\"'\n]*\2\s*,\s*)*)$")
     LISTED_AFTER: ClassVar[re.Pattern[str]] = re.compile(r"^((?:\s*,\s*([\"'])[^\"'\n]*\2)*)\s*,?\s*[)\]}]")
     LISTED_WINDOW: ClassVar[int] = 400
+    INCLUDE_MARK: ClassVar[str] = "@"
     MADE_UP: ClassVar[re.Pattern[str]] = re.compile(
         r"^(?:[abxyz]|foo|bar|baz|sub|new\w*|[abxyz]\.\w+|test_[abxyz]\.\w+)$|9\.99|f99", re.IGNORECASE
     )
@@ -210,6 +216,25 @@ class PlanPathReferences:
         after = self.LISTED_AFTER.match(text[end + 1 : end + 1 + self.LISTED_WINDOW])
         return bool(before and after and (before.group(1) or after.group(1)))
 
+    def _include_targets(self, text: str) -> Set[str]:
+        """Return the paths a text writes right after an ``@``, as include lines of an instruction file name them.
+
+        Args:
+            text (str): The text.
+
+        Returns:
+            Set[str]: The paths, cleaned as ``_clean`` cleans them.
+
+        Notes:
+            - Runs for every event: its outcome is logged by ``references``.
+        """
+        targets = {
+            self._clean(match.group(0)[len(self.INCLUDE_MARK) :])
+            for match in self.TOKEN.finditer(text)
+            if match.group(0).startswith(self.INCLUDE_MARK)
+        }
+        return {target for target in targets if target is not None}
+
     ############################
     # Publicly Exposed Methods #
     ############################
@@ -228,8 +253,11 @@ class PlanPathReferences:
         found: List[PathReference] = []
         for field in self.FIELDS:
             for text in self._texts(task.get(field)):
+                targets = self._include_targets(text)
                 for match in self.TOKEN.finditer(text):
-                    path = self._clean(match.group(0))
+                    word = match.group(0)
+                    marked = word.startswith(self.INCLUDE_MARK)
+                    path = self._clean(word[len(self.INCLUDE_MARK) :] if marked else word)
                     if path is None or path.split("/", 1)[0] not in roots:
                         continue
                     before, after = self._clause(text, match.start(), match.end())
@@ -241,7 +269,8 @@ class PlanPathReferences:
                     linked = text[max(0, match.start() - len(self.LINK_OPENING)) : match.start()] == self.LINK_OPENING
                     listed = self._listed(text, match.start(), match.end())
                     attributed = self._attributed_to(before, ticket)
-                    reference = PathReference(path, field, attributed, folder, linked, listed)
+                    included = marked or path in targets
+                    reference = PathReference(path, field, attributed, folder, linked, listed, included)
                     if reference not in found:
                         found.append(reference)
         self.logger.debug("Task %s cites %d paths of the repository.", task.get("id", "?"), len(found))

@@ -16,6 +16,8 @@ class PathReference(NamedTuple):
             cites, never the data of a fixture.
         listed (bool): Whether it is one of several quoted strings of a collection in code
             (``("docs/specs", "docs/specifications")``): a candidate the product looks for in a project it reads.
+        included (bool): Whether the text writes it after an ``@`` (``@docs/rules.md``, ``@./docs/rules.md``): the
+            target of an include line of an instruction file, which the product parses.
     """
 
     path: str
@@ -24,3 +26,4 @@ class PathReference(NamedTuple):
     folder_argument: bool
     linked: bool = False
     listed: bool = False
+    included: bool = False

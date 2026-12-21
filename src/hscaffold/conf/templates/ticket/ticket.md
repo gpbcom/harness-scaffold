@@ -1,6 +1,6 @@
-# {{ticket}}: {{title}}
+# {{icon:ticket}} {{ticket}}: {{title}}
 
-## Roadmap
+## {{icon:phase}} Roadmap
 
 - Phase: [{{phase}}]({{phase-link}})
 - Sprint: {{sprint}}
@@ -8,18 +8,18 @@
 - Where: {{where}}
 - Prerequisites: {{prerequisites}}
 
-## What it delivers
+## {{icon:delivers}} What it delivers
 
 {{delivers}}
 
-## Specifications
+## {{icon:specifications}} Specifications
 
 {{specifications}}
 
-## Acceptance criteria
+## {{icon:acceptance-criteria}} Acceptance criteria
 
 {{criteria}}
 
-## Out of scope
+## {{icon:out-of-scope}} Out of scope
 
 {{out-of-scope}}

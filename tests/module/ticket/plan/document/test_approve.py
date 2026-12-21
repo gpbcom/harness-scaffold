@@ -24,14 +24,14 @@ class TestTicketPlanFileApprove:
     def test_the_first_line_becomes_the_approved_line(self, tmp_path: Path) -> None:
         plan = a_written_plan(tmp_path)
         plan.approve()
-        assert plan.path.read_text(encoding="utf-8").splitlines()[0] == TicketPlanFile.APPROVED
+        assert plan.path.read_text(encoding="utf-8").splitlines()[0] == plan.approved_line()
 
     def test_every_other_line_is_unchanged(self, tmp_path: Path) -> None:
         plan = a_written_plan(tmp_path)
         before = plan.path.read_bytes().split(b"\n", 1)
         plan.approve()
         after = plan.path.read_bytes().split(b"\n", 1)
-        assert after[0] == TicketPlanFile.APPROVED.encode("utf-8")
+        assert after[0] == plan.approved_line().encode("utf-8")
         assert after[1] == before[1]
 
     def test_the_plan_stays_current_and_keeps_its_digest(self, tmp_path: Path) -> None:

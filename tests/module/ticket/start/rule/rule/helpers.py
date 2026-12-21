@@ -64,7 +64,7 @@ def write_plan(root: Path, ticket: str, files: Sequence[str], approved: bool = T
     plan.write("Sample", [a_task("K01", files=list(files))])
     text = plan.path.read_text(encoding="utf-8")
     if approved:
-        text = text.replace(TicketPlanFile.AWAITING, TicketPlanFile.APPROVED, 1)
+        text = text.replace(plan.awaiting_line(), plan.approved_line(), 1)
     if finished:
         text = text.replace("\n", f"\n\n{TicketPlanFile.PUSH_PREFIX} 🟢 Approved\n", 1)
     plan.path.write_text(text, encoding="utf-8")

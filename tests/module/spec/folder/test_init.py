@@ -16,6 +16,7 @@ from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.core.file.enums import ManagedFileKind
 from hscaffold.model.engine.managed.file.file import ManagedFile
 from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
+from hscaffold.module.document.heading.heading import DocumentHeading
 from hscaffold.module.lifecycle.exception import SELifecycleConfigRefused
 from hscaffold.module.lifecycle.upgrade.preview.preview import UpgradePreview
 from hscaffold.module.spec.exception import (
@@ -165,7 +166,7 @@ class TestFolderInit:
     @pytest.mark.parametrize("heading", ["## Flowchart", "## Sequence diagram"])
     def test_an_override_that_drops_a_diagram_section_is_refused(self, tmp_path: Path, heading: str) -> None:
         text = self._use_case_text(tmp_path)
-        lines = [line for line in text.splitlines(keepends=True) if line.strip() != heading]
+        lines = [line for line in text.splitlines(keepends=True) if DocumentHeading().words(line.strip()) != heading]
         project = self._project(tmp_path)
         (project / self.OVERRIDE).parent.mkdir(parents=True)
         (project / self.OVERRIDE).write_text("".join(lines), encoding="utf-8")

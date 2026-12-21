@@ -18,6 +18,7 @@ from hscaffold.model.module.spec.clarification.enums import (
 )
 from hscaffold.model.module.spec.clarification.option.option import ClarificationOption
 from hscaffold.model.module.spec.clarification.question.question import ClarificationQuestion
+from hscaffold.module.document.icon.icon import DocumentIcons
 from hscaffold.module.spec.clarification.report.report import ClarificationReport
 
 
@@ -94,10 +95,16 @@ class TestClarificationReport:
         return " ".join(self.ANSI.sub("", shown).split())
 
     def test_the_constants_are_pinned(self) -> None:
-        assert ClarificationReport.ICON == "❓"
+        assert not hasattr(ClarificationReport, "ICON")
+        assert ClarificationReport.ICON_ENTRY == "question"
         assert ClarificationReport.WIDTH_COLS_MIN == 80
         assert ClarificationReport.INDENT == "   "
         assert ClarificationReport.WARNING_INDENT == "      "
+
+    def test_the_question_icon_comes_from_the_list_of_icons(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        console, _ = self._console(monkeypatch, plain=False)
+        assert DocumentIcons().icon(ClarificationReport.ICON_ENTRY) == "❓"
+        assert ClarificationReport(console, DocumentIcons()) is not None
 
     def test_plain_list_has_a_heading_and_one_line_per_question(self, monkeypatch: pytest.MonkeyPatch) -> None:
         report, out = self._report(monkeypatch, plain=True)

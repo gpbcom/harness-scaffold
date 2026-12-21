@@ -12,8 +12,11 @@ import pytest
 # First-party imports
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.module.document.heading.heading import DocumentHeading
+from hscaffold.module.document.icon.icon import DocumentIcons
 from hscaffold.module.spec.coverage.drawing.drawing import SpecPageDrawing
 from hscaffold.module.spec.exception import SESpecFactsInvalid
+from hscaffold.module.spec.page.template.template import SpecPageTemplate
 from tests.module.lifecycle.tty import TtyProbe
 from tests.module.spec.check.helpers import CheckProject
 
@@ -46,10 +49,19 @@ class TestSpecPageDrawing:
     def _page(self, project: CheckProject, relative: str = PAGE) -> str:
         return (project.root / "docs" / "specs" / relative).read_text(encoding="utf-8")
 
+    def _words(self, text: str) -> str:
+        heading = DocumentHeading()
+        return "\n".join(heading.words(line) if line.startswith("## ") else line for line in text.splitlines())
+
+    def _template(self, name: str) -> str:
+        raw = (CheckProject.TEMPLATES / name).read_text(encoding="utf-8")
+        return DocumentIcons().fill(raw)
+
     def _headings(self, page: str) -> List[str]:
-        return re.findall(r"^## (.+)$", page, flags=re.MULTILINE)
+        return re.findall(r"^## (.+)$", self._words(page), flags=re.MULTILINE)
 
     def _body(self, page: str, heading: str) -> str:
+        page = self._words(page)
         match = re.search(rf"^## {re.escape(heading)}\n(.*?)(?=^## |^---$)", page, flags=re.MULTILINE | re.DOTALL)
         assert match is not None, f"No section {heading}"
         return match.group(1).strip()
@@ -74,6 +86,29 @@ class TestSpecPageDrawing:
         lines = self._page(project).splitlines()
         assert "**Status:** 🔄 drawn from the code" in lines
         assert "**Status:** ⬜ to specify" not in lines
+
+    def test_the_status_text_is_built_from_the_list_of_icons(self) -> None:
+        assert DocumentIcons().badge("running", "drawn from the code") == SpecPageDrawing.STATUS
+        assert SpecPageDrawing.STATUS == "🔄 drawn from the code"
+
+    def test_the_template_status_line_is_replaced_by_its_text_built_from_the_list(self, tmp_path: Path) -> None:
+        project = CheckProject(tmp_path)
+
+        self._draw(project, [{"section": "Statement", "text": "A copy hides its secrets."}])
+
+        lines = self._page(project).splitlines()
+        assert f"{SpecPageTemplate.STATUS_PREFIX} {SpecPageDrawing.STATUS}" in lines
+        assert f"{SpecPageTemplate.STATUS_PREFIX} {SpecPageTemplate().status()}" not in lines
+
+    def test_the_sections_of_a_drawn_page_are_found_by_their_words(self, tmp_path: Path) -> None:
+        project = CheckProject(tmp_path)
+        self._draw(project, [{"section": "Why", "text": "It protects people."}])
+        page = self._page(project)
+
+        iconed = re.sub(r"^## ", "## 🔹 ", page, flags=re.MULTILINE)
+        project.write(self.PAGE, iconed)
+
+        assert [item for item in project.findings(project.run()[1]) if item[2] == "sections"] == []
 
     def test_every_section_of_the_template_is_present_once_and_in_order(self, tmp_path: Path) -> None:
         project = CheckProject(tmp_path)
@@ -121,7 +156,7 @@ class TestSpecPageDrawing:
 
     def test_a_section_with_no_fact_keeps_the_body_of_its_template(self, tmp_path: Path) -> None:
         project = CheckProject(tmp_path)
-        template = (CheckProject.TEMPLATES / "business-rule.md").read_text(encoding="utf-8")
+        template = self._template("business-rule.md")
 
         self._draw(project, [{"section": "Statement", "text": "A copy hides its secrets."}])
 
@@ -132,7 +167,7 @@ class TestSpecPageDrawing:
 
     def test_a_mermaid_block_of_a_section_is_kept_and_the_facts_come_after_it(self, tmp_path: Path) -> None:
         project = CheckProject(tmp_path)
-        template = (CheckProject.TEMPLATES / "business-rule.md").read_text(encoding="utf-8")
+        template = self._template("business-rule.md")
         override = project.root / CheckProject.OVERRIDE
         override.parent.mkdir(parents=True)
         override.write_text(
@@ -160,7 +195,7 @@ class TestSpecPageDrawing:
 
     def test_a_use_case_is_drawn_with_its_own_sections(self, tmp_path: Path) -> None:
         project = CheckProject(tmp_path)
-        template = (CheckProject.TEMPLATES / "use-case.md").read_text(encoding="utf-8")
+        template = self._template("use-case.md")
 
         code, output = self._draw(project, [{"section": "Summary", "text": "A person checks it."}], kind="uc")
 

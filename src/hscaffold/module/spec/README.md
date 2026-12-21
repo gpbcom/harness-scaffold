@@ -371,6 +371,43 @@ fails on a later page keeps the pages written before it, and the command reports
 - **The file name** is cut at the last dash that fits when the slug would take the name past `NAME_CHARS_MAX` (100)
   characters, with a `WARNING`. A title with no ASCII letter or digit is refused.
 
+### The icons of the documents
+
+Every icon of a specification page, of an index, of a template the engine writes and of the home page's legend comes from
+one list, the `document-icons` section of `app.yaml`, so that a change of an icon is made in one place
+([REQ-T07-09](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-09-every-generated-document-takes-its-icons-from-one-list.md),
+[D53](../../../../docs/specs/06-decisions/product/d53-one-rich-icon-list-for-every-specification-and-ticket-document.md)).
+[`DocumentIcons`](../document/icon/icon.py) reads the list once, and fills the placeholders of a text before it is written:
+
+- `{{icon:<name>}}` becomes the icon of the entry `<name>`, such as `{{icon:contents}}` before the `## Contents` heading
+  of a README;
+- `{{badge:<name>}}` and `{{badge:<name>:<word>}}` become the icon, a space and the words of the entry, such as
+  `{{badge:done:specified}}` for the status of a finished page;
+- `{{legend:icon}}` becomes the legend of the whole list, one table per group (States, Kinds of item, Sections and
+  Navigation), in the icon legend of the home page.
+
+The writers of the engine take their icons from the same list, and no icon is written in Python:
+
+- **The page templates** of each kind, their title line and the headings of their sections. A template with no
+  placeholder keeps its text as written.
+- **The Contents of a README.** A new row takes the `not-started` entry as its status, and its kind's icon.
+- **The navigation.** The previous link takes the `previous` entry, the next link the `next` entry and the up link the
+  `up` entry. The up link's text stays `[Up](README.md)`, whichever way its icon is placed
+  ([`SpecPageNavigation`](page/navigation/navigation.py)).
+- **The status of a new page**, and the status badge of a page drawn from the code, which is the `running` entry with the
+  words `drawn from the code` ([`SpecPageTemplate`](page/template/template.py)).
+- **The clarification report.** The header of each question takes the `question` entry, and a plain terminal keeps its
+  text label ([`SpecClarification`](clarification/clarification.py)).
+
+**Headings are read by their words.** Every check compares a heading by its words, through
+[`DocumentHeading`](../document/heading/heading.py), which ignores the icon on either side. So `spec check` reads
+`## 🔀 Flowchart` and `## Flowchart` as the same section, and a page written before the icons, with no icon at all, passes
+the sections, navigation and flowchart checks as before. A message quotes a heading as the page writes it, and a heading
+that is missing by its words. The `## Contents` heading of a README is found the same way.
+
+The templates of the AI coding tools are not filled, so they stay plain Markdown with no icon, as the
+[conf folder](../../conf/README.md) says.
+
 ### The GUI screen templates
 
 [`SpecScreenTemplate`](screen/screen.py) holds the two GUI templates, which are read from the `spec-screen-templates`
@@ -1471,6 +1508,8 @@ errors (`exception/`). The semantic check base is covered by `tests/module/spec/
 
 ## 📖 Related documentation
 
+- [`document/`, the icon list that every specification page takes its icons from](../document/README.md).
+- [REQ-T07-09, every generated document takes its icons from one list](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-09-every-generated-document-takes-its-icons-from-one-list.md).
 - [UC-F4-08, check the wording and terminology of a change](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-08-check-the-wording-and-terminology-of-a-change.md), [BR-F4-10, one term, one word](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-10-one-term-one-word.md), [BR-F4-08](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md), and [D47, v2 keeps today's behaviour and asks when in doubt](../../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
 - [E-F4-04, the glossary term](../../../../docs/specs/02-functional/f04-specifications/data/e-f4-04-glossary-term.md)
 - [f04-specifications](../../../../docs/specs/02-functional/f04-specifications/README.md): the use cases, screens and

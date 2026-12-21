@@ -6,6 +6,7 @@ from typing import List, Tuple
 
 # First-party imports
 from hscaffold.model.module.spec.page.request import SpecPageRequest
+from hscaffold.module.document.icon.icon import DocumentIcons
 from hscaffold.module.spec.page.template.template import SpecPageTemplate
 from tests.module.spec.page.creation.helpers import CreationProject
 
@@ -19,7 +20,8 @@ class TestCreate:
         return project.flow().create_all([SpecPageRequest(kind="br", owner="F4", title=title)])[0]
 
     def _shipped_template(self) -> str:
-        return (SpecPageTemplate().folder / "pages" / "business-rule.md").read_text(encoding="utf-8")
+        text = (SpecPageTemplate().folder / "pages" / "business-rule.md").read_text(encoding="utf-8")
+        return DocumentIcons().fill(text)
 
     def test_the_next_business_rule_of_f4_is_br_f4_08_and_its_name_starts_br_f4_08(self, tmp_path: Path) -> None:
         project = CreationProject(tmp_path)
@@ -112,8 +114,9 @@ class TestCreate:
 
     def test_a_project_override_of_the_template_gives_the_override_sections(self, tmp_path: Path) -> None:
         project = CreationProject(tmp_path)
+        examples = DocumentIcons().heading(2, "examples", "Examples")
         override = self._shipped_template().replace(
-            "## Examples", "## Review checklist\n\n_Who reviewed it._\n\n## Examples"
+            examples, f"## Review checklist\n\n_Who reviewed it._\n\n{examples}"
         )
         project.write(project.OVERRIDE, override)
 

@@ -694,6 +694,18 @@ its title, statement, why, check, scope, severity, enforcers and two examples, t
    finding, or the check cannot run, `undo` removes the created files, restores the replaced ones and removes the folders
    it made, so the project is as it was before the command.
 
+### Icons of the rule pages
+
+The page of each rule takes its icons from the one list of the document module,
+[`DocumentIcons`](../document/icon/icon.py), with the icon of a rule on its title and one on each of its three
+headings (Rule, Why and Check) ([REQ-T07-09](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-09-every-generated-document-takes-its-icons-from-one-list.md),
+[D53](../../../../docs/specs/06-decisions/product/d53-one-rich-icon-list-for-every-specification-and-ticket-document.md)).
+[`RulePageFile`](index/page/page.py) renders them, and it reads a page by the words of its headings, through
+`DocumentHeading`, so a page without icons is read as well.
+
+The rule index, `index.md`, stays plain. Every session loads it, so it takes no icon of the list, which keeps it
+under its byte budget ([BR-F7-02](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-02-what-every-session-loads-stays-under-its-byte-budget.md)).
+
 ## 🕸️ Code graph
 
 ![graphify graph of rules](.graphify/graph.svg)

@@ -15,9 +15,9 @@
 </p>
 
 > [!NOTE]
-> **Status:** five of the eight modules are built: [`setup/`](setup/README.md), [`lifecycle/`](lifecycle/README.md),
-> [`rule/`](rule/README.md), [`spec/`](spec/README.md) and [`ticket/`](ticket/README.md), the last one up to the check of
-> a plan's approval, and [`board/`](board/README.md) gives the branch verdicts and prunes them. [`adoption/`](adoption/README.md)
+> **Status:** six of the nine modules are built: [`setup/`](setup/README.md), [`lifecycle/`](lifecycle/README.md),
+> [`rule/`](rule/README.md), [`spec/`](spec/README.md), [`document/`](document/README.md) and [`ticket/`](ticket/README.md),
+> the last one up to the check of a plan's approval, and [`board/`](board/README.md) gives the branch verdicts and prunes them. [`adoption/`](adoption/README.md)
 > holds the scan (T7.01), with the rest to come in P7, and only [`qa/`](qa/README.md) (P8) holds its package file only,
 > its README saying what is to come.
 
@@ -46,6 +46,7 @@ A module may import every layer below it and none above it, so no module imports
 | [`spec/`](spec/README.md) | The specifications folder: create it, add a page with its next free ID, check it | `spec init`, `spec new`, `spec check` | Built | [F4](../../../docs/specs/02-functional/f04-specifications/README.md) |
 | [`ticket/`](ticket/README.md) | Open a ticket from the roadmap, plan it as a task graph, check its approval | `ticket open`, `ticket plan`, `ticket run` | Built up to the approval gate | [F5](../../../docs/specs/02-functional/f05-tickets/README.md) |
 | [`board/`](board/README.md) | The branch verdicts and the prune, built; the board, GitFlow publication and release to come | `board branches`, `board prune`; later `board`, `release`, `claim` | Partly built, P6 | [F6](../../../docs/specs/02-functional/f06-board-gitflow-and-release/README.md) |
+| [`document/`](document/README.md) | The icon list of every specification and ticket document, its legend, its placeholders and the comparison of headings | Built, called by the document writers (no command of its own) | [REQ-T07-09](../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-09-every-generated-document-takes-its-icons-from-one-list.md) |
 | [`rule/`](rule/README.md) | Rules with their pages, their enforcers, the check, and the hooks | `rule new`, `rule enforce`, `rule check`, `hook` | Built | [F7](../../../docs/specs/02-functional/f07-rules-and-enforcement/README.md) |
 | [`qa/`](qa/README.md) | The QA persona fleet | `qa` | To come, P8 | [F8](../../../docs/specs/02-functional/f08-qa-persona-fleet/README.md) |
 
@@ -57,17 +58,19 @@ off by default. The flows of `spec/`, `rule/` and `ticket/` read their switch an
 
 ### How the modules share code
 
-Modules do not form a tree: D54 forbids an upward import, not a sideways one. Today the sideways imports are these
-six, and each reuses a finished class rather than rewriting it:
+Modules do not form a tree: D54 forbids an upward import, not a sideways one. Today the sideways imports are these,
+and each reuses a finished class rather than rewriting it:
 
 | From | Uses | For |
 | --- | --- | --- |
 | `lifecycle/upgrade/render/render.py` | `RuleRender` of `rule/`, `PackSet` of `setup/` | Placing the rules and the pack files in the render of a scope |
-| `rule/render/render.py` | `PackSet` of `setup/` | Reading the packs a configuration lists |
+| `rule/index/page/page.py`, `rule/render/render.py` | `PackSet` of `setup/` (render), `DocumentIcons` and `DocumentHeading` of `document/` (index page) | Reading the packs a configuration lists, and writing the rule pages with the shared icons |
 | `setup/check/verification/verification.py` | `Doctor` of `lifecycle/` | Verifying what a setup generated with the checks of `doctor` |
 | `setup/generation/step/file/file.py` | `RuleRender` of `rule/` | Writing the rules of a new project |
 | `setup/interview/skill/install.py` | `ScopeRender` of `lifecycle/` | Rendering the interview skill of each AI tool |
 | `spec/folder/folder.py`, `spec/flow.py` | `BackupFolder`, `UpgradeDiff`, `UpgradePreview` and `LifecycleFlow` of `lifecycle/` | Previewing and writing the specifications folder as an upgrade does |
+| `spec/` (page templates and navigation, the structure check, the change, clarification and coverage reports, and the folder) | `DocumentIcons` and `DocumentHeading` of `document/` | Writing the icons and the navigation of every specification page and index, and matching their headings |
+| `ticket/` (opening and its check, plan document and question detection, progress) | `DocumentIcons` and `DocumentHeading` of `document/` | Writing `TICKET.md`, `PLAN.md` and `PROGRESS.md` with the shared icons, and matching their headings |
 
 So `lifecycle`, `rule` and `setup` call one another: `lifecycle` uses `setup`'s `PackSet` while `setup` uses `lifecycle`'s
 `Doctor`. The two uses are of different classes, so no import is circular, but a change to one of them reaches the others.
@@ -164,6 +167,7 @@ src/hscaffold/module/
 ├── __init__.py       # Makes the package importable
 ├── adoption/         # Scan built (T7.01), the rest to come, P7: extract, review and install on a project that has code (F2)
 ├── board/            # Built: branch verdicts and prune (T6.05); the board, publication and release to come, P6 (F6)
+├── document/         # Built: the shared icon list, its legend, the placeholders and the heading comparison (T5.30)
 ├── lifecycle/        # Built: Upgrade, Doctor and Uninstall on the base LifecycleFlow, with BackupFolder
 ├── qa/               # To come, P8: the QA persona fleet (F8)
 ├── rule/             # Built: rule index and pages, enforcers, RuleCheck, RuleRender and the hooks

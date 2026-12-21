@@ -8,6 +8,7 @@ from typing import ClassVar, List, Optional
 # First-party imports
 from hscaffold.core.file.text.text import TextFile
 from hscaffold.model.module.spec.change.item.item import SpecChangeItem
+from hscaffold.module.document.icon.icon import DocumentIcons
 from hscaffold.module.spec.page.navigation.navigation import SpecPageNavigation
 from hscaffold.module.spec.page.template.template import SpecPageTemplate
 from hscaffold.module.spec.tree.document.document import SpecDocument
@@ -17,7 +18,7 @@ class SpecChangePage:
     """The text of a living page, read and transformed by a change, with no file written.
 
     Attributes:
-        WITHDRAWN (ClassVar[str]): The status of a withdrawn page.
+        WITHDRAWN (ClassVar[str]): The status of a withdrawn page, read from the document icon list.
         LINE_END (ClassVar[str]): The end of every line of a text this class returns.
         logger (Logger): The logger of the page operations.
 
@@ -25,7 +26,7 @@ class SpecChangePage:
         - A text this class returns has its lines ended by a line feed.
     """
 
-    WITHDRAWN: ClassVar[str] = "🚫 withdrawn"
+    WITHDRAWN: ClassVar[str] = DocumentIcons().badge("out-of-scope", "withdrawn")
     LINE_END: ClassVar[str] = "\n"
 
     def __init__(self, logger: Optional[Logger] = None) -> None:

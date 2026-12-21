@@ -20,10 +20,10 @@ class TestRulePageFile:
 
     def test_render_page_gives_the_exact_text(self) -> None:
         assert RulePageFile().render_page(self.page()) == (
-            '# <a id="rule-1"></a>RULE-1: Tests come first\n'
-            "\n## Rule\n\nThe rule.\n"
-            "\n## Why\n\nThe why.\n"
-            "\n## Check\n\nThe check.\n"
+            '# <a id="rule-1"></a>📏 RULE-1: Tests come first\n'
+            "\n## 📏 Rule\n\nThe rule.\n"
+            "\n## 💭 Why\n\nThe why.\n"
+            "\n## 🛡️ Check\n\nThe check.\n"
         )
 
     def test_a_rendered_page_has_no_missing_part(self) -> None:

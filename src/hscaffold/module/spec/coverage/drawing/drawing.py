@@ -14,14 +14,14 @@ from hscaffold.core.exception.enums import ExitCode
 from hscaffold.core.file.text.exception import SETextFileUnreadable
 from hscaffold.core.file.text.text import TextFile
 from hscaffold.core.terminal.output.console.console import TerminalConsole
-from hscaffold.core.terminal.output.theme.enums import LineKind
-from hscaffold.core.terminal.output.theme.theme import Theme
 from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
 from hscaffold.model.module.spec.drawing.fact.exception import SEInvalidDrawnFactException
 from hscaffold.model.module.spec.drawing.fact.fact import DrawnFact
 from hscaffold.model.module.spec.kind.kind import SpecKind
 from hscaffold.model.module.spec.page.exception import SEInvalidSpecPageRequestException
 from hscaffold.model.module.spec.page.request import SpecPageRequest
+from hscaffold.module.document.heading.heading import DocumentHeading
+from hscaffold.module.document.icon.icon import DocumentIcons
 from hscaffold.module.spec.exception import SESpecFactsInvalid, SESpecPageRequestInvalid
 from hscaffold.module.spec.flow import SpecFlow
 from hscaffold.module.spec.page.creation import SpecPageCreation
@@ -34,11 +34,12 @@ class SpecPageDrawing(SpecFlow):
     """The creation of a page drawn from the code: its status, its facts marked as proposed and its sections.
 
     Attributes:
-        STATUS (ClassVar[str]): The status of a drawn page, its icon taken from the theme.
+        STATUS (ClassVar[str]): The status of a drawn page, built from the document icon list.
         PROPOSED (ClassVar[str]): The mark of a fact no page states.
         RULE (ClassVar[str]): The line that closes the body of a page.
         MERMAID (ClassVar[str]): The start of a Mermaid block.
         roots (ScopeRoots): The root folder of each scope.
+        heading (DocumentHeading): The comparer of headings by their words.
         logger (Logger): Logger instance.
 
     Notes:
@@ -47,7 +48,7 @@ class SpecPageDrawing(SpecFlow):
         - The text of the page is never logged, only paths and counts.
     """
 
-    STATUS: ClassVar[str] = f"{Theme.ICONS[LineKind.RUNNING]} drawn from the code"
+    STATUS: ClassVar[str] = DocumentIcons().badge("running", "drawn from the code")
     PROPOSED: ClassVar[str] = "(Proposed)"
     RULE: ClassVar[str] = "---"
     MERMAID: ClassVar[str] = "```mermaid"
@@ -70,6 +71,7 @@ class SpecPageDrawing(SpecFlow):
         super().__init__(roots, folder, console)
         self.logger = logger if logger else getLogger(__name__)
         self.roots = roots
+        self.heading = DocumentHeading()
 
     ############################
     # Internal Helpers Methods #
@@ -224,14 +226,16 @@ class SpecPageDrawing(SpecFlow):
         for fact in drawn:
             by_section.setdefault(fact.section, []).append(self._line(fact))
         lines = page.splitlines()
-        status = f"{SpecPageTemplate.STATUS_PREFIX} {SpecPageTemplate.STATUS}"
+        status = f"{SpecPageTemplate.STATUS_PREFIX} {SpecPageTemplate().status()}"
         end = max((index for index, line in enumerate(lines) if line == self.RULE), default=len(lines))
         out: List[str] = []
         index = 0
         while index < len(lines):
             line = lines[index]
-            heading = line[len(SpecPageTemplate.SECTION_PREFIX) :] if line.startswith("## ") else None
-            if heading is None or heading.rstrip() not in by_section:
+            heading = (
+                self.heading.words(line)[len(SpecPageTemplate.SECTION_PREFIX) :] if line.startswith("## ") else None
+            )
+            if heading is None or heading not in by_section:
                 out.append(f"{SpecPageTemplate.STATUS_PREFIX} {self.STATUS}" if line == status else line)
                 index += 1
                 continue
@@ -248,7 +252,7 @@ class SpecPageDrawing(SpecFlow):
             if kept:
                 out.extend(kept)
                 out.append("")
-            out.extend(by_section[heading.rstrip()])
+            out.extend(by_section[heading])
             out.append("")
             index = stop
         self.logger.debug("Drew a page of %d lines.", len(out))
@@ -338,7 +342,7 @@ class SpecPageDrawing(SpecFlow):
             return ExitCode.SUCCESS
         template = SpecPageTemplate()
         sections = [
-            line[len(template.SECTION_PREFIX) :]
+            self.heading.words(line)[len(template.SECTION_PREFIX) :]
             for line in template.sections(template.text(self.root, self.folder, spec_kind, config))
         ]
         drawn = self._drawn_facts(facts)

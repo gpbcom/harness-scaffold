@@ -94,7 +94,7 @@ def write_plan(root: Path, ticket_id: str, files: List[str], approved: bool = Tr
     plan.write("Sample", [a_task("K01", files=list(files))])
     if approved:
         text = plan.path.read_text(encoding="utf-8")
-        plan.path.write_text(text.replace(TicketPlanFile.AWAITING, TicketPlanFile.APPROVED, 1), encoding="utf-8")
+        plan.path.write_text(text.replace(plan.awaiting_line(), plan.approved_line(), 1), encoding="utf-8")
     return plan
 
 

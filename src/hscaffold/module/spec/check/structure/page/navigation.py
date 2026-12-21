@@ -9,6 +9,7 @@ from urllib.parse import unquote
 # First-party imports
 from hscaffold.model.module.spec.check.enums import SpecCheckName
 from hscaffold.model.module.spec.check.finding.finding import SpecFinding
+from hscaffold.module.document.heading.heading import DocumentHeading
 from hscaffold.module.spec.check.structure.structure import StructuralCheck
 from hscaffold.module.spec.page.template.template import SpecPageTemplate
 from hscaffold.module.spec.tree.document.document import SpecDocument
@@ -24,6 +25,7 @@ class SpecNavigationCheck(StructuralCheck):
         SELECTOR (ClassVar[str]): The character that starts the anchor of a target.
         contents (Dict[Path, Optional[Tuple[int, Set[Path]]]]): For each README, the line of its Contents and the
             files its Contents links, kept.
+        heading (DocumentHeading): The comparer of headings by their words.
         logger (Logger): The logger of the check.
     """
 
@@ -39,6 +41,7 @@ class SpecNavigationCheck(StructuralCheck):
         """
         super().__init__()
         self.logger = logger if logger else getLogger(__name__)
+        self.heading = DocumentHeading()
         self.contents: Dict[Path, Optional[Tuple[int, Set[Path]]]] = {}
 
     ############################
@@ -69,7 +72,9 @@ class SpecNavigationCheck(StructuralCheck):
         Returns:
             Optional[Tuple[int, Set[Path]]]: The line of the heading and the resolved files linked, or ``None``.
         """
-        start = next((line for line, heading, _ in readme.sections() if heading == readme.CONTENTS), None)
+        start = next(
+            (line for line, heading, _ in readme.sections() if self.heading.same(heading, readme.CONTENTS)), None
+        )
         if start is None:
             self.logger.debug("The README %s has no Contents.", readme.relative)
             return None

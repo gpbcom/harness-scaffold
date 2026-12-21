@@ -1,35 +1,35 @@
-# 🖥️ Screen template
+# {{icon:screen}} Screen template
 
-**Status:** ✅ specified
+**Status:** {{badge:done:specified}}
 
 Copy this file for a new page of this kind. Keep every section, in this order; write "None" or link a question in
 `07-questions/` rather than leave one blank.
 
-## Purpose
+## {{icon:purpose}} Purpose
 
 _What the screen lets the persona see or decide._
 
-## Personas
+## {{icon:persona}} Personas
 
 _Links to the personas who use it._
 
-## Entry points
+## {{icon:applies-to}} Entry points
 
 _The menus, links and steps that open it._
 
-## Wireframe
+## {{icon:mock-up}} Wireframe
 
 _A ```` ```text ```` block of the layout, or a link to its mock-up._
 
-## Fields and columns
+## {{icon:fields}} Fields and columns
 
 _A table: field or column, kind, source, rule._
 
-## Actions
+## {{icon:operations}} Actions
 
 _The buttons and gestures, what each does and who may use it._
 
-## States
+## {{icon:lifecycle}} States
 
 _One row per state of `gui.states`. Give the personas and what each sees differently, the devices, `images` as `generated` or `none: <reason>` only for a state a person never sees, and `source` as `specified` or `drawn`._
 
@@ -37,22 +37,22 @@ _One row per state of `gui.states`. Give the personas and what each sees differe
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | _state of `gui.states`_ | _what it shows_ | _personas and what each sees differently_ | _entities_ | _entity states_ | _devices_ | _generated, or none: reason_ | _specified or drawn_ |
 
-## Responsive behaviour
+## {{icon:narrow-terminals}} Responsive behaviour
 
 _What changes on each device of `gui.interfaces`._
 
-## Accessibility
+## {{icon:accessibility}} Accessibility
 
 _Keyboard order, labels, contrast, meaning never carried by colour alone._
 
-## Components
+## {{icon:implementations}} Components
 
 _The components of the design system it uses._
 
-## Shown in
+## {{icon:used-by}} Shown in
 
 _Links to the use cases and flows that show it._
 
-## Open questions
+## {{icon:question}} Open questions
 
 _Links to open questions, or "None"._

@@ -13,6 +13,7 @@ from hscaffold.engine.managed.file.template.template import TemplateRenderer
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.module.spec.kind.kind import SpecKind
 from hscaffold.model.module.spec.page.enums import SpecPageVariant
+from hscaffold.module.document.heading.heading import DocumentHeading
 from hscaffold.module.spec.exception import SESpecInterfaceMissing, SESpecPageRequestInvalid
 from hscaffold.module.spec.page.kind.kind import SpecKindCatalog
 from hscaffold.module.spec.page.template.template import SpecPageTemplate
@@ -119,15 +120,16 @@ class TestSpecScreenTemplate:
     ) -> None:
         template_set = SpecScreenTemplate()
         text = TemplateRenderer(template_set.templates()).render(template_id, self._web()).text
+        found = template_set.sections(template_set.icons.fill(text))
 
-        assert template_set.sections(text) == expected
+        assert [DocumentHeading().words(line) for line in found] == expected
 
     @pytest.mark.parametrize("template_id", ["gui-screen", "gui-list"])
     def test_the_states_table_has_its_header(self, template_id: str) -> None:
         template_set = SpecScreenTemplate()
-        text = TemplateRenderer(template_set.templates()).render(template_id, self._web()).text
+        text = template_set.icons.fill(TemplateRenderer(template_set.templates()).render(template_id, self._web()).text)
 
-        after = text.split("## States", 1)[1].split("\n## ", 1)[0]
+        after = text.split("States", 1)[1].split("\n## ", 1)[0]
         assert self.HEADER in after.splitlines()
 
     def test_no_target_and_no_id_is_shared_with_the_page_templates(self) -> None:

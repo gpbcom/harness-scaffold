@@ -7533,3 +7533,455 @@ spec-mockup:
     reserved-domains: [example.com, example.org, example.net]
     reserved-tlds: [test, invalid]
     fictional-phone-prefixes: ["155501"]
+
+# The icons of every generated document: one icon per meaning, one meaning per icon (REQ-T07-09, D53).
+document-icons:
+  icons:
+    - name: not-started
+      group: state
+      icon: "⬜"
+      words: [not started, to specify, no plan]
+    - name: running
+      group: state
+      icon: "🔄"
+      words: [running, under way, proposed, drawn from the code]
+    - name: done
+      group: state
+      icon: "✅"
+      words: [done, specified, passed, finished]
+    - name: awaiting
+      group: state
+      icon: "🟡"
+      words: [Awaiting approval, Awaiting code review]
+    - name: approved
+      group: state
+      icon: "🟢"
+      words: [Approved, ready]
+    - name: backlog
+      group: state
+      icon: "📥"
+      words: [backlog]
+    - name: planned
+      group: state
+      icon: "📋"
+      words: [planned]
+    - name: in-review
+      group: state
+      icon: "👀"
+      words: [in review]
+    - name: merged
+      group: state
+      icon: "🏁"
+      words: [merged]
+    - name: failed
+      group: state
+      icon: "❌"
+      words: [failed]
+    - name: blocked
+      group: state
+      icon: "⛔"
+      words: [blocked]
+    - name: waiting
+      group: state
+      icon: "⏳"
+      words: [waiting]
+    - name: skipped
+      group: state
+      icon: "⏭️"
+      words: [skipped]
+    - name: warning
+      group: state
+      icon: "⚠️"
+      words: [warning]
+    - name: information
+      group: state
+      icon: "ℹ️"
+      words: [information]
+    - name: next-step
+      group: state
+      icon: "💡"
+      words: [next step]
+    - name: refused
+      group: state
+      icon: "🔒"
+      words: [refused]
+    - name: out-of-scope
+      group: state
+      icon: "🚫"
+      words: [Out of scope, withdrawn]
+    - name: home
+      group: kind
+      icon: "🏠"
+      words: [Home]
+    - name: specifications
+      group: kind
+      icon: "📚"
+      words: [Specifications]
+    - name: vision
+      group: kind
+      icon: "🎯"
+      words: [Vision, Goal]
+    - name: persona
+      group: kind
+      icon: "👤"
+      words: [Personas, Persona]
+    - name: team
+      group: kind
+      icon: "👥"
+      words: [Team]
+    - name: functional-capability
+      group: kind
+      icon: "🧩"
+      words: [Functional capabilities, Functional capability]
+    - name: technical-capability
+      group: kind
+      icon: "⚙️"
+      words: [Technical capabilities, Technical capability]
+    - name: non-functional
+      group: kind
+      icon: "🎚️"
+      words: [Non-functional notes, Non-functional requirement]
+    - name: use-case
+      group: kind
+      icon: "📝"
+      words: [Use cases, Use case]
+    - name: flow
+      group: kind
+      icon: "🔀"
+      words: [Flowchart, Flow]
+    - name: rule
+      group: kind
+      icon: "📏"
+      words: [Business rules, Rule]
+    - name: entity
+      group: kind
+      icon: "🗃️"
+      words: [Entities, Entity]
+    - name: screen
+      group: kind
+      icon: "🖥️"
+      words: [Terminal screens, Screen]
+    - name: requirement
+      group: kind
+      icon: "📌"
+      words: [Requirements, Requirement]
+    - name: interface
+      group: kind
+      icon: "🔌"
+      words: [Interfaces, Interface]
+    - name: decision
+      group: kind
+      icon: "📜"
+      words: [Decisions, Decision]
+    - name: question
+      group: kind
+      icon: "❓"
+      words: [Open questions, Question]
+    - name: template
+      group: kind
+      icon: "🧱"
+      words: [Templates, Template]
+    - name: phase
+      group: kind
+      icon: "🛣️"
+      words: [Roadmap, Phase]
+    - name: epic
+      group: kind
+      icon: "🪜"
+      words: [Epic]
+    - name: sprint
+      group: kind
+      icon: "🗓️"
+      words: [Sprint]
+    - name: ticket
+      group: kind
+      icon: "🎫"
+      words: [Ticket]
+    - name: wave
+      group: kind
+      icon: "🌊"
+      words: [Waves, Wave]
+    - name: task
+      group: kind
+      icon: "🔧"
+      words: [Tasks, Task]
+    - name: interview
+      group: kind
+      icon: "🎤"
+      words: [Interview]
+    - name: summary
+      group: section
+      icon: "📑"
+      words: [Summary]
+    - name: contents
+      group: section
+      icon: "🗂️"
+      words: [Contents]
+    - name: statement
+      group: section
+      icon: "🗣️"
+      words: [Statement]
+    - name: why
+      group: section
+      icon: "💭"
+      words: [Why, Why it matters]
+    - name: context
+      group: section
+      icon: "🗺️"
+      words: [Context]
+    - name: purpose
+      group: section
+      icon: "🧭"
+      words: [Purpose]
+    - name: options
+      group: section
+      icon: "⚖️"
+      words: [Options]
+    - name: choice
+      group: section
+      icon: "🔑"
+      words: [Choice, Answer]
+    - name: decided-by
+      group: section
+      icon: "🖋️"
+      words: [Decided by, Owner]
+    - name: consequences
+      group: section
+      icon: "🌱"
+      words: [Consequences]
+    - name: examples
+      group: section
+      icon: "🔎"
+      words: [Examples]
+    - name: exceptions
+      group: section
+      icon: "🚧"
+      words: [Exceptions, Known limits]
+    - name: configurable
+      group: section
+      icon: "🎛️"
+      words: [Configurable, Commands and configuration]
+    - name: fields
+      group: section
+      icon: "🏷️"
+      words: [Fields, Fields and columns, Fields and data exchanged, Data exchanged]
+    - name: relations
+      group: section
+      icon: "🧬"
+      words: [Relations]
+    - name: lifecycle
+      group: section
+      icon: "♻️"
+      words: [Lifecycle and states, States]
+    - name: format
+      group: section
+      icon: "🛂"
+      words: [Format and validation]
+    - name: applies-to
+      group: section
+      icon: "📍"
+      words: [Applies to, Entry points, Where it is stored]
+    - name: used-by
+      group: section
+      icon: "🔗"
+      words: [Used by, Capabilities used, Capabilities served, Shown in, Related]
+    - name: trigger
+      group: section
+      icon: "⚡"
+      words: [Trigger]
+    - name: frequency
+      group: section
+      icon: "⏰"
+      words: [Frequency]
+    - name: preconditions
+      group: section
+      icon: "🛫"
+      words: [Preconditions]
+    - name: postconditions
+      group: section
+      icon: "🛬"
+      words: [Postconditions]
+    - name: main-flow
+      group: section
+      icon: "👣"
+      words: [Main flow, Steps]
+    - name: alternative-flows
+      group: section
+      icon: "🛤️"
+      words: [Alternative flows]
+    - name: errors
+      group: section
+      icon: "🚨"
+      words: [Errors, Error flows]
+    - name: sequence-diagram
+      group: section
+      icon: "🎬"
+      words: [Sequence diagram]
+    - name: operations
+      group: section
+      icon: "🕹️"
+      words: [Operations, Actions]
+    - name: implementations
+      group: section
+      icon: "🪛"
+      words: [Implementations, Adapters involved]
+    - name: versioning
+      group: section
+      icon: "🔖"
+      words: [Versioning]
+    - name: ai-involvement
+      group: section
+      icon: "🤖"
+      words: [AI involvement]
+    - name: files
+      group: section
+      icon: "📁"
+      words: [Files written, Files changed]
+    - name: acceptance-criteria
+      group: section
+      icon: "☑️"
+      words: [Acceptance criteria]
+    - name: measure
+      group: section
+      icon: "📊"
+      words: [Measure, Budgets]
+    - name: priority
+      group: section
+      icon: "🚦"
+      words: [Priority]
+    - name: tests
+      group: section
+      icon: "🧪"
+      words: [Tests]
+    - name: mock-up
+      group: section
+      icon: "🖼️"
+      words: [Mock-up, Wireframe]
+    - name: non-interactive
+      group: section
+      icon: "⌨️"
+      words: [Non-interactive mode]
+    - name: narrow-terminals
+      group: section
+      icon: "📟"
+      words: [Narrow terminals and plain output, Responsive behaviour]
+    - name: accessibility
+      group: section
+      icon: "♿"
+      words: [Accessibility]
+    - name: pains
+      group: section
+      icon: "🩹"
+      words: [Pains]
+    - name: daily-tasks
+      group: section
+      icon: "☀️"
+      words: [Daily tasks]
+    - name: occasional-tasks
+      group: section
+      icon: "🌙"
+      words: [Occasional tasks]
+    - name: environment
+      group: section
+      icon: "💻"
+      words: [Environment]
+    - name: skill-level
+      group: section
+      icon: "🎓"
+      words: [Skill level]
+    - name: scope
+      group: section
+      icon: "🧺"
+      words: [Scope]
+    - name: dependencies
+      group: section
+      icon: "⛓️"
+      words: [Dependencies and constraints]
+    - name: exit-criteria
+      group: section
+      icon: "🚪"
+      words: [Exit criteria]
+    - name: demo
+      group: section
+      icon: "📽️"
+      words: [Demo]
+    - name: risks
+      group: section
+      icon: "🎲"
+      words: [Risks]
+    - name: how-to-read
+      group: section
+      icon: "📖"
+      words: [How to read]
+    - name: icon-legend
+      group: section
+      icon: "🔣"
+      words: [Icon legend]
+    - name: delivers
+      group: section
+      icon: "🔭"
+      words: [What it delivers, What it does]
+    - name: what-changed
+      group: section
+      icon: "🆕"
+      words: [What changed]
+    - name: builds-on
+      group: section
+      icon: "🏗️"
+      words: [Technical pages it builds on, How it works]
+    - name: assumptions
+      group: section
+      icon: "🧐"
+      words: [Assumptions]
+    - name: dependency-graph
+      group: section
+      icon: "🕸️"
+      words: [Dependency graph, Task graph]
+    - name: events
+      group: section
+      icon: "📆"
+      words: [Events]
+    - name: timings
+      group: section
+      icon: "⏱️"
+      words: [Timings]
+    - name: tokens
+      group: section
+      icon: "🪙"
+      words: [Tokens]
+    - name: evidence
+      group: section
+      icon: "🧾"
+      words: [Evidence]
+    - name: look-first
+      group: section
+      icon: "🔦"
+      words: [Look at first]
+    - name: follow-ups
+      group: section
+      icon: "🔜"
+      words: [Follow-ups]
+    - name: rework
+      group: section
+      icon: "🔁"
+      words: [Rework]
+    - name: levers
+      group: section
+      icon: "🧰"
+      words: [Levers]
+    - name: enforcement
+      group: section
+      icon: "🛡️"
+      words: [What enforces a rule, Check]
+    - name: previous
+      group: navigation
+      icon: "⬅️"
+      words: [Previous]
+    - name: up
+      group: navigation
+      icon: "⬆️"
+      words: [Up]
+    - name: next
+      group: navigation
+      icon: "➡️"
+      words: [Next]

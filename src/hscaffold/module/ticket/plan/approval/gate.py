@@ -92,7 +92,7 @@ class PlanApprovalGate(TicketFlow):
         self.logger.info("Voided the approval of %s.", identifier)
         return SETicketPlanStale(
             f"The plan of {identifier} changed after its view was written or approved, so its approval is void.",
-            f"Render the plan again, read it, then write {TicketPlanFile.APPROVED} on its first line.",
+            f"Render the plan again, read it, then write {plan.approved_line()} on its first line.",
         )
 
     ############################
@@ -128,7 +128,7 @@ class PlanApprovalGate(TicketFlow):
             self.logger.error("The plan of %s is not approved.", identifier)
             raise SETicketPlanNotApproved(
                 f"The plan of {identifier} is not approved.",
-                f"Read {self.relative(plan.path)}, then write {TicketPlanFile.APPROVED} on its first line.",
+                f"Read {self.relative(plan.path)}, then write {plan.approved_line()} on its first line.",
             )
         progress = TicketProgressFile(folder)
         if not plan.current():

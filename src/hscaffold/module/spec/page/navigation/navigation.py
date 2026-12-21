@@ -9,6 +9,8 @@ from typing import ClassVar, List, Optional, Tuple
 
 # First-party imports
 from hscaffold.model.module.spec.id.id import SpecId
+from hscaffold.module.document.heading.heading import DocumentHeading
+from hscaffold.module.document.icon.icon import DocumentIcons
 from hscaffold.module.spec.exception import SESpecContentsUnparsable, SESpecNavigationUnparsable
 
 
@@ -18,39 +20,48 @@ class SpecPageNavigation:
     Attributes:
         SEPARATOR (ClassVar[str]): The separator of the parts of a breadcrumb.
         FOOTER_SEPARATOR (ClassVar[str]): The separator of the parts of a footer.
-        PREVIOUS (ClassVar[str]): The icon of the previous link.
-        UP (ClassVar[str]): The up link.
-        NEXT (ClassVar[str]): The icon of the next link.
+        UP (ClassVar[str]): The text every up link holds, whichever way its icon is placed.
+        UP_LINK (ClassVar[str]): The up link.
+        PREVIOUS_ENTRY (ClassVar[str]): The entry of the document icon list for the previous link.
+        UP_ENTRY (ClassVar[str]): The entry of the document icon list for the up link.
+        NEXT_ENTRY (ClassVar[str]): The entry of the document icon list for the next link.
         RULE (ClassVar[str]): The line that starts a footer.
         HEADING (ClassVar[str]): The pattern of a heading with an icon and a text.
         CONTENTS (ClassVar[str]): The heading of the Contents section of a README.
         TABLE_HEADER (ClassVar[str]): The header line of the Contents table.
         TABLE_RULE (ClassVar[str]): The rule line of the Contents table.
-        ROW_STATUS (ClassVar[str]): The status of a new row.
+        ROW_STATUS_ENTRY (ClassVar[str]): The entry of the document icon list for the status of a new row.
         ROW_CELLS (ClassVar[int]): The number of cells of a row.
+        icons (DocumentIcons): The document icon list.
+        heading (DocumentHeading): The comparer of headings by their words.
         logger (Logger): The logger of the navigation.
     """
 
     SEPARATOR: ClassVar[str] = " › "
     FOOTER_SEPARATOR: ClassVar[str] = " · "
-    PREVIOUS: ClassVar[str] = "⬅️"
-    UP: ClassVar[str] = "⬆️ [Up](README.md)"
-    NEXT: ClassVar[str] = "➡️"
+    UP: ClassVar[str] = "Up]("
+    UP_LINK: ClassVar[str] = "[Up](README.md)"
+    PREVIOUS_ENTRY: ClassVar[str] = "previous"
+    UP_ENTRY: ClassVar[str] = "up"
+    NEXT_ENTRY: ClassVar[str] = "next"
     RULE: ClassVar[str] = "---"
     HEADING: ClassVar[str] = r"^# (\S+) (.+?)\s*$"
     CONTENTS: ClassVar[str] = "## Contents"
     TABLE_HEADER: ClassVar[str] = "| | ID | Page | Status |"
     TABLE_RULE: ClassVar[str] = "|---|---|---|---|"
-    ROW_STATUS: ClassVar[str] = "⬜"
+    ROW_STATUS_ENTRY: ClassVar[str] = "not-started"
     ROW_CELLS: ClassVar[int] = 4
 
-    def __init__(self, logger: Optional[Logger] = None) -> None:
+    def __init__(self, icons: Optional[DocumentIcons] = None, logger: Optional[Logger] = None) -> None:
         """Create the navigation.
 
         Args:
+            icons (Optional[DocumentIcons]): The document icon list, the shipped one by default.
             logger (Optional[Logger]): The logger to use, a module logger by default.
         """
         self.logger = logger if logger else getLogger(__name__)
+        self.icons = icons if icons else DocumentIcons()
+        self.heading = DocumentHeading()
 
     ############################
     # Internal Helpers Methods #
@@ -92,6 +103,14 @@ class SpecPageNavigation:
             "Add a first line such as '# <icon> Title'.",
         )
 
+    def _up(self) -> str:
+        """Build the up link with its icon.
+
+        Returns:
+            str: The icon of the up entry, a space and ``UP_LINK``.
+        """
+        return f"{self.icons.icon(self.UP_ENTRY)} {self.UP_LINK}"
+
     def _contents(self, lines: List[str], readme: Path) -> Tuple[int, int]:
         """Find the lines of the Contents section.
 
@@ -106,7 +125,7 @@ class SpecPageNavigation:
             SESpecContentsUnparsable: When there is no Contents heading.
         """
         for start, line in enumerate(lines):
-            if line.strip() == self.CONTENTS:
+            if self.heading.same(line, self.CONTENTS):
                 end = len(lines)
                 for index in range(start + 1, len(lines)):
                     if lines[index].startswith("## ") or lines[index].strip() == "---":
@@ -207,9 +226,9 @@ class SpecPageNavigation:
         """
         if previous_link is None:
             self.logger.debug("The first page has only the up link.")
-            return self.UP
+            return self._up()
         self.logger.debug("The footer links the previous page.")
-        return f"{self.PREVIOUS} {previous_link}{self.FOOTER_SEPARATOR}{self.UP}"
+        return f"{self.icons.icon(self.PREVIOUS_ENTRY)} {previous_link}{self.FOOTER_SEPARATOR}{self._up()}"
 
     def linked(self, text: str, path: Path, next_link: str) -> str:
         """Add the next link to the footer of the previous page.
@@ -233,7 +252,7 @@ class SpecPageNavigation:
                 if lines[index].strip():
                     footer_index = index
                     break
-        if footer_index < 0 or "⬆️" not in lines[footer_index]:
+        if footer_index < 0 or self.UP not in lines[footer_index]:
             number = (rules[-1] + 1) if rules else 1
             self.logger.error("The page %s has no footer after line %d.", path, number)
             raise SESpecNavigationUnparsable(
@@ -243,10 +262,11 @@ class SpecPageNavigation:
         line = lines[footer_index]
         content = line.rstrip("\r\n")
         ending = line[len(content) :]
-        position = content.find(self.NEXT)
+        next_icon = self.icons.icon(self.NEXT_ENTRY)
+        position = content.find(next_icon)
         if position >= 0:
             content = content[:position].rstrip(" ·")
-        lines[footer_index] = f"{content}{self.FOOTER_SEPARATOR}{self.NEXT} {next_link}{ending}"
+        lines[footer_index] = f"{content}{self.FOOTER_SEPARATOR}{next_icon} {next_link}{ending}"
         self.logger.debug("Linked the next page in %s.", path)
         return "".join(lines)
 
@@ -290,7 +310,7 @@ class SpecPageNavigation:
         lines = text.splitlines(keepends=True)
         start, end = self._contents(lines, readme)
         first, last = self._contents_table(lines, start, end, readme)
-        row = f"| {icon} | {spec_id.text} | [{title}]({link}) | {self.ROW_STATUS} |\n"
+        row = f"| {icon} | {spec_id.text} | [{title}]({link}) | {self.icons.icon(self.ROW_STATUS_ENTRY)} |\n"
         if first < last:
             if not lines[last - 1].endswith("\n"):
                 lines[last - 1] += "\n"

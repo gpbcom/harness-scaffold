@@ -54,7 +54,7 @@ class TestTicketRunCommand:
         )
         if approved:
             lines = plan.path.read_text(encoding="utf-8").splitlines()
-            lines[0] = TicketPlanFile.APPROVED
+            lines[0] = plan.approved_line()
             plan.path.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
     @pytest.fixture(autouse=True)

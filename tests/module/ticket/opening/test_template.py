@@ -9,12 +9,12 @@ from hscaffold.module.ticket.opening.opening import TicketOpening
 
 LINK = "../../specs/02-functional/f01-sample/use-cases/uc-f1-01-sample-case.md"
 SECTIONS = [
-    "# T1.01: Sample ticket",
-    "## Roadmap",
-    "## What it delivers",
-    "## Specifications",
-    "## Acceptance criteria",
-    "## Out of scope",
+    "# 🎫 T1.01: Sample ticket",
+    "## 🛣️ Roadmap",
+    "## 🔭 What it delivers",
+    "## 📚 Specifications",
+    "## ☑️ Acceptance criteria",
+    "## 🚫 Out of scope",
 ]
 
 
@@ -67,14 +67,14 @@ class TestTemplate:
 
     def test_no_prerequisite_reads_none(self) -> None:
         text = self._render([])
-        roadmap = text[text.index("## Roadmap") : text.index("## What it delivers")]
+        roadmap = text[text.index("## 🛣️ Roadmap") : text.index("## 🔭 What it delivers")]
 
         assert "none" in roadmap
 
     def test_an_empty_out_of_scope_reads_none(self) -> None:
         text = self._render([], out_of_scope="")
 
-        assert text[text.index("## Out of scope") :].strip().endswith("none")
+        assert text[text.index("## 🚫 Out of scope") :].strip().endswith("none")
 
     def test_the_prompt_is_the_ticket_writer_agent(self) -> None:
         path = TicketOpening(Path.cwd()).prompt_path()

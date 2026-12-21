@@ -12,6 +12,7 @@ from hscaffold.core.exception.enums import ExitCode
 from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
 from hscaffold.model.module.spec.page.enums import SpecPageVariant
 from hscaffold.model.module.spec.page.request import SpecPageRequest
+from hscaffold.module.document.heading.heading import DocumentHeading
 from hscaffold.module.spec.exception import SESpecInterfaceMissing, SESpecOwnerFolderMissing, SESpecPageRequestInvalid
 from hscaffold.module.spec.page.creation import SpecPageCreation
 
@@ -97,7 +98,7 @@ class TestScreenCreation:
         }
 
     def _headings(self, text: str) -> List[str]:
-        return [line for line in text.splitlines() if line.startswith("## ")]
+        return [DocumentHeading().words(line) for line in text.splitlines() if line.startswith("## ")]
 
     def _rows(self, text: str) -> List[str]:
         return [line for line in text.splitlines() if line.startswith("|")]

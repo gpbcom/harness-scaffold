@@ -1252,6 +1252,26 @@
     "kind": "test",
     "path": "tests/harness/workflows/blockers/test_adopted_blockers.py",
     "what": "a guard test is run again before the wave stops on it; one that passes after the round's fixes no longer stops the run and the task it blocked is retried once, one that a finished task reported stops nothing, and one that still fails stops the run (L-133)"
+   },
+   {
+    "kind": "workflow",
+    "path": ".claude/workflows/ticket-run.js",
+    "what": "before adoptUnowned gives a file no task owns on a worker's word, disprovedClaims runs ticket_tree.py unchanged and the check the problem names in the ticket's home, one fixed runner step: a file unchanged from the ticket's base whose check passes is not given, stops nothing, and its task is retried once, told the failure is in its own files; the file named again after that retry is given as before (L-135)"
+   },
+   {
+    "kind": "script",
+    "path": ".claude/scripts/tickets/ticket_tree.py",
+    "what": "unchanged lists the blamed files that are in HEAD, have no change in the home, are the same on origin/develop, are none of the ticket's own files and are in no pending hand-off (L-135)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/claims/test_unchanged_blockers.py",
+    "what": "a file no task owns, unchanged and whose named check passes in the home, is not given and stops nothing, and its task is retried once with that fact; a changed file, a failing check, a problem naming no check or a file named again after the retry is given as before (L-135)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/unchanged/test_ticket_tree_unchanged.py",
+    "what": "ticket_tree.py unchanged never takes for unchanged a file changed in the home, not in HEAD, integrated for the ticket or in a pending hand-off (L-135)"
    }
   ],
   "TKT-20": [

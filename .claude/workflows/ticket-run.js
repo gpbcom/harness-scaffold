@@ -496,7 +496,7 @@ async function askOnce(t, prompt, options, retryLabel) {
 }
 async function runTasks(tasks, phaseName, extra) {
   return limited(tasks, MAX_PARALLEL, async t => {
-    const more = waitingFor(t)
+    const more = [waitingFor(t), claimNoteFor(t)].filter(Boolean).join('\n')
     const base = more ? (extra ? `${extra}\n${more}` : more) : extra
     const ran = await askOnce(t, earlier => workerPrompt(t, [base, earlier].filter(Boolean).join('\n')), {
       agentType: t.agent, isolation: 'worktree', schema: RESULT, phase: phaseName, label: `${t.id} ${t.agent}`,
@@ -577,13 +577,80 @@ function heldNote(label, u) {
 // listed under absent, and the failing test goes back to its owner as any other blocking file (routeBlocker). K14 named
 // tests/convention/fixtures/builtin-generics/src/demo/pkg/generic.py.txt, a path the Python pack's skeleton writes into
 // a user's project, adopt refused it as a guard test, and the run stopped although K07's test_unchanged.py was failing.
+// TKT-19, L-135 (T6.06, 2026-12-21): before a file no task owns is given on a worker's word, the claim is checked, as
+// passingGuards checks a guard test (L-133). K07 named verdict.py, "an enum outside enums.py, so tests/convention
+// enum-placement and enum-unique fail": the file was unchanged from origin/develop, held a Pydantic model, and the
+// convention tests passed in the home. adopt gave it to K07, the plan then failed check_plan.py (no task owned the
+// README of the folder now touched), and the run stopped for a plan change the ticket never needed. Now
+// ticket_tree.py unchanged tells whether the ticket and its hand-offs left the file as the ticket's base has it, and the
+// check the problem names (a test path under tests/, else the blocker itself when it is a test) runs in the home, one
+// fixed runner step (TKT-7). A file unchanged whose check passes is not given and stops nothing: the task is retried once
+// with that fact, the failure being in its own files. A changed file, a failing check, a problem naming no check, or a
+// refused hand-off (integrate's judgement, not a worker's word) is given as before (LV-P0-02); so is the file a task
+// names again after that retry, since its own work may need it changed.
+const disproved = new Set()
+const handedOff = new Set()
+const claimNotes = new Map()
+function claimKey(u) {
+  return `${u.task}\n${u.file}`
+}
+function disprovedClaim(u) {
+  return disproved.has(claimKey(u)) && !given.has(claimKey(u))
+}
+function claimRunsOf(u) {
+  const named = (String(u.problem || '').match(/tests\/[\w.\/:-]*/g) || [])
+    .map(p => p.replace(/::.*$/, '').replace(/[.:\/-]+$/, ''))
+    .filter(p => /(^|\/)test_[^/]*\.py$/.test(p) || !namesAFile(p))
+  if (named.length) return [...new Set(named)]
+  const own = guardRunOf(u.file)
+  return own ? [own] : []
+}
+function claimCommandOf(u) {
+  return `uv run pytest ${claimRunsOf(u).map(r => JSON.stringify(r)).join(' ')} -q -n 2`
+}
+// The note the task's next prompt carries, once: added by runTasks and runFixers.
+function claimNoteFor(task) {
+  const text = claimNotes.get(task.id) || ''
+  claimNotes.delete(task.id)
+  return text
+}
+async function disprovedClaims(stuck, label) {
+  const asked = stuck.filter(u => !handedOff.has(claimKey(u)) && !disproved.has(claimKey(u)) && namesAFile(u.file) && claimRunsOf(u).length)
+  if (!asked.length) return []
+  const files = [...new Set(asked.map(u => u.file))]
+  const checks = [...new Set(asked.map(claimCommandOf))]
+  const steps = [
+    { name: 'unchanged', command: `python3 .claude/scripts/tickets/ticket_tree.py unchanged --ticket ${ID} ${files.map(f => `--path ${JSON.stringify(f)}`).join(' ')}` },
+    ...checks.map((command, i) => ({ name: `claim${i}`, command, when: ['unchanged'] })),
+  ]
+  const ran = await runSteps(HOME, steps, { phase: label, label: `blocker claims ${label}` })
+  const printed = ran && ran.unchanged ? jsonOf(ran.unchanged.output) : null
+  const same = new Set(printed && Array.isArray(printed.unchanged) ? printed.unchanged.map(String) : [])
+  const passing = new Set(checks.filter((c, i) => ran && ran[`claim${i}`] && ran[`claim${i}`].exit_code === 0))
+  const found = asked.filter(u => same.has(u.file) && passing.has(claimCommandOf(u)))
+  for (const u of found) {
+    disproved.add(claimKey(u))
+    const check = claimCommandOf(u)
+    claimNotes.set(u.task, [claimNotes.get(u.task), `You named ${u.file} in blocked_by, but ${u.file} is unchanged from the ticket's base ` +
+      `(HEAD of its home), no hand-off of this ticket changed it, and the check your problem names, ${check}, passes in the ticket's home: ` +
+      `the failure you saw is in your own files. Find it there and finish your work. Name ${u.file} in blocked_by again only if your own work ` +
+      `needs a change to it, saying exactly what to change and why (TKT-19).`].filter(Boolean).join('\n'))
+    note(`${label}: ${u.file} blocks ${u.task}, but ${u.file} is unchanged from the ticket's base and ${check} passes in its home: ` +
+      `not given, ${u.task} retried once (TKT-19)`, 'workflow', '🔎')
+  }
+  for (const u of asked.filter(x => !found.includes(x))) {
+    log(`${label}: ${u.file} blocks ${u.task}, and ${same.has(u.file) ? 'the check its problem names fails in the home' : 'the ticket changed it'}: the claim stands (TKT-19)`)
+  }
+  return found
+}
 const given = new Set()
 const notInRepository = new Set()
 const planProblems = []
 async function adoptUnowned(stuck, label) {
   const kept = stuck.filter(u => given.has(`${u.task}\n${u.file}`))
+  const claimed = await disprovedClaims(stuck.filter(u => !kept.includes(u)), label)
   const groups = {}
-  for (const u of stuck.filter(x => !kept.includes(x))) {
+  for (const u of stuck.filter(x => !kept.includes(x) && !claimed.includes(x))) {
     const checked = ownedTestsIn(u.problem, u.task).length > 0
     const key = `${u.task}\n${checked}`
     if (!groups[key]) groups[key] = { id: u.task, checked, items: [] }
@@ -1021,6 +1088,7 @@ async function reportedItems(results, label) {
       items.push(...routed.sent.map(s => ({ file: s.file, check, detail: `${s.problem} (reported by ${u.task})` })))
       continue
     }
+    if (disprovedClaim(u)) { claimNotes.delete(u.task); continue } // L-135: unchanged, and its check passes: nothing to fix
     if (files.includes(u) && !refused.includes(u) && !t.files.includes(u.file)) continue // a derived file: integrate redraws it
     if (files.includes(u) && !refused.includes(u)) items.push({ file: u.file, check, detail: `${u.problem} (the file is yours now)`, sendTo: u.task })
     else unfixed(u.task, u.file, u.problem, label)
@@ -1093,8 +1161,9 @@ async function fixRound(items, label) {
   const stuck = stuckOf(handed)
   const held = holdUnowned(await adoptUnowned(stuck, label), label)
   // TKT-19 (T3.28): a path in no file of the repository is given to no one: its failing test goes to its owner below.
-  const givenNow = stuck.filter(u => !notInRepository.has(u.file))
-  const adopters = groups.filter(g => givenNow.some(u => u.task === g.task.id) && !held.has(g.task.id))
+  // L-135: a disproved claim gives no file, but its fixer is retried once, as one given its file.
+  const givenNow = stuck.filter(u => !notInRepository.has(u.file) && !disprovedClaim(u))
+  const adopters = groups.filter(g => stuck.some(u => u.task === g.task.id && (givenNow.includes(u) || disprovedClaim(u))) && !held.has(g.task.id))
   for (const g of adopters) {
     givenNow.filter(u => u.task === g.task.id && !g.task.files.includes(u.file)).forEach(u => g.task.files.push(u.file))
   }
@@ -1148,7 +1217,7 @@ async function runFixers(groups, label) {
       }).then(r => ({ task: g.task, result: r ? { status: 'done', blocked_by: [], assumptions: [], decisions: [] } : null, direct: true }))
     }
     // REQ-T06-11: a worktree fixer that ends without its result is retried once, as a worker is.
-    const fix = `Fix only these problems, within your files: ${JSON.stringify(g.items)}\n${fixNotes(g.items)}`
+    const fix = [`Fix only these problems, within your files: ${JSON.stringify(g.items)}\n${fixNotes(g.items)}`, claimNoteFor(g.task)].filter(Boolean).join('\n')
     return askOnce(g.task, earlier => workerPrompt(g.task, [fix, earlier].filter(Boolean).join('\n')), {
       agentType: g.task.agent, isolation: 'worktree', schema: RESULT, phase: label, label: `${g.task.id} ${g.task.agent} (fix)`,
     }, `${g.task.id} ${g.task.agent} (fix retry)`).then(ran => ({ task: g.task, result: ran.result }))
@@ -1364,8 +1433,11 @@ function laterOnly(r, w) {
 function unownedBlockers(r) {
   const b = (r.result && r.result.status === 'blocked' && r.result.blocked_by) || []
   // REQ-T06-10 (criterion 7): a path of the blocker that no task owns, found as routeBlocker reads the blocker.
-  return b.flatMap(x => routeBlocker(x, r.task, r.task.wave).unowned
+  // L-135: a refused hand-off's path is integrate's judgement, not a worker's word: never checked as a claim.
+  const found = b.flatMap(x => routeBlocker(x, r.task, r.task.wave).unowned
     .map(file => ({ task: r.task.id, file, problem: String(x.problem || '').trim() })))
+  if (r.handOffRefused) found.forEach(u => handedOff.add(claimKey(u)))
+  return found
 }
 // L-107: the retries a wave gives a task blocked by files of earlier tasks, one per file not asked yet, at most this many.
 // T6.05 (2026-12-18): K21 was blocked by a test of an earlier task, fixed by its owner, then by survey.py of another;
@@ -1474,6 +1546,17 @@ for (let w = 1; w <= waveCount; w++) {
     const retried = results.filter(r => retry.some(x => x.task.id === r.task.id))
     const readyIds = new Set(results.filter(r => r.task.wave === w && !early.has(r.task.id) && r.result && r.result.status === 'done').map(r => r.task.id))
     retry = retried.filter(r => newBlockersOf(r, w, asked, readyIds).length)
+    // L-135: a task that names again, after its retry, a file whose claim was disproved may need it for its own work:
+    // the file is given now as before (LV-P0-02), and the task retried once more; a file adopt refuses holds it.
+    const insisted = retried.filter(r => !retry.includes(r) && unownedBlockers(r).some(disprovedClaim))
+    if (insisted.length) {
+      for (const u of await adoptUnowned(insisted.flatMap(unownedBlockers), `Wave ${w}`)) {
+        unowned.push(u)
+        held.add(u.task)
+        heldNote(`Wave ${w}`, u)
+      }
+      retry.push(...insisted.filter(r => !held.has(r.task.id) && unownedBlockers(r).every(u => given.has(claimKey(u)))))
+    }
     if (retry.length && retries >= MAX_WAVE_RETRIES) {
       log(`Wave ${w}: ${retry.map(r => r.task.id).join(', ')} still blocked after ${retries} retries, the bound of a wave (L-107)`)
       note(`Wave ${w}: ${retry.map(r => r.task.id).join(', ')} still blocked after ${retries} retries, not retried again`, 'workflow', '⛔')

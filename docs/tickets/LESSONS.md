@@ -134,6 +134,7 @@ happened, so that each problem is closed once and never met twice
 | [L-132](#l-132) | 2026-12-21 | The made-up targets of an @include parser's examples in a plan were read as stale paths | 🟢 Closed |
 | [L-133](#l-133) | 2026-12-21 | A guard test already fixed in the same round stopped the run | 🟢 Closed |
 | [L-134](#l-134) | 2026-12-21 | A blocked worker was retried before the owner of its blocking file, done in the same wave, was integrated | 🟢 Closed |
+| [L-135](#l-135) | 2026-12-21 | A worker's false claim on a file no task owns gave it the file and stopped the run | 🟢 Closed |
 | [L-136](#l-136) | 2026-12-21 | A pull request with every check green stayed open: automerge did not run after the binaries workflow | 🟢 Closed |
 | [L-137](#l-137) | 2026-12-21 | A GitHub API error in the merge step left a pull request with every check green unmerged | 🟢 Closed |
 
@@ -1814,6 +1815,32 @@ happened, so that each problem is closed once and never met twice
   gets its owner integrated and one more retry within MAX_WAVE_RETRIES
   (test_the_owner_of_the_blocking_file_is_integrated_before_the_retry fails on the workflow of origin/develop)
 - **Test:** `tests/harness/workflows/retries/test_same_wave_owners.py`
+- **Rule:** [TKT-19](../../.claude/rules/tickets.md#tkt-19)
+
+### <a id="l-135"></a>L-135: A worker's false claim on a file no task owns gave it the file and stopped the run
+
+- **Status:** 🟢 Closed
+- **Seen:** T6.06, 2026-12-21: wave 2 of run wf_e41789fb-715
+- **What happened:** K07 reported blocked by src/hscaffold/model/module/qa/release/verdict/verdict.py: Not my file. It
+  declares the enum ReleaseVerdict outside enums.py and without @unique, so tests/convention enum-placement and
+  enum-unique fail. The file was unchanged from origin/develop (merged by T8.01), ReleaseVerdict there is a Pydantic
+  model, not an enum, and uv run pytest tests/convention -n 2 -k 'enum_placement or enum_unique' passed in the ticket's
+  home. Yet ticket_tree.py adopt gave the file to K07 in PLAN.md, the plan then failed check_plan.py (no task owned the
+  README of the qa folder now touched, TKT-29), and the run stopped with K07 is not retried before the plan is changed
+  (TKT-11), asking a plan change for a file the ticket never needed to change
+- **Cause:** adoptUnowned took a worker's blocked_by as fact: a file no task owned was given to the task that named it,
+  whatever the file and the check it named said. Nothing compared the file with the ticket's base or ran the check the
+  problem named before the adoption, as passingGuards (L-133) does for a guard test before a stop
+- **Fix:** Before adoptUnowned gives a file no task owns on a worker's word, ticket-run.js (disprovedClaims) runs, in
+  the ticket's home and in one fixed runner step, the new ticket_tree.py unchanged (the file is in HEAD, has no change
+  in the home, is the same on origin/develop, is none of the ticket's own files and in no pending hand-off) and the
+  check the problem names (uv run pytest on each tests/ path it names, or the blocker itself when it is a test). A file
+  unchanged whose check passes is not given and stops nothing: a 🔎 event says so, and the task is retried once, told the
+  failure is in its own files; a finished task's such report sends nothing. A changed file, a failing check, a problem
+  naming no check or a refused hand-off's path is given as before, and so is the file a task names again after that
+  retry (test_an_unchanged_file_whose_check_passes_is_not_given_and_the_task_is_retried and three other tests of
+  test_unchanged_blockers.py fail on the workflow of origin/develop)
+- **Test:** `tests/harness/workflows/claims/test_unchanged_blockers.py`
 - **Rule:** [TKT-19](../../.claude/rules/tickets.md#tkt-19)
 
 ### <a id="l-136"></a>L-136: A pull request with every check green stayed open: automerge did not run after the binaries workflow

@@ -57,7 +57,7 @@ class GraphVerifier:
         """
         self.logger = logger if logger else getLogger(__name__)
         self.sources = sources if sources else ReadmeSources(logger=self.logger)
-        self.drawer = drawer if drawer else GraphDrawer(self.sources, self.logger)
+        self.drawer = drawer if drawer else GraphDrawer(self.sources, logger=self.logger)
         self.keep = keep
 
     ############################

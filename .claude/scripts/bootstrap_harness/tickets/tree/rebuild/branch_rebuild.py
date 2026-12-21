@@ -5,9 +5,10 @@ import shutil
 import tempfile
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, Dict, List, Optional
+from typing import ClassVar, Dict, List, Optional, Tuple
 
 # First-party imports
+from bootstrap_harness.checks.models.exceptions import SECleanTreeError
 from bootstrap_harness.models.json_types import JsonTypes
 from bootstrap_harness.tickets.tree.finish.lock_rebuilder import LockRebuilder
 from bootstrap_harness.tickets.tree.finish.ticket_publisher import TicketPublisher
@@ -64,6 +65,14 @@ class BranchRebuild:
           draws locks and graphs for many minutes, and ``develop`` may move meanwhile. T3.26's refresh fetched
           ``33445427`` at 12:23, #403 merged at 12:26, and it pushed at 12:38 a commit on the old ``develop``, so its
           pull request #402 still conflicted.
+        - **The graphs are drawn before ``finish.lock`` is taken** (``predraw``, L-142): a run in the main checkout
+          first replays the branch on ``origin/develop`` in a temporary worktree of its own, and ``finish`` its
+          ticket's commit on top of it, drawing every graph they make stale into the drawer's ``drawn``; under the
+          lock the same rebuild writes each graph from there, and draws only one whose sources changed meanwhile. A
+          graph takes about a minute: T3.10's refresh held ``finish.lock`` more than 100 minutes drawing its graphs,
+          while the finish of T7.04 waited. ``predraw`` changes nothing the run commits or pushes, and a
+          refusal there is left to the locked run, which raises it. A run in a ticket's own home holds its own lock
+          only, so it draws under it.
     """
 
     REBUILD_PREFIX: ClassVar[str] = "rebuild-"
@@ -271,6 +280,116 @@ class BranchRebuild:
         )
         return self.git.head(worktree)
 
+    def _refuse_merges(self, home: Path, onto: str) -> None:
+        """Refuse a branch whose own commits hold a merge commit, which a rebuild never replays.
+
+        Args:
+            home (Path): The checkout whose branch is rebuilt.
+            onto (str): The commit the own commits are replayed onto.
+
+        Raises:
+            SETicketTreeError: When a merge commit is among the own commits. Nothing is changed.
+        """
+        merges = self.git.command(home, "rev-list", "--merges", f"{onto}..HEAD")[1].split()
+        if merges:
+            self.logger.error("Refused the rebuild: %d merge commits.", len(merges))
+            raise SETicketTreeError(
+                f"The branch holds merge commits: {', '.join(merges)}. "  # noqa: E501
+                f"Only plain commits are replayed. "
+                f"Nothing was changed."
+            )
+
+    def _replay_all(
+        self, home: Path, worktree: Path, onto: str, commits: List[str], merged: Dict[str, bytes]
+    ) -> Tuple[List[Dict[str, str]], List[str]]:
+        """Make the temporary worktree at ``onto`` and replay the own commits there, oldest first.
+
+        Args:
+            home (Path): The checkout whose branch is rebuilt.
+            worktree (Path): The temporary worktree's folder, which the caller removes.
+            onto (str): The commit the own commits are replayed onto.
+            commits (List[str]): The own commits, oldest first.
+            merged (Dict[str, bytes]): The files merged by hand, with their content.
+
+        Returns:
+            Tuple[List[Dict[str, str]], List[str]]: Each commit replayed (old, new, subject), and the commits dropped
+            because the base already holds their changes.
+
+        Raises:
+            SETicketTreeError: When git cannot make the worktree, or ``_replay`` refuses a commit.
+        """
+        self.git.command(home, "worktree", "add", "--quiet", "--detach", "--force", str(worktree), onto)
+        containers = self.shared.derived.container_folders(worktree)
+        rebuilt: List[Dict[str, str]] = []
+        dropped: List[str] = []
+        for commit in commits:
+            subject = self.git.command(home, "log", "-1", "--format=%s", commit)[1]
+            new = self._replay(home, worktree, commit, containers, merged)
+            if new is None:
+                dropped.append(commit)
+            else:
+                rebuilt.append({"old": commit, "new": new, "subject": subject})
+        self.logger.debug("Replayed %d commits on %s, dropped %d.", len(rebuilt), onto, len(dropped))
+        return rebuilt, dropped
+
+    def _overlay(self, home: Path, worktree: Path, own: List[str]) -> None:
+        """Copy the ticket's own changes of the checkout's working copy into the temporary worktree.
+
+        Args:
+            home (Path): The checkout that holds the ticket's uncommitted work.
+            worktree (Path): The temporary worktree, at the rebuilt head.
+            own (List[str]): The ticket's own files and folders.
+
+        Notes:
+            - A file the ticket changed is copied, and one it deleted is deleted, as ``finish`` will find them on top
+              of the rebuilt head once ``SharedBranch.move_to`` moved the checkout there.
+        """
+        changed = self.git.command(
+            home, "diff", "--no-renames", "--name-only", "HEAD", self.trees.snapshot(home), "--", *own
+        )[1]
+        names = [name for name in changed.splitlines() if name]
+        for name in names:
+            source, target = home / name, worktree / name
+            if source.is_file():
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(source, target)
+            else:
+                target.unlink(missing_ok=True)
+        self.logger.debug("Laid %d own changes of %s on the rebuilt head.", len(names), home)
+
+    def _predraw_once(self, home: Path, merged: Optional[List[str]], own: List[str], behind: bool) -> None:
+        """Rebuild once, in temporary trees, what the locked run commits, and throw it away but the graphs drawn.
+
+        Args:
+            home (Path): The main checkout.
+            merged (Optional[List[str]]): The files merged by hand that a replayed commit conflicts on.
+            own (List[str]): The ticket's own files and folders, none for a ``refresh``.
+            behind (bool): Whether the branch lacks commits of ``origin/develop``, so it is replayed on it first.
+
+        Raises:
+            SETicketTreeError: When a merge commit is among the own commits, a file named merged is refused, a commit
+                does not replay, or a lock cannot be rebuilt. The locked run raises the same refusal.
+            SECleanTreeError: When git cannot make the clean tree.
+        """
+        if not behind:
+            if own:
+                self.locks.rebuilt_locks(home, own)
+            self.logger.debug("Drew the graphs of the commit of %s on its own head.", home)
+            return
+        onto = self.git.command(home, "rev-parse", f"{self.git.REMOTE}/{self.git.DEVELOP}")[1]
+        self._refuse_merges(home, onto)
+        commits = self.own_commits(home, onto)
+        contents = self._hand_merged(home, merged or [])
+        worktree = Path(tempfile.mkdtemp(prefix=f"{home.name}-{self.REBUILD_PREFIX}", dir=home.parent))
+        try:
+            self._replay_all(home, worktree, onto, commits, contents)
+            if own:
+                self._overlay(home, worktree, own)
+                self.locks.rebuilt_locks(worktree, own)
+        finally:
+            self._remove(home, worktree)
+        self.logger.debug("Drew the graphs of %d commits of %s replayed on %s.", len(commits), home, onto)
+
     def _published(self, home: Path, ticket: str) -> str:
         """Return the published head of the branch ``refresh --push`` would push, refusing a branch it never pushes.
 
@@ -416,29 +535,12 @@ class BranchRebuild:
                 "dropped": [],
             }
         onto = self.git.command(home, "rev-parse", f"{self.git.REMOTE}/{self.git.DEVELOP}")[1]
-        merges = self.git.command(home, "rev-list", "--merges", f"{onto}..HEAD")[1].split()
-        if merges:
-            self.logger.error("Refused the rebuild: %d merge commits.", len(merges))
-            raise SETicketTreeError(
-                f"The branch holds merge commits: {', '.join(merges)}. "  # noqa: E501
-                f"Only plain commits are replayed. "
-                f"Nothing was changed."
-            )
+        self._refuse_merges(home, onto)
         commits = self.own_commits(home, onto)
         contents = self._hand_merged(home, merged or [])
         worktree = Path(tempfile.mkdtemp(prefix=f"{home.name}-{self.REBUILD_PREFIX}", dir=home.parent))
-        rebuilt: List[Dict[str, str]] = []
-        dropped: List[str] = []
         try:
-            self.git.command(home, "worktree", "add", "--quiet", "--detach", "--force", str(worktree), onto)
-            containers = self.shared.derived.container_folders(worktree)
-            for commit in commits:
-                subject = self.git.command(home, "log", "-1", "--format=%s", commit)[1]
-                new = self._replay(home, worktree, commit, containers, contents)
-                if new is None:
-                    dropped.append(commit)
-                else:
-                    rebuilt.append({"old": commit, "new": new, "subject": subject})
+            rebuilt, dropped = self._replay_all(home, worktree, onto, commits, contents)
             target = self.git.head(worktree)
             result = self.shared.move_to(home, target, resolved, mark_readmes)
         finally:
@@ -452,6 +554,56 @@ class BranchRebuild:
             return result
         self.logger.info("Rebuilt %d commits on %s, dropped %d.", len(rebuilt), onto, len(dropped))
         return result
+
+    def predraw(self, top: Path, merged: Optional[List[str]] = None, own: Optional[List[str]] = None) -> None:
+        """Draw, before ``finish.lock`` is taken, the graphs a run in the main checkout would draw under it (L-142).
+
+        Args:
+            top (Path): A checkout of the repository.
+            merged (Optional[List[str]]): The files merged by hand that a replayed commit conflicts on, as ``rebuild``
+                takes them.
+            own (Optional[List[str]]): The ticket's own files and folders, when ``finish`` commits them on top of the
+                rebuilt head; none for a ``refresh``.
+
+        Notes:
+            - The branch is replayed on ``origin/develop`` in a temporary worktree of its own when it is behind, and
+              the ticket's own changes are laid on the result, then the locks and graphs of that commit are rebuilt
+              in a clean tree (``LockRebuilder.rebuilt_locks``), all of it thrown away: only the graphs drawn stay, in
+              the drawer's ``drawn``, which the locked run writes from.
+            - **When ``develop`` moved while they were drawn, they are drawn again on it**, at most
+              ``LANDING_ATTEMPTS`` times, each time only the graphs whose sources changed: the locked run then finds
+              them all drawn unless ``develop`` moves in the short time it waits for the lock.
+            - **Nothing of the checkout, its branch nor the notes changes**, and the temporary worktree and clean tree
+              are removed whatever happens (TKT-27).
+            - A run in a ticket's own home draws nothing here: it holds its home's lock only, which no other home
+              waits for.
+            - A refusal (a conflict, a merge commit, a lock that cannot be rebuilt) is logged as a warning and left to
+              the locked run, which raises it.
+        """
+        home = self.homes.checkout_of(top)
+        if self.lock.is_own_home(home):
+            self.logger.debug("%s holds its own lock: its graphs are drawn under it.", home)
+            return
+        count = len(self.notes)
+        drawn: Optional[str] = None
+        try:
+            for _ in range(self.LANDING_ATTEMPTS):
+                behind = self.behind(home)
+                code, onto = self.git.command(
+                    home, "rev-parse", "--verify", "--quiet", f"{self.git.REMOTE}/{self.git.DEVELOP}", check=False
+                )
+                onto = onto if code == 0 else ""
+                if onto == drawn:
+                    break
+                self._predraw_once(home, merged, own or [], behind)
+                drawn = onto
+        except (SETicketTreeError, SECleanTreeError) as error:
+            self.logger.warning(
+                "The graphs of %s are drawn under its lock: drawing them first stopped (%s).", home, error
+            )
+        finally:
+            del self.notes[count:]
+        self.logger.info("Drew the graphs of %s before taking its lock, on %s.", home, drawn or "no develop")
 
     def land(
         self,
@@ -537,6 +689,9 @@ class BranchRebuild:
                 ``TicketPublisher.republish`` refuses. A refusal before the rebuild changes nothing.
         """
         home = self.homes.checkout_of(top)
+        if push_ticket:
+            self._published(home, push_ticket)
+        self.predraw(top, merged)
         with self.lock.held(home):
             published = self._published(home, push_ticket) if push_ticket else ""
             result = self.rebuild(top, resolved, merged)

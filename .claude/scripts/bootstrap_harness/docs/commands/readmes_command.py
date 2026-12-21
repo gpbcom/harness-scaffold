@@ -116,7 +116,7 @@ class ReadmesCommand(HarnessCommand):
             print("\n".join(folders))
             return 0
         if argv[0] == "graph":
-            drawer = GraphDrawer(self.sources, self.logger)
+            drawer = GraphDrawer(self.sources, logger=self.logger)
             for folder in folders:
                 svg = drawer.draw(folder)
                 print(f"{folder}: {svg.relative_to(self.sources.root) if svg else 'no code, no graph'}")

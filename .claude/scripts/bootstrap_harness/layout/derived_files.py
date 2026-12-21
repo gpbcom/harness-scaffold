@@ -28,6 +28,8 @@ class DerivedFiles:
         GRAPH_TOOL (str): The tool the graphs are drawn with.
         WRITER_TIMEOUT_S (int): How long writing the map may take.
         containers (Dict[str, List[str]]): The container folders of each tree read, read once per tree.
+        graphs (Dict[str, Tuple[bytes, List[str]]]): The graphs drawn by this instance, by folder and digest of their
+            sources (``GraphDrawer.drawn``), so that a graph drawn once is never drawn again from the same sources.
         formatter (PythonFormatter): Formats the changed Python files with the locked ruff.
         logger (Logger): Logger instance.
 
@@ -51,6 +53,9 @@ class DerivedFiles:
           ``git commit``.
         - A missing tool (``ruff``, or ``uvx`` for graphify), a failed run or a failed drawing is a note, never a
           failure: CI's ``ruff format --check`` and README test still refuse an unformatted file or a stale graph.
+        - **A graph is drawn once per instance and sources** (``graphs``, L-142): ``finish`` and ``refresh`` draw their
+          graphs in temporary trees before they take ``finish.lock`` (``BranchRebuild.predraw``), and the same
+          instance writes them from there under the lock.
     """
 
     IMPORTERS: ClassVar[str] = ModelImporterAreas.IMPORTERS
@@ -68,6 +73,7 @@ class DerivedFiles:
             logger (Optional[Logger]): Logger instance.
         """
         self.containers: Dict[str, List[str]] = {}
+        self.graphs: Dict[str, Tuple[bytes, List[str]]] = {}
         self.logger = logger if logger else getLogger(__name__)
         self.formatter = formatter if formatter else PythonFormatter(logger=self.logger)
 
@@ -156,7 +162,7 @@ class DerivedFiles:
             ]
         drawn: List[str] = []
         notes: List[str] = []
-        drawer = GraphDrawer(ReadmeSources(tree, logger=self.logger), logger=self.logger)
+        drawer = GraphDrawer(ReadmeSources(tree, logger=self.logger), drawn=self.graphs, logger=self.logger)
         for folder in stale:
             try:
                 drawer.draw(folder)

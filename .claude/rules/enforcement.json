@@ -1006,6 +1006,11 @@
     "kind": "test",
     "path": "tests/harness/ticket_tree/lock/test_home_lock.py",
     "what": "HomeLock: finish.lock in the main checkout, finish-<worktree>.lock in an own home, the shared lock taken around one step of an own home and never twice by a run of the main checkout (L-141)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/lock/test_graphs_outside_lock.py",
+    "what": "a finish, on its head or behind develop, and a refresh in the main checkout draw their graphs before they take finish.lock, graphify never running while it is held, and write them under it from the graphs drawn, once each (L-142)"
    }
   ],
   "TKT-17": [

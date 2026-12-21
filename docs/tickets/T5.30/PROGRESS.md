@@ -117,6 +117,7 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 | 2026-12-21 17:35 | Push approved after code review | 👤 person | 🟢 |
 | 2026-12-21 17:46 | Push approved after the code review | 👤 person | 🟢 |
 | 2026-12-21 17:46 | Verify 1 | verifier | ✅ passed |
+| 2026-12-21 18:15 | CI on #447: the icon test read the mock-up brief of T3.10, a prompt for an AI tool; it now checks the document templates only, and a new test keeps the brief free of icons (REQ-T07-09, criterion 11) | 🤖 main session | 🟢 |
 
 <!-- timings -->
 ## ⏱️ Timings

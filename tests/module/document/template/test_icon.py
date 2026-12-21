@@ -12,8 +12,12 @@ from hscaffold.module.document.icon.icon import DocumentIcons
 TEMPLATES = Path(hscaffold.__file__).parent / "conf" / "templates"
 
 
+MOCKUP_BRIEF = TEMPLATES / "spec" / "mockup" / "brief.md"
+
+
 def spec_and_ticket_templates() -> List[Path]:
-    return [*sorted((TEMPLATES / "spec").glob("**/*.md")), TEMPLATES / "ticket" / "ticket.md"]
+    documents = [path for path in sorted((TEMPLATES / "spec").glob("**/*.md")) if path != MOCKUP_BRIEF]
+    return [*documents, TEMPLATES / "ticket" / "ticket.md"]
 
 
 def outside_fences(text: str) -> List[str]:
@@ -37,6 +41,12 @@ class TestTemplateIcons:
     def test_the_glob_finds_the_spec_templates_and_the_ticket_template(self) -> None:
         names = {path.name for path in spec_and_ticket_templates()}
         assert {"decision.md", "root.md", "ticket.md"} <= names
+
+    def test_the_mockup_brief_for_an_ai_tool_holds_no_icon(self) -> None:
+        text = MOCKUP_BRIEF.read_text(encoding="utf-8")
+        assert "{{icon:" not in text
+        assert "{{badge:" not in text
+        assert not any(icon in text for icon in DocumentIcons().every_icon())
 
     @pytest.mark.parametrize("path", spec_and_ticket_templates(), ids=lambda path: path.name)
     def test_every_heading_starts_with_an_icon_placeholder_of_the_list(self, path: Path) -> None:

@@ -140,6 +140,7 @@ happened, so that each problem is closed once and never met twice
 | [L-138](#l-138) | 2026-12-21 | The progress report dropped its whole worktrees section when a worktree vanished mid-read | 🟢 Closed |
 | [L-139](#l-139) | 2026-12-21 | A finish whose only conflicts with develop were READMEs stopped the run | 🟢 Closed |
 | [L-140](#l-140) | 2026-12-21 | A test keyring became the default keyring of later tests | 🟢 Closed |
+| [L-141](#l-141) | 2026-12-21 | A refresh in a ticket's own home waited for the finishes of other homes | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -1932,3 +1933,23 @@ happened, so that each problem is closed once and never met twice
   them with keyring.set_keyring and the detection never picks them
 - **Test:** `tests/core/credential/keyring/test_priority.py`
 - **Rule:** [TKT-19](../../.claude/rules/tickets.md#tkt-19)
+
+### <a id="l-141"></a>L-141: A refresh in a ticket's own home waited for the finishes of other homes
+
+- **Status:** 🟢 Closed
+- **Seen:** T3.10, 2026-12-21: ticket_tree.py refresh --ticket T3.10 --push, run in its own home
+  ../harness-scaffold-tickets/T3.10 on feature/T3.10 to rebuild its pull request #421 on origin/develop, waited more
+  than 40 minutes behind the finishes of T8.03, T7.06 and T7.03, each in a home of its own
+- **What happened:** The pull request #421 stayed in conflict with develop for the whole wait, though the refresh shared
+  no working tree and no branch with the finishes it waited for
+- **Cause:** BranchRebuild.refresh, TicketFinisher.finish and TicketFinisher.fixup all took one lock for the whole
+  repository, <git common dir>/erp/finish.lock, whatever home they ran in, while only the main checkout and
+  feature/tickets are shared by several tickets
+- **Fix:** HomeLock gives each home its lock: a refresh, finish or fixup in the main checkout holds finish.lock, as
+  prepare and the sync expect, and one in a ticket's own home holds finish-<worktree>.lock, the name git gives its
+  worktree, so two runs in one home still go one at a time and a run never waits for another home; the local merge into
+  develop with no remote, the only step of an own home that changes a shared branch, holds finish.lock around itself
+  alone
+- **Test:** `tests/harness/ticket_tree/refresh/test_ticket_tree_home_lock.py`,
+  `tests/harness/ticket_tree/lock/test_home_lock.py`
+- **Rule:** [TKT-16](../../.claude/rules/tickets.md#tkt-16)

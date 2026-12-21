@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 # Standard library imports
-import fcntl
 import shutil
 import tempfile
 from logging import Logger, getLogger
@@ -14,6 +13,7 @@ from bootstrap_harness.tickets.tree.finish.lock_rebuilder import LockRebuilder
 from bootstrap_harness.tickets.tree.finish.ticket_publisher import TicketPublisher
 from bootstrap_harness.tickets.tree.git.git_trees import GitTrees
 from bootstrap_harness.tickets.tree.git.ticket_git import TicketGit
+from bootstrap_harness.tickets.tree.lock.home_lock import HomeLock
 from bootstrap_harness.tickets.tree.models.exceptions import SETicketTreeError
 from bootstrap_harness.tickets.tree.state.ticket_homes import TicketHomes
 from bootstrap_harness.tickets.tree.state.ticket_states import TicketStates
@@ -24,7 +24,6 @@ class BranchRebuild:
     """The shared branch's own commits, replayed on ``origin/develop`` so that a ticket's commit sits on it (TKT-5).
 
     Attributes:
-        FINISH_LOCK (str): The lock, in the state folder, that lets one finish or refresh run at a time.
         LANDING_ATTEMPTS (int): How many times ``land`` rebuilds the branch on ``origin/develop`` when ``develop``
             keeps moving while it is rebuilt.
         REBUILD_PREFIX (str): The prefix of the temporary worktree's folder, beside the main checkout.
@@ -36,6 +35,7 @@ class BranchRebuild:
         shared (SharedBranch): Moves the main checkout to the rebuilt head.
         locks (LockRebuilder): Rebuilds the lock and derived files of a replayed commit.
         publisher (TicketPublisher): Pushes a rebuilt branch whose pull request is open, with ``refresh --push``.
+        lock (HomeLock): The lock of the home ``refresh`` runs in.
         logger (Logger): Logger instance.
 
     Notes:
@@ -56,14 +56,16 @@ class BranchRebuild:
         - ``refresh`` pushes nothing, unless it is given the ticket to push for (``refresh --push``): the branch must be
           the shared one or the ticket's own, published, with an open pull request, which is checked before anything
           changes. The rebuilt branch is then pushed with a lease on its published head (``TicketPublisher.republish``).
-        - **``origin/develop`` is fetched once the finish lock is held** (``behind`` through
+        - **``refresh`` holds the lock of its home only** (``HomeLock``): ``finish.lock`` in the main checkout, which
+          every running ticket shares, and a lock of its own in a ticket's own home, which never waits for the
+          finishes of other homes. T3.10's refresh of #421 waited more than 40 minutes behind three of them.
+        - **``origin/develop`` is fetched once the home's lock is held** (``behind`` through
           ``SharedBranch.shared_start``), and fetched again after each rebuild (``land``, L-121, L-128): a rebuild
           draws locks and graphs for many minutes, and ``develop`` may move meanwhile. T3.26's refresh fetched
           ``33445427`` at 12:23, #403 merged at 12:26, and it pushed at 12:38 a commit on the old ``develop``, so its
           pull request #402 still conflicted.
     """
 
-    FINISH_LOCK: ClassVar[str] = "finish.lock"
     REBUILD_PREFIX: ClassVar[str] = "rebuild-"
     LANDING_ATTEMPTS: ClassVar[int] = 3
 
@@ -77,6 +79,7 @@ class BranchRebuild:
         shared: Optional[SharedBranch] = None,
         locks: Optional[LockRebuilder] = None,
         publisher: Optional[TicketPublisher] = None,
+        lock: Optional[HomeLock] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the rebuild.
@@ -90,6 +93,7 @@ class BranchRebuild:
             shared (Optional[SharedBranch]): The shared branch. Defaults to a new one.
             locks (Optional[LockRebuilder]): Rebuilds the locks. Defaults to a new one.
             publisher (Optional[TicketPublisher]): Pushes the rebuilt branch. Defaults to a new one on ``git``.
+            lock (Optional[HomeLock]): The lock of the home. Defaults to a new one on ``git`` and ``homes``.
             logger (Optional[Logger]): Logger instance.
         """
         self.notes = notes
@@ -100,6 +104,7 @@ class BranchRebuild:
         self.shared = shared if shared else SharedBranch(self.git, self.trees, self.states, self.homes)
         self.locks = locks if locks else LockRebuilder(notes, git=self.git, trees=self.trees)
         self.publisher = publisher if publisher else TicketPublisher(notes, self.git)
+        self.lock = lock if lock else HomeLock(self.git, self.homes)
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -511,7 +516,7 @@ class BranchRebuild:
         push_ticket: Optional[str] = None,
         merged: Optional[List[str]] = None,
     ) -> JsonTypes.Object:
-        """Rebuild the branch on ``origin/develop`` under the finish lock, and push it only when asked.
+        """Rebuild the branch on ``origin/develop`` under the lock of its home, and push it only when asked.
 
         Args:
             top (Path): A checkout of the repository.
@@ -532,10 +537,7 @@ class BranchRebuild:
                 ``TicketPublisher.republish`` refuses. A refusal before the rebuild changes nothing.
         """
         home = self.homes.checkout_of(top)
-        lock_path = self.git.common_dir(home) / self.states.STATE_FOLDER / self.FINISH_LOCK
-        lock_path.parent.mkdir(parents=True, exist_ok=True)
-        with lock_path.open("w", encoding="utf-8") as lock:
-            fcntl.flock(lock, fcntl.LOCK_EX)
+        with self.lock.held(home):
             published = self._published(home, push_ticket) if push_ticket else ""
             result = self.rebuild(top, resolved, merged)
             rerun = f"ticket_tree.py refresh --ticket {push_ticket} --push" if push_ticket else "ticket_tree.py refresh"

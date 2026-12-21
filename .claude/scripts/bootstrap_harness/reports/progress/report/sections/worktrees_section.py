@@ -48,7 +48,7 @@ class WorktreesSection:
         - **A worktree removed while the report reads it is skipped**, with one ``DEBUG`` line, and the other
           worktrees and the pull requests still print: ``git worktree list`` names it, then a finish removes it (its
           ``<ID>-rebuild-*`` tree) before ``git -C`` reads it. On 2026-12-21 that one ``git -C`` exit 128 made the
-          whole section one ⚠️ line (L-136). A worktree still on disk that git cannot read keeps that ⚠️ line.
+          whole section one ⚠️ line (L-138). A worktree still on disk that git cannot read keeps that ⚠️ line.
     """
 
     CACHES: ClassVar[FrozenSet[str]] = frozenset(
@@ -187,7 +187,7 @@ class WorktreesSection:
 
         Notes:
             - A finish removes its temporary ``<ID>-rebuild-*`` worktree at any moment, so a worktree that
-              ``git worktree list`` gave may be gone before or during ``git -C`` (L-136).
+              ``git worktree list`` gave may be gone before or during ``git -C`` (L-138).
         """
         if not Path(path).is_dir():
             self.logger.debug("Worktree %s was removed before the report read it: skipped.", path)

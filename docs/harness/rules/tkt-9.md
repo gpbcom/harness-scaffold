@@ -29,7 +29,7 @@ sources of each line are in [the progress report](../progress-report.md).
 The session **relays each report whole, as printed**: its Markdown, its icons, every line, never summarised, never
 rewritten, and a last one when the watch ends, fails or stalls (⚠️ no change for 20 minutes). A source that fails prints
 one ⚠️ line in its own section, and the report still prints. A worktree removed while the report reads it is no failure:
-it is skipped, and the other worktrees and the pull requests still print (L-136). `progress.py once` and `tickets.py
+it is skipped, and the other worktrees and the pull requests still print (L-138). `progress.py once` and `tickets.py
 watch <refs> --once` give the report on demand.
 
 **One definition of a live run.** The 🧭 Milestone writes an open ticket `⏹️ stopped` only when the 👥 Live runs
@@ -58,7 +58,7 @@ running for 20m27s` in `checks.py --ticket T5.28`: the milestone counted a run k
 change, the Live runs section waited for the call's deadline. The session trusted the milestone and started a second
 run, and two runs of T5.28 verified at once until one was stopped by hand. On 2026-12-21 a finish removed its
 `T3.34-rebuild-*` worktree between `git worktree list` and the `git -C` that read it, and the whole 🌿 section, its pull
-requests included, became one ⚠️ line (L-136).
+requests included, became one ⚠️ line (L-138).
 
 **Check:** `tests/harness/progress/report/` fails when the report lacks its header or one of its six sections, or prints
 them out of order; when a bar has not ten cells, its colour or its percentage; when the Waves step does not count as
@@ -66,7 +66,7 @@ done once every task of the plan is integrated, or a fix task fills the tasks ba
 why, or a stopped run is listed as live; when a failing milestone or an offline `gh` costs more than its one ⚠️ line, or
 stops the sections after it; when a cache counts as the last edit of a worktree, or a pull request that conflicts with
 develop does not say so; when a worktree removed while the section reads it costs more than one `DEBUG` line, or drops
-the other worktrees and the pull requests (L-136), or a worktree still on disk that git cannot read no longer fails the
+the other worktrees and the pull requests (L-138), or a worktree still on disk that git cannot read no longer fails the
 section; when the usage line shows without `HS_USAGE_CACHE`, or not with it.
 `tests/harness/progress/report/sections/test_milestone_section.py` fails when a run whose agent has been inside one Bash
 call for longer than 20 minutes is written `⏹️ stopped` while the Live runs section lists it.

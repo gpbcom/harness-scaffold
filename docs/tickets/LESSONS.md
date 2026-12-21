@@ -135,7 +135,7 @@ happened, so that each problem is closed once and never met twice
 | [L-133](#l-133) | 2026-12-21 | A guard test already fixed in the same round stopped the run | 🟢 Closed |
 | [L-134](#l-134) | 2026-12-21 | A blocked worker was retried before the owner of its blocking file, done in the same wave, was integrated | 🟢 Closed |
 | [L-135](#l-135) | 2026-12-21 | A worker's false claim on a file no task owns gave it the file and stopped the run | 🟢 Closed |
-| [L-136](#l-136) | 2026-12-21 | The progress report dropped its whole worktrees section when a worktree vanished mid-read | 🟢 Closed |
+| [L-138](#l-138) | 2026-12-21 | The progress report dropped its whole worktrees section when a worktree vanished mid-read | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -1842,7 +1842,7 @@ happened, so that each problem is closed once and never met twice
 - **Test:** `tests/harness/workflows/claims/test_unchanged_blockers.py`
 - **Rule:** [TKT-19](../../.claude/rules/tickets.md#tkt-19)
 
-### <a id="l-136"></a>L-136: The progress report dropped its whole worktrees section when a worktree vanished mid-read
+### <a id="l-138"></a>L-138: The progress report dropped its whole worktrees section when a worktree vanished mid-read
 
 - **Status:** 🟢 Closed
 - **Seen:** tickets.py watch at 11:38: the 🌿 section was one line, ⚠️ worktrees: could not be read

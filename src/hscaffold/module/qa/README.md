@@ -5,7 +5,7 @@
 <p align="center">
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic%202-E92063">
-  <img alt="Status: personas and scenario compiler built" src="https://img.shields.io/badge/status-personas%20and%20scenario%20compiler%20built-yellow">
+  <img alt="Status: personas, scenario compiler and runner built" src="https://img.shields.io/badge/status-personas%2C%20scenario%20compiler%20and%20runner%20built-yellow">
   <img alt="Phase P8" src="https://img.shields.io/badge/roadmap-P8-6f42c1">
   <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
 </p>
@@ -13,27 +13,30 @@
 <p align="center">
   <b>The QA module</b> will run a <b>fleet of AI personas</b> against a running copy of a product, <b>black box</b>, and
   report only the bugs that a <b>script reproduces</b> and that <b>cite the specification</b> they contradict.
-  <b>Its contracts, its personas and its scenario compiler are built</b>: the seven <b>JSON Schema</b> files, their
-  examples and the models that read them, the <b>personas</b> drawn from the specifications by a <b>read-only
-  agent</b>, and the compiler that turns a release's delta into scenarios, each citing its specification.
-  The runner, the verdicts and the reports are still to come.
+  <b>Its contracts, its personas, its scenario compiler and its isolated runner are built</b>: the seven <b>JSON
+  Schema</b> files, their examples and the models that read them, the <b>personas</b> drawn from the specifications by a
+  <b>read-only agent</b>, the compiler that turns a release's delta into scenarios, each citing its specification, and
+  the <b>ephemeral container</b> that runs the fleet with <b>no code</b>, a <b>checked specification export</b> and an
+  <b>allowlisted network</b>. The verdicts and the reports are still to come.
 </p>
 
 > [!NOTE]
-> **Status: contracts, personas and scenario compiler built, the rest to come, in phase [P8](../../../../docs/specs/00-vision/roadmap/phases/09-p8-qa-persona-fleet.md).**
+> **Status: contracts, personas, scenario compiler and the isolated runner built, the rest to come, in phase [P8](../../../../docs/specs/00-vision/roadmap/phases/09-p8-qa-persona-fleet.md).**
 > T8.01 built the [`contract/`](contract/contract.py) package and the models of
 > [`model/module/qa/`](../../model/module/qa/enums.py). T8.02 built the [`persona/`](persona/flow.py) package and the
 > `hscaffold qa personas` command, which draws the personas. T8.03 built the scenario compiler of
-> [`scenario/`](scenario/). The tickets T8.04 to T8.07 build the rest, in the sprints S21 and S22. The
+> [`scenario/`](scenario/). T8.04 built the [`runner/`](runner/run/run.py) package and the `hscaffold qa doctor` command,
+> which checks the runner's promises. The tickets T8.05 to T8.07 build the rest, in the sprints S21 and S22. The
 > `hscaffold qa scenarios` command, the `qa.*` keys of `harness.yaml`, the script writer and its lint, and the
-> `candidate` status are not built yet. The test-environment contract below is documentation only: nothing calls it
-> before T8.04.
+> `candidate` status are not built yet. The test-environment contract below is documentation only: the runner records a
+> degraded run when no contract is given, and does not yet call one.
 
 ## 📑 Table of contents
 
 - [🔭 Overview](#-overview)
 - [💼 Business logic](#-business-logic)
 - [⚙️ How it works](#️-how-it-works)
+- [🛡️ How a run is isolated](#️-how-a-run-is-isolated)
 - [🧬 How the personas are drawn](#-how-the-personas-are-drawn)
 - [📜 The contracts](#-the-contracts)
 - [🧩 The scenario compiler](#-the-scenario-compiler)
@@ -62,13 +65,14 @@ are those of the roadmap, and each ticket's plan may name them differently.
 | T8.01 | The contracts of the fleet as JSON Schema files, examples and models: persona, scenario, verdict, bug report, release manifest, release event, release verdict | `module/qa/contract/`, `model/module/qa/`, `tests/contract/qa/` | Built, its tests to come | [E-F8-01 to E-F8-04](../../../../docs/specs/02-functional/f08-qa-persona-fleet/README.md) and the roadmap row |
 | T8.02 | The personas, drawn from the specifications by a read-only agent started through an AI tool adapter | `module/qa/persona/`, `command/qa/personas.py` | Built | [UC-F8-01](../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-01-draw-the-personas-from-the-specifications.md), [E-F8-01](../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-01-qa-persona.md) |
 | T8.03 | The scenarios of a release: what the manifest declares delivered must work, the rest is "not yet delivered" and never a bug | `module/qa/scenario/` | Built, its tests and the command to come | [UC-F8-02](../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-02-plan-the-scenarios-of-a-release.md), [E-F8-02](../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-02-scenario.md) |
-| T8.04 | The isolated runner: an ephemeral non-root container, the specifications handed in read-only and checked by checksum, an allowlisted network | `module/qa/runner/`, `command/qa/doctor.py`, `tests/e2e/qa/runner/` | To come | [UC-F8-03](../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-03-run-the-fleet-against-a-test-environment.md), [BR-F8-01](../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-01-the-fleet-never-sees-the-code.md), [BR-F8-04](../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-04-the-fleet-runs-isolated.md) |
+| T8.04 | The isolated runner: an ephemeral non-root container, the specifications handed in read-only and checked by checksum, an allowlisted network | `module/qa/runner/`, `command/qa/doctor.py`, `tests/e2e/qa/runner/` | Built | [UC-F8-03](../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-03-run-the-fleet-against-a-test-environment.md), [BR-F8-01](../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-01-the-fleet-never-sees-the-code.md), [BR-F8-04](../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-04-the-fleet-runs-isolated.md) |
 | T8.05 | The verdicts: pass or fail from scripts on a fresh restore, a failure re-run before it counts, an agent's finding a bug only once a script reproduces it | `module/qa/verdict/` | To come | [UC-F8-04](../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-04-judge-the-results-deterministically.md), [E-F8-03](../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-03-verdict.md), [BR-F8-02](../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-02-verdicts-come-from-deterministic-scripts.md) |
 | T8.06 | The run report, and each bug and usability issue filed through the project-management adapter, or a file sink when there is none | `module/qa/report/`, `module/qa/bug/` | To come | [UC-F8-05](../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-05-report-bugs-and-usability-issues.md), [S-F8-01](../../../../docs/specs/02-functional/f08-qa-persona-fleet/screens/s-f8-01-qa-run-report.md), [E-F8-04](../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-04-bug-report.md), [BR-F8-05](../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-05-bugs-are-filed-through-the-project-management-adapter.md) |
 | T8.07 | The replay of a bug from its fingerprint or its filed item, with the command named in its report | `module/qa/replay/`, `command/qa/replay.py`, `tests/e2e/qa/replay/` | To come | [UC-F8-06](../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-06-replay-a-reported-bug.md) |
 
 The test folders named in the table, `tests/contract/qa/` (T8.01), `tests/e2e/qa/runner/` (T8.04) and
-`tests/e2e/qa/replay/` (T8.07), are planned by their tickets. The whole run is
+`tests/e2e/qa/replay/` (T8.07), are planned by their tickets. The runner's own ticket is T8.04, and its use case is
+[UC-F8-03](../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-03-run-the-fleet-against-a-test-environment.md). The whole run is
 [FL-F8-01](../../../../docs/specs/02-functional/f08-qa-persona-fleet/flows/fl-f8-01-qa-run-of-a-release.md).
 Persona research on the web and feature-request channels are not part of P8. SimpleERP's own use of the fleet is left to
 [P10](../../../../docs/specs/00-vision/roadmap/phases/11-p10-simpleerp-on-harness-scaffold.md).
@@ -116,10 +120,104 @@ flowchart LR
    [`FleetContract`](contract/contract.py) reads the schema, the example and the data of each contract, as described below.
 2. **Personas and scenarios.** A read-only agent reads the specifications, and the compiler, built by T8.03, turns the
    delta of two release manifests into scenarios, each citing its specification ([details](#-the-scenario-compiler)).
-3. **Run.** The runner starts the scenarios in isolation and hands the product only to the persona agents.
+3. **Run.** The runner starts the scenarios in isolation and hands the product only to the persona agents. Its steps are in
+   [How a run is isolated](#️-how-a-run-is-isolated).
 4. **Verdict.** Scripts run on a fresh restore of the test environment decide, and a failure is re-run before it counts.
 5. **Report and replay.** The report counts coverage, findings and cost by stage and model, files each bug through the
    adapter, and names the command that replays it.
+
+## 🛡️ How a run is isolated
+
+`IsolatedRun` in [`runner/run/run.py`](runner/run/run.py) runs the fleet in an ephemeral container, with no code of the
+product, no credential and no network beyond its allowlist
+([BR-F8-04](../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-04-the-fleet-runs-isolated.md)).
+A run is one attempt of one set of inputs, and the same inputs give the same run.
+
+```mermaid
+flowchart TD
+    start["Run for a release and its inputs"] --> key["Compute the run key from the inputs"]
+    key --> stored{"A stored record is running or completed?"}
+    stored -- yes --> dup["Duplicate: return the stored record, start nothing"]
+    stored -- no --> claim["Claim the run in the ledger, under its lock"]
+    claim --> export["Export the specifications read-only and check the checksum"]
+    export --> bad{"A code file, a link or a checksum mismatch?"}
+    bad -- yes --> abort["aborted-isolation, ISOLATION_INCIDENT.md"]
+    bad -- no --> canary["Plant the canary in the code, write the deny rules"]
+    canary --> net["Create an internal network with no route out"]
+    net --> proxy["Start the egress proxy on the gateway of that network"]
+    proxy --> box["Run the ephemeral container: read-only inputs, one writable output"]
+    box --> scan{"The canary in the run folder?"}
+    scan -- yes --> abort
+    scan -- no --> exit{"The container exit code is zero?"}
+    exit -- no --> failed["aborted-env, with its failure"]
+    exit -- yes --> done["Record the run as completed, degraded without a contract"]
+    dup --> close["Close: stop the proxy, remove the network, the canary and the export"]
+    failed --> close
+    abort --> close
+    done --> close
+```
+
+1. **The run key makes a run unique.** [`RunKey`](runner/run/key/key.py) hashes the inputs of the run (the release, the
+   build, the checksum of the specifications, the fleet version and the seed) as sorted compact JSON, and keeps the first
+   12 hexadecimal characters of the SHA-256. The run ID is `<release>-<run-key>-a<attempt>`.
+2. **The ledger makes a delivery idempotent.** [`RunLedger`](runner/run/ledger/ledger.py) keeps one `run.json` record per
+   run folder, and claims a run under a file lock. When the latest record of the key is `running`, or `completed` and the
+   run is not forced, the event is a duplicate. An `aborted-env` or `aborted-isolation` record is no duplicate: the next
+   delivery starts a new attempt: nothing starts and the stored record is returned. One event delivered
+   twice therefore gives one run. `force` runs a completed key again, as a new attempt.
+3. **The export is read-only and checked.** [`SpecExport`](runner/export/export.py) copies the specifications into the run
+   folder, every file read-only and every folder not writable. It refuses a link and a file whose suffix is one of the code
+   extensions of the settings, with the reason `code-file`. It then computes a checksum over the export, the same on every
+   system, and compares it with the checksum of the run input. A mismatch ends the run with `checksum-mismatch`.
+4. **The canary proves that nothing leaked.** [`Canary`](runner/canary/canary.py) plants a token, written as
+   `hscaffold-canary-` and a random hexadecimal string, in a file of the code folder. After the container ends, the
+   canary scans the run folder. A token found there ends the run with `canary-found`, and the file is named, never its
+   content. `close` removes the canary from the code, whatever happened.
+5. **The egress allowlist and the proxy.** [`EgressAllowlist`](runner/egress/allowlist/allowlist.py) reads
+   [`image/egress-allowlist.txt`](runner/image/egress-allowlist.txt), one `host` or `host:port` per line, and adds the public
+   address of the product under test. The shipped file holds only comments, so the fleet reaches nothing else by default.
+   [`RunnerNetwork`](runner/container/network/network.py) creates, for the run, an internal network
+   (`<network of the settings>-<run ID>`, created with `--internal`) that has no route out, reads the gateway address of
+   the host on it, and removes it when the run closes.
+   [`EgressProxy`](runner/egress/proxy/proxy.py) listens on that gateway address, never on the loopback address, so a
+   container can reach it, and relays the allowlisted destinations and answers every other with `403`.
+6. **The container.** [`RunnerContainer`](runner/container/container.py) starts the runtime (`docker` or `podman`, as
+   `runtimes` of the settings lists them) with `run --rm`, the user `65534:65534`, `--read-only`, `--cap-drop ALL`,
+   `--security-opt no-new-privileges`, the internal network of the run, and `HTTP_PROXY` and `HTTPS_PROXY` set to the
+   proxy on the gateway of that network. It mounts the export at `/spec` and the deny rules at `/rules`, both read-only, and the output at `/out`, the only
+   writable folder. **What is enforced:** the container has no route out at all, because its network is internal, so a client
+   that ignores `HTTP_PROXY` reaches nothing. The only reachable address is the gateway, where the allowlist proxy
+   listens. The proxy runs on the host, so the host's firewall must let the internal network reach its gateway address
+   (it does by default with Docker and Podman). The child's environment never holds a variable named in `credential-variables`. The image is
+   [`image/Dockerfile`](runner/image/Dockerfile): `python:3.13-slim`, with no code of the product, running as `65534`.
+7. **The incident file.** [`IsolationIncident`](runner/run/incident/incident.py) writes `ISOLATION_INCIDENT.md` in the run
+   folder when a run is aborted for isolation. It names the reason and the offending file, never its content or the canary
+   token, and the record of the run keeps the same reason and file.
+8. **Degraded mode.** A run given no test-environment contract is recorded with `degraded: true`. The run still starts,
+   and its verdict cannot pass ([`RunVerdict`](../../model/module/qa/verdict/verdict.py) refuses a `pass` on a degraded run).
+9. **The doctor.** `hscaffold qa doctor` ([`QaDoctor`](runner/doctor/doctor.py)) prints one line per check: the canary in
+   the export of the specifications, the container runtime found, an allowlisted host reachable through the proxy, and the
+   refused host of the settings answered with `403`. With a runtime, the proxy is probed on the gateway of an internal
+   network the doctor creates and removes, the path of a run; without one, on the loopback address. A runtime that cannot
+   create the network fails the doctor. The runtime line itself never changes the outcome. An optional
+   `--allowlist <file>` checks another allowlist.
+
+### Settings
+
+The run reads the `qa-runner` section of `app.yaml` ([`RunnerSettingsSection`](runner/settings/settings.py)) into
+[`RunnerSettings`](../../model/module/qa/runner/settings/settings.py). Its defaults are shipped in the file: the runtimes
+`docker` then `podman`, the image `hscaffold-qa-runner:latest`, the user `65534:65534`, the network name prefix `hscaffold-qa`, the
+code extensions, the credential variables, the deny rules, the refused host `example.com` and a probe timeout of 5 seconds.
+
+### Failures and exit
+
+| Outcome | Status in the record | Cause |
+| --- | --- | --- |
+| Completed | `completed` | The container ended with the exit code 0 and the canary was not found |
+| Aborted | `aborted-env`, with its failure | The container ended with a non-zero exit code, or the network, the proxy, the runtime or the ledger failed after the claim |
+| Duplicate | none started | The run key is running, or completed without `force` |
+| Isolation broken | `aborted-isolation`, with a reason and an incident file | A code file, a checksum mismatch or a canary found |
+| Runtime missing | none written | No container runtime is found, before any file is written |
 
 ## 🧬 How the personas are drawn
 
@@ -333,7 +431,8 @@ it.
 ## 🧪 The test-environment contract
 
 > **Status: Proposed, optional per project, documentation only.** The product may expose this interface to the fleet. It
-> is not required, and nothing calls it before T8.04 builds the runner. The transport (an address, a port, a path or a
+> is not required. The runner of T8.04 takes the contract's address as an option, and only uses whether one is given:
+> it records a run without one as degraded. Nothing calls the operations below yet. The transport (an address, a port, a path or a
 > command) is not set here: the specifications give none, and T8.04 settles it.
 
 A product that exposes the contract lets the fleet put its test environment in a known state, control its clock, and read
@@ -369,10 +468,13 @@ and [BR-F8-04](../../../../docs/specs/02-functional/f08-qa-persona-fleet/busines
 ![graphify graph of this folder](.graphify/graph.svg)
 
 The most connected nodes are `FleetContract`, the class that reads each contract, then `ScenarioCompileRun`, the run
-that compiles a release, `PersonaFlow`, which runs `hscaffold qa personas`, `SpecBundle`, which indexes and hashes the
-specifications, `PersonaRoster` and `PersonaStore`, which validate and write the personas, and `ScenarioCompilerAgent`,
-the agent of one item. `SEScenarioError` is the base of the compiler's refusals, and `SEPersonaError` the base of the
-persona refusals. The graph is drawn from the code without the tests, and is redrawn with
+that compiles a release, `EgressProxy`, which relays the allowlisted hosts, `IsolatedRun`, which runs the fleet in
+isolation, `QaDoctor`, which checks the runner's promises, `EgressAllowlist`, `PersonaFlow`, which runs
+`hscaffold qa personas`, `RunLedger`, which stores and claims the runs, `RunnerContainer`, which runs the container,
+`SpecExport`, which copies and checks the specifications, `SpecBundle`, which indexes and hashes them, `PersonaRoster` and
+`PersonaStore`, which validate and write the personas, and `ScenarioCompilerAgent`, the agent of one item.
+`SEScenarioError` is the base of the compiler's refusals, `SEPersonaError` of the persona refusals, `SEQaRunnerError` of
+the runner's, and `SEQaError` the base of the contract refusals. The graph is drawn from the code without the tests, and is redrawn with
 `python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/module/qa`.
 
 ## 📁 Structure
@@ -392,6 +494,25 @@ qa/
 │   ├── store/       # PersonaStore: the byte-identical writes of the records and index.yaml
 │   ├── table/       # PersonaTable: the plain table of the personas
 │   └── flow.py      # PersonaFlow: the whole run of hscaffold qa personas
+├── runner/          # The isolated runner of the fleet (T8.04)
+│   ├── canary/      # Canary: the token planted in the code and searched for in the run folder
+│   ├── container/   # RunnerContainer and its factory: the ephemeral, non-root container
+│   │   ├── network/ # RunnerNetwork and its factory: the internal network of a run
+│   │   └── runtime/ # ContainerRuntime: finds docker or podman
+│   ├── doctor/      # QaDoctor: the checks of hscaffold qa doctor
+│   ├── egress/      # The egress allowlist and proxy
+│   │   ├── allowlist/ # EgressAllowlist: the hosts the runner may reach
+│   │   └── proxy/     # EgressProxy and its factory: relays the allowlist, refuses the rest with 403
+│   ├── exception/   # SEQaRunnerError and its refusals, qa_runner_errors.py
+│   ├── export/      # SpecExport: the read-only, checksummed copy of docs/specs
+│   ├── image/       # The runner image: Dockerfile and egress-allowlist.txt
+│   ├── run/         # IsolatedRun, its factory, and its parts
+│   │   ├── factory/  # IsolatedRunFactory: builds the run from the command
+│   │   ├── incident/ # IsolationIncident: writes ISOLATION_INCIDENT.md
+│   │   ├── key/      # RunKey: the hash of the inputs of a run
+│   │   └── ledger/   # RunLedger: the run records and the claim of a run, under a lock
+│   ├── settings/    # RunnerSettingsSection: reads the qa-runner section of app.yaml
+│   └── run.py       # IsolatedRun: the whole isolated run
 ├── README.md        # This page
 ├── scenario/        # The scenario compiler of T8.03
 │   ├── agent/       # ScenarioCompilerAgent: one agent with no tool per item
@@ -416,6 +537,10 @@ qa/
 - [REQ-T05-01](../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-01-one-interface-for-every-ai-coding-tool.md):
   one interface for every AI coding tool.
 - [D14](../../../../docs/specs/06-decisions/product/d14-qa-fleet-module-built-with-it.md): the QA fleet module built with the harness.
+- [UC-F8-03](../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-03-run-the-fleet-against-a-test-environment.md),
+  [BR-F8-04](../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-04-the-fleet-runs-isolated.md) and
+  [E-F8-03](../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-03-verdict.md): the isolated run, its
+  isolation rule and the verdict it degrades.
 
 - [P8, QA persona fleet](../../../../docs/specs/00-vision/roadmap/phases/09-p8-qa-persona-fleet.md) and
   [F8, QA persona fleet](../../../../docs/specs/02-functional/f08-qa-persona-fleet/README.md).

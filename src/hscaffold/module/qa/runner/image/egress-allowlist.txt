@@ -1,0 +1,5 @@
+# Egress allowlist of the isolated runner.
+# One entry per line, written as host or host:port, for example example.org or example.org:8443.
+# A blank line and a line that starts with # are ignored.
+# The run adds the public address of the product under test, so it needs no entry here.
+# This file ships with comments only: the fleet reaches nothing else by default.

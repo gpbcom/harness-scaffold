@@ -51,6 +51,7 @@ and is the only place where the engine keeps its data. The rule is held by the d
 | One catalogue of hooks, each run through `hscaffold` | [REQ-T13-01](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md) |
 | The settings of the agents in CI, with the `guard-role` hook and a deny list | [REQ-T13-05](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-05-settings-of-the-agents-in-ci.md) |
 | The layout of the templates and of their overrides | [I-T07-01](../../../docs/specs/03-technical/t07-templates-and-managed-files/interfaces/i-t07-01-template-and-override-layout.md) |
+| The QA fleet never sees the code, and runs isolated, in a runner whose settings are read from `qa-runner` | [BR-F8-01](../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-01-the-fleet-never-sees-the-code.md), [BR-F8-04](../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-04-the-fleet-runs-isolated.md) |
 
 ## 💼 Business logic
 
@@ -114,6 +115,22 @@ The `spec-wording` section holds data, never code: the quality words that need a
 [quality requirement rule](../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-09-a-quality-requirement-gives-its-measure-and-its-target.md)
 asks, and a word is changed in `app.yaml`, not in Python. A check that finds a fault only asks a question, and none refuses
 or rewrites, as [D47](../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md) requires.
+| `qa-runner` | The settings of the isolated QA runner, one key each (see below) | [`module/qa/runner/settings/settings.py`](../module/qa/runner/settings/settings.py) |
+The `qa-runner` section is read by `RunnerSettingsSection`, which validates it into `RunnerSettings`. Its keys are:
+| Key | Holds |
+| --- | --- |
+| `runtimes` | The container runtimes to try, in order (`docker`, then `podman`) |
+| `image` | The image of the runner |
+| `user` | The non-root `uid:gid` the runner runs as |
+| `network` | The isolated network of the runner |
+| `code-extensions` | The extensions of the files that count as code, which the specification export must never hold |
+| `credential-variables` | The variables removed from the environment of the fleet |
+| `deny-rules` | The rules that deny the fleet access to the code |
+| `refused-host` | The host that the isolation probe must fail to reach |
+| `probe-timeout-s` | The timeout of the probes, in seconds |
+The fleet never sees the code ([BR-F8-01](../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-01-the-fleet-never-sees-the-code.md)),
+and the runner keeps those controls ([BR-F8-04](../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-04-the-fleet-runs-isolated.md)).
+The isolation controls are not configurable ([BR-F8-04](../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-04-the-fleet-runs-isolated.md)).
 
 A missing section is refused by name, with the file and the keys asked for: the reader raises `SEAppConfigSectionMissing`,
 and a file that cannot be read or parsed raises `SEAppConfigUnreadable`

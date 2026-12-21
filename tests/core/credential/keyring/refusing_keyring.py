@@ -6,9 +6,13 @@ from keyring.backend import KeyringBackend
 
 
 class RefusingKeyring(KeyringBackend):
-    """A keyring that fails the test on any call, to prove the keyring is never used."""
+    """A keyring that fails the test on any call, to prove the keyring is never used.
 
-    priority = 1
+    Its priority is below every keyring of the library, so that keyring's detection never picks it once a test has
+    left no keyring set.
+    """
+
+    priority = -2
 
     def __init__(self) -> None:
         super().__init__()

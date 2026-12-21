@@ -9,10 +9,11 @@ from keyring.errors import KeyringError, PasswordDeleteError
 class StandInKeyring(KeyringBackend):
     """An in-memory keyring that stands in for the operating system's one.
 
-    With ``failing`` set, every call is recorded and then raises ``KeyringError``.
+    With ``failing`` set, every call is recorded and then raises ``KeyringError``. Its priority is below every
+    keyring of the library, so that keyring's detection never picks it once a test has left no keyring set.
     """
 
-    priority = 1
+    priority = -2
 
     def __init__(self, failing: bool = False) -> None:
         super().__init__()

@@ -139,6 +139,7 @@ happened, so that each problem is closed once and never met twice
 | [L-137](#l-137) | 2026-12-21 | A GitHub API error in the merge step left a pull request with every check green unmerged | 🟢 Closed |
 | [L-138](#l-138) | 2026-12-21 | The progress report dropped its whole worktrees section when a worktree vanished mid-read | 🟢 Closed |
 | [L-139](#l-139) | 2026-12-21 | A finish whose only conflicts with develop were READMEs stopped the run | 🟢 Closed |
+| [L-140](#l-140) | 2026-12-21 | A test keyring became the default keyring of later tests | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -1914,3 +1915,20 @@ happened, so that each problem is closed once and never met twice
 - **Test:** `tests/harness/ticket_tree/readme/test_finish_readmes.py`,
   `tests/harness/workflows/readme/test_finish_readme_conflicts.py`
 - **Rule:** [TKT-16](../../.claude/rules/tickets.md#tkt-16)
+
+### <a id="l-140"></a>L-140: A test keyring became the default keyring of later tests
+
+- **Status:** 🟢 Closed
+- **Seen:** T7.04, 2026-12-21: the full suite of verify round 1 failed
+  test_a_github_host_with_no_token_gives_a_gap_that_names_the_token with 'The keyring was called.', which passed alone
+  and in every subset; the fixers K10, K13 and K14 named tests/core/credential/leak/test_token_leaks.py, which no task
+  of T7.04 owns, and the run stopped (TKT-19)
+- **What happened:** Once a test left keyring.core._keyring_backend unset, the next keyring call detected a backend
+  among every KeyringBackend subclass imported so far, and on a machine with no keyring of its own that was
+  RefusingKeyring or StandInKeyring of tests/core/credential/keyring/
+- **Cause:** Both test keyrings declared priority 1, above the library's fail keyring (0) and null keyring (-1), so
+  keyring's detection preferred them to the outcome a test expects when no keyring is installed
+- **Fix:** StandInKeyring and RefusingKeyring declare priority -2, below every keyring of the library: a test installs
+  them with keyring.set_keyring and the detection never picks them
+- **Test:** `tests/core/credential/keyring/test_priority.py`
+- **Rule:** [TKT-19](../../.claude/rules/tickets.md#tkt-19)

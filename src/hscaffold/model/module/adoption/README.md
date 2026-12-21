@@ -11,16 +11,18 @@
 
 <p align="center">
   <b>The models of <code>adopt</code></b>: the <b>rules</b> extracted from an existing project, each with the <b>sources</b>
-  it comes from, the <b>scan</b> that finds what the project already uses, and the <b>state</b> the steps share, each a
+  it comes from, the <b>scan</b> that finds what the project already uses, the <b>decisions</b> the person takes on each
+  rule in the review and the <b>state</b> the steps share, each a
   <b>Pydantic model</b> that <b>refuses</b> a bad field and says <b>which field</b> is wrong and <b>what it must be</b>.
 </p>
 
 > [!NOTE]
 > **Status:** the models `ExtractedRule` with its enums `ExtractedRuleOrigin` and `ExtractedRuleStatus`, `RuleSource` with
 > `RuleSourceKind`, the scan models `ScanResult`, `FileFinding`, `HostFinding`, `LanguageFinding`, `ToolFinding` and
-> `ScanGap` with `GapKind` and `ScanPart`, `AdoptState` and the enum `AdoptStage` are written, with their exceptions. The
-> steps that read the project, merge and review the rules and install the harness are not written here: this folder holds
-> only their data.
+> `ScanGap` with `GapKind` and `ScanPart`, the review models `ReviewDecision` with `DecisionStatus`, `ReviewOutcome`,
+> and the enums `ReviewAction` and `ReviewGroup`, `AdoptState` and the enum `AdoptStage` are written, with their
+> exceptions. The steps that read the project, merge and review the rules and install the harness are not written here:
+> their logic is in [`module/adoption/`](../../../module/adoption/README.md), and this folder holds only their data.
 
 ## 📑 Table of contents
 
@@ -44,6 +46,9 @@ rule asks:
 | [`rule/`](rule/) | `ExtractedRule`, `ExtractedRuleOrigin`, `ExtractedRuleStatus` | One rule read from the project, its origin, its review status and its sources |
 | [`rule/source/`](rule/source/) | `RuleSource`, `RuleSourceKind` | One file and line, one host setting or one piece of inferred evidence a rule comes from |
 | [`rule/secret/`](rule/secret/) | `SecretText` | The checker that tells whether a text holds a credential, so that no secret reaches a rule |
+| [`review/`](review/) | `ReviewAction`, `ReviewGroup` | The actions the person takes on a rule, and the groups the rules are shown in |
+| [`review/decision/`](review/decision/) | `ReviewDecision`, `DecisionStatus` | What the person decided about one rule, kept in the review file |
+| [`review/outcome/`](review/outcome/) | `ReviewOutcome` | What the review gives: every rule after the review, the accepted ones and the count still waiting |
 | [`scan/`](scan/) | `ScanGap`, `GapKind`, `ScanPart` | The parts of the project the scan could not read or did not scan |
 | [`scan/result/`](scan/result/) | `ScanResult` | Everything one scan found in one project |
 | [`scan/file/`](scan/file/) | `FileFinding` | One file or folder the scan found |
@@ -54,14 +59,16 @@ rule asks:
 | [`step/`](step/) | `AdoptStage` | The steps of `adopt`, in the order of the flow |
 
 The enums are in each folder's `enums.py`: `ExtractedRuleOrigin` and `ExtractedRuleStatus` in
-[`rule/enums.py`](rule/enums.py), `RuleSourceKind` in [`rule/source/enums.py`](rule/source/enums.py), `GapKind` and
-`ScanPart` in [`scan/enums.py`](scan/enums.py), and `AdoptStage` in [`step/enums.py`](step/enums.py). The models deliver
-the following specifications:
+[`rule/enums.py`](rule/enums.py), `RuleSourceKind` in [`rule/source/enums.py`](rule/source/enums.py), `ReviewAction` and
+`ReviewGroup` in [`review/enums.py`](review/enums.py), `DecisionStatus` in [`review/decision/enums.py`](review/decision/enums.py),
+`GapKind` and `ScanPart` in [`scan/enums.py`](scan/enums.py), and `AdoptStage` in [`step/enums.py`](step/enums.py). The models
+deliver the following specifications:
 
 | Delivers | Specification |
 | --- | --- |
 | An extracted rule, with its origin, its status and its sources | [E-F2-01](../../../../../docs/specs/02-functional/f02-project-adoption/data/e-f2-01-extracted-rule.md) |
 | A rule source: one file and line, one host setting, or inferred evidence | [E-F2-02](../../../../../docs/specs/02-functional/f02-project-adoption/data/e-f2-02-rule-source.md) |
+| The review of the proposed rules: the actions, the decisions and the outcome | [UC-F2-06](../../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-06-review-and-confirm-the-proposed-rules.md) |
 | The steps of the flow of an existing project, from the scan to the installation | [FL-F2-01](../../../../../docs/specs/02-functional/f02-project-adoption/flows/fl-f2-01-adopt-an-existing-project.md) |
 
 ## 💼 Business logic
@@ -74,12 +81,18 @@ the following specifications:
 - **The review status is kept on the rule.** An `ExtractedRule` carries one of the statuses `extracted`, `proposed`,
   `confirmed`, `edited` and `rejected`, so that an inferred convention can be shown as proposed until the person confirms
   it ([BR-F2-03](../../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-03-an-inferred-convention-stays-proposed-until-confirmed.md)).
-  This folder stores the status; it does not yet enforce the rule that an inferred one stays proposed.
+  This folder stores the status; the review of [`module/adoption/`](../../../module/adoption/README.md) keeps an inferred
+  rule proposed until a decision is made, and the inference that produces such rules comes with T7.05.
 - **A rule is enforced only by a named tool.** A rule may be marked `enforced` only when it lists at least one enforcer,
   so a rule that no tool checks is not claimed as enforced
   ([BR-F2-04](../../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-04-a-rule-with-no-enforcer-is-listed-as-unenforced.md)).
-- **No secret reaches a rule or a log.** The statement, the original statement, and the text fields of a source (its
-  path, setting, excerpt, reader and tool) are refused when they hold something that looks like an access token.
+- **A decision is one of three.** A `ReviewDecision` says that the person confirmed, edited or rejected a rule. An edited
+  statement is stripped, is at most 200 characters, and is refused when it holds a secret.
+- **An accepted rule was decided and is among the rules.** A `ReviewOutcome` accepts only rules that are `confirmed` or
+  `edited`, and only rules of the review, so that nothing rejected or undecided reaches the installation.
+- **No secret reaches a rule or a log.** The statement, the original statement, the edited statement and the text fields of
+  a source (its path, setting, excerpt, reader and tool) are refused when they hold something that looks like an access
+  token.
 - **The scan says what it could not see.** A `ScanGap` names a part of the project the scan could not read
   (`not-read`) or did not look at (`not-scanned`), so that the report never presents a partial scan as a full one.
 
@@ -114,6 +127,37 @@ classDiagram
         +Optional~str~ setting
         +Optional~str~ excerpt
         +str read_by
+    }
+    class ReviewDecision {
+        +str id
+        +str statement
+        +DecisionStatus status
+        +Optional~str~ edited_statement
+        +Optional~str~ decided_by
+    }
+    class ReviewOutcome {
+        +List~ExtractedRule~ rules
+        +List~ExtractedRule~ accepted
+        +int waiting_items
+        +bool cancelled
+    }
+    class ReviewAction {
+        <<enumeration>>
+        CONFIRM
+        CONFIRM_GROUP
+        DETAILS
+        EDIT
+        QUIT
+        REJECT
+        SKIP
+        SUMMARY
+    }
+    class ReviewGroup {
+        <<enumeration>>
+        AI_TOOL
+        INFERRED
+        LINTER
+        PIPELINE
     }
     class ScanResult {
         +Path root
@@ -172,6 +216,8 @@ classDiagram
         INSTALL
     }
     ExtractedRule --> RuleSource
+    ReviewOutcome --> ExtractedRule
+    ReviewDecision ..> ExtractedRule : decides by id
     ScanResult --> FileFinding
     ScanResult --> HostFinding
     ScanResult --> LanguageFinding
@@ -193,22 +239,31 @@ The mechanism, in the order the flow runs:
    needs an enforcer, and its `conflicts_with` list may never name the rule itself. Before a statement or a source text
    field is kept, [`SecretText`](rule/secret/secret.py) checks it for the prefixes of the usual access tokens and for long
    runs of letters and digits that look like a credential.
-3. **The scan records what it finds.** [`FileFinding`](scan/file/file.py) names one file or folder, with a path ending in `/`
+3. **A decision is recorded.** [`ReviewDecision`](review/decision/decision.py) names a rule by its `id`, with the same
+   `ID_PATTERN` as a rule, and carries the `DecisionStatus` the person chose. Its `edited_statement` is checked for its
+   length (`EDITED_STATEMENT_LENGTH_MAX`) and for a secret, and `decided_by` names who decided. Each field has its own
+   validator and raises its own error, so the review file names the field that is wrong.
+4. **The review gives its outcome.** [`ReviewOutcome`](review/outcome/outcome.py) holds every rule after the review, the
+   accepted ones, the count of rules still waiting (at least `WAITING_ITEMS_MIN`) and whether the person cancelled. Its
+   `validate_outcome` check across fields refuses an accepted rule that is neither `confirmed` nor `edited`, or that is not
+   among the rules. [`ReviewAction`](review/enums.py) is what the person does on a rule, and
+   [`ReviewGroup`](review/enums.py) is the group a rule is shown in.
+5. **The scan records what it finds.** [`FileFinding`](scan/file/file.py) names one file or folder, with a path ending in `/`
    for a folder, [`HostFinding`](scan/host/host.py) names the Git host from its remote, and
    [`LanguageFinding`](scan/language/language.py) names a language with its folders and package manager.
    [`ToolFinding`](scan/tool/tool.py) groups the `FileFinding`s of one AI tool, and at least one is required.
-4. **The scan gathers its findings.** [`ScanResult`](scan/result/result.py) keeps the absolute root, the duration, and the
+6. **The scan gathers its findings.** [`ScanResult`](scan/result/result.py) keeps the absolute root, the duration, and the
    findings of every kind, and [`ScanGap`](scan/gap/gap.py) records each part that was not read or not scanned, with its
    `ScanPart` and the subject. Its `is_empty` method tells whether nothing was found.
-5. **The state is shared.** [`AdoptState`](state/state.py) holds the root of the project, the `ScanResult` once the scan has
+7. **The state is shared.** [`AdoptState`](state/state.py) holds the root of the project, the `ScanResult` once the scan has
    run (`None` before), and the list of `ExtractedRule`s extracted so far. It validates on assignment, so a step that sets
    its result is checked at once.
-6. **The stages are ordered.** [`AdoptStage`](step/enums.py) lists the steps of `adopt` in the order of FL-F2-01: scan,
+8. **The stages are ordered.** [`AdoptStage`](step/enums.py) lists the steps of `adopt` in the order of FL-F2-01: scan,
    instruction, linter, pipeline, inference, merge, review and install.
 
 Nothing in this folder logs: the models raise, and the step that runs the flow logs the outcome. The folder imports only
 `hscaffold.model` and `hscaffold.core.exception`, as the layer rule of D37 requires. `SecretText` is a plain class with
-no validator of its own: the validators of `ExtractedRule` and `RuleSource` call it.
+no validator of its own: the validators of `ExtractedRule`, `RuleSource` and `ReviewDecision` call it.
 
 ## 🕸️ Code graph
 
@@ -216,7 +271,8 @@ no validator of its own: the validators of `ExtractedRule` and `RuleSource` call
 
 The graph draws every class and function of this folder as a node, grouped by community. A solid edge is a call or an
 inheritance, and a dashed edge is a link the analysis infers. Among the most connected nodes are `ScanResult`,
-`ExtractedRule`, `RuleSource`, `FileFinding`, `LanguageFinding`, `ScanGap` and `HostFinding`. Redraw it with:
+`ExtractedRule`, `SEInvalidExtractedRuleException`, `SEInvalidScanResultException`, `RuleSource`, `ReviewDecision` and
+`ReviewOutcome`. Redraw it with:
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/model/module/adoption
@@ -227,6 +283,15 @@ python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/model/modul
 ```text
 adoption/
 ├── __init__.py            # Package marker, no code
+├── review/                # The review of the proposed rules (UC-F2-06)
+│   ├── enums.py           # ReviewAction and ReviewGroup
+│   ├── decision/          # ReviewDecision, the decision the person took on one rule
+│   │   ├── decision.py    # Id, statement, status, edited statement and decided-by, with their validators
+│   │   ├── enums.py       # DecisionStatus: confirmed, edited, rejected
+│   │   └── exception/     # SEInvalidReviewDecisionException and its field errors
+│   └── outcome/           # ReviewOutcome, what the review gives
+│       ├── outcome.py     # Rules, accepted, waiting items and cancelled, with their validators
+│       └── exception/     # SEInvalidReviewOutcomeException and its field errors
 ├── rule/                  # ExtractedRule, one rule read from the project
 │   ├── rule.py            # Id, statement, origin, status, sources, enforcers and conflicts, with their validators
 │   ├── enums.py           # ExtractedRuleOrigin and ExtractedRuleStatus
@@ -260,10 +325,12 @@ uv run pytest tests/model/module/adoption -n 2
 ## 📖 Related documentation
 
 - [Lifecycle](../lifecycle/README.md), the models of the harness lifecycle, which the adopted installation later uses.
+- [`module/adoption/`](../../../module/adoption/README.md), the steps that use these models: the scan, the merge and the review.
 - [D37, Pydantic models, layers and no class methods](../../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md).
 - [D54, the engine's code in layers and one class per entity](../../../../../docs/specs/06-decisions/technical/d54-the-engine-s-code-in-layers-and-one-class-per-entity-or-action.md).
 - [E-F2-01, extracted rule](../../../../../docs/specs/02-functional/f02-project-adoption/data/e-f2-01-extracted-rule.md),
-  [E-F2-02, rule source](../../../../../docs/specs/02-functional/f02-project-adoption/data/e-f2-02-rule-source.md) and
+  [E-F2-02, rule source](../../../../../docs/specs/02-functional/f02-project-adoption/data/e-f2-02-rule-source.md),
+  [UC-F2-06, review and confirm the proposed rules](../../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-06-review-and-confirm-the-proposed-rules.md) and
   [FL-F2-01, adopt an existing project](../../../../../docs/specs/02-functional/f02-project-adoption/flows/fl-f2-01-adopt-an-existing-project.md).
 
 <p align="center"><sub>Part of <a href="../../../../../README.md">Harness-Scaffold</a>, the generic engine of the SimpleERP ticket harness · Apache-2.0</sub></p>

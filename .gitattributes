@@ -1,0 +1,3 @@
+# A README graph is drawn only when a phase ends, and on a conflict develop's copy wins (D57, TKT-29, L-145):
+# git never merges nor diffs its lines, which took minutes for each graph of some 700,000 lines.
+**/.graphify/** merge=binary -diff

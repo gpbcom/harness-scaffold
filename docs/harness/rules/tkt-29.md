@@ -38,7 +38,10 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   owns, and the changes table of `EXPLAIN.md` leaves it out too (TKT-14). `refresh`, `checks.py`, the pre-commit step
   (`tidy_staged.py`, TKT-13) and every other ticket command draw no graph. `readmes.py check` checks the shape only,
   never a graph's freshness, and the doc-writers leave the Code graph paragraph as it is. A stray graph edit in a
-  ticket home stays uncommitted, and `develop`'s version wins when it changes (TKT-25).
+  ticket home stays uncommitted, and `develop`'s version wins when it changes (TKT-25). The tracked `.gitattributes`
+  marks every `.graphify/` file `merge=binary -diff`, so git never merges nor diffs a graph's lines: a replay that
+  meets a graph both sides changed conflicts on it at once and keeps `develop`'s copy, in seconds where the
+  line-by-line merge of a graph of some 700,000 lines took more than 5 minutes (L-145).
 - **The drawing is deterministic on every x86-64 machine**: the tools are pinned, NumPy included, and so are the maths
   (`GraphDrawer.environment`): NumPy runs its baseline kernels, OpenBLAS its `Nehalem` kernel on one thread. A GitHub
   runner had drawn `backend` as another picture (2026-12-03), since a layout of 500 nodes or more turns the last bit of
@@ -70,8 +73,10 @@ harness follows.
 
 **Check:** the tests of `tests/harness/ticket_tree/graph/test_no_graph_in_a_ticket.py` (`integrate` applies no graph a
 worker drew; a finish, on its head or behind `develop`, and a refresh run no graphify and commit no graph, a stray one
-under a folder the ticket owns included), `tests/harness/docs/milestone/test_milestone_graphs.py` (`graph --all` draws
-every missing or stale graph with its most connected nodes, never a fresh one, removes those no README shows, and
+under a folder the ticket owns included), `tests/harness/ticket_tree/graph/test_graph_binary_merge.py` (every
+`.graphify/` file is binary to git, and a replay keeps `develop`'s graph without merging its lines),
+`tests/harness/docs/milestone/test_milestone_graphs.py` (`graph --all` draws every missing or stale graph with its most
+connected nodes, never a fresh one, removes those no README shows, and
 fails without `uvx`), `tests/harness/docs/test_readmes_arguments.py` (`graph` draws nothing without `--all` or
 `--folder`), `tests/harness/docs/test_readmes.py` (the shape, the diagram, a graph not drawn yet or stale that is no
 problem of the check), `tests/harness/docs/drawer/` (NumPy and OpenBLAS draw with their baseline kernels on one thread,

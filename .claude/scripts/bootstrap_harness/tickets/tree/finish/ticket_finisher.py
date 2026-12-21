@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 # Standard library imports
-import fcntl
 import json
 import shutil
 import tempfile
@@ -19,6 +18,7 @@ from bootstrap_harness.tickets.tree.finish.lock_rebuilder import LockRebuilder
 from bootstrap_harness.tickets.tree.finish.ticket_publisher import TicketPublisher
 from bootstrap_harness.tickets.tree.git.git_trees import GitTrees
 from bootstrap_harness.tickets.tree.git.ticket_git import TicketGit
+from bootstrap_harness.tickets.tree.lock.home_lock import HomeLock
 from bootstrap_harness.tickets.tree.models.exceptions import SETicketTreeError
 from bootstrap_harness.tickets.tree.rebuild.branch_rebuild import BranchRebuild
 from bootstrap_harness.tickets.tree.scope.push_scope import PushScope
@@ -32,7 +32,6 @@ class TicketFinisher:
 
     Attributes:
         FIXUP_BODY (str): The body of a fix-up commit.
-        FINISH_LOCK (str): The lock, in the state folder, that lets one finish run at a time.
         BLOB_MODE (str): The mode a rebuilt or derived file is committed with when the index holds no mode for it.
         notes (List[str]): The notes for the person, in the order they arise: the command prints them on stderr.
         git (TicketGit): Runs git.
@@ -48,6 +47,7 @@ class TicketFinisher:
         signature (CommitTrailers): Writes the sign-off and the co-author lines that end the commit.
         rebuild (BranchRebuild): Rebuilds the branch's commits on ``origin/develop`` when develop moved.
         scope (PushScope): Refuses a push whose commits change a file outside the ticket's scope.
+        lock (HomeLock): The lock of the home a finish or a fix-up runs in.
         logger (Logger): Logger instance.
 
     Notes:
@@ -88,9 +88,12 @@ class TicketFinisher:
           on the shared branch, ``<ID>: <subject>``, pushed to the same open pull request. Before it, no harness
           command could commit once ``finish`` had removed the state, and T0.09's fix went through a branch made by
           hand (#179).
+        - **A finish or a fix-up holds the lock of its home only** (``HomeLock``): ``finish.lock`` in the main
+          checkout, which every running ticket shares, and a lock of its own in a ticket's own home, so the tickets of
+          different homes finish at once. Only the local merge into ``develop``, with no remote, changes a shared
+          branch from an own home: it holds ``finish.lock`` around that step alone.
     """
 
-    FINISH_LOCK: ClassVar[str] = "finish.lock"
     FIXUP_BODY: ClassVar[str] = "A fix of the ticket's open pull request, committed by ticket_tree.py fixup (TKT-15)."
     BLOB_MODE: ClassVar[str] = "100644"
 
@@ -110,6 +113,7 @@ class TicketFinisher:
         signature: Optional[CommitTrailers] = None,
         rebuild: Optional[BranchRebuild] = None,
         scope: Optional[PushScope] = None,
+        lock: Optional[HomeLock] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the finish.
@@ -129,6 +133,7 @@ class TicketFinisher:
             signature (Optional[CommitTrailers]): Writes the last lines of the commit. Defaults to new ones on ``git``.
             rebuild (Optional[BranchRebuild]): Rebuilds the branch on develop. Defaults to a new one on ``locks``.
             scope (Optional[PushScope]): Judges the files of the push. Defaults to a new one on ``git``.
+            lock (Optional[HomeLock]): The lock of the home. Defaults to a new one on ``git`` and ``homes``.
             logger (Optional[Logger]): Logger instance.
         """
         self.notes = notes
@@ -145,10 +150,11 @@ class TicketFinisher:
         )
         self.signature = signature if signature else CommitTrailers(self.git)
         self.merge = merge if merge else LocalMerge(notes, self.git, self.signature)
+        self.lock = lock if lock else HomeLock(self.git, self.homes)
         self.rebuild = (
             rebuild
             if rebuild
-            else BranchRebuild(notes, self.git, self.trees, self.states, self.homes, locks=self.locks)
+            else BranchRebuild(notes, self.git, self.trees, self.states, self.homes, locks=self.locks, lock=self.lock)
         )
         self.scope = scope if scope else PushScope(self.git, self.states)
         self.logger = logger if logger else getLogger(__name__)
@@ -352,7 +358,7 @@ class TicketFinisher:
         return pushed
 
     def _fixup_locked(self, home: Path, ticket: str, subject: str, paths: List[str]) -> JsonTypes.Object:
-        """Commit and push the fix of a finished ticket, the finish lock held.
+        """Commit and push the fix of a finished ticket, the lock of its home held.
 
         Args:
             home (Path): The main checkout on the shared branch, or the ticket's own home on ``feature/<ID>``.
@@ -407,7 +413,7 @@ class TicketFinisher:
         resolved: Optional[List[str]] = None,
         mark_readmes: bool = False,
     ) -> JsonTypes.Object:
-        """Commit and publish the ticket, the finish lock held.
+        """Commit and publish the ticket, the lock of its home held.
 
         Args:
             home (Path): The ticket's home.
@@ -483,9 +489,9 @@ class TicketFinisher:
         if remote:
             result.update(self._publish(home, ticket, open_pull_request, published, paths, resolved))
         else:
-            result.update(
-                {"pushed": False, "merge": self.merge.merge_locally(home, ticket), "branch": self.git.DEVELOP}
-            )
+            with self.lock.shared(home):
+                merged = self.merge.merge_locally(home, ticket)
+            result.update({"pushed": False, "merge": merged, "branch": self.git.DEVELOP})
         self._cleanup_ticket(home, ticket)
         return result
 
@@ -518,14 +524,12 @@ class TicketFinisher:
             committed.
 
         Notes:
-            One finish runs at a time: a lock in the common git directory serialises them.
+            - One finish runs at a time in one home: the main checkout's lock serialises the finishes there, and a
+              ticket's own home has a lock of its own, so it never waits for the finishes of other homes (``HomeLock``).
         """
         self.logger.debug("Finish: top %s, ticket %s.", top, ticket)
         home = self.homes.require_home(top, ticket)
-        lock_path = self.git.common_dir(home) / self.states.STATE_FOLDER / self.FINISH_LOCK
-        lock_path.parent.mkdir(parents=True, exist_ok=True)
-        with lock_path.open("w", encoding="utf-8") as lock:
-            fcntl.flock(lock, fcntl.LOCK_EX)
+        with self.lock.held(home):
             return self._finish_locked(home, ticket, open_pull_request, resolved, mark_readmes)
 
     def fixup(self, top: Path, ticket: str, subject: str, paths: List[str]) -> JsonTypes.Object:
@@ -548,7 +552,7 @@ class TicketFinisher:
         Notes:
             - Only the paths given are committed, on a temporary index as ``finish`` does: the running tickets' work
               stays uncommitted (TKT-16).
-            - One fix-up or finish runs at a time: they share the finish lock.
+            - One fix-up or finish runs at a time in one home: they share its lock (``HomeLock``).
             - A ticket in a home of its own is fixed there, on ``feature/<ID>``, where a hand commit is refused.
         """
         branch = self.git.current_branch(top)
@@ -563,8 +567,5 @@ class TicketFinisher:
         if not subject.strip():
             self.logger.error("Refused fixup: the subject is empty.")
             raise SETicketTreeError("Give the fix a --subject: what it fixes, for the commit's subject.")
-        lock_path = self.git.common_dir(top) / self.states.STATE_FOLDER / self.FINISH_LOCK
-        lock_path.parent.mkdir(parents=True, exist_ok=True)
-        with lock_path.open("w", encoding="utf-8") as lock:
-            fcntl.flock(lock, fcntl.LOCK_EX)
+        with self.lock.held(top):
             return self._fixup_locked(top, ticket, subject.strip(), paths)

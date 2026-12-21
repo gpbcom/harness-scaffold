@@ -996,6 +996,16 @@
     "kind": "test",
     "path": "tests/harness/tickets/choice/test_start_choice.py",
     "what": "StartChoice finds the largest set of tickets with no conflict, the same as a search of every subset, the earliest of its size, thirty tickets well under a second (L-115)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/refresh/test_ticket_tree_home_lock.py",
+    "what": "a refresh, finish or fixup in a ticket's own home never waits for the main checkout's finish.lock, two runs in one home still go one at a time, and a refresh in the main checkout still waits for finish.lock and never for an own home (L-141)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/lock/test_home_lock.py",
+    "what": "HomeLock: finish.lock in the main checkout, finish-<worktree>.lock in an own home, the shared lock taken around one step of an own home and never twice by a run of the main checkout (L-141)"
    }
   ],
   "TKT-17": [

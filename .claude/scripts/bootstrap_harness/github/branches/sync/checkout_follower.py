@@ -8,8 +8,8 @@ from typing import ClassVar, Dict, List, Optional, Set, TextIO, Tuple
 
 # First-party imports
 from bootstrap_harness.docs.readme_sources import ReadmeSources
-from bootstrap_harness.tickets.tree.finish.ticket_finisher import TicketFinisher
 from bootstrap_harness.tickets.tree.finish.ticket_publisher import TicketPublisher
+from bootstrap_harness.tickets.tree.lock.home_lock import HomeLock
 from bootstrap_harness.tickets.tree.state.own_home import OwnHome
 from bootstrap_harness.tickets.tree.state.ticket_homes import TicketHomes
 from bootstrap_harness.tickets.tree.state.ticket_states import TicketStates
@@ -21,7 +21,7 @@ class CheckoutFollower:
 
     Attributes:
         LOCKS (Tuple[str, ...]): The locks, in the state folder, of the commands that move or commit the shared
-            branch: ``prepare`` and ``finish``.
+            branch: ``prepare``, and ``finish``, ``refresh`` and ``fixup`` in the main checkout.
         FINISH_COMMAND (str): The command that lands the shared branch's commits on ``develop`` and publishes them.
         shared (SharedBranch): The shared branch, which records the tickets' new start once it moved.
         git (TicketGit): Runs git.
@@ -49,7 +49,7 @@ class CheckoutFollower:
         - Run again, it does nothing (TKT-23): a branch at ``develop`` prints no line.
     """
 
-    LOCKS: ClassVar[Tuple[str, ...]] = (OwnHome.PREPARE_LOCK, TicketFinisher.FINISH_LOCK)
+    LOCKS: ClassVar[Tuple[str, ...]] = (OwnHome.PREPARE_LOCK, HomeLock.SHARED_LOCK)
     FINISH_COMMAND: ClassVar[str] = "python3 .claude/scripts/tickets/ticket_tree.py finish --ticket"
 
     def __init__(self, shared: Optional[SharedBranch] = None, logger: Optional[Logger] = None) -> None:

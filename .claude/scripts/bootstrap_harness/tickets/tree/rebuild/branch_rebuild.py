@@ -48,6 +48,10 @@ class BranchRebuild:
           holds a conflict marker. A conflict on a file not named still refuses, and its message says how to merge it
           and what to run: the same commit replayed onto the same base would otherwise conflict forever, and the
           branch may hold no merge commit.
+        - **A file named ``merged`` must keep the lines ``develop`` added** since the branch's base (``AddedLines``,
+          L-146): one that drops them is refused before anything changes, naming the first ones, for the person to
+          merge them in. T3.10's refresh of #421 took README copies written before ``develop`` gained other tickets'
+          lines, and pushed a commit that deleted them with no warning.
         - The main checkout then moves to the new head with ``SharedBranch.move_to``, which keeps the running tickets'
           uncommitted work. With ``mark_readmes`` (``finish --mark-readmes``, L-139), READMEs of that work that are the
           only conflicts with the new head get their merge with conflict markers and nothing moves, as at the gate
@@ -180,6 +184,30 @@ class BranchRebuild:
             contents[name] = content
         self.logger.debug("Read %d files merged by hand.", len(contents))
         return contents
+
+    def _refuse_lost_lines(self, home: Path, onto: str, contents: Dict[str, bytes]) -> None:
+        """Refuse a file merged by hand that drops lines ``develop`` added since the branch's base.
+
+        Args:
+            home (Path): The checkout whose branch is rebuilt, which holds the files.
+            onto (str): The commit the own commits are replayed onto.
+            contents (Dict[str, bytes]): The files merged by hand, with their content.
+
+        Raises:
+            SETicketTreeError: When a file drops a line ``onto`` added since the branch's base. Nothing is changed.
+
+        Notes:
+            - A generated file is left out: a conflict on one takes the new base's version, never the hand-merged one.
+        """
+        if not contents:
+            return
+        base = self.git.command(home, "merge-base", onto, "HEAD")[1]
+        for name, content in contents.items():
+            if self._is_generated(name):
+                self.logger.debug("%s is generated: its lines are not compared.", name)
+                continue
+            self.shared.added.refuse_lost(home, base, onto, name, content, "merged")
+        self.logger.debug("The %d files merged by hand keep the lines of %s.", len(contents), onto)
 
     def _take_merged(self, worktree: Path, name: str, content: bytes) -> None:
         """Resolve a conflicting file with the content the person merged by hand, and stage it.
@@ -441,9 +469,9 @@ class BranchRebuild:
 
         Raises:
             SETicketTreeError: When the main checkout is not on the shared branch, when a commit conflicts on a file
-                that is not generated nor merged by hand, when a file named merged is missing or holds a conflict
-                marker, when a merge commit is among the own commits, when a lock cannot be rebuilt, or when the
-                running tickets' work conflicts. Nothing is changed.
+                that is not generated nor merged by hand, when a file named merged is missing, holds a conflict
+                marker or drops a line ``develop`` added (L-146), when a merge commit is among the own commits, when a
+                lock cannot be rebuilt, or when the running tickets' work conflicts. Nothing is changed.
 
         Notes:
             - ``behind`` fetches ``develop`` first, so ``origin/develop`` is read as the remote has it now; a fetch that
@@ -469,6 +497,7 @@ class BranchRebuild:
         self._refuse_merges(home, onto)
         commits = self.own_commits(home, onto)
         contents = self._hand_merged(home, merged or [])
+        self._refuse_lost_lines(home, onto, contents)
         worktree = Path(tempfile.mkdtemp(prefix=f"{home.name}-{self.REBUILD_PREFIX}", dir=home.parent))
         try:
             rebuilt, dropped = self._replay_all(home, worktree, onto, commits, contents)

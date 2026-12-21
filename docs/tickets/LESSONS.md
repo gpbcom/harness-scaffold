@@ -145,6 +145,7 @@ happened, so that each problem is closed once and never met twice
 | [L-143](#l-143) | 2026-12-21 | The report counted a cancelled check nowhere, so a pull request automerge could not merge looked green | 🟢 Closed |
 | [L-144](#l-144) | 2026-12-21 | README graphs drawn during every ticket | 🟢 Closed |
 | [L-145](#l-145) | 2026-12-21 | A refresh content-merged the README graphs it then threw away, for minutes per ticket | 🟢 Closed |
+| [L-146](#l-146) | 2026-12-21 | A refresh --merged copy that predates develop's lines dropped them from the rebuilt commit | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -2039,3 +2040,25 @@ happened, so that each problem is closed once and never met twice
   the new base's version of a derived file); a hand-off's binary patch still applies a graph exactly
 - **Test:** `tests/harness/ticket_tree/graph/test_graph_binary_merge.py`
 - **Rule:** [TKT-29](../../.claude/rules/tickets.md#tkt-29)
+
+### <a id="l-146"></a>L-146: A refresh --merged copy that predates develop's lines dropped them from the rebuilt commit
+
+- **Status:** 🟢 Closed
+- **Seen:** 2026-12-21, PR #421 (T3.10)
+- **What happened:** ticket_tree.py refresh --ticket T3.10 --push --merged <file> rebuilt the ticket's commit on
+  origin/develop and pushed it with no warning, while it dropped T8.04's qa doctor section from
+  src/hscaffold/command/README.md, T8.03's templates/qa/ rows from src/hscaffold/conf/README.md and T3.33's wording
+  catalogue from src/hscaffold/model/module/spec/README.md. The same kind of stale copy had crept into the ticket's
+  original finish.
+- **Cause:** refresh --merged (L-114) and a README named --resolved (finish, follow-develop and prepare, L-126, L-139)
+  take the working copy in the ticket's home as the merged file, checking only that it exists and holds no conflict
+  marker. A copy written before develop gained other tickets' lines in that file silently deleted them.
+- **Fix:** AddedLines (bootstrap_harness/tickets/tree/git/added_lines.py) reads the lines develop added to each file
+  named --merged since the branch's base (git diff -U0 of the merge-base and origin/develop), and BranchRebuild.rebuild
+  refuses, before anything changes, a copy that drops one, naming the file and the first lost lines for the person to
+  merge them in; SharedBranch._kept does the same for a file named --resolved (finish, follow-develop, prepare), from
+  the checkout's commit to the one it moves to. A line develop changed that the copy also changed is the person's merge
+  and is kept
+- **Test:** `tests/harness/ticket_tree/refresh/test_ticket_tree_refresh_merged.py`,
+  `tests/harness/ticket_tree/readme/test_finish_readmes.py`
+- **Rule:** [TKT-25](../../.claude/rules/tickets.md#tkt-25), [TKT-16](../../.claude/rules/tickets.md#tkt-16)

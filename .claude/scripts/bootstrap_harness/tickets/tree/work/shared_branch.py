@@ -10,6 +10,7 @@ from bootstrap_harness.layout.derived_files import DerivedFiles
 from bootstrap_harness.layout.mergeable_files import MergeableFiles
 from bootstrap_harness.models.json_types import JsonTypes
 from bootstrap_harness.tickets.tree.finish.lock_rebuilder import LockRebuilder
+from bootstrap_harness.tickets.tree.git.added_lines import AddedLines
 from bootstrap_harness.tickets.tree.git.git_trees import GitTrees
 from bootstrap_harness.tickets.tree.git.ticket_git import TicketGit
 from bootstrap_harness.tickets.tree.models.exceptions import SETicketTreeError
@@ -27,6 +28,7 @@ class SharedBranch:
         homes (TicketHomes): Finds the tickets' homes.
         derived (DerivedFiles): The files that belong to no ticket.
         mergeable (MergeableFiles): Merges the files two tickets may both change.
+        added (AddedLines): Tells the lines ``develop`` added that a file named resolved drops.
         logger (Logger): Logger instance.
         CONFLICT_MARKERS (Tuple[bytes, ...]): The lines git writes in a file it could not merge.
         README (str): The name of a folder's README, the only file whose conflict an agent may merge.
@@ -53,6 +55,9 @@ class SharedBranch:
         - **A file named ``resolved`` keeps its working copy** when it conflicts: the person or a fixer already
           merged ``develop``'s version into it, so the old base no longer tells the change apart. It is refused while
           it still holds a conflict marker, and a resolved file that does not conflict is merged as any other.
+        - **A file named ``resolved`` that drops lines ``develop`` added is refused** (``AddedLines``, L-146), and
+          nothing changes: a copy written before ``develop`` gained them would otherwise delete them, as T3.10's
+          READMEs did. The person merges them in and runs again.
         - **Only READMEs left in conflict are written with their markers when asked** (``mark_readmes``, L-126): each
           ticket adds its own lines to a README, and ``develop`` adds others beside them, so the three-way merge and
           ``MergeableFiles`` leave the lines both sides changed, such as the sentence of the graph's most connected
@@ -92,6 +97,7 @@ class SharedBranch:
         self.homes = homes if homes else TicketHomes(self.git)
         self.derived = derived if derived else DerivedFiles()
         self.mergeable = MergeableFiles()
+        self.added = AddedLines(self.git)
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -109,19 +115,23 @@ class SharedBranch:
         """
         return content is not None and any(marker in content for marker in self.CONFLICT_MARKERS)
 
-    def _kept(self, name: str, ours: Optional[bytes], resolved: Set[str]) -> bool:
+    def _kept(self, home: Path, name: str, ours: Optional[bytes], resolved: Set[str], moves: Tuple[str, str]) -> bool:
         """Tell whether a conflicting file keeps its working copy, because it was named resolved.
 
         Args:
+            home (Path): The checkout.
             name (str): The file, relative to the checkout.
             ours (Optional[bytes]): Its working copy, or ``None`` when the checkout deleted it.
             resolved (Set[str]): The files named resolved.
+            moves (Tuple[str, str]): The commit the checkout is at and the one it moves to.
 
         Returns:
-            bool: ``True`` when the file was named resolved and holds no conflict marker.
+            bool: ``True`` when the file was named resolved, holds no conflict marker and keeps every line the target
+            added since the checkout's commit.
 
         Raises:
-            SETicketTreeError: When a file named resolved still holds a conflict marker.
+            SETicketTreeError: When a file named resolved still holds a conflict marker, or drops a line the target
+                added (L-146).
         """
         if name not in resolved:
             return False
@@ -131,6 +141,8 @@ class SharedBranch:
                 f"{name} is named resolved but still holds conflict markers. "  # noqa: E501
                 f"Finish its merge, then run again."
             )
+        if ours is not None:
+            self.added.refuse_lost(home, moves[0], moves[1], name, ours, "resolved")
         self.logger.debug("Kept the working copy of %s, named resolved.", name)
         return True
 
@@ -417,7 +429,7 @@ class SharedBranch:
 
         Raises:
             SETicketTreeError: When the target and the running tickets changed a file in ways that conflict, or when
-                a file named resolved still holds a conflict marker.
+                a file named resolved still holds a conflict marker or drops a line the target added (L-146).
 
         Notes:
             - It does no ancestry check: the caller says the target is the right one.
@@ -454,7 +466,7 @@ class SharedBranch:
                 result = self.mergeable.merge(name, base, ours, theirs)
             if result is not None:
                 merged[name] = result
-            elif self._kept(name, ours, named):
+            elif self._kept(home, name, ours, named, (current, target)):
                 kept.append(name)
             else:
                 conflicts[name] = (base, ours, theirs)

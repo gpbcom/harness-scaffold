@@ -144,6 +144,7 @@ happened, so that each problem is closed once and never met twice
 | [L-142](#l-142) | 2026-12-21 | A refresh held finish.lock for 100 minutes drawing its graphs while other finishes waited | 🟢 Closed |
 | [L-143](#l-143) | 2026-12-21 | The report counted a cancelled check nowhere, so a pull request automerge could not merge looked green | 🟢 Closed |
 | [L-144](#l-144) | 2026-12-21 | README graphs drawn during every ticket | 🟢 Closed |
+| [L-145](#l-145) | 2026-12-21 | A refresh content-merged the README graphs it then threw away, for minutes per ticket | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -2018,4 +2019,23 @@ happened, so that each problem is closed once and never met twice
   does not wait for them
 - **Test:** `tests/harness/ticket_tree/graph/test_no_graph_in_a_ticket.py`,
   `tests/harness/docs/milestone/test_milestone_graphs.py`
+- **Rule:** [TKT-29](../../.claude/rules/tickets.md#tkt-29)
+
+### <a id="l-145"></a>L-145: A refresh content-merged the README graphs it then threw away, for minutes per ticket
+
+- **Status:** 🟢 Closed
+- **Seen:** 2026-12-21: ticket_tree.py refresh of T3.10 and T7.04 (and the finish's rebuild onto develop) ran git
+  cherry-pick --no-commit at 100 % CPU for more than 5 minutes per ticket, 25 minutes and more that day
+- **What happened:** When the replayed commit and origin/develop both changed a .graphify/graph.svg (about 700,000 lines
+  each), git ran a line-by-line three-way merge of every such graph, though the harness then discards it and keeps
+  develop's copy (D57, L-144). With an attributes file marking .graphify/ merge=binary -diff, the same two refreshes
+  finished in seconds with the same result
+- **Cause:** Nothing told git that a README graph is a generated file: git treated each SVG as text, so every
+  cherry-pick, merge, rebase or merge-tree that met two versions of it merged them line by line, and every diff of it
+  compared its lines
+- **Fix:** A tracked .gitattributes at the repository root marks every .graphify/ file merge=binary -diff: every git
+  command, the harness's cherry-picks, merges, rebases and merge-trees and the person's own, conflicts on a graph both
+  sides changed at once, without merging its lines, and the harness keeps develop's copy as before (BranchRebuild takes
+  the new base's version of a derived file); a hand-off's binary patch still applies a graph exactly
+- **Test:** `tests/harness/ticket_tree/graph/test_graph_binary_merge.py`
 - **Rule:** [TKT-29](../../.claude/rules/tickets.md#tkt-29)

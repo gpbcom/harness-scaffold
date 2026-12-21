@@ -23,7 +23,7 @@ A ticket whose plan shares **only mergeable files** with a ticket not merged yet
 - **Each language pack declares its mergeable files** ([I-T02-01](../../03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md)), since the engine knows no language: the Python pack names `pyproject.toml`, `uv.lock` and `mkdocs.yml`, the TypeScript pack `package.json` and `pnpm-lock.yaml` (Proposed). A pack that declares none keeps the lock on its manifest.
 - **Two kinds are mergeable in every project**, whatever its packs: a `README.md`, and a file the engine generates, such as a code graph.
 - **A list keeps the lines of both sides.** Where both tickets only added lines to a manifest or a README, both sets stay, those of the development branch first. Where one of them changed or removed a line the other touched, it is a conflict, resolved as any other.
-- **A generated file is never merged by hand.** A lock file or a code graph takes the development branch's version, then its command writes it again.
+- **A generated file is never merged by hand.** A lock file takes the development branch's version, then its command writes it again. A code graph is no longer written by a ticket at all: the engine draws every code graph once, when a phase is done ([D57](d57-code-graphs-are-drawn-only-when-a-phase-ends.md)).
 - **A ticket keeps its own commit and its own pull request**, with only its own files ([BR-F5-05](../../02-functional/f05-tickets/business-rules/br-f5-05-one-commit-per-ticket-with-only-its-own-files.md)). The done check runs on the merged result.
 
 ## Decided by
@@ -39,7 +39,7 @@ The owner, on 2026-12-15, accepting the recommended option.
 
 ## Related
 
-[D33 As many tickets at once as allowed, the cap set by the team](d33-as-many-tickets-at-once-as-allowed.md), [D48 Each ticket names its real prerequisites](d48-each-ticket-names-its-real-prerequisites.md), [D3 Language packs](d3-language-packs.md), [F5 Tickets](../../02-functional/f05-tickets/README.md)
+[D33 As many tickets at once as allowed, the cap set by the team](d33-as-many-tickets-at-once-as-allowed.md), [D48 Each ticket names its real prerequisites](d48-each-ticket-names-its-real-prerequisites.md), [D3 Language packs](d3-language-packs.md), [D57 Code graphs are drawn only when a phase ends](d57-code-graphs-are-drawn-only-when-a-phase-ends.md), [F5 Tickets](../../02-functional/f05-tickets/README.md)
 
 ---
 

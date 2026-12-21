@@ -32,7 +32,7 @@ The harness's rules are an index every agent session loads and one page per rule
 
 ## Decisions
 
-[D9](../../06-decisions/product/d9-modules-of-the-first-release.md), [D21](../../06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md), [D45](../../06-decisions/product/d45-rules-in-any-language-and-rule-packs.md), [D53](../../06-decisions/product/d53-one-rich-icon-list-for-every-specification-and-ticket-document.md)
+[D9](../../06-decisions/product/d9-modules-of-the-first-release.md), [D21](../../06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md), [D45](../../06-decisions/product/d45-rules-in-any-language-and-rule-packs.md), [D53](../../06-decisions/product/d53-one-rich-icon-list-for-every-specification-and-ticket-document.md), [D57](../../06-decisions/product/d57-code-graphs-are-drawn-only-when-a-phase-ends.md)
 
 ## Contents
 

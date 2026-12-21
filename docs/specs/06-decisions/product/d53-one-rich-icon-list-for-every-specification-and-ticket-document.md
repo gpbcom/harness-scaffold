@@ -44,4 +44,4 @@ The owner, on 2026-12-16, accepting the recommended option and asking for a set 
 
 ---
 
-⬅️ [D52 Tickets that share only mergeable files run at once](d52-tickets-that-share-only-mergeable-files-run-at-once.md) · ⬆️ [Up](README.md)
+⬅️ [D52 Tickets that share only mergeable files run at once](d52-tickets-that-share-only-mergeable-files-run-at-once.md) · ⬆️ [Up](README.md) · ➡️ [D57 Code graphs are drawn only when a phase ends](d57-code-graphs-are-drawn-only-when-a-phase-ends.md)

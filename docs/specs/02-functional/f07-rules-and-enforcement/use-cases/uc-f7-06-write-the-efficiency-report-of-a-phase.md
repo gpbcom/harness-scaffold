@@ -18,7 +18,7 @@ The team knows what the harness cost during the phase and what to change before 
 
 ## Trigger
 
-A phase is done: every ticket of the phase in the ticket graph is done ([UC-F5-09](../../../02-functional/f05-tickets/use-cases/uc-f5-09-plan-and-run-a-group-of-tickets.md)). The group run starts the analysis, or the person runs `hscaffold rule efficiency collect --phase <P>` (Proposed name). The start rule refuses the tickets of the next phase until the report is valid ([BR-F5-08](../../../02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md)).
+A phase is done: every ticket of the phase in the ticket graph is done ([UC-F5-09](../../../02-functional/f05-tickets/use-cases/uc-f5-09-plan-and-run-a-group-of-tickets.md)). The group run starts the analysis, or the person runs `hscaffold rule efficiency collect --phase <P>` (Proposed name). The start rule refuses the tickets of the next phase until the report is valid ([BR-F5-08](../../../02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md)). At the same moment, and apart from this report, the engine draws every code graph of the project once and publishes them as a change of their own ([D57](../../../06-decisions/product/d57-code-graphs-are-drawn-only-when-a-phase-ends.md)).
 
 ## Frequency
 

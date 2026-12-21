@@ -37,6 +37,11 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   stops the run for a plan change (L-44). The applied part could import the new path (T1.12).
 - Only files of tasks of earlier waves are sent: a file a later wave writes is missing, not wrong. The others are
   logged and left to the retry.
+- **A file of a finished task of the same wave is integrated before the retry** (L-134). A worker's worktree starts
+  from the ticket's home, which holds a file of its own wave only once its owner is integrated: when a blocked task
+  names such a file and its owner is done, the workflow integrates that owner's hand-off first, then retries the task,
+  which starts from the file. A retry blocked by another such file gets its owner integrated and one more retry,
+  within the bound below; a file already integrated that blocks again ends the wave as before.
 - **The retry budget follows the blocking files and their problems, not the task** (L-107, L-118). A retried task
   blocked again, only by files of earlier tasks whose owners were not asked in this wave, or were asked only for other
   problems than the one now reported (compared without case, spacing or a final full stop), gets their owners' fix,
@@ -122,7 +127,9 @@ without an adapter, and T4.11 built that adapter: the failure, filed under `test
 round spent 11 minutes on it, and the run stopped with "no failure has an owner". The same day T5.28's K26 ended `done`
 and named a line of `tests/contract/language/pack/contract.py` in `blocked_by`: nobody was told, and K25 of the next wave
 was blocked by it. Of 1,830 results in the journals 23 were like K26's, 3 of them from a second attempt, which a
-reading as `blocked` could have turned into a stop. On 2026-12-18 T6.05's K21 was blocked by a test of an earlier task,
+reading as `blocked` could have turned into a stop. On 2026-12-21 T6.06's K04 was blocked by `sample_release.py`, which K02
+wrote in the same wave and had finished: the wave retried K04 before integrating K02, the retry's worktree still lacked
+the file, and the run stopped with "K04 not done after one retry". On 2026-12-18 T6.05's K21 was blocked by a test of an earlier task,
 fixed by its owner; its retry was then blocked by `survey.py`, a real bug of another earlier task, and the run stopped
 with "K21 not done after one retry": the one retry of the task was spent on the first file, and the owner of
 `survey.py` never heard of its bug. The same day T3.24's review fixer K05 was given `packaging/freeze/freeze_setup.py`
@@ -155,6 +162,10 @@ retried, or when the stop does not name the file, the task, the problem and the 
 task, or by a file already asked in the wave with a new problem, does not get that file's owner, sent that problem, and
 one more retry, or when a blocker that comes back with the same problem (whatever its case or spacing), a loop, a file
 no task owns or a fourth retry does not end the wave;
+`tests/harness/workflows/retries/test_same_wave_owners.py` fails when a task blocked by a file of a finished task of its
+own wave is retried before that owner is integrated, when that owner is integrated twice, when a retry blocked by
+another such file does not get its owner integrated and one more retry, or when a file already integrated that blocks
+again does not end the wave (L-134);
 `tests/harness/workflows/blockers/test_fix_round_blockers.py` fails when the owner of a file that blocks a fixer of a
 verify round is not given a fix agent in that round before the fixer's retry and the next verifier, when a file no
 task owns gets one, or when a fixer blocked by a file no task owns does not stop the run for a plan change before the

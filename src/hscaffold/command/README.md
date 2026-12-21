@@ -54,7 +54,7 @@
 > Only these two commands of the group are built, and their names are Proposed, so they may change before the roadmap
 > settles them. The sub-group `telemetry`, built by T9.14, turns the anonymous usage telemetry on with
 > `telemetry on` and off with `telemetry off`, in [`telemetry/`](telemetry/telemetry.py). The sub-command `adopt` scans an existing project and stops after the scan, with its `--scan-only` option, in
-> [`adoption/`](adoption/adopt.py). The extraction and the installation are not built yet. The sub-commands `release` and `qa` come in later phases of the roadmap, with the rest of
+> [`adoption/`](adoption/adopt.py). The extraction and the installation are not built yet. The sub-command `release` comes in a later phase of the roadmap, with the rest of
 > [I-T01-01](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md).
 
 ## 📑 Table of contents
@@ -664,6 +664,18 @@ The exit codes of `qa personas`, from the errors of the flow:
 - `1`: the module `qa` is off in `harness.yaml`, or a record was refused;
 - `2`: `harness.yaml` is missing or invalid, or the usage is wrong.
 
+`hscaffold qa doctor` checks that the isolated runner keeps its promises, before any run starts
+([UC-F8-03](../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-03-run-the-fleet-against-a-test-environment.md)):
+the egress allowlist, the spec canary and the container runtime. `QaDoctorCommand` holds no logic: it calls `QaDoctor`
+with the allowlist of `--allowlist <file>`, or the shipped allowlist when the option is omitted, and `QaDoctor` runs the
+three checks with the settings of the `qa-runner` section of [`conf/`](../conf/README.md). The isolation controls are
+those of [BR-F8-04](../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-04-the-fleet-runs-isolated.md),
+which no run can start without.
+
+The exit codes of `qa doctor`, from the result of the three checks:
+- `0`: the three isolation checks pass;
+- `1`: one of the checks fails.
+
 ### The classes of the folder
 
 | Class | File | Base | Public methods |
@@ -689,6 +701,7 @@ The exit codes of `qa personas`, from the errors of the flow:
 | `BranchesCommand` | [`board/branches.py`](board/branches.py) | `LifecycleCommand` | `callback()`, `register(app)`, `branches(ctx)`, `prune(ctx, dry_run, rebase_live, force)` |
 | `QaCommand` | [`qa/qa.py`](qa/qa.py) | None | `register(app)`, which adds the group `qa` with its sub-commands |
 | `QaPersonasCommand` | [`qa/personas.py`](qa/personas.py) | `LifecycleCommand` | `callback()`, `personas(ctx, dry_run)` |
+| `QaDoctorCommand` | [`qa/doctor.py`](qa/doctor.py) | `LifecycleCommand` | `callback()`, `doctor(ctx, allowlist)` |
 
 Every class keeps its help texts as `ClassVar` constants (`NAME`, `HELP` and one `*_HELP` per option), so that a test
 can read them, and takes its logger as its last constructor argument.
@@ -699,9 +712,9 @@ can read them, and takes its logger as its last constructor argument.
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
-and a dashed edge a link graphify inferred rather than read. Its most connected nodes are `LifecycleCommand` (26 edges), the base of
-the lifecycle commands, `HscaffoldCommand` (20), which registers the application, `RuleCommand` (13), the rule group,
-`RetroCommand` (13), the retro group, `SpecCommand` (14), the specification group, `RulePackCommand` (11), the rule pack
+and a dashed edge a link graphify inferred rather than read. Its most connected nodes are `LifecycleCommand` (28 edges), the base of
+the lifecycle commands, `HscaffoldCommand` (21), which registers the application, `RuleCommand` (13), the rule group,
+`RetroCommand` (13), the retro group, `SpecCommand` (13), the specification group, `RulePackCommand` (11), the rule pack
 group, `SpecChangeCommand` (11), the change group, `TicketCommand` (10), the ticket group, `BranchesCommand` (9), the
 branches command, and `BoardCommand` (8), the board group.
 
@@ -733,10 +746,11 @@ src/hscaffold/command/
 │   ├── lifecycle.py   # LifecycleCommand: the base of every command class, with its roots, its exit and its registration
 │   ├── uninstall.py   # UninstallCommand: the uninstall command, with --scope, --dry-run, --yes and --purge-overrides
 │   └── upgrade.py     # UpgradeCommand: the upgrade command, with --scope, --dry-run and --yes
-├── qa/                # The qa group, with the personas command
+├── qa/                # The qa group, with the personas and doctor commands
 │   ├── __init__.py    # Makes the folder a package
+│   ├── doctor.py      # QaDoctorCommand: the doctor command, with --allowlist, calling QaDoctor
 │   ├── personas.py    # QaPersonasCommand: the personas command, with --dry-run, calling PersonaFlow
-│   └── qa.py          # QaCommand: the qa group, which registers personas
+│   └── qa.py          # QaCommand: the qa group, which registers personas and doctor
 ├── rule/              # The rule group, its rule pack group and the hook command
 │   ├── __init__.py    # Makes the folder a package
 │   ├── hook.py        # HookCommand: the hook command, with NAME, --list, --tool and --mode, calling HookFlow
@@ -777,6 +791,8 @@ uv run hscaffold telemetry on
 uv run hscaffold telemetry off
 uv run hscaffold qa personas
 uv run hscaffold qa personas --dry-run
+uv run hscaffold qa doctor
+uv run hscaffold qa doctor --allowlist ./egress-allowlist.txt
 uv run hscaffold init ./my-project
 uv run hscaffold init --config harness.yaml
 uv run hscaffold interview --tool claude-code
@@ -991,6 +1007,9 @@ The tests of the credentials group are in [`tests/command/credential/`](../../..
 - [BR-F4-04](../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md): nothing is invented.
 - [REQ-T05-01](../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-01-one-interface-for-every-ai-coding-tool.md):
   one interface for every AI coding tool.
+- [UC-F8-03](../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-03-run-the-fleet-against-a-test-environment.md),
+  the use case whose precondition `qa doctor` checks, and [BR-F8-04](../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-04-the-fleet-runs-isolated.md):
+  the fleet runs isolated.
 - [D14](../../../docs/specs/06-decisions/product/d14-qa-fleet-module-built-with-it.md): the QA fleet module built with the harness.
 
 - [module/lifecycle](../module/lifecycle/README.md), the modules that the three lifecycle commands call.

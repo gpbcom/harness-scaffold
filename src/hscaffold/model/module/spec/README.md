@@ -60,6 +60,7 @@ one folder per entity (D580, a decision of SimpleERP with no page here) rule ask
 | [`contradiction/`](contradiction/) | `ContradictionCandidate`, `ContradictionStatement`, `StatementValue`, `ContradictionVocabulary` | The search of the specifications for two statements that disagree: a candidate pair of lines, each statement with its page, its line, its IDs and its values, and the vocabulary of the values read from `app.yaml` |
 | [`change/`](change/) | `SpecChangeProposal`, `SpecChangeItem`, `SpecChangeContradiction` | One change of the specifications as items added, modified and removed, the item of a page with its whole new text, and one contradiction between two statements, with the options that settle it |
 | [`mockup/`](mockup/) | `ScreenState`, `Mockup`, `MockupResult`, `MockupRender`, `MockupPrivacy`, `PrivacyFinding` | One row of the States section of a screen page, one mock-up to draw, the result of one run on it, what the browser saw of its file, the privacy catalogue, and one real-looking datum a scan found |
+| [`wording/`](wording/) | `WordingCatalog` | The `spec-wording` section of `app.yaml`: the words and headings the wording and measure checks read |
 
 The enums of the contradiction folder, `ContradictionStatus` and `ContradictionValueKind`, are in [`contradiction/enums.py`](contradiction/enums.py). The enum of the template folder, `SpecTemplateKind`, is in [`template/enums.py`](template/enums.py), the enum of the kind
 folder, `SpecOwnerKind`, is in [`kind/enums.py`](kind/enums.py), the enums of the check folder, `SpecCheckName` and `SpecReportFormat`, are in
@@ -198,6 +199,19 @@ flowchart LR
    `SESpecTemplateInvalidRequiredSections`.
 6. **The model is frozen.** Once every field is valid, the `SpecTemplate` is frozen, so that the rest of the engine reads
    the same entry from every place that uses it.
+
+### The wording catalogue
+
+The section `spec-wording` of `app.yaml` is read by `WordingCatalog`, which refuses a word list that names a word twice. Its
+fields are in [`wording/`](wording/README.md).
+
+```mermaid
+flowchart LR
+    yaml[spec-wording section] --> wording[WordingCatalog]
+    wording --> ok{word lists distinct?}
+    ok -- no --> err[SE exception naming the field]
+    ok -- yes --> frozen[Frozen WordingCatalog]
+```
 
 ### The kinds, the IDs and the page requests
 
@@ -849,11 +863,17 @@ spec/
 │       ├── enums.py                         # RetroRole: reviewer or writer
 │       ├── report.py                        # RetroReport: what one agent reports about one owner
 │       └── exception/                       # The base and one exception per field
-└── template/
+├── template/
     ├── __init__.py                          # The package of the template model
     ├── enums.py                             # SpecTemplateKind: page or readme
     ├── template.py                          # SpecTemplate: one entry of templates.yaml
     └── exception/                           # Re-exports the exceptions, sorted, and the base and one per field
+└── wording/
+    ├── __init__.py                          # The package of the wording catalogue model
+    └── catalog/
+        ├── __init__.py                      # The package of the catalogue model
+        ├── catalog.py                       # WordingCatalog: the spec-wording section of app.yaml, validated field by field
+        └── exception/                       # Re-exports the exceptions, and the base and one per field
 ```
 
 ## 🧪 Testing

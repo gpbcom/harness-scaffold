@@ -133,6 +133,7 @@ happened, so that each problem is closed once and never met twice
 | [L-131](#l-131) | 2026-12-19 | check_ticket.py refused every screen page of this repository | 🟢 Closed |
 | [L-132](#l-132) | 2026-12-21 | The made-up targets of an @include parser's examples in a plan were read as stale paths | 🟢 Closed |
 | [L-133](#l-133) | 2026-12-21 | A guard test already fixed in the same round stopped the run | 🟢 Closed |
+| [L-134](#l-134) | 2026-12-21 | A blocked worker was retried before the owner of its blocking file, done in the same wave, was integrated | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -1790,4 +1791,25 @@ happened, so that each problem is closed once and never met twice
   a fixer (test_a_guard_test_that_passes_after_the_round_s_fixes_no_longer_stops_the_wave fails on the workflow of
   origin/develop)
 - **Test:** `tests/harness/workflows/blockers/test_adopted_blockers.py`
+- **Rule:** [TKT-19](../../.claude/rules/tickets.md#tkt-19)
+
+### <a id="l-134"></a>L-134: A blocked worker was retried before the owner of its blocking file, done in the same wave, was integrated
+
+- **Status:** 🟢 Closed
+- **Seen:** T6.06, 2026-12-21: wave 1 of run wf_9b04141c-047
+- **What happened:** K04's conftest.py imports SampleRelease from tests/module/board/release/sample_release.py, which
+  K02 writes in the same wave, as K04's brief requires. K04's worktree lacked the file, the stop hook counted the
+  missing tests module as a real error, and K04 reported blocked by it. K02 was done, but the wave retried K04 before
+  integrating K02, so the retry's worktree still lacked the file and K04 was blocked again; the wave then integrated
+  K01, K02, K03, K05 and K06 and the run stopped with Wave 1: K04 not done after one retry
+- **Cause:** A worker's worktree starts from the ticket's home (ticket_tree.py start), and the wave integrated its
+  finished hand-offs only after its retries. A blocking file of a task of the same wave was routed as kept for an owner
+  that had not run, so nothing was sent or integrated before the retry, and the one retry was spent before the blocker
+  could be resolved
+- **Fix:** Before a wave retries a blocked task, ticket-run.js (readyOwnersOf) integrates each finished task of the same
+  wave that owns a file the task names, so that the retry's worktree, started from the ticket's home, holds the file;
+  such an owner is integrated once and left out of the wave's final integrate, and a retry blocked by another such file
+  gets its owner integrated and one more retry within MAX_WAVE_RETRIES
+  (test_the_owner_of_the_blocking_file_is_integrated_before_the_retry fails on the workflow of origin/develop)
+- **Test:** `tests/harness/workflows/retries/test_same_wave_owners.py`
 - **Rule:** [TKT-19](../../.claude/rules/tickets.md#tkt-19)

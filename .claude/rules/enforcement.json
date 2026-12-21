@@ -1144,6 +1144,11 @@
     "what": "a wave task whose retry is blocked by a file of an earlier task whose owner was not asked in the wave, or was asked only for another problem, gets that owner's fix of the new problem and one more retry; a blocker that comes back with the same problem, a loop, a file no task owns or the bound of three retries ends the wave (L-107, L-118)"
    },
    {
+    "kind": "test",
+    "path": "tests/harness/workflows/retries/test_same_wave_owners.py",
+    "what": "a wave task blocked by a file of a finished task of its own wave is retried only once that owner's hand-off is integrated, the owner integrated once; a retry blocked by another such file gets its owner integrated and one more retry, and a file already integrated that blocks again ends the wave (L-134)"
+   },
+   {
     "kind": "script",
     "path": ".claude/scripts/tickets/ticket_tree.py",
     "what": "integrate applies a new path under the task's own folders, appends it to the task in PLAN.md and writes it in Events once; it refuses a file of another task and a new path outside the task's folders, and then applies nothing of that hand-off, listed under blocked_handoffs"

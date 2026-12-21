@@ -1388,12 +1388,24 @@ function newToWave(asked, sent) {
 // no task owns blocks it, or when it is not blocked: the wave then ends as before.
 // T9.14 (2026-12-18): K17's retry was blocked again by test_default.py, fixed once but now flaky under pytest-xdist, and
 // by a new conftest.py; the file already asked ended the wave, although its owner had never heard of the new problem.
-function newBlockersOf(r, w, asked) {
+function newBlockersOf(r, w, asked, ready) {
   const b = (r.result && r.result.status === 'blocked' && r.result.blocked_by) || []
   const routed = b.map(x => routeBlocker(x, r.task, w - 1))
   const sent = routed.flatMap(x => x.sent)
   if (routed.some(x => x.unowned.length) || sent.some(s => !newToWave(asked, s))) return []
-  return [...new Set(sent.map(s => s.file))]
+  const owned = routed.flatMap(x => x.kept).filter(k => ready.has(k.owner))
+  return [...new Set([...sent, ...owned].map(s => s.file))]
+}
+// L-134: the finished tasks of wave w whose hand-off is not integrated yet and that own a file a blocked task of the
+// wave names. A worker's worktree starts from the ticket's home (ticket_tree.py start), so a file of its own wave is
+// missing there until its owner is integrated, and a retry before that fails the same way.
+// T6.06 (2026-12-21): K04's conftest.py imports K02's sample_release.py; K02 was done, but the wave retried K04 before
+// integrating it, the retry was blocked by the same missing file, and the run stopped with "K04 not done after one retry".
+function readyOwnersOf(blocked, results, w, early) {
+  const owners = new Set(blocked.flatMap(r => ((r.result && r.result.status === 'blocked' && r.result.blocked_by) || [])
+    .flatMap(b => routeBlocker(b, r.task, w).sent.map(s => s.owner))))
+  return results.filter(r => owners.has(r.task.id) && r.task.wave === w && !early.has(r.task.id) &&
+    r.result && r.result.status === 'done')
 }
 for (let w = 1; w <= waveCount; w++) {
   lastWave = w
@@ -1414,9 +1426,24 @@ for (let w = 1; w <= waveCount; w++) {
   // problem, gets their owners' fix and one more retry, up to MAX_WAVE_RETRIES; a blocker that comes back with a problem
   // already sent, a file no earlier task owns or anything else ends the wave as before.
   const asked = new Map()
+  // L-134: the tasks of this wave integrated before a retry, so that the blocked task's retry starts from their files,
+  // and the files left out of their hand-offs (L-69), sent to their owners with the rest of the wave's.
+  const early = new Set()
+  const earlySent = []
   let retries = 0
   while (retry.length) {
     retries++
+    // L-134: a file of a finished task of this wave is missing from the blocked task's worktree, not wrong: its owner is
+    // integrated first, and the retry starts from its file. Only a file of an earlier wave is sent to be fixed.
+    const ready = readyOwnersOf(retry, results, w, early)
+    if (ready.length) {
+      const ids = ready.map(r => r.task.id).join(', ')
+      log(`Wave ${w}: ${ids} of this wave own a file that blocks ${retry.map(r => r.task.id).join(', ')}: integrated before the retry (L-134)`)
+      note(`Wave ${w}: ${ids} integrated before the retry of ${retry.map(r => r.task.id).join(', ')}, which needs their files`, 'workflow', '🔁')
+      const first = await integrate(ready, 'Waves')
+      ready.forEach(r => early.add(r.task.id))
+      earlySent.push(...((first && first.sent) || []))
+    }
     // TKT-19: a task blocked by another task's file (most often a wrong test of wave 1) cannot fix it itself. Its owner
     // fixes it first and the fix is integrated, so that the retry starts from the corrected file instead of failing
     // the same way. The blocked task is never named in check, so that ownersOf does not send the problem back to it.
@@ -1445,16 +1472,23 @@ for (let w = 1; w <= waveCount; w++) {
       `A failure that comes from a file a later wave of the plan writes does not block you: that file is missing, not wrong. Finish your own work and report done (L-37).`)
     results = results.filter(r => !retry.includes(r)).concat(again.map(r => laterOnly(r, w)))
     const retried = results.filter(r => retry.some(x => x.task.id === r.task.id))
-    retry = retried.filter(r => newBlockersOf(r, w, asked).length)
+    const readyIds = new Set(results.filter(r => r.task.wave === w && !early.has(r.task.id) && r.result && r.result.status === 'done').map(r => r.task.id))
+    retry = retried.filter(r => newBlockersOf(r, w, asked, readyIds).length)
     if (retry.length && retries >= MAX_WAVE_RETRIES) {
       log(`Wave ${w}: ${retry.map(r => r.task.id).join(', ')} still blocked after ${retries} retries, the bound of a wave (L-107)`)
       note(`Wave ${w}: ${retry.map(r => r.task.id).join(', ')} still blocked after ${retries} retries, not retried again`, 'workflow', '⛔')
       break
     }
     for (const r of retry) {
-      const found = newBlockersOf(r, w, asked)
-      const files = found.filter(f => !asked.has(f)).join(', ')
-      const changed = found.filter(f => asked.has(f)).join(', ')
+      const found = newBlockersOf(r, w, asked, readyIds)
+      const waveFile = f => ownersOf({ file: f }).some(o => readyIds.has(o.id))
+      const missing = found.filter(waveFile).join(', ')
+      const files = found.filter(f => !waveFile(f) && !asked.has(f)).join(', ')
+      const changed = found.filter(f => !waveFile(f) && asked.has(f)).join(', ')
+      if (missing) {
+        log(`Wave ${w}: ${r.task.id} now blocked by ${missing}, of a finished task of this wave not integrated yet: integrated, then one more retry (L-134)`)
+        note(`Wave ${w}: ${r.task.id} blocked again, by ${missing} of this wave: its owner is integrated, one more retry`, 'workflow', '🔁')
+      }
       if (files) {
         log(`Wave ${w}: ${r.task.id} now blocked by ${files}, whose owner was not asked in this wave: sent to it, then one more retry (L-107)`)
         note(`Wave ${w}: ${r.task.id} blocked again, by a new file ${files}: its owner fixes it, one more retry`, 'workflow', '🔁')
@@ -1466,12 +1500,12 @@ for (let w = 1; w <= waveCount; w++) {
     }
   }
   collect(results)
-  const merged = await integrate(results, 'Waves')
+  const merged = await integrate(results.filter(r => !early.has(r.task.id)), 'Waves')
   // L-69: an existing file of another task that a hand-off changed was left out of it and the rest applied (T0.09:
   // K16's fix lost twice with 42 snapshots of K17). Its owner, of this wave or an earlier one, makes the change if its
   // own work needs it; a later wave's task writes that file anyway.
   // REQ-T06-10 (criteria 1, 8): each file left out is routed like a blocker, to the owners that have run (wave <= w).
-  const leftOut = ((merged && merged.sent) || []).map(s => routeBlocker({ file: s.file, problem: s.problem }, { id: '', files: [], wave: w }, w))
+  const leftOut = [...earlySent, ...((merged && merged.sent) || [])].map(s => routeBlocker({ file: s.file, problem: s.problem }, { id: '', files: [], wave: w }, w))
   leftOut.forEach(x => keepWaiting(x.kept))
   const sentBack = leftOut.flatMap(x => x.sent).map(s => ({
     file: s.file, check: 'a change another task made to this file', detail: s.problem,

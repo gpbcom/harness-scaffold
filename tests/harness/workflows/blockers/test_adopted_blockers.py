@@ -18,6 +18,11 @@ A blocker that names no file or folder of the repository is never a guard test, 
 goes back to the task that owns it (TKT-19): in T3.28 K14 named a path the Python pack's skeleton writes into a user's
 project, under ``tests/convention/``, as its blocker, and the run stopped on it as a guard while K07's
 ``test_unchanged.py`` was the failing test.
+
+Before the run stops on a guard test, the test runs again in the ticket's home once the round's fixes are integrated
+(TKT-19): in T7.04 K08 reported ``test_repository_conventions.py`` for the failure K09 reported in K03's folder, K03's
+fix made the convention tests pass, and the run still stopped on K08's stale guard blocker. A guard test that passes now
+is dropped and the task it blocked is retried once; one that still fails stops the run as before.
 """
 
 from __future__ import annotations
@@ -77,14 +82,15 @@ def adopt(adopted: List[str], refused: List[str], derived: List[str]) -> Dict[st
     return gate_commands(**{"ticket_tree.py adopt": step([json.dumps(printed)])})
 
 
-def guard_refused() -> Dict[str, Dict[str, JsonValue]]:
+def guard_refused(passes_again: bool = False) -> Dict[str, Dict[str, JsonValue]]:
     reason = "a guard test that walks the whole source tree, which no task of the plan owns: never given to K02"
     printed = {
         "adopted": [],
         "refused": [{"file": GUARD, "owner": "", "reason": reason, "guard": True}],
         "derived": [],
     }
-    return gate_commands(**{"ticket_tree.py adopt": step([json.dumps(printed)])})
+    again = step(["1 passed"]) if passes_again else step([f"FAILED {GUARD}::TestLanguageName", "1 failed"], 1)
+    return gate_commands(**{"ticket_tree.py adopt": step([json.dumps(printed)]), "uv run pytest": again})
 
 
 NOT_IN_REPOSITORY = "tests/convention/fixtures/builtin-generics/src/demo/pkg/generic.py.txt"
@@ -209,6 +215,28 @@ class TestAdoptedBlockers:
         assert "a design change of the ticket's own code" in following
         assert "approved by the person" in following
         assert "is a guard test that fails on the code of K02" in runner_prompts(ran)
+
+    def test_a_guard_test_still_failing_after_the_round_s_fixes_is_run_again_before_the_stop(
+        self, tmp_path: Path
+    ) -> None:
+        ran = simulate(tmp_path, RUN, guard_refused(), {"implementer": [blocked_by_guard(), DONE]})
+        assert f'uv run pytest "{GUARD}" -q -n 2' in runner_prompts(ran)
+        assert str(ran["result"]["stopped"]).startswith("Wave 2: guard test(s) fail on the ticket's own files")
+
+    def test_a_guard_test_that_passes_after_the_round_s_fixes_no_longer_stops_the_wave(self, tmp_path: Path) -> None:
+        ran = simulate(tmp_path, RUN, guard_refused(passes_again=True), {"implementer": [blocked_by_guard(), DONE]})
+        assert [c["label"] for c in calls_of(ran, "implementer")] == ["K02 implementer", "K02 implementer"]
+        assert "stopped" not in ran["result"]
+        prompts = runner_prompts(ran)
+        assert f'uv run pytest "{GUARD}" -q -n 2' in prompts
+        assert f"the guard test {GUARD} passes after the round" in prompts
+        assert "fixes: its blocker is dropped, K02 retried once (TKT-19)" in prompts
+
+    def test_a_guard_test_a_finished_task_reported_that_passes_again_stops_nothing(self, tmp_path: Path) -> None:
+        reported = {**DONE, "blocked_by": [{"file": GUARD, "problem": GUARD_PROBLEM}]}
+        ran = simulate(tmp_path, RUN, guard_refused(passes_again=True), {"implementer": [reported, DONE]})
+        assert [c["label"] for c in calls_of(ran, "implementer")] == ["K02 implementer"]
+        assert "stopped" not in ran["result"]
 
     def test_a_fixer_blocked_by_a_guard_test_stops_the_run_without_a_retry_or_another_round(
         self, tmp_path: Path

@@ -675,6 +675,25 @@ function guardTargetsOf(u) {
   const own = planFilesIn(u.problem)
   return own.length ? own.join(', ') : `the ticket's own code`
 }
+// TKT-19, L-133 (T7.04, 2026-12-21): before the run stops on a guard test, the test runs again in the ticket's home,
+// once the round's fixes are integrated, one fixed runner step each (TKT-7). K08 and K09 reported the same convention
+// failure: K09 named K03's folder, whose owner renamed the classes, and K08 named test_repository_conventions.py,
+// refused as a guard; the run stopped although tests/convention passed by then. A guard test that passes now holds
+// nothing: its blocker is dropped and the task it blocked is retried once. One that still fails stops the run as
+// before, and is never changed, exempted or given to a fixer. A guard file that is no test runs as tests/convention.
+function guardRunOf(file) {
+  if (/(^|\/)test_[^/]*\.py$/.test(file)) return file
+  return file.startsWith('tests/convention/') ? 'tests/convention' : ''
+}
+async function passingGuards(blockers, label) {
+  const files = [...new Set(blockers.filter(u => u.guard && guardRunOf(u.file)).map(u => u.file))]
+  if (!files.length) return new Set()
+  const steps = files.map((f, i) => ({ name: `guard${i}`, command: `uv run pytest ${JSON.stringify(guardRunOf(f))} -q -n 2` }))
+  const ran = await runSteps(HOME, steps, { phase: label, label: `guard tests ${label}` })
+  const passing = new Set(files.filter((f, i) => ran && ran[`guard${i}`].exit_code === 0))
+  for (const f of files.filter(x => !passing.has(x))) log(`${label}: the guard test ${f} still fails after the round's fixes (TKT-19)`)
+  return passing
+}
 // The paths integrate added to a task are that task's from now on: the next fix round sends their failures to it.
 function adoptAdded(printed) {
   for (const a of (printed && printed.added) || []) {
@@ -1506,6 +1525,34 @@ for (let w = 1; w <= waveCount; w++) {
   for (const u of planChanges.splice(0)) {
     unowned.push(u)
     held.add(u.task)
+  }
+  // TKT-19, L-133 (T7.04, 2026-12-21): a guard test that passes once the round's fixes are integrated stops nothing: its
+  // blocker is dropped, and a task it alone held is retried once, as a task whose blocker was cleared.
+  const cleared = await passingGuards(unowned, `Wave ${w}`)
+  if (cleared.size) {
+    const freed = unowned.filter(u => cleared.has(u.file))
+    unowned.splice(0, unowned.length, ...unowned.filter(u => !cleared.has(u.file)))
+    const retryNow = results.filter(r => freed.some(u => u.task === r.task.id) && !unowned.some(u => u.task === r.task.id) &&
+      (!r.result || r.result.status !== 'done'))
+    for (const u of freed) {
+      if (!unowned.some(x => x.task === u.task)) held.delete(u.task)
+      const then = retryNow.some(r => r.task.id === u.task) ? `${u.task} retried once` : `${u.task} not retried (${held.has(u.task) ? 'held by another file' : 'done'})`
+      note(`Wave ${w}: the guard test ${u.file} passes after the round's fixes: its blocker is dropped, ${then} (TKT-19)`, 'workflow', '🔄')
+    }
+    if (retryNow.length) {
+      log(`Wave ${w}: retrying ${retryNow.map(r => r.task.id).join(', ')} once, its guard test passing after the round's fixes (TKT-19)`)
+      const again = (await runTasks(retryNow.map(r => r.task), 'Waves',
+        `Your first attempt was blocked by a guard test that passes now, after the fixes of this wave: ${[...cleared].join(', ')}. Finish your own work.`))
+        .map(r => laterOnly(r, w))
+      collect(again)
+      await integrate(again, 'Waves')
+      for (const u of await adoptUnowned(again.flatMap(unownedBlockers), `Wave ${w}`)) {
+        unowned.push(u)
+        held.add(u.task)
+        heldNote(`Wave ${w}`, u)
+      }
+      results = results.filter(r => !retryNow.includes(r)).concat(again)
+    }
   }
   const okCount = results.filter(r => r.result && r.result.status === 'done').length
   note(`Wave ${w}: ${okCount} of ${results.length} tasks done`, 'workers', okCount === results.length ? '✅' : '❌')

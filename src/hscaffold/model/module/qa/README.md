@@ -18,8 +18,8 @@
 
 > [!NOTE]
 > **Status:** T8.01 writes the contracts of the fleet: the models `QaPersona`, `QaScenario`, `RunVerdict`, `ReleaseVerdict`,
-> `BugReport` and the release models, with their enums and exceptions. The personas read from the specifications come with
-> T8.02, the scenarios of a release with T8.03, the verdict computation with T8.05, the fingerprint and the filing of bugs
+> `BugReport` and the release models, with their enums and exceptions. T8.02 adds `PersonaInventory`, the content of
+> `index.yaml`, with its exceptions. The scenarios of a release with T8.03, the verdict computation with T8.05, the fingerprint and the filing of bugs
 > with T8.06. The roadmap is in [the roadmap](../../../../../docs/specs/00-vision/roadmap/phases/09-p8-qa-persona-fleet.md).
 
 ## 📑 Table of contents
@@ -41,7 +41,7 @@ decision of SimpleERP with no page here). It is a module of the engine, in the l
 
 | Folder | Entity | Holds |
 | --- | --- | --- |
-| [`persona/`](persona/) | `QaPersona`, `PersonaDevice` | One kind of user of the product, with its skill, surfaces and device |
+| [`persona/`](persona/) | `QaPersona`, `PersonaDevice`, `PersonaInventory` | One kind of user of the product, with its skill, surfaces and device, and the inventory of the personas drawn |
 | [`scenario/`](scenario/) | `QaScenario`, `ScenarioAmbiguity` | One test design for one persona and one release, and the question it leaves open |
 | [`verdict/`](verdict/) | `RunVerdict`, `VerdictModel`, `VerdictCoverage`, `ScriptResult` | What the fleet concludes of one run |
 | [`bug/`](bug/) | `BugReport`, `BugOccurrence` | One finding of a run, once classified, and the runs that saw it |
@@ -163,7 +163,12 @@ classDiagram
 2. **A scenario is read.** [`QaScenario`](scenario/scenario.py) checks its ID, its persona, its release, its spec-refs and its
    rule-refs, the fixtures, the given, when and then lines, its oracle and its severity. Each `then` line must end with a
    citation in brackets, which the scenario parses with its citation pattern, and each citation must be a known ID.
-3. **An ambiguity is attached.** A scenario may hold a [`ScenarioAmbiguity`](scenario/ambiguity/ambiguity.py): the question the
+3. **The inventory is read.** [`PersonaInventory`](persona/inventory/inventory.py) is the content of `index.yaml`, beside the
+   persona records. Its `checksum` must be a SHA-256 checksum in lower-case hexadecimal, the checksum of the specification
+   bundle the personas were drawn from, and its `personas` must be distinct persona IDs, which are sorted. Its refusals
+   are `SEPersonaInventoryInvalidChecksum` and `SEPersonaInventoryInvalidPersonas`, both under
+   `SEInvalidPersonaInventoryException`. The file name `index.yaml` is Proposed, as the [`qa/` module](../../../module/qa/README.md) says.
+4. **An ambiguity is attached.** A scenario may hold a [`ScenarioAmbiguity`](scenario/ambiguity/ambiguity.py): the question the
    specifications leave open, the IDs that leave it open and the readings they allow.
 
 ### Verdicts
@@ -217,7 +222,7 @@ classDiagram
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
 and a dashed edge a link graphify inferred rather than read. Its most connected nodes are
-`SEInvalidBugReportException` (31 edges), `BugReport` (27), `SEInvalidQaScenarioException` (25), `QaModel` (24),
+`SEInvalidBugReportException` (31 edges), `BugReport` (27), `QaModel` (25), `SEInvalidQaScenarioException` (25),
 `QaScenario` (24), `SEInvalidQaPersonaException` (17), `QaPersona` (17), `SEInvalidRunVerdictException` (12),
 `RunVerdict` (12) and `ScriptResult` (11).
 
@@ -232,7 +237,7 @@ qa/
 ├── __init__.py            # Package marker
 ├── model.py               # QaModel, the base of every model, with its kebab-case keys and helpers
 ├── enums.py               # Enums shared by several folders: severity, surface, finding kind, verdicts
-├── persona/               # QaPersona and PersonaDevice, with their enums and exceptions
+├── persona/               # QaPersona, PersonaDevice and PersonaInventory (index.yaml), with their enums and exceptions
 ├── scenario/              # QaScenario and ScenarioAmbiguity, with their enums and exceptions
 ├── verdict/               # VerdictModel, RunVerdict, VerdictCoverage and ScriptResult
 ├── bug/                   # BugReport and BugOccurrence, with the state enum
@@ -249,6 +254,16 @@ The tests of each folder are in the mirrored folder of [`tests/model/module/qa/`
 the enums are checked by `test_enums.py`.
 
 ## 📖 Related documentation
+
+- [UC-F8-01](../../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-01-draw-the-personas-from-the-specifications.md) and
+  [E-F8-01](../../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-01-qa-persona.md): the draw of the personas, and the record of a persona.
+- [BR-F8-01](../../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-01-the-fleet-never-sees-the-code.md) and
+  [BR-F8-03](../../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-03-every-bug-cites-the-specification-it-contradicts.md): the fleet never sees the code,
+  and every bug cites the specification it contradicts.
+- [BR-F4-04](../../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md): nothing is invented.
+- [REQ-T05-01](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-01-one-interface-for-every-ai-coding-tool.md):
+  one interface for every AI coding tool.
+- [D14](../../../../../docs/specs/06-decisions/product/d14-qa-fleet-module-built-with-it.md): the QA fleet module built with the harness.
 
 - [E-F8-01](../../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-01-qa-persona.md),
   [E-F8-02](../../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-02-scenario.md),

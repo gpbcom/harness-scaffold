@@ -66,7 +66,7 @@ def write_approved_plan(root: Path, tasks: List[PlanTask], approved: bool = True
     plan.write("Sample", tasks)
     if approved:
         text = plan.path.read_text(encoding="utf-8")
-        plan.path.write_text(text.replace(TicketPlanFile.AWAITING, TicketPlanFile.APPROVED, 1), encoding="utf-8")
+        plan.path.write_text(text.replace(plan.awaiting_line(), plan.approved_line(), 1), encoding="utf-8")
     return plan
 
 

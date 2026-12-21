@@ -10,18 +10,20 @@ from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.model.module.spec.clarification.edit.edit import ClarificationEdit
 from hscaffold.model.module.spec.clarification.enums import ClarificationAnswer
 from hscaffold.model.module.spec.clarification.question.question import ClarificationQuestion
+from hscaffold.module.document.icon.icon import DocumentIcons
 
 
 class ClarificationReport:
     """The printed side of the clarification questions: the list, a question, the warnings and the summary.
 
     Attributes:
-        ICON (ClassVar[str]): The icon of the rich headings.
+        ICON_ENTRY (ClassVar[str]): The entry of the document icon list for the icon of the rich headings.
         WIDTH_COLS_MIN (ClassVar[int]): The width below which a terminal is narrow, in columns.
         INDENT (ClassVar[str]): The indent of a question's lines.
         WARNING_INDENT (ClassVar[str]): The indent of the lines under a warning.
         PLAIN_LABEL (ClassVar[str]): The word that starts a plain heading.
         console (TerminalConsole): The one writer of the kit.
+        icons (DocumentIcons): The document icon list.
         logger (Logger): Logger of the report.
 
     Notes:
@@ -29,20 +31,27 @@ class ClarificationReport:
         - **A page's text is never logged**, only counts.
     """
 
-    ICON: ClassVar[str] = "❓"
+    ICON_ENTRY: ClassVar[str] = "question"
     WIDTH_COLS_MIN: ClassVar[int] = 80
     INDENT: ClassVar[str] = "   "
     WARNING_INDENT: ClassVar[str] = "      "
     PLAIN_LABEL: ClassVar[str] = "Question  "
 
-    def __init__(self, console: TerminalConsole, logger: Optional[Logger] = None) -> None:
+    def __init__(
+        self,
+        console: TerminalConsole,
+        icons: Optional[DocumentIcons] = None,
+        logger: Optional[Logger] = None,
+    ) -> None:
         """Create the report.
 
         Args:
             console (TerminalConsole): The console it prints through.
+            icons (Optional[DocumentIcons]): The document icon list, the shipped one by default.
             logger (Optional[Logger]): The logger to use, a module logger by default.
         """
         self.console = console
+        self.icons = icons if icons else DocumentIcons()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -111,7 +120,7 @@ class ClarificationReport:
             return
         count = len(questions)
         plain = self.console.probe.is_plain()
-        label = self.PLAIN_LABEL if plain else f"{self.ICON} "
+        label = self.PLAIN_LABEL if plain else f"{self.icons.icon(self.ICON_ENTRY)} "
         noun = "question" if count == 1 else "questions"
         failures = "failure" if failure_count == 1 else "failures"
         heading = (
@@ -145,7 +154,7 @@ class ClarificationReport:
             header = f"Question {number} of {count}  {check}"
             full = f"{header}  {place}"
         else:
-            header = f"{self.ICON} Question {number} of {count}  ·  {check}"
+            header = f"{self.icons.icon(self.ICON_ENTRY)} Question {number} of {count}  ·  {check}"
             full = f"{header}  ·  {place}"
         self.console.write("")
         if self._narrow():

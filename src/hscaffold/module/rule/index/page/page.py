@@ -15,6 +15,8 @@ from hscaffold.core.file.text.exception import SETextFileUnreadable
 from hscaffold.core.file.text.text import TextFile
 from hscaffold.model.module.rule.definition.definition import RuleDefinition
 from hscaffold.model.module.rule.page.page import RulePage
+from hscaffold.module.document.heading.heading import DocumentHeading
+from hscaffold.module.document.icon.icon import DocumentIcons
 from hscaffold.module.rule.exception import SERuleDefinitionUnreadableError, SERulePageExistsError
 
 
@@ -23,9 +25,12 @@ class RulePageFile:
 
     Attributes:
         PARTS (ClassVar[Tuple[str, ...]]): The parts of a page, in order.
+        PART_ENTRIES (ClassVar[Tuple[str, ...]]): The entries of the icon list of the parts, in the order of ``PARTS``.
         SUFFIX (ClassVar[str]): The suffix of a page file.
         DEFINITION_SUFFIX (ClassVar[str]): The suffix of a rule file, the definition of the new format.
         text (TextFile): The reader and writer of the files.
+        icons (DocumentIcons): The document icon list, which gives the icons of a page.
+        headings (DocumentHeading): Reads a heading by its words.
         logger (Logger): The logger of the class.
 
     Notes:
@@ -35,17 +40,26 @@ class RulePageFile:
     """
 
     PARTS: ClassVar[Tuple[str, ...]] = ("Rule", "Why", "Check")
+    PART_ENTRIES: ClassVar[Tuple[str, ...]] = ("rule", "why", "enforcement")
     SUFFIX: ClassVar[str] = ".md"
     DEFINITION_SUFFIX: ClassVar[str] = ".yaml"
 
-    def __init__(self, text: Optional[TextFile] = None, logger: Optional[Logger] = None) -> None:
+    def __init__(
+        self,
+        text: Optional[TextFile] = None,
+        icons: Optional[DocumentIcons] = None,
+        logger: Optional[Logger] = None,
+    ) -> None:
         """Create the page file.
 
         Args:
             text (Optional[TextFile]): The reader and writer to use, a new one when ``None``.
+            icons (Optional[DocumentIcons]): The icon list to use, the shipped one when ``None``.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
         """
         self.text = text if text else TextFile()
+        self.icons = icons if icons else DocumentIcons()
+        self.headings = DocumentHeading()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -116,11 +130,13 @@ class RulePageFile:
         Returns:
             str: The Markdown of the page, ending with one line end.
         """
+        self.logger.debug("Rendering the page of %s.", page.id)
+        parts = [self.icons.heading(2, entry, word) for entry, word in zip(self.PART_ENTRIES, self.PARTS, strict=True)]
         return (
-            f'# <a id="{page.anchor}"></a>{page.id}: {page.title}\n'
-            f"\n## {self.PARTS[0]}\n\n{page.rule}\n"
-            f"\n## {self.PARTS[1]}\n\n{page.why}\n"
-            f"\n## {self.PARTS[2]}\n\n{page.check}\n"
+            f'# <a id="{page.anchor}"></a>{self.icons.icon("rule")} {page.id}: {page.title}\n'
+            f"\n{parts[0]}\n\n{page.rule}\n"
+            f"\n{parts[1]}\n\n{page.why}\n"
+            f"\n{parts[2]}\n\n{page.check}\n"
         )
 
     def render_definition(self, definition: RuleDefinition) -> str:
@@ -152,7 +168,9 @@ class RulePageFile:
         position = 0
         for part in self.PARTS:
             heading = f"## {part}"
-            found = next((index for index in range(position, len(lines)) if lines[index] == heading), None)
+            found = next(
+                (index for index in range(position, len(lines)) if self.headings.words(lines[index]) == heading), None
+            )
             if found is None:
                 missing.append(part)
             else:

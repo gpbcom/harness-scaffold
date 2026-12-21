@@ -19,6 +19,7 @@ from hscaffold.engine.orchestrator.run.graph.exception import SEGraphError
 from hscaffold.model.core.config.orchestrator.config import OrchestratorConfig
 from hscaffold.model.engine.orchestrator.run.graph.task.exception import SEInvalidPlanTaskException
 from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
+from hscaffold.module.document.icon.icon import DocumentIcons
 from hscaffold.module.ticket.exception import SETicketPlanUnreadable
 from hscaffold.module.ticket.plan.arrangement.arrangement import PlanArrangement
 
@@ -28,8 +29,15 @@ class TicketPlanFile:
 
     Attributes:
         FILE_NAME (ClassVar[str]): The name of the file.
-        AWAITING (ClassVar[str]): The status line of a plan the person has not approved.
-        APPROVED (ClassVar[str]): The status line of an approved plan.
+        PLAN_PREFIX (ClassVar[str]): The start of the status line.
+        AWAITING_ENTRY (ClassVar[str]): The icon list entry of a plan the person has not approved.
+        AWAITING_WORD (ClassVar[str]): The word of its status line.
+        APPROVED_ENTRY (ClassVar[str]): The icon list entry of an approved plan.
+        APPROVED_WORD (ClassVar[str]): The word of its status line.
+        TITLE_ENTRY (ClassVar[str]): The icon list entry of the title.
+        WAVES_ENTRY (ClassVar[str]): The icon list entry of the waves section.
+        GRAPH_ENTRY (ClassVar[str]): The icon list entry of the dependency graph section.
+        TASKS_ENTRY (ClassVar[str]): The icon list entry of the tasks section and each task heading.
         PUSH_PREFIX (ClassVar[str]): The start of the push line.
         VIEW_START (ClassVar[str]): The marker that opens the view.
         VIEW_END (ClassVar[str]): The marker that closes the view.
@@ -48,6 +56,7 @@ class TicketPlanFile:
         arrangement (PlanArrangement): The waves of the tasks.
         text_file (TextFile): The reader and writer of the text.
         console (TerminalConsole): The console the plan is printed to.
+        icons (DocumentIcons): The document icon list.
         logger (Logger): The logger of the class.
 
     Notes:
@@ -61,8 +70,15 @@ class TicketPlanFile:
     """
 
     FILE_NAME: ClassVar[str] = "PLAN.md"
-    AWAITING: ClassVar[str] = "**Plan:** 🟡 Awaiting approval"
-    APPROVED: ClassVar[str] = "**Plan:** 🟢 Approved"
+    PLAN_PREFIX: ClassVar[str] = "**Plan:**"
+    AWAITING_ENTRY: ClassVar[str] = "awaiting"
+    AWAITING_WORD: ClassVar[str] = "Awaiting approval"
+    APPROVED_ENTRY: ClassVar[str] = "approved"
+    APPROVED_WORD: ClassVar[str] = "Approved"
+    TITLE_ENTRY: ClassVar[str] = "ticket"
+    WAVES_ENTRY: ClassVar[str] = "wave"
+    GRAPH_ENTRY: ClassVar[str] = "dependency-graph"
+    TASKS_ENTRY: ClassVar[str] = "task"
     PUSH_PREFIX: ClassVar[str] = "**Push:**"
     VIEW_START: ClassVar[str] = "<!-- plan:view -->"
     VIEW_END: ClassVar[str] = "<!-- /plan:view -->"
@@ -83,6 +99,7 @@ class TicketPlanFile:
         arrangement: Optional[PlanArrangement] = None,
         text_file: Optional[TextFile] = None,
         console: Optional[TerminalConsole] = None,
+        icons: Optional[DocumentIcons] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the file of a ticket's plan.
@@ -92,6 +109,7 @@ class TicketPlanFile:
             arrangement (Optional[PlanArrangement]): The arrangement to use, a new one when ``None``.
             text_file (Optional[TextFile]): The text file to use, a new one when ``None``.
             console (Optional[TerminalConsole]): The console to print to, a new one when ``None``.
+            icons (Optional[DocumentIcons]): The document icon list, a new one when ``None``.
             logger (Optional[Logger]): The logger of the class.
         """
         self.folder = folder
@@ -99,6 +117,7 @@ class TicketPlanFile:
         self.arrangement = arrangement if arrangement else PlanArrangement()
         self.text_file = text_file if text_file else TextFile()
         self.console = console if console else TerminalConsole()
+        self.icons = icons if icons else DocumentIcons()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -284,7 +303,7 @@ class TicketPlanFile:
         """
         self.logger.debug("Writing the section of task %s.", task.id)
         lines = [
-            f"### {task.id}: {self._cell(task.title)}",
+            self.icons.heading(3, self.TASKS_ENTRY, f"{task.id}: {self._cell(task.title)}"),
             "",
             "| Agent | Wave | Depends on | Unblocks |",
             "| --- | --- | --- | --- |",
@@ -331,6 +350,22 @@ class TicketPlanFile:
     # Publicly Exposed Methods #
     ############################
 
+    def awaiting_line(self) -> str:
+        """Return the status line of a plan the person has not approved.
+
+        Returns:
+            str: The line, as ``**Plan:** 🟡 Awaiting approval``, its icon taken from the list.
+        """
+        return f"{self.PLAN_PREFIX} {self.icons.badge(self.AWAITING_ENTRY, self.AWAITING_WORD)}"
+
+    def approved_line(self) -> str:
+        """Return the status line of an approved plan.
+
+        Returns:
+            str: The line, as ``**Plan:** 🟢 Approved``, its icon taken from the list.
+        """
+        return f"{self.PLAN_PREFIX} {self.icons.badge(self.APPROVED_ENTRY, self.APPROVED_WORD)}"
+
     def exists(self) -> bool:
         """Say whether the file exists.
 
@@ -355,9 +390,9 @@ class TicketPlanFile:
         )
         text = "\n".join(
             [
-                self.AWAITING,
+                self.awaiting_line(),
                 "",
-                f"# Plan of {self.folder.name}: {title}",
+                self.icons.heading(1, self.TITLE_ENTRY, f"Plan of {self.folder.name}: {title}"),
                 "",
                 self.VIEW_START,
                 "",
@@ -445,7 +480,7 @@ class TicketPlanFile:
         if not self.exists():
             return False
         lines = self._lines()
-        return bool(lines) and lines[0] == self.APPROVED
+        return bool(lines) and lines[0] == self.approved_line()
 
     def push(self) -> str:
         """Read the push line.
@@ -488,7 +523,7 @@ class TicketPlanFile:
     def void(self) -> None:
         """Write ``AWAITING`` in place of the status line, and change nothing else."""
         _, line_end, rest = self._text().partition("\n")
-        self.text_file.write(self.path, self.AWAITING + line_end + rest)
+        self.text_file.write(self.path, self.awaiting_line() + line_end + rest)
         self.logger.info("Voided the approval of %s.", self.path)
 
     def approve(self) -> None:
@@ -498,7 +533,7 @@ class TicketPlanFile:
             - Only the person's confirmation leads to it: ``hscaffold ticket approve`` calls it once they confirm.
         """
         _, line_end, rest = self._text().partition("\n")
-        self.text_file.write(self.path, self.APPROVED + line_end + rest)
+        self.text_file.write(self.path, self.approved_line() + line_end + rest)
         self.logger.info("Approved the plan %s.", self.path)
 
     def render(self, waves: List[List[PlanTask]]) -> str:
@@ -516,7 +551,7 @@ class TicketPlanFile:
             for dependency in task.depends_on:
                 unblocks.setdefault(dependency, []).append(task.id)
         lines: List[str] = [
-            "## Waves",
+            self.icons.heading(2, self.WAVES_ENTRY, "Waves"),
             "",
             "| Wave | Task | Agent | Depends on | Unblocks |",
             "| --- | --- | --- | --- | --- |",
@@ -527,14 +562,14 @@ class TicketPlanFile:
                     f"| {number} | {task.id} {self._cell(task.title)} | {task.agent} "
                     f"| {self._links(task.depends_on)} | {self._links(unblocks[task.id])} |"
                 )
-        lines += ["", "## Dependency graph", "", "```mermaid", "flowchart LR"]
+        lines += ["", self.icons.heading(2, self.GRAPH_ENTRY, "Dependency graph"), "", "```mermaid", "flowchart LR"]
         for number, wave in enumerate(waves, start=1):
             lines += [f'  subgraph W{number}["Wave {number}"]', "    direction TB"]
             lines += [f"    {task.id}[{self._label(task)}]" for task in wave]
             lines.append("  end")
         for task in tasks:
             lines += [f"  {dependency} --> {task.id}" for dependency in task.depends_on]
-        lines += ["```", "", "## Tasks", ""]
+        lines += ["```", "", self.icons.heading(2, self.TASKS_ENTRY, "Tasks"), ""]
         for number, wave in enumerate(waves, start=1):
             for task in wave:
                 lines += self._section(task, number, unblocks)
@@ -583,6 +618,6 @@ class TicketPlanFile:
         else:
             self.console.text("Assumptions: none.")
         if not approved:
-            self.console.text(f"To approve: set the line `{self.APPROVED}` in {location}")
+            self.console.text(f"To approve: set the line `{self.approved_line()}` in {location}")
             self.console.text(f"Then run: hscaffold {self.COMMAND} run {ticket_id}")
         self.logger.info("Printed the plan of %s, %d tasks.", ticket_id, count)

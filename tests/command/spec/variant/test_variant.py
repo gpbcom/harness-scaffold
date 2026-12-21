@@ -10,6 +10,7 @@ from hscaffold.command.hscaffold import HscaffoldCommand
 from hscaffold.command.spec.spec import SpecCommand
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.core.terminal.error.report import ErrorReport
+from hscaffold.module.document.heading.heading import DocumentHeading
 
 ENVIRONMENT = {"NO_COLOR": "1", "COLUMNS": "200", "TERM": "dumb"}
 GUARDED = "hscaffold"
@@ -103,8 +104,9 @@ class TestSpecVariant:
         )
         assert code == 0, output
         page = (project / output.strip().split(" ")[1]).read_text(encoding="utf-8")
+        words = [DocumentHeading().words(line) for line in page.splitlines()]
         for heading in ("## Columns", "## Filters", "## Sorting", "## Bulk actions"):
-            assert heading in page
+            assert heading in words
 
     def test_an_unknown_variant_exits_two_and_changes_nothing(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]

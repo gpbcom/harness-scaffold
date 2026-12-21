@@ -83,7 +83,7 @@ class TestCreation:
         assert "Write tests first." in lines[-1]
         assert "**RULE-12**" in lines[-2]
         page = (tmp_path / self.PAGES_DIR / "RULE-13.md").read_text(encoding="utf-8")
-        assert page.index("## Rule") < page.index("## Why") < page.index("## Check")
+        assert page.index("## 📏 Rule") < page.index("## 💭 Why") < page.index("## 🛡️ Check")
         assert "Fewer bugs." in page
 
     def test_a_retired_highest_rule_is_not_reused(self, tmp_path: Path) -> None:

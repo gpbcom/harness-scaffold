@@ -21,6 +21,7 @@ from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
 from hscaffold.model.module.ticket.draft.draft import TicketDraft
 from hscaffold.model.module.ticket.draft.exception import SEInvalidTicketDraftException
 from hscaffold.model.module.ticket.row.row import RoadmapTicketRow
+from hscaffold.module.document.icon.icon import DocumentIcons
 from hscaffold.module.ticket.agent.agent import TicketAgent
 from hscaffold.module.ticket.exception import (
     SETicketAgentAnswerInvalid,
@@ -48,6 +49,7 @@ class TicketOpening(TicketFlow):
         NO_SPECS (ClassVar[str]): The assumption recorded when the specs module is off.
         SECTION_LINK (ClassVar[str]): What a link of the sections holds.
         adapter (Optional[AiToolAdapter]): The adapter of the agent, or ``None`` for the configured tool.
+        icons (DocumentIcons): The document icon list, filled into the page.
         text_file (TextFile): The reader and writer of the pages.
         logger (Logger): The logger of the flow.
 
@@ -73,6 +75,7 @@ class TicketOpening(TicketFlow):
         root: Path,
         console: Optional[TerminalConsole] = None,
         adapter: Optional[AiToolAdapter] = None,
+        icons: Optional[DocumentIcons] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the flow.
@@ -81,10 +84,12 @@ class TicketOpening(TicketFlow):
             root (Path): The project root.
             console (Optional[TerminalConsole]): The console to use, a new one when ``None``.
             adapter (Optional[AiToolAdapter]): The adapter of the agent, the first configured tool when ``None``.
+            icons (Optional[DocumentIcons]): The icon list to use, the shipped one when ``None``.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
         """
         super().__init__(root, console)
         self.adapter = adapter
+        self.icons = icons if icons else DocumentIcons()
         self.text_file = TextFile()
         self.logger = logger if logger else getLogger(__name__)
 
@@ -304,7 +309,7 @@ class TicketOpening(TicketFlow):
         }
         self.logger.debug("Rendering the page of %s with %d items.", row.id, len(items))
         template = AppConfigFile().templates(self.TEMPLATE_OWNER) / self.PAGE_TEMPLATE
-        return TemplateRenderer().fill(template, values)
+        return self.icons.fill(TemplateRenderer().fill(template, values))
 
     async def open_ticket(self, ticket_id: str) -> ExitCode:
         """Write the ``TICKET.md`` of a roadmap ticket.

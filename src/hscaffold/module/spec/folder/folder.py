@@ -25,6 +25,7 @@ from hscaffold.model.module.lifecycle.change.enums import ChangeKind
 from hscaffold.model.module.lifecycle.preview.preview import ChangePreview
 from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
 from hscaffold.model.module.spec.template.enums import SpecTemplateKind
+from hscaffold.module.document.icon.icon import DocumentIcons
 from hscaffold.module.lifecycle.backup.backup import BackupFolder
 from hscaffold.module.lifecycle.upgrade.diff.diff import UpgradeDiff
 from hscaffold.module.lifecycle.upgrade.preview.preview import UpgradePreview
@@ -50,6 +51,7 @@ class SpecFolder(SpecFlow):
         assume_yes (bool): Whether to write without asking.
         template (SpecPageTemplate): The templates to render, which check an overriding page template.
         screen (SpecScreenTemplate): The GUI templates, rendered only when an interface is declared.
+        icons (DocumentIcons): The document icon list, which fills every file after the overrides are merged.
         logger (Logger): Logger instance.
 
     Notes:
@@ -75,6 +77,7 @@ class SpecFolder(SpecFlow):
         assume_yes: bool = False,
         template: Optional[SpecPageTemplate] = None,
         console: Optional[TerminalConsole] = None,
+        icons: Optional[DocumentIcons] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the flow.
@@ -86,13 +89,15 @@ class SpecFolder(SpecFlow):
             assume_yes (bool): Whether to write without asking.
             template (Optional[SpecPageTemplate]): The templates, the shipped ones when ``None``.
             console (Optional[TerminalConsole]): The console to use, a new one when ``None``.
+            icons (Optional[DocumentIcons]): The document icon list, the shipped one when ``None``.
             logger (Optional[Logger]): Logger to use, a module logger when ``None``.
         """
         super().__init__(roots, folder, console)
         self.logger = logger if logger else getLogger(__name__)
         self.engine_version = engine_version
         self.assume_yes = assume_yes
-        self.template = template if template else SpecPageTemplate()
+        self.icons = icons if icons else DocumentIcons()
+        self.template = template if template else SpecPageTemplate(icons=self.icons)
         self.screen = SpecScreenTemplate()
 
     ############################
@@ -249,12 +254,12 @@ class SpecFolder(SpecFlow):
             source = f"{OverrideFolder.DEFAULT_FOLDER}/{path}"
             if path in report.applied and entry.kind == SpecTemplateKind.PAGE:
                 checker = self.screen if entry in screens else self.template
-                checker.check_sections(entry, report.merged[path], source)
+                checker.check_sections(entry, self.icons.fill(report.merged[path]), source)
             override = source if path in report.applied else None
             managed = ManagedFile(
                 path=path, tool=self.TOOL, kind=ManagedFileKind.SKELETON, template=entry.id, override=override
             )
-            files.append((managed, report.merged[path].encode("utf-8")))
+            files.append((managed, self.icons.fill(report.merged[path]).encode("utf-8")))
         files.sort(key=lambda item: item[0].path)
         kept = [orphan for orphan in report.orphans if orphan.startswith(f"{self.folder}/")]
         self.logger.info("Rendered %d files for %s.", len(files), self.folder)

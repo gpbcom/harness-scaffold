@@ -43,8 +43,8 @@ class TestTicketPlanFile:
         plan = a_file(tmp_path, a_plan())
         assert plan.exists()
         text = plan.path.read_text(encoding="utf-8")
-        assert text.splitlines()[0] == "**Plan:** 🟡 Awaiting approval"
-        assert "# Plan of " + tmp_path.name + ": A title" in text
+        assert text.splitlines()[0] == plan.awaiting_line()
+        assert "# 🎫 Plan of " + tmp_path.name + ": A title" in text
         assert TicketPlanFile.VIEW_START in text
         assert TicketPlanFile.VIEW_END in text
 
@@ -90,7 +90,7 @@ class TestTicketPlanFile:
     def test_the_file_is_approved_once_the_person_writes_the_approved_line(self, tmp_path: Path) -> None:
         plan = a_file(tmp_path, a_plan())
         text = plan.path.read_text(encoding="utf-8")
-        plan.path.write_text(text.replace(TicketPlanFile.AWAITING, TicketPlanFile.APPROVED, 1), encoding="utf-8")
+        plan.path.write_text(text.replace(plan.awaiting_line(), plan.approved_line(), 1), encoding="utf-8")
         assert plan.approved()
 
     def test_the_file_is_current_after_write(self, tmp_path: Path) -> None:
@@ -99,7 +99,7 @@ class TestTicketPlanFile:
     def test_the_file_is_still_current_after_the_status_line_changed(self, tmp_path: Path) -> None:
         plan = a_file(tmp_path, a_plan())
         text = plan.path.read_text(encoding="utf-8")
-        plan.path.write_text(text.replace(TicketPlanFile.AWAITING, TicketPlanFile.APPROVED, 1), encoding="utf-8")
+        plan.path.write_text(text.replace(plan.awaiting_line(), plan.approved_line(), 1), encoding="utf-8")
         assert plan.current()
 
     def test_the_file_is_not_current_once_a_brief_of_the_block_is_edited(self, tmp_path: Path) -> None:
@@ -129,7 +129,7 @@ class TestTicketPlanFile:
         plan = a_file(tmp_path, a_plan())
         before = plan.digest()
         text = plan.path.read_text(encoding="utf-8")
-        plan.path.write_text(text.replace(TicketPlanFile.AWAITING, TicketPlanFile.APPROVED, 1), encoding="utf-8")
+        plan.path.write_text(text.replace(plan.awaiting_line(), plan.approved_line(), 1), encoding="utf-8")
         assert plan.digest() == before
         plan.write("A title", a_plan()[:1])
         assert plan.digest() != before
@@ -137,7 +137,7 @@ class TestTicketPlanFile:
     def test_void_puts_the_line_back_and_changes_nothing_else(self, tmp_path: Path) -> None:
         plan = a_file(tmp_path, a_plan())
         original = plan.path.read_text(encoding="utf-8")
-        plan.path.write_text(original.replace(TicketPlanFile.AWAITING, TicketPlanFile.APPROVED, 1), encoding="utf-8")
+        plan.path.write_text(original.replace(plan.awaiting_line(), plan.approved_line(), 1), encoding="utf-8")
         plan.void()
         assert plan.path.read_text(encoding="utf-8") == original
         assert not plan.approved()

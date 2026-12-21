@@ -14,6 +14,7 @@ from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
 from hscaffold.model.module.ticket.plan.catalog.catalog import PlanQuestionCatalog
 from hscaffold.model.module.ticket.plan.question.enums import PlanQuestionAnswer, PlanQuestionKind
 from hscaffold.model.module.ticket.plan.question.question import PlanQuestion
+from hscaffold.module.document.heading.heading import DocumentHeading
 from hscaffold.module.ticket.flow import TicketFlow
 from hscaffold.module.ticket.opening.check.check import TicketCheck
 from hscaffold.module.ticket.plan.arrangement.arrangement import PlanArrangement
@@ -30,6 +31,7 @@ class PlanQuestionDetection:
         FINDINGS (ClassVar[Dict[PlanQuestionKind, str]]): The sentence of each kind.
         root (Path): The project root.
         app_config (AppConfigFile): The reader of ``app.yaml``.
+        heading (DocumentHeading): Compares headings by their words.
         catalog(PlanQuestionCatalog): The patterns to match the files against.
         logger (Logger): The logger of the class.
 
@@ -85,6 +87,7 @@ class PlanQuestionDetection:
         self.root = root
         self.logger = logger if logger else getLogger(__name__)
         self.app_config = app_config if app_config else AppConfigFile()
+        self.heading = DocumentHeading()
         self.catalog = catalog if catalog else self.read_catalog()
 
     ############################
@@ -104,7 +107,7 @@ class PlanQuestionDetection:
         skipping = False
         for line in text.splitlines():
             if line.startswith("## "):
-                skipping = line.rstrip() in self.LEFT_OUT
+                skipping = any(self.heading.same(line, left) for left in self.LEFT_OUT)
             if not skipping:
                 kept.append(line)
         self.logger.debug("Kept %d of the lines of the ticket.", len(kept))

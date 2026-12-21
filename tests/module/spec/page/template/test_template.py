@@ -10,6 +10,7 @@ import pytest
 # First-party imports
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.module.spec.kind.kind import SpecKind
+from hscaffold.module.document.heading.heading import DocumentHeading
 from hscaffold.module.spec.exception import SESpecTemplateNoSection, SESpecTemplateSectionRemoved
 from hscaffold.module.spec.page.template.template import SpecPageTemplate
 
@@ -61,7 +62,8 @@ class TestSpecPageTemplate:
         target.write_text(text, encoding="utf-8", newline="")
 
     def _sections(self, text: str) -> List[str]:
-        return [line for line in text.splitlines() if line.startswith("## ")]
+        heading = DocumentHeading()
+        return [heading.words(line) for line in text.splitlines() if line.startswith("## ")]
 
     def test_the_shipped_business_rule_template_holds_its_sections_in_order(self, tmp_path: Path) -> None:
         text = SpecPageTemplate().text(tmp_path, self.FOLDER, self._kind("br", "business-rule", "📏"), self._config())

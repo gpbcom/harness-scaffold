@@ -80,8 +80,8 @@ def approve(folder: Path) -> None:
     path = folder / TicketPlanFile.FILE_NAME
     text = path.read_text(encoding="utf-8")
     first, rest = text.split("\n", 1)
-    assert first == TicketPlanFile.AWAITING
-    path.write_text(TicketPlanFile.APPROVED + "\n" + rest, encoding="utf-8")
+    assert first == TicketPlanFile(folder).awaiting_line()
+    path.write_text(TicketPlanFile(folder).approved_line() + "\n" + rest, encoding="utf-8")
 
 
 def run_review(

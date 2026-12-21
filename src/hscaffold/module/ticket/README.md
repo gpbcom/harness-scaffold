@@ -612,6 +612,28 @@ A merge of a mergeable file is written by `MergeableMerge`: a generated file tak
 list keeps the lines that both sides added
 ([`group/merge/merge.py`](group/merge/merge.py)).
 
+### Icons of the ticket documents
+
+The documents the module writes (`TICKET.md`, `PLAN.md` and `PROGRESS.md`) take every icon from the one list of the
+document module, [`DocumentIcons`](../document/icon/icon.py), so one icon has one meaning in every document of the
+engine ([REQ-T07-09](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-09-every-generated-document-takes-its-icons-from-one-list.md),
+[D53](../../../../docs/specs/06-decisions/product/d53-one-rich-icon-list-for-every-specification-and-ticket-document.md)).
+No template and no Python file holds an icon of its own:
+
+1. **Titles and sections.** [`TicketPlanFile`](plan/document/document.py) gives the title, the waves, the graph and the
+   tasks section their entries, and each task heading its own. [`TicketOpening`](opening/opening.py) fills the template
+   of `TICKET.md` through the same list, and [`TicketProgressFile`](progress/progress.py) gives the title and the
+   assumptions and events sections theirs.
+2. **The two status lines.** `PLAN.md` opens with `**Plan:**` followed by a state, and the icon comes before its word.
+   [`TicketPlanFile.awaiting_line()`](plan/document/document.py) gives the line of a plan the person has not approved,
+   and `approved_line()` the line of an approved one, each with the icon of its state. The text of both lines is exact:
+   `approve` writes `approved_line()`, and `approved()` is true only when the first line is exactly that line, so the
+   icon is part of the check.
+3. **Documents written before.** A document written before the icons, or by hand without them, is still read. Every
+   heading is found by its words through `DocumentHeading`, never by its icon, so a `PROGRESS.md` without icons is
+   extended as it is, and the ticket checks pass on it as they did (D47). Only the sections the module edits are
+   changed; any other text of the file is kept.
+
 ## 🕸️ Code graph
 
 ![Code graph of the ticket module](.graphify/graph.svg)

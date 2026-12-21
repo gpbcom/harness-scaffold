@@ -111,7 +111,7 @@ class TestDocument:
         assert "after" in body
 
     def test_the_last_section_stops_before_the_footer(self) -> None:
-        text = "# T\n\n## Last\nLast text.\n\n---\n\n[⬆️ Back](../README.md)\n"
+        text = "# T\n\n## Last\nLast text.\n\n---\n\n⬆️ [Up](../README.md)\n"
         body = self._doc(text).sections()[0][2]
         assert body.startswith("Last text.")
         assert "⬆️" not in body
@@ -138,15 +138,15 @@ class TestDocument:
         assert self._doc(text).breadcrumb() is None
 
     def test_the_footer_is_the_last_line_after_a_rule_holding_an_up_arrow(self) -> None:
-        footer = "[⬆️ Back](../README.md)"
+        footer = "⬆️ [Up](../README.md)"
         assert self._doc(f"# T\n\ntext\n\n---\n\n{footer}\n\n").footer() == footer
 
     @pytest.mark.parametrize(
         "text",
         [
-            "# T\n\ntext\n\n[⬆️ Back](../README.md)\n",
+            "# T\n\ntext\n\n⬆️ [Up](../README.md)\n",
             "# T\n\n---\n\n[Back](../README.md)\n",
-            "# T\n\n---\n\n[⬆️ Back](../README.md)\n\nmore text\n",
+            "# T\n\n---\n\n⬆️ [Up](../README.md)\n\nmore text\n",
         ],
     )
     def test_a_last_line_without_the_rule_or_the_arrow_is_no_footer(self, text: str) -> None:

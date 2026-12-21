@@ -1,38 +1,38 @@
-# 📌 Requirement template
+# {{icon:requirement}} Requirement template
 
-**Status:** ✅ specified
+**Status:** {{badge:done:specified}}
 
 Copy this file for a new page of this kind. Keep every section, in this order; write "None" or link a question in
 `07-questions/` rather than leave one blank.
 
-## Statement
+## {{icon:statement}} Statement
 
 _The requirement in one sentence, with "must"._
 
-## Why
+## {{icon:why}} Why
 
 _The functional capabilities or rules that need it._
 
-## Acceptance criteria
+## {{icon:acceptance-criteria}} Acceptance criteria
 
 _Numbered, measurable criteria._
 
-## Measure
+## {{icon:measure}} Measure
 
 _How it is measured, and the target value._
 
-## Priority
+## {{icon:priority}} Priority
 
 _Must, should or could, within the first version._
 
-## Capabilities served
+## {{icon:used-by}} Capabilities served
 
 _Links to the capabilities that rely on it._
 
-## Tests
+## {{icon:tests}} Tests
 
 _How it will be tested, on which platforms._
 
-## Open questions
+## {{icon:question}} Open questions
 
 _Links to open questions, or "None"._

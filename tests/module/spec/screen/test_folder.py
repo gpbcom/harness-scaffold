@@ -12,6 +12,7 @@ from hscaffold.core.exception.enums import ExitCode
 from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.engine.managed.file.manifest.manifest import ManifestFile
 from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
+from hscaffold.module.document.heading.heading import DocumentHeading
 from hscaffold.module.spec.exception import SESpecTemplateSectionRemoved
 from hscaffold.module.spec.folder.folder import SpecFolder
 from tests.module.lifecycle.tty import TtyProbe
@@ -134,7 +135,9 @@ class TestScreenFolder:
 
     def test_an_override_that_drops_the_states_section_is_refused_and_nothing_is_written(self, tmp_path: Path) -> None:
         lines = [
-            line for line in self._shipped_screen(tmp_path).splitlines(keepends=True) if line.strip() != "## States"
+            line
+            for line in self._shipped_screen(tmp_path).splitlines(keepends=True)
+            if DocumentHeading().words(line.strip()) != "## States"
         ]
         project = self._project(tmp_path, self.WEB)
         self._override(project, "".join(lines))

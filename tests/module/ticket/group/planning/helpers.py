@@ -74,7 +74,7 @@ def write_plan(
     plan.write("Sample", [a_task("K01", brief=brief if brief is not None else "Do the work of K01.")])
     text = plan.path.read_text(encoding="utf-8")
     if approved:
-        text = text.replace(TicketPlanFile.AWAITING, TicketPlanFile.APPROVED, 1)
+        text = text.replace(plan.awaiting_line(), plan.approved_line(), 1)
     if stale:
         head, marker, tail = text.partition("```json")
         text = head + marker + tail.replace("Do the work of K01.", "Do something else.", 1)

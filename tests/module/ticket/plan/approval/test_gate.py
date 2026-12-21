@@ -33,8 +33,6 @@ modules:
   tickets: true
 """
 TICKET = "T1.01"
-AWAITING = "**Plan:** 🟡 Awaiting approval"
-APPROVED = "**Plan:** 🟢 Approved"
 BRIEF = "Do the work of K01."
 
 
@@ -76,8 +74,12 @@ class TestPlanApprovalGate:
         path.write_text(head + marker + tail.replace(BRIEF, brief), encoding="utf-8")
 
     def _approve(self, root: Path) -> Path:
-        path = root / "docs" / "tickets" / TICKET / "PLAN.md"
-        path.write_text(path.read_text(encoding="utf-8").replace(AWAITING, APPROVED, 1), encoding="utf-8")
+        folder = root / "docs" / "tickets" / TICKET
+        plan = TicketPlanFile(folder)
+        path = folder / "PLAN.md"
+        path.write_text(
+            path.read_text(encoding="utf-8").replace(plan.awaiting_line(), plan.approved_line(), 1), encoding="utf-8"
+        )
         return path
 
     def _events(self, root: Path, text: str) -> List[str]:
@@ -96,7 +98,7 @@ class TestPlanApprovalGate:
             gate.check(TICKET)
         message = str(caught.value)
         assert "not approved" in message
-        assert APPROVED in message
+        assert TicketPlanFile(root / "docs" / "tickets" / TICKET).approved_line() in message
         assert self._snapshot(root) == before
 
     def test_a_missing_plan_is_refused(self, tmp_path: Path) -> None:
@@ -123,7 +125,7 @@ class TestPlanApprovalGate:
         with pytest.raises(SETicketPlanStale):
             gate.check(TICKET)
         assert not plan.approved()
-        assert path.read_text(encoding="utf-8").splitlines()[0] == AWAITING
+        assert path.read_text(encoding="utf-8").splitlines()[0] == TicketPlanFile(path.parent).awaiting_line()
         assert len(self._events(root, PlanApprovalGate.VOID_EVENT)) == 1
         assert self._events(root, PlanApprovalGate.APPROVED_EVENT) == []
 
@@ -153,7 +155,7 @@ class TestPlanApprovalGate:
         with pytest.raises(SETicketPlanStale):
             gate.check(TICKET)
         assert not plan.approved()
-        assert path.read_text(encoding="utf-8").splitlines()[0] == AWAITING
+        assert path.read_text(encoding="utf-8").splitlines()[0] == TicketPlanFile(path.parent).awaiting_line()
         assert len(self._events(root, PlanApprovalGate.VOID_EVENT)) == 1
 
     def test_a_brief_edited_in_both_places_before_the_first_check_is_stale(self, tmp_path: Path) -> None:

@@ -6,6 +6,7 @@ from logging import Logger, getLogger
 from typing import ClassVar, List, Optional
 
 # First-party imports
+from hscaffold.module.document.icon.icon import DocumentIcons
 from hscaffold.module.spec.page.navigation.navigation import SpecPageNavigation
 
 
@@ -13,7 +14,7 @@ class SpecChangeReadme:
     """The Contents table of a folder README, transformed by a change, with no file written.
 
     Attributes:
-        WITHDRAWN (ClassVar[str]): The status icon of a withdrawn page.
+        WITHDRAWN (ClassVar[str]): The status icon of a withdrawn page, read from the document icon list.
         LABEL (ClassVar[str]): The pattern of the label of a link.
         ID_CELL (ClassVar[int]): The index of the ID cell of a row split on its bars.
         TITLE_CELL (ClassVar[int]): The index of the title cell of a row split on its bars.
@@ -21,7 +22,7 @@ class SpecChangeReadme:
         logger (Logger): The logger of the README operations.
     """
 
-    WITHDRAWN: ClassVar[str] = "🚫"
+    WITHDRAWN: ClassVar[str] = DocumentIcons().icon("out-of-scope")
     LABEL: ClassVar[str] = r"\[[^\]]*\]"
     ID_CELL: ClassVar[int] = 2
     TITLE_CELL: ClassVar[int] = 3

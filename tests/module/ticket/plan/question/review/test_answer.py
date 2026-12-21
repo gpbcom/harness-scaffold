@@ -30,7 +30,7 @@ class TestPlanQuestionReviewAnswer:
         plan = TicketPlanFile(folder)
         assert result is True
         assert plan.tasks()[1].covers == [REQUIREMENT]
-        assert (folder / "PLAN.md").read_text(encoding="utf-8").splitlines()[0] == TicketPlanFile.AWAITING
+        assert (folder / "PLAN.md").read_text(encoding="utf-8").splitlines()[0] == plan.awaiting_line()
         assert plan.current()
         assert f"K02 covers {REQUIREMENT}." in output
         assert (
@@ -86,7 +86,8 @@ class TestPlanQuestionReviewAnswer:
         tasks = {task.id: task for task in TicketPlanFile(folder).tasks()}
         assert result is True
         assert DATA_MODEL_PAGE in tasks["K02"].files
-        assert (folder / "PLAN.md").read_text(encoding="utf-8").splitlines()[0] == TicketPlanFile.AWAITING
+        first = (folder / "PLAN.md").read_text(encoding="utf-8").splitlines()[0]
+        assert first == TicketPlanFile(folder).awaiting_line()
 
     def test_change_file_takes_the_page_found_when_the_line_is_empty(self, tmp_path: Path) -> None:
         folder = a_project(tmp_path, storage_tasks(), requirements=[])

@@ -33,7 +33,7 @@ class TestTicketProgressFile:
     def test_create_writes_only_the_header_line(self, tmp_path: Path) -> None:
         file = a_file(tmp_path)
         file.create()
-        assert file.path.read_bytes() == b"# Progress of T5.06\n"
+        assert file.path.read_bytes() == "# 🎫 Progress of T5.06\n".encode()
 
     def test_create_leaves_an_existing_file_byte_for_byte(self, tmp_path: Path) -> None:
         file = a_file(tmp_path)
@@ -57,9 +57,9 @@ class TestTicketProgressFile:
         file = a_file(tmp_path)
         file.add_assumptions(["first", "second"])
         lines = lines_of(file)
-        assert lines[0] == "# Progress of T5.06"
-        assert "## Assumptions" in lines
-        start = lines.index("## Assumptions")
+        assert lines[0] == "# 🎫 Progress of T5.06"
+        assert "## 🧐 Assumptions" in lines
+        start = lines.index("## 🧐 Assumptions")
         assert lines[start + 1 :][:3].count("- first") == 1
         assert "- second" in lines
         assert file.assumptions() == ["first", "second"]
@@ -96,7 +96,7 @@ class TestTicketProgressFile:
         file = a_file(tmp_path)
         file.add_event("Plan approved.", MOMENT)
         lines = lines_of(file)
-        assert "## Events" in lines
+        assert "## 📆 Events" in lines
         assert "- 2026-12-15T10:00:00Z Plan approved." in lines
 
     def test_a_moment_in_another_zone_is_written_in_utc(self, tmp_path: Path) -> None:
@@ -134,7 +134,7 @@ class TestTicketProgressFile:
             file.add_event("e", MOMENT)
             file.add_assumptions(["a"])
         lines = lines_of(file)
-        assert lines.index("## Assumptions") < lines.index("## Events")
+        assert lines.index("## 🧐 Assumptions") < lines.index("## 📆 Events")
         assert lines.index("- a") < lines.index("- 2026-12-15T10:00:00Z e")
         assert file.assumptions() == ["a"]
         assert file.events() == ["e"]

@@ -19,6 +19,8 @@ from hscaffold.model.core.file.template.template import Template
 from hscaffold.model.module.spec.kind.kind import SpecKind
 from hscaffold.model.module.spec.template.exception import SEInvalidSpecTemplateException
 from hscaffold.model.module.spec.template.template import SpecTemplate
+from hscaffold.module.document.heading.heading import DocumentHeading
+from hscaffold.module.document.icon.icon import DocumentIcons
 from hscaffold.module.spec.exception import (
     SESpecTemplateNoSection,
     SESpecTemplateSectionRemoved,
@@ -36,12 +38,15 @@ class SpecPageTemplate:
         LIST_KEY (ClassVar[str]): The key of the list of entries.
         TEMPLATES_FOLDER (ClassVar[str]): The folder of the page templates, below the specifications folder.
         STATUS_PREFIX (ClassVar[str]): The start of a status line.
-        STATUS (ClassVar[str]): The status of a new page.
+        STATUS_ENTRY (ClassVar[str]): The entry of the document icon list that gives the status icon of a new page.
+        STATUS_WORD (ClassVar[str]): The word of the status of a new page.
         SECTION_PREFIX (ClassVar[str]): The start of a level-two heading.
         FENCE (ClassVar[str]): The start of a code fence line.
         folder (Path): The folder of the shipped template files, with the ``templates.yaml`` when one is read.
         on_disk (bool): Whether the list is read from a ``templates.yaml`` in the folder rather than ``app.yaml``.
         source (str): Where the list is read from, shown in messages.
+        icons (DocumentIcons): The document icon list.
+        heading (DocumentHeading): The comparer of headings by their words.
         logger (Logger): The logger of the templates.
 
     Notes:
@@ -55,19 +60,28 @@ class SpecPageTemplate:
     LIST_KEY: ClassVar[str] = "templates"
     TEMPLATES_FOLDER: ClassVar[str] = "_templates"
     STATUS_PREFIX: ClassVar[str] = "**Status:**"
-    STATUS: ClassVar[str] = "⬜ to specify"
+    STATUS_ENTRY: ClassVar[str] = "not-started"
+    STATUS_WORD: ClassVar[str] = "to specify"
     SECTION_PREFIX: ClassVar[str] = "## "
     FENCE: ClassVar[str] = "```"
 
-    def __init__(self, folder: Optional[Path] = None, logger: Optional[Logger] = None) -> None:
+    def __init__(
+        self,
+        folder: Optional[Path] = None,
+        icons: Optional[DocumentIcons] = None,
+        logger: Optional[Logger] = None,
+    ) -> None:
         """Create the reader of the templates.
 
         Args:
             folder (Optional[Path]): The folder of a ``templates.yaml`` and its files, ``conf/templates/spec`` and
                 the section of ``app.yaml`` by default.
+            icons (Optional[DocumentIcons]): The document icon list, the shipped one by default.
             logger (Optional[Logger]): The logger to use, a module logger by default.
         """
         self.logger = logger if logger else getLogger(__name__)
+        self.icons = icons if icons else DocumentIcons()
+        self.heading = DocumentHeading()
         self.on_disk = folder is not None
         self.folder = folder if folder else AppConfigFile().templates(self.TEMPLATES_OWNER)
         self.source = (
@@ -245,6 +259,14 @@ class SpecPageTemplate:
         self.logger.debug("Built %d templates from %s.", len(templates), self.folder)
         return templates
 
+    def status(self) -> str:
+        """Give the status of a new page.
+
+        Returns:
+            str: The icon of ``STATUS_ENTRY`` and ``STATUS_WORD``.
+        """
+        return self.icons.badge(self.STATUS_ENTRY, self.STATUS_WORD)
+
     def sections(self, text: str) -> List[str]:
         """List the level-two headings of a template text, in order.
 
@@ -283,8 +305,9 @@ class SpecPageTemplate:
                 f"The override {source} has no section.",  # noqa: E501
                 "Add the sections of the shipped template to the override.",
             )
+        present = [self.heading.words(line) for line in found]
         for required in template.required_sections:
-            if required not in found:
+            if self.heading.words(required) not in present:
                 self.logger.error("The override %s drops the section %s.", source, required)
                 raise SESpecTemplateSectionRemoved(
                     f"The override {source} drops the required section {required}.",  # noqa: E501
@@ -315,7 +338,7 @@ class SpecPageTemplate:
         shipped = TemplateRenderer(self.templates()).render(entry.id, config).text
         path = f"{specs_folder}/{self.TEMPLATES_FOLDER}/{entry.id}.md"
         report = OverrideFolder(root).merge_all({path: shipped})
-        merged = report.merged[path]
+        merged = self.icons.fill(report.merged[path])
         if path in report.applied:
             self.check_sections(entry, merged, f"{OverrideFolder.DEFAULT_FOLDER}/{path}")
             self.logger.info("Using the override of the template %s.", entry.id)
@@ -346,7 +369,7 @@ class SpecPageTemplate:
             body.pop(0)
         while body and not body[-1].strip():
             body.pop()
-        parts = [breadcrumb, "", heading, "", f"{self.STATUS_PREFIX} {self.STATUS}", ""]
+        parts = [breadcrumb, "", heading, "", f"{self.STATUS_PREFIX} {self.status()}", ""]
         parts.extend(body)
         parts.extend(["", "---", "", footer])
         self.logger.debug("Built a page of %d lines.", len(parts))

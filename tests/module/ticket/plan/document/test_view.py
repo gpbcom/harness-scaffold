@@ -26,7 +26,7 @@ class TestPlanView:
         return TicketPlanFile(Path("T1.01")).render(waves)
 
     def test_the_waves_table_lists_every_task(self) -> None:
-        table = section(self._render(waves_of(a_plan())), "## Waves")
+        table = section(self._render(waves_of(a_plan())), "## 🌊 Waves")
         rows = [line for line in table.splitlines() if line.startswith("|")]
         assert len(rows) >= 5
         for task_id in ("K01", "K02", "K03", "K04", "K05"):
@@ -45,13 +45,13 @@ class TestPlanView:
 
     def test_each_task_has_its_own_section(self) -> None:
         page = self._render(waves_of(a_plan()))
-        assert "## Dependency graph" in page
+        assert "## 🕸️ Dependency graph" in page
         for task_id in ("K01", "K02", "K03", "K04", "K05"):
-            assert f"### {task_id}: Task {task_id}" in page
+            assert f"### 🔧 {task_id}: Task {task_id}" in page
 
     def test_a_task_section_holds_its_agent_files_brief_and_done_when(self) -> None:
         tasks = [a_task("K01", agent="test-writer", files=["tests/a.py", "tests/b.py"])]
-        text = section(self._render([tasks]), "## Tasks")
+        text = section(self._render([tasks]), "## 🔧 Tasks")
         assert "test-writer" in text
         assert "tests/a.py" in text
         assert "tests/b.py" in text
@@ -60,7 +60,7 @@ class TestPlanView:
 
     def test_a_pipe_in_a_title_does_not_break_the_table(self) -> None:
         tasks = [a_task("K01", title="Read a|b")]
-        table = section(self._render([tasks]), "## Waves")
+        table = section(self._render([tasks]), "## 🌊 Waves")
         counts = {len(re.findall(r"(?<!\\)\|", line)) for line in table.splitlines() if line.startswith("|")}
         assert len(counts) == 1
 

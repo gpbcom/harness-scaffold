@@ -3,11 +3,12 @@ from __future__ import annotations
 # Standard library imports
 import re
 from logging import Logger, getLogger
-from typing import ClassVar, Dict, List, Optional, Set, Tuple
+from typing import ClassVar, Dict, List, Optional, Tuple
 
 # First-party imports
 from hscaffold.model.module.spec.check.enums import SpecCheckName
 from hscaffold.model.module.spec.check.finding.finding import SpecFinding
+from hscaffold.module.document.heading.heading import DocumentHeading
 from hscaffold.module.spec.check.structure.structure import StructuralCheck
 from hscaffold.module.spec.tree.document.document import SpecDocument
 from hscaffold.module.spec.tree.tree import SpecTree
@@ -24,11 +25,14 @@ class SpecSectionCheck(StructuralCheck):
         PREFIX (ClassVar[str]): The pattern of the letters that start an ID.
         templates (Dict[str, List[str]]): The level-two headings of the template of each kind code, in order.
         alternatives (Dict[str, List[List[str]]]): The other headings a page of each kind code may follow.
+        heading (DocumentHeading): The comparer of headings by their words.
         logger (Logger): The logger of the check.
 
     Notes:
         - A page is judged against its template then each alternative, and keeps the findings of the list that
           gives the fewest, the first on a tie.
+        - Headings are compared by their words, so an icon on either side changes no finding. A message quotes a page
+          heading as the page writes it, and a missing one by its words.
     """
 
     NAME: ClassVar[SpecCheckName] = SpecCheckName.SECTIONS
@@ -53,6 +57,7 @@ class SpecSectionCheck(StructuralCheck):
         """
         super().__init__()
         self.logger = logger if logger else getLogger(__name__)
+        self.heading = DocumentHeading()
         self.templates = templates
         self.alternatives: Dict[str, List[List[str]]] = alternatives if alternatives else {}
 
@@ -88,22 +93,24 @@ class SpecSectionCheck(StructuralCheck):
             List[Tuple[int, str]]: The line and the message of each breach found at a heading.
         """
         found: List[Tuple[int, str]] = []
-        seen: Set[str] = set()
+        words = [self.heading.words(item) for item in template]
+        seen: Dict[str, str] = {}
         highest: Optional[Tuple[int, str]] = None
         for line, heading, body in document.sections():
-            if heading in seen:
+            key = self.heading.words(heading)
+            if key in seen:
                 found.append((line, f'"{heading}" appears twice. Keep one.'))
                 continue
-            seen.add(heading)
-            if heading not in template:
+            seen[key] = heading
+            if key not in words:
                 found.append((line, f'"{heading}" is not in the template. Remove it, or add it to the template.'))
                 continue
-            position = template.index(heading)
+            position = words.index(key)
             if highest is not None and highest[0] > position:
                 culprit = min(
-                    (template.index(other), other)
-                    for other in seen
-                    if other in template and template.index(other) > position
+                    (words.index(other), written)
+                    for other, written in seen.items()
+                    if other in words and words.index(other) > position
                 )[1]
                 found.append((line, f'"{heading}" is out of order. Put it before "{culprit}".'))
             if highest is None or position > highest[0]:
@@ -124,10 +131,15 @@ class SpecSectionCheck(StructuralCheck):
             List[SpecFinding]: The findings of the page, in line order.
         """
         found = self._order(document, template)
-        present = {heading for _, heading, _ in document.sections()}
+        present = {self.heading.words(heading) for _, heading, _ in document.sections()}
         for heading in template:
-            if heading not in present:
-                found.append((document.title_line, f'"{heading}" is missing. Add it in the order of the template.'))
+            if self.heading.words(heading) not in present:
+                found.append(
+                    (
+                        document.title_line,
+                        f'"{self.heading.words(heading)}" is missing. Add it in the order of the template.',
+                    )
+                )
         found.sort(key=lambda item: item[0])
         self.logger.debug("The page %s has %d section findings.", document.relative, len(found))
         return [self._finding(document, line, message) for line, message in found]

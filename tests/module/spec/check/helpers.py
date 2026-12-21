@@ -9,6 +9,8 @@ from typing import Dict, List, Optional, Tuple
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
+from hscaffold.module.document.heading.heading import DocumentHeading
+from hscaffold.module.document.icon.icon import DocumentIcons
 from hscaffold.module.spec.check.check import SpecCheck
 from tests.module.lifecycle.tty import TtyProbe
 
@@ -103,11 +105,13 @@ class CheckProject:
         return " › ".join(parts)
 
     def _sections(self, template: str, extra: str) -> str:
-        text = (self.TEMPLATES / f"{template}.md").read_text(encoding="utf-8")
+        text = DocumentIcons().fill((self.TEMPLATES / f"{template}.md").read_text(encoding="utf-8"))
+        heading = DocumentHeading()
         blocks: List[str] = []
         for line in text.splitlines():
             if not line.startswith("## "):
                 continue
+            line = heading.words(line)
             match line:
                 case "## Flowchart":
                     body = self.FLOWCHART

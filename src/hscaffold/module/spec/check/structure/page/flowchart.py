@@ -7,6 +7,7 @@ from typing import ClassVar, List, Optional, Tuple
 # First-party imports
 from hscaffold.model.module.spec.check.enums import SpecCheckName
 from hscaffold.model.module.spec.check.finding.finding import SpecFinding
+from hscaffold.module.document.heading.heading import DocumentHeading
 from hscaffold.module.spec.check.structure.structure import StructuralCheck
 from hscaffold.module.spec.tree.document.document import SpecDocument
 from hscaffold.module.spec.tree.tree import SpecTree
@@ -24,6 +25,7 @@ class SpecFlowchartCheck(StructuralCheck):
         SEQUENCE_OPENING (ClassVar[str]): The first line of a sequence diagram.
         FLOWCHART_MESSAGE (ClassVar[str]): The message of a missing flowchart.
         SEQUENCE_MESSAGE (ClassVar[str]): The message of a missing sequence diagram.
+        heading (DocumentHeading): The comparer of headings by their words.
         logger (Logger): The logger of the check.
     """
 
@@ -50,23 +52,40 @@ class SpecFlowchartCheck(StructuralCheck):
         """
         super().__init__()
         self.logger = logger if logger else getLogger(__name__)
+        self.heading = DocumentHeading()
 
     ############################
     # Internal Helpers Methods #
     ############################
+
+    def _written(self, document: SpecDocument, heading: str) -> str:
+        """Find the heading of a section as the page writes it.
+
+        Args:
+            document (SpecDocument): The page.
+            heading (str): The heading by its words, such as ``## Flowchart``.
+
+        Returns:
+            str: The page's heading with the same words, or ``heading`` itself when the page has none.
+        """
+        for _, title, _ in document.sections():
+            if self.heading.same(title, heading):
+                return title
+        self.logger.debug("The page %s has no %s section as written.", document.relative, heading)
+        return heading
 
     def _line_of(self, document: SpecDocument, heading: str) -> int:
         """Find the line of a section heading.
 
         Args:
             document (SpecDocument): The page.
-            heading (str): The heading as written.
+            heading (str): The heading by its words.
 
         Returns:
             int: The line of the heading, or the line of the title when the page has no such section.
         """
         for line, title, _ in document.sections():
-            if title == heading:
+            if self.heading.same(title, heading):
                 return line
         self.logger.debug("The page %s has no %s section.", document.relative, heading)
         return document.title_line
@@ -82,7 +101,7 @@ class SpecFlowchartCheck(StructuralCheck):
         """
         return any(
             len(block) > 1 and block[0].split()[:2] in [opening.split() for opening in self.FLOWCHART_OPENINGS]
-            for block in document.diagrams(self.FLOWCHART)
+            for block in document.diagrams(self._written(document, self.FLOWCHART))
         )
 
     def _has_sequence(self, document: SpecDocument) -> bool:
@@ -96,7 +115,7 @@ class SpecFlowchartCheck(StructuralCheck):
         """
         return any(
             len(block) > 1 and block[0].split()[:1] == [self.SEQUENCE_OPENING]
-            for block in document.diagrams(self.SEQUENCE)
+            for block in document.diagrams(self._written(document, self.SEQUENCE))
         )
 
     def _page(self, document: SpecDocument) -> List[SpecFinding]:

@@ -113,6 +113,7 @@ its own section. The sections, and the code that reads each one:
 | `pack` | Per pack (`pack.python`, `pack.typescript`): its `rules`, its `interview`, its `hook-set` and its `mergeable-files` (the manifest and its lock file for Python and TypeScript, as [I-T02-01](../../../docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md) declares) | [`extension/pack/catalog.py`](../extension/pack/catalog.py), [`extension/pack/pack.py`](../extension/pack/pack.py), [`module/rule/hook/set/set.py`](../module/rule/hook/set/set.py) and [`module/setup/generation/step/file/file.py`](../module/setup/generation/step/file/file.py) |
 | `adapter` | Per AI tool (`adapter.ai.<tool>`): its `templates` | [`module/lifecycle/upgrade/render/render.py`](../module/lifecycle/upgrade/render/render.py) and [`module/setup/generation/step/file/file.py`](../module/setup/generation/step/file/file.py) |
 | `spec-wording` | The settings of the wording and measure checks of a specification change: the requirement kinds, the statement heading, the scenario headings, the empty bodies, the requirement words, the placeholders, the vague words, the quality words and the statement length limit ([UC-F4-08](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-08-check-the-wording-and-terminology-of-a-change.md)) | [`module/spec/wording/catalog/catalog.py`](../module/spec/wording/catalog/catalog.py), validated by [`model/module/spec/wording/catalog/catalog.py`](../model/module/spec/wording/catalog/catalog.py) |
+| `document-icons` | The icon list of every specification page, index, written template and the home page's legend: one entry per icon, with its `name`, its `group` (`state`, `kind`, `section` or `navigation`), its `icon` and the `words` its legend gives. The `{{icon:<name>}}`, `{{badge:<name>}}` and `{{legend:icon}}` placeholders are filled from it, as [REQ-T07-09](../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-09-every-generated-document-takes-its-icons-from-one-list.md) and [D53](../../../docs/specs/06-decisions/product/d53-one-rich-icon-list-for-every-specification-and-ticket-document.md) require | [`module/document/icon/icon.py`](../module/document/icon/icon.py) and [`module/document/legend/legend.py`](../module/document/legend/legend.py) |
 
 The `spec-wording` section holds data, never code: the quality words that need a measure are listed there, as the
 [quality requirement rule](../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-09-a-quality-requirement-gives-its-measure-and-its-target.md)
@@ -138,6 +139,38 @@ The isolation controls are not configurable ([BR-F8-04](../../../docs/specs/02-f
 A missing section is refused by name, with the file and the keys asked for: the reader raises `SEAppConfigSectionMissing`,
 and a file that cannot be read or parsed raises `SEAppConfigUnreadable`
 ([`core/config/`](../core/config/README.md)).
+
+### The document icons
+
+The `document-icons` section holds the one list of icons that every generated document takes its icons from
+([REQ-T07-09](../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-09-every-generated-document-takes-its-icons-from-one-list.md),
+[D53](../../../docs/specs/06-decisions/product/d53-one-rich-icon-list-for-every-specification-and-ticket-document.md)).
+[`DocumentIcons`](../module/document/icon/icon.py) reads it once, and each entry holds:
+
+1. **`name`**, the key that the code and the templates use, in kebab-case, such as `not-started` or `functional-capability`;
+2. **`group`**, which one of `state`, `kind`, `section` or `navigation` the legend lists the entry under;
+3. **`icon`**, the emoji written in the document, and **`words`**, the meanings the legend gives it.
+
+A placeholder of a template is replaced when the document is written. A placeholder that names an unknown entry, or a
+badge word the entry does not have, is refused with `SEDocumentIconUnknown` or `SEDocumentIconWordUnknown` rather than
+written as text:
+
+| Placeholder | Becomes |
+| --- | --- |
+| `{{icon:<name>}}` | The icon of the entry `<name>`, such as `{{icon:contents}}` |
+| `{{badge:<name>}}` or `{{badge:<name>:<word>}}` | The icon, a space and the words of the entry, such as `{{badge:done:specified}}` |
+| `{{legend:icon}}` | The legend of the whole list, one table per group, written in the home page's icon legend |
+
+The **ticket template** (`templates/ticket/ticket.md`) takes its icons the same way, from the `{{icon:<name>}}` placeholders
+of its title line and its section headings, and its fields are filled as the placeholders `{{ticket}}`, `{{title}}`,
+`{{phase}}` and `{{phase-link}}`. The **specification templates** (`templates/spec/`) take theirs from the same
+placeholders, and a page's status uses `{{badge:<name>:<word>}}`.
+
+The templates of the AI coding tools (`templates/adapter/ai/`) are not filled: they hold no icon placeholder, and stay
+plain Markdown, so a tool's instructions read the same whatever the icon list says.
+
+Headings are compared by their words, so an icon on a heading changes no check: see
+[`module/spec/`](../module/spec/README.md#the-icons-of-the-documents).
 
 ### The mergeable files
 

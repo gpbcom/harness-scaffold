@@ -10,6 +10,7 @@ from typing import ClassVar, Dict, List, Optional, Tuple
 # First-party imports
 from hscaffold.core.file.text.exception import SETextFileUnreadable
 from hscaffold.core.file.text.text import TextFile
+from hscaffold.module.document.heading.heading import DocumentHeading
 
 
 class TicketCheck:
@@ -25,6 +26,7 @@ class TicketCheck:
         NON_FUNCTIONAL_FOLDER (ClassVar[str]): The folder whose pages hold the ``NFR-`` IDs inside their text.
         specs (Path): The specifications folder, which may be absent.
         text_file (TextFile): The reader of the pages.
+        heading (DocumentHeading): Compares headings by their words.
         logger (Logger): The logger of the check.
         pages (Optional[Dict[str, Path]]): The page of each item ID, once the specifications are read.
 
@@ -61,6 +63,7 @@ class TicketCheck:
         """
         self.specs = specs
         self.text_file = text_file if text_file else TextFile()
+        self.heading = DocumentHeading()
         self.logger = logger if logger else getLogger(__name__)
         self.pages: Optional[Dict[str, Path]] = None
 
@@ -78,7 +81,11 @@ class TicketCheck:
             List[str]: The problems.
         """
         lines = [line.rstrip() for line in text.splitlines()]
-        missing = [f"The section {heading} is missing." for heading in self.SECTIONS if heading not in lines]
+        missing = [
+            f"The section {heading} is missing."
+            for heading in self.SECTIONS
+            if not any(self.heading.same(line, heading) for line in lines)
+        ]
         self.logger.debug("%d sections are missing.", len(missing))
         return missing
 

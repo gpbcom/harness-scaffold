@@ -13,6 +13,8 @@ from hscaffold.engine.managed.file.template.template import TemplateRenderer
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.file.template.template import Template
 from hscaffold.model.module.spec.template.enums import SpecTemplateKind
+from hscaffold.module.document.heading.heading import DocumentHeading
+from hscaffold.module.document.icon.icon import DocumentIcons
 from hscaffold.module.spec.exception import SESpecTemplateSetUnreadable
 from hscaffold.module.spec.page.template.template import SpecPageTemplate
 
@@ -100,9 +102,10 @@ class TestTemplateSet:
     @pytest.mark.parametrize("template_id", ["use-case", "flow"])
     def test_the_diagram_page_templates_hold_both_diagram_sections(self, template_id: str) -> None:
         text = TemplateRenderer(SpecPageTemplate().templates()).render(template_id, self.config()).text
+        words = [DocumentHeading().words(line) for line in DocumentIcons().fill(text).splitlines()]
 
         for section in self.DIAGRAMS:
-            assert section in text
+            assert section in words
 
     def test_every_page_template_holds_a_section(self) -> None:
         template_set = SpecPageTemplate()

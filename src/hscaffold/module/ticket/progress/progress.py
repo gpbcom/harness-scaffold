@@ -8,6 +8,8 @@ from typing import ClassVar, List, Optional
 
 # First-party imports
 from hscaffold.core.file.text.text import TextFile
+from hscaffold.module.document.heading.heading import DocumentHeading
+from hscaffold.module.document.icon.icon import DocumentIcons
 
 
 class TicketProgressFile:
@@ -18,13 +20,19 @@ class TicketProgressFile:
         HEADER (ClassVar[str]): The header line, ``{ticket}`` being the name of the ticket's folder.
         ASSUMPTIONS (ClassVar[str]): The heading of the assumptions section.
         EVENTS (ClassVar[str]): The heading of the events section.
+        TITLE_ENTRY (ClassVar[str]): The icon entry of the title.
+        ASSUMPTIONS_ENTRY (ClassVar[str]): The icon entry of the assumptions section.
+        EVENTS_ENTRY (ClassVar[str]): The icon entry of the events section.
         MOMENT_FORMAT (ClassVar[str]): The format of the UTC time of an event.
         folder (Path): The folder of the ticket.
         path (Path): The file, in the folder.
         text_file (TextFile): The reader and writer of the text.
+        icons (DocumentIcons): The document icon list.
+        heading (DocumentHeading): Compares headings by their words.
         logger (Logger): The logger of the file.
 
     Notes:
+        - Headings are found by their words, so a file written without icons is extended as it is.
         - Only the two sections are edited: any other text of the file is kept as it is.
         - The assumptions section is always written before the events section.
         - **No assumption and no event text is logged**, only counts and paths.
@@ -34,19 +42,31 @@ class TicketProgressFile:
     HEADER: ClassVar[str] = "# Progress of {ticket}"
     ASSUMPTIONS: ClassVar[str] = "## Assumptions"
     EVENTS: ClassVar[str] = "## Events"
+    TITLE_ENTRY: ClassVar[str] = "ticket"
+    ASSUMPTIONS_ENTRY: ClassVar[str] = "assumptions"
+    EVENTS_ENTRY: ClassVar[str] = "events"
     MOMENT_FORMAT: ClassVar[str] = "%Y-%m-%dT%H:%M:%SZ"
 
-    def __init__(self, folder: Path, text_file: Optional[TextFile] = None, logger: Optional[Logger] = None) -> None:
+    def __init__(
+        self,
+        folder: Path,
+        text_file: Optional[TextFile] = None,
+        icons: Optional[DocumentIcons] = None,
+        logger: Optional[Logger] = None,
+    ) -> None:
         """Create the progress file of a ticket.
 
         Args:
             folder (Path): The folder of the ticket.
             text_file (Optional[TextFile]): The reader and writer to use, a new one when ``None``.
+            icons (Optional[DocumentIcons]): The icon list to use, the shipped one when ``None``.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
         """
         self.folder = folder
         self.path = folder / self.FILE_NAME
         self.text_file = text_file if text_file else TextFile()
+        self.icons = icons if icons else DocumentIcons()
+        self.heading = DocumentHeading()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -74,10 +94,11 @@ class TicketProgressFile:
         Returns:
             Optional[List[int]]: The index of the heading and the index after its last non-blank line, or ``None``.
         """
-        if heading not in lines:
+        found = [index for index, line in enumerate(lines) if self.heading.same(line, heading)]
+        if not found:
             self.logger.debug("No %s section.", heading)
             return None
-        start = lines.index(heading)
+        start = found[0]
         end = start + 1
         for index in range(start + 1, len(lines)):
             if lines[index].startswith("## "):
@@ -85,6 +106,27 @@ class TicketProgressFile:
             if lines[index].strip():
                 end = index + 1
         return [start, end]
+
+    def _title(self) -> str:
+        """Write the title line of a new file, with its icon.
+
+        Returns:
+            str: The title line.
+        """
+        return self.icons.heading(1, self.TITLE_ENTRY, self.HEADER.format(ticket=self.folder.name).split(" ", 1)[1])
+
+    def _written(self, heading: str) -> str:
+        """Give the heading of a new section, with its icon.
+
+        Args:
+            heading (str): The heading of the section, by its words.
+
+        Returns:
+            str: The heading line to write.
+        """
+        entry = self.ASSUMPTIONS_ENTRY if heading == self.ASSUMPTIONS else self.EVENTS_ENTRY
+        self.logger.debug("Writing the heading of the %s entry.", entry)
+        return self.icons.heading(2, entry, heading.split(" ", 1)[1])
 
     def _items(self, heading: str) -> List[str]:
         """Read the bullet texts of a section.
@@ -112,18 +154,18 @@ class TicketProgressFile:
         """
         lines = self._lines()
         if not lines:
-            lines = [self.HEADER.format(ticket=self.folder.name)]
+            lines = [self._title()]
         while lines and lines[-1] == "":
             lines.pop()
         bounds = self._section(lines, heading)
         bullets = ["- " + item for item in items]
         if bounds is not None:
             lines[bounds[1] : bounds[1]] = bullets
-        elif heading == self.ASSUMPTIONS and self.EVENTS in lines:
-            at = lines.index(self.EVENTS)
-            lines[at:at] = [heading, "", *bullets, ""]
+        elif heading == self.ASSUMPTIONS and any(self.heading.same(line, self.EVENTS) for line in lines):
+            at = next(index for index, line in enumerate(lines) if self.heading.same(line, self.EVENTS))
+            lines[at:at] = [self._written(heading), "", *bullets, ""]
         else:
-            lines.extend(["", heading, "", *bullets])
+            lines.extend(["", self._written(heading), "", *bullets])
         self.text_file.write(self.path, TextFile.LINE_END.join(lines) + TextFile.LINE_END)
         self.logger.info("Added %d items under %s in %s.", len(items), heading, self.path)
 
@@ -136,8 +178,7 @@ class TicketProgressFile:
         if self.path.exists():
             self.logger.debug("%s exists and is left as it is.", self.path)
             return
-        header = self.HEADER.format(ticket=self.folder.name)
-        self.text_file.write(self.path, header + TextFile.LINE_END)
+        self.text_file.write(self.path, self._title() + TextFile.LINE_END)
         self.logger.info("Created %s.", self.path)
 
     def assumptions(self) -> List[str]:

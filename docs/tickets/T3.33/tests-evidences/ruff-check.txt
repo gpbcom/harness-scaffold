@@ -1,0 +1,10 @@
+$ uv run ruff check src/hscaffold/model/module/spec/wording/__init__.py src/hscaffold/model/module/spec/wording/catalog/__init__.py src/hscaffold/model/module/spec/wording/catalog/catalog.py src/hscaffold/model/module/spec/wording/catalog/exception/__init__.py src/hscaffold/model/module/spec/wording/catalog/exception/wording_catalog_exceptions.py src/hscaffold/module/spec/wording/__init__.py src/hscaffold/module/spec/wording/catalog/__init__.py src/hscaffold/module/spec/wording/catalog/catalog.py src/hscaffold/module/spec/wording/exception/__init__.py src/hscaffold/module/spec/wording/exception/wording_errors.py src/hscaffold/module/spec/wording/measure/__init__.py src/hscaffold/module/spec/wording/measure/measure.py src/hscaffold/module/spec/wording/selection/__init__.py src/hscaffold/module/spec/wording/selection/selection.py src/hscaffold/module/spec/wording/statement/__init__.py src/hscaffold/module/spec/wording/statement/statement.py src/hscaffold/module/spec/wording/wording.py tests/model/module/spec/wording/catalog/test_catalog.py tests/module/spec/wording/catalog/test_catalog.py tests/module/spec/wording/exception/test_wording_errors.py tests/module/spec/wording/measure/test_measure.py tests/module/spec/wording/selection/test_selection.py tests/module/spec/wording/statement/test_statement.py tests/module/spec/wording/test_behaviour.py tests/module/spec/wording/test_wording.py
+(cwd ., on the main checkout)
+
+All checks passed!
+warning: `VIRTUAL_ENV=/home/guillaume/Documents/Projects/Others/harness-scaffold/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+Using CPython 3.13.15
+Creating virtual environment at: .venv
+   Building harness-scaffold @ file:///home/guillaume/Documents/Projects/Others/harness-scaffold-tickets/T3.33
+      Built harness-scaffold @ file:///home/guillaume/Documents/Projects/Others/harness-scaffold-tickets/T3.33
+Installed 75 packages in 183ms

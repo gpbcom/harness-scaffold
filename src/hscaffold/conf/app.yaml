@@ -7480,3 +7480,13 @@ interview-briefs:
       Use a PRFAQ: write the press release of the finished product, and the questions asked of it.
     probe: >-
       Probe the edge cases and the prohibitions, such as what the product must never do.
+spec-wording:
+  requirement-kinds: [req]
+  statement-heading: Statement
+  scenario-headings: [Acceptance criteria]
+  empty-bodies: ["None", "None."]
+  requirement-words: [SHALL, MUST]
+  placeholders: [TBD]
+  vague-words: [quickly, user-friendly, etc., as appropriate]
+  quality-words: [fast, secure, reliable]
+  statement-length-words: 60

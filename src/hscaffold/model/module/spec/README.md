@@ -58,6 +58,7 @@ one folder per entity (D580, a decision of SimpleERP with no page here) rule ask
 | [`glossary/`](glossary/) | `GlossaryTerm` | One term of the glossary page of the specifications: its term, its definition, its aliases and the pages that use it |
 | [`impact/`](impact/) | `SpecCitation` | One line of one file that cites an asked specification ID, with the kind of the file and, for a task, its ID |
 | [`change/`](change/) | `SpecChangeProposal`, `SpecChangeItem`, `SpecChangeContradiction` | One change of the specifications as items added, modified and removed, the item of a page with its whole new text, and one contradiction between two statements, with the options that settle it |
+| [`wording/`](wording/) | `WordingCatalog` | The `spec-wording` section of `app.yaml`: the words and headings the wording and measure checks read |
 
 The enum of the template folder, `SpecTemplateKind`, is in [`template/enums.py`](template/enums.py), the enum of the kind
 folder, `SpecOwnerKind`, is in [`kind/enums.py`](kind/enums.py), the enums of the check folder, `SpecCheckName` and `SpecReportFormat`, are in
@@ -196,6 +197,19 @@ flowchart LR
    `SESpecTemplateInvalidRequiredSections`.
 6. **The model is frozen.** Once every field is valid, the `SpecTemplate` is frozen, so that the rest of the engine reads
    the same entry from every place that uses it.
+
+### The wording catalogue
+
+The section `spec-wording` of `app.yaml` is read by `WordingCatalog`, which refuses a word list that names a word twice. Its
+fields are in [`wording/`](wording/README.md).
+
+```mermaid
+flowchart LR
+    yaml[spec-wording section] --> wording[WordingCatalog]
+    wording --> ok{word lists distinct?}
+    ok -- no --> err[SE exception naming the field]
+    ok -- yes --> frozen[Frozen WordingCatalog]
+```
 
 ### The kinds, the IDs and the page requests
 
@@ -717,11 +731,17 @@ spec/
 │       ├── enums.py                         # RetroRole: reviewer or writer
 │       ├── report.py                        # RetroReport: what one agent reports about one owner
 │       └── exception/                       # The base and one exception per field
-└── template/
+├── template/
     ├── __init__.py                          # The package of the template model
     ├── enums.py                             # SpecTemplateKind: page or readme
     ├── template.py                          # SpecTemplate: one entry of templates.yaml
     └── exception/                           # Re-exports the exceptions, sorted, and the base and one per field
+└── wording/
+    ├── __init__.py                          # The package of the wording catalogue model
+    └── catalog/
+        ├── __init__.py                      # The package of the catalogue model
+        ├── catalog.py                       # WordingCatalog: the spec-wording section of app.yaml, validated field by field
+        └── exception/                       # Re-exports the exceptions, and the base and one per field
 ```
 
 ## 🧪 Testing

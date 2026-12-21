@@ -31,7 +31,7 @@
 > same ticket, which wires it in the command layer.
 >
 > The GUI screen templates (`T3.09`) are offered only when `harness.yaml` declares a graphical interface under
-> `gui.interfaces`. `spec new s` makes a screen page, and `spec new s --variant list` makes a list view. The mock-ups and the screenshots of the screens, and their checks, come with `T3.10`, `T3.11` and `T3.12`.
+> `gui.interfaces`. `spec new s` makes a screen page, and `spec new s --variant list` makes a list view. The mock-ups of the screen states are drawn by the flow of [`mockup/`](mockup/), `T3.10`, which is [the mock-up flow](#the-mock-up-flow); the screenshots of the screens and their checks come with `T3.11` and `T3.12`. The command `hscaffold spec gui mockups`, of [`command/spec/mockups.py`](../../command/spec/mockups.py), runs that flow: it calls `SpecMockups` and nothing else.
 
 ## 📑 Table of contents
 
@@ -74,6 +74,8 @@ refuses a change that adds an item no specification covers. The command layer re
 `hscaffold spec retro` sub-commands, `inventory`, `skeleton`, `new`, `check`, `gate` and `findings`, registered by
 [`RetroCommand`](../../command/spec/retro.py) and covered by its tests.
 
+The module also holds the mock-up flow, which draws the mock-up of every state of every screen: one HTML file per state, device and persona, under `docs/specs/04-ux/mockups/` by default, or `gui.mockups.folder` of `harness.yaml`. [`SpecMockups`](mockup/mockup.py) reads the states of the screen pages, has an AI coding tool draw each one, or draws a skeleton when no tool is configured, and writes a file only when a headless browser has opened it without an error and its visible text holds no real-looking personal data. It draws nothing when the project declares no graphical interface. The steps are in [the mock-up flow](#the-mock-up-flow).
+
 The module sits in the lifecycle of the harness. Its flows share one base, [`SpecFlow`](flow.py), which extends the
 [`LifecycleFlow`](../lifecycle/flow.py) base of [`module/lifecycle/`](../lifecycle/README.md) and holds the project
 root, the folder of the specifications and the switch of the module. [`SpecFolder`](folder/folder.py) (`spec init`),
@@ -94,6 +96,10 @@ through [`SpecPageTemplate`](page/template/template.py), and the render of a pag
 | Declare the graphical interfaces of the project, which the screen templates need | [UC-F10-01](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-01-declare-the-graphical-interfaces-of-the-project.md) |
 | Specify a screen and its states, from the GUI templates | [UC-F10-02](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-02-specify-a-screen-and-its-states.md), [E-F10-02](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-02-screen-state.md) |
 | Only a project with a graphical interface has mock-ups and screenshots, so only it has screen pages | [BR-F10-01](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-01-only-a-project-with-a-graphical-interface-has-mock-ups-and-screenshots.md) |
+| Every state of every screen has its mock-up | [UC-F10-03](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-03-generate-the-mock-up-of-every-screen-state.md), [BR-F10-02](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-02-every-state-of-every-screen-has-its-mock-up.md) |
+| The mock-ups show fictional data from the entities, as each persona sees it | [BR-F10-03](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-03-mock-ups-show-fictional-data-from-the-entities-as-each-persona-sees-it.md), [E-F10-03](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-03-mock-up.md) |
+| The mock-ups are rendered by a headless browser | [REQ-T12-01](../../../../docs/specs/03-technical/t12-rendering-and-capture/requirements/req-t12-01-mock-ups-rendered-by-a-headless-browser.md) |
+| Screenshots never show real personal data, and the privacy scan of the mock-ups applies the same test | [BR-F10-06](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-06-screenshots-never-show-real-personal-data.md) |
 | Every use case and every flow has its flowchart | [BR-F4-07](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-07-every-use-case-and-every-flow-has-its-flowchart.md) |
 | Check the specifications: sections, IDs, links, navigation and flowcharts, with the page and the line of each breach | [UC-F4-03](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md) |
 | The semantic checks ask a question and never change the behaviour, the exit code included | [BR-F4-08](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md), [FL-F4-03](../../../../docs/specs/02-functional/f04-specifications/flows/fl-f4-03-from-a-change-to-its-clarifications.md) |
@@ -212,6 +218,20 @@ through [`SpecPageTemplate`](page/template/template.py), and the render of a pag
   a possible contradiction. The search asks and never changes a page or the behaviour the pages state
   ([UC-F4-09](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-09-find-contradictions-across-the-specifications.md), [D47](../../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
 - **The module must be on.** `spec init`, `spec new` and `spec check` refuse to run while `modules.specs` is `false` in `harness.yaml`.
+
+
+
+- **Every state of every screen has its mock-up.** `SpecMockups` draws one mock-up for each state of each screen that
+  shows images, for each persona and each device the state lists, so that a reviewer sees every state the screen can
+  show ([UC-F10-03](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-03-generate-the-mock-up-of-every-screen-state.md), [BR-F10-02](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-02-every-state-of-every-screen-has-its-mock-up.md)).
+- **The data is fictional.** A mock-up shows the fields of the entities of its state, as the persona that sees the state
+  sees them, and the brief asks the agent for fictional data only ([BR-F10-03](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-03-mock-ups-show-fictional-data-from-the-entities-as-each-persona-sees-it.md),
+  [E-F10-03](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-03-mock-up.md)).
+- **A mock-up with a problem is not written.** A page whose visible text holds a real-looking e-mail address on a domain
+  that is not reserved, a phone number without a fictional prefix or a card number that passes the Luhn check fails at
+  once, and a page that a browser cannot open cleanly is not written either ([BR-F10-06](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-06-screenshots-never-show-real-personal-data.md)).
+- **No graphical interface, no mock-up.** A project that declares no interface under `gui.interfaces` gets the message
+  `Mock-ups: off` and no file, and the run ends with `SUCCESS` ([BR-F10-01](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-01-only-a-project-with-a-graphical-interface-has-mock-ups-and-screenshots.md)).
 
 ## ⚙️ How it works
 
@@ -1048,6 +1068,95 @@ flowchart TD
 Git failure all raise `SESpecBaseUnreadable`, which exits `2`, so the gate never passes by default. Git is never asked
 to prompt, and nothing is written by the gate.
 
+### The mock-up flow
+
+The command `hscaffold spec gui mockups` runs the flow. Its class `SpecMockupsCommand` (in [`command/spec/mockups.py`](../../command/spec/mockups.py)) holds no logic: it calls `SpecMockups(...).mockups()`, and `SpecCommand` registers it as the `gui` group. The command name it writes in each stamp is `hscaffold spec gui mockups`. [`SpecMockups`](mockup/mockup.py) is a [`SpecFlow`](flow.py): it holds the project root, the folder and the switch of the module, and every rule lives in the classes it calls.
+
+```mermaid
+flowchart TD
+    entry[hscaffold spec gui mockups] --> cmd[SpecMockups.mockups] --> cfg{gui declared in harness.yaml?}
+    cfg -- no --> off[Mock-ups off, SUCCESS]
+    cfg -- yes --> browser[MockupBrowserFactory: launch check]
+    browser --> states[ScreenStateReader.states]
+    states --> targets[SpecMockups.targets: one Mockup per persona and device]
+    targets --> fresh{Sources and stamp match?}
+    fresh -- yes --> kept[KEPT]
+    fresh -- no --> tool{AI tool configured?}
+    tool -- yes --> agent[MockupGeneration: read-only agent]
+    tool -- no --> skel[MockupSkeleton: placeholder table]
+    agent --> stamp[MockupFile.stamp]
+    skel --> stamp
+    stamp --> scan{PrivacyScan finds nothing?}
+    scan -- no --> failed[FAILED, no retry]
+    scan -- yes --> open[MockupBrowser opens the staged files]
+    open --> clean{Clean render?}
+    clean -- no --> again[Drawn once more with an AI tool, else FAILED]
+    clean -- yes --> write[MockupFile.write: whole or not at all]
+    write --> written[WRITTEN or SKELETON]
+    kept --> report[MockupReport]
+    failed --> report
+    again --> report
+    written --> report
+```
+
+The run, in the order it runs:
+
+1. **The switch is read.** `SpecMockups.mockups` reads `harness.yaml` through `_spec_config`. When `gui` is absent or
+   declares no interface, it writes `Mock-ups: off, no graphical interface is declared in harness.yaml.` and ends with
+   `SUCCESS`, and nothing else runs.
+2. **The browser is checked first.** `MockupBrowserFactory([], browser_path).create()` launches the headless Chromium with
+   no file, so a missing browser stops the run with `SESpecMockupBrowserMissing` before any agent is asked.
+3. **The states are read.** [`ScreenStateReader`](mockup/state/state.py) reads the States section of every screen page.
+   A screen with a refused row is left out, and its page and line are reported.
+4. **Each mock-up is named.** `targets` turns each state into one `Mockup` per persona and per device, at
+   `<mockups folder>/<owner>/states/[<persona>/]<page>-<state>-<device>.html`. A state whose interface is missing, or
+   whose device the interface does not declare, is a problem of the report, and the others go on. The `interface`,
+   `screen`, `state`, `persona` and `force` options narrow the run.
+5. **Freshness is judged by fingerprint.** [`MockupSources`](mockup/source/source.py) lists the sources of a mock-up: its
+   screen page, every page the state links to (the entity pages included, filtered to the mock-up's own persona page
+   when it has one), and the design tokens file of its interface. `fingerprint` hashes their
+   relative posix paths and their bytes, with the line ends turned into line feeds, and gives `sha256:` and the digest.
+   A file whose `hscaffold-sources` stamp matches is kept (`KEPT`), unless `force` is asked or it is a skeleton while an
+   AI tool is now configured.
+6. **The page is drawn.** [`MockupGeneration`](mockup/generation/generation.py) takes the first AI tool of the project
+   and asks one read-only agent per mock-up, with the brief of `conf/templates/spec/mockup/brief.md`. At most
+   `orchestrator.max_agents` agents run at once. A failed agent keeps the old file and is reported. With no tool,
+   [`MockupSkeleton`](mockup/skeleton/skeleton.py) fills `skeleton.html` with a table holding one column per field, read
+   from the `## Fields` section of each entity page.
+7. **The page is stamped and scanned.** [`MockupFile`](mockup/file/file.py) adds the meta tags `hscaffold-sources`,
+   `hscaffold-generated-by` and, for a skeleton, `hscaffold-skeleton`. [`PrivacyScan`](mockup/privacy/privacy.py) reads the
+   visible text only, with the hidden elements, the comments and the attributes that are not visible left out. It finds
+   e-mail addresses on domains that are not reserved, international numbers of 8 to 15 digits without a fictional prefix,
+   and card numbers that pass the Luhn check. The reserved domains, the reserved top-level domains and the fictional
+   prefixes come from the `spec-mockup` `privacy` section of `app.yaml`. A page with a finding fails at once, with no
+   retry, and its findings are named in the report.
+8. **The browser opens each page.** Each page that passed the scan is written to a staging file beside its target, and
+   [`MockupBrowser`](mockup/browser/browser.py) opens all of them in headless Chromium, through Playwright, one after the
+   other. A request that leaves the machine is aborted and named, never sent: only the `file`, `data`, `about` and `blob`
+   schemes go through. A console error, a failed local request or a blocked request makes the page unclean. With an AI
+   tool the page is drawn once more and then fails, and a skeleton fails at once. The staging files are always removed.
+9. **The file is written whole or not at all.** `MockupFile.write` writes a temporary file in the target folder and
+   replaces the target in one step, and a file that already holds the same bytes is left untouched. A write that fails
+   raises `SESpecMockupUnwritable`, and that mock-up is reported as failed.
+10. **The report closes the run.** [`MockupReport`](mockup/report/report.py) writes each result, `written`, `skeleton`,
+    `kept` or `failed`, and each skipped problem, as text or as JSON. The run ends with `FAILURE` when a mock-up failed,
+    and with `SUCCESS` otherwise.
+
+### The mock-up errors
+
+Every error of the family has its exit code as a class attribute, read by the command layer.
+
+| Error | Exit code | Raised when |
+| --- | --- | --- |
+| `SESpecMockupError` | `ExitCode.FAILURE` | The base class of the family |
+| `SESpecMockupAgentFailed` | `ExitCode.FAILURE` | The agent run fails or answers no HTML. The flow catches it, keeps the old file and reports the mock-up as failed |
+| `SESpecMockupBrowserMissing` | `ExitCode.USAGE` | No headless Chromium can be launched, or the executable given does not exist |
+| `SESpecMockupPrivacyUnreadable` | `ExitCode.FAILURE` | The `spec-mockup` `privacy` section of `app.yaml` is missing or invalid |
+| `SESpecMockupRenderFailed` | `ExitCode.FAILURE` | Exported, but no code raises it yet |
+| `SESpecMockupUnwritable` | `ExitCode.FAILURE` | A mock-up file cannot be written. The flow records that mock-up as failed |
+
+The family is in [`exception/spec_mockup_errors.py`](mockup/exception/spec_mockup_errors.py).
+
 ## 🕸️ Code graph
 
 ![graphify graph of specs](.graphify/graph.svg)
@@ -1212,6 +1321,39 @@ spec/
 │   └── template/
 │       ├── __init__.py
 │       └── template.py        # SpecPageTemplate: reads the spec-templates section of app.yaml, the overrides, their sections and a page's text
+├── mockup/                    # The mock-up flow: one HTML file per state, device and persona, drawn and checked
+│   ├── __init__.py
+│   ├── mockup.py              # SpecMockups: draws, checks and writes the mock-up of every state, then reports
+│   ├── browser/
+│   │   ├── __init__.py
+│   │   ├── browser.py         # MockupBrowser: opens the staged files in a headless Chromium, no request leaves the machine
+│   │   └── factory/
+│   │       ├── __init__.py
+│   │       └── factory.py     # MockupBrowserFactory: builds the browser over the staged files
+│   ├── exception/
+│   │   ├── __init__.py
+│   │   └── spec_mockup_errors.py # SESpecMockupError and its family, each with its exit code
+│   ├── file/
+│   │   ├── __init__.py
+│   │   └── file.py            # MockupFile: the meta tags of a page, and its write, whole or not at all
+│   ├── generation/
+│   │   ├── __init__.py
+│   │   └── generation.py      # MockupGeneration: one read-only agent per mock-up, through the AI coding tool
+│   ├── privacy/
+│   │   ├── __init__.py
+│   │   └── privacy.py         # PrivacyScan: finds the real-looking personal data in the visible text
+│   ├── report/
+│   │   ├── __init__.py
+│   │   └── report.py          # MockupReport: the report of one run, in text or JSON
+│   ├── skeleton/
+│   │   ├── __init__.py
+│   │   └── skeleton.py        # MockupSkeleton: the table drawn when no AI tool is configured
+│   ├── source/
+│   │   ├── __init__.py
+│   │   └── source.py          # MockupSources: the sources of a mock-up and their fingerprint
+│   └── state/
+│       ├── __init__.py
+│       └── state.py           # ScreenStateReader: the states of every screen page
 ├── screen/
 │   ├── __init__.py
 │   └── screen.py              # SpecScreenTemplate: the GUI screen and list-view templates, offered when an interface is declared
@@ -1361,5 +1503,11 @@ errors (`exception/`). The semantic check base is covered by `tests/module/spec/
   with [BR-F4-05](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-05-every-item-the-code-adds-is-specified.md).
 - [UC-F4-07, collect the findings of a retro-spec run](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-07-collect-the-findings-of-a-retro-spec-run.md),
   and the coverage row [E-F4-03](../../../../docs/specs/02-functional/f04-specifications/data/e-f4-03-coverage-row.md).
+
+- [UC-F10-03, generate the mock-up of every screen state](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-03-generate-the-mock-up-of-every-screen-state.md), and
+  [BR-F10-02, every state of every screen has its mock-up](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-02-every-state-of-every-screen-has-its-mock-up.md).
+- [BR-F10-03, mock-ups show fictional data](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-03-mock-ups-show-fictional-data-from-the-entities-as-each-persona-sees-it.md), [BR-F10-06, screenshots never show real personal data](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-06-screenshots-never-show-real-personal-data.md),
+  and the mock-up [E-F10-03](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-03-mock-up.md).
+- [REQ-T12-01, mock-ups rendered by a headless browser](../../../../docs/specs/03-technical/t12-rendering-and-capture/requirements/req-t12-01-mock-ups-rendered-by-a-headless-browser.md).
 
 <p align="center"><sub>Part of <a href="../../../../README.md">Harness-Scaffold</a>, the generic engine of the harness of SimpleERP · Apache-2.0</sub></p>

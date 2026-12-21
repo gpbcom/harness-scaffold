@@ -35,6 +35,9 @@
 > The sub-group `spec change`, built by T3.37, proposes a change to the specifications as a delta, and checks, merges and
 > archives it with `new`, `check`, `merge` and `archive`, in [`spec/change.py`](spec/change.py). It works only when
 > `specs.change-format` is `delta` ([UC-F4-11](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-11-propose-a-change-as-a-delta.md), [BR-F4-11](../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-11-in-place-editing-stays-the-default.md)).
+> The sub-group `spec gui`, built by T3.10, draws the mock-ups of the screens with `spec gui mockups`, in
+> [`spec/mockups.py`](spec/mockups.py). It draws one HTML mock-up per state of each screen, for a project that declares
+> a graphical interface ([UC-F10-03](../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-03-generate-the-mock-up-of-every-screen-state.md)).
 > The sub-group `spec retro`, built by T3.08, runs the six commands that specify existing
 > code from the code, in [`spec/retro.py`](spec/retro.py). The sub-group
 > `credentials`, built by T4.01, stores, shows and removes the tokens of the tools in the keyring of the system, in
@@ -234,6 +237,10 @@ flowchart LR
     spec --> retro[RetroCommand.register, retro group]
     retro --> retrocmds[inventory, skeleton, new, check, gate and findings, each calling module/spec]
     retrocmds --> leave
+    spec --> gui[SpecMockupsCommand.register, gui group]
+    gui --> mockups[SpecMockupsCommand.mockups]
+    mockups --> mockupmod[SpecMockups.mockups in module/spec/mockup]
+    mockups --> leave
     app --> ticket[TicketCommand.register, ticket group]
     ticket --> ticketopen[TicketCommand.open_ticket]
     ticketopen --> opening[TicketOpening.open_ticket in module/ticket/opening]
@@ -527,6 +534,23 @@ each command in the order `HscaffoldCommand.application()` registers it.
         [`module/spec/change/archive/`](../module/spec/change/archive/archive.py). Its exit codes are `0` (done, or
         nothing to do), `1` (the format is not `delta`, or a failed write) and `2` (a missing argument, a malformed
         ticket, a missing proposal or no usable `harness.yaml`);
+    - `gui`, registered by `SpecMockupsCommand.register()` in [`spec/mockups.py`](spec/mockups.py), is a group of one
+      command, `mockups`. The command holds no logic: it calls `SpecMockups.mockups()` in
+      [`module/spec/mockup/`](../module/spec/mockup/mockup.py) with the roots, the version, the folder and the options,
+      and ends with `_leave()`. It draws one HTML mock-up per state of each screen page, in the folder of the mock-ups, and
+      keeps the ones already written unless `--force` is given
+      ([UC-F10-03](../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-03-generate-the-mock-up-of-every-screen-state.md)).
+      Its options are:
+      - `--screen <ID>`, the only screen to draw, such as `S-F1-01`, every screen when omitted;
+      - `--state <state>`, the only state to draw, every state when omitted;
+      - `--persona <ID>`, the only persona to draw for, every persona when omitted;
+      - `--interface <name>`, the only graphical interface to draw for, every one when omitted;
+      - `--force`, to draw again the mock-ups already written;
+      - `--format text|json`, the format of the report, `text` when omitted;
+      - `--folder <path>`, the specifications folder, `docs/specs` when omitted.
+      Its exit codes are `0` (every mock-up is written or kept, or the capability is off), `1` (a failed state, or sample
+      data that looks like a real person's, as [BR-F10-06](../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-06-screenshots-never-show-real-personal-data.md)
+      forbids) and `2` (no browser, no usable `harness.yaml`, or a usage error).
     - `retro`, registered by `RetroCommand.register()` in [`spec/retro.py`](spec/retro.py), is a group of six
       sub-commands, each one method of the class, which calls the retro-specification modules of
       [`module/spec/`](../module/spec/README.md) and ends with `_leave()`:
@@ -671,6 +695,7 @@ The exit codes of `qa doctor`, from the result of the three checks:
 | `CredentialsCommand` | [`credential/credential.py`](credential/credential.py) | None | `register(app)`, `set_credential(name)`, `show_credential(name)`, `remove_credential(name)` |
 | `SpecCommand` | [`spec/spec.py`](spec/spec.py) | `LifecycleCommand` | `register(app)`, `init(...)`, `new(...)`, `check(ctx, folder)` |
 | `SpecImpactCommand` | [`spec/impact.py`](spec/impact.py) | `LifecycleCommand` | `callback()`, `impact(ctx, spec_ids, output_format, folder)` |
+| `SpecMockupsCommand` | [`spec/mockups.py`](spec/mockups.py) | `LifecycleCommand` | `callback()`, `register(app)`, which adds the group `gui`, and `mockups(ctx, screen, state, persona, interface, force, report_format, folder)` |
 | `TicketCommand` | [`ticket/ticket.py`](ticket/ticket.py) | `LifecycleCommand` | `register(app)`, `open_ticket(ctx, ticket_id)`, `plan_ticket(ctx, ticket_id)`, `run_ticket(ctx, ticket_id)` |
 | `BoardCommand` | [`board/board.py`](board/board.py) | `LifecycleCommand` | `callback()`, `register(app)`, which adds the group `board` |
 | `BranchesCommand` | [`board/branches.py`](board/branches.py) | `LifecycleCommand` | `callback()`, `register(app)`, `branches(ctx)`, `prune(ctx, dry_run, rebase_live, force)` |
@@ -740,6 +765,7 @@ src/hscaffold/command/
 │   ├── __init__.py    # Makes the folder a package
 │   ├── change.py      # SpecChangeCommand: the change group, with new, check, merge and archive, calling the change modules
 │   ├── impact.py      # SpecImpactCommand: the impact sub-command, with --format and --folder, calling SpecImpact
+│   ├── mockups.py     # SpecMockupsCommand: the gui group, with mockups and its options, calling SpecMockups
 │   ├── retro.py       # RetroCommand: the retro group, with inventory, skeleton, new, check, gate and findings
 │   └── spec.py        # SpecCommand: the spec group, with init, new and check, calling the specifications modules
 ├── telemetry/         # The telemetry group
@@ -803,6 +829,8 @@ uv run hscaffold spec retro new uc --owner F4 --title "Retry a failed write" --f
 uv run hscaffold spec retro check --summary
 uv run hscaffold spec retro gate --base develop
 uv run hscaffold spec retro findings journal-1.json journal-2.json --date 2026-12-18
+uv run hscaffold spec gui mockups
+uv run hscaffold spec gui mockups --screen S-F1-01 --format json
 uv run hscaffold credentials set github
 uv run hscaffold credentials show github
 uv run hscaffold credentials remove github
@@ -950,6 +978,14 @@ as well as the exit code.
 
 `--version` prints `hscaffold <version>` and exits with code `0`. `--help` prints the help of the command line. With
 `HSCAFFOLD_LOG_LEVEL=DEBUG`, the logs of the run appear on stderr, and the line on stdout is the same as without it.
+
+`gui mockups` draws the mock-ups of the screens, for a project that declares a graphical interface under `gui.interfaces`:
+`hscaffold spec gui mockups [--screen <ID>] [--state <state>] [--persona <ID>] [--interface <name>] [--force]
+[--format text|json] [--folder <path>]`. Each option narrows the drawing, and `--force` draws again the mock-ups already
+written. It prints one report line per mock-up, or the report as JSON with `--format json`, and exits with the codes of
+the `gui` group in the mechanism above. The mock-ups use fictional data only, with the reserved domains and the fictional phone
+prefixes of the `spec-mockup.privacy` section of [`conf/`](../conf/README.md), as
+[BR-F10-06](../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-06-screenshots-never-show-real-personal-data.md) requires.
 
 ## ✅ Testing
 

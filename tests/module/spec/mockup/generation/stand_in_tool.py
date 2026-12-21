@@ -1,0 +1,52 @@
+from __future__ import annotations
+
+# Standard library imports
+import sys
+from pathlib import Path
+from typing import ClassVar, Optional
+
+# First-party imports
+from hscaffold.model.extension.adapter.ai.availability.availability import ToolAvailability
+from hscaffold.model.extension.adapter.ai.headless.command.command import HeadlessCommand
+from hscaffold.model.extension.adapter.ai.run.request.request import AgentRequest
+from tests.contract.ai.fake.tool import FakeAiToolAdapter
+from tests.module.spec.mockup.generation.stand_in_agent import StandInAgent
+
+
+class StandInMockupTool(FakeAiToolAdapter):
+    """An AI tool that always answers the HTML it was built with, or fails, through a real process.
+
+    Attributes:
+        REPOSITORY_ROOT (ClassVar[Path]): The root of the repository, so that the process can import the stand-in.
+        html (str): The HTML the agent answers.
+        fail (bool): Whether the agent exits with an error and no answer.
+    """
+
+    REPOSITORY_ROOT: ClassVar[Path] = Path(__file__).resolve().parents[5]
+
+    def __init__(self, html: str, fail: bool = False) -> None:
+        super().__init__()
+        self.html = html
+        self.fail = fail
+
+    def _headless_command(self, executable: str, request: AgentRequest, model: str) -> HeadlessCommand:
+        code = (
+            f"import sys; sys.path.insert(0, {str(self.REPOSITORY_ROOT)!r}); "
+            "from tests.module.spec.mockup.generation.stand_in_agent import StandInAgent; "
+            "sys.exit(StandInAgent().main())"
+        )
+        return HeadlessCommand(
+            arguments=[sys.executable, "-c", code],
+            environment={
+                StandInAgent.HTML_VARIABLE: self.html,
+                StandInAgent.FAIL_VARIABLE: "1" if self.fail else "0",
+            },
+            working_folder=request.worktree,
+            stdin_text=request.prompt,
+        )
+
+    def _resolve_executable(self) -> Optional[str]:
+        return sys.executable
+
+    async def check_available(self) -> ToolAvailability:
+        return ToolAvailability(installed=True, version="1.0.0", headless=True)

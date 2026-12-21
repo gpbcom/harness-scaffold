@@ -406,7 +406,8 @@ its kind needs. The check reads only the override's text, so it never judges the
 `spec check` runs the flow of [`SpecCheck`](check/check.py), which writes no file. It is the part of
 [UC-F4-03](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md) that reads
 the structure of the pages. Its semantic checks, step 8 of that use case, run after the structural ones through the
-[clarification flow](#the-clarification-flow), which asks and never changes the exit code.
+[clarification flow](#the-clarification-flow), which asks and never changes the exit code. The wording and measure
+checks, in [`wording/`](wording/README.md), are such semantic checks, not yet wired into this flow.
 
 ```mermaid
 flowchart TD
@@ -419,6 +420,7 @@ flowchart TD
     read --> tpl[Sections of the template of each kind]
     tpl --> five[Five structural checks]
     five --> sort[Sort by page, line, check and message]
+    check -.-> wording[wording: WordingCheck and MeasureCheck, not wired yet]
     sort --> report[SpecCheck.write_report]
     report --> result{Any finding?}
     result -- no --> ok[ExitCode.SUCCESS]
@@ -1108,12 +1110,20 @@ spec/
 ├── screen/
 │   ├── __init__.py
 │   └── screen.py              # SpecScreenTemplate: the GUI screen and list-view templates, offered when an interface is declared
-└── tree/
+├── tree/
+│   ├── __init__.py
+│   ├── tree.py                # SpecTree: the pages of the folder, each read and indexed once
+│   └── document/
+│       ├── __init__.py
+│       └── document.py        # SpecDocument: one page read once, with its code and comments masked
+└── wording/                   # The wording and measure checks, semantic checks that only ask (see its README)
     ├── __init__.py
-    ├── tree.py                # SpecTree: the pages of the folder, each read and indexed once
-    └── document/
-        ├── __init__.py
-        └── document.py        # SpecDocument: one page read once, with its code and comments masked
+    ├── wording.py             # WordingCheck: the requirement words, scenario, placeholders, length and vague words
+    ├── measure/               # MeasureCheck: a quality word without a measure and a target
+    ├── catalog/               # WordingCatalogSection: the spec-wording section of app.yaml
+    ├── exception/             # The SEWordingError family
+    ├── selection/             # WordingSelection: the checks a project switched on
+    └── statement/             # SpecStatementReader: a page split into its statements
 ```
 
 ## 🚀 Usage

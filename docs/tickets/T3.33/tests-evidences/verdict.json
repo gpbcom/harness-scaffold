@@ -1,0 +1,78 @@
+{
+ "ticket": "T3.33",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T3.33/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/model/module/spec/wording/__init__.py src/hscaffold/model/module/spec/wording/catalog/__init__.py src/hscaffold/model/module/spec/wording/catalog/catalog.py src/hscaffold/model/module/spec/wording/catalog/exception/__init__.py src/hscaffold/model/module/spec/wording/catalog/exception/wording_catalog_exceptions.py src/hscaffold/module/spec/wording/__init__.py src/hscaffold/module/spec/wording/catalog/__init__.py src/hscaffold/module/spec/wording/catalog/catalog.py src/hscaffold/module/spec/wording/exception/__init__.py src/hscaffold/module/spec/wording/exception/wording_errors.py src/hscaffold/module/spec/wording/measure/__init__.py src/hscaffold/module/spec/wording/measure/measure.py src/hscaffold/module/spec/wording/selection/__init__.py src/hscaffold/module/spec/wording/selection/selection.py src/hscaffold/module/spec/wording/statement/__init__.py src/hscaffold/module/spec/wording/statement/statement.py src/hscaffold/module/spec/wording/wording.py tests/model/module/spec/wording/catalog/test_catalog.py tests/module/spec/wording/catalog/test_catalog.py tests/module/spec/wording/exception/test_wording_errors.py tests/module/spec/wording/measure/test_measure.py tests/module/spec/wording/selection/test_selection.py tests/module/spec/wording/statement/test_statement.py tests/module/spec/wording/test_behaviour.py tests/module/spec/wording/test_wording.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.33/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/model/module/spec/wording/__init__.py src/hscaffold/model/module/spec/wording/catalog/__init__.py src/hscaffold/model/module/spec/wording/catalog/catalog.py src/hscaffold/model/module/spec/wording/catalog/exception/__init__.py src/hscaffold/model/module/spec/wording/catalog/exception/wording_catalog_exceptions.py src/hscaffold/module/spec/wording/__init__.py src/hscaffold/module/spec/wording/catalog/__init__.py src/hscaffold/module/spec/wording/catalog/catalog.py src/hscaffold/module/spec/wording/exception/__init__.py src/hscaffold/module/spec/wording/exception/wording_errors.py src/hscaffold/module/spec/wording/measure/__init__.py src/hscaffold/module/spec/wording/measure/measure.py src/hscaffold/module/spec/wording/selection/__init__.py src/hscaffold/module/spec/wording/selection/selection.py src/hscaffold/module/spec/wording/statement/__init__.py src/hscaffold/module/spec/wording/statement/statement.py src/hscaffold/module/spec/wording/wording.py tests/model/module/spec/wording/catalog/test_catalog.py tests/module/spec/wording/catalog/test_catalog.py tests/module/spec/wording/exception/test_wording_errors.py tests/module/spec/wording/measure/test_measure.py tests/module/spec/wording/selection/test_selection.py tests/module/spec/wording/statement/test_statement.py tests/module/spec/wording/test_behaviour.py tests/module/spec/wording/test_wording.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.33/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.33/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.33/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T3.33/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T3.33",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.33/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T3.33",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.33/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

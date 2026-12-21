@@ -4,6 +4,7 @@ The interface every AI coding tool adapter implements, the `AiToolAdapter` class
 files of one tool, in the project or in the person's global folder, runs its agents headless and reads their output.
 The specification is [I-T05-01](../../specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md),
 the class is [`src/hscaffold/extension/adapter/ai/tool.py`](https://github.com/gpbcom/harness-scaffold/blob/develop/src/hscaffold/extension/adapter/ai/tool.py).
+The instruction files it extracts the rules from, through `instruction_reader`, are those of [UC-F2-02](../../specs/02-functional/f02-project-adoption/use-cases/uc-f2-02-extract-the-rules-of-the-ai-coding-tool-instructions.md).
 
 ## Operations
 
@@ -23,6 +24,7 @@ The public operations an adapter provides or overrides. The two abstract private
 | `instruction_files` | Lists the instruction and agent files the tool already holds in a folder, read-only. |
 | `rule_layout` | Returns how the tool lays out its rules, or nothing when it has none. |
 | `hook_mapping` | Returns how the tool's hook events map to the harness's, or nothing when it has no hooks. |
+| `instruction_reader` | Returns the reader of the tool's instruction files, or nothing when the adapter reads none. |
 | `catalog` | Returns the model catalogue of the tool's provider, or nothing when it has none. |
 | `setting_for_reasoning` | Returns the setting of one reasoning level, or nothing when the tool has none. |
 | `lacks` | Lists the capabilities the tool lacks, each with what replaces it. |
@@ -68,6 +70,8 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
     def rule_layout(self) -> Optional[RuleLayout]: ...
 
     def hook_mapping(self) -> Optional[HookMapping]: ...
+
+    def instruction_reader(self) -> Optional[InstructionReader]: ...
 
     def catalog(self) -> Optional[ProviderCatalog]: ...
 

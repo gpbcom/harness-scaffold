@@ -212,6 +212,24 @@ name `PATHS` does not list it falls back to the editor's folder (`.cursor/rules/
 permissions. A kind outside the seven raises `SEAdapterKindUnsupported`. The rules file that `CursorRuleLayout` fills,
 `.cursor/rules/index.mdc`, is not one of the 17 templates.
 
+### Reading the instruction files
+
+`CursorInstructionReader` is the cursor member of the reading of instruction files, the common interface of
+[REQ-T05-01](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-01-one-interface-for-every-ai-coding-tool.md) (one interface for every AI coding tool), specified by [I-T05-01](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md) and used by the
+extraction of [UC-F2-02](../../../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-02-extract-the-rules-of-the-ai-coding-tool-instructions.md). It overrides `instruction_reader()` of the adapter, which gives a new reader, and it
+reads `AGENTS.md` at the project root, the `.mdc` rule files of `.cursor/rules/`, the rules of `.grok/rules` and the agent files of `.cursor/agents`.
+
+Cursor reads `AGENTS.md`, its `.mdc` rule files, the rules of `.grok/rules` and the agents of `.cursor/agents`. Each `.mdc` rule file starts with a front matter block, which the reader skips, and the tool follows no include. Its base, [`core/instruction/`](../../../../core/instruction/README.md), does the expansion, the sorting and the reading, so this class only names the files and the include pattern.
+
+```mermaid
+flowchart LR
+    A[AGENTS.md] --> D[CursorInstructionReader]
+    B[.cursor/rules/*.mdc] -->|front matter skipped| D
+    C[.grok/rules] --> D
+    E[.cursor/agents] --> D
+    D -->|no include followed| F[rules of the project]
+```
+
 ### Classes and methods
 
 | Class | File | Role |
@@ -265,6 +283,9 @@ src/hscaffold/extension/adapter/ai/cursor/
 ├── README.md                   # This page
 ├── __init__.py                 # Package marker, no code
 ├── cursor.py                   # CursorAdapter: the scope, the 17 files, the headless command and the lacks
+├── instruction/                # The reader of the instruction files of Cursor: AGENTS.md, .mdc rules and agents, no include
+│   ├── __init__.py             # Package marker, no code
+│   └── reader.py               # CursorInstructionReader: reads .md and .mdc files, skips the front matter
 ├── output/                     # The reader of a headless run's output
 │   ├── __init__.py             # Package marker, no code
 │   └── output.py               # CursorOutputReader: the text, and the structured result when it is JSON

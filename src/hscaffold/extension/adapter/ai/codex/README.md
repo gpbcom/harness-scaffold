@@ -222,6 +222,22 @@ The 13 agents, with the `model` each template names (the `openai` catalogue give
 The model names are written in the templates, and the catalogue is read for a headless run: changing a tier in
 The `openai` entry does not rewrite the agent files.
 
+### Reading the instruction files
+
+`CodexInstructionReader` is the codex member of the reading of instruction files, the common interface of
+[REQ-T05-01](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-01-one-interface-for-every-ai-coding-tool.md) (one interface for every AI coding tool), specified by [I-T05-01](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md) and used by the
+extraction of [UC-F2-02](../../../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-02-extract-the-rules-of-the-ai-coding-tool-instructions.md). It overrides `instruction_reader()` of the adapter, which gives a new reader, and it
+reads `AGENTS.md` at the project root and every Markdown file of `.codex/`.
+
+Codex reads its rules from `AGENTS.md` and the Markdown of `.codex/`. It follows no include, so the reader takes each file as it is written, with no `@path` line expanded. Its base, [`core/instruction/`](../../../../core/instruction/README.md), does the expansion, the sorting and the reading, so this class only names the files and the include pattern.
+
+```mermaid
+flowchart LR
+    A[AGENTS.md] --> D[CodexInstructionReader]
+    C[.codex/ Markdown] --> D
+    D -->|no include followed| E[rules of the project]
+```
+
 ### Classes and methods
 
 | Class | File | Role |
@@ -260,6 +276,9 @@ src/hscaffold/extension/adapter/ai/codex/
 ├── README.md                # This page
 ├── __init__.py              # Package marker, no code
 ├── codex.py                 # CodexAdapter: scopes, files, templates, lacks, headless command
+├── instruction/             # The reader of the instruction files of Codex: AGENTS.md and .codex/, with no include
+│   ├── __init__.py          # Package marker, no code
+│   └── reader.py            # CodexInstructionReader: reads the Markdown files, follows no include
 ├── output/
 │   ├── __init__.py          # Package marker, no code
 │   └── output.py            # CodexOutputReader: JSON Lines of codex exec into an AgentOutput

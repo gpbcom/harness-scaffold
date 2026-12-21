@@ -197,6 +197,25 @@ project's name). At the global scope the root is `~/.gemini` and the `.gemini/` 
 The agents name the models of the strong and mid tiers in their front matter; the light tier has no agent here. The
 instructions file is not repository only, so unlike Claude Code's it is also written at the global scope.
 
+### Reading the instruction files
+
+`GeminiInstructionReader` is the gemini member of the reading of instruction files, the common interface of
+[REQ-T05-01](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-01-one-interface-for-every-ai-coding-tool.md) (one interface for every AI coding tool), specified by [I-T05-01](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md) and used by the
+extraction of [UC-F2-02](../../../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-02-extract-the-rules-of-the-ai-coding-tool-instructions.md). It overrides `instruction_reader()` of the adapter, which gives a new reader, and it
+reads `GEMINI.md` at the project root, `.gemini/GEMINI.md` and the Markdown of `.gemini/agents/`, and follows the `@path` includes.
+
+Gemini CLI loads `GEMINI.md`, the `GEMINI.md` of `.gemini/` and the agent files of `.gemini/agents/`. Like Claude Code, it follows the `@path` includes of those files, so the reader does too. Its base, [`core/instruction/`](../../../../core/instruction/README.md), does the expansion, the sorting and the reading, so this class only names the files and the include pattern.
+
+```mermaid
+flowchart LR
+    A[GEMINI.md] -->|@path include| B[included Markdown]
+    C[.gemini/GEMINI.md] --> D[GeminiInstructionReader]
+    E[.gemini/agents/ Markdown] --> D
+    A --> D
+    B --> D
+    D --> F[rules of the project]
+```
+
 ### Classes and methods
 
 | Class | File | Role |
@@ -258,6 +277,9 @@ src/hscaffold/extension/adapter/ai/gemini/
 ├── README.md           # This page
 ├── __init__.py         # Package marker, no code
 ├── gemini.py           # GeminiAdapter: the scopes, the files, the command and the lacks
+├── instruction/        # The reader of the instruction files of Gemini CLI: GEMINI.md, .gemini/ and its agents, with @path includes
+│   ├── __init__.py     # Package marker, no code
+│   └── reader.py       # GeminiInstructionReader: follows the @path includes of GEMINI.md
 ├── output/             # The reader of the JSON output of gemini -p
 │   ├── __init__.py     # Package marker, no code
 │   └── output.py       # GeminiOutputReader: reads the envelope into an agent output

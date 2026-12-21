@@ -21,8 +21,10 @@
 > `RuleSourceKind`, the scan models `ScanResult`, `FileFinding`, `HostFinding`, `LanguageFinding`, `ToolFinding` and
 > `ScanGap` with `GapKind` and `ScanPart`, the review models `ReviewDecision` with `DecisionStatus`, `ReviewOutcome`,
 > and the enums `ReviewAction` and `ReviewGroup`, `AdoptState` and the enum `AdoptStage` are written, with their
-> exceptions. The steps that read the project, merge and review the rules and install the harness are not written here:
-> their logic is in [`module/adoption/`](../../../module/adoption/README.md), and this folder holds only their data.
+> exceptions. The instruction step's models `InstructionExtraction` and `InstructionGap`, with its enum
+> `InstructionGapReason`, are written too. The steps that read the project, merge and review the rules and install the
+> harness are not written here: their logic is in [`module/adoption/`](../../../module/adoption/README.md), and this
+> folder holds only their data.
 
 ## 📑 Table of contents
 
@@ -55,13 +57,16 @@ rule asks:
 | [`scan/host/`](scan/host/) | `HostFinding` | The Git host the scan found, or plain Git with no remote |
 | [`scan/language/`](scan/language/) | `LanguageFinding` | One language the scan found, with its folders and its package manager |
 | [`scan/tool/`](scan/tool/) | `ToolFinding` | One AI tool the scan found, with the files that show it |
+| [`instruction/gap/`](instruction/gap/) | `InstructionGap`, `InstructionGapReason` | One instruction file not read, or one include not followed, with its reason |
+| [`instruction/extraction/`](instruction/extraction/) | `InstructionExtraction` | What the instruction step found: the files read, the rules, the context and the gaps |
 | [`state/`](state/) | `AdoptState` | What the steps of `adopt` share while they run |
 | [`step/`](step/) | `AdoptStage` | The steps of `adopt`, in the order of the flow |
 
 The enums are in each folder's `enums.py`: `ExtractedRuleOrigin` and `ExtractedRuleStatus` in
 [`rule/enums.py`](rule/enums.py), `RuleSourceKind` in [`rule/source/enums.py`](rule/source/enums.py), `ReviewAction` and
 `ReviewGroup` in [`review/enums.py`](review/enums.py), `DecisionStatus` in [`review/decision/enums.py`](review/decision/enums.py),
-`GapKind` and `ScanPart` in [`scan/enums.py`](scan/enums.py), and `AdoptStage` in [`step/enums.py`](step/enums.py). The models
+`GapKind` and `ScanPart` in [`scan/enums.py`](scan/enums.py), `InstructionGapReason` in
+[`instruction/gap/enums.py`](instruction/gap/enums.py), and `AdoptStage` in [`step/enums.py`](step/enums.py). The models
 deliver the following specifications:
 
 | Delivers | Specification |
@@ -93,6 +98,9 @@ deliver the following specifications:
 - **No secret reaches a rule or a log.** The statement, the original statement, the edited statement and the text fields of
   a source (its path, setting, excerpt, reader and tool) are refused when they hold something that looks like an access
   token.
+- **The instruction step says what it could not read.** An `InstructionGap` gives the reason a file was not read
+  (binary, not UTF-8, too large, unreadable, or an include that is missing or points outside the project), so that
+  the view never presents a partial reading as a full one.
 - **The scan says what it could not see.** A `ScanGap` names a part of the project the scan could not read
   (`not-read`) or did not look at (`not-scanned`), so that the report never presents a partial scan as a full one.
 
@@ -226,6 +234,23 @@ classDiagram
     ToolFinding --> FileFinding
     AdoptState --> ScanResult
     AdoptState --> ExtractedRule
+    class InstructionGap {
+        +str path
+        +InstructionGapReason reason
+        +Optional~str~ read_by
+        +Optional~int~ line
+        +Optional~str~ target
+        +Optional~int~ size_bytes
+    }
+    class InstructionExtraction {
+        +List~str~ files_read
+        +List~ExtractedRule~ rules
+        +List~RuleSource~ context
+        +List~InstructionGap~ gaps
+    }
+    InstructionExtraction --> ExtractedRule
+    InstructionExtraction --> RuleSource
+    InstructionExtraction --> InstructionGap
 ```
 
 The mechanism, in the order the flow runs:
@@ -260,6 +285,13 @@ The mechanism, in the order the flow runs:
    its result is checked at once.
 8. **The stages are ordered.** [`AdoptStage`](step/enums.py) lists the steps of `adopt` in the order of FL-F2-01: scan,
    instruction, linter, pipeline, inference, merge, review and install.
+7. **The instruction step reports what it extracted.** [`InstructionExtraction`](instruction/extraction/extraction.py)
+   holds the paths of the files read, the `ExtractedRule`s, the `RuleSource`s of the paragraphs that state no behaviour
+   (its `context`) and the `InstructionGap`s. Each [`InstructionGap`](instruction/gap/gap.py) names one file not read or
+   one include not followed, with its `InstructionGapReason` (`binary`, `encoding`, `missing-include`,
+   `outside-project`, `too-large`, `unclaimed` or `unreadable`), the adapter that found it, and, when it is an include,
+   the line and the target as written. Its size is kept for a file too large to read, and it never holds the content of
+   the file.
 
 Nothing in this folder logs: the models raise, and the step that runs the flow logs the outcome. The folder imports only
 `hscaffold.model` and `hscaffold.core.exception`, as the layer rule of D37 requires. `SecretText` is a plain class with
@@ -271,8 +303,8 @@ no validator of its own: the validators of `ExtractedRule`, `RuleSource` and `Re
 
 The graph draws every class and function of this folder as a node, grouped by community. A solid edge is a call or an
 inheritance, and a dashed edge is a link the analysis infers. Among the most connected nodes are `ScanResult`,
-`ExtractedRule`, `SEInvalidExtractedRuleException`, `SEInvalidScanResultException`, `RuleSource`, `ReviewDecision` and
-`ReviewOutcome`. Redraw it with:
+`ExtractedRule`, `SEInvalidExtractedRuleException`, `SEInvalidScanResultException`, `RuleSource`, `ReviewDecision`,
+`ReviewOutcome`, and the instruction step's `InstructionGap` and `InstructionExtraction`. Redraw it with:
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/model/module/adoption
@@ -309,6 +341,14 @@ adoption/
 │   ├── language/          # LanguageFinding, one language with its folders
 │   ├── tool/              # ToolFinding, one AI tool with the files that show it
 │   └── result/            # ScanResult, everything one scan found
+├── instruction/           # The instruction step's models
+│   ├── extraction/        # InstructionExtraction, what the step found
+│   │   ├── extraction.py  # Files read, rules, context and gaps, with their validators
+│   │   └── exception/     # SEInvalidInstructionExtractionException and its field errors
+│   └── gap/               # InstructionGap, a file not read or an include not followed
+│       ├── gap.py         # Path, reason, adapter, line, target and size, with their validators
+│       ├── enums.py       # InstructionGapReason
+│       └── exception/     # SEInvalidInstructionGapException and its field errors
 ├── state/                 # AdoptState, what the steps of adopt share
 │   ├── state.py           # Root, scan result and rules, with their validators
 │   └── exception/         # SEInvalidAdoptStateException and its field errors

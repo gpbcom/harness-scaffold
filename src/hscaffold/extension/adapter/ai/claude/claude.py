@@ -9,7 +9,9 @@ from typing import ClassVar, Dict, FrozenSet, List, Optional, Tuple
 from pydantic import JsonValue
 
 # First-party imports
+from hscaffold.core.instruction.reader import InstructionReader
 from hscaffold.extension.adapter.ai.claude.hook.mapping import ClaudeCodeHookMapping
+from hscaffold.extension.adapter.ai.claude.instruction.reader import ClaudeCodeInstructionReader
 from hscaffold.extension.adapter.ai.claude.output.output import ClaudeCodeOutputReader
 from hscaffold.extension.adapter.ai.claude.rule.layout import ClaudeCodeRuleLayout
 from hscaffold.extension.adapter.ai.hook import HookMapping
@@ -69,6 +71,7 @@ class ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader]):
         logger (Logger): Logger instance.
 
     Notes:
+        - ``instruction_reader`` gives the ``ClaudeCodeInstructionReader``, which follows the ``@path`` includes.
         - Claude Code lacks nothing, so ``LACKS`` stays empty.
     """
 
@@ -311,6 +314,14 @@ class ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader]):
             Optional[RuleLayout]: A new ``ClaudeCodeRuleLayout``.
         """
         return ClaudeCodeRuleLayout()
+
+    def instruction_reader(self) -> Optional[InstructionReader]:
+        """Give the reader of the instruction files of the tool.
+
+        Returns:
+            Optional[InstructionReader]: A new ``ClaudeCodeInstructionReader``.
+        """
+        return ClaudeCodeInstructionReader()
 
     def hook_mapping(self) -> Optional[HookMapping]:
         """Give the mapping between Claude Code and the hooks.

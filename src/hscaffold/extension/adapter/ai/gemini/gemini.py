@@ -5,7 +5,9 @@ from logging import Logger, getLogger
 from typing import ClassVar, Dict, FrozenSet, Optional, Tuple
 
 # First-party imports
+from hscaffold.core.instruction.reader import InstructionReader
 from hscaffold.extension.adapter.ai.gemini.hook.mapping import GeminiHookMapping
+from hscaffold.extension.adapter.ai.gemini.instruction.reader import GeminiInstructionReader
 from hscaffold.extension.adapter.ai.gemini.output.output import GeminiOutputReader
 from hscaffold.extension.adapter.ai.gemini.rule.layout import GeminiRuleLayout
 from hscaffold.extension.adapter.ai.hook import HookMapping
@@ -57,6 +59,7 @@ class GeminiAdapter(AiToolAdapter[GeminiOutputReader]):
         logger (Logger): Logger instance.
 
     Notes:
+        - ``instruction_reader`` gives the ``GeminiInstructionReader``, which follows the ``@path`` includes.
         - The thinking budget of each reasoning level is in the ``google`` catalogue, but the Gemini CLI has no
           option to pass it, nor a turn limit, so the base reports both as lacks.
     """
@@ -217,6 +220,14 @@ class GeminiAdapter(AiToolAdapter[GeminiOutputReader]):
             Optional[RuleLayout]: A new ``GeminiRuleLayout``.
         """
         return GeminiRuleLayout()
+
+    def instruction_reader(self) -> Optional[InstructionReader]:
+        """Give the reader of the instruction files of the tool.
+
+        Returns:
+            Optional[InstructionReader]: A new ``GeminiInstructionReader``.
+        """
+        return GeminiInstructionReader()
 
     def hook_mapping(self) -> Optional[HookMapping]:
         """Give the mapping between Gemini CLI and the hooks.

@@ -40,6 +40,7 @@ here knows nothing of packs, adapters, tickets or specifications. It sits in the
 | [`exception/`](exception/README.md) | The three roots of the errors, and their exit codes | [T1](../../../docs/specs/03-technical/t01-engine-core/README.md) |
 | `file/` | Text files, read, written atomically and digested, and locks between processes | [T7](../../../docs/specs/03-technical/t07-templates-and-managed-files/README.md) |
 | `git/` | The Git calls, one runnable each | [T6](../../../docs/specs/03-technical/t06-orchestrator/README.md) |
+| [`instruction/`](instruction/README.md) | The base reader of an AI coding tool's instruction files: its rules, includes and enforcers | [UC-F2-02](../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-02-extract-the-rules-of-the-ai-coding-tool-instructions.md) |
 | [`runnable/`](runnable/README.md) | The bases of every class that runs something | [D36](../../../docs/specs/06-decisions/technical/d36-runnables-and-generic-base-classes.md) |
 | [`terminal/`](terminal/README.md) | What the person sees and answers | [T9](../../../docs/specs/03-technical/t09-terminal-experience/README.md) |
 
@@ -60,6 +61,7 @@ flowchart TD
     UP --> TERM["terminal/: output and prompts"]
     UP --> FILE["file/: text and locks"]
     UP --> GIT["git/: the Git calls"]
+    UP --> INST["instruction/: the instruction reader"]
     GIT --> RUN["runnable/: initialise, run, close"]
     CRED --> TERM
     CFG --> EXC["exception/: the roots of the errors"]
@@ -146,6 +148,7 @@ src/hscaffold/core/
 ├── config/                 # HarnessConfigFile: harness.yaml
 ├── credential/             # The credential store: keyring and environment variables
 ├── exception/              # SEException, SEError, SEInvalidModelException and the exit codes
+├── instruction/            # InstructionReader: the rules, includes and enforcers of an AI coding tool's instructions
 ├── file/
 │   ├── lock/               # FileLock: an exclusive lock on one file
 │   │   ├── exception/      # lock_errors.py: SELockError, SELockTimeoutError, SELockUnavailableError

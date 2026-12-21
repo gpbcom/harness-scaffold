@@ -1,0 +1,78 @@
+{
+ "ticket": "T8.03",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T8.03/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/model/module/qa/release/delta/__init__.py src/hscaffold/model/module/qa/release/delta/delta.py src/hscaffold/model/module/qa/release/delta/exception/__init__.py src/hscaffold/model/module/qa/release/delta/exception/release_delta_exceptions.py src/hscaffold/model/module/qa/scenario/answer/__init__.py src/hscaffold/model/module/qa/scenario/answer/answer.py src/hscaffold/model/module/qa/scenario/answer/exception/__init__.py src/hscaffold/model/module/qa/scenario/answer/exception/scenario_answer_exceptions.py src/hscaffold/model/module/qa/scenario/answer/rule/__init__.py src/hscaffold/model/module/qa/scenario/answer/rule/exception/__init__.py src/hscaffold/model/module/qa/scenario/answer/rule/exception/scenario_rule_answer_exceptions.py src/hscaffold/model/module/qa/scenario/answer/rule/rule.py src/hscaffold/model/module/qa/scenario/compilation/__init__.py src/hscaffold/model/module/qa/scenario/compilation/compilation.py src/hscaffold/model/module/qa/scenario/compilation/exception/__init__.py src/hscaffold/model/module/qa/scenario/compilation/exception/scenario_compilation_exceptions.py src/hscaffold/model/module/qa/scenario/finding/__init__.py src/hscaffold/model/module/qa/scenario/finding/exception/__init__.py src/hscaffold/model/module/qa/scenario/finding/exception/scenario_finding_exceptions.py src/hscaffold/model/module/qa/scenario/finding/finding.py src/hscaffold/module/qa/scenario/__init__.py src/hscaffold/module/qa/scenario/agent/__init__.py src/hscaffold/module/qa/scenario/agent/agent.py src/hscaffold/module/qa/scenario/check/__init__.py src/hscaffold/module/qa/scenario/check/check.py src/hscaffold/module/qa/scenario/delta/__init__.py src/hscaffold/module/qa/scenario/delta/delta.py src/hscaffold/module/qa/scenario/exception/__init__.py src/hscaffold/module/qa/scenario/exception/scenario_errors.py src/hscaffold/module/qa/scenario/persona/__init__.py src/hscaffold/module/qa/scenario/persona/persona.py src/hscaffold/module/qa/scenario/run/__init__.py src/hscaffold/module/qa/scenario/run/factory/__init__.py src/hscaffold/module/qa/scenario/run/factory/factory.py src/hscaffold/module/qa/scenario/run/run.py src/hscaffold/module/qa/scenario/source/__init__.py src/hscaffold/module/qa/scenario/source/source.py src/hscaffold/module/qa/scenario/store/__init__.py src/hscaffold/module/qa/scenario/store/store.py tests/model/module/qa/release/delta/test_delta.py tests/model/module/qa/scenario/answer/rule/test_rule.py tests/model/module/qa/scenario/answer/test_answer.py tests/model/module/qa/scenario/compilation/test_compilation.py tests/model/module/qa/scenario/finding/test_finding.py tests/module/qa/scenario/agent/stand_in_adapter.py tests/module/qa/scenario/agent/test_agent.py tests/module/qa/scenario/check/test_check.py tests/module/qa/scenario/delta/test_delta.py tests/module/qa/scenario/exception/test_scenario_errors.py tests/module/qa/scenario/persona/test_persona.py tests/module/qa/scenario/run/factory/test_factory.py tests/module/qa/scenario/run/run/conftest.py tests/module/qa/scenario/run/run/helpers.py tests/module/qa/scenario/run/run/test_answer.py tests/module/qa/scenario/run/run/test_coverage.py tests/module/qa/scenario/run/run/test_determinism.py tests/module/qa/scenario/run/run/test_refusal.py tests/module/qa/scenario/run/stand_in_agent.py tests/module/qa/scenario/source/test_source.py tests/module/qa/scenario/store/test_store.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T8.03/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/model/module/qa/release/delta/__init__.py src/hscaffold/model/module/qa/release/delta/delta.py src/hscaffold/model/module/qa/release/delta/exception/__init__.py src/hscaffold/model/module/qa/release/delta/exception/release_delta_exceptions.py src/hscaffold/model/module/qa/scenario/answer/__init__.py src/hscaffold/model/module/qa/scenario/answer/answer.py src/hscaffold/model/module/qa/scenario/answer/exception/__init__.py src/hscaffold/model/module/qa/scenario/answer/exception/scenario_answer_exceptions.py src/hscaffold/model/module/qa/scenario/answer/rule/__init__.py src/hscaffold/model/module/qa/scenario/answer/rule/exception/__init__.py src/hscaffold/model/module/qa/scenario/answer/rule/exception/scenario_rule_answer_exceptions.py src/hscaffold/model/module/qa/scenario/answer/rule/rule.py src/hscaffold/model/module/qa/scenario/compilation/__init__.py src/hscaffold/model/module/qa/scenario/compilation/compilation.py src/hscaffold/model/module/qa/scenario/compilation/exception/__init__.py src/hscaffold/model/module/qa/scenario/compilation/exception/scenario_compilation_exceptions.py src/hscaffold/model/module/qa/scenario/finding/__init__.py src/hscaffold/model/module/qa/scenario/finding/exception/__init__.py src/hscaffold/model/module/qa/scenario/finding/exception/scenario_finding_exceptions.py src/hscaffold/model/module/qa/scenario/finding/finding.py src/hscaffold/module/qa/scenario/__init__.py src/hscaffold/module/qa/scenario/agent/__init__.py src/hscaffold/module/qa/scenario/agent/agent.py src/hscaffold/module/qa/scenario/check/__init__.py src/hscaffold/module/qa/scenario/check/check.py src/hscaffold/module/qa/scenario/delta/__init__.py src/hscaffold/module/qa/scenario/delta/delta.py src/hscaffold/module/qa/scenario/exception/__init__.py src/hscaffold/module/qa/scenario/exception/scenario_errors.py src/hscaffold/module/qa/scenario/persona/__init__.py src/hscaffold/module/qa/scenario/persona/persona.py src/hscaffold/module/qa/scenario/run/__init__.py src/hscaffold/module/qa/scenario/run/factory/__init__.py src/hscaffold/module/qa/scenario/run/factory/factory.py src/hscaffold/module/qa/scenario/run/run.py src/hscaffold/module/qa/scenario/source/__init__.py src/hscaffold/module/qa/scenario/source/source.py src/hscaffold/module/qa/scenario/store/__init__.py src/hscaffold/module/qa/scenario/store/store.py tests/model/module/qa/release/delta/test_delta.py tests/model/module/qa/scenario/answer/rule/test_rule.py tests/model/module/qa/scenario/answer/test_answer.py tests/model/module/qa/scenario/compilation/test_compilation.py tests/model/module/qa/scenario/finding/test_finding.py tests/module/qa/scenario/agent/stand_in_adapter.py tests/module/qa/scenario/agent/test_agent.py tests/module/qa/scenario/check/test_check.py tests/module/qa/scenario/delta/test_delta.py tests/module/qa/scenario/exception/test_scenario_errors.py tests/module/qa/scenario/persona/test_persona.py tests/module/qa/scenario/run/factory/test_factory.py tests/module/qa/scenario/run/run/conftest.py tests/module/qa/scenario/run/run/helpers.py tests/module/qa/scenario/run/run/test_answer.py tests/module/qa/scenario/run/run/test_coverage.py tests/module/qa/scenario/run/run/test_determinism.py tests/module/qa/scenario/run/run/test_refusal.py tests/module/qa/scenario/run/stand_in_agent.py tests/module/qa/scenario/source/test_source.py tests/module/qa/scenario/store/test_store.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T8.03/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T8.03/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T8.03/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T8.03/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T8.03",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T8.03/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T8.03",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T8.03/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

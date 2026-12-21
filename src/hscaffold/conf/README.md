@@ -65,6 +65,9 @@ and is the only place where the engine keeps its data. The rule is held by the d
   and the lock file beside it as `generated`, so a ticket that shares only those files with another starts at once, in
   its own worktree ([BR-F5-08](../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md)).
   A file that is not listed holds its ticket as before.
+- **The QA fleet's prompts see the specification, never the code.** The scenario compiler is given the release, one
+  specification item and the personas, and nothing else ([BR-F8-01](../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-01-the-fleet-never-sees-the-code.md)).
+  Where the specifications are silent, it writes an ambiguity rather than a guess ([BR-F4-04](../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md)).
 - **A template belongs to the pack or the adapter that renders it.** A first-party template is found under its owner's
   folder, and a third party keeps its own templates beside its module, which the engine reads from there instead
   ([D56](../../../docs/specs/06-decisions/technical/d56-the-engine-s-data-and-templates-in-one-conf-folder.md)).
@@ -147,6 +150,7 @@ A template is found through [`AppConfigFile.templates`](../core/config/app/file.
 | `templates/adapter/ai/<tool>/` | The files of each AI coding tool, its `skills/rule-add` included (the `rule-add` skill of each tool, from the chat) | [`extension/adapter/ai/tool.py`](../extension/adapter/ai/tool.py) |
 | `templates/adapter/ai/common/` | The common layer for any AI coding tool with no adapter: `AGENTS.md` and the skills of `.agents/skills/` | [`extension/adapter/ai/common/md.py`](../extension/adapter/ai/common/md.py) |
 | `templates/adapter/git/<host>/` | The files of each Git host | [`extension/adapter/git/github/github.py`](../extension/adapter/git/github/github.py) and [`extension/adapter/git/gitlab/gitlab.py`](../extension/adapter/git/gitlab/gitlab.py) |
+| `templates/qa/` | The prompt `scenario-compiler.md` of the scenario compiler agent of [UC-F8-02](../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-02-plan-the-scenarios-of-a-release.md). Its four placeholders are `release`, `spec-id`, `spec-text` and `personas` (the personas as sorted YAML). It asks for one JSON object of rules, each with a positive scenario and, where the rule forbids something, a negative one, every `then` citing its specification | [`module/qa/scenario/agent/agent.py`](../module/qa/scenario/agent/agent.py), class `ScenarioCompilerAgent` |
 
 The templates of an owner are the files of its folder, rendered by the engine's managed files of
 [`engine/managed/`](../engine/managed/README.md), so that the change of a template is a change to one file of `conf/`.
@@ -246,6 +250,7 @@ src/hscaffold/conf/
 └── templates/             # Every shipped template, one folder per owner
     ├── adapter/           # The AI coding tools (ai/<tool>/, and ai/common/ for the common layer) and the Git hosts (git/<host>/)
     ├── pack/              # The language packs: python/ and typescript/
+    ├── qa/                # The prompt of the QA fleet's scenario compiler agent (scenario-compiler.md)
     ├── spec/              # The specification pages (pages/) and the READMEs (readmes/)
     └── ticket/            # The ticket page and the planner's and ticket writer's prompts
 ```

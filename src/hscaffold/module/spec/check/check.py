@@ -23,6 +23,7 @@ from hscaffold.module.spec.check.structure.page.section import SpecSectionCheck
 from hscaffold.module.spec.check.structure.reference.id import SpecIdCheck
 from hscaffold.module.spec.check.structure.reference.link import SpecLinkCheck
 from hscaffold.module.spec.clarification.clarification import SpecClarification
+from hscaffold.module.spec.contradiction.contradiction import ContradictionCheck
 from hscaffold.module.spec.exception import SESpecFolderMissing, SESpecPageUnreadable
 from hscaffold.module.spec.flow import SpecFlow
 from hscaffold.module.spec.page.template.template import SpecPageTemplate
@@ -47,6 +48,8 @@ class SpecCheck(SpecFlow):
     Notes:
         - The structural checks write no file: an approved edit and the record are written by ``SpecClarification``.
         - The report sorts nothing: it prints the findings in the order it is given them.
+        - An empty list runs no semantic check.
+        - The contradiction check runs by default, and its questions never change the exit code.
         - The exit code comes from the structural findings alone, decided before any question is asked.
         - In the JSON format the report is one object, and no question is asked.
     """
@@ -79,12 +82,12 @@ class SpecCheck(SpecFlow):
             folder (Optional[str]): The specifications folder, ``DEFAULT_FOLDER`` when ``None``.
             console (Optional[TerminalConsole]): The console to use, a new one when ``None``.
             report_format (SpecReportFormat): The format of the report.
-            checks (Optional[Sequence[SemanticCheck]]): The semantic checks, none when ``None``.
+            checks (Optional[Sequence[SemanticCheck]]): The semantic checks, the contradiction one when ``None``.
             logger (Optional[Logger]): Logger to use, a module logger when ``None``.
         """
         super().__init__(roots, folder, console)
         self.report_format = report_format
-        self.checks: List[SemanticCheck] = list(checks) if checks else []
+        self.checks: List[SemanticCheck] = [ContradictionCheck()] if checks is None else list(checks)
         self.screen = SpecScreenTemplate()
         self.logger = logger if logger else getLogger(__name__)
 

@@ -7490,3 +7490,28 @@ spec-wording:
   vague-words: [quickly, user-friendly, etc., as appropriate]
   quality-words: [fast, secure, reliable]
   statement-length-words: 60
+spec-contradiction:
+  units:
+    second: [s, sec, secs, second, seconds]
+    millisecond: [ms, millisecond, milliseconds]
+    minute: [min, mins, minute, minutes]
+    hour: [h, hour, hours]
+    day: [day, days]
+    percent: ["%", percent]
+    page: [page, pages]
+    line: [line, lines]
+    character: [character, characters]
+    file: [file, files]
+    byte: [byte, bytes]
+    kilobyte: [kb, kilobyte, kilobytes]
+    megabyte: [mb, megabyte, megabytes]
+  limits:
+    at-most: [at most, no more than, up to, under, below, less than, within]
+    at-least: [at least, no less than, over, above, more than]
+  modals:
+    must: [must, shall]
+    must-not: [must not, shall not, never]
+    should: [should]
+    should-not: [should not]
+    may: [may]
+    may-not: [may not]

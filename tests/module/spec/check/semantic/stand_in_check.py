@@ -22,11 +22,13 @@ class StandInCheck(SemanticCheck):
         self,
         findings: Sequence[ClarificationFinding] = (),
         error: Optional[Exception] = None,
+        notices: Sequence[str] = (),
         logger: Optional[Logger] = None,
     ) -> None:
         super().__init__(logger)
         self.given = list(findings)
         self.error = error
+        self.given_notices = list(notices)
 
     ############################
     # Publicly Exposed Methods #
@@ -44,6 +46,7 @@ class StandInCheck(SemanticCheck):
         )
 
     def questions(self, tree: SpecTree, config: HarnessConfig) -> List[ClarificationFinding]:
+        self.notices = list(self.given_notices)
         if self.error is not None:
             raise self.error
         return list(self.given)

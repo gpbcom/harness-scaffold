@@ -105,8 +105,11 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   prepares so) move nothing, write into each such README its three-way merge with conflict markers (`ticket`, `base`,
   `develop`), list them under `readmes` and exit 3; the workflow has the `integrator` keep both sides of each, then
   runs `follow-develop --resolved <file>...`, `prepare` and the board move again, and the graphs and READMEs are
-  checked later as usual (TKT-29). A README one side deleted, or any other file in conflict, still changes nothing and
-  stops the run. While the branch cannot move, `checks.py` still checks each ticket's own changes merged onto
+  checked later as usual (TKT-29). **`finish` does the same** (L-139): the rebuild on `origin/develop` it runs first
+  when `develop` moved takes `--mark-readmes` too, so READMEs that are its only conflicts are written with their
+  markers, nothing is committed nor pushed, and it exits 3 listing them; the integrator that runs it keeps both sides
+  of each, then runs `finish --mark-readmes --resolved <file>...`, which keeps their working copies and finishes. A
+  README one side deleted, or any other file in conflict, still changes nothing and stops the run. While the branch cannot move, `checks.py` still checks each ticket's own changes merged onto
   `origin/develop`, as CI will (TKT-6).
 - **A done ticket is never open** (TKT-23): merged on `develop` or its issue closed, it is left out of the open
   tickets, whatever worktree on `feature/<ID>` or state in `.git/erp/<ID>/` it left behind. It shows in no list, holds
@@ -153,7 +156,9 @@ before, under 👥 Live runs: its milestone was read before their gate agents na
 2026-12-19 T3.13's merge stopped T3.35 and T3.26 at their gate, `prepare` refusing to move their own worktrees: the
 only conflicts were in READMEs, on the sentence of the graph's most connected nodes and on lines both added beside one
 both changed, and the person merged them by hand before running each ticket again (L-126). Every merge into `develop`
-could stop every waiting ticket that touched a README.
+could stop every waiting ticket that touched a README. On 2026-12-21 T8.03, its push approved, stopped at Finish the
+same way: `finish` refused on two READMEs of `qa/` that `develop` and the running tickets both changed, since its
+rebuild never took `--mark-readmes`, and the run ended without its pull request (L-139).
 
 **Check:** the tests of `tests/harness/tickets/` and `tests/harness/ticket_tree/` pass, among them
 `tests/harness/tickets/file_lock/test_tickets_file_lock_lock_files.py` (a manifest holds its lock file),
@@ -174,6 +179,11 @@ conflicts are written with their markers and nothing moves, then follow once nam
 in an own worktree through `prepare`; any other conflict, or no `--mark-readmes`, changes nothing),
 `tests/harness/workflows/readme/test_readme_conflicts_with_develop.py` (the gate prepares with `--mark-readmes`, the
 integrator merges the READMEs and the run goes on, any other conflict still stops it),
+`tests/harness/ticket_tree/readme/test_finish_readmes.py` (`finish --mark-readmes` whose only conflicts are READMEs
+writes them with their markers and commits nothing, then finishes on `develop` once they are named resolved; any other
+conflict, or no `--mark-readmes`, changes nothing), `tests/harness/workflows/readme/test_finish_readme_conflicts.py`
+(the integrator finishes with `--mark-readmes`, keeps both sides on exit 3 with the gate's one brief and finishes
+again with them resolved; any other refusal is blocked and nothing is published),
 `tests/harness/tickets/start_rule/test_tickets_next_agrees_with_check.py` (`next`, `watch` and `check` agree on every
 ticket of a fixture graph and of the real ticket graph), `tests/harness/tickets/choice/test_tickets_next_largest_set.py`
 (`next` and `watch` offer the largest set of tickets that change nothing in common, never one that overlaps a run

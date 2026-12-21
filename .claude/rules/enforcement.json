@@ -899,6 +899,16 @@
    },
    {
     "kind": "test",
+    "path": "tests/harness/ticket_tree/readme/test_finish_readmes.py",
+    "what": "finish --mark-readmes whose only conflicts with develop are READMEs writes their three-way merge with conflict markers and commits and pushes nothing (exit 3), then finishes on develop once they are named --resolved; a conflict in another file, or no --mark-readmes, changes nothing (L-139)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/readme/test_finish_readme_conflicts.py",
+    "what": "the integrator runs finish --mark-readmes; on its exit 3 it keeps both sides of each README with the brief the gate shares (README_MERGE), then runs finish again with them --resolved; any other refusal goes in blocked and nothing is published (L-139)"
+   },
+   {
+    "kind": "test",
     "path": "tests/harness/tickets/file_lock/test_tickets_file_lock.py",
     "what": "the start rule refuses a ticket whose plan shares a file with an open or committed-not-merged ticket and names both; plans sharing nothing or a merged ticket are allowed; --force starts anyway; next leaves such tickets out"
    },

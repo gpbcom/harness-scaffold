@@ -138,6 +138,7 @@ happened, so that each problem is closed once and never met twice
 | [L-136](#l-136) | 2026-12-21 | A pull request with every check green stayed open: automerge did not run after the binaries workflow | 🟢 Closed |
 | [L-137](#l-137) | 2026-12-21 | A GitHub API error in the merge step left a pull request with every check green unmerged | 🟢 Closed |
 | [L-138](#l-138) | 2026-12-21 | The progress report dropped its whole worktrees section when a worktree vanished mid-read | 🟢 Closed |
+| [L-139](#l-139) | 2026-12-21 | A finish whose only conflicts with develop were READMEs stopped the run | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -1891,3 +1892,25 @@ happened, so that each problem is closed once and never met twice
   git cannot read keeps the section's warning line.
 - **Test:** `tests/harness/progress/report/test_worktrees_section.py`
 - **Rule:** [TKT-9](../../.claude/rules/tickets.md#tkt-9)
+
+### <a id="l-139"></a>L-139: A finish whose only conflicts with develop were READMEs stopped the run
+
+- **Status:** 🟢 Closed
+- **Seen:** T8.03, 2026-12-21: /ticket-run T8.03, its push approved, reached Finish and ticket_tree.py finish refused,
+  develop and the running tickets having both changed src/hscaffold/model/module/qa/README.md and
+  src/hscaffold/module/qa/README.md
+- **What happened:** finish rebuilds the shared branch on origin/develop when develop moved, and its move of the main
+  checkout refused on the two READMEs: nothing was committed or pushed, the workflow ended without its pull request and
+  the person had to merge the READMEs by hand and run finish again
+- **Cause:** L-126 gave prepare and follow-develop --mark-readmes, and the gate of ticket-run.js its README merge, but
+  BranchRebuild.rebuild, which finish runs before its commit, called SharedBranch.move_to without it, and the
+  integrator's finish brief had no step for READMEs
+- **Fix:** finish takes --mark-readmes and --resolved, which BranchRebuild.rebuild passes to SharedBranch.move_to: when
+  the only files of the running tickets' work left in conflict with origin/develop are READMEs, nothing is committed or
+  pushed, each gets its three-way merge with conflict markers and finish exits 3 listing them under readmes, as prepare
+  does at the gate (L-126); ticket-run.js has the Finish integrator run finish --mark-readmes, keep both sides of each
+  with the brief the gate shares (README_MERGE), then run finish again with them --resolved; any other conflict still
+  stops the run
+- **Test:** `tests/harness/ticket_tree/readme/test_finish_readmes.py`,
+  `tests/harness/workflows/readme/test_finish_readme_conflicts.py`
+- **Rule:** [TKT-16](../../.claude/rules/tickets.md#tkt-16)

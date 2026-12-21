@@ -8,7 +8,16 @@ from pathlib import Path
 from typing import Dict, Optional
 
 # First-party imports
-from tests.harness.ticket_tree.helpers import OTHER, TICKET, add_ticket, git, make_repo, run
+from tests.harness.ticket_tree.helpers import (
+    OTHER,
+    TICKET,
+    add_ticket,
+    documents_problems,
+    git,
+    make_repo,
+    run,
+    worker_writes,
+)
 
 README = "src/README.md"
 BASE = (
@@ -94,4 +103,15 @@ def second_ticket_at_work(tmp_path: Path) -> Path:
     assert prepared.returncode == 0, prepared.stderr
     assert json.loads(prepared.stdout)["home"] == str(own_home(main))
     (own_home(main) / README).write_text(TICKET_README, encoding="utf-8")
+    return main
+
+
+def ticket_ready_to_finish(tmp_path: Path, extra: Optional[Dict[str, str]] = None) -> Path:
+    """Return a main checkout whose ticket integrated its change of the README, documented and ready to finish."""
+    main = make_repo(tmp_path)
+    with_remote(main, {README: BASE})
+    assert run(main, "prepare").returncode == 0
+    worker_writes(main, "w1", "K01", {README: TICKET_README, **(extra or {})})
+    assert run(main, "integrate", "--task", "K01").returncode == 0
+    assert documents_problems(main, "", "") == ""
     return main

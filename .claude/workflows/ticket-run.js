@@ -1345,6 +1345,14 @@ const waveCount = Math.max(...tasks.map(t => t.wave))
 // markers: the integrator keeps both sides, follow-develop --resolved moves the worktree, and prepare and the board move
 // run again. Any other conflict exits 1 and stops the run, as before; the graphs and READMEs are checked later as usual.
 const README_CONFLICT = 3
+// L-126, L-139: how the integrator keeps both sides of each README ticket_tree.py wrote with its conflict markers, at the
+// gate (prepare) and at Finish (finish), the one text both briefs share.
+const README_MARKERS = `"<<<<<<< ticket", "||||||| base", "=======" and ">>>>>>> develop"`
+const README_MERGE = `Resolve every conflict of these files, and change no other file, ` +
+  `by keeping both sides' content: every line either side added stays once, develop's first; where both changed the same line, write one line ` +
+  `that holds both changes. Keep every table row, list line and 📁 Structure entry of both, with the tree's ├── and └── fixed; the sentence ` +
+  `naming the graph's most connected nodes keeps develop's nodes and adds those only the ticket names, as the graph is drawn again later. ` +
+  `Leave no conflict marker`
 let prepareStep = gate.prepare
 let boardStep = gate.board
 if (prepareStep.exit_code === README_CONFLICT) {
@@ -1360,11 +1368,7 @@ if (prepareStep.exit_code === README_CONFLICT) {
     merged = await agent(
       `Ticket ${ID}: develop moved, and the only files of ${where} that conflict with it are these READMEs: ${readmes.join(', ')}. ` +
       `Work in ${where} (cd ${where}). ticket_tree.py wrote into each its three-way merge, every conflict between the lines ` +
-      `"<<<<<<< ticket", "||||||| base", "=======" and ">>>>>>> develop" (L-126). Resolve every conflict of these files, and change no other file, ` +
-      `by keeping both sides' content: every line either side added stays once, develop's first; where both changed the same line, write one line ` +
-      `that holds both changes. Keep every table row, list line and 📁 Structure entry of both, with the tree's ├── and └── fixed; the sentence ` +
-      `naming the graph's most connected nodes keeps develop's nodes and adds those only the ticket names, as the graph is drawn again later. ` +
-      `Leave no conflict marker, and run no git command and no ticket_tree.py command: the workflow moves the worktree afterwards with ` +
+      `${README_MARKERS} (L-126). ${README_MERGE}, and run no git command and no ticket_tree.py command: the workflow moves the worktree afterwards with ` +
       `follow-develop --resolved. Return the files you merged in conflicts_resolved, each one you could not merge in blocked with why, ` +
       `integrated [] and tree "".`,
       { agentType: 'integrator', schema: MERGE, phase: 'Gate', label: `integrator readmes ${ID}` },
@@ -1861,12 +1865,20 @@ if (done) {
       { agentType: 'explainer', phase: 'Finish', label: `explainer ${ID} (fix links)` },
     )
   }
+  // L-139: finish rebuilds the branch on origin/develop first when develop moved. On 2026-12-21 T8.03's finish refused on
+  // two READMEs of qa/ that develop and the running tickets both changed, and its run ended without its pull request.
+  // finish --mark-readmes now exits 3 with each written as at the gate (L-126): the integrator keeps both sides of each,
+  // then runs finish again with them --resolved. Any other conflict still stops the run, as before.
   if (pushOnly) {
     finished = await agent(inHome(
       `Ticket ${ID} is done and the person reviewed its code and approved the push (TKT-18). First run ${TIMINGS}, ` +
-      `then python3 .claude/scripts/tickets/ticket_tree.py finish --ticket ${ID}: the ticket's single commit on ${BRANCH}, holding only its own files ` +
+      `then python3 .claude/scripts/tickets/ticket_tree.py finish --ticket ${ID} --mark-readmes: the ticket's single commit on ${BRANCH}, holding only its own files ` +
       `(the other running tickets stay uncommitted), pushed, with the pull request of ${BRANCH} to develop opened or updated (Closes its issue, ` +
       `label automerge); GitHub merges it once CI passes (TKT-15). ` +
+      `If finish exits 3, develop moved and the only files that conflict with it are the READMEs it lists under readmes, nothing committed (L-139): ` +
+      `ticket_tree.py wrote into each its three-way merge, every conflict between the lines ${README_MARKERS}. ${README_MERGE}, ` +
+      `and run no git command. Then run finish --ticket ${ID} --mark-readmes again with --resolved <file> for each of those READMEs, ` +
+      `and list them in conflicts_resolved. A README that needs a choice between the two sides, or any other refusal of finish, goes in blocked. ` +
       `Never push or merge yourself. Put anything that stops it in blocked, the commit in tree, and the pull request's URL in pull_request.`),
       { agentType: 'integrator', schema: MERGE, phase: 'Finish', label: `integrator finish ${ID}` },
     )

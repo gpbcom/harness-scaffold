@@ -22,6 +22,10 @@
 > `hotfix/` pull request to `master` (TKT-26), but the `release.yml` that opens it is not in this folder, and the
 > release pipeline of the install channels is **Proposed** for P9.
 
+> **Status (T9.02):** the workflow `package-pypi.yml` builds, checks and installs the PyPI package, and publishes it
+> only when asked: to the test index first (**Proposed**), then to PyPI on a tag. The release pipeline that calls it on
+> a tag is still to come (T9.07).
+
 ## 📑 Table of contents
 
 - [🔭 Overview](#-overview)
@@ -44,6 +48,7 @@ which the jobs run for real.
 | Workflow | Name | Runs on | Jobs |
 | --- | --- | --- | --- |
 | [`ci.yml`](ci.yml) | `CI` | `pull_request`, `push` to `develop` and `master`, `schedule` (`17 3 * * *`, UTC), `workflow_dispatch` | `scope`, `checks`, `harness`, `freeze`, `typescript-pack`, `keyring` |
+| [`package-pypi.yml`](package-pypi.yml) | `package-pypi` | `workflow_dispatch` and `workflow_call`, both with the boolean input `publish` (default `false`) | `build`, `install`, `test-index`, `test-install`, `pypi` |
 | [`gitflow.yml`](gitflow.yml) | `gitflow` | `pull_request` of type `opened`, `edited`, `reopened`, `synchronize` | `rules` |
 | [`automerge.yml`](automerge.yml) | `automerge` | `workflow_run` of `CI` or `gitflow`, type `completed` | `merge` |
 | [`package-binaries.yml`](package-binaries.yml) | `Package binaries` | `pull_request` and `push` to `develop` and `master` touching `packaging/`, `src/`, `tests/packaging/`, `pyproject.toml`, `uv.lock` or the workflow, `workflow_dispatch` | `binary` |
@@ -51,7 +56,11 @@ which the jobs run for real.
 | Delivers | Specification |
 | --- | --- |
 | Frozen binaries for every platform, built in CI | [REQ-T10-01](../../docs/specs/03-technical/t10-distribution/requirements/req-t10-01-frozen-binaries-for-every-platform.md) |
-| The install channels the binaries are shipped through | [D17](../../docs/specs/06-decisions/distribution/d17-install-channels.md) |
+| The PyPI package, built, checked, installed and published | [REQ-T10-02](../../docs/specs/03-technical/t10-distribution/requirements/req-t10-02-pypi-package.md) |
+| The install channels the binaries and the package are shipped through | [D17](../../docs/specs/06-decisions/distribution/d17-install-channels.md) |
+| Every command can run again and does nothing twice | [REQ-T01-03](../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md) |
+| Packs and adapters found through a registry, third-party ones included | [REQ-T01-05](../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md) |
+| The minimum Python version for PyPI installs (open) | [Q1](../../docs/specs/07-questions/q1-minimum-python-version.md) |
 | The whole distribution technical capability | [T10](../../docs/specs/03-technical/t10-distribution/README.md) |
 | Credentials kept in the operating system's keyring | [REQ-T08-01](../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-01-credentials-in-the-operating-system-s-keyring.md) |
 | The keyring, with environment variables as the override | [D19](../../docs/specs/06-decisions/technical/d19-os-keyring-and-environment-variables.md) |
@@ -82,6 +91,15 @@ which the jobs run for real.
   job on Linux, Windows and macOS whenever the packaging, the engine's code or its lock changes, so a broken freeze
   shows before a release ([REQ-T10-01](../../docs/specs/03-technical/t10-distribution/requirements/req-t10-01-frozen-binaries-for-every-platform.md)).
 - **Only a release or a hotfix reaches `master`**, merged with the `RELEASE_TOKEN` secret (TKT-26).
+- **The PyPI publication takes no token.** `test-index` and `pypi` run in the `testpypi` and `pypi` environments with
+  `id-token: write`, so PyPI trusts the workflow by OIDC (trusted publishing) and no password is stored.
+- **Nothing is published twice.** Each publishing job asks the index whether the version is already there
+  (`packaging/pypi/index.py`) and skips the upload when it is, reporting it in the log.
+- **Python 3.10 is refused.** The package needs Python 3.11 or later, so an install on 3.10 must fail, name `>=3.11`
+  and leave nothing installed, with both `uv` and `pipx` ([Q1](../../docs/specs/07-questions/q1-minimum-python-version.md) is still open).
+- **A third-party pack is found.** After the install, a sample pack in another folder must appear in the registry of
+  the installed tool (REQ-T01-05).
+- **Only a tag reaches PyPI.** The `pypi` job runs for a tag ref and `publish` only, after `test-index` and `test-install`.
 
 ## ⚙️ How it works
 
@@ -94,6 +112,11 @@ flowchart TD
     scope -->|code| tspack[typescript-pack]
     scope -->|code| keyring[keyring]
     scope -->|harness| harness[harness]
+    pypi_run[package-pypi dispatch or call] --> pbuild[build, wheel and sdist]
+    pbuild --> pinstall[install, uv and pipx on three systems]
+    pbuild -->|publish| ptest[test-index, testpypi]
+    pinstall -->|publish| ptest
+    ptest -->|tag| ppypi[pypi]
     freeze --> artefact[(hscaffold-os-arch, 7 days)]
     pbpr[Pull request or push touching the engine, or by hand] --> binary[package-binaries.yml binary]
     binary --> archive[(hscaffold-os-arch, 7 days)]
@@ -236,6 +259,58 @@ Runs when the finished workflow's conclusion is `success`, on `ubuntu-slim`, 10 
 > release notes read, the release creation, the way back) does not undo the merge, and the next run of this workflow
 > exits on step 1.
 
+### 9. `package-pypi.yml`, job `build`
+
+Runs on `ubuntu-latest`, 15 minutes, with the output `version`. It checks out the repository, sets up uv with Python
+3.11 and the uv cache, then: `uv build --out-dir dist` (the wheel and the source package); `uvx twine check --strict
+dist/*`; and the step `metadata` (id `metadata`), which runs `packaging/pypi/metadata.py` with `HSCAFFOLD_DIST=dist` and
+`HSCAFFOLD_RELEASE_TAG`, set to the ref name only on a tag, and writes the version. The `dist` folder is uploaded as the
+artefact `pypi-dist`, with `if-no-files-found: error` and `retention-days: 7`.
+
+### 10. `package-pypi.yml`, job `install`
+
+Needs `build`, on `ubuntu-latest`, `macos-latest` and `windows-latest`, each with `uv` and `pipx` as the installer:
+a matrix of six, `fail-fast: false`, 20 minutes, and `shell: bash` on every system. Each job downloads `pypi-dist`
+and runs these steps:
+
+- **Refusal.** It installs Python 3.10 with `uv python install 3.10`, then tries to install the first wheel of `dist/`
+  on 3.10, with `uv tool install --python 3.10` or `pipx install --python`, logging to `refusal.log`. The step fails when
+  the install succeeds, when the log does not name `>=3.11`, or when `harness-scaffold` is in `uv tool list` or
+  `pipx list --short` afterwards.
+- **Sample pack.** `packaging/pypi/sample.py` writes a throwaway pack to `build/sample-pack`, from the variable
+  `HSCAFFOLD_SAMPLE_FOLDER`.
+- **Install with uv** (`if: matrix.installer == 'uv'`) installs the wheel as a tool with `--with ./build/sample-pack`,
+  adds the tool's bin folder to `GITHUB_PATH` and sets `HSCAFFOLD_TOOL_FOLDER`. **Install with pipx** does the same with
+  `pipx install` and `pipx inject`, reading `PIPX_BIN_DIR` and `PIPX_LOCAL_VENVS`.
+- **Version** prints `hscaffold --version` and `hscaffold --help`.
+- **Registry** runs `packaging/pypi/environment.py` with `HSCAFFOLD_EXPECTED_PACK=throwaway`, so the sample pack must be
+  found in the registry of the installed tool.
+
+### 11. `package-pypi.yml`, job `test-index`
+
+Runs when `publish` is set, after `build` and `install`, in the environment `testpypi`, 15 minutes, with
+`contents: read` and `id-token: write`. Its `Exists` step runs `packaging/pypi/index.py` with
+`HSCAFFOLD_PACKAGE_INDEX=https://test.pypi.org` and `HSCAFFOLD_RELEASE_VERSION` from `build`. When the version is not
+there, `pypa/gh-action-pypi-publish@release/v1` uploads `dist` to `https://test.pypi.org/legacy/`, with no token. It
+installs nothing: the job that holds `id-token: write` runs no code from the test index.
+
+### 11b. `package-pypi.yml`, job `test-install`
+
+Runs when `publish` is set, after `build` and `test-index`, 15 minutes, with `contents: read` only: no `id-token` and no
+environment, so what it installs can never mint a token. Its last step fetches only `harness-scaffold==<version>` from
+the test index with `uvx pip download --no-deps`, retrying six times at 20-second intervals because a new upload can take
+a moment to show, then runs `uv tool install testindex/*.whl`, so that the dependencies come from PyPI alone and a
+squatted name on the test index is never resolved (no `--index-strategy unsafe-best-match`). It runs `hscaffold --version`.
+
+### 12. `package-pypi.yml`, job `pypi`
+
+Runs when `publish` is set and the ref is a tag, after `build`, `test-index` and `test-install`, in the environment `pypi`, 15 minutes,
+with the same permissions. Its `Exists` step runs `packaging/pypi/index.py` with `HSCAFFOLD_PACKAGE_INDEX=https://pypi.org`,
+and `pypa/gh-action-pypi-publish@release/v1` uploads `dist` to PyPI when the version is not there yet.
+
+The workflow runs one at a time per ref (`concurrency` group `package-pypi-<ref>`, `cancel-in-progress: false`), so a
+publication in progress is never cut.
+
 ## 🕸️ Code graph
 
 ![graphify graph of .github/workflows](.graphify/graph.svg)
@@ -248,6 +323,12 @@ The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from th
 | `RELEASE_TOKEN` | `automerge.yml` | Merging a release into `master`, the GitHub release, the way back. May carry changes to CI |
 | `HSCAFFOLD_FROZEN_BUILD` | `freeze` | The folder the frozen-binary tests read (`build/freeze`) |
 | `HSCAFFOLD_NODE_PROJECTS`, `HSCAFFOLD_REAL_KEYRING` | `typescript-pack`, `keyring` | Switch on the tests that need Node or a real keyring |
+| Environment `testpypi` | `package-pypi.yml`, job `test-index` | Trusted publishing (OIDC, no token) to the test index |
+| Environment `pypi` | `package-pypi.yml`, job `pypi` | Trusted publishing (OIDC, no token) to PyPI, for a tag only |
+| `HSCAFFOLD_DIST`, `HSCAFFOLD_RELEASE_TAG` | `package-pypi.yml`, job `build` | The folder of the distribution and the tag, read by `metadata.py` |
+| `HSCAFFOLD_PACKAGE_INDEX`, `HSCAFFOLD_RELEASE_VERSION` | `package-pypi.yml`, jobs `test-index` and `pypi` | The index that `index.py` asks, and the version it looks for |
+| `HSCAFFOLD_SAMPLE_FOLDER`, `HSCAFFOLD_EXPECTED_PACK` | `package-pypi.yml`, job `install` | The folder of the sample pack, and the pack the registry must find |
+| `HSCAFFOLD_TOOL_FOLDER` | `package-pypi.yml`, job `install` | The folder of the installed tool, set for the later steps |
 
 ## 📁 Structure
 
@@ -255,6 +336,7 @@ The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from th
 .github/workflows/
 ├── README.md        # This page
 ├── ci.yml           # scope, checks, harness, freeze, typescript-pack and keyring jobs
+├── package-pypi.yml # Builds, checks and installs the PyPI package, and publishes it when asked
 ├── automerge.yml    # Merges a labelled pull request once its checks pass, and a release into master
 ├── gitflow.yml      # Checks the branch, base and title of a pull request
 └── package-binaries.yml # Freezes, licenses, archives and tests the engine on three systems, then uploads the archive
@@ -262,14 +344,17 @@ The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from th
 
 ## 🚀 Usage
 
-The workflows run by themselves on each pull request and push. A maintainer starts a full run by hand from the Actions tab (`workflow_dispatch`), or by labelling a pull request `full-matrix`. To run the freeze locally, as the `freeze` job does,
+The workflows run by themselves on each pull request and push. A maintainer starts a full run by hand from the Actions tab (`workflow_dispatch`), or by labelling a pull request `full-matrix`.
+To build, check and install the package without publishing it, start `package-pypi` by hand with `publish` off. With
+`publish` on, it uploads to the test index, and to PyPI too on a tag. To run the freeze locally, as the `freeze` job does,
 see the usage of [`packaging/`](../../packaging/README.md).
 
 ## ✅ Testing
 
 A workflow is tested by the pull request that changes it, and by `tests/ci/workflows/`
 (`uv run pytest tests/ci/workflows -n 2`, which runs `scope` and `rules` under bash against throwaway Git
-repositories and reads the YAML for time limits, runners and permissions). The freeze is tested with:
+repositories and reads the YAML for time limits, runners and permissions). The PyPI workflow's structure is tested with
+`uv run pytest tests/packaging/pypi/test_workflow.py`. The freeze is tested with:
 
 ```bash
 HSCAFFOLD_FROZEN_BUILD=build/freeze uv run --no-sync pytest tests/packaging/freeze
@@ -286,10 +371,18 @@ HSCAFFOLD_FROZEN_BUILD=build/freeze uv run --no-sync pytest tests/packaging/free
   and [REQ-T02-05, the variants of a pack for other tools](../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-05-variants-of-a-pack-for-other-tools.md),
   which the Poetry step serves.
 - [`packaging/`](../../packaging/README.md), the freeze set-up that the `freeze` job runs.
+- [REQ-T10-02, the PyPI package](../../docs/specs/03-technical/t10-distribution/requirements/req-t10-02-pypi-package.md),
+  built and published by `package-pypi.yml`, and [D17, install channels](../../docs/specs/06-decisions/distribution/d17-install-channels.md).
+- [REQ-T01-03, every command can run again and does nothing twice](../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)
+  and [REQ-T01-05, packs and adapters found through a registry](../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md),
+  which the registry step checks.
+- [Q1, minimum Python version for PyPI installs](../../docs/specs/07-questions/q1-minimum-python-version.md), still open.
 - [REQ-T02-03, the TypeScript pack with pnpm, Vite, ESLint, Prettier, Vitest and Playwright](../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-03-typescript-pack-pnpm-vite-eslint-prettier-vitest-playwright.md),
   whose CI job is `typescript-pack`.
 
 **Proposed for P9, not built here:** the release pipeline (the release workflow, its publication of the binaries and
-the install channels), and the timing targets of [NFR-PERF-01](../../docs/specs/05-non-functional/performance.md).
+the install channels), the release pipeline that calls `package-pypi.yml` on a tag (T9.07), and the timing targets of
+[NFR-PERF-01](../../docs/specs/05-non-functional/performance.md). The test-index publication of `package-pypi.yml` is
+also **Proposed**.
 
 <p align="center"><sub>Part of <a href="../../README.md">Harness-Scaffold</a>, the generic engine of the SimpleERP ticket harness · Apache-2.0</sub></p>

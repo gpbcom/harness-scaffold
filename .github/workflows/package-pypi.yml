@@ -1,0 +1,241 @@
+# The PyPI package (T9.02, REQ-T10-02, D17): builds the wheel and the source package, checks them, proves on Windows,
+# macOS and Linux with uv and pipx that a Python 3.10 install is refused and that the wheel installs with a sample pack,
+# then, when asked to publish, uploads to the test index and installs from there, and to PyPI only on a tag. A version
+# already on an index is skipped and reported. Publication is by trusted publishing (OIDC), with no token secret.
+name: package-pypi
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish to the test index, and to PyPI too when the ref is a tag.
+        type: boolean
+        default: false
+        required: false
+  workflow_call:
+    inputs:
+      publish:
+        description: Publish to the test index, and to PyPI too when the ref is a tag.
+        type: boolean
+        default: false
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: package-pypi-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      version: ${{ steps.metadata.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.11"
+          enable-cache: true
+      - name: Build
+        run: uv build --out-dir dist
+      - name: Twine
+        run: uvx twine check --strict dist/*
+      - name: Metadata
+        id: metadata
+        env:
+          HSCAFFOLD_DIST: dist
+          HSCAFFOLD_RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+        run: uv run --no-project python packaging/pypi/metadata.py
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: pypi-dist
+          path: dist
+          if-no-files-found: error
+          retention-days: 7
+
+  install:
+    name: Install · ${{ matrix.os }} · ${{ matrix.installer }}
+    needs: build
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        installer: [uv, pipx]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.11"
+          enable-cache: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: pypi-dist
+          path: dist
+      - name: Refusal
+        env:
+          INSTALLER: ${{ matrix.installer }}
+        run: |
+          # The package needs Python >=3.11: an install on 3.10 must fail, name the bound and install nothing.
+          uv python install 3.10
+          wheel=$(ls dist/*.whl | head -n 1)
+          status=0
+          if [ "$INSTALLER" = "uv" ]; then
+            uv tool install --python 3.10 "$wheel" > refusal.log 2>&1 || status=$?
+          else
+            pipx install --python "$(uv python find 3.10)" "$wheel" > refusal.log 2>&1 || status=$?
+          fi
+          cat refusal.log
+          if [ "$status" -eq 0 ]; then
+            echo "The install on Python 3.10 succeeded, and must be refused."
+            exit 1
+          fi
+          if ! grep -q ">=3.11" refusal.log; then
+            echo "The refusal does not name >=3.11."
+            exit 1
+          fi
+          if [ "$INSTALLER" = "uv" ]; then
+            installed=$(uv tool list)
+          else
+            installed=$(pipx list --short)
+          fi
+          if echo "$installed" | grep -q "harness-scaffold"; then
+            echo "The refused install left harness-scaffold installed."
+            exit 1
+          fi
+      - name: Sample pack
+        env:
+          HSCAFFOLD_SAMPLE_FOLDER: build/sample-pack
+        run: uv run --no-project python packaging/pypi/sample.py
+      - name: Install with uv
+        if: matrix.installer == 'uv'
+        run: |
+          wheel=$(ls dist/*.whl | head -n 1)
+          uv tool install "$wheel" --with ./build/sample-pack
+          uv tool dir --bin >> "$GITHUB_PATH"
+          echo "HSCAFFOLD_TOOL_FOLDER=$(uv tool dir)/harness-scaffold" >> "$GITHUB_ENV"
+      - name: Install with pipx
+        if: matrix.installer == 'pipx'
+        run: |
+          wheel=$(ls dist/*.whl | head -n 1)
+          pipx install "$wheel"
+          pipx inject harness-scaffold ./build/sample-pack
+          pipx environment --value PIPX_BIN_DIR >> "$GITHUB_PATH"
+          echo "HSCAFFOLD_TOOL_FOLDER=$(pipx environment --value PIPX_LOCAL_VENVS)/harness-scaffold" >> "$GITHUB_ENV"
+      - name: Version
+        run: |
+          hscaffold --version
+          hscaffold --help
+      - name: Registry
+        env:
+          HSCAFFOLD_EXPECTED_PACK: throwaway
+        run: uv run --no-project python packaging/pypi/environment.py
+
+  test-index:
+    name: Test index
+    needs: [build, install]
+    if: inputs.publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: testpypi
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.11"
+          enable-cache: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: pypi-dist
+          path: dist
+      - name: Exists
+        id: exists
+        env:
+          HSCAFFOLD_PACKAGE_INDEX: https://test.pypi.org
+          HSCAFFOLD_RELEASE_VERSION: ${{ needs.build.outputs.version }}
+        run: uv run --no-project python packaging/pypi/index.py
+      - name: Publish
+        if: steps.exists.outputs.exists == 'false'
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          repository-url: https://test.pypi.org/legacy/
+          packages-dir: dist
+
+  test-install:
+    name: Test index install
+    needs: [build, test-index]
+    if: inputs.publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.11"
+          enable-cache: true
+      - name: Install from the test index
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          # Only harness-scaffold is fetched from the test index, with no dependency, so that a squatted name there is never
+          # resolved. Its dependencies come from PyPI alone. A new upload can take a moment to show.
+          for attempt in 1 2 3 4 5 6; do
+            if uvx pip download --no-deps --index-url https://test.pypi.org/simple/ "harness-scaffold==$VERSION" -d testindex; then
+              break
+            fi
+            if [ "$attempt" -eq 6 ]; then
+              echo "The test index does not serve harness-scaffold $VERSION."
+              exit 1
+            fi
+            sleep 20
+          done
+          uv tool install testindex/*.whl
+          uv tool dir --bin >> "$GITHUB_PATH"
+          export PATH="$(uv tool dir --bin):$PATH"
+          hscaffold --version
+
+  pypi:
+    name: PyPI
+    needs: [build, test-index, test-install]
+    if: inputs.publish && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: pypi
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.11"
+          enable-cache: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: pypi-dist
+          path: dist
+      - name: Exists
+        id: exists
+        env:
+          HSCAFFOLD_PACKAGE_INDEX: https://pypi.org
+          HSCAFFOLD_RELEASE_VERSION: ${{ needs.build.outputs.version }}
+        run: uv run --no-project python packaging/pypi/index.py
+      - name: Publish
+        if: steps.exists.outputs.exists == 'false'
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist

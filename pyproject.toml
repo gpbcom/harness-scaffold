@@ -6,6 +6,15 @@ readme = "README.md"
 license = "Apache-2.0"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
+classifiers = [
+    "Environment :: Console",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+]
 dependencies = ["typer>=0.12", "pydantic>=2.14", "pyyaml>=6.0", "rich", "keyring>=25", "psutil>=5.9", "colorlog>=6.8", "tree-sitter>=0.25,<0.26", "tree-sitter-python>=0.25", "tree-sitter-typescript>=0.23"]
 
 [project.scripts]
@@ -40,7 +49,9 @@ trello = "hscaffold.extension.adapter.pm.trello.trello:TrelloAdapter"
 gitlab = "hscaffold.extension.adapter.pm.gitlab.gitlab:GitLabIssueAdapter"
 
 [project.urls]
+Homepage = "https://github.com/gpbcom/harness-scaffold"
 Repository = "https://github.com/gpbcom/harness-scaffold"
+Issues = "https://github.com/gpbcom/harness-scaffold/issues"
 
 [build-system]
 requires = ["uv_build>=0.12,<0.13"]

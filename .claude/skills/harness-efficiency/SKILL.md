@@ -48,6 +48,9 @@ The main session may also follow these steps itself.
    prints nothing (sections in order, a status callout, levers with an ID and a priority, no placeholder left).
 5. The report is a harness document: publish it on a `feature/harness-*` branch with
    the `publish-branch` skill (TKT-28, TKT-34), never on `feature/tickets`.
+6. **The phase's README graphs are drawn once it ends** (TKT-29), as step 7 of the `issue-run` skill says
+   (`readmes.py graph --all` on a `feature/harness-graphs-P<n>` branch): when the phase ended without `/issue-run`,
+   the main session draws and publishes them after the report.
 
 The start rule (`tickets-check`) refuses every ticket of a later phase while a done
 phase has no valid report, in the checkout or on `origin/develop`; `--force` starts it anyway, on the person's

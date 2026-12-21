@@ -1,4 +1,4 @@
-"""The README check of TKT-29 on sample trees: dormant in Harness-Scaffold, whose own READMEs it does not judge."""
+"""The README check of TKT-29 on sample trees: the shape only, never a fresh graph, drawn when the phase ends."""
 
 from __future__ import annotations
 
@@ -52,15 +52,25 @@ class TestReadmes:
         stamp_graph(root, FOLDER, nodes=3)
         assert any("not in the order" in line for line in checker(root).check([FOLDER]))
 
-    def test_a_missing_graph_is_refused(self, tmp_path: Path) -> None:
-        root = repository(tmp_path, {**CODE, f"{FOLDER}/README.md": GOOD_README})
-        assert any(".graphify/graph.svg: missing" in line for line in checker(root).check([FOLDER]))
+    def test_a_graph_not_drawn_yet_is_no_problem_when_the_readme_says_why(self, tmp_path: Path) -> None:
+        image = "![graphify graph of backend/shared/outbox](.graphify/graph.svg)\n"
+        reason = "> No code graph: drawn when the phase ends (TKT-29).\n"
+        root = repository(tmp_path, {**CODE, f"{FOLDER}/README.md": GOOD_README.replace(image, reason)})
+        assert checker(root).check([FOLDER]) == []
 
-    def test_a_graph_drawn_before_the_code_changed_is_stale(self, tmp_path: Path) -> None:
+    def test_a_readme_showing_a_graph_not_drawn_yet_is_refused(self, tmp_path: Path) -> None:
+        root = repository(tmp_path, {**CODE, f"{FOLDER}/README.md": GOOD_README})
+        assert any("not drawn yet" in line and "does not say why" in line for line in checker(root).check([FOLDER]))
+
+    def test_a_graph_a_ticket_made_stale_is_no_problem_of_the_check(self, tmp_path: Path) -> None:
         root = repository(tmp_path, {**CODE, f"{FOLDER}/README.md": GOOD_README})
         stamp_graph(root, FOLDER, nodes=3)
         write(root, {f"{FOLDER}/src/erp_outbox/outbox_relay.py": "class OutboxRelay:\n    pass\n"})
-        assert any(".graphify/graph.svg: stale" in line for line in checker(root).check([FOLDER]))
+        assert checker(root).check([FOLDER]) == []
+        assert any(
+            ".graphify/graph.svg: stale" in line
+            for line in checker(root).graph_problems(FOLDER, sources(root).sources(FOLDER))
+        )
 
     def test_tests_and_documents_do_not_make_a_graph_stale(self, tmp_path: Path) -> None:
         root = repository(tmp_path, {**CODE, f"{FOLDER}/README.md": GOOD_README})

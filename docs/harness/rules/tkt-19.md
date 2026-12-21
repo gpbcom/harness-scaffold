@@ -51,13 +51,12 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   says how many retries it made.
 - **A blocking file that no task of the plan owns is given to the task it blocks** (LV-P0-02): `ticket_tree.py adopt`
   appends it to that task's `files` in `PLAN.md` with a ➕ event, and the task, or the fixer of a verify or review
-  round, is retried once. A README is given with its folder's graph files, or refused when one of them is (TKT-29,
-  L-92), and the plan is checked right after, as `check_plan.py` does: **a problem it did not have before stops the
+  round, is retried once. A README is given alone, as no ticket draws its graph (TKT-29, L-92, L-144), and the plan is checked right after, as `check_plan.py` does: **a problem it did not have before stops the
   run there** (L-119), before the task's retry and before any other verifier or reviewer round, with the problem in 📝
   Events, `stopped` naming the file, its task and the problem, and `next` the change that makes `check_plan.py` print
   nothing (a pinned interface, a doc-writer for the folder's README), which the person approves (TKT-11). P0 stopped five times for a plan change on such a file, T0.06 and T0.07 on the README of a
-  parent folder. A derived file (a container's graph) blocks nothing, since `integrate` redraws it, and the task is
-  retried too.
+  parent folder. A derived file (the importers map, a README graph) blocks nothing, since `integrate` writes the
+  map again and no ticket draws a graph, and the task is retried too.
 - **A blocking file that `adopt` refuses stops the run at once** (L-44): a file another open ticket holds, or one
   given once that blocks the same task again. The blocked task is not retried again, the wave integrates what
   finished, and the run stops with `stopped` naming each such file, the task it blocks and the worker's problem, and
@@ -199,8 +198,8 @@ not sent to the owner of its path before one retry, not stopped for a plan chang
 left out of an applied hand-off does not go to its owner without a retry;
 `tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt.py` fails when `adopt` does not give a file no task
 owns to the task in `PLAN.md` with its event, gives it twice, or gives a file another task owns or another open ticket
-holds; `tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt_graphs.py` fails when a README is given without
-its graph, or a new problem of the plan is not reported; and `tests/harness/workflows/blockers/test_adopted_blockers.py` fails when a task or a fixer blocked by a file
+holds; `tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt_readmes.py` fails when a README is not given alone,
+a graph asked for is not left as derived, or a new problem of the plan is not reported; and `tests/harness/workflows/blockers/test_adopted_blockers.py` fails when a task or a fixer blocked by a file
 `adopt` gave it is not retried once, when a refused file or a file that blocks again does not stop the run, when a
 derived file stops it, or when a file whose adoption left `PLAN.md` failing `check_plan.py` does not stop the run before
 the retry and the next reviewer round, naming the change to approve (L-119);

@@ -161,7 +161,8 @@ the script uses git *trees* (``git write-tree`` on a temporary index), which nev
   as the start rule's file lock, TKT-16), and then adds nothing. Run again, it adds nothing twice.
 - ``changes`` writes the table of changed files and line ranges between ``<!-- changes -->`` markers of
   ``EXPLAIN.md`` (TKT-14), leaving out the ticket's own folder. Every file and every line range in it is a link; a
-  generated file (a graphify graph, a lock file) gets one link and ``🔄 generated``, and a cell stops at 20 links.
+  generated file (a lock file) gets one link and ``🔄 generated``, a README graph is left out as ``finish`` leaves it
+  out of the commit (TKT-29), and a cell stops at 20 links.
 - ``docs`` checks ``EXPLAIN.md`` and ``IMPLEMENTATION.md`` (TKT-14): the changes table is up to date, no placeholder
   is left, every file and line mentioned is a clickable relative link, and every link resolves (the file exists, the
   line ``#L<n>`` or range ``#L<a>-L<b>`` is inside it, and a ``path:42`` link text matches its ``#L42``). It prints one

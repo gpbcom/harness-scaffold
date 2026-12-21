@@ -28,12 +28,9 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   objects, and the refs git locks one by one, `origin/develop` fetched and `feature/<ID>` pushed with its lease). The
   one step of an own home that changes a shared branch, the local merge into `develop` when there is no remote, holds
   `finish.lock` around itself alone.
-- **No graph is drawn under `finish.lock`.** A `finish` or a `refresh` in the main checkout first makes, in temporary
-  trees of its own, what it will commit: the branch replayed on `origin/develop` when it is behind, and the ticket's
-  commit on top of it, drawing every README graph they make stale (`BranchRebuild.predraw`), again on `develop` when
-  it moved meanwhile. Only then does it take `finish.lock`, and under it the same rebuild writes each graph from the
-  one drawn from the same sources (`GraphDrawer.drawn`), the same bytes, and draws only a graph whose sources changed
-  since. What is committed and pushed is unchanged; the temporary trees are removed whatever happens (TKT-27).
+- **No graph is drawn during a ticket** (TKT-29, L-144). A `finish`, a `refresh` or a `fixup` draws no README graph,
+  under `finish.lock` or outside it, and leaves every `.graphify/` file out of its commit: a graph is drawn only when
+  its phase ends, so the lock is held for the ticket's own files alone.
 - **Start rule**, checked by `python3 .claude/scripts/tickets/tickets.py check --ticket <ID>` at the gate of `/ticket-run`:
   - every prerequisite of the ticket in `docs/specs/00-vision/roadmap/phases/gantt/ticket-graph.json` is **done**: merged on
     `origin/develop` (its `EXPLAIN.md` is there), or committed on `feature/tickets` (finished, its pull request open),
@@ -97,13 +94,12 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   [the design of the checks' load](../check-load.md).
 - `finish` commits the lock files rebuilt from the ticket's own files, never the shared checkout's (TKT-5).
 - **The derived files belong to no ticket**: `backend/models/importers.yaml` (written by `python3
-  .github/scripts/models/importers.py write`) and the graph (`.graphify/`) of each container folder, a folder whose
-  README sits above other READMEs and that holds no project of its own (`backend`, `backend/shared`, `frontend`,
-  `frontend/packages`, `infra`, `packs`...). No plan holds them, so they lock nothing; `ticket_tree.py integrate`
-  never applies nor records them from a hand-off, and writes them again in the shared checkout once the hand-offs
-  are in (`derived`); `checks.py` writes them again in its clean tree before the checks, and `finish` commits them
-  written from the ticket's own files, as it does the lock files; `follow-develop` takes `develop`'s version of one
-  both changed, then writes it again. A container's README text stays a file of the ticket that changes it.
+  .github/scripts/models/importers.py write`) and every README graph (`.graphify/`), drawn only when a phase ends
+  (TKT-29). No plan holds them, so they lock nothing; `ticket_tree.py integrate` never applies nor records them from a
+  hand-off, and writes the importers map again in the shared checkout once the hand-offs are in (`derived`);
+  `checks.py` writes it again in its clean tree before the checks, and `finish` commits it written from the ticket's
+  own files, as it does the lock files, and commits no graph; `follow-develop` takes `develop`'s version of one both
+  changed. A README's text stays a file of the ticket that changes it.
 - **The shared branch follows `develop` while tickets run.** When `develop` already holds every commit of
   `feature/tickets` (the tickets committed on it are merged), `python3 .claude/scripts/tickets/ticket_tree.py
   follow-develop --ticket <ID>` moves the branch to `origin/develop`, so a harness fix merged on `develop` reaches the
@@ -119,7 +115,7 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   goes on by itself** (L-126): `prepare` and `follow-develop` with `--mark-readmes` (the gate of `/ticket-run`
   prepares so) move nothing, write into each such README its three-way merge with conflict markers (`ticket`, `base`,
   `develop`), list them under `readmes` and exit 3; the workflow has the `integrator` keep both sides of each, then
-  runs `follow-develop --resolved <file>...`, `prepare` and the board move again, and the graphs and READMEs are
+  runs `follow-develop --resolved <file>...`, `prepare` and the board move again, and the READMEs are
   checked later as usual (TKT-29). **`finish` does the same** (L-139): the rebuild on `origin/develop` it runs first
   when `develop` moved takes `--mark-readmes` too, so READMEs that are its only conflicts are written with their
   markers, nothing is committed nor pushed, and it exits 3 listing them; the integrator that runs it keeps both sides
@@ -178,7 +174,8 @@ rebuild never took `--mark-readmes`, and the run ended without its pull request 
 the finishes of T8.03, T7.06 and T7.03, each in a home of its own, while #421 conflicted: every finish, refresh and
 fix-up took one lock for the whole repository (L-141). Later that day T3.10's `refresh --push` held `finish.lock` for
 more than 100 minutes, redrawing its README graphs one folder after another, about a minute each, while the finish of
-T7.04 waited behind it (L-142).
+T7.04 waited behind it (L-142). Drawing the graphs before the lock only moved the wait: every ticket still drew the
+graphs of the folders it changed, at each finish and refresh, for graphs that the next merge made stale again (L-144).
 
 **Check:** the tests of `tests/harness/tickets/` and `tests/harness/ticket_tree/` pass, among them
 `tests/harness/tickets/file_lock/test_tickets_file_lock_lock_files.py` (a manifest holds its lock file),
@@ -220,9 +217,8 @@ folder, and its commit holding the lines of both), `tests/harness/ticket_tree/re
 refresh in the main checkout still waits for `finish.lock` and never for an own home),
 `tests/harness/ticket_tree/lock/test_home_lock.py` (which lock each home holds, and the shared lock around one step of
 an own home, never taken twice by a run of the main checkout),
-`tests/harness/ticket_tree/lock/test_graphs_outside_lock.py` (a finish, on its head or behind `develop`, and a refresh
-in the main checkout run graphify only while `finish.lock` is free, and once a graph, their commits holding fresh
-graphs), `tests/harness/layout/test_mergeable_files.py` (what merges, the
+`tests/harness/ticket_tree/graph/test_no_graph_in_a_ticket.py` (a finish, on its head or behind `develop`, and a
+refresh draw no graph and commit none), `tests/harness/layout/test_mergeable_files.py` (what merges, the
 sections of `app.yaml` kept whole, and what is left to a person), `tests/harness/ticket_tree/derived/test_ticket_tree_derived.py` (`integrate`, `finish` and
 `follow-develop` on a derived file), `tests/harness/layout/` (both layouts, the importers' areas, the container
 folders) and `tests/ci/models/test_model_importers.py` (`importers.yaml` matches the imports).

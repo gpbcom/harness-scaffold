@@ -13,7 +13,7 @@ from bootstrap_harness.github.staged.staged_tidier import StagedTidier
 
 
 class TidyStagedCommand(HarnessCommand):
-    """The command ``tidy_staged.py``: the pre-commit step that tidies what a commit holds (TKT-13, TKT-29).
+    """The command ``tidy_staged.py``: the pre-commit step that tidies what a commit holds (TKT-13).
 
     Attributes:
         USAGE (str): What the command prints to stderr when it is given arguments.
@@ -26,12 +26,11 @@ class TidyStagedCommand(HarnessCommand):
         with no argument:
             tidy_staged.py
 
-        - It formats the staged Python files with the locked ruff and redraws the stale graph of every README folder
-          above the staged files, then stages what it wrote, so that formatting and graphs are right before review.
+        - It formats the staged Python files with the locked ruff, then stages what it wrote, so that formatting is
+          right before review. It draws no README graph: the graphs are drawn when the phase ends (TKT-29, L-144).
         - **It never stages unstaged work**: a staged Python file that ruff would reformat and that has unstaged
-          changes, or a stale graph whose folder has unstaged or untracked code, refuses the commit (exit 1) with
-          the way out, one line each.
-        - A missing ``ruff`` or ``uvx``, or a failed graphify, is a note: the commit goes through (exit 0).
+          changes refuses the commit (exit 1) with the way out, one line each.
+        - A missing ``ruff`` is a note: the commit goes through (exit 0).
         - Everything it prints goes to stderr, as git shows a hook's output; stdout stays empty.
         - ``ticket_tree.py finish`` commits with ``git commit-tree``, which runs no hook: ``DerivedFiles.refresh``
           does the same work in its clean tree.
@@ -76,8 +75,6 @@ class TidyStagedCommand(HarnessCommand):
         outcome = self.tidier.tidy(root)
         for name in outcome.formatted:
             print(f"{self.PREFIX} formatted and staged {name}.", file=sys.stderr)
-        for folder in outcome.redrawn:
-            print(f"{self.PREFIX} redrew and staged the graph of {folder}.", file=sys.stderr)
         for note in outcome.notes:
             print(f"{self.PREFIX} note: {note}", file=sys.stderr)
         if outcome.refusals:

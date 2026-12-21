@@ -48,15 +48,15 @@ tasks:
   `frontend-implementer` (`frontend/`), `doc-writer` (`README.md`, `docs/functional/`, `docs/technical/`). The
   specifications of `docs/specs/` are read-only: no task changes them.
 - **READMEs (TKT-29):** a ticket that adds a package, or changes the code of a folder that has a `README.md`, has a
-  `doc-writer` task, after the code, that writes or updates that README and the READMEs of the folders above it, and
-  owns their `.graphify/` folders, but for the container folders' (a README folder above other READMEs with no
-  project of its own: `backend`, `backend/shared`, `frontend`...) and `backend/models/importers.yaml`, which belong
-  to no task: `ticket_tree.py integrate` redraws them (TKT-16, TKT-29). Its `done_when` is `python3
+  `doc-writer` task, after the code, that writes or updates that README and the READMEs of the folders above it, but
+  for the container folders' (a README folder above other READMEs with no project of its own: `backend`,
+  `backend/shared`, `frontend`...). **No task owns, draws or changes a `.graphify/` folder**, nor
+  `backend/models/importers.yaml`: they belong to no task (TKT-16), the importers map is written again by
+  `ticket_tree.py integrate`, and the graphs are drawn only when the phase ends (TKT-29). Its `done_when` is `python3
   .claude/scripts/docs/readmes.py check --folder <folder>` for each folder that is no container.
-  `check_plan.py` refuses a plan in which a README folder above its files that is no container has no single task
-  owning both its `README.md` and its `.graphify/`, or in which `pyproject.toml` and `uv.lock` (`package.json` and
-  `pnpm-lock.yaml`) belong to different tasks (LV-P0-02). A container's README text is left to the run: a task
-  blocked by it is given it then.
+  `check_plan.py` refuses a plan in which a README folder above its files that is no container has no task owning
+  its `README.md`, or in which `pyproject.toml` and `uv.lock` (`package.json` and `pnpm-lock.yaml`) belong to
+  different tasks (LV-P0-02). A container's README text is left to the run: a task blocked by it is given it then.
 - **Files:** list the exact files each task may create or change; two tasks of the same wave never share a file.
 - **Briefs:** each brief is self-contained: what to do, which specification pages and rules apply, the files, and
   `done_when` as a command or an observable result. Every brief links, as relative paths from the repository root,

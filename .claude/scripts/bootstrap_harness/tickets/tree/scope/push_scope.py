@@ -14,7 +14,7 @@ from bootstrap_harness.tickets.tree.state.ticket_states import TicketStates
 
 
 class PushScope:
-    """The files a ticket's finish may push: its own, its folder and the generated files it redraws (TKT-5, L-123).
+    """The files a ticket's finish may push: its own, its folder and the generated files it writes (TKT-5, L-123).
 
     Attributes:
         OWNER (str): The owner every allowed path is given, for ``TicketStates.owner_of``.
@@ -25,8 +25,9 @@ class PushScope:
 
     Notes:
         - **Finish refuses to push, and pushes nothing, when a commit it would publish changes a file outside the
-          ticket's scope**: its own files, its folder ``docs/tickets/<ID>/``, the lock files, the graphs and the
-          importers map that finish draws again, and the files of the ticket's commits the remote branch already
+          ticket's scope**: its own files, its folder ``docs/tickets/<ID>/``, the lock files and the importers map that
+          finish writes again, the graphs (generated files, which no ticket commits since TKT-29 draws them when the
+          phase ends), and the files of the ticket's commits the remote branch already
           holds, which a rebuild only replays.
         - **A ticket in its own home owns its whole worktree** (``["."]``, TKT-16): every file of its branch is its
           own, so nothing is outside. ``TicketFinisher`` refuses ``["."]`` on the shared branch before any push.

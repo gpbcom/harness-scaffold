@@ -48,8 +48,8 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
     and only when, its head is an ancestor of `origin/develop` and no file changed between the two is changed, staged,
     deleted or untracked (ignored ones included) in the checkout. Every uncommitted and untracked file stays exactly
     as it is, and every ticket that lives in the main checkout records its new start. A file of a `.graphify/` folder
-    both changed is no overlap: its working copy is put aside and written back, since the graphs are drawn again from
-    the code (TKT-16, TKT-29). Otherwise the branch is left, with a ⏸️ line naming the commits of its own or the
+    both changed is no overlap: its working copy is put aside and written back, since no ticket commits a graph and
+    the graphs are drawn again when the phase ends (TKT-16, TKT-29). Otherwise the branch is left, with a ⏸️ line naming the commits of its own or the
     overlapping files, and while a `prepare` or a `finish` runs it waits for the next sync. **A `feature/tickets`
     whose commits conflict with `develop`** (`git merge-tree`, as GitHub would merge its pull request) gets a ⚠️ line
     instead, naming the conflicting files and the command that repairs it,

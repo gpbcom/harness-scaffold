@@ -18,6 +18,7 @@ class ReadmeSources:
         GRAPHIFY (str): The pinned graphify that draws the graphs.
         GRAPH_FOLDER (str): The folder of a README that holds its graph.
         GRAPH_SVG (str): The graph, relative to its folder.
+        GRAPH_PATHSPEC (str): The git pathspec that leaves every file of a graph folder out, wherever it is.
         EXCLUDED_ROOTS (Tuple[str, ...]): The folders whose READMEs follow no shape.
         CODE_SUFFIXES (Tuple[str, ...]): The extensions graphify reads as code (``graphify.detect.CODE_EXTENSIONS``)
             that SimpleERP holds.
@@ -44,6 +45,7 @@ class ReadmeSources:
     GRAPHIFY: ClassVar[str] = "graphifyy==0.9.122"
     GRAPH_FOLDER: ClassVar[str] = ".graphify"
     GRAPH_SVG: ClassVar[str] = f"{GRAPH_FOLDER}/graph.svg"
+    GRAPH_PATHSPEC: ClassVar[str] = f":(exclude,glob)**/{GRAPH_FOLDER}/**"
     EXCLUDED_ROOTS: ClassVar[Tuple[str, ...]] = ("docs/", ".claude/", ".github/")
     CODE_SUFFIXES: ClassVar[Tuple[str, ...]] = (
         ".py",

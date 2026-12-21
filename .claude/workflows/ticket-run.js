@@ -560,12 +560,13 @@ function heldNote(label, u) {
 // to its files in PLAN.md, with a ➕ event), and the task is retried once, instead of stopping the run for a plan change:
 // P0 stopped five times so, T0.06 and T0.07 on the README of a parent folder. A file another task owns, or another open
 // ticket holds, is refused and still stops the run; so does a file given once that blocks the same task again. A
-// derived file (a container's graph) blocks nothing: integrate redraws it. Returns the blockers that still stop the run.
+// derived file (a README graph, the importers map) blocks nothing: no ticket draws a graph, and integrate writes the map
+// again (TKT-29, L-144). Returns the blockers that still stop the run.
 // TKT-19 (T3.24, 2026-12-18): a guard test no task owns (a file of tests/convention/, or a test that walks the whole source
 // tree) is refused with guard true and is never handed to a fixer: K06 was given test_language_name.py and exempted its
 // own enums.py from it. The blocker comes back with guard set, and the run stops on it.
-// TKT-29, L-92: adopt gives a README with its folder's graph files and checks the plan right after. T2.13 and T5.16
-// stopped at the push run's gate on a problem an adoption had given the plan.
+// TKT-29, L-92, L-144: adopt gives a README alone, its graph being derived and drawn when the phase ends, and checks the
+// plan right after. T2.13 and T5.16 stopped at the push run's gate on a problem an adoption had given the plan.
 // TKT-11, TKT-19 (T3.24, 2026-12-18): a problem the plan did not have before the adoption stops the run there, before the
 // task's retry and before any other verifier or reviewer round: the blocker comes back with plan set to the problems.
 // Only noting it let T3.24's review fixer K05 be retried with freeze_setup.py, which no task pinned an interface for, and
@@ -695,7 +696,7 @@ async function adoptUnowned(stuck, label) {
       if (problems.length && !derived.has(u.file)) { kept.push({ ...u, plan: problems }); continue }
       given.add(`${u.task}\n${u.file}`)
       if (derived.has(u.file)) {
-        note(`${label}: ${u.file} blocked ${u.task}, a derived file that integrate redraws; ${u.task} retried once (TKT-16)`, 'ticket_tree.py', '🔄')
+        note(`${label}: ${u.file} blocked ${u.task}, a derived file no ticket holds; ${u.task} retried once (TKT-16)`, 'ticket_tree.py', '🔄')
       } else {
         note(`${label}: ${u.file} blocked ${u.task} and no task owned it: given to ${u.task}, retried once (LV-P0-02)`, 'ticket_tree.py', '➕')
       }
@@ -1089,7 +1090,7 @@ async function reportedItems(results, label) {
       continue
     }
     if (disprovedClaim(u)) { claimNotes.delete(u.task); continue } // L-135: unchanged, and its check passes: nothing to fix
-    if (files.includes(u) && !refused.includes(u) && !t.files.includes(u.file)) continue // a derived file: integrate redraws it
+    if (files.includes(u) && !refused.includes(u) && !t.files.includes(u.file)) continue // a derived file: no ticket holds it
     if (files.includes(u) && !refused.includes(u)) items.push({ file: u.file, check, detail: `${u.problem} (the file is yours now)`, sendTo: u.task })
     else unfixed(u.task, u.file, u.problem, label)
   }
@@ -1343,7 +1344,7 @@ const waveCount = Math.max(...tasks.map(t => t.wave))
 // most connected nodes and for lines both added beside one both changed, in READMEs only, and the person merged them by
 // hand. prepare --mark-readmes then exits README_CONFLICT with each such README written with its merge and conflict
 // markers: the integrator keeps both sides, follow-develop --resolved moves the worktree, and prepare and the board move
-// run again. Any other conflict exits 1 and stops the run, as before; the graphs and READMEs are checked later as usual.
+// run again. Any other conflict exits 1 and stops the run, as before; the READMEs are checked later as usual.
 const README_CONFLICT = 3
 // L-126, L-139: how the integrator keeps both sides of each README ticket_tree.py wrote with its conflict markers, at the
 // gate (prepare) and at Finish (finish), the one text both briefs share.
@@ -1351,7 +1352,7 @@ const README_MARKERS = `"<<<<<<< ticket", "||||||| base", "=======" and ">>>>>>>
 const README_MERGE = `Resolve every conflict of these files, and change no other file, ` +
   `by keeping both sides' content: every line either side added stays once, develop's first; where both changed the same line, write one line ` +
   `that holds both changes. Keep every table row, list line and 📁 Structure entry of both, with the tree's ├── and └── fixed; the sentence ` +
-  `naming the graph's most connected nodes keeps develop's nodes and adds those only the ticket names, as the graph is drawn again later. ` +
+  `naming the graph's most connected nodes keeps develop's version, as the graphs and that sentence are written again only when the phase ends (TKT-29). ` +
   `Leave no conflict marker`
 let prepareStep = gate.prepare
 let boardStep = gate.board

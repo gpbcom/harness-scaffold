@@ -14,12 +14,14 @@ class ReadmeShape:
 
     Attributes:
         SECTIONS (Tuple[str, ...]): The level-2 sections, in order, without their emoji.
-        NO_GRAPH (str): What a README says, instead of the image, when its graph would be empty.
+        NO_GRAPH (str): What a README says, instead of the image, when its graph is empty or not drawn yet.
         logger (Logger): Logger instance.
 
     Notes:
-        ``How it works`` holds a Mermaid diagram, ``Code graph`` shows ``.graphify/graph.svg`` and ``Structure`` holds
-        a fenced tree. A folder whose graph would be empty says why on a line that starts with ``NO_GRAPH``.
+        - ``How it works`` holds a Mermaid diagram, ``Code graph`` shows ``.graphify/graph.svg`` once it is drawn and
+          ``Structure`` holds a fenced tree.
+        - A folder whose graph is empty, or not drawn yet since the graphs are drawn only when a phase ends (TKT-29),
+          says why on a line that starts with ``NO_GRAPH``.
     """
 
     SECTIONS: ClassVar[Tuple[str, ...]] = (
@@ -79,7 +81,7 @@ class ReadmeShape:
         Args:
             folder (str): The folder, relative to the root.
             text (str): Its README.
-            has_graph (bool): Whether its graph draws at least one node.
+            has_graph (bool): Whether its graph is drawn, with at least one node.
 
         Returns:
             List[str]: One line per missing section, wrong order, missing diagram, graph image or tree.
@@ -101,7 +103,8 @@ class ReadmeShape:
             problems.append(f"{folder}/README.md: 'Code graph' does not show {ReadmeSources.GRAPH_SVG}")
         if not has_graph and self.NO_GRAPH not in graph:
             problems.append(
-                f"{folder}/README.md: its graph is empty, and 'Code graph' does not say why ('{self.NO_GRAPH} ...')"
+                f"{folder}/README.md: its graph is empty or not drawn yet, and 'Code graph' does not say why "
+                f"('{self.NO_GRAPH} ...')"
             )
         if not re.search(r"^```(text)?\s*$", bodies.get("Structure", ""), re.M):
             problems.append(f"{folder}/README.md: 'Structure' has no fenced tree")

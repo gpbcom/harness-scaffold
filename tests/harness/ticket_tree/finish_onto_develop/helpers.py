@@ -1,5 +1,5 @@
 """Builders of the tests of a finish that lands on the current ``origin/develop``: a remote, a README folder with its
-graph, a ticket ready to finish, and a ``develop`` that moves and redraws the same graph."""
+graph, drawn as when a phase ends, a ticket ready to finish, and a ``develop`` that moves, the graph redrawn or not."""
 
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ from tests.harness.ticket_tree.helpers import (
     run,
     worker_writes,
 )
-from tests.harness.tidy_staged.helpers import graph_problems, with_fake_uvx
+from tests.harness.tidy_staged.helpers import with_fake_uvx
 
 FOLDER = "pkg"
 README = f"{FOLDER}/README.md"
@@ -80,7 +80,8 @@ def ticket_ready(tmp_path: Path, files: Dict[str, str]) -> Path:
 
 def develop_moves(tmp_path: Path, name: str, files: Dict[str, str], redraw: bool = True) -> Callable[[], str]:
     """Return what makes ``develop`` move on the remote: ``files`` committed from another clone, with the graph of
-    ``pkg`` redrawn, as a pull request merged on GitHub; it returns the new ``develop`` commit."""
+    ``pkg`` redrawn when ``redraw``, as the pull request of a phase's graphs merged on GitHub; it returns the new
+    ``develop`` commit."""
 
     def move() -> str:
         other = tmp_path / name
@@ -97,7 +98,7 @@ def develop_moves(tmp_path: Path, name: str, files: Dict[str, str], redraw: bool
 
 
 def finish_while_develop_moves(main: Path, move: Callable[[], str]) -> JsonTypes.Object:
-    """Finish the ticket in this process, ``develop`` moving while its locks and graphs are rebuilt."""
+    """Finish the ticket in this process, ``develop`` moving while its locks are rebuilt."""
     notes: List[str] = []
     finisher = TicketFinisher(notes, locks=MovingDevelopLocks(notes, move))
     return finisher.finish(main, TICKET, open_pull_request=False)
@@ -122,9 +123,10 @@ def merges_cleanly(main: Path, head: str) -> bool:
     return merged.returncode == 0
 
 
-def published_graph_problems(tmp_path: Path, name: str) -> List[str]:
-    """Clone the published shared branch and return what the README check finds wrong with its graph."""
+def published_text(tmp_path: Path, name: str, path: str) -> str:
+    """Clone the published shared branch and return a file of it, asserting it holds no conflict marker."""
     clone = tmp_path / name
     git(tmp_path, "clone", "-q", "-b", SHARED_BRANCH, str(tmp_path / REMOTE), str(clone))
-    assert CONFLICT_MARKER not in (clone / GRAPH).read_text(encoding="utf-8")
-    return graph_problems(clone, FOLDER)
+    text = (clone / path).read_text(encoding="utf-8")
+    assert CONFLICT_MARKER not in text
+    return text

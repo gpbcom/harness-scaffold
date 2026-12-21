@@ -31,7 +31,6 @@ class ChangesTable:
         CHECK (str): The mode that checks the table of the document.
         WRITE (str): The mode that writes the table into the document.
         GENERATED (str): The lines cell of a generated file, which links no line.
-        GENERATED_FOLDERS (Set[str]): The folders whose files the harness writes whole: the graphify graphs.
         GENERATED_NAMES (Set[str]): The files a tool writes whole wherever they are: the lock files.
         MAX_SPANS (int): The most line links one lines cell holds before it counts the rest.
         git (TicketGit): Runs git.
@@ -44,11 +43,13 @@ class ChangesTable:
         - The table leaves out the ticket's own folder, and every file and every line range in it is a link,
           relative to ``docs/tickets/<ID>/``.
         - A file whose lines were only removed links to the line after which they were.
-        - **A generated file gets one link to the file and ``🔄 generated``, never its line ranges**: a graph that
-          ``readmes.py graph`` redraws whole (TKT-29) or a lock file has no line a reader would open, and listing
-          every hunk of ``backend/.graphify/graph.svg`` made one row of T1.11's ``EXPLAIN.md`` 1.1 million
-          characters long. What counts as generated is what the harness already names: the graph folder and the
-          lock files of ``ReadmeSources``.
+        - **A generated file gets one link to the file and ``🔄 generated``, never its line ranges**: a lock file has
+          no line a reader would open. What counts as generated is what the harness already names: the lock files of
+          ``ReadmeSources``.
+        - **A README graph is never in the table** (TKT-29, L-144): ``finish`` commits no file of a ``.graphify/``
+          folder, so a stray graph edit of the ticket's home is left out here too (``ReadmeSources.GRAPH_PATHSPEC``).
+          Listing every hunk of ``backend/.graphify/graph.svg`` had made one row of T1.11's ``EXPLAIN.md`` 1.1 million
+          characters long.
         - Any other lines cell holds at most ``MAX_SPANS`` links, then counts the ranges it leaves out.
     """
 
@@ -71,7 +72,6 @@ class ChangesTable:
     CHECK: ClassVar[str] = "check"
     WRITE: ClassVar[str] = "write"
     GENERATED: ClassVar[str] = "🔄 generated"
-    GENERATED_FOLDERS: ClassVar[Set[str]] = {ReadmeSources.GRAPH_FOLDER}
     GENERATED_NAMES: ClassVar[Set[str]] = ReadmeSources.EXCLUDED_NAMES
     MAX_SPANS: ClassVar[int] = 20
 
@@ -127,11 +127,10 @@ class ChangesTable:
             path (str): The file, relative to the repository root.
 
         Returns:
-            bool: ``True`` for a file under a graph folder, or a lock file.
+            bool: ``True`` for a lock file.
         """
         self.logger.debug("Is generated: path %s.", path)
-        posix = PurePosixPath(path)
-        return posix.name in self.GENERATED_NAMES or not self.GENERATED_FOLDERS.isdisjoint(posix.parts[:-1])
+        return PurePosixPath(path).name in self.GENERATED_NAMES
 
     def _capped(self, spans: List[str]) -> str:
         """Join the line links of one file, at most ``MAX_SPANS`` of them, then the count of the others.
@@ -181,11 +180,11 @@ class ChangesTable:
             str: The table, its total row last.
         """
         tree = self.trees.snapshot(top)
-        excluded = f":(exclude){self.states.ticket_folder(ticket)}"
+        excluded = (f":(exclude){self.states.ticket_folder(ticket)}", ReadmeSources.GRAPH_PATHSPEC)
         paths = self.states.ticket_paths(self.states.load_state(top, ticket), ticket)
         head = self.git.head(top)
         statuses: Dict[str, str] = {}
-        for line in self.git.command(top, "diff", "--name-status", "-M", head, tree, "--", *paths, excluded)[
+        for line in self.git.command(top, "diff", "--name-status", "-M", head, tree, "--", *paths, *excluded)[
             1
         ].splitlines():
             parts = line.split("\t")
@@ -194,7 +193,7 @@ class ChangesTable:
                 name = self.STATUS_NAMES.get(code, code)
                 statuses[parts[-1]] = f"{name} from `{parts[1]}`" if code in "RC" and len(parts) == 3 else name
         counts: Dict[str, Tuple[str, str]] = {}
-        for line in self.git.command(top, "diff", "--numstat", "-M", head, tree, "--", *paths, excluded)[
+        for line in self.git.command(top, "diff", "--numstat", "-M", head, tree, "--", *paths, *excluded)[
             1
         ].splitlines():
             parts = line.split("\t")
@@ -206,7 +205,7 @@ class ChangesTable:
         ranges: Dict[str, List[Tuple[int, int]]] = {}
         removed_only: Dict[str, List[int]] = {}
         current = ""
-        unified = self.git.command(top, "diff", "-U0", "-M", "--no-color", head, tree, "--", *paths, excluded)[1]
+        unified = self.git.command(top, "diff", "-U0", "-M", "--no-color", head, tree, "--", *paths, *excluded)[1]
         for line in unified.splitlines():
             if line.startswith("+++ "):
                 current = line[6:] if line.startswith("+++ b/") else ""

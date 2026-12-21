@@ -36,8 +36,8 @@ class CheckoutFollower:
           ``develop`` (no commit of its own), and no file changed between the head and ``develop`` is changed,
           staged, deleted or untracked in the checkout. Otherwise it says why and changes nothing.
         - **A graph is no overlap**: a file of a ``.graphify/`` folder that both changed keeps its working copy,
-          since the harness draws the graphs again from the code (TKT-16, TKT-29). Its working copy is put aside,
-          the branch moves, and it is written back exactly.
+          since no ticket commits a graph: they are drawn when a phase ends (TKT-16, TKT-29). Its working copy is put
+          aside, the branch moves, and it is written back exactly.
         - The move is ``git merge --ff-only``: git checks every path before it writes one, so a refusal changes
           nothing. It never makes a commit, never rewrites history and never touches ``develop`` or ``master``.
         - Once moved, every ticket that lives in the main checkout records its new start (``record_states``).
@@ -132,7 +132,7 @@ class CheckoutFollower:
         return found
 
     def _is_graph(self, name: str) -> bool:
-        """Tell whether a path is a file of a graph folder, drawn again from the code.
+        """Tell whether a path is a file of a graph folder, drawn from the code when a phase ends.
 
         Args:
             name (str): The path, relative to the checkout.

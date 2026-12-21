@@ -1,10 +1,9 @@
-"""The files the harness writes from the code belong to no ticket: the map of the model importers and the graphs of
-the container folders (TKT-16, TKT-29, D576)."""
+"""The files the harness writes from the code belong to no ticket: the map of the model importers and every README
+graph, which no ticket draws, since the graphs are drawn when the phase ends (TKT-16, TKT-29, D576, L-144)."""
 
 from __future__ import annotations
 
 # Standard library imports
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -16,7 +15,7 @@ import pytest
 # First-party imports
 from bootstrap_harness.layout.derived_files import DerivedFiles
 from bootstrap_harness.layout.python_formatter import PythonFormatter
-from tests.harness.tidy_staged.helpers import graph_problems, only_git, with_fake_uvx
+from tests.harness.tidy_staged.helpers import UVX_LOG, only_git, uvx_runs, with_fake_uvx
 
 IMPORTERS = "backend/models/importers.yaml"
 WRITER = f"""#!{sys.executable}
@@ -63,35 +62,24 @@ class TestDerivedFiles:
             ("backend/.graphify/graph.svg", True),
             ("backend/shared/.graphify/graph.svg", True),
             ("backend/shared/.graphify/", True),
-            ("backend/shared/outbox/.graphify/graph.svg", False),
+            ("backend/shared/outbox/.graphify/graph.svg", True),
+            ("infra/helm/.graphify/graph.svg", True),
             ("backend/README.md", False),
             ("backend/shared/outbox/src/erp_outbox/store.py", False),
-            ("infra/helm/.graphify/graph.svg", False),
         ],
     )
-    def test_the_map_and_the_graphs_of_the_containers_are_derived(
-        self, tmp_path: Path, name: str, derived: bool
-    ) -> None:
-        files = DerivedFiles()
-        assert files.is_derived(name, files.container_folders(a_tree(tmp_path))) is derived
+    def test_the_map_and_every_graph_are_derived(self, name: str, derived: bool) -> None:
+        assert DerivedFiles().is_derived(name) is derived
 
-    def test_a_ticket_holds_every_name_but_the_derived_ones(self, tmp_path: Path) -> None:
-        names = {IMPORTERS, "backend/.graphify/graph.svg", "backend/README.md", "backend/shared/outbox/src/a.py"}
-        assert DerivedFiles().owned(names, a_tree(tmp_path)) == {"backend/README.md", "backend/shared/outbox/src/a.py"}
-
-    @pytest.mark.parametrize(
-        ("changed", "containers"),
-        [
-            (["backend/shared/outbox/src/erp_outbox/store.py"], ["backend", "backend/shared"]),
-            (["infra/helm/values.yaml"], ["infra"]),
-            (["backend/.graphify/graph.svg", "docs/technical/page.md"], []),
-        ],
-        ids=["code", "chart", "derived-and-docs"],
-    )
-    def test_the_containers_above_a_changed_file_are_looked_at(
-        self, tmp_path: Path, changed: List[str], containers: List[str]
-    ) -> None:
-        assert DerivedFiles().stale_containers(changed, a_tree(tmp_path)) == containers
+    def test_a_ticket_holds_every_name_but_the_derived_ones(self) -> None:
+        names = {
+            IMPORTERS,
+            "backend/.graphify/graph.svg",
+            "backend/shared/outbox/.graphify/graph.svg",
+            "backend/README.md",
+            "backend/shared/outbox/src/a.py",
+        }
+        assert DerivedFiles().owned(names) == {"backend/README.md", "backend/shared/outbox/src/a.py"}
 
     def test_a_changed_python_file_writes_the_map_again_with_the_tree_s_own_writer(self, tmp_path: Path) -> None:
         root = a_tree(tmp_path, {**TREE, ".github/scripts/models/importers.py": WRITER, IMPORTERS: "stale\n"})
@@ -118,24 +106,6 @@ class TestDerivedFiles:
         assert IMPORTERS not in written
         assert (root / IMPORTERS).read_text(encoding="utf-8") == "stale\n"
 
-    def test_a_stale_container_graph_without_graphify_is_a_note_never_a_failure(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        root = a_tree(tmp_path)
-        tools = tmp_path / "tools"
-        tools.mkdir()
-        git_path = shutil.which("git")
-        assert git_path
-        (tools / "git").symlink_to(git_path)
-        monkeypatch.setenv("PATH", str(tools))
-        written, notes = DerivedFiles().refresh(root, ["backend/shared/outbox/src/erp_outbox/store.py"])
-        assert written == []
-        assert notes == [
-            "the graph of backend is not redrawn: uvx is not installed.",
-            "the graph of backend/shared is not redrawn: uvx is not installed.",
-            "the graph of backend/shared/outbox is not redrawn: uvx is not installed.",
-        ]
-
     def test_the_changed_python_files_are_formatted_and_only_those_that_changed_are_returned(
         self, tmp_path: Path
     ) -> None:
@@ -156,26 +126,22 @@ class TestDerivedFiles:
         assert notes == ["the Python files are not formatted: ruff is not installed."]
         assert (root / "pkg/a.py").read_text(encoding="utf-8") == "x=1\n"
 
-    def test_the_stale_graph_of_a_project_s_readme_is_redrawn_too(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    @pytest.mark.parametrize(
+        "code",
+        ["frontend/app/src/main.ts", "backend/shared/outbox/src/erp_outbox/store.py"],
+        ids=["project", "container"],
+    )
+    def test_a_refresh_draws_no_graph_even_a_stale_one(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, code: str
     ) -> None:
-        code = "frontend/app/src/main.ts"
-        root = a_tree(tmp_path, {"frontend/app/README.md": "# App\n", code: "export const a = 1;\n"})
+        root = a_tree(tmp_path / "repo", {**TREE, "frontend/app/README.md": "# App\n", code: "A = 1\n"})
+        log = tmp_path / "uvx.log"
         monkeypatch.setenv("PATH", with_fake_uvx(tmp_path))
+        monkeypatch.setenv(UVX_LOG, str(log))
         written, notes = DerivedFiles().refresh(root, [code])
-        assert notes == []
-        assert written == ["frontend/app/.graphify/graph.svg"]
-        assert graph_problems(root, "frontend/app") == []
-
-    def test_a_refresh_without_graphs_leaves_a_stale_graph_alone(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        code = "frontend/app/src/main.ts"
-        root = a_tree(tmp_path, {"frontend/app/README.md": "# App\n", code: "export const a = 1;\n"})
-        monkeypatch.setenv("PATH", with_fake_uvx(tmp_path))
-        written, notes = DerivedFiles().refresh(root, [code], graphs=False)
         assert (written, notes) == ([], [])
-        assert not (root / "frontend/app/.graphify").exists()
+        assert uvx_runs(log) == []
+        assert list(root.rglob(".graphify")) == []
 
     @pytest.mark.parametrize(
         ("changed", "folders"),
@@ -189,4 +155,4 @@ class TestDerivedFiles:
     def test_every_readme_folder_above_a_changed_file_is_looked_at(
         self, tmp_path: Path, changed: List[str], folders: List[str]
     ) -> None:
-        assert DerivedFiles().graph_folders(changed, a_tree(tmp_path)) == folders
+        assert DerivedFiles().readme_folders_above(changed, a_tree(tmp_path)) == folders

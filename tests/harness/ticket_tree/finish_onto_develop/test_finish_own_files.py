@@ -14,7 +14,6 @@ from typing import Dict, Set
 import pytest
 
 from tests.harness.ticket_tree.finish_onto_develop.helpers import (
-    GRAPH,
     MINE,
     THEIRS,
     develop_moves,
@@ -72,7 +71,7 @@ def assert_own_files_only(main: Path) -> None:
     """Assert that the published branch holds one commit of the ticket, which changes only its own files."""
     published = git(main, "log", "--format=%s", f"origin/develop..origin/{SHARED_BRANCH}").splitlines()
     assert published == [TICKET_TITLE]
-    outside = {name for name in pushed_files(main) if name not in (MINE, GRAPH)}
+    outside = {name for name in pushed_files(main) if name != MINE}
     assert {name for name in outside if not name.startswith(f"{TICKET_FOLDER}/")} == set()
 
 

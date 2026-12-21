@@ -14,8 +14,8 @@ interface to pin, a README to give to a doc-writer), the run stops there, before
 the person to approve (TKT-19, L-119): no agent writes it, and the approval is never assumed.
 
 **An integration cut off half-way loses nothing.** `ticket_tree.py integrate` records each task as integrated, with its
-files and the tree, as soon as its patch is applied, before the derived files (the graphs, the importers map) are drawn
-again, which takes minutes. Run again as it is, it applies no task twice and ends the work the cut left; the next wave's
+files and the tree, as soon as its patch is applied, before the derived files (the importers map) are written again,
+which takes minutes. Run again as it is, it applies no task twice and ends the work the cut left; the next wave's
 integration ends it too. `--resolved` speaks of the first task given only: the tasks after it are applied as usual.
 
 **Why:** a stop in wave 3 must not pay again for waves 1 and 2. And a stop for a plan change must be one the person

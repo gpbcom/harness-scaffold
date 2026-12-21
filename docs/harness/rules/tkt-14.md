@@ -10,10 +10,10 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   each step linked to the file and line that does it; the files and lines changed; how to test it; the evidence; the
   assumptions accepted and the follow-ups. The table of files and line ranges is written between the
   `<!-- changes -->` markers by `python3 .claude/scripts/tickets/ticket_tree.py changes --ticket <ID> --write`, never by
-  hand, and leaves out the ticket's own folder. **A generated file gets one link to the file and `🔄 generated`, never
-  its line ranges**: a file under a `.graphify/` folder, which `readmes.py graph` redraws whole (TKT-29), and a lock
-  file (`uv.lock`, `pnpm-lock.yaml`, `package-lock.json`, `.terraform.lock.hcl`). Any other file shows at most 20
-  line links, then `… and <n> more`.
+  hand, and leaves out the ticket's own folder and every file of a `.graphify/` folder, which `finish` never commits
+  (TKT-29). **A generated file gets one link to the file and `🔄 generated`, never its line ranges**: a lock file
+  (`uv.lock`, `pnpm-lock.yaml`, `package-lock.json`, `.terraform.lock.hcl`). Any other file shows at most 20 line
+  links, then `… and <n> more`.
 - **`IMPLEMENTATION.md`: why this way.** The constraints any solution had to respect, then one section per decision:
   the option chosen, its real alternatives, what speaks for and against each in this repository (a rule, a budget, an
   acceptance criterion, the existing code), the trade-off accepted and when to revisit it.
@@ -27,7 +27,7 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
 
 **Why:** the person reviews in under an hour, the pace the roadmap counts on, and the next developer, person or agent,
 inherits the code: one needs to know where things are and how they work, the other why
-they are this way and what changing them would cost. A line of a redrawn graph or of a lock file is nothing a reader
+they are this way and what changing them would cost. A line of a graph or of a lock file is nothing a reader
 opens: listing every hunk of T1.11's `backend/.graphify/graph.svg` made one row of its `EXPLAIN.md` 1.1 million
 characters long, and the document 2.4 MB.
 
@@ -35,5 +35,5 @@ characters long, and the document 2.4 MB.
 changes table is up to date, no placeholder is left, every file and line is a link, and every link opens an existing
 file at a line inside it); `ticket_tree.py finish` refuses to commit otherwise, and the workflow sends its problems back
 to the explainer once. `tests/harness/ticket_tree/changes/test_ticket_tree_changes_generated.py` proves that a
-generated file gets one link and `🔄 generated`, and that a long lines cell is cut after 20 links. Both files have every section of their template, and
+generated file gets one link and `🔄 generated`, that a graph is left out, and that a long lines cell is cut after 20 links. Both files have every section of their template, and
 `grep -n 'tkt-14' .claude/rules/tickets.md docs/harness/rules/tkt-14.md` finds the index entry and the heading.

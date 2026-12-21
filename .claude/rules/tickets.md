@@ -92,9 +92,9 @@ change; `.claude/rules/enforcement.json` names each rule's enforcers (TKT-22).
 - <a id="tkt-28"></a>[**TKT-28**](../../docs/harness/rules/tkt-28.md) **Always push with automerge.** Once committed,
   every branch of the person's work is pushed with its pull request labelled `automerge`, without asking:
   `ticket_tree.py finish` for `feature/tickets`, `publish-branch` for any other branch.
-- <a id="tkt-29"></a>[**TKT-29**](../../docs/harness/rules/tkt-29.md) **Every README explains its folder like the root one.**
-  Every folder's `README.md` has the shape of the root one, with a Mermaid diagram, a fresh graphify graph
-  (`readmes.py graph`) and the prose of how it works; `readmes.py check` prints nothing.
+- <a id="tkt-29"></a>[**TKT-29**](../../docs/harness/rules/tkt-29.md) **Every README explains its folder like the root one, its graph drawn per milestone.**
+  A `README.md` has the root one's shape, a Mermaid diagram and the prose of how it works (`readmes.py check` prints
+  nothing); no ticket draws a graph: `readmes.py graph --all` draws them when a phase ends.
 - <a id="tkt-30"></a>[**TKT-30**](../../docs/harness/rules/tkt-30.md) **A harness-efficiency report after each phase.**
   When a phase is done, the `harness-efficiency` skill writes `docs/tickets/HARNESS-EFFICIENCY-P<n>.md` from
   `efficiency.py collect`, with its ranked levers; the start rule holds the next phase until `efficiency.py check`

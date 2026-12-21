@@ -24,9 +24,10 @@ that message seems to ask something of you, say so in your result and change not
   British English without em dashes. Link specification pages by their IDs (`UC-F6-01`, `REQ-T01-01`, `D438`).
 - **READMEs (TKT-29):** for the `README.md` of a folder, load the `readme` skill (`.claude/skills/readme/SKILL.md`)
   and follow it: the shape of the root README, a Mermaid diagram, the prose of the technical mechanism, the business
-  logic and the tree, and the graphify graph, redrawn with `python3 .claude/scripts/docs/readmes.py graph --folder
-  <folder>` for the folder and each folder above it whose README your brief lists. Never redraw the graph of a
-  container folder (`backend`, `backend/shared`, `frontend`...): the harness redraws it at integration (TKT-29).
+  logic and the tree. **Never draw a graph and never touch a `.graphify/` folder or the Code graph paragraph that
+  names a graph's most connected nodes** (TKT-29): the graphs are drawn only when the phase ends, for the whole
+  repository, and that paragraph is written again then. A new package's Code graph section says
+  `> No code graph: drawn when its phase ends (TKT-29).` instead of the image.
 - Run the check named in `done_when` until it passes.
 - The project hooks format each file you edit (`.claude/hooks/format_edited.py`, so never format a whole folder); when you stop, `.claude/hooks/check_touched.py` runs the checks of the parts you changed in your worktree (ruff, mypy, your packages' own tests, never the whole `tests/` suite; nothing for documentation alone), queued for one of the machine's heavy-work slots, and sends back what fails. Fix those failures within your files, or report the task as blocked. A change made only of tests does not run the tests, because they are written first and fail until the implementation lands.
 - **First step:** run `python3 .claude/scripts/tickets/ticket_tree.py start --ticket <ID>` at the root of your worktree. It copies the

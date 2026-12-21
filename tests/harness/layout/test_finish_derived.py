@@ -1,5 +1,5 @@
-"""``finish`` makes its clean tree when a Python file changed or a README graph above the changes is stale, so the
-ticket's commit holds formatted files and fresh graphs, though ``git commit-tree`` runs no hook (TKT-5, TKT-29)."""
+"""``finish`` makes its clean tree when a Python file changed, so the ticket's commit holds formatted files, though
+``git commit-tree`` runs no hook (TKT-5); a stale README graph makes none, since no ticket draws a graph (TKT-29)."""
 
 from __future__ import annotations
 
@@ -37,12 +37,12 @@ class TestFinishDerived:
         [
             ({"pkg/a.py": "x = 1\n"}, ["pkg/a.py"], True),
             ({"pkg/notes.md": "notes\n"}, ["pkg/notes.md", "pkg/gone.py"], False),
-            ({"app/README.md": "# App\n", "app/src/main.ts": "export const a = 1;\n"}, ["app/src/main.ts"], True),
+            ({"app/README.md": "# App\n", "app/src/main.ts": "export const a = 1;\n"}, ["app/src/main.ts"], False),
             ({"app/README.md": "# App\n", "app/notes.md": "notes\n"}, ["app/notes.md"], False),
         ],
         ids=["python", "no-python-no-readme", "stale-leaf-graph", "readme-without-code"],
     )
-    def test_a_clean_tree_is_made_for_a_python_change_or_a_stale_graph(
+    def test_a_clean_tree_is_made_for_a_python_change_never_for_a_stale_graph(
         self, tmp_path: Path, files: Dict[str, str], own: List[str], derives: bool
     ) -> None:
         assert LockRebuilder([]).derives(a_tree(tmp_path, files), own) is derives

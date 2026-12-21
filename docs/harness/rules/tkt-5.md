@@ -57,16 +57,16 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   commit and the push are the last writes of the run, so `PROGRESS.md` does not record them: git and the pull
   request do. Without a remote, `finish` merges the branch into `develop` locally with `--no-ff`.
 - **A finish never publishes a commit that does not land on the current `origin/develop`** (L-121). Just before the
-  push, `finish` fetches `develop` again and, when it moved while the locks were rebuilt and the graphs drawn, it
+  push, `finish` fetches `develop` again and, when it moved while the locks were rebuilt, it
   replays the branch's own commits on it as `refresh` does (`develop_moved` in its output), at most three times. A
   generated file that conflicts (a lock file, a file of a `.graphify/` folder, the importers map, the one list of
-  `BranchRebuild._is_generated`) takes `develop`'s version and is drawn again from the merged code
-  (`readmes.py graph`'s drawer, in the replay's clean tree); a conflict on any other file stops the finish with the
+  `BranchRebuild._is_generated`) takes `develop`'s version; a lock file and the importers map are then written again
+  from the merged code, and a graph is not drawn, since graphs are drawn only when a phase ends (TKT-29); a conflict on any other file stops the finish with the
   files named and what to run, and nothing is published. A branch whose published commits the replay rewrote is pushed
   with a lease on the head the remote had before the finish fetched (`TicketPublisher.republish`), never with a bare
   `--force-with-lease` after a fetch: a commit pushed since is never overwritten. So **`ticket_tree.py finish --ticket
   <ID>` run again repairs a published `feature/tickets` whose pull request conflicts with `develop`**: it rebuilds the
-  branch there, redraws the conflicting graphs and pushes it to its open pull request; `tickets.py sync` names that
+  branch there and pushes it to its open pull request; `tickets.py sync` names that
   command when it finds such a branch (TKT-25).
 - **A finish commits only the files its state records, and pushes nothing outside them** (L-123). The ticket's own
   files are read from `.git/erp/<ID>/state.json` only: a ticket with no state (its first finish removed it) commits
@@ -74,7 +74,7 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   written before TKT-16, the whole checkout) is refused on `feature/tickets`. Before any push, `finish` lists the
   commits that `origin/develop` and the published head lack, whose subject is the ticket's or names no ticket, and
   refuses, pushing nothing, when one changes a file outside the ticket's own files, its folder `docs/tickets/<ID>/`,
-  the lock files, graphs and importers map it draws again, and the files of its commits already published
+  the lock files and importers map it writes again, and the files of its commits already published
   (`PushScope`, `.claude/scripts/bootstrap_harness/tickets/tree/scope/push_scope.py`). A ticket in its own home on
   `feature/<ID>` owns its whole worktree.
 - **Lock files are rebuilt for the commit.** When the ticket changed a `pyproject.toml` or a `package.json` (or the
@@ -130,11 +130,11 @@ ticket's recorded paths and in the verifier's clean tree), and
 pull request with a lease on its published head; a remote branch that moved is never overwritten, a branch never
 pushed, with no open pull request or another branch is refused with nothing changed, and run again it pushes nothing),
 `finish_onto_develop/test_finish_onto_develop.py` (a `develop` that moves during the finish gets the commit on top of
-it; graphs both sides redrew are drawn again from the merged code; a source file both changed stops the finish with
+it; a graph both sides changed takes `develop`'s version and none is drawn; a source file both changed stops the finish with
 nothing published) and `finish_onto_develop/test_finish_republish.py` (a published branch that conflicts with
 `develop` is rebuilt and pushed with a lease by the next finish; a commit pushed since the last fetch is never
 overwritten), and `finish_onto_develop/test_finish_own_files.py` (a finish in a checkout that holds another ticket's
 and the person's uncommitted files pushes exactly one commit of the ticket's own files and leaves the others
 uncommitted and unchanged, also when run again to repair its published branch; a commit of the ticket that holds
 another file is never pushed). Before a ticket's pull request merges, `git log --name-only origin/develop..HEAD`
-shows one commit of the ticket, naming only its own files, its folder and the graphs and locks drawn again.
+shows one commit of the ticket, naming only its own files, its folder and the locks written again, never a `.graphify/` file (TKT-29).

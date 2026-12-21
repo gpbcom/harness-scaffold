@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-import io
-import sys
 from pathlib import Path
 from typing import ClassVar, List
 
@@ -29,7 +27,7 @@ class TestReadmesArguments:
             ["graph", "--help"],
             ["graph", "-h"],
             ["graph", "--folder", "plugins", "--help"],
-            ["verify", "--changed", "--help"],
+            ["graph", "--all", "--help"],
             ["check", "-h"],
             ["folders", "--help"],
             ["--help"],
@@ -54,7 +52,8 @@ class TestReadmesArguments:
             (["graph", "--changed"], "'--changed'"),
             (["check", "--folder"], "--folder needs one"),
             (["check", "--folder", "--changed"], "--folder needs one"),
-            (["verify", "--keep"], "--keep needs one"),
+            (["graph", "--all", "--changed"], "'--changed'"),
+            (["verify", "--changed"], "'verify'"),
             (["folders", "--all"], "'--all'"),
             (["draw"], "'draw'"),
         ],
@@ -75,6 +74,16 @@ class TestReadmesArguments:
         assert self._command(tmp_path).handle([]) == 2
         assert capsys.readouterr().err == f"{ReadmesCommand.USAGE}\n"
 
+    @pytest.mark.parametrize("argv", [["graph"], ["graph", "--all", "--folder", "plugins"]])
+    def test_graph_draws_nothing_unless_told_every_graph_or_the_folders(
+        self, tmp_path: Path, capsys: pytest.CaptureFixture[str], argv: List[str]
+    ) -> None:
+        assert self._command(tmp_path).handle(argv) == 2
+        captured = capsys.readouterr()
+        assert captured.out == ""
+        assert captured.err == f"{ReadmesCommand.USAGE}\n"
+        assert not (tmp_path / "plugins" / ".graphify").exists()
+
     @pytest.mark.parametrize(
         ("argv", "out"),
         [
@@ -91,11 +100,3 @@ class TestReadmesArguments:
     ) -> None:
         assert self._command(tmp_path).handle(argv) == 0
         assert capsys.readouterr().out == out
-
-    def test_verify_still_reads_the_changed_paths_and_keeps_its_folder(
-        self, tmp_path: Path, capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        readmes = self._command(tmp_path)
-        monkeypatch.setattr(sys, "stdin", io.StringIO("docs/notes.txt\n"))
-        assert readmes.handle(["verify", "--changed", "--keep", str(tmp_path / "kept")]) == 0
-        assert capsys.readouterr().out == ""

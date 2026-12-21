@@ -1,9 +1,9 @@
 """The start rule reads the layout D576: model importers lock their areas, derived files lock nothing (TKT-16).
 
 A change to a module of ``erp_models`` reaches every package that imports it (``backend/models/importers.yaml``), so it
-locks their areas. ``importers.yaml`` and the graphs of the container folders are written again by ``integrate`` and
-``finish``: no plan holds them, so two tickets never wait for each other on them. The graph of any README folder and
-``uv.lock`` do not hold a plan either: the second ticket has its own worktree.
+locks their areas. ``importers.yaml`` is written again by ``integrate`` and ``finish``, and every README graph is drawn
+only when the phase ends (TKT-29): no plan holds them, so two tickets never wait for each other on them. ``uv.lock``
+does not hold a plan either: the second ticket has its own worktree.
 """
 
 from __future__ import annotations

@@ -12,7 +12,7 @@ from bootstrap_harness.docs.readme_sources import ReadmeSources
 
 
 class ReadmeChecker:
-    """Checks the README of each folder: its shape, its Mermaid diagram and its graphify graph (TKT-29).
+    """Checks the README of each folder: its shape, its Mermaid diagram and the image of its graph (TKT-29).
 
     Attributes:
         STAMP (re.Pattern[str]): The comment a graph carries: the digest of its sources and its node count.
@@ -22,8 +22,12 @@ class ReadmeChecker:
         logger (Logger): Logger instance.
 
     Notes:
-        **The checker never runs graphify**: a graph is stale when the digest of its folder's sources differs from
-        the one it carries.
+        - **The checker never runs graphify**: a graph is stale when the digest of its folder's sources differs from
+          the one it carries.
+        - **``check`` never asks for a fresh graph** (TKT-29, L-144): the graphs are drawn only when a phase ends
+          (``MilestoneGraphs``), so a ticket's change leaves them stale until then. It checks the shape only: a folder
+          whose graph is drawn shows it, and one whose graph is not drawn yet, or empty, says why.
+        - ``graph_problems`` tells which graphs ``MilestoneGraphs`` draws again.
     """
 
     STAMP: ClassVar[re.Pattern[str]] = re.compile(r"<!-- graphify sources sha256:([0-9a-f]{64}) nodes:(\d+) -->")
@@ -90,6 +94,9 @@ class ReadmeChecker:
         Returns:
             List[str]: One line, with the command that draws it again, or none when it is fresh or the folder has no
                 code.
+
+        Notes:
+            Only ``MilestoneGraphs`` asks, when a phase ends: no check of a ticket wants a fresh graph (L-144).
         """
         if not files:
             self.logger.debug("%s has no code, so no graph to check.", folder)
@@ -113,9 +120,8 @@ class ReadmeChecker:
             folders (List[str]): The folders, relative to the root.
 
         Returns:
-            List[str]: One line per problem, none when every README is in shape with a fresh graph.
+            List[str]: One line per problem, none when every README is in shape.
         """
-        names = self.sources.tracked()
         problems: List[str] = []
         for folder in folders:
             readme = self.sources.root / folder / "README.md"
@@ -123,8 +129,6 @@ class ReadmeChecker:
                 self.logger.warning("%s has no README.", folder)
                 problems.append(f"{folder}/README.md: missing")
                 continue
-            files = self.sources.sources(folder, names)
             problems += self.shape.problems(folder, readme.read_text(encoding="utf-8"), self.drawn_nodes(folder) > 0)
-            problems += self.graph_problems(folder, files)
         self.logger.info("Checked the READMEs of %d folders and found %d problems.", len(folders), len(problems))
         return problems

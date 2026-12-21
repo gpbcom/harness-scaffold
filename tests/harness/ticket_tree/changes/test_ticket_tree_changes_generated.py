@@ -18,7 +18,7 @@ def changed_every_other_line() -> str:
 
 
 class TestTicketTreeChangesGenerated:
-    @pytest.mark.parametrize("path", [GRAPH, "uv.lock", "frontend/pnpm-lock.yaml"])
+    @pytest.mark.parametrize("path", ["uv.lock", "frontend/pnpm-lock.yaml"])
     def test_a_generated_file_gets_one_link_and_no_line_ranges(self, tmp_path: Path, path: str) -> None:
         main = make_repo(tmp_path)
         run_json(main, "prepare")
@@ -31,10 +31,23 @@ class TestTicketTreeChangesGenerated:
     def test_a_generated_file_passes_the_docs_check(self, tmp_path: Path) -> None:
         main = make_repo(tmp_path)
         run_json(main, "prepare")
-        worker_writes(main, "w1", "K01", {GRAPH: "<svg>\n</svg>\n", "a.txt": "a\nB\nc\n"})
+        worker_writes(main, "w1", "K01", {"uv.lock": "a\nb\n", "a.txt": "a\nB\nc\n"})
         run_json(main, "integrate", "--task", "K01")
         assert documents_problems(main, "", "") == ""
-        assert "#L" not in next(line for line in run(main, "changes").stdout.splitlines() if GRAPH in line)
+        assert "#L" not in next(line for line in run(main, "changes").stdout.splitlines() if "uv.lock" in line)
+
+    def test_a_graph_is_left_out_of_the_table_as_finish_leaves_it_out_of_the_commit(self, tmp_path: Path) -> None:
+        main = make_repo(tmp_path)
+        run_json(main, "prepare")
+        worker_writes(main, "w1", "K01", {"a.txt": "a\nB\nc\n"})
+        run_json(main, "integrate", "--task", "K01")
+        (main / GRAPH).parent.mkdir(parents=True)
+        (main / GRAPH).write_text("<svg>\n</svg>\n", encoding="utf-8")
+        assert run(main, "track", "--path", "backend").returncode == 0
+        table = run(main, "changes").stdout
+        assert GRAPH not in table
+        assert "`a.txt`" in table
+        assert documents_problems(main, "", "") == ""
 
     def test_a_lines_cell_shows_twenty_ranges_then_counts_the_others(self, tmp_path: Path) -> None:
         main = make_repo(tmp_path)

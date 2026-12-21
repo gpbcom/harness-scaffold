@@ -6,36 +6,34 @@ from pathlib import Path
 from typing import ClassVar, List, Optional, Tuple
 
 # First-party imports
-from bootstrap_harness.docs.readme_sources import ReadmeSources
 from bootstrap_harness.layout.derived_files import DerivedFiles
 from bootstrap_harness.models.json_types import JsonTypes
 
 
 class PlanSharedFiles:
-    """The owners a plan gives the shared files its tasks change: READMEs, graphs and lock files (TKT-4, LV-P0-02).
+    """The owners a plan gives the shared files its tasks change: READMEs and lock files (TKT-4, LV-P0-02).
 
     Attributes:
         README (str): The name of a folder's README.
-        GRAPH_FILE (str): The file of a README folder's graph that its owner redraws.
         LOCK_PAIRS (Tuple[Tuple[str, str], ...]): Each root manifest with the lock file it rewrites.
         TICKETS (str): The folder of the tickets' own documents, which no README rule covers.
         derived (DerivedFiles): Finds the README folders above the plan's files and the container folders.
         logger (Logger): Logger instance.
 
     Notes:
-        - **Every README folder above the plan's files that holds a project of its own has one task owning both its
-          ``README.md`` and its ``.graphify/``** (TKT-29): in P0, five runs stopped for a plan change on a README or a
-          graph no task owned (T0.05's ``src/hscaffold/core/terminal`` graph among them).
-        - A container folder's README is left out: its graph is derived and its README text is shared by every ticket
-          below it, so that holding it in every plan would run those tickets one at a time (TKT-16). A task blocked by
-          it is given it at run time (``ticket_tree.py adopt``).
+        - **Every README folder above the plan's files that holds a project of its own has a task owning its
+          ``README.md``** (TKT-29): in P0, five runs stopped for a plan change on a README no task owned.
+        - **No task needs to own a graph** (TKT-29, L-144): the graphs are drawn when the phase ends, never by a
+          ticket, so a ``.graphify/`` file is derived and a plan that names one holds nothing.
+        - A container folder's README is left out: its README text is shared by every ticket below it, so that
+          holding it in every plan would run those tickets one at a time (TKT-16). A task blocked by it is given it at
+          run time (``ticket_tree.py adopt``).
         - **A root manifest and its lock file belong to the same task, when both are owned**: a task that changes
           ``pyproject.toml`` rewrites ``uv.lock``, and another task's lock would block it.
         - Without a git tree, no README folder is found, and only the lock files are checked.
     """
 
     README: ClassVar[str] = "README.md"
-    GRAPH_FILE: ClassVar[str] = "graph.svg"
     LOCK_PAIRS: ClassVar[Tuple[Tuple[str, str], ...]] = (
         ("pyproject.toml", "uv.lock"),
         ("package.json", "pnpm-lock.yaml"),
@@ -96,7 +94,7 @@ class PlanSharedFiles:
         return [str(task.get("id")) for task in tasks if any(self._covers(e, name) for e in self._files(task))]
 
     def _readme_problems(self, root: Path, tasks: List[JsonTypes.Object]) -> List[str]:
-        """Return the README folders above the plan's files whose README and graph no single task owns.
+        """Return the README folders above the plan's files whose README no task owns.
 
         Args:
             root (Path): The repository root.
@@ -110,23 +108,14 @@ class PlanSharedFiles:
             return []
         containers = set(self.derived.container_folders(root))
         problems: List[str] = []
-        for folder in self.derived.graph_folders(files, root):
-            if folder in containers:
-                continue
+        for folder in self.derived.readme_folders_above(files, root):
             readme = f"{folder}/{self.README}"
-            graph = f"{folder}/{ReadmeSources.GRAPH_FOLDER}/{self.GRAPH_FILE}"
-            owners = self._owners(tasks, readme)
-            if not owners:
+            if folder not in containers and not self._owners(tasks, readme):
                 problems.append(
-                    f"no task owns {readme}, the README of a folder the plan changes: give it and "
-                    f"{folder}/{ReadmeSources.GRAPH_FOLDER}/ to the doc-writer task after the code (TKT-29, LV-P0-02)."
+                    f"no task owns {readme}, the README of a folder the plan changes: give it to the doc-writer "
+                    "task after the code (TKT-29, LV-P0-02)."
                 )
-                continue
-            if not any(owner in self._owners(tasks, graph) for owner in owners):
-                problems.append(
-                    f"{', '.join(owners)} owns {readme} but not {folder}/{ReadmeSources.GRAPH_FOLDER}/: the task "
-                    "that updates a README redraws its graph (TKT-29, LV-P0-02)."
-                )
+        self.logger.debug("%d READMEs of the plan have no owner.", len(problems))
         return problems
 
     def _lock_problems(self, tasks: List[JsonTypes.Object]) -> List[str]:

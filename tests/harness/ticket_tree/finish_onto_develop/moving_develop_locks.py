@@ -13,11 +13,11 @@ from bootstrap_harness.tickets.tree.state.ticket_states import TicketStates
 
 
 class MovingDevelopLocks(LockRebuilder):
-    """The rebuild of the locks and graphs of a finish, during which ``develop`` moves on the remote, once.
+    """The rebuild of the locks of a finish, during which ``develop`` moves on the remote, once.
 
     T5.22's finish drew its graphs for 21 minutes, between its check of ``origin/develop`` and its commit, while #388
     and #389 merged: this stand-in runs ``move`` at its first call made under the main checkout's ``finish.lock``, then
-    rebuilds as the real one does. The calls made before the lock, which draw the graphs first (L-142), move nothing.
+    rebuilds as the real one does. A call made before the lock moves nothing.
     """
 
     def __init__(self, notes: List[str], move: Callable[[], str]) -> None:

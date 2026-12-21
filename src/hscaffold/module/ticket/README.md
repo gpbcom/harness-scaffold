@@ -17,9 +17,10 @@
 
 > [!NOTE]
 > **Status:** built by T5.06 for opening a ticket (`TicketOpening`), planning it (`TicketPlanning`) and the approval
-> gate (`PlanApprovalGate`), by T5.07 for the run of the tasks in waves (`TicketRun`), and by T5.22 for the questions
-> a plan raises (`PlanQuestionReview`). What comes later, in other tickets of phase P5: the done check, the review, the
-> commit, the groups of tickets and the claim of a ticket.
+> gate (`PlanApprovalGate`), by T5.07 for the run of the tasks in waves (`TicketRun`), by T5.22 for the questions
+> a plan raises (`PlanQuestionReview`), and by T5.11 for the groups of tickets (`TicketGroup`, `TicketGroupRun`) and
+> the start rule (`StartRule`). What comes later, in other tickets of phase P5: the done check, the review, the
+> commit and the claim of a ticket.
 
 ## 📑 Table of contents
 
@@ -61,6 +62,10 @@ files of one ticket folder, `docs/tickets/<ID>/`.
 | A file is owned by one task per wave | [BR-F5-03](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-03-a-file-is-owned-by-one-task-per-wave.md) |
 | Workers hand off uncommitted patches from their own worktrees | [BR-F5-04](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-04-workers-hand-off-uncommitted-patches-from-their-own-worktrees.md) |
 | Each agent kind runs on its tier | [BR-F5-10](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md) |
+| Plan and run a group of tickets, an epic or a phase, each ticket starting when it may | [UC-F5-09](../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-09-plan-and-run-a-group-of-tickets.md) |
+| A ticket starts only when its prerequisites are done and no open ticket holds its files | [BR-F5-08](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md) |
+| Tickets that share only mergeable files run at once, each in its own worktree | [D52](../../../../docs/specs/06-decisions/product/d52-tickets-that-share-only-mergeable-files-run-at-once.md) |
+| The machine is never saturated | [BR-F5-09](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md) |
 
 ## 💼 Business logic
 
@@ -121,6 +126,18 @@ files of one ticket folder, `docs/tickets/<ID>/`.
   owns it, which runs once more to fix it. A file that no integrated task owns stops the run.
 - **Nothing is done twice.** The journal of the run records each task's state, so a re-run skips the tasks already
   integrated and continues from the first wave with work left.
+- **A group is resolved once, and done tickets leave it.** A reference is a ticket (`T5.11`), an epic (`E5.2`) or a
+  phase (`P5`). An unknown reference stops the command, and a ticket already done is left out and reported, not run
+  ([UC-F5-09](../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-09-plan-and-run-a-group-of-tickets.md)).
+- **A ticket starts when the start rule allows it, never before.** A ticket starts only when its prerequisites are
+  done, and no open ticket, nor a live run, holds the same files. A ticket that shares only mergeable files starts at
+  once in its own worktree, on its own branch ([BR-F5-08](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md),
+  [D52](../../../../docs/specs/06-decisions/product/d52-tickets-that-share-only-mergeable-files-run-at-once.md)).
+- **Done is defined once.** A ticket is done when it is merged on the development branch, or finished with its
+  approval; a ticket whose every task is integrated waits for its review and is left out of the group
+  ([BR-F5-08](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md)).
+- **A held ticket waits and never fails the group.** A ticket with a reason to wait is reported with each reason, and
+  the group keeps judging the others. Only a run that stops makes the group fail.
 
 ## ⚙️ How it works
 
@@ -523,13 +540,85 @@ decides a verdict: it only explains a failed exit code.
 verdict and the command `hscaffold ticket check` are not built. `PythonPack.checks` returns nothing yet, which is why
 the selection falls back on the toolchain's commands, and its own checks are held by T5.28.
 
+### Resolving a group of tickets
+
+A group is the list of references that `hscaffold ticket run` receives. `TicketGroup` turns it into the tickets to run,
+in three steps:
+
+1. **Name the tickets.** Each reference is matched against the roadmap rows read by `Roadmap.rows()`: a ticket ID names
+   itself, an epic names the rows whose epic starts with it, and a phase names the rows of its phase, in
+   [`group/group.py`](group/group.py). A malformed reference or one that names no ticket raises
+   `SETicketGroupReferenceUnknown`, and an empty list raises `SETicketGroupEmpty`.
+2. **Order them.** Each ticket is placed after its prerequisites inside the group. Among those that are ready, the lowest
+   phase and number go first. A cycle is logged as a warning and the remaining tickets are kept in their order.
+3. **Leave out the done ones.** `TicketGroup.resolve` reads the done tickets from `DoneTickets` and removes them from the
+   list. The removed IDs are kept in `left_out` and printed by the run.
+
+A group that is one ticket ID is not resolved this way: `TicketGroupRun` runs that ticket through `TicketRun` directly,
+after the start rule has judged it, so that a run already started resumes
+([`group/run/run.py`](group/run/run.py)).
+
+### Starting a group of tickets
+
+`TicketGroupRun` loops until every ticket is started, left out or held. Each pass judges the pending tickets once, in
+group order, with `StartRule.judge`, and starts the ones that may run. It then waits for the first run to end before it
+judges again.
+
+```mermaid
+flowchart TD
+    resolve[Resolve the group] --> pass[Judge each pending ticket once]
+    pass --> verdict{Verdict}
+    verdict -->|ready in the checkout| start[Start its run in the main checkout]
+    verdict -->|ready in a worktree| worktree[Start its run in its own worktree]
+    verdict -->|done or in review| left[Leave it out]
+    verdict -->|held| keep[Keep it pending, with its reasons]
+    start --> more{Runs going?}
+    worktree --> more
+    left --> more
+    keep --> more
+    more -->|yes| wait[Wait for the first run to end, then record it]
+    wait --> pass
+    more -->|no, only the machine limit holds| poll[Sleep for the poll interval]
+    poll --> pass
+    more -->|no| report[Print the held tickets and end]
+```
+
+The run ends with success when no run stopped. A held ticket is reported with its reasons and does not fail the run.
+A run that raised or did not end with success is recorded as stopped and fails the run. Closing the group cancels every
+run still going ([`group/run/run.py`](group/run/run.py)).
+
+### Judging a ticket with the start rule
+
+`StartRule.judge` gives one ticket a verdict, and it checks in this order
+([`start/rule/rule.py`](start/rule/rule.py)):
+
+1. **Done.** A ticket merged on the development branch, or finished, is `DONE` and left out
+   ([`start/rule/done/done.py`](start/rule/done/done.py)).
+2. **Review.** A ticket whose every task is integrated is `REVIEW` and left out
+   ([`start/rule/record/record.py`](start/rule/record/record.py)).
+3. **Plan.** A ticket without an approved plan is held.
+4. **Own run.** A ticket whose run started before, and is not running in this process, is held until it is resumed.
+5. **Prerequisites.** Each prerequisite that is not done holds the ticket.
+6. **Unmerged prerequisites.** A finished prerequisite that is not merged, and shares a mergeable file with the ticket,
+   holds it.
+7. **Files.** The files of the ticket are paired with those of each open ticket that holds files
+   ([`start/rule/mergeable/set.py`](start/rule/mergeable/set.py)). A pair that is not mergeable on both sides holds the
+   ticket. A ticket that shares only mergeable files is ready in a worktree, on its own branch.
+8. **Machine limit.** A machine over its limits holds the ticket.
+
+Otherwise the ticket is `READY`, in the main checkout or in a worktree. Two paths overlap when they are equal, or when one
+is a folder (ending with `/`) that holds the other. The mergeable files come from the language packs and `app.yaml`.
+A merge of a mergeable file is written by `MergeableMerge`: a generated file takes the development branch's text, and a
+list keeps the lines that both sides added
+([`group/merge/merge.py`](group/merge/merge.py)).
+
 ## 🕸️ Code graph
 
 ![Code graph of the ticket module](.graphify/graph.svg)
 
 Each node is a class or a function, and its colour is its community. An edge is a call or a use, and a dashed edge is one
-that graphify inferred rather than read. The most connected nodes are `TicketPlanFile`, `PlanQuestionReview`, `TicketTestLoad`,
-`TicketProgressFile`, `TicketWave`, `DoneCheck` and `SETicketError`. Redraw the graph with
+that graphify inferred rather than read. The most connected nodes are `TicketPlanFile`, `PlanQuestionReview`, `TicketTestLoad`, `TicketGroupRun`,
+`TicketProgressFile`, `TicketWave`, `SETicketError`, `DoneCheck`, `Roadmap` and `TicketGroup`. Redraw the graph with
 `python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/module/ticket`.
 
 ## 📁 Structure
@@ -557,6 +646,21 @@ ticket/
 │       ├── review/review.py        # PlanQuestionReview: shows the questions, asks them and applies what is confirmed
 │       ├── task/task.py            # PlanTaskPrompt: asks the fields of a task the person adds
 │       └── view/view.py            # PlanQuestionView: prints a question with its options, or one warning line
+├── group/                          # Groups of tickets (UC-F5-09), see Resolving a group of tickets
+│   ├── group.py                    # TicketGroup: names the tickets of the references, orders them, leaves out the done
+│   ├── approval/approval.py        # TicketGroupApproval: approves the awaiting plans of a group, once the person confirms
+│   ├── checkout/checkout.py        # TicketCheckout: the worktree of one ticket, beside the checkout, on its own branch
+│   ├── exception/ticket_group_errors.py # SETicketGroupError and its family, each with its exit code
+│   ├── merge/merge.py              # MergeableMerge: merges a mergeable file, the development text and the ticket's
+│   ├── planning/planning.py        # TicketGroupPlanning: plans every ticket of a group that has no plan
+│   └── run/
+│       ├── run.py                  # TicketGroupRun: starts each ticket as the start rule allows, until none is pending
+│       └── factory/factory.py      # TicketGroupRunFactory: builds the run of a group
+├── start/rule/                     # The start rule (BR-F5-08), see Judging a ticket with the start rule
+│   ├── rule.py                     # StartRule: judges one ticket, done, in review, held or ready, with its place
+│   ├── done/done.py                # DoneTickets: the one definition of done of the start rule
+│   ├── mergeable/set.py            # MergeableFileSet: the files tickets may change at once, from the packs and app.yaml
+│   └── record/record.py            # TicketRunRecord: reads the run journal, whether a run started or is complete
 ├── done/check/                     # The done check of a ticket (UC-F5-05), see Checking a ticket
 │   ├── check.py                    # DoneCheck: the flow, from the own files to the report
 │   ├── tree/tree.py                # DoneTree: the clean tree beside the checkout, merged onto the development branch
@@ -591,6 +695,8 @@ await TicketOpening(root).open_ticket("T5.06")  # writes docs/tickets/T5.06/TICK
 await TicketPlanning(root).plan("T5.06")  # writes PLAN.md, awaiting approval, and prints its view
 PlanApprovalGate(root).check("T5.06")  # passes an approved and current plan, records its approval once
 await TicketRunFactory(root, "T5.06").create().execute()  # runs the approved plan wave by wave
+await TicketGroup(root).resolve(["E5.2"])  # the tickets of the epic that are not done, prerequisites first
+await TicketGroupRunFactory(root, ["E5.2"]).create().execute()  # starts each ticket as the start rule allows
 ```
 
 The person approves a plan by writing `**Plan:** 🟢 Approved` on the first line of `PLAN.md`. Then
@@ -629,7 +735,15 @@ The person approves a plan by writing `**Plan:** 🟢 Approved` on the first lin
 | | `render(row, roadmap_link, items, draft)` | Writes the page, its sections in order |
 | | `prompt_path()` | Gives the prompt of the ticket-writer |
 | `Roadmap` | `ids()` | Lists, sorted, the IDs that have a row in a phase page |
+| | `rows()` | Reads every ticket row with its prerequisites, the graph read once, sorted by phase then number. It raises `SETicketRoadmapUnreadable` when a page or the graph cannot be read |
 | | `find(id)` | Reads one row with its prerequisites from the ticket graph, or raises `SETicketUnknown`, which suggests at most `NEAREST_MAX` (3) nearest IDs |
+| `TicketGroup` | `members(refs)` | Names every ticket the references name, done ones included, in prerequisite order. It raises `SETicketGroupEmpty` or `SETicketGroupReferenceUnknown` |
+| | `resolve(refs)` | Gives `members` without the done tickets, which go to `left_out` |
+| | `is_single(refs)` | Tells whether the references are one ticket ID |
+| `TicketGroupRun` | `initialize()`, `run()`, `close()` | Resolves the group and builds the start rule, then starts each ticket as the rule allows. `close` cancels the runs still going |
+| `StartRule` | `judge(row, group, running)` | Gives the verdict of one ticket: `DONE`, `REVIEW`, `HELD` with its reasons, or `READY` with its place |
+| | `shared(own, held)` | Pairs the paths that overlap, equal or inside a folder |
+| `TicketCheckout` | `create()` | Creates the worktree of one ticket on its own branch, from the development branch |
 | `TicketCheck` | `problems(text, folder, specs)` | Gives one sentence per problem: a missing section heading, a relative link that leads to no file (links starting `http://`, `https://`, `mailto:` or `#` are left alone). With `specs` on, also a cited item with no page, and the absence of any link to a specification page outside the roadmap |
 | | `cited(text)`, `page(item)`, `missing(items)` | Find the item IDs a text cites (`UC`, `FL`, `BR`, `E`, `S`, `REQ`, `I`, `NFR`, `D` and `Q` IDs, a range `X to Y` expanded), the page of an ID, and the IDs with no page. A page is found by the ID that starts its file name, `_templates` left out. An `NFR-` ID is found in the text of the pages of `05-non-functional/` |
 | `PlanArrangement` | `waves(tasks)` | Splits the tasks into waves |
@@ -638,6 +752,7 @@ The person approves a plan by writing `**Plan:** 🟢 Approved` on the first lin
 | `TicketPlanFile` | `exists()`, `write(title, tasks)` | Tell whether `PLAN.md` exists, and write it awaiting approval once the graph is accepted |
 | | `tasks()`, `waves()` | Read the tasks from the single json block, and split them into waves |
 | | `approved()`, `push()` | Say whether the status line is exactly the approved one, and read the push line (`-` when none) |
+| | `approve()` | Writes `APPROVED` in place of the status line and changes nothing else. Only the person's confirmation leads to it |
 | | `current()`, `digest()` | Say whether the view and the fingerprint are those of the json block now, and fingerprint the graph with SHA-256 over canonical json |
 | | `void()` | Writes the awaiting status in place of the approved one and changes nothing else |
 | | `render(waves)`, `show(...)` | Render the view, and print it as S-F5-02 draws it |

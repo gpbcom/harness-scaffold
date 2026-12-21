@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import ClassVar, List, Optional, Sequence, Tuple
 
 # First-party imports
+from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.extension.pack.scanner import CodeItemScanner
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.extension.pack.ci.step.step import CiStep
@@ -15,6 +16,7 @@ from hscaffold.model.extension.pack.description.description import PackDescripti
 from hscaffold.model.extension.pack.enums import CodeItemKind
 from hscaffold.model.extension.pack.exception import SELanguagePackCommandsRefusedError
 from hscaffold.model.extension.pack.lack.lack import PackLack
+from hscaffold.model.extension.pack.merge.file.file import MergeableFile
 from hscaffold.model.extension.pack.recognition.recognition import PackRecognition
 from hscaffold.model.extension.pack.rule.rule import PackRule
 from hscaffold.model.extension.pack.settings.setting import PackSetting
@@ -100,6 +102,27 @@ class LanguagePack(ABC):
               a pack written before it still passes the registry's check.
         """
         return []
+
+    def mergeable_files(self) -> List[MergeableFile]:
+        """List the files of a project that tickets may change at once and merge without a conflict.
+
+        Returns:
+            List[MergeableFile]: The files of the pack, in file order, empty when its entry lists none.
+
+        Raises:
+            SEInvalidMergeableFileException: When an entry of the list is not valid.
+
+        Notes:
+            - This is an optional operation of I-T02-01. It is not abstract, and not in ``OPERATIONS``.
+            - The list is data: the ``mergeable-files`` key of the pack's entry of ``app.yaml``.
+        """
+        entries = AppConfigFile().find("pack", self.describe().id, "mergeable-files")
+        if not isinstance(entries, list):
+            self.logger.debug("The pack %s lists no mergeable files.", self.describe().id)
+            return []
+        files = [MergeableFile.model_validate(entry) for entry in entries]
+        self.logger.debug("Read %d mergeable files of the pack %s.", len(files), self.describe().id)
+        return files
 
     def configured(self, config: HarnessConfig) -> LanguagePack:
         """Return the pack as its entry of the configuration sets it.

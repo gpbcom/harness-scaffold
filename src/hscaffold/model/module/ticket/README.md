@@ -20,8 +20,9 @@
 > on its phase page, and `TicketDraft`, the prose answered by the ticket-writer, with their exceptions. The done check
 > adds `DoneStatus`, `DoneStep`, `DoneFailure`, `DoneVerdict` and `DoneReport`, the models of its outcome, with their
 > exceptions. The plan check adds `PlanQuestion`, a question about what a plan seems to miss, with its enums, and
-> `PlanQuestionCatalog`, the patterns that the check looks for, with their exceptions. The ticket module reads them and
-> writes `TICKET.md`. The ticket is specified by
+> `PlanQuestionCatalog`, the patterns that the check looks for, with their exceptions. The start rule adds `StartState`,
+> `StartPlace` and `StartVerdict`, the verdict of the rule for one ticket (done, held, in review or ready, and where it
+> starts), with their exceptions. The ticket module reads them and writes `TICKET.md`. The ticket is specified by
 > [E-F5-01](../../../../../docs/specs/02-functional/f05-tickets/data/e-f5-01-ticket.md), the opening of a ticket from the
 > roadmap by [UC-F5-01](../../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-01-open-a-ticket-from-the-roadmap.md),
 > and the done check by [UC-F5-05](../../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md).
@@ -51,6 +52,8 @@ Each entity has its own folder, as the one folder per entity (D580) rule asks:
 | [`plan/answer/`](plan/answer/) | `PlanAnswer` | What the planner answers: the tasks of the plan, each a `PlanTask`, and the planner's assumptions |
 | [`plan/question/`](plan/question/) | `PlanQuestion` | One question the plan check asks about what a plan seems to miss, with its options, its kind and its enums (`PlanQuestionKind`, `PlanQuestionAnswer`) |
 | [`plan/catalog/`](plan/catalog/) | `PlanQuestionCatalog` | The patterns the plan check looks for in a plan: the Compose files, the data models, the images and charts, the storage and the requirement prefixes |
+| [`start/enums.py`](start/enums.py) | `StartState` and `StartPlace` | The verdict of the start rule for one ticket (`done`, `held`, `review` or `ready`), and where a ready ticket starts (`checkout` or `worktree`) |
+| [`start/verdict/`](start/verdict/) | `StartVerdict` | The verdict of the start rule for one ticket: its state, its place, and the reasons of a held ticket |
 | [`done/enums.py`](done/enums.py) | `DoneStatus` | The verdict of one check: `passed`, `failed` or `not-applicable` |
 | [`done/step/`](done/step/) | `DoneStep` | One command of one language pack, run in one folder of the tree by the done check |
 | [`done/failure/`](done/failure/) | `DoneFailure` | One failure of a check, with its file and its line when it has them |
@@ -66,6 +69,8 @@ The models deliver the following specifications:
 | The plan check asks about what a plan seems to miss, and never refuses the plan | [BR-F5-14](../../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-14-the-plan-check-asks-about-what-a-plan-seems-to-miss.md) |
 | One question at a time, with its options and the recommended one first | [BR-F11-04](../../../../../docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-04-one-question-at-a-time-with-its-options-and-the-recommended-one-first.md) |
 | Opening a ticket from the roadmap | [UC-F5-01](../../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-01-open-a-ticket-from-the-roadmap.md) |
+| The start rule: a ticket starts only when nothing holds it, and a file that merges line by line holds no one | [BR-F5-08](../../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md) |
+| Tickets that share only mergeable files run at once, each in its own worktree | [D52](../../../../../docs/specs/06-decisions/product/d52-tickets-that-share-only-mergeable-files-run-at-once.md) |
 | Verifying a ticket: the done check, its steps, its verdicts and its report | [UC-F5-05](../../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md) |
 | The fixed commands of the done check run by the engine, their exit code deciding the verdict | [REQ-T06-03](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-03-fixed-commands-run-by-the-engine-their-exit-code-deciding.md) |
 | The layer rule of the models: Pydantic models, in `model/`, that never log | [D37](../../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md) |
@@ -101,6 +106,9 @@ The task of a plan, `PlanTask`, is not in this folder: it is in
   and its `subject` and `finding` are non-empty. Its `task_ids` are distinct, and its `target` is a path or none.
 - **The catalogue's patterns are non-empty and distinct.** `compose`, `data-model`, `image` and `storage` each hold a
   list of distinct patterns, and `requirements` holds distinct prefixes made only of the capital letters A to Z.
+- **A held ticket says what holds it.** A `held` verdict must carry at least one reason, so that the person can see
+  what the start rule waits for (BR-F5-08). A ready ticket may start in its own `worktree` only, and only a ready
+  ticket may: a worktree place with any other state is refused (D52).
 - **A ticket passes when no check failed.** The report of the done check passes when none of its verdicts is `failed`.
   A check that does not apply does not fail the ticket.
 
@@ -241,6 +249,7 @@ The most connected nodes:
 - `PlanQuestion`, 11 edges: the question of the plan check, with its options and its kind.
 - `DoneFailure`, 9 edges, `DoneStep`, 9 edges, and `SEInvalidPlanQuestionException`, 9 edges: the failure and the step of
   the done check, and the family of the plan question.
+- `SEInvalidStartVerdictException`, 9 edges: the family of the start rule's verdict, with its state, place and reasons.
 - `TicketDraft`, 8 edges: the ticket-writer's answer.
 
 The graph is redrawn with `python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/model/module/ticket`.

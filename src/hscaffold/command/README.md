@@ -43,7 +43,9 @@
 > tool, with the tool's event on the standard input, in [`rule/hook.py`](rule/hook.py). The sub-command `status-line` prints
 > the status line of the branch, the running tickets and the board, in [`rule/status.py`](rule/status.py). The sub-group `ticket`, built by
 > T5.06, opens a ticket of the roadmap with `ticket open`, writes its plan with `ticket plan` and checks its approval
-> with `ticket run`, in [`ticket/`](ticket/ticket.py). The run of the approved plan, `ticket run`, is built by T5.07: it
+> with `ticket run`, in [`ticket/`](ticket/ticket.py). `ticket plan`, `ticket approve` and `ticket run` take references
+> to a group of tickets, built by T5.11: a ticket, an epic, a phase, or several at once, and one ticket ID behaves as
+> before. `ticket approve <refs>` approves the plans that pass their check, after the person confirms. The run of the approved plan, `ticket run`, is built by T5.07: it
 > runs the waves of the plan and leaves the files uncommitted. The sub-group `board`, built by T6.05, gives each branch
 > its verdict with `board branches` and deletes the finished ones with `board prune`, in [`board/`](board/board.py).
 > Only these two commands of the group are built, and their names are Proposed, so they may change before the roadmap
@@ -553,8 +555,8 @@ each command in the order `HscaffoldCommand.application()` registers it.
 
     The group holds no logic: the modules decide what is written, and the templates and the refusals are in them.
 16. **`ticket`.** [`TicketCommand`](ticket/ticket.py) registers a Typer group named `ticket`, with three sub-commands
-    that each take the argument `ID`, such as `T1.01`. Each sub-command calls one module, and `_leave()` ends the
-    command with the code the module returns:
+    that each take the argument `ID`, such as `T1.01`, and `approve`, which takes the references `REFS`. Each sub-command
+    calls one module, and `_leave()` ends the command with the code the module returns:
     - `open ID`, `open_ticket`, calls `TicketOpening` in [`module/ticket/opening/`](../module/ticket/opening/opening.py),
       which writes the `TICKET.md` of a ticket of the roadmap (UC-F5-01). Its coroutine `open_ticket` runs once with
       `asyncio.run`;
@@ -573,6 +575,11 @@ each command in the order `HscaffoldCommand.application()` registers it.
       stale or not approved; for `run`, also a task that failed twice;
     - `2`: an unknown ticket, an invalid ID, a `harness.yaml` that cannot be used, the tickets module switched off, or a
       missing tool (a run in an empty folder: `ticket run T0.01` exits `2`).
+    - `approve REFS`, `approve_tickets`, calls `TicketGroupApproval` with the references, and runs once with
+      `asyncio.run`. A reference is a ticket (`T2.04`), an epic (`E2.1`) or a phase (`P2`), several separated by spaces; a ticket ID
+      alone behaves as before. Resolving issue references of the project-management tool is not built yet (UC-F5-09).
+      Every plan awaiting approval that passes its check is approved, and the person confirms first (UC-F5-09,
+      BR-F5-08). An unknown reference exits `2`, and the engine names it and starts nothing.
 17. **`board`.** [`BoardCommand`](board/board.py) registers a Typer group named `board`, with two sub-commands that
     `BranchesCommand` ([`board/branches.py`](board/branches.py)) registers on it. Each one calls one module, and
     `_leave()` ends the command with the code the module returns:
@@ -786,6 +793,7 @@ uv run hscaffold credentials remove github
 uv run hscaffold ticket open T5.06
 uv run hscaffold ticket plan T5.06
 uv run hscaffold ticket run T5.06
+uv run hscaffold ticket approve E1.1
 uv run hscaffold board branches
 uv run hscaffold board prune --dry-run
 uv run hscaffold board prune --rebase-live

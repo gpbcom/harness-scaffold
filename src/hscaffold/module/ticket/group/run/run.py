@@ -1,0 +1,354 @@
+from __future__ import annotations
+
+# Standard library imports
+import asyncio
+from asyncio import Task
+from logging import Logger, getLogger
+from pathlib import Path
+from typing import ClassVar, Dict, List, Optional, Sequence, Tuple
+
+# First-party imports
+from hscaffold.core.exception.enums import ExitCode
+from hscaffold.core.runnable.asynchronous import AsyncRunnable
+from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.core.terminal.output.theme.enums import LineKind
+from hscaffold.engine.orchestrator.limit.gate import LimitGate
+from hscaffold.engine.orchestrator.limit.machine.meter import MachineMeter
+from hscaffold.extension.adapter.ai.tool import AiToolAdapter
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.module.ticket.row.row import RoadmapTicketRow
+from hscaffold.model.module.ticket.start.enums import StartPlace, StartState
+from hscaffold.model.module.ticket.start.verdict.verdict import StartVerdict
+from hscaffold.module.ticket.group.checkout.checkout import TicketCheckout
+from hscaffold.module.ticket.group.group import TicketGroup
+from hscaffold.module.ticket.run.factory.factory import TicketRunFactory
+from hscaffold.module.ticket.run.run import TicketRun
+from hscaffold.module.ticket.start.rule.rule import StartRule
+
+
+class TicketGroupRun(AsyncRunnable):
+    """The run of a group of tickets: each starts when the start rule allows (UC-F5-09, FL-F5-03).
+
+    Attributes:
+        POLL_INTERVAL_S (ClassVar[float]): The seconds to wait before judging again when the machine is over its limits.
+        START_LINE (ClassVar[str]): The line printed when a ticket starts.
+        HELD_LINE (ClassVar[str]): The line printed for a ticket still held at the end.
+        LEFT_OUT_LINE (ClassVar[str]): The line printed for a ticket left out.
+        STOPPED_LINE (ClassVar[str]): The line printed for a ticket whose run stopped.
+        root (Path): The main checkout.
+        refs (Sequence[str]): The references of the group.
+        console (TerminalConsole): The console everything is printed through.
+        adapter (Optional[AiToolAdapter]): The adapter that runs the agents.
+        limit (Optional[LimitGate]): The shared limit gate, built from the configuration when ``None``.
+        group (Optional[TicketGroup]): The group resolver, a new one when ``None``.
+        rule (Optional[StartRule]): The start rule, built from the configuration when ``None``.
+        exit_code (ExitCode): ``FAILURE`` until ``run`` ends with no ticket stopped.
+        started (List[str]): The tickets started, in start order.
+        places (Dict[str, StartPlace]): Where each started ticket runs.
+        timeline (List[Tuple[str, str]]): ``start`` or ``end`` with a ticket, in the order they happened.
+        held (Dict[str, List[str]]): The reasons of each ticket still held at the end.
+        left_out (List[str]): The done tickets, then those judged done or in review.
+        stopped (List[str]): The tickets whose run raised or did not end with success.
+        single (Optional[TicketRun]): The run of the one ticket, when the group is one ticket.
+        config (Optional[HarnessConfig]): The configuration, read for a group.
+        rows (List[RoadmapTicketRow]): The tickets of the group that are not done.
+        runs (Dict[str, Task[ExitCode]]): The runs going, by ticket.
+        logger (Logger): The logger of the class.
+
+    Notes:
+        - A ticket is never started twice: it leaves the pending list when it starts.
+        - Held tickets are reported but do not fail the run.
+        - One ticket runs through ``TicketRun`` directly, so that a run that started before resumes, but it is held
+          first when a prerequisite or a file keeps it from starting.
+    """
+
+    POLL_INTERVAL_S: ClassVar[float] = 5.0
+    START_LINE: ClassVar[str] = "{ticket}: started in its {place}"
+    HELD_LINE: ClassVar[str] = "{ticket}: held. {reasons}"
+    LEFT_OUT_LINE: ClassVar[str] = "{ticket}: {state}, left out"
+    STOPPED_LINE: ClassVar[str] = "{ticket}: stopped. {cause}"
+
+    def __init__(
+        self,
+        root: Path,
+        refs: Sequence[str],
+        console: Optional[TerminalConsole] = None,
+        adapter: Optional[AiToolAdapter] = None,
+        limit: Optional[LimitGate] = None,
+        group: Optional[TicketGroup] = None,
+        rule: Optional[StartRule] = None,
+        logger: Optional[Logger] = None,
+    ) -> None:
+        """Create the run.
+
+        Args:
+            root (Path): The main checkout.
+            refs (Sequence[str]): The references of the group.
+            console (Optional[TerminalConsole]): The console to use, a new one when ``None``.
+            adapter (Optional[AiToolAdapter]): The adapter that runs the agents, the configured one when ``None``.
+            limit (Optional[LimitGate]): The limit gate, built from the configuration when ``None``.
+            group (Optional[TicketGroup]): The group resolver, a new one when ``None``.
+            rule (Optional[StartRule]): The start rule, built from the configuration when ``None``.
+            logger (Optional[Logger]): The logger to use, a module logger when ``None``.
+        """
+        super().__init__()
+        self.root = root
+        self.refs = refs
+        self.console = console if console else TerminalConsole()
+        self.adapter = adapter
+        self.limit = limit
+        self.group = group
+        self.rule = rule
+        self.exit_code = ExitCode.FAILURE
+        self.started: List[str] = []
+        self.places: Dict[str, StartPlace] = {}
+        self.timeline: List[Tuple[str, str]] = []
+        self.held: Dict[str, List[str]] = {}
+        self.left_out: List[str] = []
+        self.stopped: List[str] = []
+        self.single: Optional[TicketRun] = None
+        self.config: Optional[HarnessConfig] = None
+        self.rows: List[RoadmapTicketRow] = []
+        self.runs: Dict[str, Task[ExitCode]] = {}
+        self.logger = logger if logger else getLogger(__name__)
+
+    ############################
+    # Internal Helpers Methods #
+    ############################
+
+    def _only_limit(self) -> bool:
+        """Tell whether a held ticket is held by the machine limits alone.
+
+        Returns:
+            bool: ``True`` when at least one held ticket has no other reason.
+        """
+        return any(reasons == [StartRule.LIMIT_REASON] for reasons in self.held.values())
+
+    def _report_held(self) -> None:
+        """Print one line for each held ticket."""
+        for ticket_id, reasons in self.held.items():
+            self.logger.info("The ticket %s stays held.", ticket_id)
+            self.console.line(LineKind.WAITING, self.HELD_LINE.format(ticket=ticket_id, reasons=" ".join(reasons)))
+
+    def _finish(self, ticket_id: str, task: Task[ExitCode]) -> None:
+        """Record the end of one run, and a stop when it raised or did not succeed.
+
+        Args:
+            ticket_id (str): The ticket.
+            task (Task[ExitCode]): The ended task.
+        """
+        self.timeline.append(("end", ticket_id))
+        cause = ""
+        if task.cancelled():
+            cause = "Its run was cancelled."
+        elif task.exception() is not None:
+            cause = type(task.exception()).__name__
+        elif task.result() != ExitCode.SUCCESS:
+            cause = "Its run did not end with success."
+        if cause:
+            self.logger.warning("The run of %s stopped: %s", ticket_id, cause)
+            self.stopped.append(ticket_id)
+            self.console.line(LineKind.FAILED, self.STOPPED_LINE.format(ticket=ticket_id, cause=cause))
+        else:
+            self.logger.info("The run of %s ended with success.", ticket_id)
+
+    def _start(self, ticket_id: str, place: StartPlace) -> None:
+        """Start the run of one ticket as a task.
+
+        Args:
+            ticket_id (str): The ticket.
+            place (StartPlace): Where it runs.
+        """
+        self.started.append(ticket_id)
+        self.places[ticket_id] = place
+        self.timeline.append(("start", ticket_id))
+        self.console.line(LineKind.RUNNING, self.START_LINE.format(ticket=ticket_id, place=place.value))
+        self.runs[ticket_id] = asyncio.ensure_future(self._execute(ticket_id, place))
+        self.logger.info("Started %s in its %s.", ticket_id, place.value)
+
+    def _leave_out(self, ticket_id: str, state: StartState) -> None:
+        """Leave one ticket out of the run.
+
+        Args:
+            ticket_id (str): The ticket.
+            state (StartState): Why: done or in review.
+        """
+        self.left_out.append(ticket_id)
+        self.logger.info("Left out %s: %s.", ticket_id, state.value)
+        self.console.line(LineKind.SKIPPED, self.LEFT_OUT_LINE.format(ticket=ticket_id, state=state.value))
+
+    def _apply(self, verdict: StartVerdict) -> bool:
+        """Apply one verdict.
+
+        Args:
+            verdict (StartVerdict): The verdict of the start rule.
+
+        Returns:
+            bool: ``True`` when the ticket leaves the pending list, started or left out.
+        """
+        self.logger.debug("The verdict of %s is %s.", verdict.ticket, verdict.state.value)
+        match verdict.state:
+            case StartState.READY:
+                match verdict.place:
+                    case StartPlace.CHECKOUT | StartPlace.WORKTREE:
+                        self._start(verdict.ticket, verdict.place)
+                return True
+            case StartState.DONE | StartState.REVIEW:
+                self._leave_out(verdict.ticket, verdict.state)
+                return True
+            case StartState.HELD:
+                self.held[verdict.ticket] = list(verdict.reasons)
+                return False
+        return False
+
+    async def _held_single(self, rule: StartRule, row: RoadmapTicketRow) -> bool:
+        """Tell whether the one ticket is held by a prerequisite or a file, which the gate of its run cannot judge.
+
+        Args:
+            rule (StartRule): The start rule.
+            row (RoadmapTicketRow): The ticket.
+
+        Returns:
+            bool: ``True`` when it is held, its reasons then in ``held``, or left out because it is done.
+        """
+        verdict = await rule.judge(row, [row.id], set())
+        if verdict.state is StartState.DONE:
+            self._leave_out(row.id, verdict.state)
+            return True
+        own = {
+            StartRule.STARTED_REASON.format(ticket=row.id),
+            StartRule.PLAN_REASON.format(ticket=row.id),
+            StartRule.LIMIT_REASON,
+        }
+        reasons = [reason for reason in verdict.reasons if reason not in own]
+        if verdict.state is StartState.HELD and reasons:
+            self.logger.info("The ticket %s is held by %d reasons.", row.id, len(reasons))
+            self.held[row.id] = reasons
+            return True
+        self.logger.debug("The ticket %s is not held before its own gate.", row.id)
+        return False
+
+    async def _execute(self, ticket_id: str, place: StartPlace) -> ExitCode:
+        """Run one ticket in its place.
+
+        Args:
+            ticket_id (str): The ticket.
+            place (StartPlace): The main checkout or a worktree.
+
+        Returns:
+            ExitCode: The exit code of the ticket's run.
+        """
+        folder = self.root
+        self.logger.debug("Running %s in its %s.", ticket_id, place.value)
+        match place:
+            case StartPlace.WORKTREE:
+                branch = self.config.git.development_branch if self.config else "develop"
+                folder = await TicketCheckout(self.root, ticket_id, branch).create()
+            case StartPlace.CHECKOUT:
+                folder = self.root
+        run = TicketRunFactory(folder, ticket_id, self.console, self.adapter, limit=self.limit).create()
+        await run.execute()
+        self.logger.debug("The run of %s ended with %s.", ticket_id, run.exit_code.name)
+        return run.exit_code
+
+    async def _pass(self, pending: List[RoadmapTicketRow], rule: StartRule) -> List[RoadmapTicketRow]:
+        """Judge each pending ticket in group order once.
+
+        Args:
+            pending (List[RoadmapTicketRow]): The tickets not yet started or left out.
+            rule (StartRule): The start rule.
+
+        Returns:
+            List[RoadmapTicketRow]: The tickets still pending.
+        """
+        self.held = {}
+        self.logger.debug("Judging %d pending tickets.", len(pending))
+        names = [row.id for row in self.rows]
+        remaining: List[RoadmapTicketRow] = []
+        for row in pending:
+            verdict = await rule.judge(row, names, set(self.runs))
+            if not self._apply(verdict):
+                remaining.append(row)
+        return remaining
+
+    async def _wait(self) -> None:
+        """Wait for the first run to end, then record each run that ended."""
+        await asyncio.wait(list(self.runs.values()), return_when=asyncio.FIRST_COMPLETED)
+        self.logger.debug("A run of %d ended.", len(self.runs))
+        for ticket_id in [name for name, task in self.runs.items() if task.done()]:
+            self._finish(ticket_id, self.runs.pop(ticket_id))
+
+    async def _loop(self, rule: StartRule) -> None:
+        """Judge, start and wait until every ticket is started, left out or held.
+
+        Args:
+            rule (StartRule): The start rule.
+        """
+        pending = list(self.rows)
+        self.logger.debug("Judging %d tickets.", len(pending))
+        while pending or self.runs:
+            pending = await self._pass(pending, rule)
+            if self.runs:
+                await self._wait()
+            elif pending and self._only_limit():
+                self.logger.debug("The machine is over its limits, so the group waits.")
+                await asyncio.sleep(self.POLL_INTERVAL_S)
+            else:
+                break
+        self._report_held()
+
+    ############################
+    # Publicly Exposed Methods #
+    ############################
+
+    async def initialize(self) -> None:
+        """Build the run of the one ticket, or resolve the group and build the start rule."""
+        group = self.group if self.group else TicketGroup(self.root, self.console)
+        self.group = group
+        if group.is_single(self.refs):
+            self.logger.debug("The group is one ticket.")
+            ticket_id = self.refs[0].strip()
+            config = group.harness()
+            self.limit = self.limit if self.limit else LimitGate(MachineMeter(), config.orchestrator)
+            self.rule = self.rule if self.rule else StartRule(self.root, config, self.limit)
+            self.rows = group.members(self.refs)
+            self.single = TicketRunFactory(self.root, ticket_id, self.console, self.adapter, limit=self.limit).create()
+            return
+        config = group.harness()
+        self.config = config
+        self.rows = await group.resolve(self.refs)
+        self.left_out = list(group.left_out)
+        self.limit = self.limit if self.limit else LimitGate(MachineMeter(), config.orchestrator)
+        self.rule = self.rule if self.rule else StartRule(self.root, config, self.limit)
+        self.logger.info("The group holds %d tickets to judge.", len(self.rows))
+
+    async def run(self) -> None:
+        """Run the one ticket, or start each ticket of the group as the start rule allows."""
+        if self.single is not None:
+            if self.rule is not None and await self._held_single(self.rule, self.rows[0]):
+                self._report_held()
+                self.exit_code = ExitCode.SUCCESS
+                return
+            self.started.append(self.rows[0].id)
+            self.places[self.rows[0].id] = StartPlace.CHECKOUT
+            self.timeline.append(("start", self.rows[0].id))
+            await self.single.execute()
+            self.timeline.append(("end", self.rows[0].id))
+            self.exit_code = self.single.exit_code
+            return
+        if self.rule is None:
+            self.logger.warning("The group was not initialised, so nothing starts.")
+            return
+        await self._loop(self.rule)
+        self.exit_code = ExitCode.FAILURE if self.stopped else ExitCode.SUCCESS
+        self.logger.info("Started %d tickets, %d stopped.", len(self.started), len(self.stopped))
+
+    async def close(self) -> None:
+        """Cancel and await every run still going."""
+        tasks = list(self.runs.values())
+        for task in tasks:
+            task.cancel()
+        if tasks:
+            self.logger.debug("Cancelled %d runs.", len(tasks))
+            await asyncio.gather(*tasks, return_exceptions=True)
+        self.runs = {}

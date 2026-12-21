@@ -6936,6 +6936,10 @@ pack:
           command: [uv, run, pytest, --collect-only, -q, "{files}"]
           needs: [pyproject.toml]
           cost-class: heavy
+    mergeable-files:
+      - {pattern: pyproject.toml, kind: list}
+      - {pattern: uv.lock, kind: generated, command: install}
+      - {pattern: mkdocs.yml, kind: list}
     interview:
       topics:
         - topic: TT-01
@@ -7132,6 +7136,9 @@ pack:
           command: [pnpm, run, typecheck]
           needs: [package.json]
           cost-class: light
+    mergeable-files:
+      - {pattern: package.json, kind: list}
+      - {pattern: pnpm-lock.yaml, kind: generated, command: install}
     interview:
       topics:
         - topic: TT-01
@@ -7170,6 +7177,11 @@ pack:
           statement: The Playwright end-to-end tests pass.
           enforcers:
             - pnpm exec playwright test
+
+mergeable-files:
+  - {pattern: README.md, kind: list}
+  - {pattern: .graphify, kind: generated}
+  - {pattern: .graphify/*, kind: generated}
 
 adapter:
   ai:

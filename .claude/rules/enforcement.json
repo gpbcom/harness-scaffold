@@ -1282,6 +1282,11 @@
     "kind": "test",
     "path": "tests/harness/ticket_tree/unchanged/test_ticket_tree_unchanged.py",
     "what": "ticket_tree.py unchanged never takes for unchanged a file changed in the home, not in HEAD, integrated for the ticket or in a pending hand-off (L-135)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/core/credential/keyring/test_priority.py",
+    "what": "a test keyring ranks below every keyring of the library, so a test that leaves no keyring set never hands it to a later test, whose ticket would stop on a file it does not own (L-140)"
    }
   ],
   "TKT-20": [

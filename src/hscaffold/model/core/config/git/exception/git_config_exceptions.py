@@ -24,6 +24,10 @@ class SEGitConfigInvalidMainBranch(SEInvalidGitConfigException):
     """Raised when the ``git.main-branch`` of harness.yaml is invalid."""
 
 
+class SEGitConfigInvalidPipeline(SEInvalidGitConfigException):
+    """Raised when the ``git.pipeline`` of harness.yaml is invalid."""
+
+
 class SEGitConfigInvalidRepository(SEInvalidGitConfigException):
     """Raised when the ``git.repository`` of harness.yaml is invalid."""
 

@@ -1,0 +1,12 @@
+  {{ id }}:
+    name: {{ name }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    env:
+      TAG: ${{ github.sha }}-${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+{{ steps }}

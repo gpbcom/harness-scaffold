@@ -1,0 +1,9 @@
+      # {{ id }}
+      - step:
+          name: {{ name }}
+          image: {{ image }}
+          condition:
+            changesets:
+              includePaths: {{ paths }}
+          script:
+{{ steps }}

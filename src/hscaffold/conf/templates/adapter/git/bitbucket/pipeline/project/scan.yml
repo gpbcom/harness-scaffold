@@ -1,0 +1,7 @@
+      # {{ id }}
+      - step:
+          name: {{ name }}
+          services:
+            - docker
+          script:
+{{ steps }}

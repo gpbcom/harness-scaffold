@@ -499,6 +499,30 @@ The enums of each section sit in its folder's `enums.py`: [`git/enums.py`](git/e
 [`ai/tool/enums.py`](ai/tool/enums.py) and [`pm/enums.py`](pm/enums.py), each a
 `StrEnum` marked `@unique`.
 
+### The optional git.pipeline section
+
+`git.pipeline` is an optional section of `git`, read by [`PipelineConfig`](git/pipeline/config.py). Leaving it out keeps
+today's pipeline: the model's `is_empty()` is true, and the render adds no job (D47). It has these keys:
+
+| Key | Type | Rule |
+| --- | --- | --- |
+| `images` | a list of `name`, `file` and `context` ([`PipelineImage`](git/pipeline/image/image.py)) | Each `file` and `context` is a relative path with no `..` segment. A bad list is refused. |
+| `sign-command` | a command | Set only with an image: without one, `SEPipelineConfigNoImage` is raised. |
+| `scan-command` | a command | Set only with an image, as `sign-command` is. |
+| `api-documents` | a list of `path`, `export-command` and `seed-variable` ([`ApiDocument`](git/pipeline/document/document.py)) | Each path is relative, and the variable names the seed the export reads. |
+| `front-ends` | a list of relative folders | Comes together with `playwright-command`, or `SEPipelineConfigNoPlaywright` is raised. |
+| `stack-files` | a list of relative paths | Each one has no `..` segment, and a change to one runs Playwright. |
+| `playwright-command` | a command | Set with `front-ends`, and never on its own. |
+
+**The rules.**
+
+- A section that turns on no safeguard (no image, no API document and no front end) is the same as no section.
+- A command is stripped, and an empty one is refused.
+- A path is a relative POSIX path. Absolute paths and `..` are refused, so a project cannot point the pipeline outside
+  its own files.
+- The two dependencies are checked together in one `model_validator`, so a file that sets a command with no image, or
+  Playwright with no front end, is refused before anything is rendered.
+
 ## 🚨 Exceptions
 
 Every exception of a section is in the `exception/` folder of its entity, in one grouped file whose first class is the base of the section. Each base derives from `SEInvalidHarnessConfigException`, which derives from `SEInvalidModelException`, so a caller catches the whole file, one section or one field. The exit code of each is `2`, a usage error. Each message says what was given and what to do.

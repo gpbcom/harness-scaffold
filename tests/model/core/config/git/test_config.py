@@ -16,11 +16,13 @@ from hscaffold.model.core.config.git.exception import (
     SEGitConfigInvalidDevelopmentBranch,
     SEGitConfigInvalidHost,
     SEGitConfigInvalidMainBranch,
+    SEGitConfigInvalidPipeline,
     SEGitConfigInvalidRepository,
     SEGitConfigInvalidSite,
     SEGitConfigSameBranches,
     SEInvalidGitConfigException,
 )
+from hscaffold.model.core.config.git.pipeline.config import PipelineConfig
 from hscaffold.model.core.config.harness.config.exception import (
     SEHarnessConfigInvalidSection,
     SEHarnessConfigMissingKey,
@@ -226,3 +228,23 @@ class TestGitConfig:
         with pytest.raises(error) as raised:
             GitConfig.model_validate({"host": "github", field: value})
         assert f"git.{field}" in raised.value.cause
+
+    def test_the_pipeline_defaults_to_none(self) -> None:
+        assert GitConfig.model_validate({"host": "github"}).pipeline is None
+
+    def test_a_pipeline_of_none_stays_none(self) -> None:
+        assert GitConfig.model_validate({"host": "github", "pipeline": None}).pipeline is None
+
+    def test_a_pipeline_mapping_becomes_a_pipeline_config(self) -> None:
+        config = GitConfig.model_validate({"host": "github", "pipeline": {"stack-files": ["compose.yaml"]}})
+        assert isinstance(config.pipeline, PipelineConfig)
+        assert config.pipeline.stack_files == ["compose.yaml"]
+
+    @pytest.mark.parametrize("value", ["pipeline", ["images"], 5, True])
+    def test_a_pipeline_that_is_not_a_mapping_is_refused(self, value: JsonValue) -> None:
+        with pytest.raises(SEGitConfigInvalidPipeline):
+            GitConfig.model_validate({"host": "github", "pipeline": value})
+
+    def test_a_dump_without_a_pipeline_holds_no_pipeline_key(self) -> None:
+        config = GitConfig.model_validate({"host": "github"})
+        assert "pipeline" not in config.model_dump(mode="json", exclude_none=True)

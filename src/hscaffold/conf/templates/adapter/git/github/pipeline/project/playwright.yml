@@ -1,0 +1,31 @@
+  changes:
+    name: Changed paths
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.filter.outputs.run }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: filter
+        name: Match the changed paths
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          run=false
+          for file in $(git diff --name-only "$BASE" HEAD); do
+            for pattern in {{ patterns }}; do
+              case "$file" in
+                $pattern) run=true ;;
+              esac
+            done
+          done
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+  {{ id }}:
+    name: {{ name }}
+    needs: changes
+    if: needs.changes.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+{{ steps }}

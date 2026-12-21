@@ -25,7 +25,7 @@
 > [`clarification/`](clarification/): `ClarificationFinding`, `ClarificationOption`, `ClarificationEdit` and
 > `ClarificationQuestion`, with the enums `ClarificationAnswer`, `ClarificationCheck` and `ClarificationMode`, each with its
 > exceptions, and the enum `SpecReportFormat` of the report, under [`check/`](check/). The reading of `templates.yaml` and of `kinds.yaml`, the writing of the pages and the checks themselves are in
-> the module [`module/spec/`](../../../module/spec/README.md). T3.08 writes the models of the specification inventory and coverage, under [`inventory/`](inventory/) and [`coverage/`](coverage/), the models of the retro-spec run, under [`retro/`](retro/), and the model of a drawn fact, under [`drawing/`](drawing/), each with its exceptions. T3.35 writes the model of a citation, `SpecCitation`, under [`impact/`](impact/), with the enums `SpecCitationKind` and `SpecImpactFormat` in [`impact/enums.py`](impact/enums.py), and its exceptions. T3.37 writes the models of a change proposal, under [`change/`](change/): `SpecChangeProposal`, the items it adds, modifies or removes as `SpecChangeItem`, the contradictions a semantic check finds between two pages, `SpecChangeContradiction`, and the enum `SpecChangeState`, in [`change/enums.py`](change/enums.py), each with its exceptions. T3.36 writes the models of the contradiction search, under [`contradiction/`](contradiction/): `ContradictionCandidate`, the two `ContradictionStatement`s it holds, each with its `StatementValue`s, and the vocabulary the values are read with, `ContradictionVocabulary`, each with its exceptions. The roadmap is in [the roadmap](../../../../../docs/specs/00-vision/roadmap/README.md).
+> the module [`module/spec/`](../../../module/spec/README.md). T3.08 writes the models of the specification inventory and coverage, under [`inventory/`](inventory/) and [`coverage/`](coverage/), the models of the retro-spec run, under [`retro/`](retro/), and the model of a drawn fact, under [`drawing/`](drawing/), each with its exceptions. T3.35 writes the model of a citation, `SpecCitation`, under [`impact/`](impact/), with the enums `SpecCitationKind` and `SpecImpactFormat` in [`impact/enums.py`](impact/enums.py), and its exceptions. T3.37 writes the models of a change proposal, under [`change/`](change/): `SpecChangeProposal`, the items it adds, modifies or removes as `SpecChangeItem`, the contradictions a semantic check finds between two pages, `SpecChangeContradiction`, and the enum `SpecChangeState`, in [`change/enums.py`](change/enums.py), each with its exceptions. T3.36 writes the models of the contradiction search, under [`contradiction/`](contradiction/): `ContradictionCandidate`, the two `ContradictionStatement`s it holds, each with its `StatementValue`s, and the vocabulary the values are read with, `ContradictionVocabulary`, each with its exceptions. T3.10 writes the models of the mock-ups, under [`mockup/`](mockup/): `ScreenState`, `Mockup`, `MockupResult`, `MockupRender`, `MockupPrivacy` and `PrivacyFinding`, with the enums `MockupOutcome`, `MockupReportFormat` and `PrivacyKind`, each with its exceptions. The roadmap is in [the roadmap](../../../../../docs/specs/00-vision/roadmap/README.md).
 
 ## 📑 Table of contents
 
@@ -59,7 +59,7 @@ one folder per entity (D580, a decision of SimpleERP with no page here) rule ask
 | [`impact/`](impact/) | `SpecCitation` | One line of one file that cites an asked specification ID, with the kind of the file and, for a task, its ID |
 | [`contradiction/`](contradiction/) | `ContradictionCandidate`, `ContradictionStatement`, `StatementValue`, `ContradictionVocabulary` | The search of the specifications for two statements that disagree: a candidate pair of lines, each statement with its page, its line, its IDs and its values, and the vocabulary of the values read from `app.yaml` |
 | [`change/`](change/) | `SpecChangeProposal`, `SpecChangeItem`, `SpecChangeContradiction` | One change of the specifications as items added, modified and removed, the item of a page with its whole new text, and one contradiction between two statements, with the options that settle it |
-| [`wording/`](wording/) | `WordingCatalog` | The `spec-wording` section of `app.yaml`: the words and headings the wording and measure checks read |
+| [`mockup/`](mockup/) | `ScreenState`, `Mockup`, `MockupResult`, `MockupRender`, `MockupPrivacy`, `PrivacyFinding` | One row of the States section of a screen page, one mock-up to draw, the result of one run on it, what the browser saw of its file, the privacy catalogue, and one real-looking datum a scan found |
 
 The enums of the contradiction folder, `ContradictionStatus` and `ContradictionValueKind`, are in [`contradiction/enums.py`](contradiction/enums.py). The enum of the template folder, `SpecTemplateKind`, is in [`template/enums.py`](template/enums.py), the enum of the kind
 folder, `SpecOwnerKind`, is in [`kind/enums.py`](kind/enums.py), the enums of the check folder, `SpecCheckName` and `SpecReportFormat`, are in
@@ -198,19 +198,6 @@ flowchart LR
    `SESpecTemplateInvalidRequiredSections`.
 6. **The model is frozen.** Once every field is valid, the `SpecTemplate` is frozen, so that the rest of the engine reads
    the same entry from every place that uses it.
-
-### The wording catalogue
-
-The section `spec-wording` of `app.yaml` is read by `WordingCatalog`, which refuses a word list that names a word twice. Its
-fields are in [`wording/`](wording/README.md).
-
-```mermaid
-flowchart LR
-    yaml[spec-wording section] --> wording[WordingCatalog]
-    wording --> ok{word lists distinct?}
-    ok -- no --> err[SE exception naming the field]
-    ok -- yes --> frozen[Frozen WordingCatalog]
-```
 
 ### The kinds, the IDs and the page requests
 
@@ -659,6 +646,45 @@ is stripped and checked by its own validator, and a cross-field check refuses an
 
 The glossary reader leaves `pages` empty, and no check fills it yet.
 
+### The mock-up models
+
+```mermaid
+flowchart LR
+    row[States row of a screen page] --> state[ScreenState]
+    state --> mock[Mockup: one file to draw]
+    mock --> result[MockupResult: the outcome of one run]
+    file[Mock-up file] --> render[MockupRender: what the browser reported]
+    catalog[spec-mockup privacy of app.yaml] --> privacy[MockupPrivacy]
+    privacy --> finding[PrivacyFinding: one datum found]
+    state --> bad{fields valid?}
+    mock --> bad
+    bad -- no --> err[SE exception naming the field]
+    bad -- yes --> ok[Pydantic model, extra keys refused]
+```
+
+1. **A state is read.** [`ScreenState`](mockup/state/state.py) is one row of the States section of a screen page: its
+   screen, owner, state, personas, entities, links, devices, images, page and line. Each field has its own validator,
+   for instance `validate_screen` for the screen ID and `validate_images` for `generated` or `none: <reason>`, and a
+   refused value raises the exception of that field, `SEScreenStateInvalid<Field>` or the matching one.
+2. **A mock-up is named.** [`Mockup`](mockup/mockup.py) holds the relative path of one HTML file, its screen, state,
+   interface, device and persona, the digest of its sources (`validate_sources`, a `sha256:` digest) and what generated
+   it. A path that is absolute, has a drive letter or leaves the project is refused.
+3. **A result is recorded.** [`MockupResult`](mockup/result/result.py) is what one run did with one mock-up: its path,
+   its screen, state, device and persona, its `MockupOutcome` and an optional message. The outcome is the enum
+   [`MockupOutcome`](mockup/enums.py): `failed`, `kept`, `skeleton` or `written`.
+4. **The browser's view is kept.** [`MockupRender`](mockup/render/render.py) holds the path of the file opened, and the
+   console errors, the failed requests and the blocked requests the page reported. Its `is_clean` tells whether the page
+   raised no problem at all.
+5. **The privacy catalogue is read.** [`MockupPrivacy`](mockup/privacy/privacy.py) holds the reserved domains, the
+   reserved top-level domains and the fictional phone prefixes, which must be digits only. It is read from the
+   `spec-mockup` `privacy` section of `app.yaml`.
+6. **A finding is kept.** [`PrivacyFinding`](mockup/privacy/finding/finding.py) holds one datum found in the visible text
+   of a page, its `PrivacyKind` (`card`, `email` or `phone`, in [`privacy/enums.py`](mockup/privacy/enums.py)) and its
+   text. The text is never logged, only its kind and its count.
+7. **The exceptions.** Each model has its base, `SEInvalidScreenStateException`, `SEInvalidMockupException`,
+   `SEInvalidMockupResultException`, `SEInvalidMockupRenderException`, `SEInvalidMockupPrivacyException` or
+   `SEInvalidPrivacyFindingException`, and one exception per field, in its `exception/` folder.
+
 ## 🕸️ Code graph
 
 ![graphify graph of specs](.graphify/graph.svg)
@@ -781,6 +807,32 @@ spec/
 │   ├── enums.py                             # SpecOwnerKind: functional, technical or none
 │   ├── kind.py                              # SpecKind: one kind of page of kinds.yaml
 │   └── exception/                           # The base and one exception per field
+├── mockup/
+│   ├── __init__.py                          # The package of the mock-up models
+│   ├── enums.py                             # MockupOutcome: failed, kept, skeleton or written; MockupReportFormat: json or text
+│   ├── mockup.py                            # Mockup: one mock-up to draw, with its path, screen, state, device, persona and sources
+│   ├── exception/                           # The base and one exception per field
+│   ├── privacy/
+│   │   ├── __init__.py                      # The package of the privacy catalogue model
+│   │   ├── enums.py                         # PrivacyKind: card, email or phone
+│   │   ├── privacy.py                       # MockupPrivacy: the reserved domains, the reserved top-level domains and the fictional prefixes
+│   │   ├── exception/                       # The base and one exception per field
+│   │   └── finding/
+│   │       ├── __init__.py                  # The package of the finding model
+│   │       ├── finding.py                   # PrivacyFinding: one real-looking datum found in the visible text
+│   │       └── exception/                   # The base and one exception per field
+│   ├── render/
+│   │   ├── __init__.py                      # The package of the render model
+│   │   ├── render.py                        # MockupRender: what the browser reported when it opened one file
+│   │   └── exception/                       # The base and one exception per field
+│   ├── result/
+│   │   ├── __init__.py                      # The package of the result model
+│   │   ├── result.py                        # MockupResult: what one run did with one mock-up
+│   │   └── exception/                       # The base and one exception per field
+│   └── state/
+│       ├── __init__.py                      # The package of the screen state model
+│       ├── state.py                         # ScreenState: one row of the States section of a screen page
+│       └── exception/                       # The base and one exception per field
 ├── page/
 │   ├── __init__.py                          # The package of the page request model
 │   ├── enums.py                             # SpecPageVariant: list, the variant of a page
@@ -797,17 +849,11 @@ spec/
 │       ├── enums.py                         # RetroRole: reviewer or writer
 │       ├── report.py                        # RetroReport: what one agent reports about one owner
 │       └── exception/                       # The base and one exception per field
-├── template/
+└── template/
     ├── __init__.py                          # The package of the template model
     ├── enums.py                             # SpecTemplateKind: page or readme
     ├── template.py                          # SpecTemplate: one entry of templates.yaml
     └── exception/                           # Re-exports the exceptions, sorted, and the base and one per field
-└── wording/
-    ├── __init__.py                          # The package of the wording catalogue model
-    └── catalog/
-        ├── __init__.py                      # The package of the catalogue model
-        ├── catalog.py                       # WordingCatalog: the spec-wording section of app.yaml, validated field by field
-        └── exception/                       # Re-exports the exceptions, and the base and one per field
 ```
 
 ## 🧪 Testing
@@ -830,3 +876,8 @@ uv run pytest tests/model/module/spec -n 2
 - [BR-F4-07, every use case and every flow has its flowchart](../../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-07-every-use-case-and-every-flow-has-its-flowchart.md)
 - [D37, Pydantic models, layers and no classmethods](../../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md)
 - [`model/engine/managed/`](../../engine/managed/README.md), the models of managed files, which share the same conventions
+
+- [UC-F10-03, generate the mock-up of every screen state](../../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-03-generate-the-mock-up-of-every-screen-state.md), and the mock-up
+  [E-F10-03](../../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-03-mock-up.md).
+- [BR-F10-03, mock-ups show fictional data](../../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-03-mock-ups-show-fictional-data-from-the-entities-as-each-persona-sees-it.md), and [BR-F10-06, screenshots never show real personal data](../../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-06-screenshots-never-show-real-personal-data.md).
+- [REQ-T12-01, mock-ups rendered by a headless browser](../../../../../docs/specs/03-technical/t12-rendering-and-capture/requirements/req-t12-01-mock-ups-rendered-by-a-headless-browser.md).

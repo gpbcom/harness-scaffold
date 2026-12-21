@@ -7527,3 +7527,9 @@ qa-runner:
   deny-rules: ["**/.git/**", "**/.hscaffold-canary", "**/.env"]
   refused-host: example.com
   probe-timeout-s: 5.0
+
+spec-mockup:
+  privacy:
+    reserved-domains: [example.com, example.org, example.net]
+    reserved-tlds: [test, invalid]
+    fictional-phone-prefixes: ["155501"]

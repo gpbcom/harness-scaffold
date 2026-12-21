@@ -11,6 +11,7 @@ import typer
 from hscaffold.command.lifecycle.lifecycle import LifecycleCommand
 from hscaffold.command.spec.change import SpecChangeCommand
 from hscaffold.command.spec.impact import SpecImpactCommand
+from hscaffold.command.spec.mockups import SpecMockupsCommand
 from hscaffold.command.spec.retro import RetroCommand
 from hscaffold.core.terminal.version.version import PackageVersion
 from hscaffold.model.module.spec.check.enums import SpecReportFormat
@@ -89,6 +90,7 @@ class SpecCommand(LifecycleCommand):
         group.command(name="check", help=self.CHECK_HELP)(self.check)
         SpecImpactCommand().register(group)
         RetroCommand().register(group)
+        SpecMockupsCommand(version=self.version).register(group)
         SpecChangeCommand().register(group)
         app.add_typer(group, name=self.NAME, help=self.HELP)
         self.logger.debug("Registered the %s group.", self.NAME)

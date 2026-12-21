@@ -1,0 +1,87 @@
+{
+ "ticket": "T3.10",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T3.10/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/command/spec/mockups.py src/hscaffold/command/spec/spec.py src/hscaffold/model/module/spec/mockup/__init__.py src/hscaffold/model/module/spec/mockup/enums.py src/hscaffold/model/module/spec/mockup/exception/__init__.py src/hscaffold/model/module/spec/mockup/exception/mockup_exceptions.py src/hscaffold/model/module/spec/mockup/mockup.py src/hscaffold/model/module/spec/mockup/privacy/__init__.py src/hscaffold/model/module/spec/mockup/privacy/enums.py src/hscaffold/model/module/spec/mockup/privacy/exception/__init__.py src/hscaffold/model/module/spec/mockup/privacy/exception/mockup_privacy_exceptions.py src/hscaffold/model/module/spec/mockup/privacy/finding/__init__.py src/hscaffold/model/module/spec/mockup/privacy/finding/exception/__init__.py src/hscaffold/model/module/spec/mockup/privacy/finding/exception/privacy_finding_exceptions.py src/hscaffold/model/module/spec/mockup/privacy/finding/finding.py src/hscaffold/model/module/spec/mockup/privacy/privacy.py src/hscaffold/model/module/spec/mockup/render/__init__.py src/hscaffold/model/module/spec/mockup/render/exception/__init__.py src/hscaffold/model/module/spec/mockup/render/exception/mockup_render_exceptions.py src/hscaffold/model/module/spec/mockup/render/render.py src/hscaffold/model/module/spec/mockup/result/__init__.py src/hscaffold/model/module/spec/mockup/result/exception/__init__.py src/hscaffold/model/module/spec/mockup/result/exception/mockup_result_exceptions.py src/hscaffold/model/module/spec/mockup/result/result.py src/hscaffold/model/module/spec/mockup/state/__init__.py src/hscaffold/model/module/spec/mockup/state/exception/__init__.py src/hscaffold/model/module/spec/mockup/state/exception/screen_state_exceptions.py src/hscaffold/model/module/spec/mockup/state/state.py src/hscaffold/module/spec/mockup/__init__.py src/hscaffold/module/spec/mockup/browser/__init__.py src/hscaffold/module/spec/mockup/browser/browser.py src/hscaffold/module/spec/mockup/browser/factory/__init__.py src/hscaffold/module/spec/mockup/browser/factory/factory.py src/hscaffold/module/spec/mockup/exception/__init__.py src/hscaffold/module/spec/mockup/exception/spec_mockup_errors.py src/hscaffold/module/spec/mockup/file/__init__.py src/hscaffold/module/spec/mockup/file/file.py src/hscaffold/module/spec/mockup/generation/__init__.py src/hscaffold/module/spec/mockup/generation/generation.py src/hscaffold/module/spec/mockup/mockup.py src/hscaffold/module/spec/mockup/privacy/__init__.py src/hscaffold/module/spec/mockup/privacy/privacy.py src/hscaffold/module/spec/mockup/report/__init__.py src/hscaffold/module/spec/mockup/report/report.py src/hscaffold/module/spec/mockup/skeleton/__init__.py src/hscaffold/module/spec/mockup/skeleton/skeleton.py src/hscaffold/module/spec/mockup/source/__init__.py src/hscaffold/module/spec/mockup/source/source.py src/hscaffold/module/spec/mockup/state/__init__.py src/hscaffold/module/spec/mockup/state/state.py tests/command/spec/mockup/test_command.py tests/command/spec/test_spec.py tests/model/module/spec/mockup/privacy/finding/test_finding.py tests/model/module/spec/mockup/privacy/test_enums.py tests/model/module/spec/mockup/privacy/test_privacy.py tests/model/module/spec/mockup/render/test_render.py tests/model/module/spec/mockup/result/test_result.py tests/model/module/spec/mockup/state/test_state.py tests/model/module/spec/mockup/test_enums.py tests/model/module/spec/mockup/test_mockup.py tests/module/spec/mockup/browser/conftest.py tests/module/spec/mockup/browser/factory/test_factory.py tests/module/spec/mockup/browser/test_browser.py tests/module/spec/mockup/conftest.py tests/module/spec/mockup/exception/test_mockup_errors.py tests/module/spec/mockup/file/test_file.py tests/module/spec/mockup/generation/stand_in_agent.py tests/module/spec/mockup/generation/stand_in_tool.py tests/module/spec/mockup/generation/test_generation.py tests/module/spec/mockup/helpers.py tests/module/spec/mockup/privacy/test_privacy.py tests/module/spec/mockup/report/test_report.py tests/module/spec/mockup/skeleton/test_skeleton.py tests/module/spec/mockup/source/test_source.py tests/module/spec/mockup/state/test_state.py tests/module/spec/mockup/test_mockup.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.10/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/command/spec/mockups.py src/hscaffold/command/spec/spec.py src/hscaffold/model/module/spec/mockup/__init__.py src/hscaffold/model/module/spec/mockup/enums.py src/hscaffold/model/module/spec/mockup/exception/__init__.py src/hscaffold/model/module/spec/mockup/exception/mockup_exceptions.py src/hscaffold/model/module/spec/mockup/mockup.py src/hscaffold/model/module/spec/mockup/privacy/__init__.py src/hscaffold/model/module/spec/mockup/privacy/enums.py src/hscaffold/model/module/spec/mockup/privacy/exception/__init__.py src/hscaffold/model/module/spec/mockup/privacy/exception/mockup_privacy_exceptions.py src/hscaffold/model/module/spec/mockup/privacy/finding/__init__.py src/hscaffold/model/module/spec/mockup/privacy/finding/exception/__init__.py src/hscaffold/model/module/spec/mockup/privacy/finding/exception/privacy_finding_exceptions.py src/hscaffold/model/module/spec/mockup/privacy/finding/finding.py src/hscaffold/model/module/spec/mockup/privacy/privacy.py src/hscaffold/model/module/spec/mockup/render/__init__.py src/hscaffold/model/module/spec/mockup/render/exception/__init__.py src/hscaffold/model/module/spec/mockup/render/exception/mockup_render_exceptions.py src/hscaffold/model/module/spec/mockup/render/render.py src/hscaffold/model/module/spec/mockup/result/__init__.py src/hscaffold/model/module/spec/mockup/result/exception/__init__.py src/hscaffold/model/module/spec/mockup/result/exception/mockup_result_exceptions.py src/hscaffold/model/module/spec/mockup/result/result.py src/hscaffold/model/module/spec/mockup/state/__init__.py src/hscaffold/model/module/spec/mockup/state/exception/__init__.py src/hscaffold/model/module/spec/mockup/state/exception/screen_state_exceptions.py src/hscaffold/model/module/spec/mockup/state/state.py src/hscaffold/module/spec/mockup/__init__.py src/hscaffold/module/spec/mockup/browser/__init__.py src/hscaffold/module/spec/mockup/browser/browser.py src/hscaffold/module/spec/mockup/browser/factory/__init__.py src/hscaffold/module/spec/mockup/browser/factory/factory.py src/hscaffold/module/spec/mockup/exception/__init__.py src/hscaffold/module/spec/mockup/exception/spec_mockup_errors.py src/hscaffold/module/spec/mockup/file/__init__.py src/hscaffold/module/spec/mockup/file/file.py src/hscaffold/module/spec/mockup/generation/__init__.py src/hscaffold/module/spec/mockup/generation/generation.py src/hscaffold/module/spec/mockup/mockup.py src/hscaffold/module/spec/mockup/privacy/__init__.py src/hscaffold/module/spec/mockup/privacy/privacy.py src/hscaffold/module/spec/mockup/report/__init__.py src/hscaffold/module/spec/mockup/report/report.py src/hscaffold/module/spec/mockup/skeleton/__init__.py src/hscaffold/module/spec/mockup/skeleton/skeleton.py src/hscaffold/module/spec/mockup/source/__init__.py src/hscaffold/module/spec/mockup/source/source.py src/hscaffold/module/spec/mockup/state/__init__.py src/hscaffold/module/spec/mockup/state/state.py tests/command/spec/mockup/test_command.py tests/command/spec/test_spec.py tests/model/module/spec/mockup/privacy/finding/test_finding.py tests/model/module/spec/mockup/privacy/test_enums.py tests/model/module/spec/mockup/privacy/test_privacy.py tests/model/module/spec/mockup/render/test_render.py tests/model/module/spec/mockup/result/test_result.py tests/model/module/spec/mockup/state/test_state.py tests/model/module/spec/mockup/test_enums.py tests/model/module/spec/mockup/test_mockup.py tests/module/spec/mockup/browser/conftest.py tests/module/spec/mockup/browser/factory/test_factory.py tests/module/spec/mockup/browser/test_browser.py tests/module/spec/mockup/conftest.py tests/module/spec/mockup/exception/test_mockup_errors.py tests/module/spec/mockup/file/test_file.py tests/module/spec/mockup/generation/stand_in_agent.py tests/module/spec/mockup/generation/stand_in_tool.py tests/module/spec/mockup/generation/test_generation.py tests/module/spec/mockup/helpers.py tests/module/spec/mockup/privacy/test_privacy.py tests/module/spec/mockup/report/test_report.py tests/module/spec/mockup/skeleton/test_skeleton.py tests/module/spec/mockup/source/test_source.py tests/module/spec/mockup/state/test_state.py tests/module/spec/mockup/test_mockup.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.10/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.10/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.10/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest harness",
+   "command": "$ uv run pytest tests/harness -q -n 2 -o verbosity_assertions=2 tests/ci",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.10/tests-evidences/pytest-harness.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T3.10/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T3.10",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.10/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T3.10",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.10/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

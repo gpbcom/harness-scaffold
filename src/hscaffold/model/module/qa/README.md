@@ -46,6 +46,7 @@ decision of SimpleERP with no page here). It is a module of the engine, in the l
 | [`persona/`](persona/) | `QaPersona`, `PersonaDevice`, `PersonaInventory` | One kind of user of the product, with its skill, surfaces and device, and the inventory of the personas drawn |
 | [`scenario/`](scenario/) | `QaScenario`, `ScenarioAmbiguity`, `ScenarioAnswer`, `ScenarioRuleAnswer`, `ScenarioFinding`, `ScenarioCompilation` | One test design for one persona and one release, the question it leaves open, the answer of a compiler agent for one specification item, the rules of that answer, the findings of a compilation and the compilation's summary |
 | [`verdict/`](verdict/) | `RunVerdict`, `VerdictModel`, `VerdictCoverage`, `ScriptResult` | What the fleet concludes of one run |
+| [`runner/`](runner/) | `RunInput`, `RunRecord`, `RunnerSettings` | The inputs of one run, its record in the ledger, and the `qa-runner` settings that start it |
 | [`bug/`](bug/) | `BugReport`, `BugOccurrence` | One finding of a run, once classified, and the runs that saw it |
 | [`release/`](release/) | `ReleaseEvent`, `ReleaseManifest`, `ReleaseDelta`, `ReleaseVerdict` | The event that announces a build, the list of what it delivers, the delta against the previous release, and the verdict sent to the release pipeline |
 
@@ -87,6 +88,10 @@ A team that reads a verdict or a bug report must be able to trust it. The models
 | A `blocked` release has an S1 bug or a not-usable persona | `SEVerdictStatusMismatch` | A blocking status is never given without a reason |
 | A `pass` is refused for a degraded run, which has no test-environment contract | `SERunVerdictDegradedPass` | Without a contract, the run cannot pass a release |
 | A coverage counts at most the items it delivers | `SEVerdictCoverageExceeded` | A coverage above 100 per cent would hide a gap |
+| A run's inputs are whole values: the checksum is 64 lower-case hexadecimal characters, the other fields hold no white space | `SERunInputInvalidSpecChecksum`, `SERunInputInvalidRelease` and the other input refusals | A run is identified by its inputs, so a loose value would give a different run for the same release |
+| A run record's run ID is `<release>-<run-key>-a<attempt>` with the release, key and attempt of the record | `SERunRecordRunIdMismatch` | A run is found again from its ID, and its ledger entry cannot disagree with it |
+| A run that aborted for isolation names its reason, and only that status has one | `SERunRecordNoReason`, `SERunRecordInvalidReason` | A breach of isolation is always explained by a reason and a file |
+| The settings give a non-root `uid:gid`, a kebab-case network and upper-case credential variables | `SERunnerSettingsInvalidUser`, `SERunnerSettingsInvalidNetwork`, `SERunnerSettingsInvalidCredentialVariables` | The runner never starts as root, nor on a network it cannot name |
 | A script that passed has no failed `then` index, and one that failed has it | `SEScriptResultFailedThenMismatch` | The team knows which line of the scenario broke |
 | An answer holds at least one rule or an ambiguity, and names each rule once | `SEScenarioAnswerEmpty`, `SEScenarioAnswerDuplicateRule` | A compiler agent never returns an empty answer, nor one whose rules are ambiguous to read |
 | A rule answer has a positive scenario, and a negative one when it forbids an action | `SEScenarioRuleAnswerInvalidPositive`, `SEScenarioRuleAnswerNoNegative` | A forbidden action is tested both ways, so that the refusal is itself checked |
@@ -285,6 +290,9 @@ qa/
 │   ├── finding/           # ScenarioFinding, an ambiguity raised to the product owner
 │   └── compilation/       # ScenarioCompilation, the summary of one compilation
 ├── verdict/               # VerdictModel, RunVerdict, VerdictCoverage and ScriptResult
+├── runner/                # RunInput, RunRecord and RunnerSettings, with the enums IncidentReason and RunStatus
+│   ├── run/               # RunInput (input/) and RunRecord (record/), with their exceptions
+│   └── settings/          # RunnerSettings, with its exceptions
 ├── bug/                   # BugReport and BugOccurrence, with the state enum
 └── release/               # ReleaseEvent, ReleaseManifest, ReleaseVerdict
     └── delta/             # ReleaseDelta, the delta of a release against the previous one

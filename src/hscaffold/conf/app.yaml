@@ -7515,3 +7515,15 @@ spec-contradiction:
     should-not: [should not]
     may: [may]
     may-not: [may not]
+
+# The isolated runner of the QA fleet: the container runtimes, the image, the name prefix of the internal network of each run and the checks of a run.
+qa-runner:
+  runtimes: [docker, podman]
+  image: hscaffold-qa-runner:latest
+  user: "65534:65534"
+  network: hscaffold-qa
+  code-extensions: [.py, .pyi, .js, .mjs, .cjs, .ts, .tsx, .jsx, .vue, .java, .kt, .go, .rs, .rb, .php, .c, .h, .cpp, .hpp, .cs, .swift, .scala, .sh, .ps1, .sql]
+  credential-variables: [ANTHROPIC_API_KEY, GITHUB_TOKEN, GH_TOKEN, GITLAB_TOKEN, CI_JOB_TOKEN, BITBUCKET_TOKEN, DOCKER_AUTH_CONFIG, DOCKER_PASSWORD, REGISTRY_PASSWORD, GIT_ASKPASS, SSH_AUTH_SOCK]
+  deny-rules: ["**/.git/**", "**/.hscaffold-canary", "**/.env"]
+  refused-host: example.com
+  probe-timeout-s: 5.0

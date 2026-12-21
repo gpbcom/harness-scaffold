@@ -2,25 +2,28 @@ from __future__ import annotations
 
 # Standard library imports
 from logging import Logger, getLogger
-from typing import ClassVar, Optional
+from typing import Callable, ClassVar, Optional
 
 # Third-party imports
 import typer
 
 # First-party imports
+from hscaffold.command.lifecycle.lifecycle import LifecycleCommand
+from hscaffold.command.qa.doctor import QaDoctorCommand
 from hscaffold.command.qa.personas import QaPersonasCommand
 
 
-class QaCommand:
+class QaCommand(LifecycleCommand):
     """Command class of ``hscaffold qa``, which holds no logic and registers the QA persona fleet commands.
 
     Attributes:
         NAME (str): Name of the command group.
         HELP (str): Help of the group.
+        doctor (QaDoctorCommand): The command class of ``doctor``.
         logger (Logger): Logger instance.
 
     Notes:
-        - Usage: ``hscaffold qa personas [--dry-run]``.
+        - Usage: ``hscaffold qa personas [--dry-run]`` and ``hscaffold qa doctor [--allowlist <file>]``.
     """
 
     NAME: ClassVar[str] = "qa"
@@ -32,11 +35,21 @@ class QaCommand:
         Args:
             logger (Optional[Logger]): Logger to use, a default one when ``None``.
         """
+        super().__init__()
         self.logger = logger if logger else getLogger(__name__)
+        self.doctor = QaDoctorCommand()
 
     ############################
     # Publicly Exposed Methods #
     ############################
+
+    def callback(self) -> Callable[..., None]:
+        """Give the method Typer runs for the ``doctor`` command.
+
+        Returns:
+            Callable[..., None]: The callback of the doctor command.
+        """
+        return self.doctor.callback()
 
     def register(self, app: typer.Typer) -> None:
         """Add the ``qa`` group, with its sub-commands, to a Typer application.
@@ -46,5 +59,6 @@ class QaCommand:
         """
         group = typer.Typer(name=self.NAME, help=self.HELP, no_args_is_help=True)
         QaPersonasCommand().register(group)
+        self.doctor.register(group)
         app.add_typer(group, name=self.NAME, help=self.HELP)
         self.logger.debug("Registered the %s group.", self.NAME)

@@ -1,8 +1,10 @@
 from __future__ import annotations
 
+import typer
 from typer.testing import CliRunner
 
 from hscaffold.command.hscaffold import HscaffoldCommand
+from hscaffold.command.qa.doctor import QaDoctorCommand
 from hscaffold.command.qa.personas import QaPersonasCommand
 from hscaffold.command.qa.qa import QaCommand
 
@@ -32,3 +34,21 @@ class TestQaCommand:
         assert result.exit_code == 0
         assert "personas" in result.output
         assert QaPersonasCommand.HELP.split(".")[0] in " ".join(result.output.split())
+
+    def test_qa_help_lists_doctor(self) -> None:
+        app = HscaffoldCommand().application()
+        result = CliRunner().invoke(app, ["qa", "--help"], prog_name="hscaffold", env=ENVIRONMENT)
+        assert result.exit_code == 0
+        assert QaDoctorCommand.NAME in result.output
+
+    def test_the_root_help_lists_qa(self) -> None:
+        app = HscaffoldCommand().application()
+        result = CliRunner().invoke(app, ["--help"], prog_name="hscaffold", env=ENVIRONMENT)
+        assert result.exit_code == 0
+        assert QaCommand.NAME in result.output
+
+    def test_register_adds_the_qa_group_to_a_fresh_application(self) -> None:
+        app = typer.Typer()
+        QaCommand().register(app)
+        names = [group.name for group in app.registered_groups]
+        assert names == [QaCommand.NAME]

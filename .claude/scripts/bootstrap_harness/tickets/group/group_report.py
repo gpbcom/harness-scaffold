@@ -20,13 +20,21 @@ class GroupReport:
         ICON (Dict[str, str]): The icon of each state.
         LABEL (Dict[str, str]): The label of each state.
         PR_JQ (str): The filter of the open pull request of a branch: its number and its head commit.
-        CHECKS_JQ (str): The filter of the checks of a commit: how many of each conclusion.
+        CHECKS_JQ (str): The filter of the checks of a commit: the latest run of each check name, counted as
+            ``success``, ``failure``, ``pending`` or ``skipped``.
         groups (TicketGroups): The groups and the state of their tickets.
         logger (Logger): Logger instance.
 
     Notes:
-        The report of ``watch`` is the progress report of ``bootstrap_harness.reports.progress.report`` (TKT-9), one
-        template for ``tickets.py watch`` and ``progress.py watch``: it takes the icons and labels from here.
+        - The report of ``watch`` is the progress report of ``bootstrap_harness.reports.progress.report`` (TKT-9), one
+          template for ``tickets.py watch`` and ``progress.py watch``: it takes the icons and labels from here.
+        - **Every conclusion of a check counts somewhere** (L-143): ``success`` is ✅, ``neutral`` and ``skipped`` are
+          ⏭️, no conclusion yet is ⏳, and every other one (``failure``, ``cancelled``, ``timed_out``,
+          ``action_required``, ``startup_failure``, ``stale``) is ❌, as none of them lets ``automerge.yml`` merge. On
+          2026-12-21 the macOS job of #437 was cancelled, GitHub having no runner, and the line read ``✅8 ❌0 ⏳0
+          ⏭️1``.
+        - **Only the latest run of each check name counts**, the one with the highest ``id``: after
+          ``gh run rerun --failed`` the commit holds both the cancelled run and its rerun.
     """
 
     STATES: ClassVar[Tuple[Tuple[str, str, str], ...]] = (
@@ -43,7 +51,10 @@ class GroupReport:
     LABEL: ClassVar[Dict[str, str]] = {name: label for name, _, label in STATES}
     PR_JQ: ClassVar[str] = '.[0] | "\\(.number) \\(.headRefOid)"'
     CHECKS_JQ: ClassVar[str] = (
-        '[.check_runs[] | (.conclusion // "pending")] | group_by(.) | map("\\(.[0])=\\(length)") | join(" ")'
+        "[.check_runs | group_by(.name)[] | max_by(.id) | .conclusion"
+        ' | if . == null then "pending" elif . == "success" then "success"'
+        ' elif . == "neutral" or . == "skipped" then "skipped" else "failure" end]'
+        ' | group_by(.) | map("\\(.[0])=\\(length)") | join(" ")'
     )
 
     def __init__(self, groups: Optional[TicketGroups] = None, logger: Optional[Logger] = None) -> None:
@@ -124,7 +135,20 @@ class GroupReport:
             text=True,
             check=False,
         )
-        tally = dict(part.split("=") for part in runs.stdout.split()) if runs.returncode == 0 else {}
+        return self.checks_text(number, runs.stdout if runs.returncode == 0 else "")
+
+    def checks_text(self, number: str, counts: str) -> str:
+        """Return the end of a pull request's line: its number and its checks by state.
+
+        Args:
+            number (str): The number of the pull request.
+            counts (str): What ``CHECKS_JQ`` printed, ``<state>=<count>`` separated by spaces, or an empty string.
+
+        Returns:
+            str: `` · #<number> ✅.. ❌.. ⏳.. ⏭️..``.
+        """
+        tally = dict(part.split("=") for part in counts.split())
+        self.logger.debug("Checks of pull request #%s: %s.", number, tally)
         return (
             f" · #{number} ✅{tally.get('success', 0)} ❌{tally.get('failure', 0)} "
             f"⏳{tally.get('pending', 0)} ⏭️{tally.get('skipped', 0)}"

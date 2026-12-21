@@ -19,8 +19,10 @@
 > [!NOTE]
 > **Status:** T8.01 writes the contracts of the fleet: the models `QaPersona`, `QaScenario`, `RunVerdict`, `ReleaseVerdict`,
 > `BugReport` and the release models, with their enums and exceptions. T8.02 adds `PersonaInventory`, the content of
-> `index.yaml`, with its exceptions. The scenarios of a release with T8.03, the verdict computation with T8.05, the fingerprint and the filing of bugs
-> with T8.06. The roadmap is in [the roadmap](../../../../../docs/specs/00-vision/roadmap/phases/09-p8-qa-persona-fleet.md).
+> `index.yaml`, with its exceptions. T8.03 adds the models that plan the scenarios of a release: `ReleaseDelta`,
+> `ScenarioAnswer`, `ScenarioRuleAnswer`, `ScenarioFinding` and `ScenarioCompilation`. The verdict computation comes
+> with T8.05, the fingerprint and the filing of bugs with T8.06. The roadmap is in
+> [the roadmap](../../../../../docs/specs/00-vision/roadmap/phases/09-p8-qa-persona-fleet.md).
 
 ## 📑 Table of contents
 
@@ -42,10 +44,10 @@ decision of SimpleERP with no page here). It is a module of the engine, in the l
 | Folder | Entity | Holds |
 | --- | --- | --- |
 | [`persona/`](persona/) | `QaPersona`, `PersonaDevice`, `PersonaInventory` | One kind of user of the product, with its skill, surfaces and device, and the inventory of the personas drawn |
-| [`scenario/`](scenario/) | `QaScenario`, `ScenarioAmbiguity` | One test design for one persona and one release, and the question it leaves open |
+| [`scenario/`](scenario/) | `QaScenario`, `ScenarioAmbiguity`, `ScenarioAnswer`, `ScenarioRuleAnswer`, `ScenarioFinding`, `ScenarioCompilation` | One test design for one persona and one release, the question it leaves open, the answer of a compiler agent for one specification item, the rules of that answer, the findings of a compilation and the compilation's summary |
 | [`verdict/`](verdict/) | `RunVerdict`, `VerdictModel`, `VerdictCoverage`, `ScriptResult` | What the fleet concludes of one run |
 | [`bug/`](bug/) | `BugReport`, `BugOccurrence` | One finding of a run, once classified, and the runs that saw it |
-| [`release/`](release/) | `ReleaseEvent`, `ReleaseManifest`, `ReleaseVerdict` | The event that announces a build, the list of what it delivers, and the verdict sent to the release pipeline |
+| [`release/`](release/) | `ReleaseEvent`, `ReleaseManifest`, `ReleaseDelta`, `ReleaseVerdict` | The event that announces a build, the list of what it delivers, the delta against the previous release, and the verdict sent to the release pipeline |
 
 The base of every model is [`QaModel`](model.py), and the enums shared by several folders are in [`enums.py`](enums.py).
 Each folder's own enums are in its `enums.py`, and its exceptions in its `exception/` folder. The models deliver the
@@ -86,6 +88,11 @@ A team that reads a verdict or a bug report must be able to trust it. The models
 | A `pass` is refused for a degraded run, which has no test-environment contract | `SERunVerdictDegradedPass` | Without a contract, the run cannot pass a release |
 | A coverage counts at most the items it delivers | `SEVerdictCoverageExceeded` | A coverage above 100 per cent would hide a gap |
 | A script that passed has no failed `then` index, and one that failed has it | `SEScriptResultFailedThenMismatch` | The team knows which line of the scenario broke |
+| An answer holds at least one rule or an ambiguity, and names each rule once | `SEScenarioAnswerEmpty`, `SEScenarioAnswerDuplicateRule` | A compiler agent never returns an empty answer, nor one whose rules are ambiguous to read |
+| A rule answer has a positive scenario, and a negative one when it forbids an action | `SEScenarioRuleAnswerInvalidPositive`, `SEScenarioRuleAnswerNoNegative` | A forbidden action is tested both ways, so that the refusal is itself checked |
+| A release delta lists each specification ID in one of its four lists only | `SEReleaseDeltaOverlap` | An item is either added, changed, unchanged or not yet delivered, never two of them at once |
+| A compilation has no more failed items than attempted ones | `SEScenarioCompilationFailedExceeded` | The failure share of a compilation is never above 100 per cent |
+| A finding names a known kind, a specification ID, a question and its scenarios | `SEScenarioFindingInvalidKind`, `SEScenarioFindingInvalidSpecId`, `SEScenarioFindingInvalidQuestion`, `SEScenarioFindingInvalidScenarios` | An ambiguity is raised to the product owner with the specification it concerns, never as a silent choice |
 
 The rules of the verdict itself, computed from the scripts, are in
 [BR-F8-02](../../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-02-verdicts-come-from-deterministic-scripts.md).
@@ -120,6 +127,16 @@ classDiagram
     class ScriptResult
     class ReleaseEvent
     class ReleaseManifest
+    class ReleaseDelta
+    class ScenarioAnswer
+    class ScenarioRuleAnswer
+    class ScenarioFinding
+    class ScenarioCompilation
+    QaModel <|-- ReleaseDelta
+    QaModel <|-- ScenarioAnswer
+    QaModel <|-- ScenarioRuleAnswer
+    QaModel <|-- ScenarioFinding
+    QaModel <|-- ScenarioCompilation
     QaModel <|-- QaPersona
     QaModel <|-- QaScenario
     QaModel <|-- ScenarioAmbiguity
@@ -138,6 +155,9 @@ classDiagram
     BugReport --> BugOccurrence : occurrences
     RunVerdict --> VerdictCoverage : coverage
     RunVerdict --> ScriptResult : script-results
+    ScenarioAnswer --> ScenarioRuleAnswer : rules
+    ScenarioAnswer --> ScenarioAmbiguity : ambiguity
+    ScenarioCompilation --> ScenarioFinding : findings
 ```
 
 ### The base model
@@ -206,6 +226,27 @@ classDiagram
 2. **The manifest is read.** [`ReleaseManifest`](release/manifest/manifest.py) holds the release, the build, the SHA-256 of the
    specification export, the IDs it `delivers` and the `later` map of IDs to their release. `validate_overlap` refuses an ID
    listed in both.
+3. **The delta is read.** [`ReleaseDelta`](release/delta/delta.py) compares a release with the previous one. It holds four
+   sorted lists of specification IDs: `added`, `changed`, `unchanged` and `not_yet_delivered`. `validate_delta` refuses an
+   ID listed in two of them. `to_compile` gives the IDs whose scenarios are compiled again, which are the added and the
+   changed ones.
+
+### Scenarios of a release
+
+1. **A compiler answer is read.** [`ScenarioAnswer`](scenario/answer/answer.py) is the structured answer of one compiler agent
+   for one specification item. It holds a list of [`ScenarioRuleAnswer`](scenario/answer/rule/rule.py) and an optional
+   [`ScenarioAmbiguity`](scenario/ambiguity/ambiguity.py). An answer with no rule and no ambiguity is refused, and so is
+   a rule name written twice. A rule answer holds a positive scenario, a mapping of scenario keys, and a negative one,
+   which is required when the rule `forbids` an action.
+2. **A finding is recorded.** [`ScenarioFinding`](scenario/finding/finding.py) is an ambiguity raised to the product owner:
+   its kind, the specification ID concerned, the scenario IDs concerned and the question.
+3. **A compilation is summarised.** [`ScenarioCompilation`](scenario/compilation/compilation.py) is the result of compiling
+   the scenarios of one release: the number of delta items attempted, the scenarios written and kept, the items marked
+   compile-failed and not yet delivered, and the findings. Its `failure_pct` gives the share of attempted items that
+   failed, and `validate_compilation` refuses more failures than attempts.
+4. **The delta feeds the compilation.** The IDs a [`ReleaseDelta`](release/delta/delta.py) lists in `to_compile` are the
+   items a compilation attempts. The models only check the shape of each piece: which items are compiled is decided by the
+   compiler of T8.03.
 
 ### What the models leave to later tickets
 
@@ -222,9 +263,9 @@ classDiagram
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
 and a dashed edge a link graphify inferred rather than read. Its most connected nodes are
-`SEInvalidBugReportException` (31 edges), `BugReport` (27), `QaModel` (25), `SEInvalidQaScenarioException` (25),
-`QaScenario` (24), `SEInvalidQaPersonaException` (17), `QaPersona` (17), `SEInvalidRunVerdictException` (12),
-`RunVerdict` (12) and `ScriptResult` (11).
+`SEInvalidBugReportException` (31 edges), `QaModel` (30), `BugReport` (27), `SEInvalidQaScenarioException` (25),
+`QaScenario` (24), `SEInvalidQaPersonaException` (17), `QaPersona` (17), `ScenarioCompilation` (15),
+`SEInvalidRunVerdictException` (12) and `RunVerdict` (12).
 
 ```bash
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/model/module/qa
@@ -239,9 +280,14 @@ qa/
 ├── enums.py               # Enums shared by several folders: severity, surface, finding kind, verdicts
 ├── persona/               # QaPersona, PersonaDevice and PersonaInventory (index.yaml), with their enums and exceptions
 ├── scenario/              # QaScenario and ScenarioAmbiguity, with their enums and exceptions
+│   ├── answer/            # ScenarioAnswer, the answer of a compiler agent, with its rule/ sub-folder
+│   │   └── rule/          # ScenarioRuleAnswer, one rule of an answer
+│   ├── finding/           # ScenarioFinding, an ambiguity raised to the product owner
+│   └── compilation/       # ScenarioCompilation, the summary of one compilation
 ├── verdict/               # VerdictModel, RunVerdict, VerdictCoverage and ScriptResult
 ├── bug/                   # BugReport and BugOccurrence, with the state enum
-└── release/               # ReleaseEvent, ReleaseManifest and ReleaseVerdict
+└── release/               # ReleaseEvent, ReleaseManifest, ReleaseVerdict
+    └── delta/             # ReleaseDelta, the delta of a release against the previous one
 ```
 
 ## ✅ Testing
@@ -257,10 +303,14 @@ the enums are checked by `test_enums.py`.
 
 - [UC-F8-01](../../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-01-draw-the-personas-from-the-specifications.md) and
   [E-F8-01](../../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-01-qa-persona.md): the draw of the personas, and the record of a persona.
+- [UC-F8-02](../../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-02-plan-the-scenarios-of-a-release.md):
+  the use case that plans the scenarios of a release, which the delta and the compilation models serve.
+- [E-F8-02](../../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-02-scenario.md): the scenario, its answer and its compilation.
 - [BR-F8-01](../../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-01-the-fleet-never-sees-the-code.md) and
   [BR-F8-03](../../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-03-every-bug-cites-the-specification-it-contradicts.md): the fleet never sees the code,
   and every bug cites the specification it contradicts.
-- [BR-F4-04](../../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md): nothing is invented.
+- [BR-F4-04](../../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md): nothing is
+  invented, so an ambiguity is raised as a finding rather than decided.
 - [REQ-T05-01](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-01-one-interface-for-every-ai-coding-tool.md):
   one interface for every AI coding tool.
 - [D14](../../../../../docs/specs/06-decisions/product/d14-qa-fleet-module-built-with-it.md): the QA fleet module built with the harness.

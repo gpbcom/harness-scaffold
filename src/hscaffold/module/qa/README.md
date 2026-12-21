@@ -5,7 +5,7 @@
 <p align="center">
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic%202-E92063">
-  <img alt="Status: personas built" src="https://img.shields.io/badge/status-personas%20built-yellow">
+  <img alt="Status: personas and scenario compiler built" src="https://img.shields.io/badge/status-personas%20and%20scenario%20compiler%20built-yellow">
   <img alt="Phase P8" src="https://img.shields.io/badge/roadmap-P8-6f42c1">
   <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
 </p>
@@ -13,17 +13,21 @@
 <p align="center">
   <b>The QA module</b> will run a <b>fleet of AI personas</b> against a running copy of a product, <b>black box</b>, and
   report only the bugs that a <b>script reproduces</b> and that <b>cite the specification</b> they contradict.
-  <b>Its contracts and its personas are built</b>: the seven <b>JSON Schema</b> files, their examples and the models
-  that read them, and the <b>personas</b> drawn from the specifications by a <b>read-only agent</b>.
+  <b>Its contracts, its personas and its scenario compiler are built</b>: the seven <b>JSON Schema</b> files, their
+  examples and the models that read them, the <b>personas</b> drawn from the specifications by a <b>read-only
+  agent</b>, and the compiler that turns a release's delta into scenarios, each citing its specification.
   The runner, the verdicts and the reports are still to come.
 </p>
 
 > [!NOTE]
-> **Status: contracts and personas built, the rest to come, in phase [P8](../../../../docs/specs/00-vision/roadmap/phases/09-p8-qa-persona-fleet.md).**
+> **Status: contracts, personas and scenario compiler built, the rest to come, in phase [P8](../../../../docs/specs/00-vision/roadmap/phases/09-p8-qa-persona-fleet.md).**
 > T8.01 built the [`contract/`](contract/contract.py) package and the models of
 > [`model/module/qa/`](../../model/module/qa/enums.py). T8.02 built the [`persona/`](persona/flow.py) package and the
-> `hscaffold qa personas` command, which draws the personas. The tickets T8.03 to T8.07 build the rest, in the sprints S21
-> and S22. The test-environment contract below is documentation only: nothing calls it before T8.04.
+> `hscaffold qa personas` command, which draws the personas. T8.03 built the scenario compiler of
+> [`scenario/`](scenario/). The tickets T8.04 to T8.07 build the rest, in the sprints S21 and S22. The
+> `hscaffold qa scenarios` command, the `qa.*` keys of `harness.yaml`, the script writer and its lint, and the
+> `candidate` status are not built yet. The test-environment contract below is documentation only: nothing calls it
+> before T8.04.
 
 ## 📑 Table of contents
 
@@ -32,6 +36,7 @@
 - [⚙️ How it works](#️-how-it-works)
 - [🧬 How the personas are drawn](#-how-the-personas-are-drawn)
 - [📜 The contracts](#-the-contracts)
+- [🧩 The scenario compiler](#-the-scenario-compiler)
 - [🧪 The test-environment contract](#-the-test-environment-contract)
 - [🕸️ Code graph](#️-code-graph)
 - [📁 Structure](#-structure)
@@ -48,14 +53,15 @@ fleet SimpleERP designed, made product-neutral. It sits in the `module/` layer: 
 
 ### What is built, and what the roadmap will deliver
 
-T8.01 is built: the contracts of the fleet, which every other ticket of the module reads and writes. The planned paths
+T8.01 and T8.03 are built: the contracts of the fleet, which every other ticket of the module reads and writes, and
+the scenario compiler, which plans the scenarios of a release. The planned paths
 are those of the roadmap, and each ticket's plan may name them differently.
 
 | Ticket | Delivers | Place under `src/hscaffold/` | Status | Specification |
 | --- | --- | --- | --- | --- |
 | T8.01 | The contracts of the fleet as JSON Schema files, examples and models: persona, scenario, verdict, bug report, release manifest, release event, release verdict | `module/qa/contract/`, `model/module/qa/`, `tests/contract/qa/` | Built, its tests to come | [E-F8-01 to E-F8-04](../../../../docs/specs/02-functional/f08-qa-persona-fleet/README.md) and the roadmap row |
 | T8.02 | The personas, drawn from the specifications by a read-only agent started through an AI tool adapter | `module/qa/persona/`, `command/qa/personas.py` | Built | [UC-F8-01](../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-01-draw-the-personas-from-the-specifications.md), [E-F8-01](../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-01-qa-persona.md) |
-| T8.03 | The scenarios of a release: what the manifest declares delivered must work, the rest is "not yet delivered" and never a bug | `module/qa/scenario/` | To come | [UC-F8-02](../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-02-plan-the-scenarios-of-a-release.md), [E-F8-02](../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-02-scenario.md) |
+| T8.03 | The scenarios of a release: what the manifest declares delivered must work, the rest is "not yet delivered" and never a bug | `module/qa/scenario/` | Built, its tests and the command to come | [UC-F8-02](../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-02-plan-the-scenarios-of-a-release.md), [E-F8-02](../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-02-scenario.md) |
 | T8.04 | The isolated runner: an ephemeral non-root container, the specifications handed in read-only and checked by checksum, an allowlisted network | `module/qa/runner/`, `command/qa/doctor.py`, `tests/e2e/qa/runner/` | To come | [UC-F8-03](../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-03-run-the-fleet-against-a-test-environment.md), [BR-F8-01](../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-01-the-fleet-never-sees-the-code.md), [BR-F8-04](../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-04-the-fleet-runs-isolated.md) |
 | T8.05 | The verdicts: pass or fail from scripts on a fresh restore, a failure re-run before it counts, an agent's finding a bug only once a script reproduces it | `module/qa/verdict/` | To come | [UC-F8-04](../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-04-judge-the-results-deterministically.md), [E-F8-03](../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-03-verdict.md), [BR-F8-02](../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-02-verdicts-come-from-deterministic-scripts.md) |
 | T8.06 | The run report, and each bug and usability issue filed through the project-management adapter, or a file sink when there is none | `module/qa/report/`, `module/qa/bug/` | To come | [UC-F8-05](../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-05-report-bugs-and-usability-issues.md), [S-F8-01](../../../../docs/specs/02-functional/f08-qa-persona-fleet/screens/s-f8-01-qa-run-report.md), [E-F8-04](../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-04-bug-report.md), [BR-F8-05](../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-05-bugs-are-filed-through-the-project-management-adapter.md) |
@@ -108,8 +114,8 @@ flowchart LR
 
 1. **Contracts.** Every record the fleet exchanges is a JSON Schema file with a model, so a malformed one is refused.
    [`FleetContract`](contract/contract.py) reads the schema, the example and the data of each contract, as described below.
-2. **Personas and scenarios.** A read-only agent reads the specifications, and the compiler turns the delta of two release
-   manifests into scenarios, each citing its specification.
+2. **Personas and scenarios.** A read-only agent reads the specifications, and the compiler, built by T8.03, turns the
+   delta of two release manifests into scenarios, each citing its specification ([details](#-the-scenario-compiler)).
 3. **Run.** The runner starts the scenarios in isolation and hands the product only to the persona agents.
 4. **Verdict.** Scripts run on a fresh restore of the test environment decide, and a failure is re-run before it counts.
 5. **Report and replay.** The report counts coverage, findings and cost by stage and model, files each bug through the
@@ -239,6 +245,91 @@ except Exception as error:  # the refused manifest raises SEQaContractInvalid
 
 The refusals are the errors of [`exception/qa_errors.py`](exception/qa_errors.py): `SEQaError` is their base class.
 
+## 🧩 The scenario compiler
+
+`ScenarioCompileRun` in [`scenario/run/run.py`](scenario/run/run.py) compiles the scenarios of one release, as
+[UC-F8-02](../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-02-plan-the-scenarios-of-a-release.md)
+describes. [`ScenarioCompileRunFactory`](scenario/run/factory/factory.py) builds it, and it is an `AsyncRunnable`
+of [`core/runnable/`](../../core/runnable/README.md), so it is initialised, run and closed like every job.
+
+### Its inputs
+
+| Input | Read by | Role |
+| --- | --- | --- |
+| The specifications of the release | [`SpecSource`](scenario/source/source.py) | The known IDs, and the text of each item of the delta |
+| The release manifest, and the previous one | `ReleaseManifest` through the contract | The items the build delivers, and those it lists as later |
+| The previous specifications | `SpecSource` | Tells which delivered items changed text |
+| The personas | [`ScenarioPersonas`](scenario/persona/persona.py) | The personas that cite an item, offered to its agent |
+| The accepted scenarios of the previous release | [`ScenarioStore`](scenario/store/store.py) | Kept as they are, when their items did not change |
+
+### How a compilation runs
+
+1. **Initialise.** The run reads the manifests and the personas, and computes the delta with
+   [`ReleaseDeltaBuilder`](scenario/delta/delta.py). An item is *added* when a manifest delivers it and the previous one did
+   not, *changed* when its text differs, and *unchanged* otherwise. An item the manifest lists as later is *not yet
+   delivered*: it gets no scenario and is never a bug. Windows line endings are normalised before the comparison.
+2. **One agent per item.** Each item of the delta is asked of a [`ScenarioCompilerAgent`](scenario/agent/agent.py). The
+   agent gets no tool, and it sees only the item's text and the personas that cite it (BR-F8-01). Agents run in parallel,
+   at most `max_agents` at once, and the output is ordered by ID.
+3. **Positive and negative scenarios.** The answer lists rules. For each rule, sorted, the run writes a positive scenario
+   and, where the rule forbids something, a negative one. Every scenario starts as `draft`, its engine fields are set by
+   the run, and its script is dropped, as the script writer is not built yet.
+4. **Check.** Each scenario goes through [`ScenarioCheck`](scenario/check/check.py) and the contract of
+   [`QaScenario`](../../model/module/qa/scenario/scenario.py). It is refused when the contract refuses it, when its clock
+   is missing, when its persona is unknown, or when the item it was written for is not among its `spec-refs` (BR-F8-03).
+5. **Retry.** A refused answer is asked again, up to `RETRIES` times (two), so an item is asked at most three times. An
+   item whose answers are all refused is **compile-failed**, and no scenario of it is written.
+6. **Ambiguity.** When the agent cannot settle the expected result, its answer carries an ambiguity instead of a guess
+   (BR-F4-04). Its scenarios are written as `draft`, each carrying the question, and the run records a finding of kind
+   `ambiguity` for the product owner.
+7. **Write.** The valid scenarios are sorted by ID and written by the store, one file per scenario, in the
+   `<release>/<id>.yaml` layout of [E-F8-02](../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-02-scenario.md).
+8. **Limit.** The result is a `ScenarioCompilation`: the items attempted, the scenarios written, the scenarios kept, the
+   items failed, the not-yet-delivered items and the findings. When the compile-failed share is above
+   `FAILURE_LIMIT_PCT`, which is 20 per cent, the run raises `SEScenarioCompileFailed` and the command must run again.
+
+**Byte-identical output.** The store dumps each scenario as UTF-8 YAML with LF line ends, sorted keys, and sorted
+`fixtures`, `rule-refs` and `spec-refs` lists. It leaves a file with the same bytes untouched, so compiling twice from the
+same inputs writes the same files.
+
+### Example
+
+This snippet runs the compile of one release from Python. It assumes a validated `HarnessConfig` in `config`, and the
+folders of a sample project:
+
+```python
+import asyncio
+from pathlib import Path
+
+from hscaffold.module.qa.scenario.run.factory.factory import ScenarioCompileRunFactory
+
+factory = ScenarioCompileRunFactory(
+    config,
+    Path("docs/specs"),
+    Path("qa/manifests/1.4.yaml"),
+    Path("qa/personas"),
+    Path("qa/scenarios"),
+    previous_manifest=Path("qa/manifests/1.3.yaml"),
+    previous_spec_folder=Path("qa/specs/1.3"),
+)
+
+
+async def compile_release() -> None:
+    run = factory.create()
+    await run.initialize()
+    try:
+        await run.run()
+    finally:
+        await run.close()
+    print(run.compilation.failure_pct, run.compilation.written)
+
+
+asyncio.run(compile_release())
+```
+
+The run raises `SEScenarioCompileFailed` when the compile-failed share is above the limit, and the `finally` still closes
+it.
+
 ## 🧪 The test-environment contract
 
 > **Status: Proposed, optional per project, documentation only.** The product may expose this interface to the fleet. It
@@ -277,10 +368,11 @@ and [BR-F8-04](../../../../docs/specs/02-functional/f08-qa-persona-fleet/busines
 
 ![graphify graph of this folder](.graphify/graph.svg)
 
-The most connected nodes are `FleetContract`, the class that reads each contract, then `PersonaFlow`, which runs
-`hscaffold qa personas`, `SpecBundle`, which indexes and hashes the specifications, and `PersonaRoster` and `PersonaStore`,
-which validate and write the personas. `SEPersonaError` is the base of the persona refusals, and `SEQaError` the base of
-the contract refusals. The graph is drawn from the code without the tests, and is redrawn with
+The most connected nodes are `FleetContract`, the class that reads each contract, then `ScenarioCompileRun`, the run
+that compiles a release, `PersonaFlow`, which runs `hscaffold qa personas`, `SpecBundle`, which indexes and hashes the
+specifications, `PersonaRoster` and `PersonaStore`, which validate and write the personas, and `ScenarioCompilerAgent`,
+the agent of one item. `SEScenarioError` is the base of the compiler's refusals, and `SEPersonaError` the base of the
+persona refusals. The graph is drawn from the code without the tests, and is redrawn with
 `python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/module/qa`.
 
 ## 📁 Structure
@@ -301,6 +393,15 @@ qa/
 │   ├── table/       # PersonaTable: the plain table of the personas
 │   └── flow.py      # PersonaFlow: the whole run of hscaffold qa personas
 ├── README.md        # This page
+├── scenario/        # The scenario compiler of T8.03
+│   ├── agent/       # ScenarioCompilerAgent: one agent with no tool per item
+│   ├── check/       # ScenarioCheck: the checks of each scenario
+│   ├── delta/       # ReleaseDeltaBuilder: added, changed, unchanged, not yet delivered
+│   ├── exception/   # SEScenarioError and its refusals, scenario_errors.py
+│   ├── persona/     # ScenarioPersonas: the personas that cite an item
+│   ├── run/         # ScenarioCompileRun and its factory
+│   ├── source/      # SpecSource: the items and their texts
+│   └── store/       # ScenarioStore: the scenario files, byte-identical
 └── __init__.py      # The package, with no code of its own
 ```
 

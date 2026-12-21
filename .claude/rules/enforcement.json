@@ -1237,6 +1237,16 @@
     "kind": "workflow",
     "path": ".claude/workflows/ticket-run.js",
     "what": "adoptUnowned runs adopt with --present-only for a blocker whose problem names a test another task owns, and routeBlocker sends that test to its owner in place of a path adopt found absent (L-124)"
+   },
+   {
+    "kind": "workflow",
+    "path": ".claude/workflows/ticket-run.js",
+    "what": "before a wave stops on a guard test, passingGuards runs it again in the ticket's home, one fixed runner step each, once the round's fixes are integrated: a guard test that passes drops its blocker and the task it held is retried once; one that still fails stops the run as before (L-133)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/blockers/test_adopted_blockers.py",
+    "what": "a guard test is run again before the wave stops on it; one that passes after the round's fixes no longer stops the run and the task it blocked is retried once, one that a finished task reported stops nothing, and one that still fails stops the run (L-133)"
    }
   ],
   "TKT-20": [

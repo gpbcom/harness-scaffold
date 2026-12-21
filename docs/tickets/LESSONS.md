@@ -132,6 +132,7 @@ happened, so that each problem is closed once and never met twice
 | [L-130](#l-130) | 2026-12-19 | Every integration redrew the graph of the whole package, which took 20 minutes | 🟢 Closed |
 | [L-131](#l-131) | 2026-12-19 | check_ticket.py refused every screen page of this repository | 🟢 Closed |
 | [L-132](#l-132) | 2026-12-21 | The made-up targets of an @include parser's examples in a plan were read as stale paths | 🟢 Closed |
+| [L-133](#l-133) | 2026-12-21 | A guard test already fixed in the same round stopped the run | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -1771,3 +1772,22 @@ happened, so that each problem is closed once and never met twice
   are still read (test_t7_02_k10_a_product_task_reads_its_include_targets_as_data)
 - **Test:** `tests/harness/plan_paths/test_stale_plan_paths.py`
 - **Rule:** [TKT-3](../../.claude/rules/tickets.md#tkt-3)
+
+### <a id="l-133"></a>L-133: A guard test already fixed in the same round stopped the run
+
+- **Status:** 🟢 Closed
+- **Seen:** T7.04, 2026-12-21: wave 2 of run wf_fe11be5d-989
+- **What happened:** K08 and K09 reported the same one-class-per-entity failure on
+  tests/extension/adapter/git/protection. K09 named the folder, which is K03's, and the fix of K03 renamed the classes
+  and was integrated. K08 named tests/convention/test_repository_conventions.py, which adopt refused as a guard test,
+  and the run stopped for a plan change, although uv run pytest tests/convention passed in the ticket's home after the
+  stop: running /ticket-run T7.04 again went on
+- **Cause:** The wave stopped on every blocker adopt kept with guard true, as reported before the round's fixes were
+  integrated, and never ran the guard test again to see whether it still failed
+- **Fix:** Before a wave stops on a guard test, ticket-run.js (passingGuards) runs it again in the ticket's home, one
+  fixed runner step each, once the round's fixes are integrated: one that passes drops its blocker with an event and the
+  task it held is retried once; one that still fails stops the run as before, and is never changed, exempted or given to
+  a fixer (test_a_guard_test_that_passes_after_the_round_s_fixes_no_longer_stops_the_wave fails on the workflow of
+  origin/develop)
+- **Test:** `tests/harness/workflows/blockers/test_adopted_blockers.py`
+- **Rule:** [TKT-19](../../.claude/rules/tickets.md#tkt-19)

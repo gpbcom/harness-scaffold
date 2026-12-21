@@ -67,6 +67,12 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   exempting a file from it, by changing it, or by hiding the names it looks for (building them at run time, renaming
   to dodge the scanner): every worker's brief and the coding agents' definitions say so, and a worker that cannot
   change its design reports the test in `blocked_by`.
+- **A guard test that passes again after the round's fixes no longer stops the run** (L-133). Before a wave stops on
+  a guard test, the workflow runs it again in the ticket's home once the round's fixes are integrated, one fixed runner
+  step each (`uv run pytest <test> -q -n 2`, a guard file that is no test run as `tests/convention`; TKT-7). One that
+  passes now holds nothing: its blocker is dropped with a 🔄 event saying so, and the task it blocked is retried once,
+  as any task whose blocker was cleared. One that still fails stops the run as above. The test is still never changed,
+  exempted or given to a fixer.
 - **A path that names no file or folder of the repository is never a guard test** (L-124): neither in the ticket's
   home nor in `HEAD`, it guards nothing, under `tests/convention/` too. When the blocked task's problem names a failing
   test that another task of the plan owns, the workflow runs `adopt --present-only`, which lists such a path under
@@ -132,6 +138,9 @@ that the scanner no longer saw them. Both hid the design problem the test had fo
 blocked by K07's `test_unchanged.py` and named as its blocker
 `tests/convention/fixtures/builtin-generics/src/demo/pkg/generic.py.txt`, a path the Python pack's skeleton writes into
 a user's project: `adopt` refused it as a guard test, and the run stopped while K07 never heard of its failing test.
+On 2026-12-21 T7.04's K08 and K09 reported the same convention failure: K09 named K03's folder, whose owner renamed the
+classes in the same round, and K08 named `tests/convention/test_repository_conventions.py`, refused as a guard test.
+The run stopped for a plan change although the convention tests passed by then, and running it again simply went on.
 
 **Check:** `grep -n 'tkt-19' .claude/rules/tickets.md docs/harness/rules/tkt-19.md` finds the index entry and the
 heading; the wave of the workflow logs the blockers it sends before its retry, and so does `fixRound`;
@@ -185,4 +194,7 @@ fixer's prompt does not say a guard test is never exempted, changed or dodged; a
 file or folder of the repository for a guard test, gives one with `--present-only` or leaves it out of `absent`, or no
 longer refuses a convention test deleted in the home; and `tests/harness/workflows/blockers/test_adopted_blockers.py`
 when a task, a fixer or a finished task blocked by such a path does not have the failing test its problem names sent to
-the task that owns it before its retry, or when the run stops on it as a guard test (L-124).
+the task that owns it before its retry, or when the run stops on it as a guard test (L-124);
+`tests/harness/workflows/blockers/test_adopted_blockers.py` also fails when a guard test is not run again before the
+wave stops on it, when one that passes after the round's fixes still stops the run or its blocked task is not retried
+once, or when one that still fails no longer stops it (L-133).

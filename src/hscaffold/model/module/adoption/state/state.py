@@ -9,8 +9,10 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
 
 # First-party imports
 from hscaffold.model.module.adoption.rule.rule import ExtractedRule
+from hscaffold.model.module.adoption.scan.gap.gap import ScanGap
 from hscaffold.model.module.adoption.scan.result.result import ScanResult
 from hscaffold.model.module.adoption.state.exception import (
+    SEAdoptStateInvalidNotRead,
     SEAdoptStateInvalidRoot,
     SEAdoptStateInvalidRules,
     SEAdoptStateInvalidScan,
@@ -24,6 +26,7 @@ class AdoptState(BaseModel):
         root (Path): The absolute folder of the project being adopted.
         scan (Optional[ScanResult]): The result of the scan step, ``None`` before it ran.
         rules (List[ExtractedRule]): The rules extracted so far.
+        not_read (List[ScanGap]): The sources the extraction steps could not read.
     """
 
     model_config = ConfigDict(
@@ -39,6 +42,7 @@ class AdoptState(BaseModel):
     root: Path = Field(description="The absolute folder of the project being adopted.")
     scan: Optional[ScanResult] = Field(default=None, description="The result of the scan step.")
     rules: List[ExtractedRule] = Field(default=[], description="The rules extracted so far.")
+    not_read: List[ScanGap] = Field(default=[], description="The sources the extraction steps could not read.")
 
     ############################
     # Publicly Exposed Methods #
@@ -96,4 +100,23 @@ class AdoptState(BaseModel):
             return []
         if not isinstance(value, (list, tuple)) or not all(isinstance(item, (ExtractedRule, dict)) for item in value):
             raise SEAdoptStateInvalidRules("Invalid rules.", "Must be a list of extracted rules.")
+        return list(value)
+
+    @field_validator("not_read", mode="before")
+    def validate_not_read(cls, value: JsonValue) -> JsonValue:
+        """Check that ``not_read`` is a list of scan gaps, and turn ``None`` into an empty list.
+
+        Args:
+            value (JsonValue): The raw input.
+
+        Returns:
+            JsonValue: The list, whose items the model then validates.
+
+        Raises:
+            SEAdoptStateInvalidNotRead: If the value is not a list of scan gaps.
+        """
+        if value is None:
+            return []
+        if not isinstance(value, (list, tuple)) or not all(isinstance(item, (ScanGap, dict)) for item in value):
+            raise SEAdoptStateInvalidNotRead("Invalid not-read.", "Must be a list of scan gaps.")
         return list(value)

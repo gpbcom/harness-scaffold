@@ -43,7 +43,7 @@ class TestTokenLeaks:
     def installed(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.chdir(tmp_path)
         monkeypatch.delenv(self.VARIABLE, raising=False)
-        monkeypatch.setattr(keyring.core, "_keyring_backend", None)
+        monkeypatch.setattr(keyring.core, "_keyring_backend", NoKeyring())
 
     def _install(self, backend: KeyringBackend) -> None:
         keyring.set_keyring(backend)

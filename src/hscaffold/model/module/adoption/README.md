@@ -20,11 +20,11 @@
 > **Status:** the models `ExtractedRule` with its enums `ExtractedRuleOrigin` and `ExtractedRuleStatus`, `RuleSource` with
 > `RuleSourceKind`, the scan models `ScanResult`, `FileFinding`, `HostFinding`, `LanguageFinding`, `ToolFinding` and
 > `ScanGap` with `GapKind` and `ScanPart`, the review models `ReviewDecision` with `DecisionStatus`, `ReviewOutcome`,
-> and the enums `ReviewAction` and `ReviewGroup`, `AdoptState` and the enum `AdoptStage` are written, with their
-> exceptions. The instruction step's models `InstructionExtraction` and `InstructionGap`, with its enum
-> `InstructionGapReason`, are written too. The steps that read the project, merge and review the rules and install the
-> harness are not written here: their logic is in [`module/adoption/`](../../../module/adoption/README.md), and this
-> folder holds only their data.
+> and the enums `ReviewAction` and `ReviewGroup`, `AdoptState`, with its `not_read` list of the sources the extraction
+> steps could not read, and the enum `AdoptStage` are written, with their exceptions. The instruction step's models
+> `InstructionExtraction` and `InstructionGap`, with its enum `InstructionGapReason`, are written too. The steps that
+> read the project, merge and review the rules and install the harness are not written here: their logic is in
+> [`module/adoption/`](../../../module/adoption/README.md), and this folder holds only their data.
 
 ## 📑 Table of contents
 
@@ -59,7 +59,7 @@ rule asks:
 | [`scan/tool/`](scan/tool/) | `ToolFinding` | One AI tool the scan found, with the files that show it |
 | [`instruction/gap/`](instruction/gap/) | `InstructionGap`, `InstructionGapReason` | One instruction file not read, or one include not followed, with its reason |
 | [`instruction/extraction/`](instruction/extraction/) | `InstructionExtraction` | What the instruction step found: the files read, the rules, the context and the gaps |
-| [`state/`](state/) | `AdoptState` | What the steps of `adopt` share while they run |
+| [`state/`](state/) | `AdoptState` | What the steps of `adopt` share while they run, and the sources they could not read |
 | [`step/`](step/) | `AdoptStage` | The steps of `adopt`, in the order of the flow |
 
 The enums are in each folder's `enums.py`: `ExtractedRuleOrigin` and `ExtractedRuleStatus` in
@@ -75,6 +75,8 @@ deliver the following specifications:
 | A rule source: one file and line, one host setting, or inferred evidence | [E-F2-02](../../../../../docs/specs/02-functional/f02-project-adoption/data/e-f2-02-rule-source.md) |
 | The review of the proposed rules: the actions, the decisions and the outcome | [UC-F2-06](../../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-06-review-and-confirm-the-proposed-rules.md) |
 | The steps of the flow of an existing project, from the scan to the installation | [FL-F2-01](../../../../../docs/specs/02-functional/f02-project-adoption/flows/fl-f2-01-adopt-an-existing-project.md) |
+| The sources the extraction could not read, with the reason and the token to give, listed in the report | [UC-F2-04](../../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-04-extract-what-ci-hooks-codeowners-and-branch-protection-enforce.md) |
+| The adoption report, which lists the sources that could not be read | [E-F2-03](../../../../../docs/specs/02-functional/f02-project-adoption/data/e-f2-03-adoption-report.md) |
 
 ## 💼 Business logic
 
@@ -103,6 +105,7 @@ deliver the following specifications:
   the view never presents a partial reading as a full one.
 - **The scan says what it could not see.** A `ScanGap` names a part of the project the scan could not read
   (`not-read`) or did not look at (`not-scanned`), so that the report never presents a partial scan as a full one.
+- **The extraction says what it could not read.** The sources the extraction steps could not read ([UC-F2-04](../../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-04-extract-what-ci-hooks-codeowners-and-branch-protection-enforce.md)) are kept as `ScanGap` items in `AdoptState.not_read`, each with its reason and the token to give. The adoption report ([E-F2-03](../../../../../docs/specs/02-functional/f02-project-adoption/data/e-f2-03-adoption-report.md)) lists them under `not-read`.
 
 Rules: [D37](../../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md) (Pydantic
 models, no `@classmethod`, and the layers of `model/`).
@@ -211,6 +214,7 @@ classDiagram
         +Path root
         +Optional~ScanResult~ scan
         +List~ExtractedRule~ rules
+        +List~ScanGap~ not_read
     }
     class AdoptStage {
         <<enumeration>>
@@ -234,6 +238,7 @@ classDiagram
     ToolFinding --> FileFinding
     AdoptState --> ScanResult
     AdoptState --> ExtractedRule
+    AdoptState --> ScanGap
     class InstructionGap {
         +str path
         +InstructionGapReason reason
@@ -281,8 +286,8 @@ The mechanism, in the order the flow runs:
    findings of every kind, and [`ScanGap`](scan/gap/gap.py) records each part that was not read or not scanned, with its
    `ScanPart` and the subject. Its `is_empty` method tells whether nothing was found.
 7. **The state is shared.** [`AdoptState`](state/state.py) holds the root of the project, the `ScanResult` once the scan has
-   run (`None` before), and the list of `ExtractedRule`s extracted so far. It validates on assignment, so a step that sets
-   its result is checked at once.
+   run (`None` before), the list of `ExtractedRule`s extracted so far, and the `not_read` list of `ScanGap`s, one for each
+   source the extraction steps could not read. It validates on assignment, so a step that sets its result is checked at once.
 8. **The stages are ordered.** [`AdoptStage`](step/enums.py) lists the steps of `adopt` in the order of FL-F2-01: scan,
    instruction, linter, pipeline, inference, merge, review and install.
 7. **The instruction step reports what it extracted.** [`InstructionExtraction`](instruction/extraction/extraction.py)
@@ -350,7 +355,7 @@ adoption/
 │       ├── enums.py       # InstructionGapReason
 │       └── exception/     # SEInvalidInstructionGapException and its field errors
 ├── state/                 # AdoptState, what the steps of adopt share
-│   ├── state.py           # Root, scan result and rules, with their validators
+│   ├── state.py           # Root, scan result, rules and sources not read, with their validators
 │   └── exception/         # SEInvalidAdoptStateException and its field errors
 └── step/                  # The steps of adopt
     └── enums.py           # AdoptStage, in the order of FL-F2-01

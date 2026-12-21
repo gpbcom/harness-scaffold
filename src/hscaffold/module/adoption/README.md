@@ -4,7 +4,7 @@
 
 <p align="center">
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
-  <img alt="Status: scan, instructions and review built" src="https://img.shields.io/badge/status-scan%2C%20instructions%20and%20review%20built-yellow">
+  <img alt="Status: scan, instructions, pipeline and review built" src="https://img.shields.io/badge/status-scan%2C%20instructions%2C%20pipeline%20and%20review%20built-yellow">
   <img alt="Phase P7" src="https://img.shields.io/badge/roadmap-P7-6f42c1">
   <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
 </p>
@@ -13,16 +13,19 @@
   <b>The adoption module</b> installs the harness on a project that <b>already has code</b>. It scans the folder,
   extracts the <b>rules the project already follows</b> from four sources, <b>merges</b> the rules that several sources
   state, lets the maintainer <b>confirm each one</b> in a review, then installs with <b>backups</b>. <b>The scan, the
-  instruction step and the review are built</b>: the scan reads the folder and shows what it found, the instruction step
-  extracts the rules of the AI coding tool instructions, and the review keeps the decisions in a file of the project.
+  instruction step, the pipeline source and the review are built</b>: the scan reads the folder and shows what it found,
+  the instruction step extracts the rules of the AI coding tool instructions, the pipeline reads what CI, hooks,
+  CODEOWNERS and branch protection enforce, and the review keeps the decisions in a file of the project.
   <b>Nothing is installed yet.</b>
 </p>
 
 > [!NOTE]
-> **Status: the scan (T7.01), the extraction of the AI coding tool instructions (T7.02) and the review (T7.06) are built, in phase [P7](../../../../docs/specs/00-vision/roadmap/phases/08-p7-project-adoption.md).**
-> The extraction of the linter, the pipeline and the inference (T7.03 to T7.05), the installation (T7.07), and the
-> screens, captures and imports (T7.08 to T7.11) are **not built yet**. `hscaffold adopt` runs the scan and the
-> instruction step, with `--scan-only`: the [command layer](../../command/README.md) registers the `adopt` command
+> **Status: the scan (T7.01), the extraction of the AI coding tool instructions (T7.02), the pipeline rules (T7.04) and the review (T7.06) are built, in phase [P7](../../../../docs/specs/00-vision/roadmap/phases/08-p7-project-adoption.md).**
+> The extraction of the linter (T7.03) and of the inference (T7.05), the installation (T7.07), and the screens,
+> captures and imports (T7.08 to T7.11) are **not built yet**. Until those extractions come, the review shows only the
+> rules of the instructions and of the pipeline, and says so when it has none. `hscaffold adopt` runs the scan, the
+> instruction step and the pipeline step, with `--scan-only`: the [command layer](../../command/README.md) registers
+> the `adopt` command
 > (`command/adoption/adopt.py`). Everything in *How it works* is what the code does today, except where it says that a
 > later ticket brings it.
 
@@ -48,6 +51,7 @@ and `adopt` is what such a folder uses.
 
 The use cases it serves are [UC-F2-01, scan an existing project](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-01-scan-an-existing-project.md),
 whose results are shown on [S-F2-01, scan results](../../../../docs/specs/02-functional/f02-project-adoption/screens/s-f2-01-scan-results.md),
+[UC-F2-04, extract what CI, hooks, CODEOWNERS and branch protection enforce](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-04-extract-what-ci-hooks-codeowners-and-branch-protection-enforce.md),
 and [UC-F2-06, review and confirm the proposed rules](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-06-review-and-confirm-the-proposed-rules.md),
 whose screen is [S-F2-02, rule review](../../../../docs/specs/02-functional/f02-project-adoption/screens/s-f2-02-rule-review.md).
 The whole journey is [FL-F2-01, adopt an existing project](../../../../docs/specs/02-functional/f02-project-adoption/flows/fl-f2-01-adopt-an-existing-project.md).
@@ -62,7 +66,7 @@ third-party ones included.
 | T7.01 | **Built.** The scan: languages, package managers, Git host (from the remote), CI files, AI tool files and specifications, changing nothing | `module/adoption/scan/`, `model/module/adoption/scan/`, `model/module/adoption/rule/`, `command/adoption/adopt.py` (the command, which stops after the scan) | [UC-F2-01](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-01-scan-an-existing-project.md) |
 | T7.02 | **Built.** One proposed rule per instruction of `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `.cursor/rules`, `.claude/` and `.codex/` | `module/adoption/instruction/`, `extension/adapter/ai/<tool>/instruction/` | [UC-F2-02](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-02-extract-the-rules-of-the-ai-coding-tool-instructions.md) |
 | T7.03 | To come. One rule per enforced setting of ruff, mypy, ESLint, Prettier and `tsconfig`, the setting being its enforcer | `module/adoption/linter/`, `extension/pack/<pack>/linter/` | [UC-F2-03](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-03-extract-the-rules-of-the-linter-and-formatter-configuration.md) |
-| T7.04 | To come. Rules from CI files, pre-commit and Git hooks, CODEOWNERS and the branch protection a host adapter can read | `module/adoption/pipeline/`, `extension/adapter/git/<host>/protection/` | [UC-F2-04](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-04-extract-what-ci-hooks-codeowners-and-branch-protection-enforce.md) |
+| T7.04 | **Built.** Rules from CI files, pre-commit and Git hooks, CODEOWNERS and the branch protection a host adapter can read | `module/adoption/pipeline/`, `extension/adapter/git/<host>/protection/` | [UC-F2-04](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-04-extract-what-ci-hooks-codeowners-and-branch-protection-enforce.md) |
 | T7.05 | To come. Conventions inferred by a read-only agent, each "(Proposed)" with the files that show it | `module/adoption/inference/` | [UC-F2-05](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-05-infer-the-code-conventions-with-an-agent.md) |
 | T7.06 | **Built.** The review: rules grouped by source, one rule merged from several sources, unenforced ones marked, confirm, edit or reject, the decisions kept in `.hscaffold/adoption/review.yaml` | `module/adoption/review/` (with `merge/` and `merge/step/`), `model/module/adoption/review/` | [UC-F2-06](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-06-review-and-confirm-the-proposed-rules.md) |
 | T7.07 | To come. The installation with backups, the manifest and the adoption report | `module/adoption/install/`, `model/adoption/report/`, `tests/e2e/adoption/` | [UC-F2-07](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-07-install-the-harness-on-the-adopted-project.md) |
@@ -95,6 +99,9 @@ the review are built; the report comes with T7.07.
 - `LanguagePack.recognise(folder)` is the hook the scan calls to find languages. `read_settings(file)` and `scan(path,
   source)` are the hooks for T7.03 and T7.08: no code outside the packs calls them yet, and the Python pack's versions
   return nothing yet (`None` and empty lists).
+- The protection readers of the Git host adapters, [`extension/adapter/git/protection.py`](../../extension/adapter/git/protection.py),
+  are what the pipeline asks for branch protection. The GitHub, GitLab and Bitbucket adapters have one each; the plain
+  Git adapter has none, and a host that refuses a read gives its own reason.
 - The manifest of [`engine/managed/`](../../engine/managed/README.md) (`ManifestFile`) is what `adopt` checks first: a
   project with a `harness.yaml` or a manifest is managed already, and the flow stops there. The write that adoption
   will do with it is [REQ-T07-02](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-02-manifest-of-managed-files.md),
@@ -109,12 +116,13 @@ What F2 requires of the module, and why a company needs it:
 | Rule | Why it matters | Source |
 | --- | --- | --- |
 | No existing file is changed without a backup and a confirmation | A team's own files are never lost to a tool. The scan and the review change none, and the installation of T7.07 keeps this rule | [BR-F2-01](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-01-adoption-changes-no-existing-file-without-a-backup-and-a-confirmation.md) |
-| Every extracted rule cites its source file and line | A maintainer can check where a rule comes from. Built for the instructions (T7.02), for the other sources from T7.03 | [BR-F2-02](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-02-every-extracted-rule-cites-its-source-file-and-line.md) |
+| Every extracted rule cites its source file and line | A maintainer can check where a rule comes from. Built for the instructions (T7.02) and for the rules of CI, hooks, CODEOWNERS and branch protection (T7.04); the others come with their tickets | [BR-F2-02](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-02-every-extracted-rule-cites-its-source-file-and-line.md) |
 | An inferred convention stays "(Proposed)" until confirmed | A guess of an agent never passes for a decision of the team. The review shows the "(Proposed)" marker and keeps a rule undecided until the person confirms it. The inference itself comes with T7.05 | [BR-F2-03](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-03-an-inferred-convention-stays-proposed-until-confirmed.md) |
-| A rule with no enforcer is listed as unenforced | The team sees which of its rules nothing checks: the review marks it `[unenforced]`, and the instruction step records the enforcers it names (T7.02) | [BR-F2-04](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-04-a-rule-with-no-enforcer-is-listed-as-unenforced.md) |
-| The same rule from several sources is one rule with all its sources | The review does not ask twice: the merge step gives one rule with every source, and flags the rules that conflict. Identical instruction statements are joined already (T7.02) | [BR-F2-05](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-05-the-same-rule-from-several-sources-is-one-rule-with-all-its-sources.md) |
+| A rule with no enforcer is listed as unenforced | The team sees which of its rules nothing checks: the review marks it `[unenforced]`, the instruction step records the enforcers it names (T7.02), and each rule of the pipeline has its enforcer | [BR-F2-04](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-04-a-rule-with-no-enforcer-is-listed-as-unenforced.md) |
+| The same rule from several sources is one rule with all its sources | The review does not ask twice: the merge step gives one rule with every source, and flags the rules that conflict. Identical instruction statements are joined already (T7.02), and the CI rule of a check joins the linter rule of the same tool (T7.04) | [BR-F2-05](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-05-the-same-rule-from-several-sources-is-one-rule-with-all-its-sources.md) |
 | The inference agent only reads the code | A scan of a project never edits it. Not yet built (T7.05) | [BR-F2-06](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-06-the-inference-agent-only-reads-the-code.md) |
 | The four sources of rules are fixed | Instructions, linter configuration, CI with hooks and branch protection, and inference | [D11](../../../../docs/specs/06-decisions/product/d11-adopt-extracts-from-four-sources.md) |
+| No secret is read into a rule, a file or a log | A CI command or a host's answer never carries a token into the extracted rules or the logs | [REQ-T08-03](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md) |
 | A person who has no terminal asks nothing | The review of a script or a CI job reports what waits and writes no file | [REQ-T09-02](../../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md) |
 | Screens are reverse-engineered for a graphical interface only, and stay "(Proposed)" | A command-line project is told it has none, and no screenshot shows real personal data. Not yet built (T7.08 to T7.10) | [D28](../../../../docs/specs/06-decisions/product/d28-gui-mock-ups-and-screenshots.md) |
 | Without the import flag, `adopt` does what it did | The import of BMAD or OpenSpec is opt-in. Not yet built (T7.11) | [D47](../../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md) |
@@ -122,21 +130,21 @@ What F2 requires of the module, and why a company needs it:
 ## ⚙️ How it works
 
 The flow the specification gives ([FL-F2-01](../../../../docs/specs/02-functional/f02-project-adoption/flows/fl-f2-01-adopt-an-existing-project.md))
-is drawn below. The solid path runs the scan, the instruction step, the merge and the review, which are built. The
-dashed steps and the boxes after the review belong to the tickets named in the diagram.
+is drawn below. The solid path runs the scan, the instruction step, the pipeline, the merge and the review, which are
+built. The dashed steps and the boxes after the review belong to the tickets named in the diagram.
 
 ```mermaid
 flowchart LR
     flow[AdoptFlow: managed check] --> scan[Scan, built in T7.01]
     scan --> q{Continue? interactive only}
     q -- "no, or --scan-only" --> stop[Stop, nothing written]
+    q -- yes --> pip[CI, hooks, CODEOWNERS, protection, built in T7.04]
     q -- yes --> ins[Instructions, built in T7.02]
     q -- yes --> lin[Linter and formatter, T7.03]
-    q -- yes --> pip[CI, hooks, protection, T7.04]
     q -- yes --> inf[Inference by a read-only agent, T7.05]
     ins -.-> mer[Merge, built in T7.06]
     lin -.-> mer
-    pip -.-> mer
+    pip --> mer
     inf -.-> mer
     mer --> rev[Review, built in T7.06]
     rev -- "quit or not confirmed" --> canc[Cancelled, exit 130, review kept]
@@ -154,7 +162,8 @@ Today's run, in the order the code runs it:
 2. **Steps in order.** `AdoptFlow` asks the `AdoptStepRegistry` ([`step/registry/registry.py`](step/registry/registry.py))
    for the steps, the one it finds in the folder of each stage, in the order of the members of `AdoptStage`. Each one is
    built by `AdoptStepFactory` ([`step/factory/factory.py`](step/factory/factory.py)) and run once, as an `AsyncRunnable`
-   ([`step/step.py`](step/step.py)). The first is `ScanStep` ([`scan/step/step.py`](scan/step/step.py)).
+   ([`step/step.py`](step/step.py)). The first is `ScanStep` ([`scan/step/step.py`](scan/step/step.py)), and the
+   pipeline step, [`pipeline/step/step.py`](pipeline/step/step.py), is the one after the question.
 3. **Scan.** `ScanStep` runs `ProjectScan` ([`scan/scan.py`](scan/scan.py)) on the folder. It lists the files, asks each
    finder below, and gives one `ScanResult`. An empty result is an error (`SEAdoptionNothingFoundError`), which tells the
    person to run `hscaffold init`. Otherwise the result is kept in the state and shown by `ScanView`
@@ -162,11 +171,14 @@ Today's run, in the order the code runs it:
 4. **The question.** When the scan step is done, the flow asks whether to continue to the extraction. Without an
    interactive terminal it goes on without asking. `--scan-only` ends the flow here. Answering no ends it here too, with
    nothing written. Once the question is answered yes, the flow runs the steps after the scan, in the order of
-   `AdoptStage`: the instruction step, described below, then the merge and the review.
-5. **Merge.** `MergeStep` ([`merge/step/step.py`](merge/step/step.py)) runs `RuleMerge` ([`review/merge/merge.py`](review/merge/merge.py)).
+   `AdoptStage`: the instruction step and the pipeline step, both described below, then the merge and the review.
+5. **Pipeline.** `PipelineStep` ([`pipeline/step/step.py`](pipeline/step/step.py)) reads what the project enforces, in
+   the four readers of the next section, and joins the rules it finds into the rules of the state. It shows the count of
+   rules per source, whether the project has any CI, and each gap. It writes nothing.
+6. **Merge.** `MergeStep` ([`merge/step/step.py`](merge/step/step.py)) runs `RuleMerge` ([`review/merge/merge.py`](review/merge/merge.py)).
    It gives one `ExtractedRule` per rule, with the sources of every copy, and flags the pairs of rules that conflict.
-   It does no IO and is idempotent. Until the extraction steps of T7.03 to T7.05 exist, the state holds only the rules of the instruction step.
-6. **Review.** `ReviewStep` ([`review/step/step.py`](review/step/step.py)) runs `RuleReview` ([`review/review.py`](review/review.py)).
+   It does no IO and is idempotent. Until the extraction steps of T7.03 and T7.05 exist, the state holds only the rules of the instruction step and of the pipeline.
+7. **Review.** `ReviewStep` ([`review/step/step.py`](review/step/step.py)) runs `RuleReview` ([`review/review.py`](review/review.py)).
    With no rule, it says so and returns. Otherwise it reads the decisions already saved, applies them to the rules
    through `ReviewLedger` ([`review/ledger/ledger.py`](review/ledger/ledger.py)) and then either:
    - **Without a terminal**, `_unattended` prints the conflicts and the count of rules that wait, asks nothing and
@@ -178,21 +190,21 @@ Today's run, in the order the code runs it:
      word, its marker `(Proposed)` until it is confirmed, `[unenforced]` when no tool enforces it, and its sources.
      `ReviewInteraction` ([`review/interaction/interaction.py`](review/interaction/interaction.py)) then asks for each rule
      one of the keys below. Every decision is saved to the review file at once, so a review that stops can resume.
-7. **Keys.** The keys of the rule prompt are `c` to confirm, `e` to edit the statement (`StatementPrompt`
+8. **Keys.** The keys of the rule prompt are `c` to confirm, `e` to edit the statement (`StatementPrompt`
    ([`review/interaction/statement.py`](review/interaction/statement.py)) checks its length and refuses an empty or a
    secret-looking text), `r` to reject, `a` to confirm every rule of the group, `d` for the details (the default), `n` to
    skip, `s` for the summary and `q` to quit. Once every rule is asked, the summary is shown and the person is asked to
    continue to the installation. An answer of no, or `q`, is a cancelled review.
-8. **Outcome.** `RuleReview` gives a `ReviewOutcome`: every rule with its decision, the accepted ones (confirmed or edited,
+9. **Outcome.** `RuleReview` gives a `ReviewOutcome`: every rule with its decision, the accepted ones (confirmed or edited,
    with no unsettled conflict) and the count of those still waiting. `ReviewStep` keeps the accepted rules in the state.
    A cancelled review sets the exit code to `ExitCode.CANCELLED` (130), keeps the review file and prints that nothing was
    installed. Otherwise the exit code is success. Ctrl+C in the review ends the flow with the same code.
-9. **Review file.** `ReviewFile` ([`review/file/file.py`](review/file/file.py)) reads and writes
+10. **Review file.** `ReviewFile` ([`review/file/file.py`](review/file/file.py)) reads and writes
    `.hscaffold/adoption/review.yaml`, with one entry under `decisions` per rule: its `id`, its `statement`, its `status`
    (`confirmed`, `edited` or `rejected`), the `edited-statement` and the `decided-by`. A write goes to a temporary file in
    the same folder first, which then replaces the file, so an interrupted write leaves the old file whole. A file that
    cannot be read raises `SEReviewFileError` and is left untouched; a bad entry raises the error of its field.
-10. **Ctrl+C.** The flow raises `KeyboardInterrupt` where it stands, so that a question waiting for its answer is
+11. **Ctrl+C.** The flow raises `KeyboardInterrupt` where it stands, so that a question waiting for its answer is
     interrupted. It then prints that the adoption was cancelled and returns `CANCELLED`.
 
 ### The scan and its finders
@@ -256,16 +268,56 @@ extraction of [UC-F2-02](../../../../docs/specs/02-functional/f02-project-adopti
    read. It prints no statement and no excerpt.
    The gaps are kept in the extraction, so that a later review can show them.
 
+### The pipeline: CI, hooks, CODEOWNERS and branch protection
+
+`PipelineStep` runs four readers, each of which turns what it reads into extracted rules with a source (the file and
+its line, or the branch) and an enforcer (the check that runs). A rule has `enforced` set, since each comes from a
+setting that does run. Every reader writes its gaps under `not read`, the word `PipelineStep.NOT_READ` gives, next to
+the subject and the reason.
+
+| Reader | Reads | A rule says | Source of the rule | Enforcer |
+| --- | --- | --- | --- | --- |
+| [`CiRuleReader`](pipeline/ci/ci.py) | The jobs of the CI files, read as text by the reader of the Git host that claims each file | A job that runs a check passes before a merge. A job that runs no check, and calls nothing, gives no rule | The CI file and the job's lines, with an excerpt of the command | `CI job <name>: <command>`, the command masked |
+| [`HookRuleReader`](pipeline/hook/hook.py) | The pre-commit configuration and the files of the Git hook folders, read as UTF-8 and never run | A hook of the project runs before a commit | The hook's file and line | The hook's name |
+| [`CodeOwnerRuleReader`](pipeline/owner/owner.py) | The lines of the code owners files | A path has its owners, who must review a change to it | The file and the line of the pattern | The code owners file, with its pattern |
+| [`ProtectionRuleReader`](pipeline/protection/protection.py) | The branch protection of `main` and `develop`, from the Git host adapter | A setting of the branch refuses a merge that breaks it. A force push is refused only with a required check or approval, since a forbidden force push alone is the default | The host, named as the source's reader | The setting of the host |
+
+Four points of the pipeline need explaining to a reviewer:
+
+- **A gap, never a guess.** When a source cannot be read, its gap is kept and the step goes on. There are four kinds
+  of gap, each with the words the view shows as `not read`:
+  - an **unreadable source**, such as a CI file or a code owners file the reader cannot read, gives a gap that names the
+    file and the type of the error (`The file cannot be read: OSError.`), and no rule from it;
+  - an **unclaimed CI system** gives its gap with the reason of `CiRuleReader.UNCLAIMED_REASON`: the CI file is
+    found, and no Git host adapter reads that CI system, so nothing is read from it;
+  - **plain Git**, which has no host, gives the gap of `ProtectionRuleReader.PLAIN_REASON`: branch protection cannot be
+    read without a Git host, and nothing is guessed. The token to give is the generic one, `GENERIC_TOKEN`: a token of a
+    Git host adapter with read rights on the repository settings;
+  - a **refusing host**, which answers that it refuses the read, gives its own reason followed by the token to give,
+    `Give <TOKEN_HINT>.`, the least-privilege token of that host's adapter (its `TOKEN_HINT`). A branch with no setting
+    gives no rule.
+- **A literal token is replaced by its variable name.** Before a command is kept, the adapter's `mask()`
+  ([`extension/adapter/git/protection.py`](../../extension/adapter/git/protection.py)) replaces each literal value of an
+  environment variable of the command with `${NAME}`, the name of the variable, so the rule shows
+  `${GITHUB_TOKEN}` and never the value. No environment value is logged, and the token is never logged.
+- **A CI rule joins the linter rule of the same check.** `RuleJoin` ([`pipeline/join/join.py`](pipeline/join/join.py))
+  finds, for a CI rule whose check is a known tool, the linter rule of the same tool (the same `tool` in its sources).
+  It adds the CI rule's sources and enforcers to that rule, and marks it enforced. A CI rule with no linter rule of its
+  tool stays a rule of its own, and nothing else is merged.
+- **Ids never repeat.** `RuleNumbering` ([`pipeline/number/number.py`](pipeline/number/number.py)) starts after the rules
+  the state already holds, so each extracted rule gets a new id.
+
 ### What is never written, sent or logged
 
 - **Nothing is written by the scan.** The scan creates no file, no cache and no backup. The review writes only
   `.hscaffold/adoption/review.yaml`, and only when the person decides a rule; no review writes without a terminal. The
-  only read beyond the listing is one byte of a file, to know that it can be read.
+  pipeline step writes nothing. The only read beyond the listing is one byte of a file, to know that it can be read.
 - **Nothing is sent.** The scan and the review reach no network. The Git host comes from the remote as Git holds it, and
-  no host service is asked.
+  the branch protection is read through the host adapter's own client, when the adapter can be built.
 - **Nothing secret is logged or kept.** A message of an exception that is no engine error is dropped, since it may quote
-  the content of a file, and only its type name is logged. The text a person types for a rule is never logged, only the
-  counts. A statement that looks like a credential is refused.
+  the content of a file, and only its type name is logged. A cause that holds a secret is replaced by the type name. A
+  command of a CI file is masked before it is kept, and the pipeline shows only masked commands. The text a person
+  types for a rule is never logged, only the counts. A statement that looks like a credential is refused.
 
 ### How a later ticket adds its step
 
@@ -288,10 +340,11 @@ must run after the question is one whose stage comes after `AdoptStage.SCAN`: th
 ![graphify graph of this folder](.graphify/graph.svg)
 
 How to read it: each node is a class or a file of the folder, and each edge is a use: the review, the scan, the
-instruction step and their views are the densest part. The most connected nodes are `ReviewLedger` (21 edges),
-`ReviewView` (21 edges), `ProjectTree` (21 edges), `AdoptStep` (19 edges) and `ReviewFile` (17 edges), with
-`InstructionExtractor` and `InstructionDocument` among the nodes that the instruction step adds. The drawing is redone with
-`python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/module/adoption`, whenever the code changes.
+instruction step, their views and the pipeline readers are the densest part. The most connected nodes are
+`ReviewLedger` (21 edges), `ReviewView` (21 edges), `ProjectTree` (21 edges), `AdoptStep` (19 edges) and `ReviewFile`
+(17 edges), with `InstructionExtractor` and `InstructionDocument` among the nodes that the instruction step adds. The
+drawing is redone with `python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/module/adoption`, whenever
+the code changes.
 
 ## 📁 Structure
 
@@ -312,6 +365,15 @@ adoption/
 │   └── view/             # InstructionView: prints the files read and the gaps
 ├── merge/                # The merge of the rules, one step
 │   └── step/             # MergeStep: merges the rules of every source, one rule each
+├── pipeline/             # The pipeline step (T7.04): what CI, hooks, CODEOWNERS and protection enforce
+│   ├── step/             # PipelineStep: the step of the stage PIPELINE, joins and shows the rules
+│   ├── ci/               # CiRuleReader: the jobs of the CI files, one rule per job that runs a check
+│   ├── hook/             # HookRuleReader: pre-commit and Git hook files, never run
+│   ├── owner/            # CodeOwnerRuleReader: the lines of the code owners files
+│   ├── protection/       # ProtectionRuleReader: the branch protection a Git host adapter reads
+│   ├── check/            # CheckCommand: the check a shell command runs, read as text
+│   ├── join/             # RuleJoin: a CI rule joins the linter rule of the same tool
+│   └── number/           # RuleNumbering: gives each extracted rule its id, never twice
 ├── review/               # The review of the proposed rules (UC-F2-06)
 │   ├── review.py         # RuleReview: interactive or unattended, confirms what is kept
 │   ├── exception/        # review_errors.py: SEReviewError and SEReviewFileError
@@ -342,14 +404,17 @@ adoption/
 - [P7, project adoption](../../../../docs/specs/00-vision/roadmap/phases/08-p7-project-adoption.md) and
   [F2, project adoption](../../../../docs/specs/02-functional/f02-project-adoption/README.md).
 - [UC-F2-01, scan an existing project](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-01-scan-an-existing-project.md),
+  [UC-F2-04, extract what CI, hooks, CODEOWNERS and branch protection enforce](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-04-extract-what-ci-hooks-codeowners-and-branch-protection-enforce.md),
   [UC-F2-06, review and confirm the proposed rules](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-06-review-and-confirm-the-proposed-rules.md),
   [S-F2-01, scan results](../../../../docs/specs/02-functional/f02-project-adoption/screens/s-f2-01-scan-results.md),
   [S-F2-02, rule review](../../../../docs/specs/02-functional/f02-project-adoption/screens/s-f2-02-rule-review.md),
   [FL-F2-01, adopt an existing project](../../../../docs/specs/02-functional/f02-project-adoption/flows/fl-f2-01-adopt-an-existing-project.md),
   [BR-F2-01, no existing file changed without a backup](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-01-adoption-changes-no-existing-file-without-a-backup-and-a-confirmation.md),
+  [BR-F2-02, every extracted rule cites its source file and line](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-02-every-extracted-rule-cites-its-source-file-and-line.md),
   [BR-F2-03, an inferred convention stays proposed until confirmed](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-03-an-inferred-convention-stays-proposed-until-confirmed.md),
   [BR-F2-04, a rule with no enforcer is listed as unenforced](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-04-a-rule-with-no-enforcer-is-listed-as-unenforced.md),
   [BR-F2-05, the same rule from several sources is one rule](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-05-the-same-rule-from-several-sources-is-one-rule-with-all-its-sources.md),
+  [REQ-T08-03, no credential in a configuration file or a log](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md),
   [REQ-T09-02, non-interactive mode asks nothing](../../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md)
   and [REQ-T01-05, packs and adapters found through a registry](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md).
 - [UC-F2-02, extract the rules of the AI coding tool instructions](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-02-extract-the-rules-of-the-ai-coding-tool-instructions.md),

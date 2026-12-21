@@ -133,6 +133,23 @@ The adapter, in the order an operation runs:
    action to take. The token is never in an error. The adapter logs the failure at `ERROR` before it raises the error, and logs the
    name of the error, never its value.
 
+### The protection reader
+
+[`GitLabProtectionReader`](protection/protection.py) is the part of the adapter that reads what GitLab enforces without
+calling GitLab for the pipeline. It reads `.gitlab-ci.yml` as text, with the line of each `script` item of each job, and
+never runs it ([UC-F2-04](../../../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-04-extract-what-ci-hooks-codeowners-and-branch-protection-enforce.md)):
+
+- **Jobs.** Each script line of each job is one command, in the file's order, with the line where it starts. Hidden
+  jobs, whose key starts with a dot, and the global keywords (`default`, `include`, `stages`, `variables`, `workflow`,
+  `image`, `services`, `cache`, `before_script`, `after_script`) are skipped.
+- **Secrets.** A literal token in a command is masked with the name of its variable, so the command reads with
+  `$TOKEN` and not with its value ([REQ-T08-03](../../../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
+- **Branch protection.** When GitLab refuses the read of a branch's protection, the reader names the token to give it:
+  a token with the scope `api` and the Maintainer role on the project.
+
+`hscaffold adopt` calls the reader, through the registry of the readers of the Git host adapters, to extract the
+commands of an existing project ([REQ-T03-01](../../../../../../docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-01-one-interface-for-every-git-host.md)).
+
 ## 🧩 The CI pipeline
 
 The adapter owns one managed file, `.gitlab-ci.yml`, written at the root of the project as
@@ -234,6 +251,9 @@ gitlab/
 ├── client/
 │   ├── __init__.py        # The package, with no code of its own
 │   └── client.py          # GitLabApi: the REST calls, the token, the retries and the pages
+├── protection/
+│   ├── __init__.py        # The package, with no code of its own
+│   └── protection.py      # GitLabProtectionReader: the script lines of .gitlab-ci.yml, read as text
 └── reader/
     ├── __init__.py        # The package, with no code of its own
     └── reader.py          # GitLabReader: merge requests, approvals, checks, accounts and protected branches

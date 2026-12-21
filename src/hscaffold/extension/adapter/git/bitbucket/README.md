@@ -132,6 +132,30 @@ Two more degrade without a failure of the call: `read_branch_protection`, when t
 restrictions (a person reads them in the repository settings), and `set_branch_protection`, when signed commits are
 asked for, since Bitbucket Cloud has no signed-commit restriction (the other restrictions are set).
 
+### Reading the protection of the pipeline
+
+`BitbucketProtectionReader` reads the pipeline that Bitbucket runs, `bitbucket-pipelines.yml` at the root of the
+project, so that `hscaffold adopt` can list the checks the project enforces
+([UC-F2-04](../../../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-04-extract-what-ci-hooks-codeowners-and-branch-protection-enforce.md)).
+It is in [`protection/protection.py`](protection/protection.py), and `hscaffold adopt` calls it through the
+`ProtectionReader` interface of the Git host adapters.
+
+- **The file is read, never run.** The reader parses the YAML as text. It reads the `default` pipeline and the
+  `branches`, `tags`, `bookmarks`, `pull-requests` and `custom` pipelines, through their steps and their `parallel`
+  groups, in the order of the file.
+- **One line per script item.** Each item of the `script` list of each step gives one `PipelineJob`, with the step
+  name and the line where the item starts (a block scalar starts on the line after its `|` or `>`). Parallel steps are
+  read like the others.
+- **Literal tokens are masked.** Each script line passes through `mask` before it is returned, so that a token written
+  in the file never reaches the report or a log
+  ([REQ-T08-03](../../../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
+- **Branch restrictions name their token.** Bitbucket's branch restrictions cannot be read without a token that has
+  the scope `repository:admin`. When they cannot be read, the reader names that token, with the `TOKEN_HINT`
+  `an access token with the scope repository:admin`, so that the person knows what to grant
+  ([REQ-T03-01](../../../../../../docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-01-one-interface-for-every-git-host.md)).
+- **A malformed file is refused.** A file that is not YAML, or whose shape is not a pipeline, raises
+  `SEPipelineReadUnparsableError` and names the line.
+
 ## 🧾 Operations
 
 `BitbucketAdapter` implements the 27 operations of [`GitHostAdapter.OPERATIONS`](../host.py). It declares four
@@ -241,6 +265,8 @@ src/hscaffold/extension/adapter/git/bitbucket/
 ├── bitbucket.py            # BitbucketAdapter: the operations, degrades what Bitbucket cannot do
 ├── client/
 │   └── client.py           # BitbucketApi: the HTTP client, the token and the error mapping
+├── protection/
+│   └── protection.py      # BitbucketProtectionReader: the script lines of bitbucket-pipelines.yml, masked
 └── reader/
     └── reader.py           # BitbucketReader: accounts, branches, pull requests, statuses and restrictions
 ```

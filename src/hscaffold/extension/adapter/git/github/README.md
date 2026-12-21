@@ -274,6 +274,38 @@ host has no image template, so no tool chooses another image.
 - The automerge and the release jobs: the pipeline runs the checks, and the merge is left to the label and to the person.
 - The syntax check of the rendered file against GitHub's schema, which the pipeline tests will run (REQ-T03-06, criterion 4).
 
+## 🛡️ Branch protection reader
+
+The `protection/` folder reads what GitHub enforces on a project that already has code. `GitHubProtectionReader` reads
+the workflows of `.github/workflows/` (`*.yml` and `*.yaml`) as text, and never runs them. It walks each job and each
+step, and keeps two kinds of entry: a `run` command, with the line where it starts and, for a multi-line value, the line
+where it ends; and a `uses` call of a file of the project, a value that starts with `./`, with its line. A remote action
+is skipped.
+
+Before it reports a command, the reader masks the literal tokens it holds: a value that the workflow, the job or the
+step sets in its `env` mapping is replaced by the name of its variable, so that no secret of the file reaches the
+report ([REQ-T08-03](../../../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
+The environment is merged in that order: workflow, then job, then step.
+
+The reader reads the ruleset of the host through the same interface as the other hosts, one operation of the Git host
+interface ([REQ-T03-01](../../../../../../docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-01-one-interface-for-every-git-host.md)).
+When GitHub refuses to show branch protection, the reader does not fail the adoption: it degrades the answer and names
+the least-privilege token to give, a classic token with the scope `repo`, or a fine-grained token with the permissions
+`Administration: read` and `Metadata: read`. A workflow that is not valid YAML, or not of the workflow shape, is refused
+with the path and the line of the fault.
+
+`hscaffold adopt` calls this reader to extract what the CI workflows, the hooks, the CODEOWNERS file and the branch
+protection enforce ([UC-F2-04](../../../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-04-extract-what-ci-hooks-codeowners-and-branch-protection-enforce.md)).
+
+```mermaid
+flowchart LR
+    Adopt["hscaffold adopt"] --> Reader["GitHubProtectionReader"]
+    Workflows[".github/workflows/*.yml"] --> Reader
+    Reader --> Mask["mask: literal tokens become variable names"]
+    Reader --> Jobs["PipelineJob: path, job, step, line, command"]
+    Reader -. "branch protection refused" .-> Hint["Least-privilege token named"]
+```
+
 ## 🕸️ Code graph
 
 ![graphify graph of src/hscaffold/extension/adapter/git/github](.graphify/graph.svg)
@@ -301,6 +333,9 @@ github/
 ├── client/
 │   ├── __init__.py              # The package, with no code of its own
 │   └── client.py                # GitHubClient: the REST and GraphQL calls, the token, the retries and the errors
+├── protection/
+│   ├── __init__.py              # The package, with no code of its own
+│   └── protection.py            # GitHubProtectionReader: the workflow commands and calls, masked and with their lines
 └── reader/
     ├── __init__.py              # The package, with no code of its own
     └── reader.py                # GitHubAnswer: GitHub's bodies read into the engine's models

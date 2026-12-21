@@ -27,9 +27,10 @@ sources of each line are in [the progress report](../progress-report.md).
 | ⏱️ Running for | Per running ticket: first `ticket-run`, runs, time worked (`progress.py timings`) |
 
 The session **relays each report whole, as printed**: its Markdown, its icons, every line, never summarised, never
-rewritten, and a last one when the watch ends, fails or stalls (⚠️ no change for 20 minutes). A source that fails
-prints one ⚠️ line in its own section, and the report still prints. `progress.py once` and `tickets.py watch <refs>
---once` give the report on demand.
+rewritten, and a last one when the watch ends, fails or stalls (⚠️ no change for 20 minutes). A source that fails prints
+one ⚠️ line in its own section, and the report still prints. A worktree removed while the report reads it is no failure:
+it is skipped, and the other worktrees and the pull requests still print (L-138). `progress.py once` and `tickets.py
+watch <refs> --once` give the report on demand.
 
 **One definition of a live run.** The 🧭 Milestone writes an open ticket `⏹️ stopped` only when the 👥 Live runs
 section lists no live run of it: both decide by `LiveWorkflows.stalled`, and a step still inside a running tool call is
@@ -42,32 +43,34 @@ task and the files it owns; what it is doing now (the last file it changed and h
 its results so far. It is read from the files it owns and its own report file, never from its transcript. A worker
 on a background branch already shows in 🌿 with its files and last edit.
 
-**Why:** a ticket run takes from minutes to hours in the background, and the person must see it moving without
-asking. The owner asked for this report again and again, each time because the update fell short of it: on
-2026-11-27 ("2 minutes updates, colourized, exhaustive, with icons", the CPU and RAM, what each agent does, the
-tickets left in the milestone and how long it has run); on 2026-11-28 during `/issue-plan P1` and twice during
-`/issue-run P1` ("The updates you give me every 2 minutes MUST be exhaustive, colourized, with icons", "It must always
-give a status of where we are and what remains in the milestone", and a relay summarised in two lines was a failure);
-on 2026-11-29 (the time each running ticket has run, the free disk); and on 2026-12-01 (progress bars of each
-ticket's steps, then "Always give me 2 minutes updates (colourized, well-organized, exhaustive & with icons)"). Each
-time the session improvised the report in a shell script of its scratchpad, lost with it. The harness now prints the
-report itself, in one format, so the person never has to ask for it again. On 2026-12-18 the milestone of
-`tickets.py watch` wrote T5.28 `⏹️ stopped: open, but no run of it is live` while the same report's Live runs section
-listed its run `wf_672dd131-0f4`, its verifier `⏳ Bash call running for 20m27s` in `checks.py --ticket T5.28`: the
-milestone counted a run killed after 20 minutes without a file change, the Live runs section waited for the call's
-deadline. The session trusted the milestone and started a second run, and two runs of T5.28 verified at once until
-one was stopped by hand.
+**Why:** a ticket run takes from minutes to hours in the background, and the person must see it moving without asking.
+The owner asked for this report again and again, each time because the update fell short of it: on 2026-11-27 ("2
+minutes updates, colourized, exhaustive, with icons", the CPU and RAM, what each agent does, the tickets left in the
+milestone and how long it has run); on 2026-11-28 during `/issue-plan P1` and twice during `/issue-run P1` ("The updates
+you give me every 2 minutes MUST be exhaustive, colourized, with icons", "It must always give a status of where we are
+and what remains in the milestone", and a relay summarised in two lines was a failure); on 2026-11-29 (the time each
+running ticket has run, the free disk); and on 2026-12-01 (progress bars of each ticket's steps, then "Always give me 2
+minutes updates (colourized, well-organized, exhaustive & with icons)"). Each time the session improvised the report in
+a shell script of its scratchpad, lost with it. The harness now prints the report itself, in one format, so the person
+never has to ask for it again. On 2026-12-18 the milestone of `tickets.py watch` wrote T5.28 `⏹️ stopped: open, but no
+run of it is live` while the same report's Live runs section listed its run `wf_672dd131-0f4`, its verifier `⏳ Bash call
+running for 20m27s` in `checks.py --ticket T5.28`: the milestone counted a run killed after 20 minutes without a file
+change, the Live runs section waited for the call's deadline. The session trusted the milestone and started a second
+run, and two runs of T5.28 verified at once until one was stopped by hand. On 2026-12-21 a finish removed its
+`T3.34-rebuild-*` worktree between `git worktree list` and the `git -C` that read it, and the whole 🌿 section, its pull
+requests included, became one ⚠️ line (L-138).
 
-**Check:** `tests/harness/progress/report/` fails when the report lacks its header or one of its six sections, or
-prints them out of order; when a bar has not ten cells, its colour or its percentage; when the Waves step does not
-count as done once every task of the plan is integrated, or a fix task fills the tasks bar; when a blocked agent does
-not say why, or a stopped run is listed as live; when a failing milestone or an offline `gh` costs more than its one
-⚠️ line, or stops the sections after it; when a cache counts as the last edit of a worktree, or a pull request that
-conflicts with develop does not say so; when the usage line shows without `HS_USAGE_CACHE`, or not with it.
-`tests/harness/progress/report/sections/test_milestone_section.py` fails when a run whose agent has been inside one
-Bash call for longer than 20 minutes is written `⏹️ stopped` while the Live runs section lists it.
-`tests/harness/tickets/test_groups.py` checks the milestone lines of `tickets.py watch` (`▶️ CAN START`, 🛠️ plan
-being written, ✋ waiting for the person). `tests/harness/tickets/choice/test_report_live_run.py` fails when a run
-whose gate agent starts while the report is written is listed live but offered by a `▶️ CAN START` line, or a ticket
-it overlaps is said to wait for another. The conversation shows the whole report at least every 2 minutes for the
-whole run.
+**Check:** `tests/harness/progress/report/` fails when the report lacks its header or one of its six sections, or prints
+them out of order; when a bar has not ten cells, its colour or its percentage; when the Waves step does not count as
+done once every task of the plan is integrated, or a fix task fills the tasks bar; when a blocked agent does not say
+why, or a stopped run is listed as live; when a failing milestone or an offline `gh` costs more than its one ⚠️ line, or
+stops the sections after it; when a cache counts as the last edit of a worktree, or a pull request that conflicts with
+develop does not say so; when a worktree removed while the section reads it costs more than one `DEBUG` line, or drops
+the other worktrees and the pull requests (L-138), or a worktree still on disk that git cannot read no longer fails the
+section; when the usage line shows without `HS_USAGE_CACHE`, or not with it.
+`tests/harness/progress/report/sections/test_milestone_section.py` fails when a run whose agent has been inside one Bash
+call for longer than 20 minutes is written `⏹️ stopped` while the Live runs section lists it.
+`tests/harness/tickets/test_groups.py` checks the milestone lines of `tickets.py watch` (`▶️ CAN START`, 🛠️ plan being
+written, ✋ waiting for the person). `tests/harness/tickets/choice/test_report_live_run.py` fails when a run whose gate
+agent starts while the report is written is listed live but offered by a `▶️ CAN START` line, or a ticket it overlaps is
+said to wait for another. The conversation shows the whole report at least every 2 minutes for the whole run.

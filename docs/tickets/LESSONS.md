@@ -137,6 +137,7 @@ happened, so that each problem is closed once and never met twice
 | [L-135](#l-135) | 2026-12-21 | A worker's false claim on a file no task owns gave it the file and stopped the run | 🟢 Closed |
 | [L-136](#l-136) | 2026-12-21 | A pull request with every check green stayed open: automerge did not run after the binaries workflow | 🟢 Closed |
 | [L-137](#l-137) | 2026-12-21 | A GitHub API error in the merge step left a pull request with every check green unmerged | 🟢 Closed |
+| [L-138](#l-138) | 2026-12-21 | The progress report dropped its whole worktrees section when a worktree vanished mid-read | 🟢 Closed |
 | [L-139](#l-139) | 2026-12-21 | A finish whose only conflicts with develop were READMEs stopped the run | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
@@ -1876,6 +1877,21 @@ happened, so that each problem is closed once and never met twice
   (test_a_merge_that_fails_for_a_moment_is_made_again and three more fail on the automerge.yml of origin/develop)
 - **Test:** `tests/ci/release/test_automerge.py`
 - **Rule:** [TKT-15](../../.claude/rules/tickets.md#tkt-15)
+
+### <a id="l-138"></a>L-138: The progress report dropped its whole worktrees section when a worktree vanished mid-read
+
+- **Status:** 🟢 Closed
+- **Seen:** tickets.py watch at 11:38: the 🌿 section was one line, ⚠️ worktrees: could not be read
+  (SEReportSourceFailed: git -C .../T3.34-rebuild-3p01ef7p exited 128: fatal: cannot change to ...).
+- **What happened:** A finish removed its temporary rebuild worktree between git worktree list and the git -C that read
+  it, so every worktree and every pull request line of the report was lost.
+- **Cause:** WorktreesSection read each listed worktree with git -C and let any failure end the whole section, a removed
+  folder included.
+- **Fix:** WorktreesSection._present_tree_lines skips a listed worktree whose folder is gone before or while git -C
+  reads it, with one DEBUG line, so the other worktrees and the pull requests still print. A worktree still on disk that
+  git cannot read keeps the section's warning line.
+- **Test:** `tests/harness/progress/report/test_worktrees_section.py`
+- **Rule:** [TKT-9](../../.claude/rules/tickets.md#tkt-9)
 
 ### <a id="l-139"></a>L-139: A finish whose only conflicts with develop were READMEs stopped the run
 

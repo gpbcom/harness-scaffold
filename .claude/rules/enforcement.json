@@ -561,7 +561,7 @@
    {
     "kind": "test",
     "path": "tests/harness/progress/report/test_worktrees_section.py",
-    "what": "caches are no edit, the pull requests with their CI counts from gh pr checks, a pull request that conflicts with develop says so and needs the person while UNKNOWN shows nothing (L-110), only the repository's own clean trees and task worktrees hidden"
+    "what": "caches are no edit, the pull requests with their CI counts from gh pr checks, a pull request that conflicts with develop says so and needs the person while UNKNOWN shows nothing (L-110), only the repository's own clean trees and task worktrees hidden, a worktree removed while the section reads it skipped with one DEBUG line while the other worktrees and the pull requests still print and one still on disk that git cannot read still fails the section (L-138)"
    },
    {
     "kind": "test",

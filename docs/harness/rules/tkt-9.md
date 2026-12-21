@@ -73,4 +73,7 @@ call for longer than 20 minutes is written `⏹️ stopped` while the Live runs 
 `tests/harness/tickets/test_groups.py` checks the milestone lines of `tickets.py watch` (`▶️ CAN START`, 🛠️ plan being
 written, ✋ waiting for the person). `tests/harness/tickets/choice/test_report_live_run.py` fails when a run whose gate
 agent starts while the report is written is listed live but offered by a `▶️ CAN START` line, or a ticket it overlaps is
-said to wait for another. The conversation shows the whole report at least every 2 minutes for the whole run.
+said to wait for another. `tests/harness/tickets/group/test_group_report.py` fails when the checks of a ticket's
+pull request (`#<n> ✅ ❌ ⏳ ⏭️`) count a `cancelled`, `timed_out`, `action_required`, `startup_failure` or `stale`
+check anywhere but ❌, a `neutral` one anywhere but ⏭️, or an earlier run of a check run again beside its latest
+(L-143). The conversation shows the whole report at least every 2 minutes for the whole run.

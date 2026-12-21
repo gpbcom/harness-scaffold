@@ -142,6 +142,7 @@ happened, so that each problem is closed once and never met twice
 | [L-140](#l-140) | 2026-12-21 | A test keyring became the default keyring of later tests | 🟢 Closed |
 | [L-141](#l-141) | 2026-12-21 | A refresh in a ticket's own home waited for the finishes of other homes | 🟢 Closed |
 | [L-142](#l-142) | 2026-12-21 | A refresh held finish.lock for 100 minutes drawing its graphs while other finishes waited | 🟢 Closed |
+| [L-143](#l-143) | 2026-12-21 | The report counted a cancelled check nowhere, so a pull request automerge could not merge looked green | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -1977,3 +1978,20 @@ happened, so that each problem is closed once and never met twice
   its own lock and draws under it. A home whose harness predates #434 keeps its old code until it is rebuilt on develop
 - **Test:** `tests/harness/ticket_tree/lock/test_graphs_outside_lock.py`
 - **Rule:** [TKT-16](../../.claude/rules/tickets.md#tkt-16)
+
+### <a id="l-143"></a>L-143: The report counted a cancelled check nowhere, so a pull request automerge could not merge looked green
+
+- **Status:** 🟢 Closed
+- **Seen:** #437, 2026-12-21: GitHub had no macOS runner and cancelled the macOS job; the report's line of the pull
+  request read ✅8 ❌0 ⏳0 ⏭️1
+- **What happened:** The line looked green while automerge.yml could not merge #437, and after gh run rerun --failed the
+  old cancelled run and its rerun of the same check would both have counted
+- **Cause:** GroupReport.CHECKS_JQ counted each conclusion under its own name over every check run of the commit, and
+  pull_request_line showed only success, failure, pending and skipped: cancelled, timed_out, action_required,
+  startup_failure, stale and neutral were counted nowhere, and every earlier run of a rerun check was counted beside its
+  latest one
+- **Fix:** CHECKS_JQ keeps only the latest run of each check name (the highest id) and counts its conclusion in one of
+  four states: success ✅, neutral and skipped ⏭️, none yet ⏳, and every other conclusion ❌, as none of them lets
+  automerge.yml merge; GroupReport.checks_text writes the line from that count, in the same format
+- **Test:** `tests/harness/tickets/group/test_group_report.py`
+- **Rule:** [TKT-9](../../.claude/rules/tickets.md#tkt-9)

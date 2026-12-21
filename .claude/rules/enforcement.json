@@ -565,6 +565,11 @@
    },
    {
     "kind": "test",
+    "path": "tests/harness/tickets/group/test_group_report.py",
+    "what": "the checks of a pull request in the report: only the latest run of each check name counts, cancelled, timed_out, action_required, startup_failure, stale and failure are failed, neutral and skipped are skipped, no conclusion is pending (L-143)"
+   },
+   {
+    "kind": "test",
     "path": "tests/harness/progress/live/test_session_processes.py",
     "what": "a run lives as long as its session's process: an exited process, a pid given again to another process or a session never registered make it dead, and no sessions folder leaves it unknown (L-66)"
    },

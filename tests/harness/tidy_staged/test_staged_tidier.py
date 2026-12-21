@@ -1,5 +1,5 @@
 """A missing tool never blocks a commit: the pre-commit step notes it and lets the commit through, since CI checks the
-format and the graphs anyway (TKT-13, TKT-24, TKT-29)."""
+format anyway; and it draws no README graph, drawn when the phase ends (TKT-13, TKT-24, TKT-29)."""
 
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ def a_tidier_without_ruff(base: Path) -> StagedTidier:
 
 
 class TestStagedTidier:
-    def test_missing_ruff_and_uvx_are_notes_and_the_commit_goes_through(
+    def test_a_missing_ruff_is_a_note_and_the_commit_goes_through(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         main = a_staged_repo(tmp_path)
@@ -37,11 +37,7 @@ class TestStagedTidier:
         outcome = a_tidier_without_ruff(tmp_path).tidy(main)
         assert outcome.refusals == []
         assert outcome.formatted == []
-        assert outcome.redrawn == []
-        assert outcome.notes == [
-            "the staged Python files are not formatted: ruff is not installed.",
-            f"the graph of {FOLDER} is not redrawn: uvx is not installed.",
-        ]
+        assert outcome.notes == ["the staged Python files are not formatted: ruff is not installed."]
         assert (main / "a.py").read_text(encoding="utf-8") == "x=1\n"
 
     def test_the_command_prints_the_notes_and_exits_0(
@@ -61,18 +57,8 @@ class TestStagedTidier:
         git(main, "init", "-q", "-b", "feature/tidy")
         write(main, {"a.py": "x=1\n"})
         outcome = StagedTidier().tidy(main)
-        assert outcome == ([], [], [], [])
+        assert outcome == ([], [], [])
         assert (main / "a.py").read_text(encoding="utf-8") == "x=1\n"
 
     def test_the_command_takes_no_argument(self) -> None:
         assert TidyStagedCommand().handle(["--all"]) == 2
-
-    def test_a_repository_without_any_graph_draws_none_and_notes_nothing(
-        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-    ) -> None:
-        main = a_staged_repo(tmp_path)
-        git(main, "rm", "-q", "--cached", OTHER_GRAPH)
-        monkeypatch.setenv("PATH", only_git(tmp_path))
-        outcome = a_tidier_without_ruff(tmp_path).tidy(main)
-        assert outcome.redrawn == []
-        assert outcome.notes == ["the staged Python files are not formatted: ruff is not installed."]

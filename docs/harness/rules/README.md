@@ -75,7 +75,7 @@ How parts of the harness work, beyond what one rule says:
 | [TKT-26](tkt-26.md) | A release reaches `master` by itself, with its changelog, its release notes and its test reports |
 | [TKT-27](tkt-27.md) | The harness cleans up after itself: every temporary file, folder, worktree and process goes when its run ends, even a killed one |
 | [TKT-28](tkt-28.md) | Every branch of the person's work is pushed with its pull request labelled `automerge`, without asking first |
-| [TKT-29](tkt-29.md) | Every folder's README is as professional as the root one, with a Mermaid diagram, a fresh graphify graph and the prose of how it works |
+| [TKT-29](tkt-29.md) | Every folder's README is as professional as the root one, with a Mermaid diagram and the prose of how it works; its graphify graph is drawn only when each milestone ends, never by a ticket |
 | [TKT-30](tkt-30.md) | When a phase is done, the harness-efficiency analysis writes `docs/tickets/HARNESS-EFFICIENCY-P<n>.md`, with its ranked levers, before the next phase starts |
 | [TKT-31](tkt-31.md) | In the CI, each agent acts as its role, with that role's tools only, and no role merges, deploys, sets Ready or removes the approval label |
 | [TKT-32](tkt-32.md) | The agent team's workers each commit on their own local `team/<ID>/<role>` branch, and a handoff is integrated only once it is checked and Accepted |

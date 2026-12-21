@@ -156,7 +156,7 @@
    {
     "kind": "test",
     "path": "tests/harness/check_plan/test_check_plan_shared_files.py",
-    "what": "check_plan.py refuses a plan whose project README folder has no single task owning its README.md and .graphify/, or whose root manifest and lock file belong to different tasks; a container's README is never required (LV-P0-02)"
+    "what": "check_plan.py refuses a plan whose project README folder has no task owning its README.md, or whose root manifest and lock file belong to different tasks; a container's README and a README's graph are never required (LV-P0-02, L-144)"
    }
   ],
   "TKT-5": [
@@ -243,12 +243,12 @@
    {
     "kind": "script",
     "path": ".claude/scripts/tickets/ticket_tree.py",
-    "what": "finish fetches develop just before its push and rebuilds the branch on it when it moved, redrawing conflicting graphs; any other conflict publishes nothing; a rewritten published branch is pushed with a lease on its head before the fetch (L-121)"
+    "what": "finish fetches develop just before its push and rebuilds the branch on it when it moved, a conflicting generated file taking develop's version and no graph drawn; any other conflict publishes nothing; a rewritten published branch is pushed with a lease on its head before the fetch (L-121)"
    },
    {
     "kind": "test",
     "path": "tests/harness/ticket_tree/finish_onto_develop/test_finish_onto_develop.py",
-    "what": "a develop that moves during the finish gets the commit on top of it; graphs both sides redrew are drawn again from the merged code; a source file both changed stops the finish with nothing published (L-121)"
+    "what": "a develop that moves during the finish gets the commit on top of it, which holds no graph, develop's redrawn graph kept; a source file both changed stops the finish with nothing published (L-121, L-144)"
    },
    {
     "kind": "test",
@@ -734,12 +734,12 @@
    {
     "kind": "hook",
     "path": ".githooks/pre-commit",
-    "what": "runs gitflow.py pre-commit, then tidy_staged.py, which formats the staged Python files and redraws stale graphs"
+    "what": "runs gitflow.py pre-commit, then tidy_staged.py, which formats the staged Python files and draws no graph"
    },
    {
     "kind": "script",
     "path": ".claude/scripts/bootstrap_harness/layout/derived_files.py",
-    "what": "formats the ticket's Python files and redraws stale graphs at integrate, checks.py and finish"
+    "what": "formats the ticket's Python files and writes the importers map again at integrate, checks.py and finish, never a graph"
    },
    {
     "kind": "test",
@@ -749,7 +749,7 @@
    {
     "kind": "test",
     "path": "tests/harness/layout/test_derived_files.py",
-    "what": "the refresh formats the changed Python files and redraws stale leaf graphs"
+    "what": "the refresh formats the changed Python files and draws no graph, even a stale one"
    },
    {
     "kind": "test",
@@ -776,7 +776,7 @@
    {
     "kind": "test",
     "path": "tests/harness/ticket_tree/changes/test_ticket_tree_changes_generated.py",
-    "what": "a generated file (a .graphify graph, a lock file) gets one link and no line ranges, and a lines cell stops at 20 links"
+    "what": "a generated file (a lock file) gets one link and no line ranges, a graph is left out of the table as finish leaves it out of the commit, and a lines cell stops at 20 links"
    }
   ],
   "TKT-15": [
@@ -950,7 +950,7 @@
    {
     "kind": "test",
     "path": "tests/harness/tickets/file_lock/test_tickets_file_lock_derived.py",
-    "what": "a plan that changes a module of erp_models locks the areas of the packages backend/models/importers.yaml says import it (a module no package imports, or one not listed yet, locks none); importers.yaml and a container folder's graph hold no plan; a service folder of either layout (D576) holds uv.lock"
+    "what": "a plan that changes a module of erp_models locks the areas of the packages backend/models/importers.yaml says import it (a module no package imports, or one not listed yet, locks none); importers.yaml and every README graph hold no plan; a service folder of either layout (D576) holds uv.lock"
    },
    {
     "kind": "test",
@@ -1014,8 +1014,8 @@
    },
    {
     "kind": "test",
-    "path": "tests/harness/ticket_tree/lock/test_graphs_outside_lock.py",
-    "what": "a finish, on its head or behind develop, and a refresh in the main checkout draw their graphs before they take finish.lock, graphify never running while it is held, and write them under it from the graphs drawn, once each (L-142)"
+    "path": "tests/harness/ticket_tree/graph/test_no_graph_in_a_ticket.py",
+    "what": "a finish, on its head or behind develop, and a refresh draw no graph, under finish.lock or outside it, and commit none (L-142, L-144)"
    }
   ],
   "TKT-17": [
@@ -1220,7 +1220,7 @@
    },
    {
     "kind": "test",
-    "path": "tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt_graphs.py",
+    "path": "tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt_readmes.py",
     "what": "a problem the plan did not have before a file was given to a task is reported at once, not at the push gate (L-92)"
    },
    {
@@ -1686,12 +1686,12 @@
    {
     "kind": "script",
     "path": ".claude/scripts/docs/readmes.py",
-    "what": "check prints every README that lacks a section in order, its Mermaid diagram, its graph or the reason it has none, and every graph whose sources changed since it was drawn; graph draws it with the pinned graphify"
+    "what": "check prints every README that lacks a section in order, its Mermaid diagram, or a graph or the reason it has none, never a stale graph; graph --all, run when a phase ends, draws every missing or stale graph with the pinned graphify and removes those of folders with no README or no code"
    },
    {
     "kind": "test",
     "path": "tests/harness/docs/test_readmes.py",
-    "what": "the shape, the diagram, a missing, stale or empty graph are refused, tests and documents never make a graph stale, and every README of the repository passes"
+    "what": "the shape, the diagram, and a graph not drawn yet or empty without its reason are refused, a stale graph is no problem of check though graph_problems still finds it, tests and documents never make a graph stale, and every README of the repository passes"
    },
    {
     "kind": "test",
@@ -1711,12 +1711,12 @@
    {
     "kind": "ci",
     "path": ".github/workflows/ci.yml",
-    "what": "CI's harness job runs tests/harness, so a stale graph or a README out of shape fails CI"
+    "what": "CI's harness job runs tests/harness, so a README out of shape, or a ticket run that draws or commits a graph, fails CI"
    },
    {
     "kind": "agent",
     "path": ".claude/agents/doc-writer.md",
-    "what": "writes or updates the README of every folder its task changes, with the readme skill, and redraws the graphs"
+    "what": "writes or updates the README of every folder its task changes, with the readme skill, and never draws a graph nor touches .graphify/ or the Code graph paragraph"
    },
    {
     "kind": "agent",
@@ -1726,7 +1726,7 @@
    {
     "kind": "test",
     "path": "tests/harness/layout/test_derived_files.py",
-    "what": "a container folder (READMEs below it, no project of its own) has its graph derived: no ticket holds it, a stale one is redrawn, or noted when graphify is missing"
+    "what": "every README graph is derived: no ticket holds it, and a refresh draws none, even a stale one"
    },
    {
     "kind": "test",
@@ -1737,21 +1737,6 @@
     "kind": "test",
     "path": "tests/harness/checks/derived/test_checks_derived.py",
     "what": "checks.py writes the derived files again in its clean tree before the checks, never in the main checkout, and only when the ticket changed Python code"
-   },
-   {
-    "kind": "workflow",
-    "path": ".github/workflows/ci.yml",
-    "what": "the graphs job checks every README, then redraws the graphs a change reaches and compares them byte for byte"
-   },
-   {
-    "kind": "script",
-    "path": ".claude/scripts/bootstrap_harness/docs/graph_verifier.py",
-    "what": "redraws a graph with the pinned graphify and compares it with the committed one"
-   },
-   {
-    "kind": "test",
-    "path": "tests/harness/docs/verify/test_graph_verifier.py",
-    "what": "an edited or missing graph fails, the committed one is written back"
    },
    {
     "kind": "test",
@@ -1765,8 +1750,33 @@
    },
    {
     "kind": "test",
-    "path": "tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt_graphs.py",
-    "what": "a README no task owned is given to a blocked task with its folder's graph files, or refused when another task holds one of them; a container's README is given alone (L-92)"
+    "path": "tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt_readmes.py",
+    "what": "a README no task owned is given alone to a blocked task, a graph asked for is left as a derived file, and a new problem of the plan is reported (L-92, L-144)"
+   },
+   {
+    "kind": "script",
+    "path": ".claude/scripts/bootstrap_harness/docs/milestone_graphs.py",
+    "what": "draws, when a phase ends, every missing or stale README graph of the repository and only those, removes the graphs of folders with no README or no code, and names each graph's most connected nodes for its README"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/docs/milestone/test_milestone_graphs.py",
+    "what": "graph --all draws every missing or stale graph once, leaves a fresh one alone, removes an orphan's and a codeless folder's, and fails without uvx (L-144)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/graph/test_no_graph_in_a_ticket.py",
+    "what": "integrate never applies a worker's graph, and a finish, on its head or behind develop, and a refresh draw no graph and commit none, a stray graph left uncommitted (L-144)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/tidy_staged/test_tidy_staged_hook.py",
+    "what": "a commit that makes a graph stale draws none (L-144)"
+   },
+   {
+    "kind": "workflow",
+    "path": ".claude/skills/issue-run/SKILL.md",
+    "what": "step 7 draws every graph with readmes.py graph --all when the watched group finishes a phase, and publishes them on a feature/harness-graphs-P<n> branch with automerge"
    }
   ],
   "TKT-30": [

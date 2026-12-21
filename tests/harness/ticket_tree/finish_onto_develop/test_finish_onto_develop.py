@@ -1,7 +1,8 @@
 """``finish`` never publishes a commit that does not merge onto the current ``origin/develop`` (TKT-5, L-121).
 
 T5.22's finish checked ``origin/develop`` first, then drew its graphs for 21 minutes while #388 and #389 merged: its
-commit sat on the old ``develop``, and its pull request #390 conflicted on three graphs, which GitHub cannot merge.
+commit sat on the old ``develop``, and its pull request #390 conflicted on three graphs, which GitHub cannot merge. A
+ticket now commits no graph (TKT-29, L-144), so a graph ``develop`` redrew meanwhile is ``develop``'s alone.
 """
 
 from __future__ import annotations
@@ -19,7 +20,7 @@ from tests.harness.ticket_tree.finish_onto_develop.helpers import (
     develop_moves,
     finish_while_develop_moves,
     merges_cleanly,
-    published_graph_problems,
+    published_text,
     remote_head,
     ticket_ready,
     tools,
@@ -44,7 +45,7 @@ class TestFinishOntoDevelop:
         assert merges_cleanly(main, head)
         assert (main / "harness.txt").read_text(encoding="utf-8") == "fixed\n"
 
-    def test_graphs_both_sides_redrew_are_drawn_again_from_the_merged_code(
+    def test_a_graph_develop_redrew_meanwhile_stays_develop_s_and_the_commit_holds_none(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         tools(tmp_path, monkeypatch)
@@ -53,10 +54,12 @@ class TestFinishOntoDevelop:
         finish_while_develop_moves(main, move)
         head = git(main, "rev-parse", SHARED_BRANCH)
         assert git(main, "rev-parse", f"{SHARED_BRANCH}^") == remote_head(tmp_path, "develop")
-        assert GRAPH in git(main, "show", "--name-only", "--format=", head).splitlines()
+        committed = git(main, "show", "--name-only", "--format=", head).splitlines()
+        assert MINE in committed
+        assert GRAPH not in committed
         assert remote_head(tmp_path) == head
         assert merges_cleanly(main, head)
-        assert published_graph_problems(tmp_path, "published") == []
+        assert published_text(tmp_path, "published", GRAPH).strip() == git(main, "show", f"origin/develop:{GRAPH}")
 
     def test_a_source_file_both_sides_changed_stops_the_finish_and_publishes_nothing(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch

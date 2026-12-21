@@ -48,8 +48,8 @@ engine runs these tickets itself.
   **Harness-Scaffold roadmap**; `develop` and `master` change only through pull requests, merged by `automerge.yml`
   once CI passes. No commit is made outside the harness unless the person asks; once committed, a branch is pushed
   with automerge without asking; a push to `develop` or `master` still asks.
-- **Not used here yet:** SimpleERP's front-end and Playwright checks (TKT-21), its release workflow (TKT-26), the
-  graphify graphs of its READMEs (TKT-29) and its CI agent team (TKT-31, TKT-32) have nothing to act on in this
-  repository: their rules stay, dormant, until the engine's own roadmap brings what they need.
+- **Not used here yet:** SimpleERP's front-end and Playwright checks (TKT-21), its release workflow (TKT-26) and its
+  CI agent team (TKT-31, TKT-32) have nothing to act on in this repository: their rules stay, dormant, until the
+  engine's own roadmap brings what they need.
 - **Agents:** `.claude/agents/` (planner and reviewer on opus, workers on sonnet, mechanical work on haiku, TKT-7);
   workflows in `.claude/workflows/`. Clean up after yourself (TKT-27).

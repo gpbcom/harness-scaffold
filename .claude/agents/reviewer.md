@@ -38,8 +38,10 @@ Review that diff for:
   touched", and each one has Playwright tests in `frontend/<app>/e2e/` that cover the states of its screen page and
   its HTML mock-ups (`docs/specs/04-ux/mockups/src/`). A `➖ No screen` reason is sound, or a blocking finding.
 - **READMEs (TKT-29):** the README of each folder the ticket changes, and of the folders above it, says what the code
-  now does, in the shape of the root README, with its Mermaid diagram and a graph redrawn from the new code
-  (`readmes.py check` passes). A README that claims what the code does not do is a blocking finding.
+  now does, in the shape of the root README, with its Mermaid diagram (`readmes.py check` passes). Its graph is not
+  redrawn: the graphs are drawn when the phase ends (TKT-29), so a stale graph, or a ticket that leaves the Code graph
+  paragraph as it was, is no finding, and a ticket that commits a `.graphify/` file is one. A README that claims what
+  the code does not do is a blocking finding.
 - **Assumptions:** each one reported by the agents is acceptable under the specifications, or rejected.
 - **Decisions:** each implementation decision reported by the agents (choice, alternatives, trade-off) is sound;
   a decision that breaks a rule or a budget is a finding like any other. The explainer writes them to

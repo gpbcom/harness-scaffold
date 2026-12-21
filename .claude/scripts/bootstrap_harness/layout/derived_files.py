@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 # Standard library imports
-import shutil
 import subprocess
 import sys
 from logging import Logger, getLogger
@@ -9,9 +8,6 @@ from pathlib import Path
 from typing import ClassVar, Dict, Iterable, List, Optional, Set, Tuple
 
 # First-party imports
-from bootstrap_harness.docs.graph_drawer import GraphDrawer
-from bootstrap_harness.docs.models.exceptions import SEReadmeGraphifyFailed
-from bootstrap_harness.docs.readme_checker import ReadmeChecker
 from bootstrap_harness.docs.readme_sources import ReadmeSources
 from bootstrap_harness.layout.model_importer_areas import ModelImporterAreas
 from bootstrap_harness.layout.python_formatter import PythonFormatter
@@ -25,44 +21,40 @@ class DerivedFiles:
         IMPORTERS_WRITER (str): The command that writes it.
         MODELS_SOURCE (str): The source folder of ``erp_models``, without which there is no map to write.
         PROJECT_MARKERS (Tuple[str, ...]): The files that make a folder a project of its own, never a container.
-        GRAPH_TOOL (str): The tool the graphs are drawn with.
         WRITER_TIMEOUT_S (int): How long writing the map may take.
         containers (Dict[str, List[str]]): The container folders of each tree read, read once per tree.
-        graphs (Dict[str, Tuple[bytes, List[str]]]): The graphs drawn by this instance, by folder and digest of their
-            sources (``GraphDrawer.drawn``), so that a graph drawn once is never drawn again from the same sources.
         formatter (PythonFormatter): Formats the changed Python files with the locked ruff.
         logger (Logger): Logger instance.
 
     Notes:
-        - **Two kinds of files are derived**: ``backend/models/importers.yaml``, and the graph (``.graphify/``) of each
-          container folder, a folder whose README sits above other READMEs and that holds no project of its own
-          (``backend``, ``backend/services``, ``backend/shared``, ``frontend``, ``frontend/packages``, ``infra``,
-          ``packs``). Every ticket that changes code below a container makes its graph stale, and every ticket that
-          changes an import of ``erp_models`` makes the map stale: owned by tickets, they would hold every ticket of
-          the shared checkout behind one file lock.
+        - **Two kinds of files are derived**: ``backend/models/importers.yaml``, and every file of a ``.graphify/``
+          folder, the graph of a README folder. Every ticket that changes an import of ``erp_models`` makes the map
+          stale, and every ticket that changes code makes the graphs above it stale: owned by tickets, they would hold
+          every ticket of the shared checkout behind one file lock.
         - So they belong to no ticket: no plan holds them, ``integrate`` never applies nor records them from a
-          hand-off and redraws them in the shared checkout instead, ``checks.py`` redraws them in its clean tree, and
-          ``finish`` commits them redrawn from the ticket's own files, as it does the lock files.
-        - A container's README text stays a file of the ticket that changes it: only its graph is derived.
+          hand-off, and ``finish`` never commits a graph. The map is written again in the shared checkout, in the
+          clean tree of ``checks.py`` and in the one ``finish`` commits from, as the lock files are.
+        - **No ticket draws a graph** (TKT-29, L-144): a graph is drawn only when a phase ends, for the whole
+          repository (``readmes.py graph --all``), so a ticket leaves every graph as it is, and a stray edit of one in
+          a ticket's home is never committed (``ReadmeSources.GRAPH_PATHSPEC``). Drawn at each ticket, the graphs left
+          stray edits in every ticket home, their README paragraphs conflicted between tickets running at once, and a
+          refresh held ``finish.lock`` more than 100 minutes drawing them (L-142).
+        - A container folder is a README folder above other README folders that holds no project of its own
+          (``backend``, ``frontend/packages``, ``infra``...): several tickets change its README, so no plan has to own
+          it (``PlanSharedFiles``) and the planner is told so (``PlannerFacts``).
         - **``refresh`` also tidies the ticket's own files**, so that the verifier and the reviewer never spend a
-          round on them: it formats the changed Python files with the locked ruff (``PythonFormatter``), and redraws
-          the stale graph of every README folder above a changed file, a project's as well as a container's. Those
-          files stay the ticket's own (``is_derived`` and ``stale_containers`` are unchanged), but ``finish`` commits
-          them as they are rewritten in its clean tree. ``git commit-tree``, which ``finish`` commits with, runs no
-          git hook: the pre-commit step (``tidy_staged.py``) does the same work for a commit made with
-          ``git commit``.
-        - A missing tool (``ruff``, or ``uvx`` for graphify), a failed run or a failed drawing is a note, never a
-          failure: CI's ``ruff format --check`` and README test still refuse an unformatted file or a stale graph.
-        - **A graph is drawn once per instance and sources** (``graphs``, L-142): ``finish`` and ``refresh`` draw their
-          graphs in temporary trees before they take ``finish.lock`` (``BranchRebuild.predraw``), and the same
-          instance writes them from there under the lock.
+          round on them: it formats the changed Python files with the locked ruff (``PythonFormatter``). Those files
+          stay the ticket's own, but ``finish`` commits them as they are rewritten in its clean tree. ``git
+          commit-tree``, which ``finish`` commits with, runs no git hook: the pre-commit step (``tidy_staged.py``)
+          does the same work for a commit made with ``git commit``.
+        - A missing tool (``ruff``), a failed run or a failed writer is a note, never a failure: CI's
+          ``ruff format --check`` still refuses an unformatted file.
     """
 
     IMPORTERS: ClassVar[str] = ModelImporterAreas.IMPORTERS
     IMPORTERS_WRITER: ClassVar[str] = ".github/scripts/models/importers.py"
     MODELS_SOURCE: ClassVar[str] = "backend/models/src"
     PROJECT_MARKERS: ClassVar[Tuple[str, ...]] = ("pyproject.toml", "package.json", "Chart.yaml", "Dockerfile")
-    GRAPH_TOOL: ClassVar[str] = "uvx"
     WRITER_TIMEOUT_S: ClassVar[int] = 300
 
     def __init__(self, formatter: Optional[PythonFormatter] = None, logger: Optional[Logger] = None) -> None:
@@ -73,7 +65,6 @@ class DerivedFiles:
             logger (Optional[Logger]): Logger instance.
         """
         self.containers: Dict[str, List[str]] = {}
-        self.graphs: Dict[str, Tuple[bytes, List[str]]] = {}
         self.logger = logger if logger else getLogger(__name__)
         self.formatter = formatter if formatter else PythonFormatter(logger=self.logger)
 
@@ -119,60 +110,6 @@ class DerivedFiles:
         self.logger.info("Rewrote %s.", self.IMPORTERS)
         return []
 
-    def _stale(self, tree: Path, folders: List[str]) -> List[str]:
-        """Return the folders of a tree whose graph is missing or stale, from the digests of their sources.
-
-        Args:
-            tree (Path): The tree.
-            folders (List[str]): The README folders to look at.
-
-        Returns:
-            List[str]: The folders whose graph must be drawn again, in the given order.
-
-        Notes:
-            Only the digests are computed: graphify never runs here.
-        """
-        if not folders:
-            return []
-        sources = ReadmeSources(tree, logger=self.logger)
-        checker = ReadmeChecker(sources, logger=self.logger)
-        names = sources.tracked()
-        stale = [folder for folder in folders if checker.graph_problems(folder, sources.sources(folder, names))]
-        self.logger.debug("%d of %d graphs are stale in %s.", len(stale), len(folders), tree)
-        return stale
-
-    def _redraw(self, tree: Path, folders: List[str]) -> Tuple[List[str], List[str]]:
-        """Redraw the stale graphs of some README folders of a tree.
-
-        Args:
-            tree (Path): The tree.
-            folders (List[str]): The README folders to look at.
-
-        Returns:
-            Tuple[List[str], List[str]]: The graphs redrawn, and a note for each graph left stale.
-        """
-        stale = self._stale(tree, folders)
-        if not stale:
-            self.logger.debug("No graph to redraw in %s.", tree)
-            return [], []
-        if not shutil.which(self.GRAPH_TOOL):
-            self.logger.warning("%d graphs are stale and %s is missing.", len(stale), self.GRAPH_TOOL)
-            return [], [
-                f"the graph of {folder} is not redrawn: {self.GRAPH_TOOL} is not installed." for folder in stale
-            ]
-        drawn: List[str] = []
-        notes: List[str] = []
-        drawer = GraphDrawer(ReadmeSources(tree, logger=self.logger), drawn=self.graphs, logger=self.logger)
-        for folder in stale:
-            try:
-                drawer.draw(folder)
-            except SEReadmeGraphifyFailed as error:
-                self.logger.warning("The graph of %s was not redrawn (%s).", folder, type(error).__name__)
-                notes.append(f"the graph of {folder} is not redrawn: graphify failed.")
-                continue
-            drawn.append(folder)
-        return drawn, notes
-
     ############################
     # Publicly Exposed Methods #
     ############################
@@ -202,12 +139,25 @@ class DerivedFiles:
             self.logger.debug("Found %d container folders in %s.", len(self.containers[key]), key)
         return self.containers[key]
 
-    def is_derived(self, name: str, containers: List[str]) -> bool:
-        """Tell whether a file or a folder is a derived file: the importers map, or a container's graph.
+    def is_graph(self, name: str) -> bool:
+        """Tell whether a file or a folder is a README graph, or holds one: a ``.graphify/`` folder or one of its files.
 
         Args:
             name (str): The file or folder, relative to the root.
-            containers (List[str]): The container folders of the tree.
+
+        Returns:
+            bool: True for a ``.graphify/`` folder and every file in it, wherever it is.
+        """
+        bare = name.strip().removeprefix("./").rstrip("/")
+        graph = ReadmeSources.GRAPH_FOLDER in bare.split("/")
+        self.logger.debug("%s is a graph: %s.", bare, graph)
+        return graph
+
+    def is_derived(self, name: str) -> bool:
+        """Tell whether a file or a folder is a derived file: the importers map, or a README graph.
+
+        Args:
+            name (str): The file or folder, relative to the root.
 
         Returns:
             bool: True for a file that belongs to no ticket.
@@ -216,17 +166,13 @@ class DerivedFiles:
         if bare == self.IMPORTERS:
             self.logger.debug("%s is the importers map, a derived file.", bare)
             return True
-        graphs = [f"{folder}/{ReadmeSources.GRAPH_FOLDER}" for folder in containers]
-        derived = any(bare == graph or bare.startswith(f"{graph}/") for graph in graphs)
-        self.logger.debug("%s is derived: %s.", bare, derived)
-        return derived
+        return self.is_graph(bare)
 
-    def owned(self, names: Iterable[str], root: Path) -> Set[str]:
+    def owned(self, names: Iterable[str]) -> Set[str]:
         """Return the names a ticket may hold: every given name but the derived files.
 
         Args:
             names (Iterable[str]): Files and folders.
-            root (Path): The tree whose container folders count.
 
         Returns:
             Set[str]: The names that are not derived.
@@ -235,28 +181,11 @@ class DerivedFiles:
         if not listed:
             self.logger.debug("No name to filter.")
             return listed
-        containers = self.container_folders(root)
-        kept = {name for name in listed if not self.is_derived(name, containers)}
+        kept = {name for name in listed if not self.is_derived(name)}
         self.logger.debug("Kept %d of %d names that are not derived.", len(kept), len(listed))
         return kept
 
-    def stale_containers(self, changed: Iterable[str], root: Path) -> List[str]:
-        """Return the container folders above the changed files, whose graph the change may make stale.
-
-        Args:
-            changed (Iterable[str]): The files changed, relative to the root.
-            root (Path): The tree.
-
-        Returns:
-            List[str]: The folders, sorted.
-        """
-        containers = self.container_folders(root)
-        code = [name for name in changed if not self.is_derived(name, containers)]
-        stale = sorted({folder for folder in containers for name in code if name.startswith(f"{folder}/")})
-        self.logger.debug("%d container graphs may be stale.", len(stale))
-        return stale
-
-    def graph_folders(self, changed: Iterable[str], root: Path) -> List[str]:
+    def readme_folders_above(self, changed: Iterable[str], root: Path) -> List[str]:
         """Return every README folder above the changed files, a project's as well as a container's.
 
         Args:
@@ -264,37 +193,18 @@ class DerivedFiles:
             root (Path): The tree.
 
         Returns:
-            List[str]: The folders whose graph the change may make stale, sorted.
+            List[str]: The folders whose README the change may concern, sorted.
 
         Notes:
-            The importers map and the files of a graph folder change no graph, so they are left out.
+            The importers map and the files of a graph folder change no README, so they are left out.
         """
-        code = [
-            name
-            for name in changed
-            if name != self.IMPORTERS and ReadmeSources.GRAPH_FOLDER not in name.split("/")[:-1]
-        ]
+        code = [name for name in changed if not self.is_derived(name)]
         if not code:
             return []
         folders = self._readme_folders(root)
         above = sorted({folder for folder in folders for name in code if name.startswith(f"{folder}/")})
         self.logger.debug("%d README folders are above the changed files.", len(above))
         return above
-
-    def stale_graphs(self, changed: Iterable[str], root: Path) -> List[str]:
-        """Return the README folders above the changed files whose graph is missing or stale.
-
-        Args:
-            changed (Iterable[str]): The files changed, relative to the root, deleted ones included.
-            root (Path): The tree.
-
-        Returns:
-            List[str]: The folders, sorted.
-
-        Notes:
-            Cheap: only the digests of the sources are computed, graphify never runs.
-        """
-        return self._stale(root, self.graph_folders(changed, root))
 
     def writes_importers(self, changed: Iterable[str], root: Path) -> bool:
         """Tell whether the changed files call for writing ``importers.yaml`` again in a tree.
@@ -311,25 +221,21 @@ class DerivedFiles:
         self.logger.debug("The importers map is written again: %s.", writes)
         return writes
 
-    def refresh(self, tree: Path, changed: Iterable[str], graphs: bool = True) -> Tuple[List[str], List[str]]:
-        """Format the changed Python files and write the derived files and graphs they make stale, in a tree.
+    def refresh(self, tree: Path, changed: Iterable[str]) -> Tuple[List[str], List[str]]:
+        """Format the changed Python files and write the derived files they make stale, in a tree.
 
         Args:
             tree (Path): The tree: the shared checkout at ``integrate``, a clean tree at ``checks.py`` and ``finish``.
             changed (Iterable[str]): The files changed, relative to the tree.
-            graphs (bool): Whether the stale graphs are redrawn too.
 
         Returns:
             Tuple[List[str], List[str]]: The files written that exist after it, relative to the tree, and the notes
             for the person.
 
         Notes:
-            - The changed Python files are formatted first, since their bytes make the digest of the graphs.
-            - Then ``importers.yaml`` is written again when a Python file changed, and the stale graph of every
-              README folder above a changed file is redrawn.
-            - ``integrate`` and ``follow-develop`` pass ``graphs=False``: a graph drawn there is made stale again by
-              the next wave of any running ticket, and ``checks.py`` and ``finish`` redraw it in their clean trees
-              (TKT-29, L-130).
+            - The changed Python files are formatted first, then ``importers.yaml`` is written again when a Python file
+              changed.
+            - **No graph is drawn**, whatever changed: the graphs are drawn when the phase ends (TKT-29, L-144).
         """
         names = list(changed)
         written, notes = self.formatter.format_files(tree, names)
@@ -338,12 +244,5 @@ class DerivedFiles:
             notes += failed
             if not failed and (tree / self.IMPORTERS).is_file():
                 written.append(self.IMPORTERS)
-        drawn, left = self._redraw(tree, self.graph_folders(names, tree)) if graphs else ([], [])
-        if not graphs:
-            self.logger.debug("The graphs are left to the checks and the finish.")
-        notes += left
-        for folder in drawn:
-            graph = tree / folder / ReadmeSources.GRAPH_FOLDER
-            written += sorted(path.relative_to(tree).as_posix() for path in graph.iterdir() if path.is_file())
         self.logger.debug("Refreshed %d derived files, with %d notes.", len(written), len(notes))
         return written, notes

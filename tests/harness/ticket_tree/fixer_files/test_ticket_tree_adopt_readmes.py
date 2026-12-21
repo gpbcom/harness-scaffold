@@ -1,7 +1,9 @@
-"""``ticket_tree.py adopt`` gives a README with its folder's graph files, and checks the plan right after (L-92).
+"""``ticket_tree.py adopt`` gives a README alone, never its folder's graph, and checks the plan right after (L-92,
+L-144).
 
-The README alone made a plan ``check_plan.py`` refuses: the push runs of T2.13 and T5.16 stopped at their gate for it,
-after the person's review.
+A README given used to come with its graph files, since ``check_plan.py`` wanted one task to own both (the push runs of
+T2.13 and T5.16 had stopped at their gate for a README given alone). The graphs are now drawn only when a phase ends,
+so a graph is a derived file no task owns: asked for, it is listed under ``derived`` and given to no one.
 """
 
 from __future__ import annotations
@@ -49,39 +51,36 @@ def give(main: Path, task: str, name: str) -> None:
     (main / TICKET_FOLDER / "PLAN.md").write_text(plan_text(TICKET, tasks), encoding="utf-8")
 
 
-class TestTicketTreeAdoptGraphs:
-    def test_the_plan_passes_the_check_of_the_shared_files_after_a_readme_is_given(self, tmp_path: Path) -> None:
+class TestTicketTreeAdoptReadmes:
+    def test_a_readme_is_given_alone_and_the_plan_passes_the_check_of_the_shared_files(self, tmp_path: Path) -> None:
         main = repo(tmp_path, README)
         result = adopt(main, README)
-        assert files_of(result, "adopted") == [*GRAPH, README]
+        assert files_of(result, "adopted") == [README]
         assert result["problems"] == []
         assert PlanSharedFiles().check_shared_files(main, TaskScope().plan_tasks(main, TICKET)) == []
+
+    def test_a_graph_asked_for_is_derived_and_given_to_no_task(self, tmp_path: Path) -> None:
+        main = repo(tmp_path, README)
+        result = adopt(main, README, *GRAPH)
+        assert files_of(result, "adopted") == [README]
+        assert result["derived"] == GRAPH
+        assert GRAPH[0] not in plan_files(main, "K02")
 
     def test_a_container_s_readme_is_given_alone(self, tmp_path: Path) -> None:
         result = adopt(repo(tmp_path, README, CONTAINER_README), CONTAINER_README)
         assert files_of(result, "adopted") == [CONTAINER_README]
 
-    def test_a_readme_the_task_lists_already_gets_its_missing_graph(self, tmp_path: Path) -> None:
-        main = repo(tmp_path, README)
-        give(main, "K02", README)
-        assert files_of(adopt(main, README), "adopted") == GRAPH
-
-    def test_a_readme_whose_graph_another_task_owns_is_refused_with_that_task(self, tmp_path: Path) -> None:
-        main = repo(tmp_path, README)
-        give(main, "K01", "backend/svc/.graphify/")
-        result = adopt(main, README)
-        assert result["adopted"] == []
-        refused = result["refused"]
-        assert isinstance(refused, list)
-        assert [(entry["file"], entry["owner"]) for entry in refused if isinstance(entry, dict)] == [(README, "K01")]
-        assert README not in plan_files(main, "K02")
-
-    def test_the_graph_of_a_readme_another_task_owns_is_not_given(self, tmp_path: Path) -> None:
+    def test_a_readme_another_task_owns_is_not_given(self, tmp_path: Path) -> None:
         main = repo(tmp_path, README)
         give(main, "K01", README)
         result = adopt(main, README)
         assert result["adopted"] == []
         assert files_of(result, "refused") == [README]
+
+    def test_a_readme_whose_graph_another_task_lists_is_given_all_the_same(self, tmp_path: Path) -> None:
+        main = repo(tmp_path, README)
+        give(main, "K01", "backend/svc/.graphify/")
+        assert files_of(adopt(main, README), "adopted") == [README]
 
     def test_a_problem_the_plan_did_not_have_before_is_reported_at_once(self, tmp_path: Path) -> None:
         main = repo(tmp_path, README, f"{NEW_PACKAGE}/README.md")

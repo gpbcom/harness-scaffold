@@ -61,11 +61,15 @@ flowchart LR
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,
 and a dashed edge a link graphify inferred rather than read. Its most connected nodes are <the god nodes
-that the command below prints>.
+that the command below printed when the phase ended>. The graphs are drawn when each phase ends, never by a ticket
+(TKT-29), so this one shows the code as the last phase left it.
 
 ```bash
-python3 .claude/scripts/docs/readmes.py graph --folder <folder>
+python3 .claude/scripts/docs/readmes.py graph --all
 ```
+
+<!-- Until the folder's first phase ends, the image and the paragraph above are one line instead:
+> No code graph: drawn when its phase ends (TKT-29). -->
 
 ## 📁 Structure
 

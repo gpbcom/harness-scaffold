@@ -79,10 +79,10 @@ class ChecksCommand(HarnessCommand):
           ``<git common dir>/erp/locks/heavy/``, and a third run waits, saying for whom. A reused verdict holds
           none. On 2026-12-01 one or two tickets' checks, with their workers' hooks, took the load to 100 to 150 on
           22 cores and filled memory and swap.
-        - **The derived files are written again in the clean tree before the checks** (TKT-16, TKT-29, D576):
-          ``backend/models/importers.yaml`` and the graphs of the container folders belong to no ticket, and
-          ``finish`` commits them written from the ticket's own files, so the checks judge them as they will be
-          committed.
+        - **The derived files are written again in the clean tree before the checks** (TKT-16, D576):
+          ``backend/models/importers.yaml`` belongs to no ticket, and ``finish`` commits it written from the ticket's
+          own files, so the checks judge it as it will be committed. No README graph is drawn: the graphs are drawn
+          when the phase ends (TKT-29, L-144).
         - **The verdict file** is ``docs/tickets/<ID>/tests-evidences/verdict.json``. A run clears the one of an earlier
           run once the ticket is valid and before any check, so that a killed run leaves no old verdict to be routed
           (REQ-T06-12). ``--ticket <ID> --page <offset> [--page-size <chars>]`` runs no check and prints, as one JSON

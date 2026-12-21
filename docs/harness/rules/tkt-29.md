@@ -1,4 +1,4 @@
-# <a id="tkt-29"></a>TKT-29: Every README explains its folder like the root one
+# <a id="tkt-29"></a>TKT-29: Every README explains its folder like the root one, its graph drawn per milestone
 
 A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), and the index every session loads,
 [`.claude/rules/tickets.md`](../../../.claude/rules/tickets.md#tkt-29).
@@ -13,41 +13,42 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
 - Its prose explains how the folder works: the **technical** mechanism step by step, each step linked to its file; the
   **business logic**, the rules it enforces and why a company needs them, with the specification IDs; the
   **tree** of the folder. How it works holds at least one **Mermaid** diagram.
-- Code graph shows the folder's **graphify** graph, `.graphify/graph.svg`, drawn from its code without its tests by
-  `python3 .claude/scripts/docs/readmes.py graph --folder <folder>` with a pinned graphify, and stamped with the digest
-  of its sources and its node count. **It is the only file drawn**: graphify's own report, `GRAPH_REPORT.md`, is never
-  kept, since no Markdown file but `README.md` sits beside the code, and the command prints the most connected nodes
-  for the README instead. When the graph is empty (no code yet, or only Terraform), the line
-  `> No code graph: <why>` replaces the image.
-- A ticket that adds a package writes its README; a ticket that changes a folder's code updates its README and
-  redraws its graph. The planner gives that work to a `doc-writer` task, the reviewer reads the READMEs against the
-  code, and the verifier's `checks.py` checks every README above a changed file (`readmes`).
-- **A container folder's graph is redrawn at integration, not by the ticket's tasks** (TKT-16, D576). A container
-  folder is a README folder above other README folders that holds no project of its own (`backend`, `backend/shared`,
-  `frontend`, `frontend/packages`, `infra`, `packs`...). Its `.graphify/` belongs to no ticket: `checks.py` redraws
-  it in its clean tree, and `finish` commits it redrawn from the ticket's own files. A ticket still updates a
-  container's README text when its prose changes. **The same refresh redraws the stale graph of every README folder
-  above the ticket's changes**, a leaf's too, and the git pre-commit hook does it for a commit made by hand (TKT-13),
-  so a stale graph never costs a review round. **`ticket_tree.py integrate`, `prepare` and `follow-develop` redraw no
-  graph** (L-130): they format the files and write `importers.yaml` again, since a graph drawn at a wave is made stale by the next wave of any
-  running ticket, and a large package's graph takes minutes to draw.
-- **The task that owns a project's README owns its graph too**, in the plan (`check_plan.py`) and at run time:
-  `ticket_tree.py adopt`, which gives a blocked task a README no task owns, gives it the `.graphify/graph.svg` of the
-  same folder, and refuses the README when another task or another open ticket holds one of them (L-92). A container's README is given alone, since its graph is derived.
-- **CI checks every graph outside the harness** (job `graphs` of `ci.yml`, on every run whatever changed):
-  `readmes.py check` on every README, then `readmes.py verify --changed`, which redraws each graph the change reaches
-  with the pinned graphify and compares it byte for byte with the committed one (`GraphVerifier`), and writes the
-  committed one back. The stamp only proves a graph was drawn from the code as it is; the redraw also refuses a graph
-  edited by hand or drawn by another graphify. The drawing is deterministic on every x86-64 machine: the tools are
-  pinned, NumPy included, and so are the maths (`GraphDrawer.environment`): NumPy runs its baseline kernels, OpenBLAS
-  its `Nehalem` kernel on one thread. A GitHub runner had drawn `backend` as another picture (2026-12-03), since a
-  layout of 500 nodes or more turns the last bit of a CPU's or a thread count's rounding into another picture. A graph file reaches only its own folder, never the containers above it.
+- Code graph shows the folder's **graphify** graph, `.graphify/graph.svg`, drawn from its code without its tests with a
+  pinned graphify, and stamped with the digest of its sources and its node count, then a paragraph that names its most
+  connected nodes. **It is the only file drawn**: graphify's own report, `GRAPH_REPORT.md`, is never kept, since no
+  Markdown file but `README.md` sits beside the code, and the command prints the most connected nodes for the README
+  instead. When the graph is empty (no code, or only Terraform) or not drawn yet, the line `> No code graph: <why>`
+  replaces the image.
+- **The graphs are drawn only when a milestone ends** (a phase `P<n>`: every ticket of it merged, its milestone
+  closed, TKT-30), once, for the whole repository: `python3 .claude/scripts/docs/readmes.py graph --all`
+  (`MilestoneGraphs`) draws every missing or stale graph of a README folder, or of a folder that already shows one
+  beside its README (`tests/e2e`), removes the `.graphify/` of a folder that has no README or no code any more, and
+  prints the most connected nodes of each graph it drew; it exits 1 when one could not be drawn. Step 7 of the
+  `issue-run` skill runs it when its group finishes a phase (the `harness-efficiency` skill names it too), in a
+  worktree of `origin/develop` on `feature/harness-graphs-P<n>`, writes the Code graph paragraph of each README drawn
+  again from those nodes, checks that `readmes.py check` prints nothing, and publishes it with automerge (TKT-28).
+  `readmes.py graph` draws nothing without `--all` or `--folder`. The start rule does not wait for the graphs: they
+  hold no ticket of the next phase.
+- **No ticket draws, commits or requires a graph.** A ticket that adds a package writes its README, and a ticket that
+  changes a folder's code updates its README's prose; the planner gives that work to a `doc-writer` task, the reviewer
+  reads the READMEs against the code, and `check_plan.py` wants a task owning each README above the plan's files (a
+  container's excepted). But a `.graphify/` file is a derived file (`DerivedFiles.is_derived`, TKT-16): no plan needs
+  to own one, `ticket_tree.py integrate` never applies one from a hand-off, `adopt` gives a README alone, `finish` and
+  `fixup` leave every graph out of the commit (`ReadmeSources.GRAPH_PATHSPEC`), even one under a folder the ticket
+  owns, and the changes table of `EXPLAIN.md` leaves it out too (TKT-14). `refresh`, `checks.py`, the pre-commit step
+  (`tidy_staged.py`, TKT-13) and every other ticket command draw no graph. `readmes.py check` checks the shape only,
+  never a graph's freshness, and the doc-writers leave the Code graph paragraph as it is. A stray graph edit in a
+  ticket home stays uncommitted, and `develop`'s version wins when it changes (TKT-25).
+- **The drawing is deterministic on every x86-64 machine**: the tools are pinned, NumPy included, and so are the maths
+  (`GraphDrawer.environment`): NumPy runs its baseline kernels, OpenBLAS its `Nehalem` kernel on one thread. A GitHub
+  runner had drawn `backend` as another picture (2026-12-03), since a layout of 500 nodes or more turns the last bit of
+  a CPU's or a thread count's rounding into another picture. A fresh graph is never drawn again.
   `backend/models/importers.yaml`, generated and no code, never makes a graph stale.
 - **A dependency bump never makes a graph stale.** graphify reads a `package.json` and labels each dependency with
-  its range (`vue@3.5.46`), so a Dependabot pull request, which changes only ranges and locks and cannot redraw a
-  graph, failed CI on every front-end graph. The graph is drawn from, and its digest made of, each manifest with every
-  range of its dependency blocks masked as `*` (`ReadmeSources.content`): a new or removed dependency still makes the
-  graph stale, a new range does not. Lock files are never drawn.
+  its range (`vue@3.5.46`), so a Dependabot pull request, which changes only ranges and locks, would make every
+  front-end graph stale. The graph is drawn from, and its digest made of, each manifest with every range of its
+  dependency blocks masked as `*` (`ReadmeSources.content`): a new or removed dependency still makes the graph stale,
+  a new range does not. Lock files are never drawn.
 - **A README deleted or moved by a ticket's uncommitted work is not reported missing.** The ticket's work is
   uncommitted (TKT-5), so git's index still lists the old path: the check reads the files on disk, skips a listed
   path that is no longer one, and finds a moved README at its new path as an untracked file.
@@ -58,24 +59,27 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
 graph, a Mermaid graph and prose explaining how it works, technical and business logic and tree. The READMEs of P0 were
 from 7 to 126 lines, some a single sentence: a new developer, an operator or a reviewer opening a folder on GitHub
 could not tell what it did, nor why. A graph drawn by hand goes stale; one stamped with the digest of its sources tells
-when it has. A container's graph is drawn from the code of every package below it, so every ticket that changes code
-made it stale: owned by each ticket's `doc-writer`, it put the tickets of the shared checkout behind one file lock,
-and redrawn in the shared checkout it carried the other tickets' uncommitted code. The push runs of T2.13 and T5.16
-stopped at their gate, after the person's review, because a review fix had been given a README without its graph. On 2026-12-01 the Dependabot pull
-requests #994 (`@types/node`) and #995 (TypeScript) failed the repository tests on the front-end graphs, made stale
-by a version range alone.
+when it has. Drawn by every ticket whose code it covered, the graphs cost more than they gave (L-144): each ticket home
+held stray `.graphify/graph.svg` edits, the paragraph naming a graph's most connected nodes conflicted between the
+tickets running at once in the shared checkout (L-126, L-139), a container's graph put those tickets behind one file
+lock, a README given without its graph stopped the push runs of T2.13 and T5.16 at their gate (L-92), and T3.10's
+refresh held `finish.lock` more than 100 minutes drawing graphs (L-142). On 2026-12-21 the person asked that the
+graphify graphs be generated only at the end of each milestone `P<n>`, the product decision
+[D57](../../specs/06-decisions/product/d57-code-graphs-are-drawn-only-when-a-phase-ends.md), which the bootstrap
+harness follows.
 
-**Check:** `tests/harness/docs/verify/` (a graph edited by hand or missing fails with the command, the committed one
-is written back, a change reaches only the folders above it), `tests/harness/docs/drawer/` (NumPy and OpenBLAS draw
-with their baseline kernels on one thread, and a drawing leaves the SVG and no report) and `tests/ci/workflows/test_ci_workflow.py` (the
-`graphs` job checks then verifies on every run) pass; `python3 .claude/scripts/docs/readmes.py check` prints nothing;
-the tests of
-`tests/harness/docs/test_readmes.py` (the shape, the diagram, a missing, stale or empty graph, and every README of the
-repository), `tests/harness/docs/test_readme_sources.py` (a deleted or moved README is not reported missing),
-`tests/harness/docs/test_readme_manifests.py` (a dependency bump leaves a graph fresh, a new dependency makes it stale)
-and of `tests/harness/checks/gaps/test_checks_readmes.py` (the READMEs above a changed file are checked),
-`tests/harness/layout/test_derived_files.py` (the container folders, their graphs derived and redrawn when stale),
-`tests/harness/checks/derived/test_checks_derived.py` (`checks.py` writes them again in its clean tree)
-`tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt_graphs.py` (a README is given to a task with its graph)
-and `tests/harness/ticket_tree/derived/test_ticket_tree_derived.py` (`integrate` and `finish` write the derived
-files) pass; `grep -n 'tkt-29' .claude/rules/tickets.md docs/harness/rules/tkt-29.md` finds the index entry and the heading.
+**Check:** the tests of `tests/harness/ticket_tree/graph/test_no_graph_in_a_ticket.py` (`integrate` applies no graph a
+worker drew; a finish, on its head or behind `develop`, and a refresh run no graphify and commit no graph, a stray one
+under a folder the ticket owns included), `tests/harness/docs/milestone/test_milestone_graphs.py` (`graph --all` draws
+every missing or stale graph with its most connected nodes, never a fresh one, removes those no README shows, and
+fails without `uvx`), `tests/harness/docs/test_readmes_arguments.py` (`graph` draws nothing without `--all` or
+`--folder`), `tests/harness/docs/test_readmes.py` (the shape, the diagram, a graph not drawn yet or stale that is no
+problem of the check), `tests/harness/docs/drawer/` (NumPy and OpenBLAS draw with their baseline kernels on one thread,
+and a drawing leaves the SVG and no report), `tests/harness/docs/test_readme_sources.py` (a deleted or moved README is
+not reported missing), `tests/harness/docs/test_readme_manifests.py` (a dependency bump leaves a graph fresh, a new
+dependency makes it stale), `tests/harness/tidy_staged/` (the pre-commit step draws no graph),
+`tests/harness/layout/test_derived_files.py` (every `.graphify/` file is derived, and `refresh` draws none),
+`tests/harness/check_plan/test_check_plan_shared_files.py` (a README needs an owner, its graph none) and
+`tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt_readmes.py` (a README is given alone, a graph asked for
+is derived) pass; `grep -n 'tkt-29' .claude/rules/tickets.md docs/harness/rules/tkt-29.md` finds the index entry and
+the heading.

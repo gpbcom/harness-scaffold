@@ -143,6 +143,7 @@ happened, so that each problem is closed once and never met twice
 | [L-141](#l-141) | 2026-12-21 | A refresh in a ticket's own home waited for the finishes of other homes | 🟢 Closed |
 | [L-142](#l-142) | 2026-12-21 | A refresh held finish.lock for 100 minutes drawing its graphs while other finishes waited | 🟢 Closed |
 | [L-143](#l-143) | 2026-12-21 | The report counted a cancelled check nowhere, so a pull request automerge could not merge looked green | 🟢 Closed |
+| [L-144](#l-144) | 2026-12-21 | README graphs drawn during every ticket | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -1102,8 +1103,9 @@ happened, so that each problem is closed once and never met twice
   blocked_by, not the files check_plan.py ties to it.
 - **Fix:** ticket_tree.py adopt gives a README with its folder's two graph files, or refuses it when another task or
   ticket holds one of them, and checks the plan right after: a new problem is written in Events and named first in the
-  run's next step. It happened again on T5.16 before this fix.
-- **Test:** `tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt_graphs.py`
+  run's next step. It happened again on T5.16 before this fix. Since L-144 no ticket draws a graph, so adopt gives a
+  README alone and still checks the plan right after.
+- **Test:** `tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt_readmes.py`
 - **Rule:** [TKT-29](../../.claude/rules/tickets.md#tkt-29)
 
 ### <a id="l-93"></a>L-93: A merged ticket's card stays In review on the board
@@ -1975,8 +1977,10 @@ happened, so that each problem is closed once and never met twice
   when develop moved meanwhile, all thrown away but the graphs, which GraphDrawer keeps by folder and digest of their
   sources (drawn, shared through DerivedFiles.graphs and one LockRebuilder); under the lock the same rebuild writes each
   graph from there, the same bytes, and draws only one whose sources changed since. A run in a ticket's own home holds
-  its own lock and draws under it. A home whose harness predates #434 keeps its old code until it is rebuilt on develop
-- **Test:** `tests/harness/ticket_tree/lock/test_graphs_outside_lock.py`
+  its own lock and draws under it. A home whose harness predates #434 keeps its old code until it is rebuilt on develop.
+  Superseded by L-144: no ticket run draws a graph at all, under finish.lock or outside it, and the graphs are drawn
+  once when the phase ends
+- **Test:** `tests/harness/ticket_tree/graph/test_no_graph_in_a_ticket.py`
 - **Rule:** [TKT-16](../../.claude/rules/tickets.md#tkt-16)
 
 ### <a id="l-143"></a>L-143: The report counted a cancelled check nowhere, so a pull request automerge could not merge looked green
@@ -1995,3 +1999,23 @@ happened, so that each problem is closed once and never met twice
   automerge.yml merge; GroupReport.checks_text writes the line from that count, in the same format
 - **Test:** `tests/harness/tickets/group/test_group_report.py`
 - **Rule:** [TKT-9](../../.claude/rules/tickets.md#tkt-9)
+
+### <a id="l-144"></a>L-144: README graphs drawn during every ticket
+
+- **Status:** 🟢 Closed
+- **Seen:** 2026-12-21, the main checkout and the parallel tickets of P3 to P7
+- **What happened:** Ticket runs redrew the graphify graph of every README folder above their changes (refresh, finish,
+  checks.py, the pre-commit step), so every ticket home held stray .graphify/graph.svg edits, the README paragraphs
+  naming the graph's most connected nodes conflicted between parallel tickets, and a refresh held finish.lock for more
+  than 100 minutes drawing graphs (L-142).
+- **Cause:** TKT-29 tied a fresh graph to every change of a folder's code, so each ticket owned, drew and committed the
+  graphs its code made stale.
+- **Fix:** No ticket run draws, commits or requires a README graph: integrate, finish, refresh, fixup, checks.py and the
+  pre-commit step draw none (DerivedFiles.refresh, StagedTidier), finish and the changes table leave every .graphify/
+  file out (ReadmeSources.GRAPH_PATHSPEC), every graph is a derived file no plan holds, and readmes.py check no longer
+  asks for a fresh graph. The graphs are drawn once when a phase ends, by readmes.py graph --all (MilestoneGraphs), run
+  by step 7 of the issue-run skill and published on a feature/harness-graphs-P<n> branch with automerge; the start rule
+  does not wait for them
+- **Test:** `tests/harness/ticket_tree/graph/test_no_graph_in_a_ticket.py`,
+  `tests/harness/docs/milestone/test_milestone_graphs.py`
+- **Rule:** [TKT-29](../../.claude/rules/tickets.md#tkt-29)

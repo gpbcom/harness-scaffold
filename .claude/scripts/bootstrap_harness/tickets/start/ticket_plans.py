@@ -37,8 +37,9 @@ class TicketPlans:
         logger (Logger): Logger instance.
 
     Notes:
-        **A derived file is held by no ticket** (TKT-16, D576): ``backend/models/importers.yaml`` and the graph of a
-        container folder are written again by ``integrate`` and ``finish``, so a plan that names them locks nothing.
+        **A derived file is held by no ticket** (TKT-16, TKT-29, D576): ``backend/models/importers.yaml`` is written
+        again by ``integrate`` and ``finish``, and a README graph only when a phase ends, so a plan that names them
+        locks nothing.
     """
 
     PLAN_LINE: ClassVar[str] = "**Plan:**"
@@ -167,7 +168,7 @@ class TicketPlans:
         for task in tasks if isinstance(tasks, list) else []:
             files = task.get("files") if isinstance(task, dict) else None
             found |= {str(name).strip().removeprefix("./") for name in files or [] if str(name).strip()}
-        own = self.derived.owned({name for name in found if not name.startswith(folder)}, main)
+        own = self.derived.owned({name for name in found if not name.startswith(folder)})
         return self.with_lock_files(own)
 
     def held_files(self, main: Path, ticket: str) -> Set[str]:
@@ -184,7 +185,7 @@ class TicketPlans:
         recorded = self.ledger.states.load_state(main, ticket).get("paths")
         changed = {str(path) for path in recorded} if isinstance(recorded, list) else set()
         folder = self.ledger.states.ticket_folder(ticket)
-        own = self.derived.owned({path for path in changed if path not in (".", folder)}, main)
+        own = self.derived.owned({path for path in changed if path not in (".", folder)})
         return self.plan_files(main, ticket) | self.with_lock_files(own)
 
     def plan_state(self, main: Path, ticket: str) -> str:

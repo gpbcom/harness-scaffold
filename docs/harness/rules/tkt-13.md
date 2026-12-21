@@ -41,15 +41,14 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   written yet (a first-party module or name, or a project module of TypeScript) is expected; any other error sends the
   test-writer back.
 - A missing tool is not a failure: the hook reports it and lets the task finish, as the environment check of TKT-6 does.
-- **Formatting and graphs are made before review and before every commit, never found by a round** (the person's
-  request of 2026-12-03, to merge faster). `DerivedFiles.refresh` formats the ticket's changed Python files with the
-  locked ruff (`PythonFormatter`) and redraws the stale graph of every README folder above its changes (TKT-29), at
-  `ticket_tree.py integrate` in the shared checkout, in `checks.py`'s clean tree, and at `finish`, which commits the
-  formatted files with the mode they had (an executable stays one). A commit made with `git commit`, which `finish`
-  never makes, gets the same from the git pre-commit hook: `.githooks/pre-commit` runs `gitflow.py pre-commit`, then
-  `.claude/scripts/github/tidy_staged.py`, which formats the staged Python files and redraws the stale graphs above
-  them, then stages them again; a file or a folder with changes that are not staged is refused with the command to
-  run, and a missing ruff or `uvx` is a note.
+- **Formatting is made before review and before every commit, never found by a round** (the person's request of
+  2026-12-03, to merge faster). `DerivedFiles.refresh` formats the ticket's changed Python files with the locked ruff
+  (`PythonFormatter`), at `ticket_tree.py integrate` in the shared checkout, in `checks.py`'s clean tree, and at
+  `finish`, which commits the formatted files with the mode they had (an executable stays one). A commit made with
+  `git commit`, which `finish` never makes, gets the same from the git pre-commit hook: `.githooks/pre-commit` runs
+  `gitflow.py pre-commit`, then `.claude/scripts/github/tidy_staged.py`, which formats the staged Python files, then
+  stages them again; a file with changes that are not staged is refused with the command to run, and a missing ruff is
+  a note. **No hook draws a README graph**: the graphs are drawn when the phase ends (TKT-29).
 
 **Why:** style never reaches the person's review, the bottleneck of the roadmap, and a task comes back green. In P0,
 39 of 97 verify rounds failed and 17 runs stopped on checks the worker never ran: another ticket's repository test
@@ -64,10 +63,10 @@ under `.claude/` included, while each verifier's `checks.py` made its own clean 
 checks the worker's own parts in its worktree, queued, and the verifier keeps the full gate
 ([the design of the checks' load](../check-load.md)).
 
-**Check:** `tests/harness/tidy_staged/` (the pre-commit step formats and stages, refuses a partly staged file or a
-folder with unstaged code, and lets a missing tool through), `tests/harness/layout/test_derived_files.py`,
+**Check:** `tests/harness/tidy_staged/` (the pre-commit step formats and stages, refuses a partly staged file, lets a
+missing tool through, and draws no graph), `tests/harness/layout/test_derived_files.py`,
 `tests/harness/layout/test_finish_derived.py` and `tests/harness/ticket_tree/finish_modes/` (the refresh formats and
-redraws, `finish` commits them with their mode) pass; the tests of `tests/harness/check_touched/` pass: the main
+draws no graph, `finish` commits the files with their mode) pass; the tests of `tests/harness/check_touched/` pass: the main
 checkout and its sub-folders left alone (`test_check_touched.py`), the selection (`test_check_touched_selection.py`,
 `test_check_touched_layout.py`), the loads of tests written first and the open tickets (`runs/`);
 `runs/test_check_touched_scope.py` fails when a documentation-only change (a `.claude/**/*.md` page among them) runs or

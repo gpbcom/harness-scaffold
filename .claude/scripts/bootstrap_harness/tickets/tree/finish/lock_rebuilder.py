@@ -27,7 +27,7 @@ class LockRebuilder:
         git (TicketGit): Runs git.
         trees (GitTrees): Writes the trees.
         clean_trees (CleanTrees): The verifier's clean trees, which hold the ticket's own files.
-        derived (DerivedFiles): The files that belong to no ticket, redrawn in the same clean tree.
+        derived (DerivedFiles): The files that belong to no ticket, written again in the same clean tree.
         logger (Logger): Logger instance.
 
     Notes:
@@ -39,15 +39,15 @@ class LockRebuilder:
           left as it is, for the other tickets.
         - A missing ``uv`` or ``pnpm`` leaves the lock as it is, with a note (TKT-24).
         - The clean tree is the verifier's (``bootstrap_harness.checks``), as the done check makes it.
-        - **The derived files are rebuilt the same way** (TKT-16, TKT-29, D576): ``backend/models/importers.yaml`` and
-          the graphs of the container folders the ticket's files sit under belong to no ticket, so they are written
-          again in the clean tree and committed from there, never from the shared checkout.
+        - **The importers map is rebuilt the same way** (TKT-16, D576): ``backend/models/importers.yaml`` belongs to
+          no ticket, so it is written again in the clean tree and committed from there, never from the shared
+          checkout.
         - **The ticket's own files are tidied there too**: the changed Python files are formatted with the locked ruff
-          and the stale graph of every README folder above the changes is redrawn (``DerivedFiles.refresh``), so the
-          commit holds what CI's ``ruff format --check`` and README test want. ``git commit-tree`` runs no git hook,
-          so the pre-commit step cannot do it here. A clean tree is made when a lock is rebuilt, the importers map
-          is written, a container lies above the changes, a changed Python file exists, or a README folder above the
-          changes has a stale graph: the last is judged from the digests only, never by running graphify.
+          (``DerivedFiles.refresh``), so the commit holds what CI's ``ruff format --check`` wants. ``git commit-tree``
+          runs no git hook, so the pre-commit step cannot do it here. A clean tree is made when a lock is rebuilt, the
+          importers map is written, or a changed Python file exists.
+        - **No graph is drawn** (TKT-29, L-144): the README graphs are drawn when the phase ends, never for a
+          ticket's commit.
     """
 
     LOCK_FILES: ClassVar[Tuple[Tuple[str, Tuple[str, ...], Tuple[str, ...]], ...]] = (
@@ -134,13 +134,10 @@ class LockRebuilder:
             own (List[str]): The files the ticket changes.
 
         Returns:
-            bool: True when a changed Python file exists, the importers map is written, a container lies above the
-            changes or a README folder above them has a stale graph.
+            bool: True when a changed Python file exists or the importers map is written.
         """
         self.logger.debug("Derives: home %s, %d own.", home, len(own))
-        if self.derived.formatter.python_files(home, own) or self.derived.writes_importers(own, home):
-            return True
-        return bool(self.derived.stale_containers(own, home)) or bool(self.derived.stale_graphs(own, home))
+        return bool(self.derived.formatter.python_files(home, own)) or self.derived.writes_importers(own, home)
 
     def locks_to_rebuild(self, home: Path, own: List[str]) -> List[Tuple[str, Tuple[str, ...]]]:
         """Return the lock files the ticket's own changes call for rebuilding, each with its command.

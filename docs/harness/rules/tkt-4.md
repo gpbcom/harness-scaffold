@@ -14,10 +14,10 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   hook runs the same collection on a change made only of tests (TKT-13), and sends it back on any other error.
 - Within a wave, a file belongs to one task only; a task that needs a file owned by another waits for the next wave.
 - **Shared files have their owner in the plan** (LV-P0-02): `check_plan.py` refuses a plan in which a README folder
-  above its files that holds a project (no container) has no single task owning both its `README.md` and its
-  `.graphify/`, or in which a root manifest and its lock file (`pyproject.toml` and `uv.lock`, `package.json` and
+  above its files that holds a project (no container) has no task owning its `README.md` (its `.graphify/` is owned by no task, since no
+  ticket draws a graph, TKT-29), or in which a root manifest and its lock file (`pyproject.toml` and `uv.lock`, `package.json` and
   `pnpm-lock.yaml`) belong to different tasks. `tests/harness/check_plan/test_check_plan_shared_files.py` fails when
-  such a plan passes, or when a container's README is required.
+  such a plan passes, when a container's README is required, or when a README's graph is required.
 - At most **8 agents run at once** (balanced tier).
 - Documentation and specification updates are separate tasks running beside the code.
 

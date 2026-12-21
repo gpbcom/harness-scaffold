@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import ClassVar, Dict, List, Optional
 
 # First-party imports
+from bootstrap_harness.docs.readme_sources import ReadmeSources
 from bootstrap_harness.models.json_types import JsonTypes
 from bootstrap_harness.tickets.tree.documents.changes_table import ChangesTable
 from bootstrap_harness.tickets.tree.documents.ticket_documents import TicketDocuments
@@ -53,6 +54,9 @@ class TicketFinisher:
     Notes:
         - The commit holds only the ticket's own files: it is built on a temporary index from ``HEAD`` and those
           files, so the other running tickets' work is never staged (TKT-16).
+        - **The commit holds no README graph** (TKT-29, L-144): a file of a ``.graphify/`` folder is derived and drawn
+          only when a phase ends, so a stray edit of one in the ticket's home, even under a folder the ticket owns or
+          named in its state, is left uncommitted (``ReadmeSources.GRAPH_PATHSPEC``), and no graph is drawn.
         - **A ticket with no state commits nothing** (L-123): its first finish removed the state, so a finish run again
           only publishes the commit the branch holds. Its own files are never read from the empty state, whose
           ``["."]`` is the whole shared checkout: T5.22's second finish committed 74 files of other tickets and of the
@@ -68,13 +72,13 @@ class TicketFinisher:
           sides are kept in each, finish runs again with them named ``resolved``. T8.03's finish refused on two READMEs
           of ``qa/`` and its run ended without its pull request. Any other conflict still refuses, and nothing changes.
         - **Finish never publishes a commit that does not land on the current ``origin/develop``** (L-121): just before
-          the push, it fetches ``develop`` again and, when ``develop`` moved while the locks and graphs were rebuilt,
+          the push, it fetches ``develop`` again and, when ``develop`` moved while the locks were rebuilt,
           rebuilds the branch on it once more (``develop_moved``), at most ``BranchRebuild.LANDING_ATTEMPTS`` times
           (``BranchRebuild.land``, which ``refresh`` shares). A generated file that conflicts (a lock file, a graph of
-          a ``.graphify/`` folder, the importers map) takes the new base's version and is drawn again from the merged
-          code; a conflict on any other file stops the finish with the files named, and nothing is published. T5.22's
-          finish drew its graphs for 21 minutes after its first check, while #388 and #389 merged: its pull request
-          #390 conflicted on three graphs, and GitHub cannot merge a conflict.
+          a ``.graphify/`` folder, the importers map) takes the new base's version, and the importers map is written
+          again from the merged code; a conflict on any other file stops the finish with the files named, and nothing
+          is published. T5.22's finish drew its graphs for 21 minutes after its first check, while #388 and #389
+          merged: its pull request #390 conflicted on three graphs, and GitHub cannot merge a conflict.
         - **A branch whose published commits the rebuild rewrote is pushed with a lease on the head the remote had
           before the finish fetched** (``TicketPublisher.republish``), never with a bare ``--force-with-lease`` after a
           fetch, which would overwrite a commit pushed since. So running ``finish`` again repairs a published branch
@@ -92,10 +96,6 @@ class TicketFinisher:
           checkout, which every running ticket shares, and a lock of its own in a ticket's own home, so the tickets of
           different homes finish at once. Only the local merge into ``develop``, with no remote, changes a shared
           branch from an own home: it holds ``finish.lock`` around that step alone.
-        - **A finish in the main checkout draws its graphs before it takes ``finish.lock``** (``_predraw``,
-          ``BranchRebuild.predraw``, L-142): the rebuild on ``develop`` and the ticket's commit are made once in
-          temporary trees, and under the lock each graph is written from what was drawn, so that one ticket's redraw,
-          about a minute a graph, never holds the finishes and refreshes of the others.
     """
 
     FIXUP_BODY: ClassVar[str] = "A fix of the ticket's open pull request, committed by ticket_tree.py fixup (TKT-15)."
@@ -130,8 +130,7 @@ class TicketFinisher:
             homes (Optional[TicketHomes]): Finds the homes. Defaults to new ones on ``git``.
             table (Optional[ChangesTable]): Rewrites the changes table. Defaults to a new one.
             documents (Optional[TicketDocuments]): Checks the documents. Defaults to a new one on ``table``.
-            locks (Optional[LockRebuilder]): Rebuilds the locks. Defaults to the one of ``rebuild``, so that the graphs
-                drawn before the lock are written under it (L-142), else to a new one.
+            locks (Optional[LockRebuilder]): Rebuilds the locks. Defaults to the one of ``rebuild``, else to a new one.
             publisher (Optional[TicketPublisher]): Pushes the branch. Defaults to a new one.
             merge (Optional[LocalMerge]): Merges the branch locally. Defaults to a new one.
             integrator (Optional[TicketIntegrator]): Removes the worktrees. Defaults to a new one.
@@ -211,9 +210,11 @@ class TicketFinisher:
               identity is read before anything is written, so a refusal leaves the branch as it was.
             - The commit is built on a temporary index from ``HEAD`` and these paths, so the other tickets' work is
               never staged; the real index then follows the new ``HEAD`` for these paths only. A file of ``contents``
-              (a rebuilt lock file, a formatted Python file, a redrawn graph) is committed with that content and the
+              (a rebuilt lock file, a formatted Python file, the importers map) is committed with that content and the
               mode the index gives it, so an executable script stays executable, and its working copy is left as it
               is.
+            - **No file of a ``.graphify/`` folder is staged** (L-144): a path that is a graph is left out, and the
+              graphs under a folder given are excluded, so a stray graph edit stays uncommitted in the home.
         """
         trailers = self.signature.trailers(home)
         present = [
@@ -221,11 +222,17 @@ class TicketFinisher:
             for path in paths
             if path == "." or (home / path).exists() or self.git.command(home, "ls-tree", "HEAD", "--", path)[1]
         ]
+        staged = [path for path in present if not self.locks.derived.is_graph(path)]
+        if len(staged) < len(present):
+            self.logger.info(
+                "Left %d README graphs out of the commit: drawn when the phase ends.", len(present) - len(staged)
+            )
         old = self.git.head(home)
         with tempfile.TemporaryDirectory() as folder:
             index = Path(folder) / "index"
             self.git.command(home, "read-tree", "HEAD", index=index)
-            self.git.command(home, "add", "-A", "--", *present, index=index)
+            if staged:
+                self.git.command(home, "add", "-A", "--", *staged, ReadmeSources.GRAPH_PATHSPEC, index=index)
             for name, content in (contents or {}).items():
                 blob_file = Path(folder) / "blob"
                 blob_file.write_bytes(content)
@@ -324,25 +331,6 @@ class TicketFinisher:
         merged = self.git.command(home, "merge-base", "--is-ancestor", published, onto, check=False)[0] == 0
         self.logger.debug("Published head %s: held %s, merged %s.", published, holds, merged)
         return not holds and not merged
-
-    def _predraw(self, home: Path, ticket: str) -> None:
-        """Draw the graphs of the ticket's commit before the lock of the main checkout is taken (L-142).
-
-        Args:
-            home (Path): The ticket's home.
-            ticket (str): The ticket ID.
-
-        Notes:
-            - The ticket's own files are read from its state as ``_own_paths`` reads them, with no refusal: a ticket
-              with no state, or one whose state records no own files, only has the rebuild of its branch drawn, and
-              the locked finish refuses it as before.
-        """
-        paths: List[str] = []
-        if self.states.has_state(home, ticket):
-            paths = self.states.ticket_paths(self.states.load_state(home, ticket), ticket)
-        own = [] if paths == ["."] else paths
-        self.logger.debug("Drawing the graphs of %s before the lock, %d own paths.", ticket, len(own))
-        self.rebuild.predraw(home, own=own)
 
     def _publish(
         self,
@@ -478,8 +466,9 @@ class TicketFinisher:
             return {"home": str(home), "committed": False, self.rebuild.shared.READMES_KEY: list(readmes)}
         state = self.states.load_state(home, ticket)
         paths = self._own_paths(home, ticket, state)
+        graphs = ReadmeSources.GRAPH_PATHSPEC
         changed = bool(paths) and bool(
-            self.git.command(home, "diff", "--name-only", "HEAD", self.trees.snapshot(home), "--", *paths)[1]
+            self.git.command(home, "diff", "--name-only", "HEAD", self.trees.snapshot(home), "--", *paths, graphs)[1]
         )
         if not changed:
             pending = self._unpublished_commit(home, ticket) if remote else ""
@@ -552,12 +541,9 @@ class TicketFinisher:
         Notes:
             - One finish runs at a time in one home: the main checkout's lock serialises the finishes there, and a
               ticket's own home has a lock of its own, so it never waits for the finishes of other homes (``HomeLock``).
-            - In the main checkout the graphs are drawn before the lock is taken (``_predraw``), and written from
-              there under it.
         """
         self.logger.debug("Finish: top %s, ticket %s.", top, ticket)
         home = self.homes.require_home(top, ticket)
-        self._predraw(home, ticket)
         with self.lock.held(home):
             return self._finish_locked(home, ticket, open_pull_request, resolved, mark_readmes)
 

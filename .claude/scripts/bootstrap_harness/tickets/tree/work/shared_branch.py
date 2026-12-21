@@ -47,9 +47,9 @@ class SharedBranch:
           confused the hooks, the scanners and later runs.
         - **A lock file never conflicts** (``uv.lock``, ``pnpm-lock.yaml``): it is generated, so the target's version
           wins and ``LockRebuilder`` regenerates it later.
-        - **A derived file never conflicts** (D576): ``importers.yaml`` and a container's graph that both ``develop``
-          and the checkout changed take ``develop``'s version, then are written again from the checkout once the
-          branch has moved (``derived``), since they belong to no ticket.
+        - **A derived file never conflicts** (D576): ``importers.yaml`` and a README graph that ``develop`` changed
+          take ``develop``'s version, since they belong to no ticket; the map is then written again from the checkout
+          once the branch has moved (``derived``), and a graph is never drawn (TKT-29, L-144).
         - **A file named ``resolved`` keeps its working copy** when it conflicts: the person or a fixer already
           merged ``develop``'s version into it, so the old base no longer tells the change apart. It is refused while
           it still holds a conflict marker, and a resolved file that does not conflict is merged as any other.
@@ -434,11 +434,10 @@ class SharedBranch:
         conflicts: Dict[str, Tuple[Optional[bytes], Optional[bytes], Optional[bytes]]] = {}
         kept: List[str] = []
         named = set(resolved or [])
-        containers = self.derived.container_folders(home)
         locks = {lock for lock, _, _ in LockRebuilder.LOCK_FILES}
         for name in upstream:
             theirs = self.trees.blob(home, target, name)
-            if name not in local or name in locks or self.derived.is_derived(name, containers):
+            if name not in local or name in locks or self.derived.is_derived(name):
                 merged[name] = theirs
                 continue
             if self.mergeable.is_generated(name):
@@ -484,7 +483,7 @@ class SharedBranch:
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(content)
         cleaned = self._clean_after(home, removed)
-        derived, notes = self.derived.refresh(home, sorted(local), graphs=False)
+        derived, notes = self.derived.refresh(home, sorted(local))
         if notes:
             self.logger.warning("%d derived files were not written again: %s", len(notes), " ".join(notes))
         tickets = self.record_states(home, target)

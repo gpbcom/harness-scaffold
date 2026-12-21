@@ -15,7 +15,6 @@ from bootstrap_harness.tickets.tree.git.ticket_git import TicketGit
 from bootstrap_harness.tickets.tree.models.exceptions import SETicketTreeError
 from bootstrap_harness.tickets.tree.models.scope_verdict import ScopeVerdict
 from bootstrap_harness.tickets.tree.scope.plan_additions import PlanAdditions
-from bootstrap_harness.tickets.tree.scope.readme_graphs import ReadmeGraphs
 from bootstrap_harness.tickets.tree.scope.task_scope import TaskScope
 from bootstrap_harness.tickets.tree.state.ticket_homes import TicketHomes
 from bootstrap_harness.tickets.tree.state.ticket_states import TicketStates
@@ -31,10 +30,9 @@ class TicketIntegrator:
         trees (GitTrees): Writes the trees and patches.
         states (TicketStates): Reads and writes the tickets' states.
         homes (TicketHomes): Finds the tickets' homes.
-        derived (DerivedFiles): The files that belong to no ticket, redrawn after the hand-offs.
+        derived (DerivedFiles): The files that belong to no ticket, written again after the hand-offs.
         scope (TaskScope): Judges the files of a hand-off that its task does not list.
         additions (PlanAdditions): Records the paths added to a task in ``PLAN.md`` and in 📝 Events.
-        graphs (ReadmeGraphs): Finds the graph files that go with a README given to a task.
         checker (PlanChecker): Checks the plan before and after files are given to a task, as ``check_plan.py`` does.
         tracker (TicketTracker): Records the files ``adopt`` gives to a task as the ticket's own.
         logger (Logger): Logger instance.
@@ -44,10 +42,10 @@ class TicketIntegrator:
           resolve by hand, then ``--resolved``. The integrated worktrees are removed and the task IDs recorded.
         - **A file that another open ticket already owns is never applied nor taken as this ticket's own** (TKT-16,
           L-34): it is listed under ``refused`` with its owner, and the rest of the hand-off is integrated.
-        - **A derived file belongs to no ticket** (TKT-16, TKT-29, D576): ``backend/models/importers.yaml`` and the
-          graph of a container folder are never applied from a hand-off nor recorded as the ticket's own. Once every
-          hand-off is in, they are written again in the shared checkout from what it holds, and listed under
-          ``derived``.
+        - **A derived file belongs to no ticket** (TKT-16, TKT-29, D576): ``backend/models/importers.yaml`` and every
+          README graph (a file of a ``.graphify/`` folder) are never applied from a hand-off nor recorded as the
+          ticket's own. Once every hand-off is in, the map is written again in the shared checkout from what it holds,
+          and listed under ``derived``; no graph is drawn, since the graphs are drawn when the phase ends (L-144).
         - **A hand-off's file its task does not list is judged against the plan** (TKT-19): a new path under the
           task's own folders (a fixer's new module, or its own files moved to a new sub-folder) is applied, appended
           to the task's ``files`` in ``PLAN.md`` and written in 📝 Events, listed under ``added``; a new file of
@@ -106,7 +104,6 @@ class TicketIntegrator:
         self.derived = derived if derived else DerivedFiles()
         self.scope = scope if scope else TaskScope(self.git, self.states)
         self.additions = additions if additions else PlanAdditions(self.states)
-        self.graphs = ReadmeGraphs(self.derived)
         self.checker = PlanChecker()
         self.tracker = tracker if tracker else TicketTracker(self.git, self.states, self.homes)
         self.logger = logger if logger else getLogger(__name__)
@@ -298,7 +295,6 @@ class TicketIntegrator:
         added: List[JsonTypes.Value] = []
         sent: List[JsonTypes.Value] = []
         remaining = list(tasks)
-        containers = self.derived.container_folders(top)
         unrefreshed = self._unrefreshed(state)
         while remaining:
             task = remaining[0]
@@ -320,7 +316,7 @@ class TicketIntegrator:
             ]
             changed = [line[1:] for line in statuses]
             listed_names = sorted({name for names in changed for name in names})
-            derived = [name for name in listed_names if self.derived.is_derived(name, containers)]
+            derived = [name for name in listed_names if self.derived.is_derived(name)]
             names = [name for name in listed_names if name not in derived]
             foreign: Dict[str, str] = {}
             for name in names:
@@ -373,7 +369,7 @@ class TicketIntegrator:
         written: List[str] = []
         if not conflicts:
             written, notes = self.derived.refresh(
-                top, sorted({name for names in unrefreshed.values() for name in names}), graphs=False
+                top, sorted({name for names in unrefreshed.values() for name in names})
             )
             self.notes.extend(f"note: {note}" for note in notes)
             state.pop(self.states.UNREFRESHED_KEY, None)
@@ -407,7 +403,8 @@ class TicketIntegrator:
             JsonTypes.Object: ``adopted`` (each file given, with its ``task``), ``tracked`` (the files given that
                 became the ticket's own files now), ``refused`` (each file another task or ticket holds, or a guard
                 test no task owns, with its ``owner``, ``reason`` and ``guard``, true for a guard test), ``derived``
-                (the derived files, which block nothing: ``integrate`` redraws them) and ``problems`` (what
+                (the derived files, which block nothing: the importers map is written again by ``integrate``, and the
+                README graphs are drawn when the phase ends) and ``problems`` (what
                 ``check_plan.py`` says of the plan now and did not say before: the push run's gate would stop on it) and
                 ``absent`` (with ``present_only``, each path that names no file or folder of the home or of ``HEAD``,
                 never given).
@@ -419,7 +416,9 @@ class TicketIntegrator:
         Notes:
             - A file the task already lists is in none of them: it was the task's already.
             - Run again, it gives nothing twice (TKT-23).
-            - **A README is given with its folder's graph files, or not at all** (TKT-29, L-92).
+            - **A README is given alone** (TKT-29, L-144): its folder's graph is derived, drawn when the phase ends, so
+              no task owns it and a graph file asked for is listed under ``derived``. A README used to be given with
+              its graph files, or not at all (L-92).
             - **A guard test no task of the plan owns is never given** (TKT-19, T3.24): a convention test, or a test
               that walks the whole source tree, is refused with ``guard`` true, and the workflow stops the run.
             - **A path that names no file or folder of the repository is never a guard test** (TKT-19, T3.28): K14 of
@@ -432,17 +431,14 @@ class TicketIntegrator:
               recorded by ``integrate``, once a hand-off brings it.
         """
         names = sorted({name.strip().removeprefix("./") for name in paths if name.strip()})
-        containers = self.derived.container_folders(top)
-        derived = [name for name in names if self.derived.is_derived(name, containers)]
+        derived = [name for name in names if self.derived.is_derived(name)]
         absent = [
             name for name in names if present_only and name not in derived and not self.tracker.names_a_file(top, name)
         ]
         for name in absent:
             self.logger.info("%s names no file or folder of the repository: not given to %s (TKT-19).", name, task)
         asked = [name for name in names if name not in derived and name not in absent]
-        graphs = self.graphs.graphs_of(top, asked)
-        wanted = [*asked, *(name for files in graphs.values() for name in files)]
-        verdict = self.graphs.together(self.scope.adopt(top, ticket, task, wanted), graphs, asked)
+        verdict = self.scope.adopt(top, ticket, task, asked)
         plan = top / self.states.ticket_folder(ticket) / "PLAN.md"
         before = self.checker.check_plan(plan, 1)
         own = [name for name in sorted(verdict.added) if self.tracker.names_a_file(top, name)]

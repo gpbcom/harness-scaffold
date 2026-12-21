@@ -150,7 +150,7 @@ class TestAdoptedBlockers:
         ran = simulate(tmp_path, RUN, adopt([], [], [graph]), {"implementer": [blocked(graph), DONE]})
         assert [c["label"] for c in calls_of(ran, "implementer")] == ["K02 implementer", "K02 implementer"]
         assert "stopped" not in ran["result"]
-        assert "a derived file that integrate redraws" in runner_prompts(ran)
+        assert "a derived file no ticket holds" in runner_prompts(ran)
 
     def test_a_file_given_once_that_blocks_the_task_again_stops_the_run(self, tmp_path: Path) -> None:
         answers = {"implementer": [blocked(README), blocked(README), DONE]}
@@ -168,11 +168,6 @@ class TestAdoptedBlockers:
         assert README in str(fixes[1]["prompt"])
         assert [c["label"] for c in calls_of(ran, "verifier")] == ["verifier round 1", "verifier round 2"]
         assert "blockedBy" not in ran["result"]
-
-    def test_the_graph_given_with_a_readme_is_the_retried_task_s_own(self, tmp_path: Path) -> None:
-        graph = "src/.graphify/graph.svg"
-        ran = simulate(tmp_path, RUN, adopt([graph, README], [], []), {"implementer": [blocked(README), DONE]})
-        assert graph in str(calls_of(ran, "implementer")[1]["prompt"])
 
     def test_a_plan_the_adoption_made_wrong_stops_the_wave_with_the_change_to_approve(self, tmp_path: Path) -> None:
         ran = simulate(tmp_path, RUN, adopt_breaking_the_plan(), {"implementer": [blocked(CODE), DONE]})

@@ -18,10 +18,14 @@ CODE = f"{FOLDER}/src/main.ts"
 README = f"{FOLDER}/README.md"
 GRAPH = f"{FOLDER}/.graphify/graph.svg"
 OTHER_GRAPH = "other/.graphify/graph.svg"
-GRAPH_COMMAND = f"python3 .claude/scripts/docs/readmes.py graph --folder {FOLDER}"
-# A stand-in for ``uvx ... graphify``: ``update`` writes the graph and its report, ``export svg`` the picture.
+UVX_LOG = "FAKE_UVX_LOG"
+# A stand-in for ``uvx ... graphify``: ``update`` writes the graph and its report, ``export svg`` the picture. Each run
+# is written, one line, to the file ``FAKE_UVX_LOG`` names, when it is set.
 FAKE_UVX = f"""#!{sys.executable}
-import json, pathlib, sys
+import json, os, pathlib, sys
+if os.environ.get("{UVX_LOG}"):
+    with open(os.environ["{UVX_LOG}"], "a", encoding="utf-8") as log:
+        log.write(" ".join(sys.argv[1:]) + "\\n")
 args = sys.argv[sys.argv.index("graphify") + 1 :]
 if args[0] == "update":
     out = pathlib.Path(args[1]) / "graphify-out"
@@ -72,6 +76,11 @@ def tidy_repo(base: Path) -> Path:
     main = make_repo(base)
     git(main, "checkout", "-q", "-b", BRANCH)
     return main
+
+
+def uvx_runs(log: Path) -> List[str]:
+    """Return the runs of the stand-in ``uvx`` written to ``log``, one per line."""
+    return log.read_text(encoding="utf-8").splitlines() if log.is_file() else []
 
 
 def graph_problems(root: Path, folder: str) -> List[str]:

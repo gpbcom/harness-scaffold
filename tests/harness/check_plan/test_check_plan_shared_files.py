@@ -1,8 +1,8 @@
-"""``check_plan.py`` refuses a plan that leaves a project README, its graph or a lock file to the wrong task (LV-P0-02).
+"""``check_plan.py`` refuses a plan that leaves a project README or a lock file to the wrong task (LV-P0-02).
 
-In P0 five runs stopped for a plan change on a file no task owned, and T0.05's plan gave
-``src/hscaffold/core/terminal/README.md`` to K08 but its graph to nobody. A container folder's README is left out: it is
-shared by every ticket below it, and ``ticket_tree.py adopt`` gives it to a task that needs it at run time.
+In P0 five runs stopped for a plan change on a file no task owned. A container folder's README is left out: it is
+shared by every ticket below it, and ``ticket_tree.py adopt`` gives it to a task that needs it at run time. A README's
+graph is owned by no task, since no ticket draws one: graphs are drawn when the phase ends (TKT-29, L-144).
 """
 
 from __future__ import annotations
@@ -48,18 +48,14 @@ class TestCheckPlanSharedFiles:
     def test_a_project_readme_no_task_owns_is_refused(self, tmp_path: Path) -> None:
         found = problems(a_repository(tmp_path), tasks(["pkg/code.py"]))
         assert found == [
-            "no task owns pkg/README.md, the README of a folder the plan changes: give it and pkg/.graphify/ to the "
-            "doc-writer task after the code (TKT-29, LV-P0-02)."
+            "no task owns pkg/README.md, the README of a folder the plan changes: give it to the doc-writer task after "
+            "the code (TKT-29, LV-P0-02)."
         ]
 
-    def test_a_readme_owned_without_its_graph_is_refused(self, tmp_path: Path) -> None:
-        found = problems(a_repository(tmp_path), tasks(["pkg/code.py"], ["pkg/README.md"]))
-        assert found == [
-            "K02 owns pkg/README.md but not pkg/.graphify/: the task that updates a README redraws its graph "
-            "(TKT-29, LV-P0-02)."
-        ]
+    def test_a_readme_owned_without_its_graph_passes(self, tmp_path: Path) -> None:
+        assert problems(a_repository(tmp_path), tasks(["pkg/code.py"], ["pkg/README.md"])) == []
 
-    def test_a_readme_and_its_graph_owned_by_one_task_pass(self, tmp_path: Path) -> None:
+    def test_a_plan_approved_with_a_graph_still_passes(self, tmp_path: Path) -> None:
         plan = tasks(["pkg/code.py"], ["pkg/README.md", "pkg/.graphify/"])
         assert problems(a_repository(tmp_path), plan) == []
 

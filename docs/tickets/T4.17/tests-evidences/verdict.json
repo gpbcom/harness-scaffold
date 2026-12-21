@@ -1,0 +1,78 @@
+{
+ "ticket": "T4.17",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T4.17/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/model/core/config/git/config.py src/hscaffold/model/core/config/git/exception/__init__.py src/hscaffold/model/core/config/git/exception/git_config_exceptions.py src/hscaffold/model/core/config/git/pipeline/__init__.py src/hscaffold/model/core/config/git/pipeline/config.py src/hscaffold/model/core/config/git/pipeline/document/__init__.py src/hscaffold/model/core/config/git/pipeline/document/document.py src/hscaffold/model/core/config/git/pipeline/document/exception/__init__.py src/hscaffold/model/core/config/git/pipeline/document/exception/api_document_exceptions.py src/hscaffold/model/core/config/git/pipeline/exception/__init__.py src/hscaffold/model/core/config/git/pipeline/exception/pipeline_config_exceptions.py src/hscaffold/model/core/config/git/pipeline/image/__init__.py src/hscaffold/model/core/config/git/pipeline/image/exception/__init__.py src/hscaffold/model/core/config/git/pipeline/image/exception/pipeline_image_exceptions.py src/hscaffold/model/core/config/git/pipeline/image/image.py src/hscaffold/module/setup/generation/pipeline/project/__init__.py src/hscaffold/module/setup/generation/pipeline/project/project.py src/hscaffold/module/setup/generation/pipeline/render.py tests/extension/adapter/git/pipeline/project/check/test_manifest.py tests/extension/adapter/git/pipeline/project/check/test_syntax.py tests/extension/adapter/git/pipeline/project/image/test_scan.py tests/extension/adapter/git/pipeline/project/image/test_tag.py tests/extension/adapter/git/pipeline/project/test_bare.py tests/extension/adapter/git/pipeline/project/test_openapi.py tests/extension/adapter/git/pipeline/project/test_playwright.py tests/model/core/config/git/pipeline/document/test_document.py tests/model/core/config/git/pipeline/image/test_image.py tests/model/core/config/git/pipeline/test_config.py tests/model/core/config/git/test_config.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.17/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/model/core/config/git/config.py src/hscaffold/model/core/config/git/exception/__init__.py src/hscaffold/model/core/config/git/exception/git_config_exceptions.py src/hscaffold/model/core/config/git/pipeline/__init__.py src/hscaffold/model/core/config/git/pipeline/config.py src/hscaffold/model/core/config/git/pipeline/document/__init__.py src/hscaffold/model/core/config/git/pipeline/document/document.py src/hscaffold/model/core/config/git/pipeline/document/exception/__init__.py src/hscaffold/model/core/config/git/pipeline/document/exception/api_document_exceptions.py src/hscaffold/model/core/config/git/pipeline/exception/__init__.py src/hscaffold/model/core/config/git/pipeline/exception/pipeline_config_exceptions.py src/hscaffold/model/core/config/git/pipeline/image/__init__.py src/hscaffold/model/core/config/git/pipeline/image/exception/__init__.py src/hscaffold/model/core/config/git/pipeline/image/exception/pipeline_image_exceptions.py src/hscaffold/model/core/config/git/pipeline/image/image.py src/hscaffold/module/setup/generation/pipeline/project/__init__.py src/hscaffold/module/setup/generation/pipeline/project/project.py src/hscaffold/module/setup/generation/pipeline/render.py tests/extension/adapter/git/pipeline/project/check/test_manifest.py tests/extension/adapter/git/pipeline/project/check/test_syntax.py tests/extension/adapter/git/pipeline/project/image/test_scan.py tests/extension/adapter/git/pipeline/project/image/test_tag.py tests/extension/adapter/git/pipeline/project/test_bare.py tests/extension/adapter/git/pipeline/project/test_openapi.py tests/extension/adapter/git/pipeline/project/test_playwright.py tests/model/core/config/git/pipeline/document/test_document.py tests/model/core/config/git/pipeline/image/test_image.py tests/model/core/config/git/pipeline/test_config.py tests/model/core/config/git/test_config.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.17/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.17/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.17/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T4.17/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T4.17",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.17/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T4.17",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T4.17/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

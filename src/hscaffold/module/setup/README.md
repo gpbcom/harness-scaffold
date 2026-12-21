@@ -616,6 +616,40 @@ whose result is `reason`. [`PerformedStep`](generation/step/run/performed/perfor
 awaits [`StepPerformer.perform()`](generation/step/performer/performer.py), the service every step of one generation
 shares, which counts the files written and keeps the steps skipped and the diagnostic.
 
+### The project jobs of the pipeline
+
+[`PipelineRender`](generation/pipeline/render.py) appends the project jobs after the jobs of the language packs.
+`PipelineRender._project_jobs()` reads the `git.pipeline` section of `harness.yaml`, takes the tools of every pack's CI
+steps, and asks [`ProjectJobRender.jobs()`](generation/pipeline/project/project.py) for the jobs. With no section, or
+an empty one, no job is added and the pipeline stays the one of today (D47). The jobs come in this order: the images,
+their scan, the API documents, then Playwright.
+
+- **Images.** Each image is built with `docker build --file <file> --tag <name>:$TAG <context>` and pushed. `$TAG` is
+  set by the host's pipeline: the commit identifier and the run number, so each run tags its images once.
+- **Three signing attempts.** When `sign-command` is set, `ProjectJobRender._sign_lines()` writes a loop of
+  `SIGN_ATTEMPTS`, three, tries of the command. It breaks at the first success, and the last failed attempt exits the step
+  with status 1, so a run fails only after the third attempt.
+- **The scan.** Each image is built again with `docker build --pull --no-cache`, so that a cached package layer never
+  hides a vulnerable package, and the `scan-command` runs on that copy.
+- **Two hash seeds.** Each API document is exported with `HASH_SEEDS`, `1` then `2`, through its `seed-variable`. The
+  first export is kept as `<path>.seed-1`, and the two are compared with `cmp -s`. When they differ, the step prints the
+  file's name and exits with status 1. The copy is removed afterwards.
+- **The Playwright filter.** The Playwright job runs only when a watched path changes: the globs of the front ends
+  (`<folder>/**`), the API documents and the `stack-files`. Each host expresses that filter in its own syntax.
+- **One part per host.** The four jobs are filled from the host's parts only, so GitHub, GitLab and Bitbucket differ
+  by their templates and never by the code.
+
+```mermaid
+flowchart LR
+    pack[Language pack jobs] --> render[PipelineRender]
+    config[git.pipeline] --> render
+    render --> project[ProjectJobRender.jobs]
+    project --> image[images: build, push, sign x3]
+    project --> scan[image-scan: no cache]
+    project --> docs[api-documents: two seeds, cmp]
+    project --> play[playwright: changed paths only]
+```
+
 ### Errors and exit codes
 
 Every setup error is an [`SESetupError`](exception/setup_errors.py) with its exit code. A usage error, such as a

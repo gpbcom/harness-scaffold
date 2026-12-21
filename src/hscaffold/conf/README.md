@@ -193,6 +193,31 @@ graphs of [`core/config/`](../core/config/README.md) and [`core/terminal/`](../c
 python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/conf
 ```
 
+### The project jobs of a Git host
+
+A project that builds images, serves an API or has front ends gets four more jobs in its pipeline. Their parts sit beside
+the pipeline parts of each host, in `templates/adapter/git/<host>/pipeline/project/`, and
+[`ProjectJobRender`](../module/setup/generation/pipeline/project/project.py) fills them. Each host has the same four
+parts, and only their syntax differs.
+
+| Part | Job | Placeholders | Holds |
+| --- | --- | --- | --- |
+| `image.yml` | Builds, pushes and signs the images (`images`) | `id`, `name`, `steps`, and `TAG` set by the host | The runner, the permissions to push, and the tag of the run |
+| `scan.yml` | Scans each image built without cache (`image-scan`) | `id`, `name`, `steps` | The runner and the read-only permission of the scan |
+| `document.yml` | Exports each API document under two hash seeds (`api-documents`) | `id`, `name`, `steps`, and `image` on GitLab and Bitbucket | The checkout, then the set-up of the tools and the exports |
+| `playwright.yml` | Runs the Playwright tests when a watched path changes (`playwright`) | `id`, `name`, `steps`, `patterns` (GitHub), `paths` (GitLab and Bitbucket), and `image` | A change filter, then the job, which waits for it |
+
+The placeholders are filled by the same engine as the other parts, and a placeholder with no value makes the render
+fail. The tag of the images is the commit identifier and the run number: `${{ github.sha }}-${{ github.run_number }}` on GitHub,
+`$CI_COMMIT_SHA-$CI_PIPELINE_IID` on GitLab and `$BITBUCKET_COMMIT-$BITBUCKET_BUILD_NUMBER` on Bitbucket. The
+Playwright part uses the host's own filter: `changes` on GitLab, `includePaths` on Bitbucket, and a `git diff` matched
+against the patterns on GitHub, as [D42](../../../docs/specs/06-decisions/technical/d42-ci-minutes-spent-where-they-find-faults.md)
+spends CI minutes where they find faults.
+
+**To change a safeguard on a host,** edit its part of that host only. The engine has no branch on a host's name: every
+host that has a pipeline must carry all four parts under `pipeline/project/`, and a missing part stops the render with
+`SETextFileUnreadable` naming it.
+
 ## 📁 Structure
 
 ```text

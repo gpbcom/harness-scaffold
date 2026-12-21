@@ -1,0 +1,5 @@
+{{ id }}:
+  stage: checks
+  image: {{ image }}
+  script:
+{{ steps }}

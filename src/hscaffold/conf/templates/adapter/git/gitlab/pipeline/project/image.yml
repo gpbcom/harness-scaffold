@@ -1,0 +1,10 @@
+{{ id }}:
+  stage: checks
+  image: docker:27
+  services:
+    - docker:27-dind
+  variables:
+    DOCKER_TLS_CERTDIR: "/certs"
+    TAG: "$CI_COMMIT_SHA-$CI_PIPELINE_IID"
+  script:
+{{ steps }}

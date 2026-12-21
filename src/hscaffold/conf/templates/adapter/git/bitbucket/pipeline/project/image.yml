@@ -1,0 +1,8 @@
+      # {{ id }}
+      - step:
+          name: {{ name }}
+          services:
+            - docker
+          script:
+            - export TAG="$BITBUCKET_COMMIT-$BITBUCKET_BUILD_NUMBER"
+{{ steps }}

@@ -19,6 +19,7 @@ from hscaffold.model.core.file.enums import ManagedFileKind
 from hscaffold.model.extension.adapter.git.pipeline.file.file import PipelineFile
 from hscaffold.model.extension.pack.ci.step.step import CiStep
 from hscaffold.module.setup.generation.pack.set import PackSet
+from hscaffold.module.setup.generation.pipeline.project.project import ProjectJobRender
 
 
 class PipelineRender:
@@ -243,6 +244,28 @@ class PipelineRender:
         self.logger.info("Rendered %d jobs.", len(jobs))
         return jobs
 
+    def _project_jobs(self, config: HarnessConfig, parts: Path) -> List[str]:
+        """Fill the jobs of the project safeguards, with the CI tools of every pack.
+
+        Args:
+            config (HarnessConfig): The validated ``harness.yaml``.
+            parts (Path): The folder of the pipeline template's parts.
+
+        Returns:
+            List[str]: The filled jobs, empty with no ``git.pipeline`` section or an empty one.
+        """
+        pipeline = config.git.pipeline
+        if pipeline is None or pipeline.is_empty():
+            return []
+        steps: List[CiStep] = []
+        for pack in self.packs.packs(config):
+            steps.extend(pack.ci_steps(config))
+        tools = self._tools(steps)
+        image, chosen = self._image(parts, tools)
+        setups = self._setups(parts, tools, chosen)
+        self.logger.debug("The project jobs use %d tools.", len(tools))
+        return ProjectJobRender().jobs(pipeline, parts, image, setups)
+
     ############################
     # Publicly Exposed Methods #
     ############################
@@ -280,6 +303,7 @@ class PipelineRender:
             jobs = self._jobs(config, parts)
             if not jobs:
                 return {}, {}
+            jobs.extend(self._project_jobs(config, parts))
             values = {
                 "main-branch": config.git.main_branch,
                 "development-branch": config.git.development_branch,

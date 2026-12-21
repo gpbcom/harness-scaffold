@@ -1,11 +1,11 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import ClassVar, Optional, Tuple
+from typing import Callable, ClassVar, Dict, Optional, Tuple
 from urllib.parse import urlsplit
 
 # Third-party imports
-from pydantic import Field, JsonValue, field_validator, model_validator
+from pydantic import Field, JsonValue, field_validator, model_serializer, model_validator
 
 # First-party imports
 from hscaffold.model.core.config.git.enums import GitHost
@@ -14,10 +14,12 @@ from hscaffold.model.core.config.git.exception import (
     SEGitConfigInvalidDevelopmentBranch,
     SEGitConfigInvalidHost,
     SEGitConfigInvalidMainBranch,
+    SEGitConfigInvalidPipeline,
     SEGitConfigInvalidRepository,
     SEGitConfigInvalidSite,
     SEGitConfigSameBranches,
 )
+from hscaffold.model.core.config.git.pipeline.config import PipelineConfig
 from hscaffold.model.core.config.harness_section import HarnessSection
 
 
@@ -35,6 +37,7 @@ class GitConfig(HarnessSection):
         site (Optional[str]): The address of a self-hosted instance of the Git host, if the project has one.
         repository (Optional[str]): The repository on the host, as ``owner/name`` or ``group/subgroup/name``.
         automerge_label (Optional[str]): The label that asks the host to merge a pull request once its checks pass.
+        pipeline (Optional[PipelineConfig]): The safeguards of a project with images, an API or front ends.
 
     Notes:
         - ``site``, ``repository`` and ``automerge_label`` default to None, so a harness.yaml written without them is
@@ -57,6 +60,10 @@ class GitConfig(HarnessSection):
     )
     automerge_label: Optional[str] = Field(
         default=None, description="The label that asks the host to merge a pull request once its checks pass."
+    )
+
+    pipeline: Optional[PipelineConfig] = Field(
+        default=None, description="The safeguards of a project with images, an API or front ends."
     )
 
     @field_validator("host", mode="before")
@@ -194,6 +201,31 @@ class GitConfig(HarnessSection):
             "Give a label name that is not empty and holds no comma, such as automerge.",
         )
 
+    @field_validator("pipeline", mode="before")
+    def validate_pipeline(cls, value: JsonValue) -> Optional[PipelineConfig]:
+        """Check the pipeline section.
+
+        Args:
+            value (JsonValue): A ``PipelineConfig``, a mapping, or None.
+
+        Returns:
+            Optional[PipelineConfig]: The pipeline section, or None.
+
+        Raises:
+            SEGitConfigInvalidPipeline: If it is neither None, a mapping nor a ``PipelineConfig``.
+        """
+        if value is None:
+            return None
+        if isinstance(value, PipelineConfig):
+            return value
+        if isinstance(value, dict):
+            return PipelineConfig.model_validate(value)
+        raise SEGitConfigInvalidPipeline(
+            f"Invalid git.pipeline: {value!r}.",
+            "Give a mapping with the keys images, sign-command, scan-command, api-documents, front-ends, "
+            "stack-files and playwright-command.",
+        )
+
     @model_validator(mode="after")
     def validate_branches(self) -> GitConfig:  # noqa: N804
         """Check that the two branches differ.
@@ -210,6 +242,23 @@ class GitConfig(HarnessSection):
                 "Give a development branch that differs from git.main-branch.",
             )
         return self
+
+    @model_serializer(mode="wrap")
+    def serialize_without_absent_pipeline(
+        self, handler: Callable[[GitConfig], Dict[str, JsonValue]]
+    ) -> Dict[str, JsonValue]:
+        """Leave the pipeline out of a dump when the section is absent.
+
+        Args:
+            handler (Callable[[GitConfig], Dict[str, JsonValue]]): Pydantic's own dump step.
+
+        Returns:
+            Dict[str, JsonValue]: The dump, with no pipeline key when there is no pipeline.
+        """
+        data: Dict[str, JsonValue] = handler(self)
+        if self.pipeline is None:
+            data.pop("pipeline", None)
+        return data
 
     ############################
     # Internal Helpers Methods #

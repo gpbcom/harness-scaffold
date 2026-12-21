@@ -64,7 +64,9 @@ held stray `.graphify/graph.svg` edits, the paragraph naming a graph's most conn
 tickets running at once in the shared checkout (L-126, L-139), a container's graph put those tickets behind one file
 lock, a README given without its graph stopped the push runs of T2.13 and T5.16 at their gate (L-92), and T3.10's
 refresh held `finish.lock` more than 100 minutes drawing graphs (L-142). On 2026-12-21 the person asked that the
-graphify graphs be generated only at the end of each milestone `P<n>`.
+graphify graphs be generated only at the end of each milestone `P<n>`, the product decision
+[D57](../../specs/06-decisions/product/d57-code-graphs-are-drawn-only-when-a-phase-ends.md), which the bootstrap
+harness follows.
 
 **Check:** the tests of `tests/harness/ticket_tree/graph/test_no_graph_in_a_ticket.py` (`integrate` applies no graph a
 worker drew; a finish, on its head or behind `develop`, and a refresh run no graphify and commit no graph, a stray one

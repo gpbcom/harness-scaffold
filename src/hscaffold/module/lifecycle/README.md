@@ -213,6 +213,10 @@ The listed pipeline then follows the same classes of change as every other manag
 - **Plain Git:** the plain host gives no pipeline file, so a pipeline listed for another host is removed under the same
   rule, and nothing is added in its place.
 
+The issue forms of the Git host follow the pipeline: they are rendered under the same gate, from the same listed manifest,
+so an upgrade refreshes them and never reports them as `removed`. A host change or a move to plain Git treats them as it
+treats the pipeline.
+
 A pipeline that is not listed is never rendered, so the upgrade leaves the folder as it is. A listed pipeline is a managed
 file like any other ([D15](../../../../docs/specs/06-decisions/product/d15-managed-files-plus-overrides.md)): a hand edit to it is a drifted file, which the drift check reports
 ([REQ-T07-04](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-04-drift-check.md)), and the team's changes belong in an override instead.

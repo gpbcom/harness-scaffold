@@ -6,7 +6,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        **Never paste a secret, a token or a password in this issue.**
+        **Never paste a secret, a token, a password or personal data in this issue.**
+        Mask the logs and screenshots before you attach them.
         Report a security problem through the security policy, never in a public issue.
   - type: textarea
     id: need

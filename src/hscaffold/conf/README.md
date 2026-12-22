@@ -264,6 +264,36 @@ empty value.
 **To add a tool to a host,** write one template file, `tool/<tool>.yml` (and `image/<tool>.txt` when the tool chooses
 the image), with the `version` placeholder where the version goes. No change to the engine is needed. The tool's
 version is declared by the language pack, in its `TOOL_VERSIONS`, which is the pack's change and not the engine's.
+
+### The board-issue labels
+
+The `board-issue` section of [`app.yaml`](app.yaml) holds the labels of the issues a customer reports, and the approval
+label that keeps an agent's issue out of planning until a person removes it. Each label has its colour, without the `#`:
+
+| Key | Default | Holds |
+| --- | --- | --- |
+| `board-issue.approval-label` | `needs-maintainer-approval` | The label an agent's issue carries, which only a person removes ([UC-F6-07](../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-07-report-a-customer-issue.md)) |
+| `board-issue.approval-colour` | `b60205` | The colour of the approval label |
+| `board-issue.bug-label` | `USER-REPORTED-BUG` | The kind label of a bug report |
+| `board-issue.bug-colour` | `d73a4a` | The colour of the bug label |
+| `board-issue.feature-label` | `USER-FEATURE-REQUEST` | The kind label of a feature request |
+| `board-issue.feature-colour` | `a2eeef` | The colour of the feature label |
+
+The labels are Proposed values of [UC-F6-07](../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-07-report-a-customer-issue.md), created by the Git host adapter at first use ([REQ-T03-02](../../../docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-02-github.md)).
+
+### The issue form templates of a Git host
+
+The issue forms are rendered from the `form/` folder of GitHub and the `issue/` folder of GitLab, by the adapter's
+`issue_form_files` ([`extension/adapter/git/github/github.py`](../extension/adapter/git/github/github.py) and
+[`extension/adapter/git/gitlab/gitlab.py`](../extension/adapter/git/gitlab/gitlab.py)):
+
+| Folder | Holds |
+| --- | --- |
+| `templates/adapter/git/github/form/` | `bug-report.yml` and `feature-request.yml`, the YAML issue forms, and `config.yml`, which turns blank issues off and links the security policy. The forms warn against secrets ([REQ-T03-02](../../../docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-02-github.md)) |
+| `templates/adapter/git/gitlab/issue/` | `bug.md` and `feature.md`, the Markdown issue templates of the project ([REQ-T03-03](../../../docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-03-gitlab.md)) |
+
+Bitbucket and plain Git have no issue form template: the adapter says what it could not render, as a degradation.
+
 ## 🕸️ Code graph
 
 ![graphify graph of conf](.graphify/graph.svg)

@@ -36,6 +36,13 @@ class TestScopeRenderPipeline:
         StepFiles("1.2.3").write(root, AiToolScope.PROJECT, self._pipeline(root, host))
         return root
 
+    def _project_with_issue_forms(self, tmp_path: Path, host: str = "github") -> Path:
+        root = tmp_path / "project"
+        root.mkdir()
+        forms = StepFiles("1.2.3").render_issue_forms(self._config(host), root)
+        StepFiles("1.2.3").write(root, AiToolScope.PROJECT, self._pipeline(root, host) + forms)
+        return root
+
     def _project_without_pipeline(self, tmp_path: Path) -> Path:
         root = tmp_path / "project"
         root.mkdir()
@@ -72,6 +79,18 @@ class TestScopeRenderPipeline:
         assert not self._paths("github", root) & set(self._raw(root))
         files, _ = ScopeRender(root, AiToolScope.PROJECT).render(self._config())
         assert not self._paths("github", root) & {managed.path for managed, _ in files}
+
+    def test_a_manifest_that_lists_issue_forms_renders_them_again(self, tmp_path: Path) -> None:
+        root = self._project_with_issue_forms(tmp_path)
+        issue_forms = StepFiles("1.2.3").render_issue_forms(self._config(), root)
+        forms = {managed.path: content for managed, content in issue_forms}
+        assert forms
+        raw = self._raw(root)
+        assert set(forms) <= set(raw)
+        files, _ = ScopeRender(root, AiToolScope.PROJECT).render(self._config())
+        rendered = {managed.path: content for managed, content in files}
+        for path, content in forms.items():
+            assert rendered[path] == content
 
     def test_a_project_without_a_manifest_renders_none(self, tmp_path: Path) -> None:
         root = self._bare(tmp_path)

@@ -18,11 +18,11 @@
 > [!NOTE]
 > **Status: partly built, in phase [P6](../../../../docs/specs/00-vision/roadmap/phases/07-p6-board-gitflow-and-release.md).**
 > T6.05 builds the branch verdicts (`hscaffold board branches`) and the prune (`hscaffold board prune`), T6.06
-> builds the release (`hscaffold release`), and T6.01 builds the creation of the board (`hscaffold board create`), with
-> the models of [`model/module/board/`](../../model/module/board/README.md). The other tickets of P6 (the column
-> mapping, the publication, the issue forms, the claims and the work in progress) are still to come, in the sprints S17
-> and S18. What
-> the adapters those tickets will call can do today is listed in the overview.
+> builds the release (`hscaffold release`), T6.01 builds the creation of the board (`hscaffold board create`), and
+> T6.07 builds the customer issue forms and the approval label of an agent's issue, with the models of
+> [`model/module/board/`](../../model/module/board/README.md). The other tickets of P6 (the column mapping, the
+> publication, the claims and the work in progress) are still to come, in the sprints S17 and S18. What the adapters
+> those tickets will call can do today is listed in the overview.
 
 ## 📑 Table of contents
 
@@ -51,6 +51,7 @@ project-management interface `ProjectToolAdapter` ([`tool.py`](../../extension/a
 | T6.01 | `hscaffold board create [--dry-run]`: one board item per phase, epic and ticket, linked parent to child, recorded in `.hscaffold/board.json` as each is made, so that a second run creates nothing twice | [`board/`](board/), [`board/file/`](board/file/file.py), [`board/outline/`](board/outline/outline.py), [`board/creation/`](board/creation/creation.py), [`board/exception/`](board/exception/board_creation_errors.py), [`command/board/create.py`](../../command/board/create.py) | [UC-F6-01](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-01-create-the-board-from-the-roadmap.md), [BR-F6-05](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-05-one-board-item-per-phase-epic-and-ticket.md), [E-F6-01](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-01-board-item.md) |
 | T6.06 | `hscaffold release [<version>]`: the release on the host's workflow, or the files written here with `--local`, with the changelog and the notes on `release/<version>` | [`release/`](release/), [`command/board/release.py`](../../command/board/release.py) | [UC-F6-06](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-06-release-a-version.md), [FL-F6-02](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/flows/fl-f6-02-release-a-version.md), [E-F6-03](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-03-release.md), [BR-F6-03](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-03-a-release-reaches-the-main-branch-by-itself.md) |
 | T6.05 | One verdict per branch, local and on the host, and `prune` after a backup bundle | [`branch/`](branch/), [`flow.py`](flow.py), [`command/board/branches.py`](../../command/board/branches.py) | [UC-F6-05](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-05-give-each-branch-its-verdict-and-prune.md), [E-F6-02](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-02-branch-verdict.md), [BR-F6-04](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-04-a-branch-is-deleted-only-after-a-backup.md) |
+| T6.07 | The customer issue forms of each host, the issue an agent files with its approval label, and the refusal of the label's removal to an agent | [`issue/`](issue/), [`issue/form/`](issue/form/form.py), [`issue/filing/`](issue/filing/filing.py), [`issue/approval/`](issue/approval/approval.py), [`issue/exception/`](issue/exception/issue_errors.py) | [UC-F6-07](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-07-report-a-customer-issue.md), [BR-F6-05](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-05-one-board-item-per-phase-epic-and-ticket.md), [REQ-T08-04](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md) |
 
 ### What the roadmap will deliver
 
@@ -61,7 +62,6 @@ The planned paths are those of the roadmap, and each ticket's plan may name them
 | T6.02 | The six ticket states mapped to columns, the first column of a new item, the local cache of the board, and the moves the ticket commands make at each step | `module/board/column/`, `module/board/move/`, `module/ticket/run/` | [UC-F6-02](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-02-move-a-card-as-its-ticket-progresses.md), [FL-F6-01](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/flows/fl-f6-01-a-ticket-from-backlog-to-done.md), [BR-F6-06](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-06-columns-map-to-each-tool-s-own-states.md) |
 | T6.03 | `hscaffold board`: the board in the terminal, with each ticket's worktree and pull request, and a plain form for CI | `module/board/view/`, `core/terminal/output/view/board/`, `command/board/show.py` | [UC-F6-03](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-03-show-the-board-in-the-terminal.md), [S-F6-01](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/screens/s-f6-01-board-in-the-terminal.md) |
 | T6.04 | Publish a branch with its automerge pull request (the command name `board publish` is Proposed) | `module/board/publication/`, `command/board/publish.py` | [UC-F6-04](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-04-publish-a-branch-with-its-automerge-pull-request.md), [BR-F6-01](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-01-long-lived-branches-change-only-through-pull-requests.md) |
-| T6.07 | The customer issue forms of each host, and the approval label on an issue an agent creates | `module/board/issue/` | [UC-F6-07](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-07-report-a-customer-issue.md) |
 | T6.09 | A person claims a ticket, and the claim shows on the card | `module/board/claim/`, `command/claim.py` | [UC-F9-03](../../../../docs/specs/02-functional/f09-team-collaboration/use-cases/uc-f9-03-claim-a-ticket.md), [REQ-T04-07](../../../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-07-assignees-of-the-board-items.md) |
 | T6.12 | Everyone's work in progress: each person, their claimed tickets and pull requests | `module/board/work/in/progress/` | [UC-F9-07](../../../../docs/specs/02-functional/f09-team-collaboration/use-cases/uc-f9-07-see-everyone-s-work-in-progress.md), [S-F9-01](../../../../docs/specs/02-functional/f09-team-collaboration/README.md) |
 | T6.14 | A card move also recomputes the tickets blocked by the moved one, paced under the tracker's write limits | `module/board/move/` | [BR-F6-07](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-07-a-card-move-updates-the-tickets-that-waited-on-it.md) |
@@ -69,6 +69,10 @@ The planned paths are those of the roadmap, and each ticket's plan may name them
 The other tickets of P6 land in other folders: T6.08, T6.10, T6.11 (people, start rule and approvals) in `core/config/`,
 `module/ticket/` and the adapters, T6.13 (a skill per command) in `engine/managed/`, T6.15 in `module/rule/`, and T6.16 (the
 rebase of open pull requests) in the Git adapters' templates.
+
+The `upgrade` refresh of the issue forms is built with T6.08 and follows the pipeline: they are rendered under the same
+gate, so an upgrade refreshes them and never reports them as removed. The `doctor` line that reports them is still to
+come. `board sync` is not yet given to a ticket, so it is not built here.
 
 ### What the adapters already give it
 
@@ -92,6 +96,50 @@ rebase of open pull requests) in the Git adapters' templates.
 | Columns map to each tool's own states | The same six ticket states fit GitHub Projects, Jira, GitLab and the rest | [BR-F6-06](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-06-columns-map-to-each-tool-s-own-states.md) |
 | A card move updates the tickets that waited on it | A ticket blocked by a finished one becomes ready at once | [BR-F6-07](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-07-a-card-move-updates-the-tickets-that-waited-on-it.md) |
 | Several people work on one project | Claims, approvals by named roles and everyone's work in progress | [D27](../../../../docs/specs/06-decisions/product/d27-several-people-work-with-the-tool.md) |
+| A customer issue becomes one board item | The issue is filed on the host first, then put in the first column, so that it is planned like any other item | [BR-F6-05](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-05-one-board-item-per-phase-epic-and-ticket.md) |
+| Agents never remove an approval | An issue an agent files waits for a person, who alone removes its approval label | [REQ-T08-04](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md) |
+
+### How the issue forms and the approval label work
+
+The customer issue forms are the files the Git host reads to offer a bug report or a feature request
+([UC-F6-07](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-07-report-a-customer-issue.md)).
+Their code is in [`issue/`](issue/), with one class per step:
+
+- **The forms.** `IssueFormRender` ([`form.py`](issue/form/form.py)) renders the forms from the templates of the
+  configured host, in `conf/templates/adapter/git/<host>/issue/`. The `config.yml` that selects the forms is a sibling
+  template of those forms, so `_sources` adds it beside each listed form. A template that needs a value not set is
+  skipped with its reason, and never raises. Nothing is written by the render: `render` returns the files, and `report`
+  gives an `IssueFormReport` with the paths, the skipped forms and any degradation.
+- **Degradation.** A host that cannot read a form says so, and the report carries the degradation. Bitbucket reads no
+  issue form, so its forms are reported as a degradation that sends the issue to the project-management tool. On plain
+  Git the feature is off: `IssueFormReport.off` is true, and nothing is rendered.
+- **The filing.** `CustomerIssueFiling` ([`filing.py`](issue/filing/filing.py)) files one issue. It makes the labels on
+  the host when they are missing, then creates the issue with its kind label (`bug` or `feature`) and, for an agent, the
+  approval label. The issue is created on the host first. Then, when a board tool is set, it is moved to the first column
+  of the board. A board failure is written to `board_problem` and never raised, because the issue already exists on the
+  host. The body of the issue is never logged.
+- **The approval.** `IssueApproval` ([`approval.py`](issue/approval/approval.py)) owns the approval label. `plannable`
+  tells whether an item may be planned: it may not while it carries the approval label. `remove` takes the label off
+  through the project-management tool, after `ApprovalLabelGuard`
+  ([`label.py`](../../extension/adapter/git/label/label.py)) has refused the call when the caller is an agent
+  (`SEGitHostReservedError`). Only a person removes it, on the host or here.
+- **The errors.** `SEIssueFilingFailed` means the host refused or did not answer, and `SEIssueFilingUnavailable` means
+  it cannot create issues. Both are in [`issue_errors.py`](issue/exception/issue_errors.py), under `SEIssueError`.
+
+```mermaid
+flowchart TD
+    render[IssueFormRender: the forms of the host] --> templates[conf/templates: the forms and config.yml]
+    render --> report[IssueFormReport: paths, skipped, degradation]
+    file[CustomerIssueFiling.file] --> labels[ensure the labels on the host]
+    file --> create[GitHostAdapter.create_issue: kind label, approval label for an agent]
+    create --> board[ProjectToolAdapter: first column]
+    board -->|fails| problem[board_problem, never raised]
+    approve[IssueApproval.remove] --> guard{caller is an agent?}
+    guard -->|yes| refuse[SEGitHostReservedError]
+    guard -->|no| tool[ProjectToolAdapter.remove_label]
+    plan[IssueApproval.plannable] --> label{approval label set?}
+    label -->|yes| no[not plannable]
+```
 
 ### The verdict of a branch
 
@@ -263,6 +311,19 @@ classDiagram
     BranchJudge --> BranchTicket
     BranchSurvey --> BranchReport
     BranchReport --> BranchVerdict
+    class IssueFormRender {
+        +render(config) Tuple
+        +report(config) IssueFormReport
+    }
+    class CustomerIssueFiling {
+        +file(title, body, kind) FiledCustomerIssue
+    }
+    class IssueApproval {
+        +plannable(item) bool
+        +remove(tool_id) Optional~Degradation~
+    }
+    CustomerIssueFiling --> IssueLabels
+    IssueApproval --> ApprovalLabelGuard
 ```
 
 ### How `board create` works
@@ -390,6 +451,11 @@ board/
 │   └── outline/       # BoardOutline: the phases, epics and tickets of the roadmap, in order
 ├── exception/         # The SEBoard errors
 ├── flow.py            # BoardFlow: the project root and its harness.yaml, shared by the commands
+├── issue/             # The customer issues: their forms, their filing and their approval label
+│   ├── approval/      # IssueApproval: the approval label, removed by a person only
+│   ├── exception/     # The SEIssue errors: filing failed or unavailable
+│   ├── filing/        # CustomerIssueFiling: the issue on the host, then the first column
+│   └── form/          # IssueFormRender: the issue forms rendered from the host's templates
 ├── release/           # ReleaseFlow: the release, its suites, its reports and its documents, one entity per folder
 ├── README.md          # This page
 └── __init__.py        # The package

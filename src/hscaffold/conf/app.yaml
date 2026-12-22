@@ -7985,3 +7985,12 @@ document-icons:
       group: navigation
       icon: "➡️"
       words: [Next]
+
+# UC-F6-07's Proposed values of board.approval-label and board.issue-labels.
+board-issue:
+  approval-label: needs-maintainer-approval
+  approval-colour: b60205
+  bug-label: USER-REPORTED-BUG
+  bug-colour: d73a4a
+  feature-label: USER-FEATURE-REQUEST
+  feature-colour: a2eeef

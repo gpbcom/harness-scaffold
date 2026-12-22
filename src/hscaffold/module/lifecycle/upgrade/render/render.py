@@ -23,6 +23,7 @@ from hscaffold.model.core.file.enums import ManagedFileKind
 from hscaffold.model.core.file.template.template import Template
 from hscaffold.model.engine.managed.file.file import ManagedFile
 from hscaffold.model.engine.managed.override.report import OverrideReport
+from hscaffold.module.board.issue.form.form import IssueFormRender
 from hscaffold.module.rule.render.render import RuleRender
 from hscaffold.module.setup.generation.pack.set import PackSet
 from hscaffold.module.setup.generation.pipeline.render import PipelineRender
@@ -49,6 +50,7 @@ class ScopeRender:
         - A pipeline is rendered with the files of the project scope only when the manifest already lists one: an
           entry of kind ``ci`` whose tool is a Git host. Without it, an upgrade of a project generated before the
           pipeline existed adds none (D47), and with it, the upgrade refreshes the pipeline instead of removing it.
+        - The issue forms of the host are rendered under the same gate, so they follow the pipeline.
         - The manifest is read with ``ManifestFile``, whose errors go through.
         - **No content of a file is logged.**
     """
@@ -137,12 +139,16 @@ class ScopeRender:
     def _pipeline(
         self, config: HarnessConfig, texts: Dict[str, str], origins: Dict[str, Tuple[str, str, ManagedFileKind]]
     ) -> None:
-        """Add the pipeline files to the texts and origins when the manifest lists a pipeline.
+        """Add the pipeline and the issue forms to the texts and origins when the manifest lists a pipeline.
 
         Args:
             config (HarnessConfig): The validated ``harness.yaml``.
             texts (Dict[str, str]): The text of each path, completed.
             origins (Dict[str, Tuple[str, str, ManagedFileKind]]): The origin of each path, completed.
+
+        Notes:
+            - The issue forms follow the pipeline: they are listed under the same gate, so an upgrade refreshes them
+              and never reports them as removed.
         """
         if not self._has_pipeline():
             return
@@ -150,6 +156,10 @@ class ScopeRender:
         texts.update(pipeline_texts)
         origins.update(pipeline_origins)
         self.logger.debug("Refreshed %d pipeline files.", len(pipeline_texts))
+        form_texts, form_origins = IssueFormRender(self.lookup).render(config)
+        texts.update(form_texts)
+        origins.update(form_origins)
+        self.logger.debug("Refreshed %d issue forms.", len(form_texts))
 
     def _raw(
         self, config: HarnessConfig, chosen: Optional[AiToolScope]

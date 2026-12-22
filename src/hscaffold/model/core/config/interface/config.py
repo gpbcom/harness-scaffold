@@ -10,10 +10,11 @@ from pydantic import Field, JsonValue, field_validator
 # First-party imports
 from hscaffold.model.core.config.harness_section import HarnessSection
 from hscaffold.model.core.config.interface.device.config import DeviceConfig
-from hscaffold.model.core.config.interface.enums import InterfaceKind
+from hscaffold.model.core.config.interface.enums import InterfaceEngine, InterfaceKind
 from hscaffold.model.core.config.interface.exception import (
     SEInterfaceConfigInvalidDesignTokens,
     SEInterfaceConfigInvalidDevices,
+    SEInterfaceConfigInvalidEngine,
     SEInterfaceConfigInvalidKind,
     SEInterfaceConfigInvalidName,
     SEInterfaceConfigInvalidScreensOwner,
@@ -36,6 +37,7 @@ class InterfaceConfig(HarnessSection):
         themes (List[str]): The themes its screens are drawn in.
         design_tokens (Optional[str]): The design tokens file, relative to the repository, under ``design-tokens``.
         screens_owner (Optional[str]): The capability or ticket that owns the screens, under ``screens-owner``.
+        engine (Optional[InterfaceEngine]): The engine that shows its screens, absent unless written.
 
     Notes:
         - **The existence of the design tokens file is not checked**, since a model reads no file.
@@ -57,6 +59,7 @@ class InterfaceConfig(HarnessSection):
         default=None, description="The design tokens file, relative to the repository."
     )
     screens_owner: Optional[str] = Field(default=None, description="The capability or ticket that owns the screens.")
+    engine: Optional[InterfaceEngine] = Field(default=None, description="The engine that shows its screens.")
 
     @field_validator("name", mode="before")
     def validate_name(cls, value: JsonValue) -> JsonValue:
@@ -219,4 +222,31 @@ class InterfaceConfig(HarnessSection):
         raise SEInterfaceConfigInvalidScreensOwner(
             f"Invalid screens-owner: {value!r}.",
             "Give a capability such as F6 or a ticket such as T01.",
+        )
+
+    @field_validator("engine", mode="before")
+    def validate_engine(cls, value: JsonValue) -> JsonValue:
+        """Check that the engine is one of the listed engines, and give ``None`` the default.
+
+        Args:
+            value (JsonValue): The raw engine, or an ``InterfaceEngine``.
+
+        Returns:
+            JsonValue: The engine as an ``InterfaceEngine``, or ``None``.
+
+        Raises:
+            SEInterfaceConfigInvalidEngine: If the value is not a listed engine.
+        """
+        if value is None:
+            return None
+        if isinstance(value, InterfaceEngine):
+            return value
+        if isinstance(value, str):
+            try:
+                return InterfaceEngine(value.strip())
+            except ValueError:
+                pass
+        raise SEInterfaceConfigInvalidEngine(
+            f"Invalid gui.interfaces.engine: {value!r}.",
+            f"Use one of: {', '.join(engine.value for engine in InterfaceEngine)}.",
         )

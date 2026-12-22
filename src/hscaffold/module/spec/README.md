@@ -1194,6 +1194,121 @@ Every error of the family has its exit code as a class attribute, read by the co
 
 The family is in [`exception/spec_mockup_errors.py`](mockup/exception/spec_mockup_errors.py).
 
+### The capture interface
+
+The capture interface (I-T12-01) is the one contract every screenshot tool meets. [`Capture`](capture/capture.py) is an
+`AsyncRunnable` with an abstract base: it takes a list of `CaptureRequest`, one per screenshot, and a `limit` of captures
+that run at once. Its methods follow the lifecycle of every runnable of the engine:
+
+- `capabilities()` says what the tool can photograph: its version (`VERSION_MAJOR` and `VERSION_MINOR`), the interface
+  kinds, the engines, the origins and the features it supports. The engine refuses an interface that no tool lists.
+- `initialize()`, `capture(request)` and `close()` launch the tool, take one screenshot and release the tool.
+- `run()` captures every request with `asyncio.gather` under a semaphore of `limit` places, and keeps one outcome per
+  request, in the order of the requests. A `SECaptureError` is kept as that request's outcome and the others go on. An
+  `SECaptureUnavailableError` is never kept: it ends the run.
+
+[`BrowserCapture`](capture/browser/browser.py) is the one implementation. It drives a headless Chromium through
+Playwright, and [`BrowserCaptureFactory`](capture/browser/factory/factory.py) builds it, the only way it is created. The
+capture is stable, so that a screenshot taken twice on the same machine is byte-identical
+([REQ-T12-06](../../../../docs/specs/03-technical/t12-rendering-and-capture/requirements/req-t12-06-stable-screenshots.md)):
+
+- **Fonts:** the browser launches with `--font-render-hinting=none`, and the page waits until `document.fonts` is ready.
+- **Animation:** a style turns off animations and transitions, hides the text caret, and the screenshot is taken with
+  animations disabled.
+- **Clock:** the page clock is fixed to the `clock` of the capture settings (`gui.capture`), with their locale and time zone.
+- **Randomness:** `Math.random` is replaced by a seeded generator before the page runs.
+- **Theme and device:** the colour scheme follows the theme, `dark` or `light`, and a mobile device is emulated with its
+  viewport, its scale factor and a mobile user agent ([REQ-T12-03](../../../../docs/specs/03-technical/t12-rendering-and-capture/requirements/req-t12-03-mobile-screenshots-by-emulation.md)).
+- **Network:** every request that leaves the machine is aborted and named in the result. Only `file`, `data`, `about` and
+  `blob` addresses are let through.
+- **Privacy:** before the screenshot, [`PrivacyScan`](mockup/privacy/privacy.py) reads the visible text of the page. A
+  page that shows real-looking personal data is refused and no file is written ([BR-F10-06](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-06-screenshots-never-show-real-personal-data.md)).
+
+The errors of the family share [`capture_errors.py`](capture/exception/capture_errors.py). Each one carries its exit code
+as a class attribute, read by the command layer:
+
+| Error | Exit code | Raised when |
+| --- | --- | --- |
+| `SECaptureError` | `ExitCode.FAILURE` | The base class of the family |
+| `SECaptureRefusedError` | `ExitCode.USAGE` | The page shows real-looking personal data, so no screenshot is taken |
+| `SECaptureStateNotReachedError` | `ExitCode.FAILURE` | The state of a screen cannot be reached before the screenshot |
+| `SECaptureTargetUnreachableError` | `ExitCode.FAILURE` | The target does not exist or cannot be opened |
+| `SECaptureTimeoutError` | `ExitCode.FAILURE` | The page does not settle within the time allowed |
+| `SECaptureUnavailableError` | `ExitCode.USAGE` | No browser can be launched: the message says to run `playwright install chromium` or `hscaffold doctor` |
+| `SECaptureUnsupportedInterfaceError` | `ExitCode.FAILURE` | The tool cannot photograph the kind, the engine or the origin asked, such as a native toolkit |
+
+### The screenshots flow
+
+The flow [`SpecScreenshots`](screenshot/screenshot.py) takes the screenshot of every mock-up, on every device and in every
+theme ([UC-F10-04](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-04-take-the-screenshots-of-the-mock-ups.md)).
+Only a project with a graphical interface has any ([BR-F10-01](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-01-only-a-project-with-a-graphical-interface-has-mock-ups-and-screenshots.md)).
+Its steps, in the order it runs them:
+
+1. **The switch is read.** Without a declared graphical interface, it prints that the screenshots are off and ends with
+   `SUCCESS`. Otherwise the browser is launched once with no page, so a missing browser stops the run before any capture.
+2. **The targets are listed.** `SpecMockups` gives every mock-up of every state, and each one is expanded into one target per
+   device and theme, at `<screenshots folder>/<owner>/[<persona>/]<page>-<state>-<device>-<theme>.png`. Its
+   `ScreenshotSources` digest hashes the mock-up bytes, then the device, the theme and the clock, locale and time zone.
+   The timeout, the engine version and the machine never enter it.
+3. **The fresh ones are kept.** A target is fresh when its PNG exists and `gui-manifest.json` holds the same digest. A
+   changed source, or the `force` option, redraws it ([BR-F10-04](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-04-a-screenshot-is-redrawn-when-a-specification-it-comes-from-changes.md)).
+4. **A native interface is not captured.** A desktop interface with no engine, a native engine, or one the browser does
+   not fit is reported as `not captured: native toolkit, see Q13`. It writes no image and is no failure
+   ([REQ-T12-04](../../../../docs/specs/03-technical/t12-rendering-and-capture/requirements/req-t12-04-desktop-screenshots.md)).
+5. **The rest are captured.** `BrowserCaptureFactory` builds one capture over the pending requests, with as many places as
+   the machine has CPUs. Each request writes to a hidden staging file beside its PNG.
+6. **Each PNG is published whole or not at all.** A successful capture is moved onto its PNG with `os.replace`, unless the
+   PNG already holds the same bytes. A failed one has its staging file removed and is reported as failed. A file that
+   cannot be written is reported as failed too.
+7. **The manifest is written once.** The rows of the new screenshots are added to `gui-manifest.json` in one write, whole
+   or not at all.
+8. **The report is printed.** `ScreenshotReport` writes each result with its outcome (`written`, `kept`, `not-captured`
+   or `failed`) and the problems, in text or JSON.
+
+The run ends with `FAILURE` when a screenshot failed or a mock-up is missing, and `SUCCESS` otherwise. The errors of the
+flow are in [`spec_screenshot_errors.py`](screenshot/exception/spec_screenshot_errors.py): `SESpecScreenshotManifestUnreadable`
+and `SESpecScreenshotUnwritable` stop the run, and `SESpecScreenshotMockupMissing` is reported as a problem.
+
+```mermaid
+sequenceDiagram
+    actor Persona
+    participant Flow as SpecScreenshots
+    participant Sources as ScreenshotSources
+    participant Manifest as ScreenshotManifestFile
+    participant Factory as BrowserCaptureFactory
+    participant Capture as BrowserCapture
+    participant File as ScreenshotFile
+    participant Report as ScreenshotReport
+
+    Persona->>Flow: hscaffold spec gui screenshots
+    Flow->>Flow: read harness.yaml, stop when no interface is declared
+    Flow->>Factory: launch the browser with no page
+    Flow->>Sources: digest of every mock-up, device and theme
+    Flow->>Manifest: read gui-manifest.json
+    loop each target
+        alt fresh digest and PNG present
+            Flow->>Flow: keep it
+        else native interface
+            Flow->>Flow: not captured, no image
+        else to capture
+            Flow->>Flow: build a request, staging file beside the PNG
+        end
+    end
+    Flow->>Factory: capture the pending requests
+    Factory->>Capture: run, at most one per CPU at once
+    Capture-->>Flow: one outcome per request
+    loop each outcome
+        alt captured
+            Flow->>File: publish the staging file whole
+        else failed
+            Flow->>File: discard the staging file
+        end
+    end
+    Flow->>Manifest: write the new rows, whole or not at all
+    Flow->>Report: write the results and the problems
+    Report-->>Persona: FAILURE when a capture failed or a mock-up is missing, else SUCCESS
+```
+
 ## 🕸️ Code graph
 
 ![graphify graph of specs](.graphify/graph.svg)
@@ -1358,6 +1473,36 @@ spec/
 │   └── template/
 │       ├── __init__.py
 │       └── template.py        # SpecPageTemplate: reads the spec-templates section of app.yaml, the overrides, their sections and a page's text
+├── capture/                   # The capture interface (I-T12-01): photographs a screen, with stable bytes
+│   ├── __init__.py
+│   ├── capture.py             # Capture: the interface of a capture tool, its capabilities, its run and its outcomes
+│   ├── browser/
+│   │   ├── __init__.py
+│   │   ├── browser.py         # BrowserCapture: a headless Chromium through Playwright, fixed fonts, clock and randomness
+│   │   └── factory/
+│   │       ├── __init__.py
+│   │       └── factory.py     # BrowserCaptureFactory: builds the browser capture over its requests
+│   └── exception/
+│       ├── __init__.py
+│       └── capture_errors.py  # SECaptureError and its family, each with its exit code
+├── screenshot/                # The screenshots flow: a PNG of every mock-up, device and theme, with its manifest
+│   ├── __init__.py
+│   ├── screenshot.py          # SpecScreenshots: takes the fresh and missing screenshots, publishes them and reports
+│   ├── exception/
+│   │   ├── __init__.py
+│   │   └── spec_screenshot_errors.py # SESpecScreenshotError and its family
+│   ├── file/
+│   │   ├── __init__.py
+│   │   └── file.py            # ScreenshotFile: the staging file of a PNG, published whole or discarded
+│   ├── manifest/
+│   │   ├── __init__.py
+│   │   └── manifest.py        # ScreenshotManifestFile: the gui-manifest.json file, read and written whole
+│   ├── report/
+│   │   ├── __init__.py
+│   │   └── report.py          # ScreenshotReport: the report of one run, in text or JSON
+│   └── source/
+│       ├── __init__.py
+│       └── source.py          # ScreenshotSources: the digest of what a screenshot is drawn from
 ├── mockup/                    # The mock-up flow: one HTML file per state, device and persona, drawn and checked
 │   ├── __init__.py
 │   ├── mockup.py              # SpecMockups: draws, checks and writes the mock-up of every state, then reports

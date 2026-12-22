@@ -9,6 +9,7 @@ from pydantic import Field, JsonValue, field_validator
 
 # First-party imports
 from hscaffold.model.core.config.harness_section import HarnessSection
+from hscaffold.model.core.config.interface.capture.config import CaptureConfig
 from hscaffold.model.core.config.interface.config import InterfaceConfig
 from hscaffold.model.core.config.interface.gui.exception import (
     SEGuiConfigInvalidDefaultLanguage,
@@ -30,6 +31,7 @@ class GuiConfig(HarnessSection):
         interfaces (List[InterfaceConfig]): The graphical interfaces, possibly none, each name once.
         states (List[str]): The states of a screen, at least one, each once.
         default_language (str): The language of the mock-ups, under ``default-language``.
+        capture (Optional[CaptureConfig]): The capture settings, absent unless written.
         mockups (Optional[MockupConfig]): The mock-ups folder, absent unless written.
         screenshots (Optional[ScreenshotConfig]): The screenshots folder, absent unless written.
         is_declared (bool): Whether at least one interface is declared.
@@ -45,6 +47,7 @@ class GuiConfig(HarnessSection):
         default_factory=lambda: list(GuiConfig.DEFAULT_STATES), description="The states of a screen."
     )
     default_language: str = Field(default="en", description="The language of the mock-ups.")
+    capture: Optional[CaptureConfig] = Field(default=None, description="The capture settings, absent unless written.")
     mockups: Optional[MockupConfig] = Field(default=None, description="The mock-ups folder, absent unless written.")
     screenshots: Optional[ScreenshotConfig] = Field(
         default=None, description="The screenshots folder, absent unless written."

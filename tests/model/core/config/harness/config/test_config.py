@@ -20,6 +20,7 @@ from hscaffold.model.core.config.harness.config.exception import (
     SEHarnessConfigUnknownKey,
     SEInvalidHarnessConfigException,
 )
+from hscaffold.model.core.config.interface.capture.config import CaptureConfig
 from hscaffold.model.core.config.interface.config import InterfaceConfig
 from hscaffold.model.core.config.interface.device.exception import SEDeviceConfigNoSize
 from hscaffold.model.core.config.interface.exception import SEInterfaceConfigInvalidKind
@@ -508,13 +509,22 @@ modules:
 
         assert "watch" in str(caught.value)
 
-    @pytest.mark.parametrize("key", ["capture", "adopt"])
-    def test_the_gui_capture_and_adopt_keys_are_unknown_for_now(self, key: str) -> None:
+    def test_the_gui_adopt_key_is_unknown_for_now(self) -> None:
         data = self.minimal()
-        data["gui"] = {key: {}}
+        data["gui"] = {"adopt": {}}
 
         with pytest.raises(SEHarnessConfigUnknownKey):
             HarnessConfig.model_validate(data)
+
+    def test_the_gui_capture_key_is_accepted(self) -> None:
+        data = self.minimal()
+        data["gui"] = {"capture": {"timeout-s": 10}}
+
+        config = HarnessConfig.model_validate(data)
+
+        assert config.gui is not None
+        assert isinstance(config.gui.capture, CaptureConfig)
+        assert config.gui.capture.timeout_s == 10
 
     def test_a_gui_section_survives_a_round_trip(self) -> None:
         data = self.minimal()

@@ -5,7 +5,7 @@
 <p align="center">
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
   <img alt="Pydantic" src="https://img.shields.io/badge/models-Pydantic%202-E92063">
-  <img alt="Status: personas, scenario compiler and runner built" src="https://img.shields.io/badge/status-personas%2C%20scenario%20compiler%20and%20runner%20built-yellow">
+  <img alt="Status: personas, scenario compiler, runner and verdicts built" src="https://img.shields.io/badge/status-personas%2C%20scenario%20compiler%2C%20runner%20and%20verdicts%20built-yellow">
   <img alt="Phase P8" src="https://img.shields.io/badge/roadmap-P8-6f42c1">
   <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
 </p>
@@ -17,18 +17,19 @@
   Schema</b> files, their examples and the models that read them, the <b>personas</b> drawn from the specifications by a
   <b>read-only agent</b>, the compiler that turns a release's delta into scenarios, each citing its specification, and
   the <b>ephemeral container</b> that runs the fleet with <b>no code</b>, a <b>checked specification export</b> and an
-  <b>allowlisted network</b>. The verdicts and the reports are still to come.
+  <b>allowlisted network</b>, and the <b>verdicts</b> that judge a run from scripts. The reports are still to come.
 </p>
 
 > [!NOTE]
-> **Status: contracts, personas, scenario compiler and the isolated runner built, the rest to come, in phase [P8](../../../../docs/specs/00-vision/roadmap/phases/09-p8-qa-persona-fleet.md).**
+> **Status: contracts, personas, scenario compiler the isolated runner and the verdicts built, the rest to come, in phase [P8](../../../../docs/specs/00-vision/roadmap/phases/09-p8-qa-persona-fleet.md).**
 > T8.01 built the [`contract/`](contract/contract.py) package and the models of
 > [`model/module/qa/`](../../model/module/qa/enums.py). T8.02 built the [`persona/`](persona/flow.py) package and the
 > `hscaffold qa personas` command, which draws the personas. T8.03 built the scenario compiler of
 > [`scenario/`](scenario/). T8.04 built the [`runner/`](runner/run/run.py) package and the `hscaffold qa doctor` command,
-> which checks the runner's promises. The tickets T8.05 to T8.07 build the rest, in the sprints S21 and S22. The
-> `hscaffold qa scenarios` command, the `qa.*` keys of `harness.yaml`, the script writer and its lint, and the
-> `candidate` status are not built yet. The test-environment contract below is documentation only: the runner records a
+> which checks the runner's promises. The tickets T8.06 and T8.07 build the rest, in the sprints S21 and S22. The
+> `hscaffold qa scenarios` and `hscaffold qa judge` commands, the `qa.*` keys of `harness.yaml`, the script writer and its lint, and the
+> `candidate` status are not built yet. The verdicts of T8.05 are described in
+> [the deterministic verdicts](#️-the-deterministic-verdicts). The test-environment contract below is documentation only: the runner records a
 > degraded run when no contract is given, and does not yet call one.
 
 ## 📑 Table of contents
@@ -37,6 +38,7 @@
 - [💼 Business logic](#-business-logic)
 - [⚙️ How it works](#️-how-it-works)
 - [🛡️ How a run is isolated](#️-how-a-run-is-isolated)
+- [⚖️ The deterministic verdicts](#️-the-deterministic-verdicts)
 - [🧬 How the personas are drawn](#-how-the-personas-are-drawn)
 - [📜 The contracts](#-the-contracts)
 - [🧩 The scenario compiler](#-the-scenario-compiler)
@@ -56,8 +58,9 @@ fleet SimpleERP designed, made product-neutral. It sits in the `module/` layer: 
 
 ### What is built, and what the roadmap will deliver
 
-T8.01 and T8.03 are built: the contracts of the fleet, which every other ticket of the module reads and writes, and
-the scenario compiler, which plans the scenarios of a release. The planned paths
+T8.01, T8.03 and T8.05 are built: the contracts of the fleet, which every other ticket of the module reads and writes, and
+the scenario compiler, which plans the scenarios of a release, and the verdicts of T8.05, which are described in
+[the deterministic verdicts](#️-the-deterministic-verdicts). The planned paths
 are those of the roadmap, and each ticket's plan may name them differently.
 
 | Ticket | Delivers | Place under `src/hscaffold/` | Status | Specification |
@@ -66,7 +69,7 @@ are those of the roadmap, and each ticket's plan may name them differently.
 | T8.02 | The personas, drawn from the specifications by a read-only agent started through an AI tool adapter | `module/qa/persona/`, `command/qa/personas.py` | Built | [UC-F8-01](../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-01-draw-the-personas-from-the-specifications.md), [E-F8-01](../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-01-qa-persona.md) |
 | T8.03 | The scenarios of a release: what the manifest declares delivered must work, the rest is "not yet delivered" and never a bug | `module/qa/scenario/` | Built, its tests and the command to come | [UC-F8-02](../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-02-plan-the-scenarios-of-a-release.md), [E-F8-02](../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-02-scenario.md) |
 | T8.04 | The isolated runner: an ephemeral non-root container, the specifications handed in read-only and checked by checksum, an allowlisted network | `module/qa/runner/`, `command/qa/doctor.py`, `tests/e2e/qa/runner/` | Built | [UC-F8-03](../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-03-run-the-fleet-against-a-test-environment.md), [BR-F8-01](../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-01-the-fleet-never-sees-the-code.md), [BR-F8-04](../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-04-the-fleet-runs-isolated.md) |
-| T8.05 | The verdicts: pass or fail from scripts on a fresh restore, a failure re-run before it counts, an agent's finding a bug only once a script reproduces it | `module/qa/verdict/` | To come | [UC-F8-04](../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-04-judge-the-results-deterministically.md), [E-F8-03](../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-03-verdict.md), [BR-F8-02](../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-02-verdicts-come-from-deterministic-scripts.md) |
+| T8.05 | The verdicts: pass or fail from scripts on a fresh restore, a failure re-run before it counts, an agent's finding a bug only once a script reproduces it | `module/qa/verdict/`, `model/module/qa/judge/` | Built, the `hscaffold qa judge` command to come | [UC-F8-04](../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-04-judge-the-results-deterministically.md), [E-F8-03](../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-03-verdict.md), [BR-F8-02](../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-02-verdicts-come-from-deterministic-scripts.md) |
 | T8.06 | The run report, and each bug and usability issue filed through the project-management adapter, or a file sink when there is none | `module/qa/report/`, `module/qa/bug/` | To come | [UC-F8-05](../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-05-report-bugs-and-usability-issues.md), [S-F8-01](../../../../docs/specs/02-functional/f08-qa-persona-fleet/screens/s-f8-01-qa-run-report.md), [E-F8-04](../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-04-bug-report.md), [BR-F8-05](../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-05-bugs-are-filed-through-the-project-management-adapter.md) |
 | T8.07 | The replay of a bug from its fingerprint or its filed item, with the command named in its report | `module/qa/replay/`, `command/qa/replay.py`, `tests/e2e/qa/replay/` | To come | [UC-F8-06](../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-06-replay-a-reported-bug.md) |
 
@@ -107,7 +110,7 @@ flowchart LR
     man[Release manifest and the previous one] --> sce[Scenarios, T8.03]
     per --> sce
     sce --> run[Isolated runner, T8.04]
-    run --> ver[Deterministic verdicts, T8.05]
+    run --> ver[Deterministic verdicts, T8.05, built]
     ver --> rep[Report and filed bugs, T8.06]
     rep --> pm[ProjectToolAdapter.file_issue]
     rep --> rpl[Replay, T8.07]
@@ -122,7 +125,8 @@ flowchart LR
    delta of two release manifests into scenarios, each citing its specification ([details](#-the-scenario-compiler)).
 3. **Run.** The runner starts the scenarios in isolation and hands the product only to the persona agents. Its steps are in
    [How a run is isolated](#️-how-a-run-is-isolated).
-4. **Verdict.** Scripts run on a fresh restore of the test environment decide, and a failure is re-run before it counts.
+4. **Verdict.** Scripts run on a fresh restore of the test environment decide, and a failure is re-run before it counts. Its steps are in
+   [The deterministic verdicts](#️-the-deterministic-verdicts).
 5. **Report and replay.** The report counts coverage, findings and cost by stage and model, files each bug through the
    adapter, and names the command that replays it.
 
@@ -218,6 +222,99 @@ code extensions, the credential variables, the deny rules, the refused host `exa
 | Duplicate | none started | The run key is running, or completed without `force` |
 | Isolation broken | `aborted-isolation`, with a reason and an incident file | A code file, a checksum mismatch or a canary found |
 | Runtime missing | none written | No container runtime is found, before any file is written |
+
+## ⚖️ The deterministic verdicts
+
+The verdicts decide whether a run passes, from scripts and never from an agent's opinion
+([BR-F8-02](../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-02-verdicts-come-from-deterministic-scripts.md)). [`JudgeRun`](verdict/run/run.py)
+judges one recorded run from end to end, as [UC-F8-04](../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-04-judge-the-results-deterministically.md)
+describes, and writes the verdict to `verdicts.json` in the run folder.
+
+```mermaid
+flowchart TD
+    A[JudgeRun.run] --> B{Run aborted by the environment or the isolation?}
+    B -- yes --> Z[Aborted verdict: no persona verdict, no count]
+    B -- no --> C[Re-run each failed script: restore, then play it again, up to two replays]
+    C --> D{Flaky in 2 of its last 5 runs?}
+    D -- yes --> E[Quarantined: no candidate]
+    D -- no --> F[Candidate from the script]
+    B -- no --> G[Reproduce each agent finding that names a scenario]
+    G --> F
+    F --> H{Script candidate not reproduced?}
+    H -- yes --> I[Test defect, no agent asked]
+    H -- no --> J[TriageAgent: read-only, one retry]
+    J -- refused twice --> K[Triage failed, never a bug]
+    J -- answer --> L[TriageTree: hard rules]
+    L --> M[Persona verdicts]
+    M --> N[Release status]
+    N --> O[verdicts.json, byte-identical]
+```
+
+1. **The run is checked first.** A record aborted by the environment or by the isolation is judged `aborted`: the verdict
+   holds the script results as played, with no persona verdict and no count. A runner that cannot restore the environment
+   aborts the judging the same way.
+2. **A failed script is re-run.** [`ScriptRerunner`](verdict/rerun/rerun.py) restores the environment and replays the
+   script twice, so a failure counts only after three attempts in all. The attempts show `real-failure` when none passed,
+   `intermittent` when some passed and the business outcomes they observed differ, and `flaky` otherwise. The script's
+   result is `fail` when no attempt passed, `flaky` when some did and `pass` when all did.
+3. **A flaky script is quarantined.** [`ScriptQuarantine`](verdict/quarantine/quarantine.py) quarantines a script that was
+   flaky in 2 of its last 5 runs, and a quarantined script makes no candidate.
+4. **Agent findings are reproduced.** A finding that names a scenario is played once through the same runner. It is
+   reproduced when the play fails, and it is intermittent when its re-run shows intermittence. A finding with no scenario
+   is sent to triage as it is.
+5. **Triage settles each candidate.** [`TriageStep`](verdict/triage/triage.py) classifies the candidates in ID order.
+   [`TriageTree`](verdict/triage/tree/tree.py) settles a script candidate that did not reproduce as a `test-defect`,
+   without the agent. Every other candidate goes to the agent, and the tree applies its hard rules to the answer:
+
+   | Candidate | Answer of the agent | Outcome |
+   | --- | --- | --- |
+   | Not reproduced | Any | `usability-issue` |
+   | Reproduced | `test-defect` | `test-defect` |
+   | Reproduced | `not-yet-delivered` | `not-yet-delivered` |
+   | Reproduced | `bug` or `ambiguity`, and every cited ID is missing from the manifest | `not-yet-delivered` |
+   | Reproduced | `ambiguity` | `ambiguity` |
+   | Reproduced | `usability-issue` | `usability-issue` |
+   | Reproduced | `bug` | `bug`, with the severity and the intermittence of the candidate |
+
+6. **The triage agent reads only.** [`TriageAgent`](verdict/triage/agent/agent.py) runs at the mid tier, with the read and
+   search tools only, on the run folder, and with a timeout of 1800 seconds. Its prompt names the candidate and its
+   evidence files, and forbids reading code, running tests and searching the web. An answer is refused when it is invalid
+   or answers another candidate. The agent then runs once more, told the name of the refusal, and a second refusal makes
+   the candidate `triage-failed`, which is never a bug. Neither the prompt nor the answer is logged.
+7. **Persona verdicts.** [`PersonaVerdictRule`](verdict/rule/persona/persona.py) gives `not-applicable` to a persona with no
+   delivered item. Otherwise its mission outcome decides: `failed` or `blocked` gives `not-usable`, and so does a classified
+   S1 bug on a delivered item. A `succeeded` mission with no workaround and no S2 bug is `usable`, and any other mission is
+   `usable-with-workarounds`. A persona with delivered items and no mission outcome is refused.
+8. **Release status.** [`ReleaseStatusRule`](verdict/rule/release/release.py) gives `aborted` to an aborted run, `blocked`
+   when a classified S1 bug exists or a persona is `not-usable`, and `pass-with-findings` when a persona is
+   `usable-with-workarounds` or the run is degraded. Otherwise the status is `pass`. **A degraded run is never `pass`.**
+   [`VerdictTally`](verdict/rule/tally/tally.py) counts the outcomes by kind and gives the coverage.
+9. **The file is byte-identical.** [`VerdictStore`](verdict/store/store.py) writes `verdicts.json` with sorted keys, two
+   spaces of indentation, UTF-8, LF line ends and a final newline. It leaves an existing file with the same bytes untouched,
+   so the same inputs give the same bytes on every system.
+
+### Example
+
+The quarantine rule is pure, so it can be checked alone. Here two of the four runs were flaky, which is within the last
+five:
+
+```python
+from hscaffold.module.qa.verdict.quarantine.quarantine import ScriptQuarantine
+
+quarantine = ScriptQuarantine()
+quarantined = quarantine.quarantined([False, True, False, True])  # True: the script is quarantined.
+```
+
+### Verdicts: proposed, not yet settled
+
+The following are Proposed in this page and not yet fixed by the specifications:
+
+- the key `qa.retries` of `harness.yaml`, for the two replays of a failed script: `ScriptRerunner.RETRIES` stands for it,
+  and the configuration is not read yet;
+- the key `qa.quarantine-after`, for the two flaky runs of the last five: `ScriptQuarantine` stands for it;
+- the path `verdicts.json` in the run folder, which `VerdictStore.FILE_NAME` holds and the specifications do not name;
+- the command `hscaffold qa judge`, which would judge a recorded run and is not built yet;
+- the fingerprints and the findings files, which T8.06 settles with the report and the filing of bugs.
 
 ## 🧬 How the personas are drawn
 
@@ -513,6 +610,22 @@ qa/
 │   │   └── ledger/   # RunLedger: the run records and the claim of a run, under a lock
 │   ├── settings/    # RunnerSettingsSection: reads the qa-runner section of app.yaml
 │   └── run.py       # IsolatedRun: the whole isolated run
+├── verdict/         # The deterministic verdicts of T8.05
+│   ├── exception/   # SEVerdictError and its refusals, verdict_errors.py
+│   ├── quarantine/  # ScriptQuarantine: a script flaky in 2 of its last 5 runs
+│   ├── rerun/       # ScriptRerunner: replays a failed script and classifies its attempts
+│   ├── rule/        # The rules that decide the verdicts
+│   │   ├── persona/ # PersonaVerdictRule: the verdict of each persona
+│   │   ├── release/ # ReleaseStatusRule: the status of the release
+│   │   └── tally/   # VerdictTally: the counts by kind and the coverage
+│   ├── run/         # JudgeRun: the whole judging of one run
+│   │   └── factory/ # JudgeRunFactory: builds the judging of a run
+│   ├── runner/      # ScriptRunner: the abstract runner that restores and plays a script
+│   ├── store/       # VerdictStore: verdicts.json, byte-identical
+│   ├── triage/      # The triage of the candidates
+│   │   ├── agent/   # TriageAgent: the read-only agent, with one retry
+│   │   ├── tree/    # TriageTree: the decision tree and its hard rules
+│   │   └── triage.py # TriageStep: classifies every candidate
 ├── README.md        # This page
 ├── scenario/        # The scenario compiler of T8.03
 │   ├── agent/       # ScenarioCompilerAgent: one agent with no tool per item
@@ -542,6 +655,10 @@ qa/
   [E-F8-03](../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-03-verdict.md): the isolated run, its
   isolation rule and the verdict it degrades.
 
+- [UC-F8-04](../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-04-judge-the-results-deterministically.md),
+  [E-F8-03](../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-03-verdict.md), [E-F8-04](../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-04-bug-report.md),
+  [BR-F8-02](../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-02-verdicts-come-from-deterministic-scripts.md): the judging of a run, the verdict
+  file and the bug report it may name.
 - [P8, QA persona fleet](../../../../docs/specs/00-vision/roadmap/phases/09-p8-qa-persona-fleet.md) and
   [F8, QA persona fleet](../../../../docs/specs/02-functional/f08-qa-persona-fleet/README.md).
 - [D14, the QA fleet module built with the harness](../../../../docs/specs/06-decisions/product/d14-qa-fleet-module-built-with-it.md).

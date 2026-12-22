@@ -43,7 +43,7 @@
 
 T3.37 documents the `change-format` key of `specs`, which chooses how a change to the specifications is proposed: `in-place`, the default, or `delta` ([`SpecChangeFormat`](spec/enums.py)).
 
-T3.09 documents the `gui` section, with its `interfaces` and their `devices`, its `states` and its `default-language`, and the folders of its mock-ups and screenshots ([`GuiConfig`](interface/gui/config.py)). The loader that reads the file and the commands that write it come with the tickets that use them.
+T3.09 documents the `gui` section, with its `interfaces` and their `devices`, its `states` and its `default-language`, and the folders of its mock-ups and screenshots ([`GuiConfig`](interface/gui/config.py)). T3.11 documents the `engine` key of each interface ([`InterfaceEngine`](interface/enums.py)) and the `capture` section, which pins the clock, the locale, the time zone and the timeout of a screenshot ([`CaptureConfig`](interface/capture/config.py)). The loader that reads the file and the commands that write it come with the tickets that use them.
 
 `harness.yaml` is the one file in which a project declares how the harness works on it: its name, its repository, its
 project management tool, the AI tools that read its rules, and the modules switched on. This folder holds the models
@@ -64,8 +64,9 @@ that read that file. Each section of the file has its own folder, and one entity
 | [`rule/hook/`](rule/hook/) | `RuleHooksConfig` | `rules.hooks`, optional |
 | [`rule/budget/`](rule/budget/) | `RuleBudgetConfig` | `rules.budget`, optional (Proposed) |
 | [`spec/`](spec/) | `SpecsConfig`, with `SpecsRetroConfig` and `SpecChangeFormat` | `specs` |
-| [`interface/`](interface/) | `InterfaceConfig`, one per graphical interface, and `InterfaceKind` | `gui.interfaces` (each entry) |
+| [`interface/`](interface/) | `InterfaceConfig`, one per graphical interface, with `InterfaceKind` and `InterfaceEngine` | `gui.interfaces` (each entry) |
 | [`interface/device/`](interface/device/) | `DeviceConfig`, one per device a screen is drawn on | `gui.interfaces.devices` (each entry) |
+| [`interface/capture/`](interface/capture/) | `CaptureConfig`, the settings that pin what a screenshot shows | `gui.capture` |
 | [`interface/gui/`](interface/gui/) | `GuiConfig`, the whole gui section, optional | `gui` |
 | [`interface/picture/`](interface/picture/) | `PictureConfig`, the folder base of the pictures, with `MockupConfig` and `ScreenshotConfig` | `gui.mockups`, `gui.screenshots` |
 | [`team/`](team/) | `TeamConfig`, the whole section, with `TeamPerson`, `TeamRole` and `TeamApprovers` | `team` |
@@ -171,8 +172,12 @@ The models deliver the following specifications:
 - **A device takes its size from the model when it is named by a default.** A device named `mobile`, `tablet` or `desktop`
   gets its width and height from the model when it gives none. Any other device must give both, so that a screen is
   never drawn at an unknown size.
-- **Two keys are refused until the tickets that read them add them.** `gui.capture` and `gui.adopt` are not keys of the
-  model yet, so they are refused as unknown keys, and they are added with the tickets that read them.
+- **The capture settings pin what a screenshot shows.** `gui.capture` holds the frozen clock, the locale, the time
+  zone and the seconds a capture may take. Each has its default, and `CaptureConfig` checks each with its own
+  pattern and refuses a bad value with its own exception. `GuiConfig.capture` is `None` when the file does not write
+  the section, and the capture then keeps its defaults.
+- **Two keys are refused until the tickets that read them add them.** `gui.adopt` is not a key of the model yet, so
+  it is refused as an unknown key, and it is added with the ticket that reads it.
 - **An unknown key is refused,** so that a typing mistake never passes unnoticed, and a missing required key is refused
   too ([REQ-T01-02](../../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md)).
 
@@ -231,6 +236,7 @@ The fields, their values and their defaults:
 | `gui` | `interfaces` | A list, possibly absent or empty, of interfaces, each name once. An absent or empty list means no interface | `[]` |
 | `gui.interfaces` item | `name` | Required, letters, digits and hyphens, such as `backoffice`, and unique in the list | none, required |
 | `gui.interfaces` item | `kind` | Required, one of `desktop`, `mobile` or `web` | none, required |
+| `gui.interfaces` item | `engine` | Optional, one of `browser`, `electron`, `native` or `tauri`, the engine that shows its screens | none, absent |
 | `gui.interfaces` item | `devices` | A non-empty list, each a device or a bare name, each name once | `mobile` (390 by 844 px), `tablet` (768 by 1024 px) and `desktop` (1440 by 900 px) |
 | `gui.interfaces.devices` item | `name` | Letters, digits and hyphens | none, required |
 | `gui.interfaces.devices` item | `width-px`, `height-px` | Whole numbers of at least 1. A device named `mobile`, `tablet` or `desktop` takes its size from the model when it gives none; any other device must give both | the default size of a default name, none otherwise |
@@ -241,10 +247,14 @@ The fields, their values and their defaults:
 | `gui.interfaces` item | `screens-owner` | `F` and a number not starting with zero, such as `F10`, or `T` and two digits, such as `T09` | none, absent |
 | `gui` | `states` | A non-empty list of distinct state names, in letters, digits and hyphens | `normal`, `empty`, `loading`, `error`, `read-only`, `offline` |
 | `gui` | `default-language` | A language code, such as `en` or `fr-CA` | `en` |
+| `gui.capture` | `clock` | A UTC instant, such as `2026-01-15T09:00:00Z`, the instant the page clock is frozen at | `2026-01-15T09:00:00Z` |
+| `gui.capture` | `locale` | A locale code, such as `en` or `fr-CA` | `en` |
+| `gui.capture` | `timezone` | A time zone name, such as `UTC` or `Europe/Paris` | `UTC` |
+| `gui.capture` | `timeout-s` | A whole number of seconds, at least 1, that a capture may take | `30` |
 | `gui.mockups`, `gui.screenshots` | `folder` | A relative path inside the repository, with no `..`, no backslash and no drive letter | none, the folder below the specifications |
 
-The `gui` section, with one interface and its devices written out. `gui.capture` and `gui.adopt` are refused, as unknown
-keys, until the tickets that read them add them:
+The `gui` section, with one interface and its devices written out. `gui.adopt` is refused, as an unknown key, until
+the ticket that reads it adds it:
 
 ```yaml
 gui:
@@ -325,6 +335,7 @@ classDiagram
         +interfaces list
         +states list
         +default_language str
+        +capture CaptureConfig
         +mockups MockupConfig
         +screenshots ScreenshotConfig
         +is_declared bool
@@ -336,6 +347,13 @@ classDiagram
         +themes list
         +design_tokens str
         +screens_owner str
+        +engine InterfaceEngine
+    }
+    class CaptureConfig {
+        +clock str
+        +locale str
+        +timezone str
+        +timeout_s int
     }
     class DeviceConfig {
         +name str
@@ -555,9 +573,15 @@ Every exception of a section is in the `exception/` folder of its entity, in one
 | `SEHarnessConfigInvalidAiTools` | [`harness_config_exceptions.py`](harness/config/exception/harness_config_exceptions.py) | Raised when the `ai-tools` of harness.yaml is invalid. |
 | `SEHarnessConfigInvalidLanguages` | [`harness_config_exceptions.py`](harness/config/exception/harness_config_exceptions.py) | Raised when the `languages` of harness.yaml is invalid. |
 | `SEHarnessConfigInvalidSection` | [`harness_config_exceptions.py`](harness/config/exception/harness_config_exceptions.py) | Raised when a section of harness.yaml is not a mapping. |
+| `SEInvalidCaptureConfigException` | [`capture_config_exceptions.py`](interface/capture/exception/capture_config_exceptions.py) | Base of the section: base class of every exception raised while validating `gui.capture`. |
+| `SECaptureConfigInvalidClock` | [`capture_config_exceptions.py`](interface/capture/exception/capture_config_exceptions.py) | Raised when `gui.capture.clock` is not a UTC instant such as `2026-01-15T09:00:00Z`. |
+| `SECaptureConfigInvalidLocale` | [`capture_config_exceptions.py`](interface/capture/exception/capture_config_exceptions.py) | Raised when `gui.capture.locale` is not a locale code. |
+| `SECaptureConfigInvalidTimeoutS` | [`capture_config_exceptions.py`](interface/capture/exception/capture_config_exceptions.py) | Raised when `gui.capture.timeout-s` is not a whole number of seconds of at least 1. |
+| `SECaptureConfigInvalidTimezone` | [`capture_config_exceptions.py`](interface/capture/exception/capture_config_exceptions.py) | Raised when `gui.capture.timezone` is not a time zone name. |
 | `SEInvalidInterfaceConfigException` | [`interface_config_exceptions.py`](interface/exception/interface_config_exceptions.py) | Base of the section: base class of every exception raised while validating a `gui.interfaces` entry. |
 | `SEInterfaceConfigInvalidDesignTokens` | [`interface_config_exceptions.py`](interface/exception/interface_config_exceptions.py) | Raised when `gui.interfaces.design-tokens` is not a safe relative path. |
 | `SEInterfaceConfigInvalidDevices` | [`interface_config_exceptions.py`](interface/exception/interface_config_exceptions.py) | Raised when `gui.interfaces.devices` is not a non-empty list of devices with distinct names. |
+| `SEInterfaceConfigInvalidEngine` | [`interface_config_exceptions.py`](interface/exception/interface_config_exceptions.py) | Raised when `gui.interfaces.engine` is not `browser`, `electron`, `native` or `tauri`. |
 | `SEInterfaceConfigInvalidKind` | [`interface_config_exceptions.py`](interface/exception/interface_config_exceptions.py) | Raised when `gui.interfaces.kind` is not `desktop`, `mobile` or `web`. |
 | `SEInterfaceConfigInvalidName` | [`interface_config_exceptions.py`](interface/exception/interface_config_exceptions.py) | Raised when `gui.interfaces.name` is not letters, digits and hyphens. |
 | `SEInterfaceConfigInvalidScreensOwner` | [`interface_config_exceptions.py`](interface/exception/interface_config_exceptions.py) | Raised when `gui.interfaces.screens-owner` is not a capability or a ticket. |
@@ -707,7 +731,10 @@ config/
 │       └── exception/  # The errors of the root, grouped by family
 ├── interface/          # InterfaceConfig, one graphical interface of the gui section
 │   ├── config.py       # Name, kind, themes, design tokens and screens owner, with their checks
-│   ├── enums.py        # InterfaceKind, desktop, mobile or web
+│   ├── enums.py        # InterfaceEngine, the engines that show a screen, and InterfaceKind, desktop, mobile or web
+│   ├── capture/        # CaptureConfig, the gui.capture section
+│   │   ├── config.py   # The clock, locale, time zone and timeout, with their checks
+│   │   └── exception/  # The errors of the capture settings
 │   ├── device/         # DeviceConfig, one device a screen is drawn on
 │   │   ├── config.py   # Name, size, scale factor and touch flag, with the default sizes
 │   │   └── exception/  # The errors of a device

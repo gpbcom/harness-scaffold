@@ -16,6 +16,10 @@ class SEInterfaceConfigInvalidDevices(SEInvalidInterfaceConfigException):
     """Raised when ``gui.interfaces.devices`` is not a list of devices with distinct names."""
 
 
+class SEInterfaceConfigInvalidEngine(SEInvalidInterfaceConfigException):
+    """Raised when ``gui.interfaces.engine`` is not browser, electron, native or tauri."""
+
+
 class SEInterfaceConfigInvalidKind(SEInvalidInterfaceConfigException):
     """Raised when ``gui.interfaces.kind`` is not desktop, mobile or web."""
 

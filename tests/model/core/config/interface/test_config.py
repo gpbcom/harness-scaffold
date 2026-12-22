@@ -13,10 +13,11 @@ from hscaffold.core.exception import SEInvalidModelException
 from hscaffold.model.core.config.harness.config.exception import SEHarnessConfigUnknownKey
 from hscaffold.model.core.config.interface.config import InterfaceConfig
 from hscaffold.model.core.config.interface.device.config import DeviceConfig
-from hscaffold.model.core.config.interface.enums import InterfaceKind
+from hscaffold.model.core.config.interface.enums import InterfaceEngine, InterfaceKind
 from hscaffold.model.core.config.interface.exception import (
     SEInterfaceConfigInvalidDesignTokens,
     SEInterfaceConfigInvalidDevices,
+    SEInterfaceConfigInvalidEngine,
     SEInterfaceConfigInvalidKind,
     SEInterfaceConfigInvalidName,
     SEInterfaceConfigInvalidScreensOwner,
@@ -41,6 +42,7 @@ themes:
   - high-contrast
 design-tokens: frontend/tokens/tokens.json
 screens-owner: F6
+engine: electron
 """
 
     def test_defaults(self) -> None:
@@ -56,6 +58,7 @@ screens-owner: F6
         assert config.themes == ["light", "dark"]
         assert config.design_tokens is None
         assert config.screens_owner is None
+        assert config.engine is None
         assert InterfaceConfig.SECTION == "gui.interfaces"
         assert InterfaceConfig.NAME_PATTERN == r"^[A-Za-z0-9-]+$"
         assert InterfaceConfig.OWNER_PATTERN == r"^(F[1-9][0-9]*|T[0-9]{2})$"
@@ -71,6 +74,7 @@ screens-owner: F6
         assert config.themes == ["light", "high-contrast"]
         assert config.design_tokens == "frontend/tokens/tokens.json"
         assert config.screens_owner == "F6"
+        assert config.engine == InterfaceEngine.ELECTRON
 
     def test_a_web_interface_holds_the_desktop_and_mobile_devices_with_their_sizes(self) -> None:
         config = InterfaceConfig.model_validate({"name": "site", "kind": "web", "devices": ["desktop", "mobile"]})
@@ -158,7 +162,7 @@ screens-owner: F6
         with pytest.raises(SEInterfaceConfigInvalidThemes):
             InterfaceConfig.model_validate({"name": "app", "kind": "web", "themes": themes})
 
-    @pytest.mark.parametrize("key", ["devices", "themes", "design-tokens", "screens-owner"])
+    @pytest.mark.parametrize("key", ["devices", "themes", "design-tokens", "screens-owner", "engine"])
     def test_none_becomes_the_default(self, key: str) -> None:
         base: Dict[str, JsonValue] = {"name": "app", "kind": "web"}
 
@@ -178,6 +182,7 @@ screens-owner: F6
             ({"name": "app", "kind": "web", "themes": []}, SEInterfaceConfigInvalidThemes),
             ({"name": "app", "kind": "web", "design-tokens": "/abs"}, SEInterfaceConfigInvalidDesignTokens),
             ({"name": "app", "kind": "web", "screens-owner": "X1"}, SEInterfaceConfigInvalidScreensOwner),
+            ({"name": "app", "kind": "web", "engine": "flutter"}, SEInterfaceConfigInvalidEngine),
         ],
     )
     def test_rejects_bad_values(
@@ -185,6 +190,23 @@ screens-owner: F6
     ) -> None:
         with pytest.raises(error_type):
             InterfaceConfig.model_validate(raw)
+
+    @pytest.mark.parametrize("engine", ["browser", "electron", "tauri", "native"])
+    def test_each_engine_is_accepted_as_text(self, engine: str) -> None:
+        config = InterfaceConfig.model_validate({"name": "app", "kind": "desktop", "engine": engine})
+
+        assert config.engine == InterfaceEngine(engine)
+
+    @pytest.mark.parametrize("engine", list(InterfaceEngine))
+    def test_each_engine_is_accepted_as_a_member(self, engine: InterfaceEngine) -> None:
+        config = InterfaceConfig.model_validate({"name": "app", "kind": "desktop", "engine": engine})
+
+        assert config.engine == engine
+
+    @pytest.mark.parametrize("value", ["", "flutter", "Browser", 5, True, ["browser"]])
+    def test_a_bad_engine_is_refused(self, value: JsonValue) -> None:
+        with pytest.raises(SEInterfaceConfigInvalidEngine):
+            InterfaceConfig.model_validate({"name": "app", "kind": "desktop", "engine": value})
 
     def test_the_raw_mapping_passed_in_is_not_changed(self) -> None:
         devices: List[JsonValue] = ["mobile", {"name": "tablet"}]
@@ -213,7 +235,7 @@ screens-owner: F6
 
         dumped = yaml.safe_load(yaml.safe_dump(config.model_dump(mode="json", by_alias=True), sort_keys=False))
 
-        assert set(dumped) == {"name", "kind", "devices", "themes", "design-tokens", "screens-owner"}
+        assert set(dumped) == {"name", "kind", "devices", "themes", "design-tokens", "screens-owner", "engine"}
         assert set(dumped["devices"][0]) == {"name", "width-px", "height-px", "scale-factor", "mobile"}
         assert InterfaceConfig.model_validate(dumped) == config
         assert InterfaceConfig.model_validate(config) == config

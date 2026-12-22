@@ -10,6 +10,7 @@ from pydantic import JsonValue
 
 # First-party imports
 from hscaffold.model.core.config.harness.config.exception import SEHarnessConfigUnknownKey
+from hscaffold.model.core.config.interface.capture.config import CaptureConfig
 from hscaffold.model.core.config.interface.config import InterfaceConfig
 from hscaffold.model.core.config.interface.gui.config import GuiConfig
 from hscaffold.model.core.config.interface.gui.exception import (
@@ -33,6 +34,9 @@ mockups:
   folder: docs/ux/mockups
 screenshots:
   folder: docs/ux/screenshots
+capture:
+  locale: fr
+  timeout-s: 10
 """
 
     DEFAULT_STATES: ClassVar[List[str]] = ["normal", "empty", "loading", "error", "read-only", "offline"]
@@ -49,6 +53,7 @@ screenshots:
         assert config.default_language == "en"
         assert config.mockups is None
         assert config.screenshots is None
+        assert config.capture is None
         assert GuiConfig.SECTION == "gui"
 
     def test_full_valid_construction(self) -> None:
@@ -62,8 +67,9 @@ screenshots:
         assert config.mockups.folder == "docs/ux/mockups"
         assert isinstance(config.screenshots, ScreenshotConfig)
         assert config.screenshots.folder == "docs/ux/screenshots"
+        assert config.capture == CaptureConfig.model_validate({"locale": "fr", "timeout-s": 10})
 
-    @pytest.mark.parametrize("key", ["interfaces", "states", "default-language", "mockups", "screenshots"])
+    @pytest.mark.parametrize("key", ["interfaces", "states", "default-language", "mockups", "screenshots", "capture"])
     def test_none_becomes_the_default(self, key: str) -> None:
         assert GuiConfig.model_validate({key: None}) == GuiConfig()
 
@@ -94,7 +100,7 @@ screenshots:
         with pytest.raises(error_type):
             GuiConfig.model_validate({key: value})
 
-    @pytest.mark.parametrize("key", ["capture", "adopt", "default_language", "colour"])
+    @pytest.mark.parametrize("key", ["adopt", "default_language", "colour"])
     def test_rejects_unknown_keys(self, key: str) -> None:
         with pytest.raises(SEHarnessConfigUnknownKey) as caught:
             GuiConfig.model_validate({key: {}})
@@ -108,7 +114,7 @@ screenshots:
             yaml.safe_dump(config.model_dump(mode="json", by_alias=True, exclude_none=True), sort_keys=False)
         )
 
-        assert set(dumped) == {"interfaces", "states", "default-language", "mockups", "screenshots"}
+        assert set(dumped) == {"interfaces", "states", "default-language", "mockups", "screenshots", "capture"}
         assert GuiConfig.model_validate(dumped) == config
 
     def test_no_interface_is_not_declared(self) -> None:
@@ -141,3 +147,15 @@ screenshots:
     def test_the_patterns_are_class_constants(self) -> None:
         assert GuiConfig.STATE_PATTERN == r"^[A-Za-z0-9-]+$"
         assert GuiConfig.LANGUAGE_PATTERN == r"^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*$"
+
+    def test_a_mapping_becomes_a_capture_config(self) -> None:
+        config = GuiConfig.model_validate({"capture": {"timezone": "Europe/Paris"}})
+
+        assert isinstance(config.capture, CaptureConfig)
+        assert config.capture.timezone == "Europe/Paris"
+
+    def test_an_unknown_key_under_capture_is_refused(self) -> None:
+        with pytest.raises(SEHarnessConfigUnknownKey) as caught:
+            GuiConfig.model_validate({"capture": {"colour": "red"}})
+
+        assert "colour" in caught.value.cause

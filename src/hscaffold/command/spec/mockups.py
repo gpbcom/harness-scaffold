@@ -9,6 +9,7 @@ import typer
 
 # First-party imports
 from hscaffold.command.lifecycle.lifecycle import LifecycleCommand
+from hscaffold.command.spec.gui.screenshots import SpecScreenshotsCommand
 from hscaffold.core.terminal.version.version import PackageVersion
 from hscaffold.model.module.spec.mockup.enums import MockupReportFormat
 from hscaffold.module.spec.mockup.mockup import SpecMockups
@@ -33,7 +34,7 @@ class SpecMockupsCommand(LifecycleCommand):
     """
 
     NAME: ClassVar[str] = "gui"
-    HELP: ClassVar[str] = "Draw the mock-ups of the graphical interfaces."
+    HELP: ClassVar[str] = "Draw the mock-ups of the graphical interfaces and take their screenshots."
     MOCKUPS_HELP: ClassVar[str] = "Draw the mock-up of every state of every screen."
     SCREEN_HELP: ClassVar[str] = "Draw only this screen, such as S-F1-01."
     STATE_HELP: ClassVar[str] = "Draw only this state of the screen."
@@ -67,13 +68,14 @@ class SpecMockupsCommand(LifecycleCommand):
         return self.mockups
 
     def register(self, app: typer.Typer) -> None:
-        """Add the ``gui`` group, with its ``mockups`` sub-command, to a Typer application.
+        """Add the ``gui`` group, with its ``mockups`` and ``screenshots`` sub-commands, to a Typer application.
 
         Args:
             app (typer.Typer): The application.
         """
         group = typer.Typer(name=self.NAME, help=self.HELP, no_args_is_help=True)
         group.command(name="mockups", help=self.MOCKUPS_HELP)(self.mockups)
+        SpecScreenshotsCommand(version=self.version).register(group)
         app.add_typer(group, name=self.NAME, help=self.HELP)
         self.logger.debug("Registered the %s group.", self.NAME)
 

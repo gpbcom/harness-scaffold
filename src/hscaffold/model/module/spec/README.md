@@ -25,7 +25,7 @@
 > [`clarification/`](clarification/): `ClarificationFinding`, `ClarificationOption`, `ClarificationEdit` and
 > `ClarificationQuestion`, with the enums `ClarificationAnswer`, `ClarificationCheck` and `ClarificationMode`, each with its
 > exceptions, and the enum `SpecReportFormat` of the report, under [`check/`](check/). The reading of `templates.yaml` and of `kinds.yaml`, the writing of the pages and the checks themselves are in
-> the module [`module/spec/`](../../../module/spec/README.md). T3.08 writes the models of the specification inventory and coverage, under [`inventory/`](inventory/) and [`coverage/`](coverage/), the models of the retro-spec run, under [`retro/`](retro/), and the model of a drawn fact, under [`drawing/`](drawing/), each with its exceptions. T3.35 writes the model of a citation, `SpecCitation`, under [`impact/`](impact/), with the enums `SpecCitationKind` and `SpecImpactFormat` in [`impact/enums.py`](impact/enums.py), and its exceptions. T3.37 writes the models of a change proposal, under [`change/`](change/): `SpecChangeProposal`, the items it adds, modifies or removes as `SpecChangeItem`, the contradictions a semantic check finds between two pages, `SpecChangeContradiction`, and the enum `SpecChangeState`, in [`change/enums.py`](change/enums.py), each with its exceptions. T3.36 writes the models of the contradiction search, under [`contradiction/`](contradiction/): `ContradictionCandidate`, the two `ContradictionStatement`s it holds, each with its `StatementValue`s, and the vocabulary the values are read with, `ContradictionVocabulary`, each with its exceptions. T3.10 writes the models of the mock-ups, under [`mockup/`](mockup/): `ScreenState`, `Mockup`, `MockupResult`, `MockupRender`, `MockupPrivacy` and `PrivacyFinding`, with the enums `MockupOutcome`, `MockupReportFormat` and `PrivacyKind`, each with its exceptions. The roadmap is in [the roadmap](../../../../../docs/specs/00-vision/roadmap/README.md).
+> the module [`module/spec/`](../../../module/spec/README.md). T3.08 writes the models of the specification inventory and coverage, under [`inventory/`](inventory/) and [`coverage/`](coverage/), the models of the retro-spec run, under [`retro/`](retro/), and the model of a drawn fact, under [`drawing/`](drawing/), each with its exceptions. T3.35 writes the model of a citation, `SpecCitation`, under [`impact/`](impact/), with the enums `SpecCitationKind` and `SpecImpactFormat` in [`impact/enums.py`](impact/enums.py), and its exceptions. T3.37 writes the models of a change proposal, under [`change/`](change/): `SpecChangeProposal`, the items it adds, modifies or removes as `SpecChangeItem`, the contradictions a semantic check finds between two pages, `SpecChangeContradiction`, and the enum `SpecChangeState`, in [`change/enums.py`](change/enums.py), each with its exceptions. T3.36 writes the models of the contradiction search, under [`contradiction/`](contradiction/): `ContradictionCandidate`, the two `ContradictionStatement`s it holds, each with its `StatementValue`s, and the vocabulary the values are read with, `ContradictionVocabulary`, each with its exceptions. T3.10 writes the models of the mock-ups, under [`mockup/`](mockup/): `ScreenState`, `Mockup`, `MockupResult`, `MockupRender`, `MockupPrivacy` and `PrivacyFinding`, with the enums `MockupOutcome`, `MockupReportFormat` and `PrivacyKind`, each with its exceptions. T3.11 writes the models of the captures and the screenshots: under [`capture/`](capture/), `CaptureCapabilities`, `CaptureRequest` and `CaptureResult`, with the enums `CaptureFeature` and `CaptureOrigin`, and under [`screenshot/`](screenshot/), `Screenshot`, `ScreenshotManifest`, `ScreenshotEntry` and `ScreenshotResult`, with the enums `ScreenshotOutcome` and `ScreenshotReportFormat`, each with its exceptions. The roadmap is in [the roadmap](../../../../../docs/specs/00-vision/roadmap/README.md).
 
 ## 📑 Table of contents
 
@@ -61,11 +61,13 @@ one folder per entity (D580, a decision of SimpleERP with no page here) rule ask
 | [`change/`](change/) | `SpecChangeProposal`, `SpecChangeItem`, `SpecChangeContradiction` | One change of the specifications as items added, modified and removed, the item of a page with its whole new text, and one contradiction between two statements, with the options that settle it |
 | [`mockup/`](mockup/) | `ScreenState`, `Mockup`, `MockupResult`, `MockupRender`, `MockupPrivacy`, `PrivacyFinding` | One row of the States section of a screen page, one mock-up to draw, the result of one run on it, what the browser saw of its file, the privacy catalogue, and one real-looking datum a scan found |
 | [`wording/`](wording/) | `WordingCatalog` | The `spec-wording` section of `app.yaml`: the words and headings the wording and measure checks read |
+| [`capture/`](capture/) | `CaptureCapabilities`, `CaptureRequest`, `CaptureResult` | What one capture tool photographs, one screen state to photograph with its device, theme, clock and output, and the PNG a capture wrote with its size, digest and browser |
+| [`screenshot/`](screenshot/) | `Screenshot`, `ScreenshotManifest`, `ScreenshotEntry`, `ScreenshotResult` | One PNG to take from a mock-up, the `gui-manifest.json` that lists every screenshot with its digest and its sources, one row of it, and the outcome of one run on one screenshot |
 
 The enums of the contradiction folder, `ContradictionStatus` and `ContradictionValueKind`, are in [`contradiction/enums.py`](contradiction/enums.py). The enum of the template folder, `SpecTemplateKind`, is in [`template/enums.py`](template/enums.py), the enum of the kind
 folder, `SpecOwnerKind`, is in [`kind/enums.py`](kind/enums.py), the enums of the check folder, `SpecCheckName` and `SpecReportFormat`, are in
 [`check/enums.py`](check/enums.py), the enums of the clarification folder, `ClarificationAnswer`, `ClarificationCheck` and `ClarificationMode`, are in
-[`clarification/enums.py`](clarification/enums.py), and the exceptions of each folder are in its `exception/` folder. The enum of the coverage folder, `SpecCoverageState`, is in [`coverage/enums.py`](coverage/enums.py), and the enum of the retro folder, `RetroRole`, is in [`retro/report/enums.py`](retro/report/enums.py). The enum of the change folder, `SpecChangeState`, is in [`change/enums.py`](change/enums.py). The enums of the impact folder, `SpecCitationKind` and `SpecImpactFormat`, are in [`impact/enums.py`](impact/enums.py). The models deliver
+[`clarification/enums.py`](clarification/enums.py), and the exceptions of each folder are in its `exception/` folder. The enum of the coverage folder, `SpecCoverageState`, is in [`coverage/enums.py`](coverage/enums.py), and the enum of the retro folder, `RetroRole`, is in [`retro/report/enums.py`](retro/report/enums.py). The enum of the change folder, `SpecChangeState`, is in [`change/enums.py`](change/enums.py). The enums of the impact folder, `SpecCitationKind` and `SpecImpactFormat`, are in [`impact/enums.py`](impact/enums.py). The enums of the capture folder, `CaptureFeature` and `CaptureOrigin`, are in [`capture/enums.py`](capture/enums.py), and the enums of the screenshot folder, `ScreenshotOutcome` and `ScreenshotReportFormat`, are in [`screenshot/enums.py`](screenshot/enums.py). The models deliver
 the following specifications:
 
 | Delivers | Specification |
@@ -89,6 +91,11 @@ the following specifications:
 | The semantic checks ask, and never change the behaviour of the check | [BR-F4-08](../../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md) |
 | The report of the check: one line per breach, and the exit code | [S-F4-01](../../../../../docs/specs/02-functional/f04-specifications/screens/s-f4-01-specification-check-report.md) |
 | List what a change touches: every page, ticket, task, test and file that cites one ID | [UC-F4-10](../../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-10-list-what-a-change-touches.md) |
+| The capture interface: what a tool photographs, the request it is given and the result it returns | [I-T12-01](../../../../../docs/specs/03-technical/t12-rendering-and-capture/interfaces/i-t12-01-capture-interface.md) |
+| The screenshot of a mock-up at one device size and one theme, with the fingerprint of its sources | [E-F10-04](../../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-04-screenshot.md) |
+| A screenshot is redrawn when a specification it comes from changes | [BR-F10-04](../../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-04-a-screenshot-is-redrawn-when-a-specification-it-comes-from-changes.md) |
+| Stable screenshots: the fonts, the clock and the data fixed, so that a screenshot taken twice is byte-identical | [REQ-T12-06](../../../../../docs/specs/03-technical/t12-rendering-and-capture/requirements/req-t12-06-stable-screenshots.md) |
+| Take the screenshots of the mock-ups, one per state, device and theme | [UC-F10-04](../../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-04-take-the-screenshots-of-the-mock-ups.md) |
 
 ## 💼 Business logic
 
@@ -160,7 +167,23 @@ the following specifications:
 
 - **A glossary term names one word, once.** A term is one line of one word or phrase, with a definition and aliases that
   differ from the term and from each other, ignoring case, so that a page names a thing one way
-  ([E-F4-04](../../../../../docs/specs/02-functional/f04-specifications/data/e-f4-04-glossary-term.md), [BR-F4-10](../../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-10-one-term-one-word.md)).
+  ([E-F4-04](../../../../../docs/specs/02-functional/f04-specifications/data/e-f4-04-glossary-term.md), [BR-F4-10](../../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-10-one-term-one-word.md)).- **A capture photographs only what its tool declares.** A tool states in its capabilities the kinds of interface, the engines,
+  the origins and the optional features it supports, and `CaptureCapabilities.fits` answers whether it can photograph one
+  kind, one engine and one origin. An interface it does not list is refused rather than guessed at
+  ([I-T12-01](../../../../../docs/specs/03-technical/t12-rendering-and-capture/interfaces/i-t12-01-capture-interface.md)).
+- **A screenshot is stable.** A capture request fixes the device, the theme, the locale, the time zone and the clock, so that
+  the same screen state gives the same bytes on the same system, and a screenshot changes only when its screen does
+  ([REQ-T12-06](../../../../../docs/specs/03-technical/t12-rendering-and-capture/requirements/req-t12-06-stable-screenshots.md)).
+- **A screenshot is judged by its sources.** Each row of the manifest records the digest of the sources a screenshot was taken
+  from, so a screenshot whose specification changed is redrawn, and never kept by mistake
+  ([BR-F10-04](../../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-04-a-screenshot-is-redrawn-when-a-specification-it-comes-from-changes.md),
+  [E-F10-04](../../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-04-screenshot.md)).
+- **A missing screenshot is named.** Each run reports one outcome per screenshot, `written`, `kept`, `failed` or `not-captured`,
+  so a screenshot that could not be taken is listed, never silently absent
+  ([UC-F10-04](../../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-04-take-the-screenshots-of-the-mock-ups.md)).
+- **Screenshots show fictional data only.** The models hold no personal data. [`BrowserCapture`](../../../module/spec/capture/browser/browser.py) refuses a page
+  that holds real-looking personal data and writes no file, as [I-T12-01](../../../../../docs/specs/03-technical/t12-rendering-and-capture/interfaces/i-t12-01-capture-interface.md) says.
+
 ## ⚙️ How it works
 
 ```mermaid
@@ -699,6 +722,90 @@ flowchart LR
    `SEInvalidMockupResultException`, `SEInvalidMockupRenderException`, `SEInvalidMockupPrivacyException` or
    `SEInvalidPrivacyFindingException`, and one exception per field, in its `exception/` folder.
 
+### The capture and screenshot models
+
+```mermaid
+flowchart LR
+    caps[CaptureCapabilities of a tool] --> fits{fits kind, engine and origin?}
+    fits -- no --> notcap[ScreenshotResult: not-captured]
+    fits -- yes --> request[CaptureRequest: one screen state]
+    shot[Screenshot: one PNG to take] --> request
+    request --> result[CaptureResult: the PNG written]
+    result --> entry[ScreenshotEntry: one row]
+    entry --> manifest[ScreenshotManifest with_entries]
+    manifest --> file[gui-manifest.json]
+    result --> outcome[ScreenshotResult: written]
+```
+
+1. **A tool declares what it photographs.** [`CaptureCapabilities`](capture/capability/capability.py) is the answer of a
+   capture tool to `capabilities`: its `version_major` (at least `1`) and `version_minor` (at least `0`), the lists `kinds`,
+   `engines`, `origins` and `features`, read from the kebab-case keys of the file. Its `fits` method returns `True` only when
+   the kind, the engine and the origin are all listed. The features are the enum [`CaptureFeature`](capture/enums.py):
+   `full-page` and `gestures`. The origins are the enum [`CaptureOrigin`](capture/enums.py): `application` and `mock-up`.
+2. **A request is built.** [`CaptureRequest`](capture/request/request.py) holds one screen state to photograph: the interface,
+   its kind, engine and origin, the `target` file, the `screen` and `state`, the `device` (a `DeviceConfig`), the `theme`,
+   `locale`, `timezone` and `clock`, the `output` PNG and the `timeout_s` in seconds. Each field has its own validator, and a
+   refused value raises the exception of that field, `SECaptureRequestInvalid<Field>`.
+3. **A result is recorded.** [`CaptureResult`](capture/result/result.py) holds the `output`, the `width_px` and `height_px`, the
+   `digest` (SHA-256) of the PNG, the `browser`, the `system`, the `duration_ms`, and the lists `blocked_requests` and
+   `warnings`, both empty by default.
+4. **A screenshot is named.** [`Screenshot`](screenshot/screenshot.py) is one PNG to take: its `path`, its `origin`, its
+   `screen`, `state`, optional `persona`, `interface`, `device`, `theme`, the `mockup` it is drawn from and the `sources`
+   digest, which must be a `sha256:` digest.
+5. **A row is kept.** [`ScreenshotEntry`](screenshot/manifest/entry/entry.py) is one row of the manifest: the same keys as a
+   screenshot, with the `width_px`, `height_px`, `digest`, `browser` and `system` of the PNG written. The manifest,
+   [`ScreenshotManifest`](screenshot/manifest/manifest.py), holds the `version` and the `entries`, sorted by path, with each
+   path once. Its `entry(path)` method finds a row, and `with_entries(entries)` returns a new manifest where the given rows
+   replace the ones with the same path and the others are kept.
+6. **An outcome is recorded.** [`ScreenshotResult`](screenshot/result/result.py) is what one run did with one screenshot: its
+   path, screen, state, optional persona, device, theme, its `outcome` and an optional `message`. The outcome is the enum
+   [`ScreenshotOutcome`](screenshot/enums.py): `failed`, `kept`, `not-captured` or `written`. The report format is the enum
+   `ScreenshotReportFormat`, `json` or `text`.
+7. **The models are frozen, with kebab-case keys.** Every model forbids extra keys and is frozen. The keys of a file are
+   kebab-case (`width-px`, `timeout-s`), and the model reads them by alias, so the Python names stay snake_case.
+
+[`SpecScreenshots`](../../../module/spec/screenshot/screenshot.py) builds and reads every model above, and
+[`BrowserCapture`](../../../module/spec/capture/browser/browser.py) takes each request with the models of `capture/`. The command
+`hscaffold spec gui screenshots` ([UC-F10-04](../../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-04-take-the-screenshots-of-the-mock-ups.md)) runs them.
+
+**The `gui-manifest.json` of one screenshot**, with its keys in kebab-case and a shortened digest:
+
+```json
+{
+  "version": 1,
+  "entries": [
+    {
+      "path": "docs/specs/04-ux/screenshots/f06/s-f6-01-pipeline-empty-desktop-dark.png",
+      "screen": "S-F6-01",
+      "state": "empty",
+      "persona": null,
+      "device": "desktop",
+      "theme": "dark",
+      "sources": "sha256:41ab...",
+      "width-px": 1440,
+      "height-px": 900,
+      "digest": "sha256:9c0e...",
+      "browser": "chromium 130",
+      "system": "linux"
+    }
+  ]
+}
+```
+
+### The exceptions
+
+Each model has its base and one exception per field, in its `exception/` folder, re-exported by the package.
+
+| Model | Base and field exceptions |
+| --- | --- |
+| `CaptureCapabilities` | [`SEInvalidCaptureCapabilitiesException`](capture/capability/exception/capture_capabilities_exceptions.py) and `SECaptureCapabilitiesInvalid` for each of `engines`, `features`, `kinds`, `origins`, `version_major` and `version_minor` |
+| `CaptureRequest` | [`SEInvalidCaptureRequestException`](capture/request/exception/capture_request_exceptions.py) and `SECaptureRequestInvalid` for each of its fields, such as `Clock`, `Device`, `Interface` and `TimeoutS` |
+| `CaptureResult` | [`SEInvalidCaptureResultException`](capture/result/exception/capture_result_exceptions.py) and `SECaptureResultInvalid` for each of its fields, such as `Digest`, `DurationMs` and `WidthPx` |
+| `Screenshot` | [`SEInvalidScreenshotException`](screenshot/exception/screenshot_exceptions.py) and `SEScreenshotInvalid` for each of `Device`, `Interface`, `Mockup`, `Origin`, `Path`, `Persona`, `Screen`, `Sources`, `State` and `Theme` |
+| `ScreenshotManifest` | [`SEInvalidScreenshotManifestException`](screenshot/manifest/exception/screenshot_manifest_exceptions.py), `SEScreenshotManifestInvalidEntries` and `SEScreenshotManifestInvalidVersion` |
+| `ScreenshotEntry` | [`SEInvalidScreenshotEntryException`](screenshot/manifest/entry/exception/screenshot_entry_exceptions.py) and `SEScreenshotEntryInvalid` for each of its fields, such as `Digest`, `Path` and `WidthPx` |
+| `ScreenshotResult` | [`SEInvalidScreenshotResultException`](screenshot/result/exception/screenshot_result_exceptions.py) and `SEScreenshotResultInvalid` for `Device`, `Message`, `Outcome`, `Path`, `Persona`, `Screen`, `State` and `Theme` |
+
 ## 🕸️ Code graph
 
 ![graphify graph of specs](.graphify/graph.svg)
@@ -723,6 +830,21 @@ spec/
 │       ├── __init__.py                      # The package of the finding model
 │       ├── finding.py                       # SpecFinding: one breach, with its page, its line, its check and its message
 │       └── exception/                       # Re-exports the exceptions, sorted, and the base and one per field
+├── capture/
+│   ├── __init__.py                          # The package of the capture models
+│   ├── enums.py                             # CaptureFeature: full-page or gestures; CaptureOrigin: application or mock-up
+│   ├── capability/
+│   │   ├── __init__.py                      # The package of the capture capabilities model
+│   │   ├── capability.py                    # CaptureCapabilities: what one capture tool photographs, with fits
+│   │   └── exception/                       # The base and one exception per field
+│   ├── request/
+│   │   ├── __init__.py                      # The package of the capture request model
+│   │   ├── request.py                       # CaptureRequest: one screen state to photograph, with its device, theme, clock and output
+│   │   └── exception/                       # The base and one exception per field
+│   └── result/
+│       ├── __init__.py                      # The package of the capture result model
+│       ├── result.py                        # CaptureResult: the PNG written, its size, its digest, its browser and its duration
+│       └── exception/                       # The base and one exception per field
 ├── change/
 │   ├── __init__.py                          # The package of the change models
 │   ├── enums.py                             # SpecChangeState: open, merged or archived
@@ -863,6 +985,23 @@ spec/
 │       ├── enums.py                         # RetroRole: reviewer or writer
 │       ├── report.py                        # RetroReport: what one agent reports about one owner
 │       └── exception/                       # The base and one exception per field
+├── screenshot/
+│   ├── __init__.py                          # The package of the screenshot models
+│   ├── enums.py                             # ScreenshotOutcome: written, kept, failed or not-captured; ScreenshotReportFormat: json or text
+│   ├── screenshot.py                        # Screenshot: one PNG to take, from one mock-up, state, device and theme
+│   ├── exception/                           # The base and one exception per field
+│   ├── manifest/
+│   │   ├── __init__.py                      # The package of the manifest model
+│   │   ├── manifest.py                      # ScreenshotManifest: the gui-manifest.json, with entry and with_entries
+│   │   ├── entry/
+│   │   │   ├── __init__.py                  # The package of the manifest entry model
+│   │   │   ├── entry.py                     # ScreenshotEntry: one row of the manifest, one PNG with its digest and its sources
+│   │   │   └── exception/                   # The base and one exception per field
+│   │   └── exception/                       # The base and one exception per field
+│   └── result/
+│       ├── __init__.py                      # The package of the screenshot result model
+│       ├── result.py                        # ScreenshotResult: what one run did with one screenshot
+│       └── exception/                       # The base and one exception per field
 ├── template/
     ├── __init__.py                          # The package of the template model
     ├── enums.py                             # SpecTemplateKind: page or readme
@@ -897,6 +1036,7 @@ uv run pytest tests/model/module/spec -n 2
 - [D37, Pydantic models, layers and no classmethods](../../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md)
 - [`model/engine/managed/`](../../engine/managed/README.md), the models of managed files, which share the same conventions
 
+- [I-T12-01, the capture interface](../../../../../docs/specs/03-technical/t12-rendering-and-capture/interfaces/i-t12-01-capture-interface.md), [E-F10-04, the screenshot](../../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-04-screenshot.md), [BR-F10-04, a screenshot is redrawn when its specification changes](../../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-04-a-screenshot-is-redrawn-when-a-specification-it-comes-from-changes.md), [REQ-T12-06, stable screenshots](../../../../../docs/specs/03-technical/t12-rendering-and-capture/requirements/req-t12-06-stable-screenshots.md) and [UC-F10-04, take the screenshots of the mock-ups](../../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-04-take-the-screenshots-of-the-mock-ups.md).
 - [UC-F10-03, generate the mock-up of every screen state](../../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-03-generate-the-mock-up-of-every-screen-state.md), and the mock-up
   [E-F10-03](../../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-03-mock-up.md).
 - [BR-F10-03, mock-ups show fictional data](../../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-03-mock-ups-show-fictional-data-from-the-entities-as-each-persona-sees-it.md), and [BR-F10-06, screenshots never show real personal data](../../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-06-screenshots-never-show-real-personal-data.md).

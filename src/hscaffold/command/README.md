@@ -35,9 +35,11 @@
 > The sub-group `spec change`, built by T3.37, proposes a change to the specifications as a delta, and checks, merges and
 > archives it with `new`, `check`, `merge` and `archive`, in [`spec/change.py`](spec/change.py). It works only when
 > `specs.change-format` is `delta` ([UC-F4-11](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-11-propose-a-change-as-a-delta.md), [BR-F4-11](../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-11-in-place-editing-stays-the-default.md)).
-> The sub-group `spec gui`, built by T3.10, draws the mock-ups of the screens with `spec gui mockups`, in
-> [`spec/mockups.py`](spec/mockups.py). It draws one HTML mock-up per state of each screen, for a project that declares
-> a graphical interface ([UC-F10-03](../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-03-generate-the-mock-up-of-every-screen-state.md)).
+> The sub-group `spec gui`, built by T3.10, has two sub-commands, registered by `SpecMockupsCommand.register`. `spec gui mockups`
+> draws the mock-ups of the screens, in [`spec/mockups.py`](spec/mockups.py). It draws one HTML mock-up per state of each
+> screen, for a project that declares a graphical interface ([UC-F10-03](../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-03-generate-the-mock-up-of-every-screen-state.md)).
+> `spec gui screenshots`, built by T3.11, takes the screenshots of those mock-ups with a headless browser, in
+> [`spec/gui/screenshots.py`](spec/gui/screenshots.py) ([UC-F10-04](../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-04-take-the-screenshots-of-the-mock-ups.md)).
 > The sub-group `spec retro`, built by T3.08, runs the six commands that specify existing
 > code from the code, in [`spec/retro.py`](spec/retro.py). The sub-group
 > `credentials`, built by T4.01, stores, shows and removes the tokens of the tools in the keyring of the system, in
@@ -259,6 +261,9 @@ flowchart LR
     spec --> generate[SpecGenerateCommand.register, generate command]
     generate --> generatemod[SpecGeneration.generate in module/spec/generation]
     generatemod --> leave
+    gui --> screenshots[SpecScreenshotsCommand.screenshots]
+    screenshots --> screenshotmod[SpecScreenshots.screenshots in module/spec/screenshot]
+    screenshots --> leave
     app --> ticket[TicketCommand.register, ticket group]
     ticket --> ticketopen[TicketCommand.open_ticket]
     ticketopen --> opening[TicketOpening.open_ticket in module/ticket/opening]
@@ -595,6 +600,19 @@ each command in the order `HscaffoldCommand.application()` registers it.
       Its exit codes are `0` (the specifications are generated, or there is nothing to do), `1` (an agent failure, or a
       page still refused or failing the check) and `2` (a missing or unconfirmed record, or no AI tool). Nothing is
       written on exit code `2`.
+    - `screenshots`, registered by `SpecMockupsCommand.register()` in the same group, is the second sub-command of `gui`. The
+      command holds no logic: it calls `SpecScreenshots.screenshots()` in
+      [`module/spec/screenshot/`](../module/spec/screenshot/screenshot.py) with the roots, the version, the folder and the
+      options, and ends with `_leave()`. It takes one PNG per mock-up, device and theme, with a headless browser, and keeps
+      the ones that are still fresh unless `--force` is given
+      ([UC-F10-04](../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-04-take-the-screenshots-of-the-mock-ups.md)).
+      - `--screen <ID>`, the only screen to take, such as `S-F1-01`, every screen when omitted;
+      - `--device <name>`, the only device to take at, every device when omitted;
+      - `--theme <name>`, the only theme to take in, every theme when omitted;
+      - `--force`, to take again the screenshots already written;
+      - `--format text|json`, the format of the report, `text` when omitted;
+      Its exit codes are `0` (every screenshot is written or kept, not captured, or the capability is off), `1` (a failed
+      screenshot) and `2` (no browser, no usable `harness.yaml`, or a usage error).
     - `retro`, registered by `RetroCommand.register()` in [`spec/retro.py`](spec/retro.py), is a group of six
       sub-commands, each one method of the class, which calls the retro-specification modules of
       [`module/spec/`](../module/spec/README.md) and ends with `_leave()`:
@@ -751,6 +769,7 @@ The exit codes of `qa doctor`, from the result of the three checks:
 | `SpecImpactCommand` | [`spec/impact.py`](spec/impact.py) | `LifecycleCommand` | `callback()`, `impact(ctx, spec_ids, output_format, folder)` |
 | `SpecGenerateCommand` | [`spec/generation/generate.py`](spec/generation/generate.py) | `LifecycleCommand` | `callback()`, `register(app)`, `generate(ctx, record, folder)` |
 | `SpecMockupsCommand` | [`spec/mockups.py`](spec/mockups.py) | `LifecycleCommand` | `callback()`, `register(app)`, which adds the group `gui`, and `mockups(ctx, screen, state, persona, interface, force, report_format, folder)` |
+| `SpecScreenshotsCommand` | [`spec/gui/screenshots.py`](spec/gui/screenshots.py) | `LifecycleCommand` | `callback()`, `register(app)`, which adds `screenshots` to the group `gui`, and `screenshots(ctx, screen, device, theme, force, report_format, folder)` |
 | `TicketCommand` | [`ticket/ticket.py`](ticket/ticket.py) | `LifecycleCommand` | `register(app)`, `open_ticket(ctx, ticket_id)`, `plan_ticket(ctx, ticket_id)`, `run_ticket(ctx, ticket_id)` |
 | `BoardCommand` | [`board/board.py`](board/board.py) | `LifecycleCommand` | `callback()`, `register(app)`, which adds the group `board` |
 | `BranchesCommand` | [`board/branches.py`](board/branches.py) | `LifecycleCommand` | `callback()`, `register(app)`, `branches(ctx)`, `prune(ctx, dry_run, rebase_live, force)` |
@@ -828,6 +847,9 @@ src/hscaffold/command/
 │   │   ├── __init__.py    # Makes the folder a package
 │   │   └── generate.py    # SpecGenerateCommand: the generate command, with --from and --folder, calling SpecGeneration
 │   ├── impact.py      # SpecImpactCommand: the impact sub-command, with --format and --folder, calling SpecImpact
+│   ├── gui/           # The screenshots sub-command of the gui group
+│   │   ├── __init__.py      # Makes the folder a package
+│   │   └── screenshots.py   # SpecScreenshotsCommand: the screenshots command, with --screen, --device, --theme, --force, --format and --folder, calling SpecScreenshots
 │   ├── mockups.py     # SpecMockupsCommand: the gui group, with mockups and its options, calling SpecMockups
 │   ├── retro.py       # RetroCommand: the retro group, with inventory, skeleton, new, check, gate and findings
 │   └── spec.py        # SpecCommand: the spec group, with init, new and check, calling the specifications modules
@@ -1067,6 +1089,15 @@ written. It prints one report line per mock-up, or the report as JSON with `--fo
 the `gui` group in the mechanism above. The mock-ups use fictional data only, with the reserved domains and the fictional phone
 prefixes of the `spec-mockup.privacy` section of [`conf/`](../conf/README.md), as
 [BR-F10-06](../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-06-screenshots-never-show-real-personal-data.md) requires.
+
+`gui screenshots` takes the screenshots of the mock-ups, for a project that declares a graphical interface under `gui.interfaces`:
+`hscaffold spec gui screenshots [--screen <ID>] [--device <name>] [--theme <name>] [--force] [--format text|json]
+[--folder <path>]`. Each option narrows the capture, and `--force` takes again the screenshots already written. It prints
+the screenshots written, kept, not captured and failed, or the report as JSON with `--format json`, and exits with the codes
+of the `gui` group in the mechanism above: `0` when written, kept, not captured or off, `1` when one failed, and `2` when
+there is no browser, no usable `harness.yaml`, or the usage is wrong. A second run changes no byte of the screenshots, as
+[UC-F10-04](../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-04-take-the-screenshots-of-the-mock-ups.md)
+requires.
 
 ## ✅ Testing
 

@@ -54,11 +54,11 @@ class PythonChecks(CodeCheck):
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
-    # Publicly Exposed Methods #
+    # Internal Helpers Methods #
     ############################
 
-    def apply(self, checks: TicketChecks, changed: List[str]) -> None:
-        """Run ruff, mypy and pytest on the Python files the ticket changed, as CI's jobs do.
+    def _apply(self, checks: TicketChecks, changed: List[str]) -> None:
+        """Run ruff, mypy and pytest on the Python files the ticket changed.
 
         Args:
             checks (TicketChecks): The checks of the ticket.
@@ -112,3 +112,22 @@ class PythonChecks(CodeCheck):
                     env=self.CI_ENVIRONMENT,
                 )
         self.logger.debug("Checked %d Python files.", len(files))
+
+    ############################
+    # Publicly Exposed Methods #
+    ############################
+
+    def apply(self, checks: TicketChecks, changed: List[str]) -> None:
+        """Run ruff, mypy and pytest on the Python files the ticket changed, as CI's jobs do.
+
+        Args:
+            checks (TicketChecks): The checks of the ticket.
+            changed (List[str]): The files the ticket changed.
+
+        Notes:
+            pytest's folder of this run (``run_pytest_temp``) is removed when the checks end, whatever their outcome.
+        """
+        try:
+            self._apply(checks, changed)
+        finally:
+            self.packages.trees.remove_run_pytest_temp(checks.root)

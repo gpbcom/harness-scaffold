@@ -363,6 +363,36 @@ class CleanTrees:
         """
         return tree.with_name(tree.name + self.PYTEST_SUFFIX)
 
+    def run_pytest_temp(self, root: Path) -> Path:
+        """Return the folder where pytest keeps its temporary files for the checks of a tree that is no clean tree.
+
+        Args:
+            root (Path): The tree the checks run in: the main checkout, a ticket's home or a worker's worktree.
+
+        Returns:
+            Path: ``<checks folder>/erp-checks-<process id>-<tree name>-pytest``, of this run only.
+
+        Notes:
+            - **Never ``/tmp/pytest-of-<user>``**: every pytest of the machine shares it and keeps only its three newest
+              folders, so the other tickets' checks deleted a long run's folder under it and 6520 of its tests failed
+              to make their ``tmp_path`` (T3.11, T6.09, L-158).
+            - Named after this process, like a clean tree, so that ``sweep_stale_trees`` removes the folder a killed
+              run left (TKT-27); ``remove_run_pytest_temp`` removes it when the checks end.
+        """
+        folder = self.checks_folder(root) / f"{self.TREE_PREFIX}{os.getpid()}-{root.name}{self.PYTEST_SUFFIX}"
+        self.logger.debug("pytest keeps the files of the checks of %s in %s.", root.name, folder.name)
+        return folder
+
+    def remove_run_pytest_temp(self, root: Path) -> None:
+        """Remove the folder ``run_pytest_temp`` names for a tree, once its checks have ended.
+
+        Args:
+            root (Path): The tree the checks ran in.
+        """
+        folder = self.run_pytest_temp(root)
+        shutil.rmtree(folder, ignore_errors=True)
+        self.logger.debug("Removed pytest's folder %s.", folder.name)
+
     def remove_tree(self, tree: Path, root: Optional[Path] = None) -> None:
         """Remove a worktree made by ``isolated_tree``, whatever its state, with pytest's temporary files beside it.
 

@@ -1701,6 +1701,11 @@
    },
    {
     "kind": "test",
+    "path": "tests/harness/checks/gaps/test_checks_pytest_temp.py",
+    "what": "every pytest of the checks keeps its files in a folder of its own run beside the main checkout, never the /tmp/pytest-of-<user> every pytest shares and prunes, removed when the checks end and swept after a killed run"
+   },
+   {
+    "kind": "test",
     "path": "tests/ci/gitignore/test_test_reports.py",
     "what": "test reports at the repository root are ignored and the harness's reports scripts stay tracked"
    },

@@ -45,8 +45,9 @@ class TestChecksHarnessPython:
         assert ["uv", "run", "ruff", "format", "--check", changed] in commands
         assert not any("mypy" in command for command in commands)
         options = ["-q", "-n", "2", *PythonPackages.ASSERTIONS_IN_FULL]
-        assert ["uv", "run", "pytest", "tests/harness", *options, "tests/ci"] in commands
-        assert ["uv", "run", "pytest", "tests/convention", *options] in commands
+        pytests = [command[: command.index("--basetemp")] for command in commands if "--basetemp" in command]
+        assert ["uv", "run", "pytest", "tests/harness", *options, "tests/ci"] in pytests
+        assert ["uv", "run", "pytest", "tests/convention", *options] in pytests
 
     def test_a_harness_change_runs_no_engine_mypy_and_no_engine_tests(self, tmp_path: Path) -> None:
         commands, _ = python_run(tmp_path, [".claude/scripts/bootstrap_harness/x.py"])

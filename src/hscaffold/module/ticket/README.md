@@ -19,8 +19,10 @@
 > **Status:** built by T5.06 for opening a ticket (`TicketOpening`), planning it (`TicketPlanning`) and the approval
 > gate (`PlanApprovalGate`), by T5.07 for the run of the tasks in waves (`TicketRun`), by T5.22 for the questions
 > a plan raises (`PlanQuestionReview`), and by T5.11 for the groups of tickets (`TicketGroup`, `TicketGroupRun`) and
-> the start rule (`StartRule`). What comes later, in other tickets of phase P5: the done check, the review, the
-> commit and the claim of a ticket.
+> the start rule (`StartRule`), by T5.12 for the timings of each agent call (`TicketTimings`, recorded by `TaskWorker`),
+> the code graphs of a phase that ends (`PhaseGraphDrawing`, `PhaseEnd`) and the refusal of hand-offs that hold a code
+> graph (`TicketIntegration`). What comes later, in other tickets of phase P5: the review, the commit and the claim of
+> a ticket.
 
 ## 📑 Table of contents
 
@@ -66,6 +68,10 @@ files of one ticket folder, `docs/tickets/<ID>/`.
 | A ticket starts only when its prerequisites are done and no open ticket holds its files | [BR-F5-08](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md) |
 | Tickets that share only mergeable files run at once, each in its own worktree | [D52](../../../../docs/specs/06-decisions/product/d52-tickets-that-share-only-mergeable-files-run-at-once.md) |
 | The machine is never saturated | [BR-F5-09](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md) |
+| Each agent call of a run records its times and tokens in `PROGRESS.md`, and a number never estimated | [REQ-T06-07](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-07-timings-tokens-and-costs-of-each-run.md) |
+| Code graphs are drawn only when a phase ends, never during a ticket | [D57](../../../../docs/specs/06-decisions/product/d57-code-graphs-are-drawn-only-when-a-phase-ends.md) |
+| Write the efficiency report of a phase, once its code graphs are drawn | [UC-F7-06](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-06-write-the-efficiency-report-of-a-phase.md) |
+| One commit per ticket, with only its own files, and no code graph in it | [BR-F5-05](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-05-one-commit-per-ticket-with-only-its-own-files.md) |
 
 ## 💼 Business logic
 
@@ -139,6 +145,17 @@ files of one ticket folder, `docs/tickets/<ID>/`.
 - **A held ticket waits and never fails the group.** A ticket with a reason to wait is reported with each reason, and
   the group keeps judging the others. Only a run that stops makes the group fail.
 
+- **Every agent call is timed, and its tokens are written as they are.** Each call of a task's agent is kept as one row
+  of the timings of `PROGRESS.md`, with its task, its agent kind, its start and end in UTC and its tokens per model. A
+  call whose tokens the tool does not report is written `not known`, never estimated, and a call id is never written
+  twice ([REQ-T06-07](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-07-timings-tokens-and-costs-of-each-run.md)).
+- **Code graphs are drawn once, when a phase ends.** No ticket redraws a `.graphify/` graph, and an integrated hand-off
+  that holds one is refused, so a ticket's commit carries only its own files
+  ([D57](../../../../docs/specs/06-decisions/product/d57-code-graphs-are-drawn-only-when-a-phase-ends.md),
+  [BR-F5-05](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-05-one-commit-per-ticket-with-only-its-own-files.md)).
+- **A phase ends only when all its tickets are done.** The end of a phase draws the graphs of every README folder, then
+  writes the efficiency report of the phase ([UC-F7-06](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-06-write-the-efficiency-report-of-a-phase.md)).
+
 ## ⚙️ How it works
 
 The two flows share one shape: read the ID, load `harness.yaml`, read the roadmap row, check what is on disk, ask an
@@ -194,7 +211,7 @@ flowchart TD
         R1 --> R2[Remove the worktrees a killed run left]
         R2 --> R3{Wave with work left?}
         R3 -- yes --> R4[Run the wave's tasks at once, within the limit]
-        R4 --> R5[Worker: own worktree, agent, hand-off]
+        R4 --> R5[Worker: own worktree, agent, hand-off, call recorded in PROGRESS.md]
         R5 --> R6{Test-writer: its tests load?}
         R6 -- no --> R7[Run the task again with the problem]
         R6 -- yes --> R8[Integrate the hand-offs in task order]
@@ -207,6 +224,8 @@ flowchart TD
         R12 --> R3
         R13 --> R3
         R3 -- no --> R14[Print the closing line, then remove the worktrees]
+        R8 -.->|hand-off holds a code graph| R15[Refused, the task runs again]
+        R15 --> R5
     end
 ```
 
@@ -321,10 +340,14 @@ are:
 4. **The workers.** Each task runs in a worktree of its own, through [`TaskWorker`](run/worker/worker.py), built by
    [`TaskWorkerFactory`](run/worker/factory/factory.py). Its agent gets the prompt of [`WorkerPrompt`](run/prompt/prompt.py)
    and hands off one uncommitted patch, with the files it blocks on and its assumptions. A test-writer's hand-off is
-   kept only when [`TicketTestLoad`](run/load/load.py) finds its tests loading.
+   kept only when [`TicketTestLoad`](run/load/load.py) finds its tests loading. Once the agent has run, the worker records
+   its call in the timings of `PROGRESS.md` through [`TicketTimings`](timing/timing.py), even when the agent failed, with
+   the times of the call and its tokens, or `not known` when the tool reports none.
 5. **The integration.** [`TicketIntegration`](run/integration/integration.py) applies the hand-offs to the main checkout
    in task order, and records each applied task as integrated. A patch that changes files outside its task is refused,
-   and its task is run again. A patch that does not apply goes to the integrator agent in the main checkout, which must
+   and its task is run again. A hand-off that holds a code graph path is refused the same way, and its event is written
+   to `PROGRESS.md`: no ticket step writes a code graph ([`TicketIntegration`](run/integration/integration.py),
+   [D57](../../../../docs/specs/06-decisions/product/d57-code-graphs-are-drawn-only-when-a-phase-ends.md)). A patch that does not apply goes to the integrator agent in the main checkout, which must
    end done without moving HEAD, or the run stops with a conflict.
 6. **The clean-up.** When every task is integrated, the closing line says that its files are in the working tree,
    uncommitted. Once the gate has passed, the worktrees of the ticket are removed whatever the outcome. Nothing is
@@ -338,140 +361,6 @@ flowchart LR
     I -- blocked by a file --> F[Owner fixes it] --> K
     I -- all integrated --> C[Clean-up of the worktrees]
 ```
-
-### Checking a ticket (the done check)
-
-`DoneCheck` ([`check.py`](done/check/check.py)) is the flow of the done check. Its `check(id)` method runs these steps
-in order:
-
-1. **The own files.** `own_files` gives the ticket's folder, then each file the tasks of its `PLAN.md` own, each once,
-   in plan order. A ticket with no plan is refused with `SETicketPlanMissing`.
-2. **The clean tree.** [`DoneTree`](done/check/tree/tree.py) makes a detached worktree named after the `done-check`
-   task, beside the checkout. It starts at the merge base of `HEAD` and `origin/<development branch>`, or at `HEAD` when
-   there is no base, copies the own files into it and stages them. The main checkout is never moved, and nothing is
-   committed.
-3. **The merge verdict.** `_merge` applies the staged changes onto the development branch with a three-way apply. A
-   conflict gives a failed verdict with one failure per conflicting file, and the checks then do not run. With no base,
-   the verdict is not applicable, and its reason says why.
-4. **The selection.** [`DoneSelection`](done/check/selection/selection.py) chooses the steps of each pack, from the
-   changed paths. The install command of a pack comes first, then its checks. When no check of the pack calls for the
-   changed paths, but a changed file has one of the pack's extensions, the checks `lint`, `typecheck` and `test` run,
-   in that order, when the toolchain has them. A pack with no step gets a not-applicable verdict.
-5. **The gate.** [`DoneGate`](done/check/gate/gate.py), built by [`DoneGateFactory`](done/check/gate/factory/factory.py),
-   runs the steps one after the other in a single run. Its verdicts are passed on exit code `0`, failed on any other
-   exit code or on a timeout, and not applicable when the step's folder is not in the tree. A failed `install` step makes
-   the other steps of its pack not applicable, and a failed step never stops the next ones.
-6. **The evidence.** [`EvidenceFile`](done/check/evidence/evidence.py) writes one file per step in the ticket's
-   `tests-evidences/` folder, named in kebab case. It holds the check, the command, the exit code and the output, with
-   ANSI codes removed. The values of the environment variables whose names end in `_TOKEN`, `_SECRET`, `_PASSWORD` or
-   `_API_KEY`, when they hold at least eight characters, are masked before the text is written.
-7. **The event and the report.** `DoneCheck` adds one event to `PROGRESS.md`, counting the passed, failed and not
-   applicable verdicts, then prints the report: one line per verdict, then its failures and the evidence folder.
-
-```mermaid
-flowchart TD
-    A[Own files: ticket folder and plan files] --> B[Clean tree: detached worktree beside the checkout]
-    B --> C{Merge onto origin develop}
-    C -- conflicts --> F[Failed merge verdict, no check runs]
-    C -- applies or no base --> D[Select the steps of each pack]
-    D --> E[Take a heavy slot when a step is heavy]
-    E --> G[Run the steps, one verdict per step]
-    G --> H[Evidence file per step, secrets masked]
-    H --> I[Event in PROGRESS.md and the report]
-    I --> J[Remove the clean tree]
-    F --> I
-```
-
-The tree is removed in a `finally`, so it is removed whatever happens.
-
-**The failures.** [`ToolOutput`](done/check/output/output.py) reads the first ten failures of a failed command
-(`FAILURES_MAX`). It recognises the forms that tools share: `path:line`, `path(line,column)`, the arrow of a linter, an
-indented `line:column` under a path, and the `FAILED` and `FAIL` lines of a test runner. Only files of the tree count,
-and the folders `node_modules`, `.venv` and `site-packages` are skipped. When no form matches, the last non-empty line
-of the output is the failure, or `The command failed and printed nothing.` when there is no output. The result never
-decides a verdict: it only explains a failed exit code.
-
-**The tools and the machine.**
-
-- **A missing tool stops the check before any step runs.** `DoneGate.initialize` finds every program of an applicable
-  step that is installed nowhere, and raises `SETicketToolMissing` (usage exit code) with the names. A program that
-  cannot start during a step raises the same error.
-- **A timeout is a failure.** Each command may take `TIMEOUT_S`, 1800 seconds. A command that takes longer is a failed
-  verdict, with its reason in the evidence file.
-- **Heavy slots.** When a step is heavy, the gate takes a slot of `HeavySlot` first. There are two slots, the lock files
-  `heavy-1.lock` and `heavy-2.lock` in `hscaffold/slot/` below the common Git directory, shared by every run of the
-  repository. A waiting gate polls every 2 seconds, and the slot is released in `close`, or when the holder dies.
-
-**Not done yet.** The fix rounds come in T5.09 and T5.24. The checks of the ticket's documents, the reuse of an earlier
-verdict and the command `hscaffold ticket check` are not built. `PythonPack.checks` returns nothing yet, which is why
-the selection falls back on the toolchain's commands, and its own checks are held by T5.28.
-
-### Checking a ticket (the done check)
-
-`DoneCheck` ([`check.py`](done/check/check.py)) is the flow of the done check. Its `check(id)` method runs these steps
-in order:
-
-1. **The own files.** `own_files` gives the ticket's folder, then each file the tasks of its `PLAN.md` own, each once,
-   in plan order. A ticket with no plan is refused with `SETicketPlanMissing`.
-2. **The clean tree.** [`DoneTree`](done/check/tree/tree.py) makes a detached worktree named after the `done-check`
-   task, beside the checkout. It starts at the merge base of `HEAD` and `origin/<development branch>`, or at `HEAD` when
-   there is no base, copies the own files into it and stages them. The main checkout is never moved, and nothing is
-   committed.
-3. **The merge verdict.** `_merge` applies the staged changes onto the development branch with a three-way apply. A
-   conflict gives a failed verdict with one failure per conflicting file, and the checks then do not run. With no base,
-   the verdict is not applicable, and its reason says why.
-4. **The selection.** [`DoneSelection`](done/check/selection/selection.py) chooses the steps of each pack, from the
-   changed paths. The install command of a pack comes first, then its checks. When no check of the pack calls for the
-   changed paths, but a changed file has one of the pack's extensions, the checks `lint`, `typecheck` and `test` run,
-   in that order, when the toolchain has them. A pack with no step gets a not-applicable verdict.
-5. **The gate.** [`DoneGate`](done/check/gate/gate.py), built by [`DoneGateFactory`](done/check/gate/factory/factory.py),
-   runs the steps one after the other in a single run. Its verdicts are passed on exit code `0`, failed on any other
-   exit code or on a timeout, and not applicable when the step's folder is not in the tree. A failed `install` step makes
-   the other steps of its pack not applicable, and a failed step never stops the next ones.
-6. **The evidence.** [`EvidenceFile`](done/check/evidence/evidence.py) writes one file per step in the ticket's
-   `tests-evidences/` folder, named in kebab case. It holds the check, the command, the exit code and the output, with
-   ANSI codes removed. The values of the environment variables whose names end in `_TOKEN`, `_SECRET`, `_PASSWORD` or
-   `_API_KEY`, when they hold at least eight characters, are masked before the text is written.
-7. **The event and the report.** `DoneCheck` adds one event to `PROGRESS.md`, counting the passed, failed and not
-   applicable verdicts, then prints the report: one line per verdict, then its failures and the evidence folder.
-
-```mermaid
-flowchart TD
-    A[Own files: ticket folder and plan files] --> B[Clean tree: detached worktree beside the checkout]
-    B --> C{Merge onto origin develop}
-    C -- conflicts --> F[Failed merge verdict, no check runs]
-    C -- applies or no base --> D[Select the steps of each pack]
-    D --> E[Take a heavy slot when a step is heavy]
-    E --> G[Run the steps, one verdict per step]
-    G --> H[Evidence file per step, secrets masked]
-    H --> I[Event in PROGRESS.md and the report]
-    I --> J[Remove the clean tree]
-    F --> I
-```
-
-The tree is removed in a `finally`, so it is removed whatever happens.
-
-**The failures.** [`ToolOutput`](done/check/output/output.py) reads the first ten failures of a failed command
-(`FAILURES_MAX`). It recognises the forms that tools share: `path:line`, `path(line,column)`, the arrow of a linter, an
-indented `line:column` under a path, and the `FAILED` and `FAIL` lines of a test runner. Only files of the tree count,
-and the folders `node_modules`, `.venv` and `site-packages` are skipped. When no form matches, the last non-empty line
-of the output is the failure, or `The command failed and printed nothing.` when there is no output. The result never
-decides a verdict: it only explains a failed exit code.
-
-**The tools and the machine.**
-
-- **A missing tool stops the check before any step runs.** `DoneGate.initialize` finds every program of an applicable
-  step that is installed nowhere, and raises `SETicketToolMissing` (usage exit code) with the names. A program that
-  cannot start during a step raises the same error.
-- **A timeout is a failure.** Each command may take `TIMEOUT_S`, 1800 seconds. A command that takes longer is a failed
-  verdict, with its reason in the evidence file.
-- **Heavy slots.** When a step is heavy, the gate takes a slot of `HeavySlot` first. There are two slots, the lock files
-  `heavy-1.lock` and `heavy-2.lock` in `hscaffold/slot/` below the common Git directory, shared by every run of the
-  repository. A waiting gate polls every 2 seconds, and the slot is released in `close`, or when the holder dies.
-
-**Not done yet.** The fix rounds come in T5.09 and T5.24. The checks of the ticket's documents, the reuse of an earlier
-verdict and the command `hscaffold ticket check` are not built. `PythonPack.checks` returns nothing yet, which is why
-the selection falls back on the toolchain's commands, and its own checks are held by T5.28.
 
 ### Checking a ticket (the done check)
 
@@ -634,6 +523,52 @@ No template and no Python file holds an icon of its own:
    extended as it is, and the ticket checks pass on it as they did (D47). Only the sections the module edits are
    changed; any other text of the file is kept.
 
+### Timing the agent calls
+
+Every call of a task's agent is one row of the `## Timings` section of the ticket's `PROGRESS.md`. The worker builds the
+call from the time it started and ended, truncated to the second, and the tokens the agent reported. It calls
+[`TicketTimings`](timing/timing.py), which:
+
+1. **Reads the rows.** `calls()` reads each row of the table of calls back into an `AgentCall`, and a row that does not
+   hold seven cells, or whose cells are not of the written forms, raises `SETicketTimingUnreadable`.
+2. **Refuses a second record.** `record(call)` returns `False` and writes nothing when a row already holds the call's
+   id, so a worker that runs again never writes a call twice.
+3. **Writes the section.** The rows are sorted by start time, then by id. Each agent then has one line of totals: its
+   number of calls, the sum of its durations in seconds, and the sum of its tokens per model. A total is `not known` as
+   soon as one of its calls has unknown tokens, because a sum with a missing term is not a sum.
+4. **Keeps the rest.** The other lines of `PROGRESS.md` are kept as they are, and the section is created when it is
+   absent.
+
+A cell of tokens is `not known` when the tool reports none, and `0` when the call used none. Nothing is estimated
+([REQ-T06-07](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-07-timings-tokens-and-costs-of-each-run.md)).
+
+### Ending a phase and drawing its code graphs
+
+The end of a phase is run by [`PhaseEnd`](phase/end/end.py), which refuses a phase that has a ticket not done
+(`SETicketPhaseNotDone`). Then [`PhaseGraphDrawing`](phase/drawing/drawing.py), built by
+[`PhaseGraphDrawingFactory`](phase/drawing/factory/factory.py), draws the code graphs once for the whole repository,
+as D57 asks:
+
+1. **The folders.** The folders of every `README.md` of the repository are listed with `git ls-files`.
+2. **The clean tree.** The drawing works in a detached worktree beside the main checkout, so the checkout is never
+   moved.
+3. **The drawing.** Each folder's graph is drawn with the draw command, `graphify update <folder> --force` by default.
+4. **The commit.** [`CodeGraphPath`](phase/graph/graph.py) keeps only the paths with a `.graphify` folder in the status of
+   the worktree. They are committed, and only them, on the branch `feature/code-graphs-<phase>`. Nothing is pushed.
+5. **The report.** When the graphs changed, one line names the branch and the commit, or one line says they are up to
+   date. Then [`EfficiencyReportWriting`](../rule/efficiency/writing/writing.py) writes the efficiency report of the
+   phase ([UC-F7-06](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-06-write-the-efficiency-report-of-a-phase.md)).
+
+```mermaid
+flowchart LR
+    T[Each TaskWorker] -->|one AgentCall| P[PROGRESS.md timings]
+    E[PhaseEnd] -->|every ticket done?| D[PhaseGraphDrawing]
+    D -->|graphify per README folder| W[Clean tree beside the checkout]
+    W -->|only .graphify paths| B[Branch feature/code-graphs-phase]
+    D --> R[Efficiency report of the phase]
+    I[TicketIntegration] -. refuses a hand-off with a .graphify path .-> X[Event in PROGRESS.md]
+```
+
 ## 🕸️ Code graph
 
 ![Code graph of the ticket module](.graphify/graph.svg)
@@ -704,6 +639,16 @@ ticket/
 │   └── worker/
 │       ├── worker.py               # TaskWorker: one task, run by one agent in a worktree of its own
 │       └── factory/factory.py      # TaskWorkerFactory: builds the worker of one task
+├── phase/                            # Ending a phase, see Ending a phase and drawing its code graphs
+│   ├── end/end.py                    # PhaseEnd: refuses an open phase, draws the graphs, then writes the report
+│   ├── drawing/
+│   │   ├── drawing.py                # PhaseGraphDrawing: draws every README folder's graph, commits only .graphify paths
+│   │   └── factory/factory.py        # PhaseGraphDrawingFactory: builds the drawing of one phase
+│   ├── exception/ticket_phase_errors.py # SETicketPhaseError and its family, each with its exit code
+│   └── graph/graph.py                # CodeGraphPath: tells a code graph path from any other path
+├── timing/                           # The timings of agent calls, see Timing the agent calls
+│   ├── exception/ticket_timing_errors.py # SETicketTimingError and its family, each with its exit code
+│   └── timing.py                     # TicketTimings: the timings and tokens section of PROGRESS.md
 └── progress/progress.py            # TicketProgressFile: the header, assumptions and events of PROGRESS.md
 ```
 
@@ -738,8 +683,11 @@ The person approves a plan by writing `**Plan:** 🟢 Approved` on the first lin
 | `TicketRun` | `PROGRESS.md` (the events of the run), the run journal, the worktrees of the ticket (removed) |
 | `TicketRunGate` | `PLAN.md` and the files the briefs link, read only |
 | `TicketWave` | `PROGRESS.md` (the retries, the fixes and the waves), the hand-offs of the ticket (through `HandoffFile`) |
-| `TaskWorker` | its worktree, created and removed, and its hand-off (`done` or `blocked`) |
-| `TicketIntegration` | the hand-offs of the ticket, the patches applied to the main checkout, `PROGRESS.md` (the appended and conflict events) |
+| `TaskWorker` | its worktree, created and removed, its hand-off (`done` or `blocked`), and its agent call in the timings of `PROGRESS.md` (through `TicketTimings`) |
+| `TicketTimings` | `PROGRESS.md` (the `## Timings` section only, every other line kept) |
+| `PhaseGraphDrawing` | a detached worktree beside the checkout, removed afterwards, and the branch `feature/code-graphs-<phase>` with the `.graphify` paths only |
+| `PhaseEnd` | nothing of its own: it runs `PhaseGraphDrawing`, then the efficiency report of the phase |
+| `TicketIntegration` | the hand-offs of the ticket, the patches applied to the main checkout, `PROGRESS.md` (the appended, conflict and code-graph refusal events) |
 | `TicketTestLoad` | nothing written: it runs the toolchain commands of the packs in the worktree of a task |
 | `Roadmap` | the phase pages of `docs/specs/00-vision/roadmap/phases/` and the ticket graph, read only |
 | `TicketCheck` | the pages of `docs/specs/`, read only |
@@ -833,6 +781,10 @@ Every exception of the module derives from `SETicketError`, which holds the exit
 | `SETicketRunConflictUnresolved` | failure | The integrator does not resolve a conflict, ends without a done status or moves HEAD |
 | `SETicketRunPathMissing` | failure | A brief links a path that is not in the tree and that no task creates |
 | `SETicketRunTaskFailed` | failure | A task fails twice, is blocked too many times, or is blocked by a file no integrated task owns |
+| `SETicketTimingUnreadable` | failure | A row of the timings table of `PROGRESS.md` cannot be read back |
+| `SETicketPhaseNotDone` | failure | A ticket of the phase is not done, so the phase cannot end |
+| `SETicketPhaseGraphFailed` | failure | The code graphs of a phase cannot be drawn |
+| `SETicketPhasePublishFailed` | failure | The drawn graphs of a phase cannot be committed on their branch |
 
 `SETemplateVariableMissing` is not in this family. It is defined in [`template_errors.py`](../../engine/managed/exception/template_errors.py) and raised by `TemplateRenderer.fill` ([`template.py`](../../engine/managed/file/template/template.py)) when a `{{name}}` placeholder has no value. The module meets it through `TicketAgent.ask` and `TicketOpening.render`, which call `fill`.
 

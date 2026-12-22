@@ -17,9 +17,14 @@ from hscaffold.engine.orchestrator.worktree.worktree import WorktreeFolder
 from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
 from hscaffold.model.engine.orchestrator.worktree.handoff.enums import HandoffStatus
 from hscaffold.model.extension.adapter.ai.run.enums import AgentTier
+from hscaffold.model.extension.adapter.ai.run.output.output import AgentOutput
+from hscaffold.model.module.ticket.timing.call.call import AgentCall
+from hscaffold.module.ticket.flow import TicketFlow
 from hscaffold.module.ticket.run.load.load import TicketTestLoad
 from hscaffold.module.ticket.run.worker.worker import TaskWorker
+from hscaffold.module.ticket.timing.timing import TicketTimings
 from tests.core.git.sample_repository import SampleRepository
+from tests.engine.orchestrator.run.agent.stand_in_ai_tool import StandInAiToolAdapter
 from tests.module.ticket.run.helpers import TICKET, a_config, a_task, git, worktrees
 from tests.module.ticket.run.stand_in_worker import StandInWorkerAdapter
 
@@ -50,6 +55,19 @@ class TestTaskWorker:
     def _execute(self, worker: TaskWorker) -> None:
         asyncio.run(worker.execute())
 
+    def _rows(self, root: Path) -> List[AgentCall]:
+        return TicketTimings(root / TicketFlow.TICKETS_FOLDER / TICKET).calls()
+
+    def _worker_with_tokens(self, root: Path, task: PlanTask, tokens: Optional[Dict[str, int]]) -> TaskWorker:
+        class TokenAdapter(StandInWorkerAdapter):
+            def read_output(self, stdout: str, stderr: str, exit_code: int) -> AgentOutput:
+                output = super().read_output(stdout, stderr, exit_code)
+                return output.model_copy(update={"tokens": tokens})
+
+        folder = WorktreeFolder(root, TICKET).path
+        adapter = TokenAdapter(folder, root, [task])
+        return TaskWorker(root, TICKET, task, adapter, self._load(), "")
+
     @pytest.fixture
     def root(self, tmp_path: Path) -> Path:
         return SampleRepository().create(tmp_path)
@@ -63,14 +81,14 @@ class TestTaskWorker:
 
     def test_the_hand_off_holds_only_the_task_changes_and_the_checkout_is_unchanged(self, root: Path) -> None:
         (root / "notes.txt").write_text("uncommitted\n", encoding="utf-8")
-        before = git(root, "status", "--porcelain")
+        before = git(root, "status", "--porcelain", "--", ".", ":!docs")
         worker, _ = self._worker(root, a_task("K01", files=["src/new.py"]))
         self._execute(worker)
         assert worker.handoff is not None
         assert worker.handoff.files == ["src/new.py"]
         assert worker.handoff.status == HandoffStatus.DONE
         assert worker.problem == ""
-        assert git(root, "status", "--porcelain") == before
+        assert git(root, "status", "--porcelain", "--", ".", ":!docs") == before
 
     def test_the_worktree_starts_with_the_uncommitted_work_of_the_checkout(self, root: Path) -> None:
         (root / "notes.txt").write_text("uncommitted\n", encoding="utf-8")
@@ -182,3 +200,61 @@ class TestTaskWorker:
         worker, _ = self._worker(root, a_task("K01", files=["src/new.py"]))
         asyncio.run(worker.close())
         assert worker.worktree is None
+
+    def test_a_done_task_leaves_one_row_with_its_tokens(self, root: Path) -> None:
+        task = a_task("K01", agent="implementer", files=["src/new.py"])
+        worker = self._worker_with_tokens(root, task, {"model-a": 120})
+        self._execute(worker)
+        rows = self._rows(root)
+        assert len(rows) == 1
+        assert rows[0].tokens == {"model-a": 120}
+        assert rows[0].task == "K01"
+        assert rows[0].agent == "implementer"
+        assert rows[0].started <= rows[0].ended
+
+    def test_an_output_without_tokens_leaves_not_known(self, root: Path) -> None:
+        worker, _ = self._worker(root, a_task("K01", files=["src/new.py"]))
+        self._execute(worker)
+        rows = self._rows(root)
+        assert len(rows) == 1
+        assert rows[0].tokens is None
+
+    def test_a_failed_status_still_leaves_one_row_with_not_known(self, root: Path) -> None:
+        steps: Steps = {"K01": [{"answer": {"status": "failed", "problem": "No."}}]}
+        worker, _ = self._worker(root, a_task("K01", files=["src/new.py"]), steps)
+        self._execute(worker)
+        rows = self._rows(root)
+        assert len(rows) == 1
+        assert rows[0].tokens is None
+
+    def test_an_agent_that_cannot_answer_still_leaves_one_row_with_not_known(self, root: Path) -> None:
+        task = a_task("K01", files=["src/new.py"])
+        adapter = StandInAiToolAdapter(script="pass")
+        worker = TaskWorker(root, TICKET, task, adapter, self._load(), "")
+        self._execute(worker)
+        assert worker.problem != ""
+        rows = self._rows(root)
+        assert len(rows) == 1
+        assert rows[0].tokens is None
+
+    def test_two_workers_of_the_same_task_leave_two_rows_with_different_call_ids(self, root: Path) -> None:
+        task = a_task("K01", files=["src/new.py"])
+        first, _ = self._worker(root, task)
+        self._execute(first)
+        second, _ = self._worker(root, task)
+        self._execute(second)
+        rows = self._rows(root)
+        assert len(rows) == 2
+        assert rows[0].call_id != rows[1].call_id
+
+    def test_the_call_of_the_worker_is_the_recorded_call(self, root: Path) -> None:
+        worker, _ = self._worker(root, a_task("K01", files=["src/new.py"]))
+        self._execute(worker)
+        assert worker.call is not None
+        assert self._rows(root) == [worker.call]
+
+    def test_a_worker_without_a_worktree_records_nothing(self, root: Path) -> None:
+        worker, _ = self._worker(root, a_task("K01", files=["src/new.py"]))
+        asyncio.run(worker.run())
+        assert worker.call is None
+        assert self._rows(root) == []

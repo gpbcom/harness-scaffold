@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+from datetime import UTC, datetime
 from logging import Logger, getLogger
 from pathlib import Path
 from typing import ClassVar, Dict, List, Optional
@@ -25,8 +26,11 @@ from hscaffold.model.engine.orchestrator.worktree.handoff.handoff import Handoff
 from hscaffold.model.engine.orchestrator.worktree.worktree import Worktree
 from hscaffold.model.extension.adapter.ai.run.enums import AgentKind, AgentStatus
 from hscaffold.model.extension.adapter.ai.run.result.result import AgentResult
+from hscaffold.model.module.ticket.timing.call.call import AgentCall
+from hscaffold.module.ticket.flow import TicketFlow
 from hscaffold.module.ticket.run.load.load import TicketTestLoad
 from hscaffold.module.ticket.run.prompt.prompt import WorkerPrompt
+from hscaffold.module.ticket.timing.timing import TicketTimings
 
 
 class TaskWorker(AsyncRunnable):
@@ -46,6 +50,7 @@ class TaskWorker(AsyncRunnable):
         instruction (str): The instruction added to the prompt.
         worktree (Optional[Worktree]): The worktree, ``None`` until ``initialize()`` creates it.
         handoff (Optional[Handoff]): The saved hand-off, of status done or blocked, ``None`` otherwise.
+        call (Optional[AgentCall]): The agent call of the task, ``None`` until the agent has run.
         problem (str): Why there is no hand-off, empty when there is one.
         logger (Logger): The logger of the worker.
 
@@ -91,6 +96,7 @@ class TaskWorker(AsyncRunnable):
         self.instruction = instruction
         self.worktree: Optional[Worktree] = None
         self.handoff: Optional[Handoff] = None
+        self.call: Optional[AgentCall] = None
         self.problem = ""
         self.logger = logger if logger else getLogger(__name__)
 
@@ -174,11 +180,29 @@ class TaskWorker(AsyncRunnable):
         if worktree is None:
             self.problem = f"Task {self.task.id} has no worktree."
             return
+        started = datetime.now(UTC)
+        outcome: Optional[AgentResult] = None
+        failure = ""
         try:
             outcome = await self._agent(worktree)
         except SEAgentRunError as error:
             self.logger.warning("The agent of task %s did not run: %s.", self.task.id, type(error).__name__)
-            self.problem = str(error)
+            failure = str(error)
+        ended = datetime.now(UTC)
+        self.call = AgentCall.model_validate(
+            {
+                "call-id": f"{self.task.id}@{started:%Y%m%dT%H%M%S%fZ}",
+                "task": self.task.id,
+                "agent": self.task.agent,
+                "started": started.replace(microsecond=0),
+                "ended": ended.replace(microsecond=0),
+                "tokens": outcome.output.tokens if outcome is not None else None,
+            }
+        )
+        TicketTimings(self.root / TicketFlow.TICKETS_FOLDER / self.ticket_id).record(self.call)
+        self.logger.debug("Recorded the agent call of task %s.", self.task.id)
+        if failure:
+            self.problem = failure
             return
         if outcome is None:
             self.problem = f"The agent of task {self.task.id} gave no result."

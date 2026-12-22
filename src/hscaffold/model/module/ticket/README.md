@@ -22,7 +22,8 @@
 > exceptions. The plan check adds `PlanQuestion`, a question about what a plan seems to miss, with its enums, and
 > `PlanQuestionCatalog`, the patterns that the check looks for, with their exceptions. The start rule adds `StartState`,
 > `StartPlace` and `StartVerdict`, the verdict of the rule for one ticket (done, held, in review or ready, and where it
-> starts), with their exceptions. The ticket module reads them and writes `TICKET.md`. The ticket is specified by
+> starts), with their exceptions. T5.12 adds `AgentCall`, one agent call of a ticket run with its times and its tokens,
+> with its exceptions. The ticket module reads them and writes `TICKET.md`. The ticket is specified by
 > [E-F5-01](../../../../../docs/specs/02-functional/f05-tickets/data/e-f5-01-ticket.md), the opening of a ticket from the
 > roadmap by [UC-F5-01](../../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-01-open-a-ticket-from-the-roadmap.md),
 > and the done check by [UC-F5-05](../../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md).
@@ -59,6 +60,7 @@ Each entity has its own folder, as the one folder per entity (D580) rule asks:
 | [`done/failure/`](done/failure/) | `DoneFailure` | One failure of a check, with its file and its line when it has them |
 | [`done/verdict/`](done/verdict/) | `DoneVerdict` | The verdict of one check, its exit code, its evidence, its reason and its failures |
 | [`done/report/`](done/report/) | `DoneReport` | The outcome of the done check of one ticket: one verdict per check |
+| [`timing/call/`](timing/call/) | `AgentCall` | One agent call of a ticket run: its id, its task, its agent kind, its start and end in UTC, and its tokens per model, or none when not known |
 
 The models deliver the following specifications:
 
@@ -74,6 +76,7 @@ The models deliver the following specifications:
 | Verifying a ticket: the done check, its steps, its verdicts and its report | [UC-F5-05](../../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md) |
 | The fixed commands of the done check run by the engine, their exit code deciding the verdict | [REQ-T06-03](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-03-fixed-commands-run-by-the-engine-their-exit-code-deciding.md) |
 | The layer rule of the models: Pydantic models, in `model/`, that never log | [D37](../../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md) |
+| The timings of an agent call: its times in UTC, and its tokens, or `not known` and never estimated | [REQ-T06-07](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-07-timings-tokens-and-costs-of-each-run.md) |
 | The README of this folder, with its graph, as every folder's README | [TKT-29](../../../../../docs/harness/rules/tkt-29.md) |
 
 The task of a plan, `PlanTask`, is not in this folder: it is in
@@ -109,6 +112,10 @@ The task of a plan, `PlanTask`, is not in this folder: it is in
 - **A held ticket says what holds it.** A `held` verdict must carry at least one reason, so that the person can see
   what the start rule waits for (BR-F5-08). A ready ticket may start in its own `worktree` only, and only a ready
   ticket may: a worktree place with any other state is refused (D52).
+- **A call ends after it starts, in UTC.** `AgentCall` refuses an `ended` earlier than its `started`, and it keeps both
+  times in UTC, so that the duration of a call is never negative.
+- **A call's tokens are known or not known.** `tokens` is a count per model name, `{}` for a call that used none, or
+  none when the tool reports no count. A none is written `not known` and is never estimated (REQ-T06-07).
 - **A ticket passes when no check failed.** The report of the done check passes when none of its verdicts is `failed`.
   A check that does not apply does not fail the ticket.
 
@@ -127,6 +134,9 @@ flowchart LR
     Step["DoneStep<br/>one command of one pack"] -->|exit code| Verdict["DoneVerdict"]
     Verdict -->|failures| Failure["DoneFailure<br/>file, line, message"]
     Verdict -->|one per check| Report["DoneReport<br/>passed, failed"]
+    Worker["TaskWorker, after its agent runs"] -->|call id, task, agent, times, tokens| Call["AgentCall"]
+    Call -->|duration, tokens| Timings["PROGRESS.md timings, written by the module"]
+    Call -. "refuses a bad value" .-> Errors
     Row -. "refuses a bad value" .-> Errors["SERoadmapTicketRow...<br/>SEDone...Exception"]
     Draft -. "refuses a bad value" .-> Errors
     Verdict -. "refuses a bad value" .-> Errors
@@ -167,6 +177,10 @@ flowchart LR
 12. **The catalogue holds the patterns of the plan check.** [`plan/catalog/catalog.py`](plan/catalog/catalog.py) is the
     plan-questions section of `app.yaml`. Its `compose`, `data-model`, `image` and `storage` lists are non-empty and
     distinct, and its `requirements` list holds prefixes that match `REQUIREMENT_PATTERN`, made of capital letters.
+13. **A call is checked when it is built.** [`timing/call/call.py`](timing/call/call.py) holds the `call-id`, `task`,
+    `agent`, `started`, `ended` and `tokens` of one agent call. It reads the times in UTC, refuses an `ended` before
+    the `started`, and gives the `duration_s` the module writes in the timings. The `call-id` is the task and the start
+    time, so one call is recorded once. The model is frozen and forbids an unknown key, with kebab-case keys.
 
 The models are read by the ticket module, [`module/ticket/`](../../../module/ticket/): `opening/roadmap/roadmap.py` builds
 a `RoadmapTicketRow` from its phase page, and `opening/opening.py` validates the ticket-writer's answer into
@@ -211,6 +225,9 @@ models are in
 | | `base` | A non-empty string, such as `origin/develop`, or none | `None` |
 | | `changed` | A list of non-empty relative paths, stripped, `None` giving `[]` | `[]` |
 | | `verdicts` | A non-empty list of `DoneVerdict`, or mappings that become them | none, required |
+| `AgentCall` | `call-id`, `task`, `agent` | A non-empty string, stripped | none, required |
+| | `started`, `ended` | A UTC time, `ended` not before `started` | none, required |
+| | `tokens` | A mapping of model name to a count, `{}` for none, or none when not known | `None` |
 
 ### The exceptions
 
@@ -228,6 +245,7 @@ and each other class is named after one field and raised by its validator.
 | `DoneFailure` | [`SEInvalidDoneFailureException`](done/failure/exception/done_failure_exceptions.py) and `SEDoneFailureInvalidFile`, `SEDoneFailureInvalidLine`, `SEDoneFailureInvalidMessage`, `SEDoneFailureLineWithoutFile` |
 | `DoneVerdict` | [`SEInvalidDoneVerdictException`](done/verdict/exception/done_verdict_exceptions.py) and `SEDoneVerdictInvalidEvidence`, `SEDoneVerdictInvalidExitCode`, `SEDoneVerdictInvalidFailures`, `SEDoneVerdictInvalidName`, `SEDoneVerdictInvalidReason`, `SEDoneVerdictInvalidStatus`, `SEDoneVerdictReasonMissing`, `SEDoneVerdictStatusMismatch` |
 | `DoneReport` | [`SEInvalidDoneReportException`](done/report/exception/done_report_exceptions.py) and `SEDoneReportInvalidBase`, `SEDoneReportInvalidChanged`, `SEDoneReportInvalidTicket`, `SEDoneReportInvalidVerdicts` |
+| `AgentCall` | [`SEInvalidAgentCallException`](timing/call/exception/agent_call_exceptions.py) and `SEAgentCallEndedBeforeStarted`, `SEAgentCallInvalidAgent`, `SEAgentCallInvalidCallId`, `SEAgentCallInvalidEnded`, `SEAgentCallInvalidStarted`, `SEAgentCallInvalidTask`, `SEAgentCallInvalidTokens` |
 
 The planner's answer is validated by `TicketPlanning` in [`module/ticket/plan/planning.py`](../../../module/ticket/plan/planning.py), which sends a refused answer back once.
 
@@ -315,6 +333,14 @@ ticket/
 │       └── exception/                        # The exceptions of the question
 │           ├── __init__.py                   # Re-exports the exceptions of the question
 │           └── plan_question_exceptions.py   # SEInvalidPlanQuestionException and its fields
+├── timing/                                   # The models of the timings of agent calls
+│   ├── __init__.py                           # Package marker, no code
+│   └── call/                                 # AgentCall, one agent call of a ticket run
+│       ├── __init__.py                       # Package marker, no code
+│       ├── call.py                           # AgentCall and its validators, the duration and the times
+│       └── exception/                        # The exceptions of the call
+│           ├── __init__.py                   # Re-exports the exceptions of the call
+│           └── agent_call_exceptions.py      # SEInvalidAgentCallException and its fields
 └── row/                                      # RoadmapTicketRow, one row of the roadmap
     ├── __init__.py                           # Package marker, no code
     ├── row.py                                # RoadmapTicketRow, its ID_PATTERN and its validators
@@ -334,4 +360,5 @@ ticket/
 - [Layer rule of the models, D37](../../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md)
 - [The rule that every README explains its folder, TKT-29](../../../../../docs/harness/rules/tkt-29.md)
 - [`PlanTask` and the task graph models](../../engine/orchestrator/run/graph/)
+- [The timings of an agent call, REQ-T06-07](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-07-timings-tokens-and-costs-of-each-run.md)
 - [The rule models, in `model/rule/`](../rule/), the sibling folder written the same way

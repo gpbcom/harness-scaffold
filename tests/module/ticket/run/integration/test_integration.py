@@ -8,6 +8,7 @@ import pytest
 from pydantic import JsonValue
 
 from hscaffold.engine.orchestrator.run.journal.journal import JournalRecorder
+from hscaffold.engine.orchestrator.worktree.handoff.exception.handoff_errors import SEHandoffMissingError
 from hscaffold.engine.orchestrator.worktree.handoff.handoff import HandoffFile
 from hscaffold.engine.orchestrator.worktree.worktree import WorktreeFolder
 from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
@@ -223,3 +224,36 @@ class TestTicketIntegration:
         assert adapter.runs() == []
         assert progress.events() == []
         assert self._state(recorder, "K01") == JournalTaskState.PENDING
+
+    def test_a_hand_off_holding_a_code_graph_is_refused_even_when_its_task_owns_it(self, tmp_path: Path) -> None:
+        graph = "src/a/.graphify/graph.svg"
+        root, integration, recorder, progress, _ = self._wave(tmp_path)
+        integration.ownership["K01"].append(graph)
+        self._hand_off(root, recorder, "K01", {"src/app.py": "VALUE = 1\n", graph: "<svg></svg>\n"})
+        refused = asyncio.run(integration.integrate(["K01"]))
+        assert refused == {"K01": [graph]}
+        assert not self._pending(root, "K01")
+        assert not (root / graph).exists()
+        assert not (root / "src/a/.graphify").exists()
+        assert self._state(recorder, "K01") == JournalTaskState.HANDED_OFF
+        assert TicketIntegration.GRAPH_EVENT.format(task="K01", paths=graph) in progress.events()
+
+    def test_another_task_of_the_same_call_without_a_graph_is_integrated_as_before(self, tmp_path: Path) -> None:
+        graph = "src/a/.graphify/graph.svg"
+        root, integration, recorder, _, _ = self._wave(tmp_path)
+        integration.ownership["K01"].append(graph)
+        self._hand_off(root, recorder, "K01", {graph: "<svg></svg>\n"})
+        self._hand_off(root, recorder, "K02", {"README.md": "# Changed\n"})
+        refused = asyncio.run(integration.integrate(["K01", "K02"]))
+        assert refused == {"K01": [graph]}
+        assert (root / "README.md").read_text(encoding="utf-8") == "# Changed\n"
+        assert self._state(recorder, "K02") == JournalTaskState.INTEGRATED
+        assert not self._pending(root, "K02")
+        assert not (root / graph).exists()
+
+    def test_a_task_with_no_hand_off_is_passed_on_unchanged(self, tmp_path: Path) -> None:
+        _, integration, recorder, progress, _ = self._wave(tmp_path)
+        with pytest.raises(SEHandoffMissingError):
+            asyncio.run(integration.integrate(["K01"]))
+        assert self._state(recorder, "K01") == JournalTaskState.PENDING
+        assert progress.events() == []

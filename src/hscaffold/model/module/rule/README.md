@@ -47,6 +47,11 @@
 > enforcer. The languages it can query are declared by the language packs, as `TreeLanguage` of the pack models, so the
 > rule models hold none. The query engine that runs it is still to be chosen, as [Q15](../../../../../docs/specs/07-questions/q15-syntax-tree-engine-of-structural-rules.md)
 > leaves open.
+> T5.12 adds the efficiency report's models in `efficiency/`: `TicketFacts` and `PhaseFacts`, the facts of a ticket and
+> of a phase that the report is written from, `EfficiencyFinding`, one gap that the check of a report finds, and the enums
+> `EfficiencySection`, the sections of the report in their order, and `LeverPriority`, the priority of a lever. The
+> report is specified by [E-F7-03](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/data/e-f7-03-efficiency-report.md)
+> and [UC-F7-06](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-06-write-the-efficiency-report-of-a-phase.md).
 
 ## 📑 Table of contents
 
@@ -528,6 +533,48 @@ The mechanism, in the order it runs:
 normalised to forward slashes, and the text of the file. `RuleDefinition.backlog` is written by the flow after the
 backlog has been judged, and it is empty in a rule file that was never added with `rule add`.
 
+### The efficiency facts and findings
+
+The facts of a phase are the models of the efficiency report, read by the reader of `module/rule/efficiency/` and then
+judged by its check. A `PhaseFacts` holds the phase, its `TicketFacts` and whether the host was available, with no ticket
+listed twice. A `TicketFacts` holds one ticket's done state, its calls, its agent time, its tokens by agent kind and model,
+its events and the time its pull request was open, each optional where the run did not record it. An `EfficiencyFinding`
+names the section of the report it is about, the line, the subject and the message, and `EfficiencySection` lists the
+sections in the order the report keeps them. `LeverPriority` holds the three priorities a lever may carry.
+
+```mermaid
+classDiagram
+    direction LR
+    class PhaseFacts {
+        +phase str
+        +tickets List
+        +host_available bool
+    }
+    class TicketFacts {
+        +ticket str
+        +done bool
+        +calls int
+        +agent_time_s Optional
+        +tokens Optional
+        +events List
+        +pull_request_open_s Optional
+    }
+    class EfficiencyFinding {
+        +section EfficiencySection
+        +line int
+        +subject str
+        +message str
+    }
+    class EfficiencySection {
+        <<enumeration>>
+    }
+    class LeverPriority {
+        <<enumeration>>
+    }
+    PhaseFacts o-- TicketFacts
+    EfficiencyFinding --> EfficiencySection
+```
+
 ### The exceptions
 
 Each model has one file of exceptions, in the `exception/` folder beside it. Its first class is the base, `SEInvalid<Model>Exception`, which derives from `SEInvalidModelException`. Each other class is raised by the validator of one field and is named `SE<Model>Invalid<Field>`, but for the cross-field refusals listed below the table. A refusal carries two sentences: `Invalid <field>: <value>.` and what the value must be.
@@ -599,6 +646,14 @@ rule/
 │   │   ├── example.py  # Name and text
 │   │   └── exception/  # The errors of a draft example
 │   └── exception/      # The errors of a draft
+├── efficiency/         # TicketFacts and PhaseFacts, the facts of the efficiency report, and EfficiencyFinding
+│   ├── enums.py        # EfficiencySection and LeverPriority
+│   ├── finding/        # EfficiencyFinding, one gap that the check of a report finds
+│   │   └── exception/  # The errors of a finding
+│   ├── phase/          # PhaseFacts, the facts of one phase
+│   │   └── exception/  # The errors of the facts of a phase
+│   └── ticket/         # TicketFacts, the facts of one ticket
+│       └── exception/  # The errors of the facts of a ticket
 ├── enforcer/           # Enforcer, one thing that enforces a rule
 │   ├── enforcer.py     # Kind, path, what it does, and its command or pattern
 │   ├── command/        # EnforcerCommand, the tool a command enforcer runs

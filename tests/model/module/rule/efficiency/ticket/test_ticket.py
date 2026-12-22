@@ -1,0 +1,160 @@
+from __future__ import annotations
+
+# Standard library imports
+from typing import Dict, Type
+
+# Third-party imports
+import pytest
+from pydantic import JsonValue, ValidationError
+
+# First-party imports
+from hscaffold.core.exception import SEInvalidModelException
+from hscaffold.model.module.rule.efficiency.ticket.exception import (
+    SEInvalidTicketFactsException,
+    SETicketFactsInvalidAgentTimeS,
+    SETicketFactsInvalidCalls,
+    SETicketFactsInvalidDone,
+    SETicketFactsInvalidEvents,
+    SETicketFactsInvalidPullRequestOpenS,
+    SETicketFactsInvalidTicket,
+    SETicketFactsInvalidTokens,
+)
+from hscaffold.model.module.rule.efficiency.ticket.ticket import TicketFacts
+
+
+class TestTicketFacts:
+    def test_defaults(self) -> None:
+        facts = TicketFacts.model_validate({"ticket": "T5.12", "done": False})
+
+        assert facts.ticket == "T5.12"
+        assert facts.done is False
+        assert facts.calls == 0
+        assert facts.agent_time_s is None
+        assert facts.tokens is None
+        assert facts.events == []
+        assert facts.pull_request_open_s is None
+
+    def test_full_valid_construction(self) -> None:
+        facts = TicketFacts.model_validate(
+            {
+                "ticket": " T5.12 ",
+                "done": True,
+                "calls": 42,
+                "agent-time-s": 3600,
+                "tokens": {" planner ": {" opus ": 100, "sonnet": 0}},
+                "events": ["started", "reviewed"],
+                "pull-request-open-s": 120,
+            }
+        )
+
+        assert facts.ticket == "T5.12"
+        assert facts.done is True
+        assert facts.calls == 42
+        assert facts.agent_time_s == 3600
+        assert facts.tokens == {"planner": {"opus": 100, "sonnet": 0}}
+        assert facts.events == ["started", "reviewed"]
+        assert facts.pull_request_open_s == 120
+
+    def test_none_becomes_the_default(self) -> None:
+        facts = TicketFacts.model_validate(
+            {
+                "ticket": "T5.12",
+                "done": True,
+                "calls": None,
+                "agent-time-s": None,
+                "tokens": None,
+                "events": None,
+                "pull-request-open-s": None,
+            }
+        )
+
+        assert facts.calls == 0
+        assert facts.agent_time_s is None
+        assert facts.tokens is None
+        assert facts.events == []
+        assert facts.pull_request_open_s is None
+
+    @pytest.mark.parametrize(
+        ("field", "value", "exception"),
+        [
+            ("ticket", "5.12", SETicketFactsInvalidTicket),
+            ("ticket", "T5.1", SETicketFactsInvalidTicket),
+            ("ticket", "T5.123", SETicketFactsInvalidTicket),
+            ("ticket", "P5", SETicketFactsInvalidTicket),
+            ("ticket", "", SETicketFactsInvalidTicket),
+            ("ticket", 5, SETicketFactsInvalidTicket),
+            ("ticket", None, SETicketFactsInvalidTicket),
+            ("done", "yes", SETicketFactsInvalidDone),
+            ("done", 1, SETicketFactsInvalidDone),
+            ("done", None, SETicketFactsInvalidDone),
+            ("calls", True, SETicketFactsInvalidCalls),
+            ("calls", -1, SETicketFactsInvalidCalls),
+            ("calls", "3", SETicketFactsInvalidCalls),
+            ("calls", 1.5, SETicketFactsInvalidCalls),
+            ("agent-time-s", True, SETicketFactsInvalidAgentTimeS),
+            ("agent-time-s", -1, SETicketFactsInvalidAgentTimeS),
+            ("agent-time-s", "3", SETicketFactsInvalidAgentTimeS),
+            ("tokens", 5, SETicketFactsInvalidTokens),
+            ("tokens", {"planner": 5}, SETicketFactsInvalidTokens),
+            ("tokens", {"": {"opus": 1}}, SETicketFactsInvalidTokens),
+            ("tokens", {"planner": {"  ": 1}}, SETicketFactsInvalidTokens),
+            ("tokens", {"planner": {"opus": True}}, SETicketFactsInvalidTokens),
+            ("tokens", {"planner": {"opus": -1}}, SETicketFactsInvalidTokens),
+            ("events", "started", SETicketFactsInvalidEvents),
+            ("events", [""], SETicketFactsInvalidEvents),
+            ("events", ["  "], SETicketFactsInvalidEvents),
+            ("events", [5], SETicketFactsInvalidEvents),
+            ("pull-request-open-s", True, SETicketFactsInvalidPullRequestOpenS),
+            ("pull-request-open-s", -1, SETicketFactsInvalidPullRequestOpenS),
+            ("pull-request-open-s", "3", SETicketFactsInvalidPullRequestOpenS),
+        ],
+    )
+    def test_rejects_bad_values(self, field: str, value: JsonValue, exception: Type[Exception]) -> None:
+        data: Dict[str, JsonValue] = {"ticket": "T5.12", "done": True}
+        data[field] = value
+
+        with pytest.raises(exception):
+            TicketFacts.model_validate(data)
+
+    @pytest.mark.parametrize(
+        "exception",
+        [
+            SETicketFactsInvalidAgentTimeS,
+            SETicketFactsInvalidCalls,
+            SETicketFactsInvalidDone,
+            SETicketFactsInvalidEvents,
+            SETicketFactsInvalidPullRequestOpenS,
+            SETicketFactsInvalidTicket,
+            SETicketFactsInvalidTokens,
+        ],
+    )
+    def test_every_field_exception_is_an_invalid_model_exception(self, exception: Type[Exception]) -> None:
+        assert issubclass(exception, SEInvalidTicketFactsException)
+        assert issubclass(SEInvalidTicketFactsException, SEInvalidModelException)
+
+    def test_rejects_unknown_keys(self) -> None:
+        with pytest.raises(ValidationError):
+            TicketFacts.model_validate({"ticket": "T5.12", "done": True, "colour": "red"})
+
+    def test_the_model_is_frozen(self) -> None:
+        facts = TicketFacts.model_validate({"ticket": "T5.12", "done": True})
+
+        with pytest.raises(ValidationError):
+            facts.calls = 2
+
+    def test_round_trip(self) -> None:
+        facts = TicketFacts.model_validate(
+            {
+                "ticket": "T5.12",
+                "done": True,
+                "calls": 3,
+                "agent-time-s": 10,
+                "tokens": {"worker": {"sonnet": 7}},
+                "events": ["started"],
+                "pull-request-open-s": 5,
+            }
+        )
+
+        assert "agent-time-s" in facts.model_dump()
+        assert TicketFacts.model_validate(facts.model_dump()) == facts
+        assert TicketFacts.model_validate_json(facts.model_dump_json()) == facts

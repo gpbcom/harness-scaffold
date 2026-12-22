@@ -12,12 +12,14 @@ from hscaffold.engine.orchestrator.run.agent.exception import SEAgentRunError
 from hscaffold.engine.orchestrator.run.agent.factory.factory import AgentRunFactory
 from hscaffold.engine.orchestrator.run.agent.request import AgentRunRequestBuilder
 from hscaffold.engine.orchestrator.run.journal.journal import JournalRecorder
+from hscaffold.engine.orchestrator.worktree.handoff.exception import SEHandoffMissingError
 from hscaffold.engine.orchestrator.worktree.handoff.handoff import HandoffFile
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
 from hscaffold.model.engine.orchestrator.run.journal.enums import JournalTaskState
 from hscaffold.model.engine.orchestrator.worktree.integration.result.result import IntegrationResult
 from hscaffold.model.extension.adapter.ai.run.enums import AgentKind, AgentStatus
+from hscaffold.module.ticket.phase.graph.graph import CodeGraphPath
 from hscaffold.module.ticket.progress.progress import TicketProgressFile
 from hscaffold.module.ticket.run.exception import SETicketRunConflictUnresolved
 from hscaffold.module.ticket.run.prompt.prompt import WorkerPrompt
@@ -30,6 +32,7 @@ class TicketIntegration:
         TIMEOUT_S (ClassVar[int]): The time the integrator may take, in seconds.
         APPENDED_EVENT (ClassVar[str]): The event of a file appended to its task.
         CONFLICT_EVENT (ClassVar[str]): The event of a conflict the integrator resolved.
+        GRAPH_EVENT (ClassVar[str]): The event of a hand-off refused for holding code graphs.
         root (Path): The main checkout.
         ticket_id (str): The ticket.
         tasks (List[PlanTask]): Every task of the plan.
@@ -39,6 +42,7 @@ class TicketIntegration:
         ownership (Dict[str, List[str]]): The files of each task id, growing with the appended ones.
         handoffs (HandoffFile): The hand-offs of the ticket.
         git (GitProcess): The Git runner.
+        graphs (CodeGraphPath): The reader that tells a code graph path.
         logger (Logger): The logger of the class.
 
     Notes:
@@ -50,6 +54,9 @@ class TicketIntegration:
     TIMEOUT_S: ClassVar[int] = 3600
     APPENDED_EVENT: ClassVar[str] = "{task} added {path}, appended to its files"
     CONFLICT_EVENT: ClassVar[str] = "{task} conflicted on {paths}, resolved by the integrator"
+    GRAPH_EVENT: ClassVar[str] = (
+        "{task} handed off the code graphs {paths}, refused: no ticket step writes a code graph"
+    )
 
     def __init__(
         self,
@@ -81,6 +88,7 @@ class TicketIntegration:
         self.ownership: Dict[str, List[str]] = {task.id: list(task.files) for task in tasks}
         self.handoffs = HandoffFile(root, ticket_id)
         self.git = GitProcess()
+        self.graphs = CodeGraphPath()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -252,6 +260,34 @@ class TicketIntegration:
             await self.handoffs.remove(task_id)
             self.logger.warning("Refused the hand-off of %s, its files are outside its task.", task_id)
 
+    async def _refuse_graphs(self, task_ids: List[str], refused: Dict[str, List[str]]) -> List[str]:
+        """Refuse the hand-offs that hold a code graph.
+
+        Args:
+            task_ids (List[str]): The pending tasks.
+            refused (Dict[str, List[str]]): The refused tasks so far, completed here.
+
+        Returns:
+            List[str]: The tasks left, in order.
+        """
+        kept: List[str] = []
+        for task_id in task_ids:
+            try:
+                files = (await self.handoffs.load(task_id)).files
+            except SEHandoffMissingError:
+                self.logger.debug("The task %s has no hand-off to check for code graphs.", task_id)
+                kept.append(task_id)
+                continue
+            paths = self.graphs.graph_paths(files)
+            if not paths:
+                kept.append(task_id)
+                continue
+            refused[task_id] = paths
+            await self.handoffs.remove(task_id)
+            self.progress.add_event(self.GRAPH_EVENT.format(task=task_id, paths=", ".join(paths)))
+            self.logger.warning("Refused the hand-off of %s, it holds %d code graph paths.", task_id, len(paths))
+        return kept
+
     ############################
     # Publicly Exposed Methods #
     ############################
@@ -269,7 +305,7 @@ class TicketIntegration:
             SETicketRunConflictUnresolved: When the integrator does not end done or moves HEAD.
         """
         refused: Dict[str, List[str]] = {}
-        pending = list(task_ids)
+        pending = await self._refuse_graphs(task_ids, refused)
         while pending:
             result = await self.handoffs.integrate(pending, self.ownership)
             await self._settle(result, refused)

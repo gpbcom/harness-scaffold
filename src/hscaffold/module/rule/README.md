@@ -29,7 +29,9 @@
 > `rule check` now runs its coroutine once with `asyncio.run`. T3.04 built the byte budget of what every session loads
 > (`budget/`: `RuleBudget`, run by `hscaffold rule budget` and by the last step of `rule check`). T3.25 built the rule added from a draft (`draft/`, run by
 > `hscaffold rule add`). T3.26 built the rule packs (`pack/`), run by `hscaffold rule pack add`, `update`, `off` and
-> `remove`.
+> `remove`. T5.12 documents the efficiency report of a phase (`efficiency/`, UC-F7-06): the facts of the phase, the
+> check of its report and the analyst that writes it. The `hscaffold rule efficiency` commands and the
+> `rules.efficiency` keys of `harness.yaml` are not wired yet.
 
 ## 📑 Table of contents
 
@@ -75,6 +77,9 @@ command group.
 | One hook contract for every AI coding tool | [REQ-T13-02](../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-02-one-hook-contract-for-every-ai-coding-tool.md), [I-T13-01](../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/interfaces/i-t13-01-hook-contract.md) |
 | Choose the rule packs of a project: add, update, turn a rule off, remove | [UC-F7-09](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-09-choose-the-rule-packs-of-a-project.md) |
 | The rules of a language come from its language pack | [BR-F7-05](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-05-language-rules-come-from-the-language-packs.md) |
+| Write the efficiency report of a done phase, with its figures checked against the facts of the phase | [UC-F7-06](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-06-write-the-efficiency-report-of-a-phase.md), [E-F7-03](../../../../docs/specs/02-functional/f07-rules-and-enforcement/data/e-f7-03-efficiency-report.md) |
+| The timings and tokens of each run, read for the efficiency report | [REQ-T06-07](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-07-timings-tokens-and-costs-of-each-run.md) |
+| The start rule, which holds the next phase until its efficiency report passes | [BR-F5-08](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md) |
 | The rule index, the pages and the enforcement registry, in the roadmap | [E3.1](../../../../docs/specs/00-vision/roadmap/phases/04-p3-rules-and-specifications.md), tickets T3.01 and T3.02 |
 
 ## 💼 Business logic
@@ -127,6 +132,14 @@ command group.
   in a temporary folder, shows the preview and asks the person. An agent cannot confirm the save for them: a `--yes` from
   an agent is refused. A new rule that the project's existing files already break is saved as a `warning`
   ([BR-F7-08](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-08-a-new-rule-on-existing-code-starts-as-a-warning.md)).
+- **An efficiency report is written from facts, not from memory.** The facts of a phase are read from the roadmap, the
+  done check and each ticket's `PROGRESS.md`, the same way at each read. The analyst writes the report from them, and
+  every figure it states must be one of those facts ([UC-F7-06](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-06-write-the-efficiency-report-of-a-phase.md)).
+- **A report is kept only when its check passes.** A report that misses a section, a status callout or its Mermaid chart,
+  that has a lever with a wrong ID or priority, a placeholder left in its text, or a figure the facts do not hold, is not
+  written. The previous report stays as it was.
+- **A phase is ended only once every ticket is done.** The collection of the facts of a phase refuses to end a phase
+  that still has a ticket which is not done, and a phase with no ticket in the roadmap is refused too.
 
 ## ⚙️ How it works
 
@@ -645,6 +658,38 @@ The output and the values of the environment are never logged.
 
 A write that the file already holds is not done, so a second run changes nothing.
 
+### The efficiency report of a phase
+
+`EfficiencyCollection` prints the facts of a phase, as lines or as JSON. Without JSON it then ends the phase. The facts
+are read by `PhaseFactsReader`, which lists the roadmap tickets of the phase, reads each ticket's `PROGRESS.md` and
+checks the done state of each. `EfficiencyReportWriting` has the efficiency analyst write the report from those facts and
+the report template, and `EfficiencyReportCheck` judges the text before `EfficiencyReportFile` writes it as
+`<dir>/EFFICIENCY-P<n>.md`, where `<dir>` is `.harness/efficiency` by default. The check reads the sections in their
+order, the status callout, the Mermaid chart, the lever IDs and priorities, the placeholders and the figures, each
+finding a line of the report with its section.
+
+```mermaid
+flowchart LR
+    collect[EfficiencyCollection] --> reader[PhaseFactsReader.read]
+    reader --> ids[roadmap ticket IDs]
+    reader --> progress[(each ticket's PROGRESS.md)]
+    collect --> print[lines or JSON]
+    collect --> end[phase end]
+    writing[EfficiencyReportWriting.write] --> reader
+    writing --> analyst[efficiency analyst]
+    writing --> check[EfficiencyReportCheck.check]
+    check --> figures[figures of the facts]
+    check --> file[EfficiencyReportFile.write]
+    file --> report[(EFFICIENCY-P n.md)]
+```
+
+Errors of the efficiency report share the `SEEfficiencyError` family, in `efficiency/exception/efficiency_errors.py`. Its
+subclasses cover an analyst that fails or writes no report, a phase that is badly written, a phase not yet done, a phase
+the roadmap does not know, and a report that is missing.
+
+**Not wired yet:** the `hscaffold rule efficiency` commands and the `rules.efficiency` keys of `harness.yaml` do not exist
+yet, so the report is written by the flows above, called from code, and no person can run it from the command line.
+
 ### Errors
 
 The rules errors are in [`rule_errors.py`](exception/rule_errors.py), under `SERuleError`, whose exit code is `1`.
@@ -737,6 +782,13 @@ rule/
 │   ├── file.py           # RuleDraftFile: reads the YAML draft of a rule
 │   ├── stage/            # RuleDraftStage: the temporary folder the draft is proved in
 │   └── write/            # RuleDraftWrite: writes the files of a rule all or none, and undoes them
+├── efficiency/           # The efficiency report of a phase: its facts, its check, its writing and its collection
+│   ├── check/            # EfficiencyReportCheck: the sections, figures, levers and placeholders of a report
+│   ├── collect/          # EfficiencyCollection: prints the facts of a phase, then ends it
+│   ├── exception/        # The SEEfficiencyError family of the report
+│   ├── fact/             # PhaseFactsReader: the facts of a phase, read from the repository
+│   ├── report/           # EfficiencyReportFile: the report of a phase, EFFICIENCY-P<n>.md
+│   └── writing/          # EfficiencyReportWriting: has the analyst write the report of a done phase
 ├── enforcer/             # The proof of each rule on its examples, and the enforcement registry
 │   ├── enforcer.py       # RuleEnforcer: runs an enforcer on a file, proves each rule file on its examples
 │   ├── command/          # The command enforcer: EnforcerCommandRun and its factory
@@ -875,6 +927,9 @@ The `rules.hooks` section holds what the hooks do. Its keys are read by the hook
 | `rules.hooks.max-fix-rounds` | `2` | The most rounds a worker is sent back to fix a failed check, from `0` to `10` |
 
 `max-fix-rounds` is the key's name in `harness.yaml`, held in the model as `fix_rounds`.
+
+The `efficiency` keys of the report are not yet read from `harness.yaml`: the report is written to `.harness/efficiency`
+by default, and the `rules.efficiency` keys are an assumption that a later ticket will settle (TKT-8).
 
 ## ✅ Testing
 

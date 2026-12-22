@@ -833,7 +833,7 @@
    {
     "kind": "test",
     "path": "tests/ci/workflows/test_package_workflows.py",
-    "what": "a pull request runs the macOS leg of the packaging workflows only when it changes packaging/ or one of the two workflows, a release, a hotfix, master or the full-matrix label, and a push or a run by hand always does, so a macOS runner GitHub never gives holds no merge (L-153)"
+    "what": "a pull request runs the macOS leg of the packaging workflows only when it changes packaging/ or one of the two workflows, a release, a hotfix, master or the full-matrix label, and a push or a run by hand always does, so a macOS runner GitHub never gives holds no merge (L-154)"
    },
    {
     "kind": "test",

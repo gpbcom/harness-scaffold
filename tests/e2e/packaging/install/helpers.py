@@ -117,13 +117,17 @@ def tamper(archive: Path) -> None:
 
 
 def snapshot(*folders: Path) -> Dict[str, Tuple[bytes, int]]:
-    """Map the posix path of every file below the folders to its bytes and modification time."""
+    """Map the posix path of every file below the folders to its bytes and modification time.
+
+    PowerShell writes its own startup cache below ``AppData/Local/Microsoft/PowerShell`` of the home it runs
+    with, whatever the script does, so that folder is left out.
+    """
     found: Dict[str, Tuple[bytes, int]] = {}
     for folder in folders:
         if not folder.is_dir():
             continue
         for path in sorted(folder.rglob("*")):
-            if path.is_file():
+            if path.is_file() and "AppData/Local/Microsoft/PowerShell/" not in path.as_posix():
                 found[path.absolute().as_posix()] = (path.read_bytes(), path.stat().st_mtime_ns)
     return found
 

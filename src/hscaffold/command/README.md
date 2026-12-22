@@ -51,10 +51,12 @@
 > before. `ticket approve <refs>` approves the plans that pass their check, after the person confirms. The run of the approved plan, `ticket run`, is built by T5.07: it
 > runs the waves of the plan and leaves the files uncommitted. The sub-group `board`, built by T6.05, gives each branch
 > its verdict with `board branches` and deletes the finished ones with `board prune`, in [`board/`](board/board.py). The
+> command `board create [--dry-run]`, built by T6.01, puts the roadmap on the project-management tool, in
+> [`board/create.py`](board/create.py). The
 > top-level command `release`, built by T6.06, cuts a version with `hscaffold release [<version>] [--dry-run]`, and its
 > hidden `--local` option is the one the host's release job runs. It is registered by `BoardCommand`, in
 > [`board/release.py`](board/release.py).
-> Only these two commands of the group are built, and their names are Proposed, so they may change before the roadmap
+> Only these three commands of the group are built, and their names are Proposed, so they may change before the roadmap
 > settles them. The sub-group `telemetry`, built by T9.14, turns the anonymous usage telemetry on with
 > `telemetry on` and off with `telemetry off`, in [`telemetry/`](telemetry/telemetry.py). The sub-command `adopt` scans an existing project and stops after the scan, with its `--scan-only` option, in
 > [`adoption/`](adoption/adopt.py). The extraction and the installation are not built yet. The sub-command `release` comes in a later phase of the roadmap, with the rest of
@@ -625,6 +627,11 @@ each command in the order `HscaffoldCommand.application()` registers it.
     - `0`: the listing is printed, or the prune is done, or nothing is to do;
     - `1`: a failed backup, a deletion or a rebase that failed, or `--force`;
     - `2`: a `harness.yaml` that cannot be used, or the board module switched off.
+
+    `create`, `CreateCommand.create`, calls `BoardCreation` in
+    [`module/board/board/creation/`](../module/board/board/creation/creation.py) with `--dry-run` when given. It creates
+    the phases, epics and tickets the board lacks, each recorded in `.hscaffold/board.json` as it is made, so a second
+    run creates nothing twice (UC-F6-01, BR-F6-05). It holds no logic and leaves with the code the module returns.
 18. **`release`.** [`ReleaseCommand`](board/release.py) registers the top-level command `release`, with the optional
     `version` argument, `--dry-run` and the hidden `--local`. It calls `ReleaseFlow.release()` in
     [`module/board/release/`](../module/board/release/release.py) once, with `asyncio.run`, and leaves with the code the
@@ -707,6 +714,7 @@ The exit codes of `qa doctor`, from the result of the three checks:
 | `TicketCommand` | [`ticket/ticket.py`](ticket/ticket.py) | `LifecycleCommand` | `register(app)`, `open_ticket(ctx, ticket_id)`, `plan_ticket(ctx, ticket_id)`, `run_ticket(ctx, ticket_id)` |
 | `BoardCommand` | [`board/board.py`](board/board.py) | `LifecycleCommand` | `callback()`, `register(app)`, which adds the group `board` |
 | `BranchesCommand` | [`board/branches.py`](board/branches.py) | `LifecycleCommand` | `callback()`, `register(app)`, `branches(ctx)`, `prune(ctx, dry_run, rebase_live, force)` |
+| `CreateCommand` | [`board/create.py`](board/create.py) | `LifecycleCommand` | `callback()`, `register(app)`, `create(ctx, dry_run)` |
 | `ReleaseCommand` | [`board/release.py`](board/release.py) | `LifecycleCommand` | `callback()`, `register(app)`, `release(ctx, version, dry_run, local)` |
 | `QaCommand` | [`qa/qa.py`](qa/qa.py) | None | `register(app)`, which adds the group `qa` with its sub-commands |
 | `QaPersonasCommand` | [`qa/personas.py`](qa/personas.py) | `LifecycleCommand` | `callback()`, `personas(ctx, dry_run)` |
@@ -741,8 +749,9 @@ src/hscaffold/command/
 ├── hscaffold.py       # HscaffoldCommand: the Typer application, its root callback, its commands and the console-script entry
 ├── board/             # The board group
 │   ├── __init__.py    # Makes the folder a package
-│   ├── board.py       # BoardCommand: the board group, which registers branches and prune
+│   ├── board.py       # BoardCommand: the board group, which registers branches, prune and create
 │   ├── branches.py    # BranchesCommand: the branches and prune commands, with --dry-run, --rebase-live and --force
+│   ├── create.py      # CreateCommand: the create command, with --dry-run, which creates the board of the roadmap
 │   └── release.py     # ReleaseCommand: the top-level release command, with --dry-run and the hidden --local
 ├── adoption/          # The adopt command
 │   ├── __init__.py    # Makes the folder a package
@@ -851,6 +860,8 @@ uv run hscaffold ticket approve E1.1
 uv run hscaffold board branches
 uv run hscaffold board prune --dry-run
 uv run hscaffold board prune --rebase-live
+uv run hscaffold board create --dry-run
+uv run hscaffold board create
 HSCAFFOLD_LOG_LEVEL=DEBUG uv run hscaffold --version
 uv run hscaffold hook --list
 uv run hscaffold hook format-edited --tool claude-code --mode local
@@ -969,6 +980,11 @@ bundle and deletes nothing. `--rebase-live` rebases the live branches onto the b
 changes no verdict, as the main and the development branches are always refused. The exit codes of `prune` are `0` when
 it is done or nothing is to do, `1` for a failed backup, a deletion or a rebase, or `--force`, and `2` for a
 `harness.yaml` that cannot be used or a board module switched off.
+
+`board create` puts the roadmap on the project-management tool: one item per phase, epic and ticket, linked from child
+to parent, each recorded in `.hscaffold/board.json` as soon as it is created, so that a failed run resumes where it
+stopped and never creates an item twice. `--dry-run` prints how many phases, epics and tickets would be created, and
+writes nothing. With no tool set, it prints that the roadmap stays in files only, and succeeds.
 
 `release [<version>]` cuts a version. Without a version it takes the next minor one after the last `v<x.y.z>` tag, and a
 version at or below an existing tag is refused. `--dry-run` prints the last tag, the version and the number of changes,

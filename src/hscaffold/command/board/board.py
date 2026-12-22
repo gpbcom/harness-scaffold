@@ -9,6 +9,7 @@ import typer
 
 # First-party imports
 from hscaffold.command.board.branches import BranchesCommand
+from hscaffold.command.board.create import CreateCommand
 from hscaffold.command.board.release import ReleaseCommand
 from hscaffold.command.lifecycle.lifecycle import LifecycleCommand
 
@@ -20,6 +21,7 @@ class BoardCommand(LifecycleCommand):
         NAME (str): Name of the command group.
         HELP (str): Help of the group.
         branches (BranchesCommand): The command class of ``branches`` and ``prune``.
+        create (CreateCommand): The command class of ``create``.
         release (ReleaseCommand): The command class of the top-level ``release``.
         logger (Logger): Logger instance.
     """
@@ -36,6 +38,7 @@ class BoardCommand(LifecycleCommand):
         super().__init__()
         self.logger = logger if logger else getLogger(__name__)
         self.branches = BranchesCommand()
+        self.create = CreateCommand()
         self.release = ReleaseCommand()
 
     ############################
@@ -59,5 +62,6 @@ class BoardCommand(LifecycleCommand):
         self.release.register(app)
         group = typer.Typer(name=self.NAME, help=self.HELP, no_args_is_help=True)
         self.branches.register(group)
+        self.create.register(group)
         app.add_typer(group, name=self.NAME, help=self.HELP)
         self.logger.debug("Registered the %s group.", self.NAME)

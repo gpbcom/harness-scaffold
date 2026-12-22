@@ -274,6 +274,7 @@ if (!factsReady) log(`planner_facts.py did not write the facts (exit ${facts ? f
 const PLAN_RULES =
   `Number the tasks K01, K02, K03... in plan order, and use those ids in depends_on (TKT-3). ` +
   `Every brief links the specification pages of TICKET.md that its task applies (TKT-2). ` +
+  `Write every files entry as a normalised path from the repository root: no . or .. segment, no //, no leading / or ./, no backslash (L-149). ` +
   `In interface, pin for each test-writer task and for the implementer task its tests are for the same interface: module paths, classes, ` +
   `method signatures and exceptions, so that the tests and the code meet (LV-P0-03); leave it empty for a task that creates no module. ` +
   `A worker reads only its own brief, so write every interface in full: never "same text as K03" or another pointer to a task's interface.`

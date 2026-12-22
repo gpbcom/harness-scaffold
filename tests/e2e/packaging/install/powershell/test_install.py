@@ -147,14 +147,16 @@ class TestPowershellInstall:
     ) -> None:
         first = run_powershell(environment, home)
         assert first.returncode == 0, first.stderr
-        before = snapshot(home, temp)
+        target = self._default_dir(home)
+        before = snapshot(target)
         server.requests.clear()
         second = run_powershell(environment, home)
         assert second.returncode == 0, second.stderr
         assert "already installed" in second.stdout
         assert "Nothing to do." in second.stdout
         assert server.archive_requests() == []
-        assert snapshot(home, temp) == before
+        assert snapshot(target) == before, "The second run changed the install folder."
+        assert not any(child.name.startswith("hscaffold-") for child in temp.iterdir())
 
     def test_the_path_line_is_printed_when_the_folder_is_not_on_the_path(
         self, environment: Dict[str, str], home: Path

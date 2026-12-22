@@ -31,7 +31,10 @@
 > `hscaffold rule add`). T3.26 built the rule packs (`pack/`), run by `hscaffold rule pack add`, `update`, `off` and
 > `remove`. T5.12 documents the efficiency report of a phase (`efficiency/`, UC-F7-06): the facts of the phase, the
 > check of its report and the analyst that writes it. The `hscaffold rule efficiency` commands and the
-> `rules.efficiency` keys of `harness.yaml` are not wired yet.
+> `rules.efficiency` keys of `harness.yaml` are not wired yet. T6.15 documents the efficiency report of an epic
+> (`efficiency/epic/`, UC-F7-10): the facts of an epic, its check and its writing, which reuses the phase template and
+> the analyst of the phase. The `hscaffold rule efficiency` commands with `--epic` and the `rules.efficiency` keys of
+> `harness.yaml` are not wired yet.
 
 ## 📑 Table of contents
 
@@ -78,6 +81,7 @@ command group.
 | Choose the rule packs of a project: add, update, turn a rule off, remove | [UC-F7-09](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-09-choose-the-rule-packs-of-a-project.md) |
 | The rules of a language come from its language pack | [BR-F7-05](../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-05-language-rules-come-from-the-language-packs.md) |
 | Write the efficiency report of a done phase, with its figures checked against the facts of the phase | [UC-F7-06](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-06-write-the-efficiency-report-of-a-phase.md), [E-F7-03](../../../../docs/specs/02-functional/f07-rules-and-enforcement/data/e-f7-03-efficiency-report.md) |
+| Write the efficiency report of a done epic, with its levers followed up from the previous epic | [UC-F7-10](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-10-write-the-efficiency-report-of-an-epic.md), [E-F7-03](../../../../docs/specs/02-functional/f07-rules-and-enforcement/data/e-f7-03-efficiency-report.md) |
 | The timings and tokens of each run, read for the efficiency report | [REQ-T06-07](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-07-timings-tokens-and-costs-of-each-run.md) |
 | The start rule, which holds the next phase until its efficiency report passes | [BR-F5-08](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md) |
 | The rule index, the pages and the enforcement registry, in the roadmap | [E3.1](../../../../docs/specs/00-vision/roadmap/phases/04-p3-rules-and-specifications.md), tickets T3.01 and T3.02 |
@@ -135,6 +139,10 @@ command group.
 - **An efficiency report is written from facts, not from memory.** The facts of a phase are read from the roadmap, the
   done check and each ticket's `PROGRESS.md`, the same way at each read. The analyst writes the report from them, and
   every figure it states must be one of those facts ([UC-F7-06](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-06-write-the-efficiency-report-of-a-phase.md)).
+- **An epic report is written from the facts of its tickets, and follows up the previous epic.** The facts of an epic are
+  read from the roadmap rows of its tickets, as counts and identifiers. The report of the epic before is given to the
+  analyst, which says what each of its levers changed and cites its ID. The next epic's report follows up every lever of
+  the previous one, and an epic report never holds a ticket of its own ([UC-F7-10](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-10-write-the-efficiency-report-of-an-epic.md)).
 - **A report is kept only when its check passes.** A report that misses a section, a status callout or its Mermaid chart,
   that has a lever with a wrong ID or priority, a placeholder left in its text, or a figure the facts do not hold, is not
   written. The previous report stays as it was.
@@ -687,8 +695,40 @@ Errors of the efficiency report share the `SEEfficiencyError` family, in `effici
 subclasses cover an analyst that fails or writes no report, a phase that is badly written, a phase not yet done, a phase
 the roadmap does not know, and a report that is missing.
 
-**Not wired yet:** the `hscaffold rule efficiency` commands and the `rules.efficiency` keys of `harness.yaml` do not exist
-yet, so the report is written by the flows above, called from code, and no person can run it from the command line.
+### The efficiency report of an epic
+
+`EpicEfficiencyCollection` prints the facts of an epic, as lines or as JSON, and then writes its report. It ends no phase
+and draws no graph, as graphs are drawn only when a phase ends (D57). The facts are read by `EpicFactsReader`, which lists
+the epics the roadmap's ticket rows name, the ticket IDs of one epic and the epic before it. `EpicReportWriting` has the
+efficiency analyst write the report from those facts, the report of the previous epic and the report of the phase before,
+with the phase report template, which it reuses from `EfficiencyReportWriting`. `EpicReportCheck` judges the text, and
+`EfficiencyReportFile` writes it as `EFFICIENCY-E<n>.<m>.md` in the same folder as the phase reports. The check reads the
+same sections, status callout, Mermaid chart, placeholders and figures as the phase check, and it also reads the lever IDs,
+which are `LV-E<n>.<m>-<nn>`, with two digits. Every lever of the previous epic must be followed up, and a lever that is
+not followed up is a finding.
+
+The phase report is unchanged: it may cite the lever IDs of an epic, but it is written from the phase facts alone.
+
+```mermaid
+flowchart LR
+    collect[EpicEfficiencyCollection] --> reader[EpicFactsReader.read_epic]
+    reader --> roadmap[roadmap ticket rows]
+    reader --> previous[previous epic]
+    collect --> writing[EpicReportWriting.write]
+    writing --> phase[phase before]
+    writing --> analyst[efficiency analyst]
+    writing --> check[EpicReportCheck.findings]
+    check --> file[EfficiencyReportFile.write]
+    file --> report[(EFFICIENCY-E n.m.md)]
+```
+
+Errors of an epic share the `SEEfficiencyError` family too: `SEEfficiencyEpicInvalidError` for an epic not written as
+`E`, a number, a dot and a number, `SEEfficiencyEpicNotDoneError` for an epic with a ticket that is not done, and
+`SEEfficiencyEpicUnknownError` for an epic the roadmap does not list.
+
+**Not wired yet:** the `hscaffold rule efficiency` commands with `--epic` and the `rules.efficiency` keys of `harness.yaml`
+do not exist yet, so the reports are written by the flows above, called from code, and no person can run them from the
+command line.
 
 ### Errors
 
@@ -782,12 +822,17 @@ rule/
 │   ├── file.py           # RuleDraftFile: reads the YAML draft of a rule
 │   ├── stage/            # RuleDraftStage: the temporary folder the draft is proved in
 │   └── write/            # RuleDraftWrite: writes the files of a rule all or none, and undoes them
-├── efficiency/           # The efficiency report of a phase: its facts, its check, its writing and its collection
+├── efficiency/           # The efficiency report of a phase or an epic: its facts, its check, its writing and its collection
 │   ├── check/            # EfficiencyReportCheck: the sections, figures, levers and placeholders of a report
 │   ├── collect/          # EfficiencyCollection: prints the facts of a phase, then ends it
+│   ├── epic/             # The efficiency report of an epic: EpicFactsReader, EpicReportWriting and their check
+│   │   ├── check/        # EpicReportCheck: the lever IDs and the follow-up of the previous epic, on top of the phase check
+│   │   ├── collect/      # EpicEfficiencyCollection: prints the facts of an epic, then writes its report
+│   │   ├── fact/         # EpicFactsReader: the facts of an epic, read from the roadmap and the repository
+│   │   └── writing/      # EpicReportWriting: has the analyst write the report of a done epic
 │   ├── exception/        # The SEEfficiencyError family of the report
 │   ├── fact/             # PhaseFactsReader: the facts of a phase, read from the repository
-│   ├── report/           # EfficiencyReportFile: the report of a phase, EFFICIENCY-P<n>.md
+│   ├── report/           # EfficiencyReportFile: the report of a phase, EFFICIENCY-P<n>.md, or of an epic
 │   └── writing/          # EfficiencyReportWriting: has the analyst write the report of a done phase
 ├── enforcer/             # The proof of each rule on its examples, and the enforcement registry
 │   ├── enforcer.py       # RuleEnforcer: runs an enforcer on a file, proves each rule file on its examples

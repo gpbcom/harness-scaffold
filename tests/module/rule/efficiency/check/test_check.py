@@ -2,7 +2,10 @@ from __future__ import annotations
 
 import asyncio
 from pathlib import Path
+from re import compile
 from typing import List, Optional
+
+import pytest
 
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.model.module.rule.efficiency.enums import EfficiencySection
@@ -144,3 +147,49 @@ class TestEfficiencyReportCheck:
         check = EfficiencyReportCheck(tmp_path, console=out, reader=FixedFactsReader(sample_facts()))
         assert asyncio.run(check.check("P3")) == ExitCode.FAILURE
         assert printed(stream)[0].startswith("Report line 0: ")
+
+    def test_ticket_figures_equal_the_figures_of_the_facts(self, tmp_path: Path) -> None:
+        check = EfficiencyReportCheck(tmp_path)
+        facts = sample_facts()
+        assert check.ticket_figures(facts.tickets) == check.figures(facts)
+
+    @pytest.mark.parametrize("broken", [False, True])
+    def test_report_findings_equal_the_findings_of_the_phase(self, tmp_path: Path, broken: bool) -> None:
+        text = valid_report()
+        if broken:
+            text = text.replace("In all, 2000", "In all, 4,321").replace("Gaps: not known.", "Gaps: TODO.")
+            text = text.replace("LV-P3-02", "LV-P2-01")
+        facts = sample_facts()
+        check = EfficiencyReportCheck(tmp_path)
+        result = check.report_findings(text, facts.tickets, EfficiencyReportCheck.LEVER, "3", "P3")
+        assert result == check.findings(text, facts)
+        assert (result == []) is (not broken)
+
+    def test_a_phase_report_citing_epic_lever_ids_gives_no_figure_finding(self, tmp_path: Path) -> None:
+        text = valid_report().replace("Rework: not known.", "Rework: not known, as LV-E3.1-01 says.")
+        text = text.replace("T3.02 made 20 calls |", "T3.02 made 20 calls, see LV-E3.2-04 |")
+        assert found(text, tmp_path) == []
+
+    def test_an_epic_lever_row_of_its_own_epic_is_accepted(self, tmp_path: Path) -> None:
+        text = valid_report().replace("LV-P3-01", "LV-E3.1-01").replace("LV-P3-02", "LV-E3.1-02")
+        epic = compile(r"^LV-E(\d+\.\d+)-(\d{2})$")
+        result = EfficiencyReportCheck(tmp_path).report_findings(text, sample_facts().tickets, epic, "3.1", "E3.1")
+        assert result == []
+
+    def test_an_epic_lever_row_of_another_epic_is_a_finding(self, tmp_path: Path) -> None:
+        text = valid_report().replace("LV-P3-01", "LV-E3.1-01").replace("LV-P3-02", "LV-E3.2-01")
+        epic = compile(r"^LV-E(\d+\.\d+)-(\d{2})$")
+        result = EfficiencyReportCheck(tmp_path).report_findings(text, sample_facts().tickets, epic, "3.1", "E3.1")
+        assert shape(result) == [(EfficiencySection.LEVERS, line_of(text, "LV-E3.2-01"), "LV-E3.2-01")]
+        assert result[0].message == "The lever ID LV-E3.2-01 is not of E3.1."
+
+    def test_stripped_keeps_its_patterns_with_epic_lever_ids_before_hyphenated_ids(self) -> None:
+        assert [pattern.pattern for pattern in EfficiencyReportCheck.STRIPPED] == [
+            r"`[^`]*`",
+            r"\]\([^)]*\)",
+            r"\d{4}-\d{2}-\d{2}",
+            r"\d{1,2}:\d{2}(?::\d{2})?",
+            r"\bLV-E\d+\.\d+-\d{2}\b",
+            r"\b[A-Za-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)+\b",
+            r"\b[A-Z]+\d+(?:\.\d+)?\b",
+        ]

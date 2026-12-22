@@ -12,6 +12,7 @@ from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.model.module.rule.efficiency.enums import EfficiencySection, LeverPriority
 from hscaffold.model.module.rule.efficiency.finding.finding import EfficiencyFinding
 from hscaffold.model.module.rule.efficiency.phase.phase import PhaseFacts
+from hscaffold.model.module.rule.efficiency.ticket.ticket import TicketFacts
 from hscaffold.module.document.heading.heading import DocumentHeading
 from hscaffold.module.rule.efficiency.fact.fact import PhaseFactsReader
 from hscaffold.module.rule.efficiency.report.report import EfficiencyReportFile
@@ -27,7 +28,7 @@ class EfficiencyReportCheck(RulesFlow):
         NOT_KNOWN (ClassVar[str]): The words a report writes for a figure it does not have.
         MERMAID (ClassVar[str]): The start of a Mermaid chart.
         STRIPPED (ClassVar[Tuple[Pattern[str], ...]]): What is removed from a line before its figures are read, in
-            order: code spans, link targets, dates, times, hyphenated IDs and IDs.
+            order: code spans, link targets, dates, times, epic lever IDs, hyphenated IDs and IDs.
         FIGURE (ClassVar[Pattern[str]]): A figure, with its thousands commas and its decimals.
         LEVER (ClassVar[Pattern[str]]): The compiled ``LEVER_ID``.
         SEPARATOR (ClassVar[Pattern[str]]): A separator row of a table.
@@ -51,6 +52,7 @@ class EfficiencyReportCheck(RulesFlow):
         compile(r"\]\([^)]*\)"),
         compile(r"\d{4}-\d{2}-\d{2}"),
         compile(r"\d{1,2}:\d{2}(?::\d{2})?"),
+        compile(r"\bLV-E\d+\.\d+-\d{2}\b"),
         compile(r"\b[A-Za-z][A-Za-z0-9]*(?:-[A-Za-z0-9]+)+\b"),
         compile(r"\b[A-Z]+\d+(?:\.\d+)?\b"),
     )
@@ -197,7 +199,9 @@ class EfficiencyReportCheck(RulesFlow):
         self,
         lines: List[str],
         sections: List[Optional[EfficiencySection]],
-        facts: PhaseFacts,
+        lever: Pattern[str],
+        scope: str,
+        owner: str,
         found: List[EfficiencyFinding],
     ) -> None:
         """Find the levers whose ID or priority is wrong, or the lack of any lever.
@@ -205,11 +209,12 @@ class EfficiencyReportCheck(RulesFlow):
         Args:
             lines (List[str]): The lines of the report.
             sections (List[Optional[EfficiencySection]]): The section of each line.
-            facts (PhaseFacts): The facts of the phase.
+            lever (Pattern[str]): The pattern of a lever ID, whose first group is the scope.
+            scope (str): The value the first group must have.
+            owner (str): What the levers belong to, as named in the message.
             found (List[EfficiencyFinding]): The findings, added to.
         """
         priorities = {priority.value for priority in LeverPriority}
-        number = facts.phase[1:] if facts.phase.startswith("P") else facts.phase
         rows = 0
         header_seen = False
         for index, line in enumerate(lines):
@@ -223,11 +228,9 @@ class EfficiencyReportCheck(RulesFlow):
             rows += 1
             cells = self._cells(line)
             first = cells[0]
-            matched = self.LEVER.match(first)
-            if matched is None or matched.group(1) != number:
-                self._add(
-                    found, EfficiencySection.LEVERS, index + 1, first, f"The lever ID {first} is not of {facts.phase}."
-                )
+            matched = lever.match(first)
+            if matched is None or matched.group(1) != scope:
+                self._add(found, EfficiencySection.LEVERS, index + 1, first, f"The lever ID {first} is not of {owner}.")
             if cells[-1] not in priorities:
                 self._add(found, EfficiencySection.LEVERS, index + 1, first, f"The lever {first} has no priority.")
         if rows == 0:
@@ -287,29 +290,29 @@ class EfficiencyReportCheck(RulesFlow):
     # Publicly Exposed Methods #
     ############################
 
-    def figures(self, facts: PhaseFacts) -> Set[str]:
-        """Give the figures of the facts that a report may state.
+    def ticket_figures(self, tickets: List[TicketFacts]) -> Set[str]:
+        """Give the figures of a list of tickets that a report may state.
 
         Args:
-            facts (PhaseFacts): The facts of the phase.
+            tickets (List[TicketFacts]): The facts of the tickets.
 
         Returns:
             Set[str]: The decimal text of each figure, with no separator.
         """
-        numbers: Set[int] = {len(facts.tickets), sum(1 for ticket in facts.tickets if ticket.done)}
-        calls = [ticket.calls for ticket in facts.tickets]
-        events = [len(ticket.events) for ticket in facts.tickets]
+        numbers: Set[int] = {len(tickets), sum(1 for ticket in tickets if ticket.done)}
+        calls = [ticket.calls for ticket in tickets]
+        events = [len(ticket.events) for ticket in tickets]
         numbers.update(calls)
         numbers.add(sum(calls))
         numbers.update(events)
         numbers.add(sum(events))
-        times = [ticket.agent_time_s for ticket in facts.tickets if ticket.agent_time_s is not None]
+        times = [ticket.agent_time_s for ticket in tickets if ticket.agent_time_s is not None]
         for seconds in [*times, sum(times)]:
             numbers.update((seconds, seconds // 60, seconds // 3600))
         per_model: Dict[str, int] = {}
         per_agent: Dict[str, int] = {}
         overall = 0
-        for ticket in facts.tickets:
+        for ticket in tickets:
             if ticket.tokens is None:
                 continue
             total = 0
@@ -324,12 +327,50 @@ class EfficiencyReportCheck(RulesFlow):
         numbers.update(per_model.values())
         numbers.update(per_agent.values())
         numbers.add(overall)
-        for ticket in facts.tickets:
+        for ticket in tickets:
             if ticket.pull_request_open_s is not None:
                 numbers.update((ticket.pull_request_open_s, ticket.pull_request_open_s // 60))
         known = {str(number) for number in numbers}
-        self.logger.debug("Gathered %d figures from %d tickets.", len(known), len(facts.tickets))
+        self.logger.debug("Gathered %d figures from %d tickets.", len(known), len(tickets))
         return known
+
+    def figures(self, facts: PhaseFacts) -> Set[str]:
+        """Give the figures of the facts that a report may state.
+
+        Args:
+            facts (PhaseFacts): The facts of the phase.
+
+        Returns:
+            Set[str]: The decimal text of each figure, with no separator.
+        """
+        return self.ticket_figures(facts.tickets)
+
+    def report_findings(
+        self, text: str, tickets: List[TicketFacts], lever: Pattern[str], scope: str, owner: str
+    ) -> List[EfficiencyFinding]:
+        """Check a report against the facts of its tickets.
+
+        Args:
+            text (str): The report.
+            tickets (List[TicketFacts]): The facts of the tickets the report covers.
+            lever (Pattern[str]): The pattern of a lever ID, whose first group is the scope.
+            scope (str): The value the first group of a lever ID must have.
+            owner (str): What the report is of, as named in the message of a wrong lever ID.
+
+        Returns:
+            List[EfficiencyFinding]: The findings, sorted by line then subject.
+        """
+        lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
+        sections = self._sections(lines)
+        found: List[EfficiencyFinding] = []
+        self._headings(lines, found)
+        self._callouts(lines, found)
+        self._levers(lines, sections, lever, scope, owner, found)
+        self._placeholders(lines, sections, found)
+        self._unknown_figures(lines, sections, self.ticket_figures(tickets), found)
+        found.sort(key=lambda item: (item.line, item.subject))
+        self.logger.info("Found %d findings in %d lines.", len(found), len(lines))
+        return found
 
     def findings(self, text: str, facts: PhaseFacts) -> List[EfficiencyFinding]:
         """Check a report against the facts.
@@ -341,17 +382,7 @@ class EfficiencyReportCheck(RulesFlow):
         Returns:
             List[EfficiencyFinding]: The findings, sorted by line then subject.
         """
-        lines = text.replace("\r\n", "\n").replace("\r", "\n").split("\n")
-        sections = self._sections(lines)
-        found: List[EfficiencyFinding] = []
-        self._headings(lines, found)
-        self._callouts(lines, found)
-        self._levers(lines, sections, facts, found)
-        self._placeholders(lines, sections, found)
-        self._unknown_figures(lines, sections, self.figures(facts), found)
-        found.sort(key=lambda item: (item.line, item.subject))
-        self.logger.info("Found %d findings in %d lines.", len(found), len(lines))
-        return found
+        return self.report_findings(text, facts.tickets, self.LEVER, facts.phase[1:], facts.phase)
 
     async def check(self, phase: str) -> ExitCode:
         """Check the efficiency report of a phase and print the result.

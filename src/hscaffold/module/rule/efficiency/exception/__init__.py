@@ -2,6 +2,9 @@ from __future__ import annotations
 
 from hscaffold.module.rule.efficiency.exception.efficiency_errors import (
     SEEfficiencyAnalystFailedError,
+    SEEfficiencyEpicInvalidError,
+    SEEfficiencyEpicNotDoneError,
+    SEEfficiencyEpicUnknownError,
     SEEfficiencyError,
     SEEfficiencyPhaseInvalidError,
     SEEfficiencyPhaseNotDoneError,
@@ -11,6 +14,9 @@ from hscaffold.module.rule.efficiency.exception.efficiency_errors import (
 
 __all__ = [
     "SEEfficiencyAnalystFailedError",
+    "SEEfficiencyEpicInvalidError",
+    "SEEfficiencyEpicNotDoneError",
+    "SEEfficiencyEpicUnknownError",
     "SEEfficiencyError",
     "SEEfficiencyPhaseInvalidError",
     "SEEfficiencyPhaseNotDoneError",

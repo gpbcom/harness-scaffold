@@ -1,0 +1,78 @@
+{
+ "ticket": "T6.15",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T6.15/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/model/module/rule/efficiency/epic/__init__.py src/hscaffold/model/module/rule/efficiency/epic/epic.py src/hscaffold/model/module/rule/efficiency/epic/exception/__init__.py src/hscaffold/model/module/rule/efficiency/epic/exception/epic_facts_exceptions.py src/hscaffold/module/rule/efficiency/check/check.py src/hscaffold/module/rule/efficiency/collect/collect.py src/hscaffold/module/rule/efficiency/epic/__init__.py src/hscaffold/module/rule/efficiency/epic/check/__init__.py src/hscaffold/module/rule/efficiency/epic/check/check.py src/hscaffold/module/rule/efficiency/epic/collect/__init__.py src/hscaffold/module/rule/efficiency/epic/collect/collect.py src/hscaffold/module/rule/efficiency/epic/fact/__init__.py src/hscaffold/module/rule/efficiency/epic/fact/fact.py src/hscaffold/module/rule/efficiency/epic/writing/__init__.py src/hscaffold/module/rule/efficiency/epic/writing/writing.py src/hscaffold/module/rule/efficiency/exception/__init__.py src/hscaffold/module/rule/efficiency/exception/efficiency_errors.py src/hscaffold/module/rule/efficiency/writing/writing.py tests/model/module/rule/efficiency/epic/test_epic.py tests/module/rule/efficiency/check/test_check.py tests/module/rule/efficiency/epic/check/helpers.py tests/module/rule/efficiency/epic/check/test_check.py tests/module/rule/efficiency/epic/collect/helpers.py tests/module/rule/efficiency/epic/collect/test_collect.py tests/module/rule/efficiency/epic/fact/helpers.py tests/module/rule/efficiency/epic/fact/test_fact.py tests/module/rule/efficiency/epic/writing/helpers.py tests/module/rule/efficiency/epic/writing/test_writing.py tests/module/rule/efficiency/exception/test_efficiency_errors.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T6.15/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/model/module/rule/efficiency/epic/__init__.py src/hscaffold/model/module/rule/efficiency/epic/epic.py src/hscaffold/model/module/rule/efficiency/epic/exception/__init__.py src/hscaffold/model/module/rule/efficiency/epic/exception/epic_facts_exceptions.py src/hscaffold/module/rule/efficiency/check/check.py src/hscaffold/module/rule/efficiency/collect/collect.py src/hscaffold/module/rule/efficiency/epic/__init__.py src/hscaffold/module/rule/efficiency/epic/check/__init__.py src/hscaffold/module/rule/efficiency/epic/check/check.py src/hscaffold/module/rule/efficiency/epic/collect/__init__.py src/hscaffold/module/rule/efficiency/epic/collect/collect.py src/hscaffold/module/rule/efficiency/epic/fact/__init__.py src/hscaffold/module/rule/efficiency/epic/fact/fact.py src/hscaffold/module/rule/efficiency/epic/writing/__init__.py src/hscaffold/module/rule/efficiency/epic/writing/writing.py src/hscaffold/module/rule/efficiency/exception/__init__.py src/hscaffold/module/rule/efficiency/exception/efficiency_errors.py src/hscaffold/module/rule/efficiency/writing/writing.py tests/model/module/rule/efficiency/epic/test_epic.py tests/module/rule/efficiency/check/test_check.py tests/module/rule/efficiency/epic/check/helpers.py tests/module/rule/efficiency/epic/check/test_check.py tests/module/rule/efficiency/epic/collect/helpers.py tests/module/rule/efficiency/epic/collect/test_collect.py tests/module/rule/efficiency/epic/fact/helpers.py tests/module/rule/efficiency/epic/fact/test_fact.py tests/module/rule/efficiency/epic/writing/helpers.py tests/module/rule/efficiency/epic/writing/test_writing.py tests/module/rule/efficiency/exception/test_efficiency_errors.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T6.15/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T6.15/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-1082707-T6.15-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T6.15/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T6.15/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T6.15",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T6.15/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T6.15",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T6.15/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

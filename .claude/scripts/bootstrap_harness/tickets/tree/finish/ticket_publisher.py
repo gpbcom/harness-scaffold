@@ -19,7 +19,7 @@ class TicketPublisher:
     """The push of the shared branch and its pull request to ``develop``, labelled ``automerge`` (TKT-15, TKT-28).
 
     Attributes:
-        TICKET_SUBJECT (re.Pattern[str]): The subject of a ticket's commit, ``T0.07: <title>``.
+        TICKET_SUBJECT (re.Pattern[str]): The subject of a ticket's commit, ``T0.07: <title>``, after any icon.
         AUTOMERGE_LABEL (str): The label ``automerge.yml`` merges a pull request by.
         PULLS_API (str): The REST path of the pull requests, filled in by ``gh api``.
         ISSUES_API (str): The REST path of the issues.
@@ -40,13 +40,19 @@ class TicketPublisher:
         - The note of a failed pull request step names its error ``TicketTreeError``, as it did before the error became
           ``SETicketTreeError`` (TKT-33): the stderr of the command does not change.
         - The body has one ``Closes #<issue>`` per ticket committed on the branch and not on ``develop`` yet.
+        - **A ticket's commit is recognised after a leading icon** (``TICKET_SUBJECT``, L-155): the restyle of the
+          ticket documents gave ``TICKET.md``'s heading an icon, so T9.05's commit read ``🎫 T9.05: Install scripts``.
+          The shared pull request #463 kept the title ``Tickets T8.05, T5.09`` and no ``Closes`` line for T9.05, and
+          ``tickets.py watch``, which reads the same commits (``TicketLedger.finished_tickets``), printed
+          ``CAN START T9.05`` for a ticket already pushed. ``finish`` no longer writes the icon in the subject
+          (``TicketFinisher``), and the subjects listed here start at the ticket ID.
         - **A branch rebuilt after its publication is pushed again by ``republish`` only**, with a lease on the head
           the remote had when it was last fetched, never to ``develop`` or ``master``: ``refresh`` rebuilt T4.11's
           branch of the open pull request #358, whose conflict GitHub could not resolve, and no harness command could
           push it (L-105).
     """
 
-    TICKET_SUBJECT: ClassVar[re.Pattern[str]] = re.compile(r"^(T\d+\.\d{2})[: ]")
+    TICKET_SUBJECT: ClassVar[re.Pattern[str]] = re.compile(r"^\W*(T\d+\.\d{2})[: ]")
     AUTOMERGE_LABEL: ClassVar[str] = "automerge"
     PULLS_API: ClassVar[str] = "repos/{owner}/{repo}/pulls"
     ISSUES_API: ClassVar[str] = "repos/{owner}/{repo}/issues"
@@ -159,7 +165,7 @@ class TicketPublisher:
             home (Path): The ticket's home.
 
         Returns:
-            List[Tuple[str, str]]: Each ticket and the subject of its commit, oldest first.
+            List[Tuple[str, str]]: Each ticket and the subject of its commit from the ticket ID on, oldest first.
         """
         self.logger.debug("Tickets on branch: home %s.", home)
         develop = self.git.DEVELOP
@@ -169,7 +175,7 @@ class TicketPublisher:
         for subject in subjects.splitlines():
             match = self.TICKET_SUBJECT.match(subject)
             if match and match.group(1) not in [ticket for ticket, _ in found]:
-                found.append((match.group(1), subject))
+                found.append((match.group(1), subject[match.start(1) :]))
         return found
 
     def open_pull_requests(self, home: Path, branch: str) -> List[JsonTypes.Value]:

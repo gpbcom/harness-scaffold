@@ -11,6 +11,11 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   its commit on `feature/tickets`, its pull request open. Every script that needs it (`tickets.py`, `board.py`,
   `efficiency.py`, `roadmap_gantt.py pilots`) uses that function, never a count of its own, and so do the open
   tickets: a done ticket is never open nor holds a file, whatever it left behind (TKT-16, L-106).
+- **A ticket's commit is `<ID>: <title>`, and every reader finds it after an icon too** (L-155): `finish` leaves the
+  icon of `TICKET.md`'s heading out of the subject, and `TicketPublisher.TICKET_SUBJECT` takes a subject's ticket after
+  any icon. So the finished tickets of `TicketLedger` (in review for `resolve`, `next`, `watch` and `check`) and the
+  shared pull request's title and `Closes` lines, which `finish` writes again on the open pull request, hold every
+  ticket committed on `feature/tickets`.
 - `/ticket-plan` (`tickets.py done`) and `/ticket-run` (`tickets.py check`) refuse a ticket done or finished, even with
   `--force`; `/issue-plan`, `/issue-run`, `tickets.py approve` and `tickets.py next` leave such tickets out.
 - **Every harness command can run again on the same input** and does nothing twice: a resumed bootstrap counts what
@@ -23,7 +28,9 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
 
 **Why:** on 2026-11-28 T1.06's push hit the moment `automerge` merged and deleted `feature/tickets`; the commit stayed
 local, every `finish` after it refused, and the agents may not push by hand, so the ticket and the three tickets behind
-its locks were stuck. Before that, groups knew only merged tickets, not closed ones; `approve` would have approved the plan of a finished
+its locks were stuck. On 2026-12-22 T9.05's commit took the icon of its `TICKET.md` heading
+(`🎫 T9.05: Install scripts`): the shared pull request #463 kept the title `Tickets T8.05, T5.09`, and `watch` printed
+`CAN START T9.05` for a ticket already pushed. Before that, groups knew only merged tickets, not closed ones; `approve` would have approved the plan of a finished
 ticket; the bootstrap stopped on a link it had made just before a stop; and `/ticket-run` would have run a merged
 ticket again. Each came from a command that assumed it ran once, on fresh input.
 
@@ -31,6 +38,9 @@ ticket again. Each came from a command that assumed it ran once, on fresh input.
 publishes the commit it made, and still refuses once the ticket is published), the tests of
 `tests/harness/tickets/test_groups.py` (done tickets never planned, approved or run again), of
 `tests/harness/board/test_board.py` (resume) and of `tests/harness/roadmap_gantt/test_roadmap_gantt_pilots.py` (a
-ticket done without an `EXPLAIN.md`, or behind a stale local `develop`, is no pilot) and of
-`tests/harness/tickets/done/test_done_ticket_holds_nothing.py` (a done ticket is no open ticket) pass;
+ticket done without an `EXPLAIN.md`, or behind a stale local `develop`, is no pilot), of
+`tests/harness/tickets/done/test_done_ticket_holds_nothing.py` (a done ticket is no open ticket), of
+`tests/harness/tickets/review/test_committed_review.py` (a ticket committed with an icon is in review and never starts
+again), and of `tests/harness/ticket_tree/shared_title/test_shared_title.py` (the commit has no icon, and the shared
+pull request's title lists every ticket committed) pass;
 `grep -n 'done_tickets' .claude/scripts/github/board.py` finds the board using it.

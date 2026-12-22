@@ -178,13 +178,23 @@ class TicketFinisher:
 
         Returns:
             str: The title (``T0.07: Set up the continuous integration``), or the ticket ID.
+
+        Notes:
+            - **The title starts at the ticket ID, any icon before it left out** (L-155): the heading
+              ``# 🎫 T9.05: Install scripts`` gives the subject ``T9.05: Install scripts``, which every reader of the
+              branch's commits (``TicketPublisher.TICKET_SUBJECT``, ``PushScope``, ``fixup``) takes for the ticket's.
         """
         self.logger.debug("Ticket title: home %s, ticket %s.", home, ticket)
         ticket_md = home / self.states.ticket_folder(ticket) / "TICKET.md"
         if ticket_md.is_file():
             for line in ticket_md.read_text(encoding="utf-8").splitlines():
                 if line.startswith("# "):
-                    return line[2:].strip() or ticket
+                    heading = line[2:].strip()
+                    match = TicketPublisher.TICKET_SUBJECT.match(heading)
+                    if match and match.group(1) == ticket and heading[: match.start(1)].strip():
+                        self.logger.debug("Left the icon %r out of the title of %s.", heading[: match.start(1)], ticket)
+                        heading = heading[match.start(1) :]
+                    return heading or ticket
         return ticket
 
     def _commit_paths(
@@ -309,7 +319,8 @@ class TicketFinisher:
         )
         for line in listed.splitlines() if code == 0 else []:
             sha, _, subject = line.partition(" ")
-            if subject.startswith(f"{ticket}:"):
+            match = TicketPublisher.TICKET_SUBJECT.match(subject)
+            if match and match.group(1) == ticket and subject[match.end(1) :].startswith(":"):
                 return sha
         return ""
 

@@ -1490,6 +1490,16 @@
     "kind": "test",
     "path": "tests/harness/tickets/done/test_done_ticket_holds_nothing.py",
     "what": "the open tickets, the states and the checks leave out the done tickets of DoneDefinition, the one definition of done (L-106)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/tickets/review/test_committed_review.py",
+    "what": "a ticket committed on feature/tickets is in review, its subject after an icon or not: next leaves it out, check refuses it even forced, and the report shows it with the shared pull request whose title names it (L-155)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/shared_title/test_shared_title.py",
+    "what": "finish commits <ID>: <title> without the heading's icon, and titles the open shared pull request with every ticket committed on the branch, an icon in a subject or not (L-155)"
    }
   ],
   "TKT-24": [

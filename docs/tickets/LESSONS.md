@@ -154,6 +154,7 @@ happened, so that each problem is closed once and never met twice
 | [L-152](#l-152) | 2026-12-22 | The stop hook refused workers for a convention failure only in another open ticket's file | 🟢 Closed |
 | [L-153](#l-153) | 2026-12-22 | The plan view a scribe redrew in the main checkout failed the verifier again, drawn by another ticket's renderer | 🟢 Closed |
 | [L-154](#l-154) | 2026-12-22 | Pull requests waited on macOS packaging legs that GitHub cancelled before they started | 🟢 Closed |
+| [L-155](#l-155) | 2026-12-22 | A ticket committed with an icon before its ID was left out of the shared pull request's title and reported as may start | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -2218,3 +2219,31 @@ happened, so that each problem is closed once and never met twice
   A leg left out is no check, so automerge.yml, which waits for every check of the head commit, never waits for it.
 - **Test:** `tests/ci/workflows/test_package_workflows.py`
 - **Rule:** [TKT-15](../../.claude/rules/tickets.md#tkt-15)
+
+### <a id="l-155"></a>L-155: A ticket committed with an icon before its ID was left out of the shared pull request's title and reported as may start
+
+- **Status:** 🟢 Closed
+- **Seen:** 2026-12-22 19:19, the shared pull request #463 and tickets.py watch, after T9.05's finish
+- **What happened:** feature/tickets held 27d67d8a0 T8.05: Deterministic verdicts, f057b4b99 T5.09: Review and the
+  person's push approval and 3d671e5fc 🎫 T9.05: Install scripts, and #463's head was 3d671e5fc. Yet #463 kept the title
+  Tickets T8.05, T5.09 and no Closes line for T9.05, and tickets.py watch reported T9.05 ✅ approved · ▶️ may start and
+  printed CAN START T9.05, inviting a second run of a ticket already committed and pushed.
+- **Cause:** TicketFinisher._ticket_title took the commit's subject from TICKET.md's first heading as it is, and T5.31's
+  uncommitted restyle of the ticket template, in the main checkout, had given that heading an icon (# 🎫 T9.05: Install
+  scripts). Every reader of the shared branch's commits matched TicketPublisher.TICKET_SUBJECT, ^(T\d+\.\d{2})[: ], from
+  the first character: tickets_on_branch, which writes the pull request's title and body, and
+  TicketLedger.finished_tickets, which makes a ticket in review for resolve, next, watch and check. The commit with the
+  icon named no ticket for any of them. The report's pull request line also matched the shared pull request only by a
+  title starting with <ID>:, never Tickets <ID>, <ID>.
+- **Fix:** TicketFinisher._ticket_title leaves the icon before the ticket ID of TICKET.md's heading out of the commit's
+  subject, which is <ID>: <title> again. TicketPublisher.TICKET_SUBJECT, the one pattern of a ticket's commit
+  (tickets_on_branch, TicketLedger.finished_tickets, BranchJudge, CheckoutFollower, HistoryReader,
+  PrerequisiteInterfaces), takes the ticket after any icon, ^\W*(T\d+\.\d{2})[: ], and tickets_on_branch gives the
+  subject from the ID on, so finish titles and fills the open shared pull request with every ticket committed (Tickets
+  T8.05, T5.09, T9.05 for #463) through the REST PATCH it already made. _unpublished_commit uses the same pattern, and
+  GroupReport.own_pull_request shows the shared pull request for every ticket its Tickets <ID>, <ID> title names. Proof:
+  without the fix the three tests of test_shared_title.py on the icon and four of test_committed_review.py fail (watch's
+  state, next, check, the pull request line); with it all pass.
+- **Test:** `tests/harness/ticket_tree/shared_title/test_shared_title.py`,
+  `tests/harness/tickets/review/test_committed_review.py`
+- **Rule:** [TKT-23](../../.claude/rules/tickets.md#tkt-23)

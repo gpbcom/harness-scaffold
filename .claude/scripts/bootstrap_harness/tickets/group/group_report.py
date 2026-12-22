@@ -22,6 +22,7 @@ class GroupReport:
         LABEL (Dict[str, str]): The label of each state.
         CHECKS_JQ (str): The filter of the checks of a commit: the latest run of each check name, counted as
             ``success``, ``failure``, ``pending`` or ``skipped``.
+        SHARED_TITLE (str): The start of the title of a shared pull request of several tickets, ``Tickets <ID>, <ID>``.
         groups (TicketGroups): The groups and the state of their tickets.
         logger (Logger): Logger instance.
 
@@ -34,7 +35,8 @@ class GroupReport:
           2026-12-21 the macOS job of #437 was cancelled, GitHub having no runner, and the line read ``✅8 ❌0 ⏳0
           ⏭️1``.
         - **A ticket is shown only with its own pull request**: the open one of its branch ``feature/<ID>``, or the open
-          one of the shared branch whose title starts with ``<ID>:``, never another ticket's. On 2026-12-21 T6.06, in
+          one of the shared branch whose title starts with ``<ID>:`` or names it in ``Tickets <ID>, <ID>``, the title
+          ``TicketPublisher`` gives several tickets, never another ticket's. On 2026-12-21 T6.06, in
           its own worktree and no longer open in the main checkout, was shown with the pull request and the checks of
           T7.03, which holds ``feature/tickets``.
         - **Only the latest run of each check name counts**, the one with the highest ``id``: after
@@ -51,6 +53,7 @@ class GroupReport:
         ("planning", "🛠️", "plan being written"),
         ("no_plan", "⬜", "no plan"),
     )
+    SHARED_TITLE: ClassVar[str] = "Tickets "
     ICON: ClassVar[Dict[str, str]] = {name: icon for name, icon, _ in STATES}
     LABEL: ClassVar[Dict[str, str]] = {name: label for name, _, label in STATES}
     CHECKS_JQ: ClassVar[str] = (
@@ -149,7 +152,8 @@ class GroupReport:
 
         Returns:
             Optional[Tuple[str, str]]: The number and the head commit of the pull request of the branch
-            ``feature/<ticket>``, else of the shared branch when its title starts with ``<ticket>:``, else ``None``.
+            ``feature/<ticket>``, else of the shared branch when its title starts with ``<ticket>:`` or names it in
+            ``Tickets <ID>, <ID>``, else ``None``.
         """
         try:
             requests = json.loads(listing) if listing.strip() else []
@@ -161,7 +165,9 @@ class GroupReport:
             for request in requests:
                 if request.get("headRefName") != branch:
                     continue
-                if titled and not str(request.get("title", "")).startswith(f"{ticket}:"):
+                title = str(request.get("title", ""))
+                named = title.removeprefix(self.SHARED_TITLE).split(", ") if title.startswith(self.SHARED_TITLE) else []
+                if titled and not title.startswith(f"{ticket}:") and ticket not in named:
                     continue
                 return str(request["number"]), str(request["headRefOid"])
         return None

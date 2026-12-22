@@ -156,6 +156,7 @@ happened, so that each problem is closed once and never met twice
 | [L-154](#l-154) | 2026-12-22 | Pull requests waited on macOS packaging legs that GitHub cancelled before they started | 🟢 Closed |
 | [L-155](#l-155) | 2026-12-22 | A ticket committed with an icon before its ID was left out of the shared pull request's title and reported as may start | 🟢 Closed |
 | [L-156](#l-156) | 2026-12-22 | The stop hook refused a worker for the plan check of done tickets' PLAN.md it only restyled | 🟢 Closed |
+| [L-157](#l-157) | 2026-12-22 | The check cap ran out before the full suite on a loaded machine | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -2263,3 +2264,15 @@ happened, so that each problem is closed once and never met twice
   note, when done cannot be read.
 - **Test:** `tests/harness/check_touched/others/test_check_touched_done_plans.py`
 - **Rule:** [TKT-13](../../.claude/rules/tickets.md#tkt-13)
+
+### <a id="l-157"></a>L-157: The check cap ran out before the full suite on a loaded machine
+
+- **Status:** 🟢 Closed
+- **Seen:** T3.11, 2026-12-22
+- **What happened:** Verify stopped with pytest tests: timed out after 900 s, though no test hung
+- **Cause:** CheckCommands.TIMEOUT_S was 900 s while the suite of 30 000 tests took up to 787 s on a quiet machine, and
+  ten tickets ran at a load of 17
+- **Fix:** TIMEOUT_S is 2700 s: at least three times the longest recorded suite run, and half the verifier's Bash call
+  at most
+- **Test:** `tests/harness/checks/load/test_timeout_room.py`
+- **Rule:** [TKT-6](../../.claude/rules/tickets.md#tkt-6)

@@ -5,8 +5,12 @@ from typing import Dict, Type
 import pytest
 
 from hscaffold.core.exception.enums import ExitCode
+from hscaffold.module.rule.efficiency import exception as efficiency_exception
 from hscaffold.module.rule.efficiency.exception import (
     SEEfficiencyAnalystFailedError,
+    SEEfficiencyEpicInvalidError,
+    SEEfficiencyEpicNotDoneError,
+    SEEfficiencyEpicUnknownError,
     SEEfficiencyError,
     SEEfficiencyPhaseInvalidError,
     SEEfficiencyPhaseNotDoneError,
@@ -20,6 +24,9 @@ class TestEfficiencyErrors:
     EXIT_CODES: Dict[Type[SEEfficiencyError], ExitCode] = {
         SEEfficiencyError: ExitCode.FAILURE,
         SEEfficiencyAnalystFailedError: ExitCode.FAILURE,
+        SEEfficiencyEpicInvalidError: ExitCode.USAGE,
+        SEEfficiencyEpicNotDoneError: ExitCode.FAILURE,
+        SEEfficiencyEpicUnknownError: ExitCode.USAGE,
         SEEfficiencyPhaseInvalidError: ExitCode.USAGE,
         SEEfficiencyPhaseNotDoneError: ExitCode.FAILURE,
         SEEfficiencyPhaseUnknownError: ExitCode.USAGE,
@@ -47,3 +54,10 @@ class TestEfficiencyErrors:
 
         assert error.cause == "It failed."
         assert error.action == "Fix it."
+
+    def test_the_package_exports_the_nine_errors_sorted(self) -> None:
+        exported = list(efficiency_exception.__all__)
+
+        assert exported == sorted(exported)
+        assert sorted(item.__name__ for item in self.EXIT_CODES) == exported
+        assert len(exported) == 9

@@ -76,7 +76,11 @@ class EfficiencyCollection(RulesFlow):
         """
         return self.NOT_KNOWN if value is None else str(value)
 
-    def _ticket_line(self, ticket: TicketFacts) -> str:
+    ############################
+    # Publicly Exposed Methods #
+    ############################
+
+    def ticket_line(self, ticket: TicketFacts) -> str:
         """Write the line of one ticket.
 
         Args:
@@ -101,10 +105,6 @@ class EfficiencyCollection(RulesFlow):
             line = line.replace(f"agent time {self.NOT_KNOWN} s,", f"agent time {self.NOT_KNOWN},")
         return line
 
-    ############################
-    # Publicly Exposed Methods #
-    ############################
-
     def lines(self, facts: PhaseFacts) -> List[str]:
         """Write the facts as plain lines.
 
@@ -116,7 +116,7 @@ class EfficiencyCollection(RulesFlow):
         """
         done = sum(1 for ticket in facts.tickets if ticket.done)
         result = [self.PHASE_LINE.format(phase=facts.phase, count=len(facts.tickets), done=done)]
-        result.extend(self._ticket_line(ticket) for ticket in facts.tickets)
+        result.extend(self.ticket_line(ticket) for ticket in facts.tickets)
         if not facts.host_available:
             result.append(self.HOST_LINE)
         self.logger.debug("Wrote %d lines for %s.", len(result), facts.phase)

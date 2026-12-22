@@ -108,41 +108,6 @@ class EfficiencyReportWriting(RulesFlow):
             return None
         return self.report.read(before)
 
-    async def _analyst(self, prompt: str) -> str:
-        """Run the analyst once and give its text.
-
-        Args:
-            prompt (str): The prompt of the analyst.
-
-        Returns:
-            str: The text of its answer.
-
-        Raises:
-            SEEfficiencyAnalystFailedError: When the run fails, is not done or gives no text.
-        """
-        request = AgentRunRequestBuilder().build(
-            self.TASK_ID, AgentKind.EFFICIENCY_ANALYST, prompt, str(self.root), self.TIMEOUT_S
-        )
-        run = AgentRunFactory(self._adapter(), request).create()
-        self.root.mkdir(parents=True, exist_ok=True)
-        try:
-            await run.execute()
-        except SEAgentRunError as error:
-            self.logger.error("The analyst could not run: %s.", type(error).__name__)
-            raise SEEfficiencyAnalystFailedError(
-                f"The efficiency analyst could not run: {error}",
-                "Check the AI tool, then write the report again.",
-            ) from error
-        result = run.result
-        if result is None or result.status != AgentStatus.DONE or not result.output.text.strip():
-            status = result.status.value if result is not None else "none"
-            self.logger.error("The analyst gave no report, status %s.", status)
-            raise SEEfficiencyAnalystFailedError(
-                "The efficiency analyst gave no report.",
-                "Write the report again.",
-            )
-        return result.output.text
-
     ############################
     # Publicly Exposed Methods #
     ############################
@@ -185,6 +150,41 @@ class EfficiencyReportWriting(RulesFlow):
         self.logger.debug("Built the prompt of %s from %d parts.", facts.phase, len(parts))
         return "\n\n".join(parts)
 
+    async def analyse(self, prompt: str) -> str:
+        """Run the analyst once and give its text.
+
+        Args:
+            prompt (str): The prompt of the analyst.
+
+        Returns:
+            str: The text of its answer.
+
+        Raises:
+            SEEfficiencyAnalystFailedError: When the run fails, is not done or gives no text.
+        """
+        request = AgentRunRequestBuilder().build(
+            self.TASK_ID, AgentKind.EFFICIENCY_ANALYST, prompt, str(self.root), self.TIMEOUT_S
+        )
+        run = AgentRunFactory(self._adapter(), request).create()
+        self.root.mkdir(parents=True, exist_ok=True)
+        try:
+            await run.execute()
+        except SEAgentRunError as error:
+            self.logger.error("The analyst could not run: %s.", type(error).__name__)
+            raise SEEfficiencyAnalystFailedError(
+                f"The efficiency analyst could not run: {error}",
+                "Check the AI tool, then write the report again.",
+            ) from error
+        result = run.result
+        if result is None or result.status != AgentStatus.DONE or not result.output.text.strip():
+            status = result.status.value if result is not None else "none"
+            self.logger.error("The analyst gave no report, status %s.", status)
+            raise SEEfficiencyAnalystFailedError(
+                "The efficiency analyst gave no report.",
+                "Write the report again.",
+            )
+        return result.output.text
+
     async def write(self, phase: str) -> ExitCode:
         """Write the efficiency report of a done phase, and keep it only when its check passes.
 
@@ -207,7 +207,7 @@ class EfficiencyReportWriting(RulesFlow):
                 "Write the report once every ticket of the phase is done.",
             )
         previous = self._previous(facts.phase)
-        text = await self._analyst(self.prompt(facts, previous, self.template()))
+        text = await self.analyse(self.prompt(facts, previous, self.template()))
         found = self.checker.findings(text, facts)
         if found:
             for item in found:

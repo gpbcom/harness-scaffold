@@ -52,6 +52,9 @@
 > `EfficiencySection`, the sections of the report in their order, and `LeverPriority`, the priority of a lever. The
 > report is specified by [E-F7-03](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/data/e-f7-03-efficiency-report.md)
 > and [UC-F7-06](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-06-write-the-efficiency-report-of-a-phase.md).
+> T6.15 adds `EpicFacts` in `efficiency/epic/`, the facts of an epic that its efficiency report is written from, with its
+> `TicketFacts` and whether the host was available. Its keys are kebab-case, as `harness.yaml` names them (D38). It is
+> specified by [UC-F7-10](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-10-write-the-efficiency-report-of-an-epic.md).
 
 ## 📑 Table of contents
 
@@ -537,7 +540,8 @@ backlog has been judged, and it is empty in a rule file that was never added wit
 
 The facts of a phase are the models of the efficiency report, read by the reader of `module/rule/efficiency/` and then
 judged by its check. A `PhaseFacts` holds the phase, its `TicketFacts` and whether the host was available, with no ticket
-listed twice. A `TicketFacts` holds one ticket's done state, its calls, its agent time, its tokens by agent kind and model,
+listed twice. An `EpicFacts` holds the same for one epic, `E<n>.<m>`, with its `TicketFacts` and `host-available`, read
+with kebab-case keys, and no ticket listed twice ([UC-F7-10](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-10-write-the-efficiency-report-of-an-epic.md)). A `TicketFacts` holds one ticket's done state, its calls, its agent time, its tokens by agent kind and model,
 its events and the time its pull request was open, each optional where the run did not record it. An `EfficiencyFinding`
 names the section of the report it is about, the line, the subject and the message, and `EfficiencySection` lists the
 sections in the order the report keeps them. `LeverPriority` holds the three priorities a lever may carry.
@@ -547,6 +551,11 @@ classDiagram
     direction LR
     class PhaseFacts {
         +phase str
+        +tickets List
+        +host_available bool
+    }
+    class EpicFacts {
+        +epic str
         +tickets List
         +host_available bool
     }
@@ -572,6 +581,7 @@ classDiagram
         <<enumeration>>
     }
     PhaseFacts o-- TicketFacts
+    EpicFacts o-- TicketFacts
     EfficiencyFinding --> EfficiencySection
 ```
 
@@ -588,6 +598,7 @@ Each model has one file of exceptions, in the `exception/` folder beside it. Its
 | `EnforcerCommand` | [`SEInvalidEnforcerCommandException`](enforcer/command/exception/enforcer_command_exceptions.py) and `SEEnforcerCommandInvalidFileKey`, `SEEnforcerCommandInvalidFilePattern`, `SEEnforcerCommandInvalidLine`, `SEEnforcerCommandInvalidOutput`, `SEEnforcerCommandNoFileKey`, `SEEnforcerCommandNoFilePattern` |
 | `EnforcerOutcome` | [`SEInvalidEnforcerOutcomeException`](enforcer/outcome/exception/enforcer_outcome_exceptions.py) and `SEEnforcerOutcomeInvalidFailed`, `SEEnforcerOutcomeInvalidFiles` |
 | `EnforcerPattern` | [`SEInvalidEnforcerPatternException`](enforcer/pattern/exception/enforcer_pattern_exceptions.py) and `SEEnforcerPatternInvalidExpression`, `SEEnforcerPatternInvalidPresence`, `SEEnforcerPatternInvalidTarget` |
+| `EpicFacts` | [`SEInvalidEpicFactsException`](efficiency/epic/exception/epic_facts_exceptions.py) and `SEEpicFactsDuplicateTicket`, `SEEpicFactsInvalidEpic`, `SEEpicFactsInvalidHostAvailable`, `SEEpicFactsInvalidTickets` |
 | `GapChange` | [`SEInvalidGapChangeException`](gap/exception/gap_change_exceptions.py) and `SEGapChangeInvalidFixPaths`, `SEGapChangeInvalidRuleIds`, `SEGapChangeInvalidTestPaths`, `SEGapChangeInvalidTestsPassingWithoutFix` |
 | `HookDecision` | [`SEInvalidHookDecisionException`](hook/decision/exception/hook_decision_exceptions.py) and `SEHookDecisionInvalidMessages`, `SEHookDecisionInvalidVerdict` |
 | `HookEvent` | [`SEInvalidHookEventException`](hook/event/exception/hook_event_exceptions.py) and `SEHookEventInvalidAgentId`, `SEHookEventInvalidCwd`, `SEHookEventInvalidName`, `SEHookEventInvalidPaths`, `SEHookEventInvalidTool` |
@@ -646,8 +657,10 @@ rule/
 │   │   ├── example.py  # Name and text
 │   │   └── exception/  # The errors of a draft example
 │   └── exception/      # The errors of a draft
-├── efficiency/         # TicketFacts and PhaseFacts, the facts of the efficiency report, and EfficiencyFinding
+├── efficiency/         # TicketFacts, PhaseFacts and EpicFacts, the facts of the efficiency report, and EfficiencyFinding
 │   ├── enums.py        # EfficiencySection and LeverPriority
+│   ├── epic/           # EpicFacts, the facts of one epic
+│   │   └── exception/  # The errors of the facts of an epic
 │   ├── finding/        # EfficiencyFinding, one gap that the check of a report finds
 │   │   └── exception/  # The errors of a finding
 │   ├── phase/          # PhaseFacts, the facts of one phase

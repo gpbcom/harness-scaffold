@@ -78,6 +78,11 @@
    },
    {
     "kind": "test",
+    "path": "tests/harness/check_plan/paths/test_check_plan_normal_paths.py",
+    "what": "a files entry that is not a normalised path from the repository root (a '.' or '..' segment, a leading '/' or './', a '//', a backslash) is refused at approval with its normal form, T8.05's K10 among them; a normalised file, folder or glob passes (L-149)"
+   },
+   {
+    "kind": "test",
     "path": "tests/harness/planner_facts/test_planner_facts.py",
     "what": "every fact of the planner, from a fixture repository"
    },

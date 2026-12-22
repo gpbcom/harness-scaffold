@@ -148,7 +148,8 @@ happened, so that each problem is closed once and never met twice
 | [L-146](#l-146) | 2026-12-21 | A refresh --merged copy that predates develop's lines dropped them from the rebuilt commit | 🟢 Closed |
 | [L-147](#l-147) | 2026-12-21 | The report showed a ticket with another ticket's pull request | 🟢 Closed |
 | [L-148](#l-148) | 2026-12-22 | The stop hook refused a worker for mypy errors only in another task's tests | 🟢 Closed |
-| [L-149](#l-149) | 2026-12-22 | The files of a project's layout and a test's listed inputs in a plan were read as stale paths | 🟢 Closed |
+| [L-149](#l-149) | 2026-12-22 | The plan check accepted a files entry that is not a normalised path | 🟢 Closed |
+| [L-151](#l-151) | 2026-12-22 | The files of a project's layout and a test's listed inputs in a plan were read as stale paths | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -2094,7 +2095,23 @@ happened, so that each problem is closed once and never met twice
 - **Test:** `tests/harness/check_touched/runs/test_check_touched_mypy.py`
 - **Rule:** [TKT-13](../../.claude/rules/tickets.md#tkt-13)
 
-### <a id="l-149"></a>L-149: The files of a project's layout and a test's listed inputs in a plan were read as stale paths
+### <a id="l-149"></a>L-149: The plan check accepted a files entry that is not a normalised path
+
+- **Status:** 🟢 Closed
+- **Seen:** T8.05, /ticket-run gate, 2026-12-22
+- **What happened:** The planner of T8.05 gave K10 the files entry
+  src/hscaffold/model/module/qa/../../../module/qa/verdict/quarantine/quarantine.py. check_plan.py passed it, the person
+  approved the plan, and the run gate (StalePlanPaths) then refused it, since the brief cites the clean path and no
+  task's files create it.
+- **Cause:** PlanGraph checked only that files is a non-empty list of strings: a '..' or '.' segment, a leading '/' or
+  './', a '//' or a backslash went through, and two spellings of one file escape the one owner per wave (TKT-4) and the
+  start rule's file locks.
+- **Fix:** PlanGraph refuses, at approval, a files entry that is not a normalised path from the repository root, naming
+  the task, the path and its normal form; the planner's brief and the ticket-plan prompt ask for normalised paths.
+- **Test:** `tests/harness/check_plan/paths/test_check_plan_normal_paths.py`
+- **Rule:** [TKT-3](../../.claude/rules/tickets.md#tkt-3)
+
+### <a id="l-151"></a>L-151: The files of a project's layout and a test's listed inputs in a plan were read as stale paths
 
 - **Status:** 🟢 Closed
 - **Seen:** T7.11 and T5.12, 2026-12-22: check_plan_paths.py at the gate of the approved plans

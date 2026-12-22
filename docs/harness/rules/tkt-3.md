@@ -7,7 +7,8 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
 page, is the only source of the task graph and the one the workflow reads. `python3 .claude/scripts/tickets/plan.py render
 --ticket <ID>` writes from it, for the person, the waves table, a Mermaid dependency graph and one section per task
 with every field; that view is never edited by hand, and `plan.py check` prints nothing when it is up to date. Each task has: `id` (`K01`, `K02`... in plan order, the only ids the planner's schema accepts), `title`, `agent` (an agent of
-`.claude/agents/`), `depends_on`, `files` (the files it alone may change), `brief`, `done_when`, and `interface`. The waves are computed
+`.claude/agents/`), `depends_on`, `files` (the files it alone may change, each a normalised path from the
+repository root), `brief`, `done_when`, and `interface`. The waves are computed
 from `depends_on`. **The person approves by changing the line to `**Plan:** 🟢 Approved`**; `/ticket-run` refuses any
 other status. **The engine writes the page, never an agent:** `python3 .claude/scripts/tickets/plan.py write --ticket <ID>`
 writes `PLAN.md` from the planner's structured answer, whose schema refuses an empty field, so a task cannot reach the
@@ -72,19 +73,23 @@ its test task K05 writes in `tmp_path` (`docs/guide.md`, `docs/specs/mockup.html
 `docs/specifications`, one of the candidate folders the engine looks for in a scanned project, which K10 and K27 quote
 in a tuple of their interface (L-127). On 2026-12-21 it refused T7.02's for `docs/rules.md` and `docs/style.md`, the
 targets K10's examples give for the include lines `See @docs/rules.md.` and `@./docs/style.md` of the parser it
-specifies (L-132). On 2026-12-22 it refused T7.11's for `docs/prd.md`, `docs/project-brief.md` and
-`docs/architecture.md`, the files of a BMAD project that K07's and K08's interface says the reader `BmadReader` (its
-`FOLDER = "docs"`) reads, and T5.12's for `docs/.graphify-notes.md`, one of the inputs K08's test of a path predicate
-lists as no code graph (L-149).
+specifies (L-132). On 2026-12-22 it refused T8.05's approved plan, whose K10 owned
+`src/hscaffold/model/module/qa/../../../module/qa/verdict/quarantine/quarantine.py`, a spelling of the file its brief
+cited that no check had refused at approval and that escapes the one owner per wave and the start rule's file locks
+(L-149). The same day it refused T7.11's for `docs/prd.md`, `docs/project-brief.md` and `docs/architecture.md`, the
+files of a BMAD project that K07's and K08's interface says the reader `BmadReader` (its `FOLDER = "docs"`) reads, and
+T5.12's for `docs/.graphify-notes.md`, one of the inputs K08's test of a path predicate lists as no code graph (L-151).
 
 **Check:** `/ticket-run` reads the status first and stops when it is not approved. `python3 .claude/skills/ticket/scripts/check_plan.py <ID>`
-prints nothing (graph, waves, file ownership, tests first, and the pinned interfaces): `/ticket-plan` runs it after
+prints nothing (graph, waves, file ownership, normalised `files` paths, tests first, and the pinned interfaces): `/ticket-plan` runs it after
 writing `PLAN.md`, gives a refused plan back to the planner once with the check's problems, moves the card to 📝 Planned
 only when the check passes, and stops saying so when the fixed plan still fails (L-72,
-`tests/harness/workflows/plan_fixes/test_plan_fix_round.py`); `/ticket-run` runs it at the gate. The tests of `tests/harness/check_plan/test_check_plan_interfaces.py`
+`tests/harness/workflows/plan_fixes/test_plan_fix_round.py`); `/ticket-run` runs it at the gate. The tests of `tests/harness/check_plan/paths/test_check_plan_normal_paths.py` (a `files` entry with a `.` or `..`
+segment, a leading `/` or `./`, a `//` or a backslash is refused with its normal form, T8.05's K10 among them, and a
+normalised file, folder or glob passes), `tests/harness/check_plan/test_check_plan_interfaces.py`
 (a test-writer or an implementer that pins no interface is refused, so is an interface that points to another
 task's text, a plan from before is not), `tests/harness/wiring/test_ticket_workflows.py` (the plan schema accepts
-only `K<nn>` ids and the prompt asks for interfaces written in full),
+only `K<nn>` ids and the prompt asks for interfaces written in full and normalised `files` paths),
 `tests/harness/planner_facts/test_planner_facts.py` (each fact is read from a fixture repository) and
 `tests/harness/workflows/test_plan_facts_and_interfaces.py` (the planner is given the facts and the interface reaches
 both briefs) pass. `/ticket-run` runs `python3 .claude/skills/ticket/scripts/check_plan_paths.py <ID>` at the gate and

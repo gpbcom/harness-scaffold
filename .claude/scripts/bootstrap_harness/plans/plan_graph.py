@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import posixpath
 import re
 from logging import Logger, getLogger
 from typing import ClassVar, Dict, List, Optional, Set, Tuple
@@ -18,12 +19,17 @@ class PlanGraph:
         AGENTS (Tuple[str, ...]): The agents a task may be given.
         IMPLEMENTERS (Tuple[str, ...]): The agents that write code, each after the tests of a test-writer.
         TEST_AGENT (str): The agent that writes the tests, in the first wave.
+        ODD_SEGMENTS (Tuple[str, ...]): The segments a normalised path never holds: empty (``//``), ``.`` and ``..``.
         logger (Logger): Logger instance.
 
     Notes:
         - Tests come first (TKT-4): a test-writer task is in wave 1, and every implementer depends, directly or not,
           on a test-writer task.
         - **Within a wave, a file belongs to one task only**, so that the hand-offs of a wave never conflict.
+        - **Each ``files`` entry is a normalised path from the repository root** (L-149): no ``.`` or ``..`` segment,
+          no ``//``, no leading ``/`` or ``./`` and no backslash, a folder's trailing ``/`` allowed. Two spellings of
+          one file would escape the one owner per wave, the start rule's file locks and the run gate's paths, which
+          refused T8.05's approved plan for ``src/hscaffold/model/module/qa/../../../module/qa/...``.
         - A task is a JSON object read from the plan, so its fields are checked for their type before use.
     """
 
@@ -32,6 +38,7 @@ class PlanGraph:
     AGENTS: ClassVar[Tuple[str, ...]] = ("test-writer", "implementer", "frontend-implementer", "doc-writer")
     IMPLEMENTERS: ClassVar[Tuple[str, ...]] = ("implementer", "frontend-implementer")
     TEST_AGENT: ClassVar[str] = "test-writer"
+    ODD_SEGMENTS: ClassVar[Tuple[str, ...]] = ("", ".", "..")
 
     def __init__(self, logger: Optional[Logger] = None) -> None:
         """Create the check of a task graph.
@@ -55,6 +62,35 @@ class PlanGraph:
             bool: ``True`` for a valid wave.
         """
         return isinstance(value, int) and not isinstance(value, bool) and value >= 1
+
+    def _check_path(self, path: str, label: str) -> List[str]:
+        """Check that one ``files`` entry is a normalised path from the repository root.
+
+        Args:
+            path (str): The entry.
+            label (str): How the problem names the task.
+
+        Returns:
+            List[str]: The problem found, with the normal form when there is one, or nothing.
+
+        Notes:
+            - A folder's trailing ``/`` is kept (``src/hscaffold/pack/.graphify/``): only the segments before it count.
+            - The normal form is the path with its backslashes turned to ``/`` and its segments resolved; an absolute
+              path, or one that leaves the repository, has none.
+        """
+        segments = (path[:-1] if path.endswith("/") else path).split("/")
+        if "\\" not in path and not any(segment in self.ODD_SEGMENTS for segment in segments):
+            return []
+        slashed = path.replace("\\", "/")
+        normal = posixpath.normpath(slashed) + ("/" if slashed.endswith("/") else "")
+        self.logger.debug("Task %s lists a path not in normal form: %r.", label, path)
+        problem = (
+            f"task {label}: files entry {path!r} is not a normalised path from the repository root "
+            "(no '.', '..' or empty segment, no leading '/' or './', no backslash)"
+        )
+        if slashed.startswith("/") or normal.split("/")[0] in self.ODD_SEGMENTS:
+            return [f"{problem}: write it from the repository root."]
+        return [f"{problem}: write {normal!r}."]
 
     def _check_fields(self, task: JsonTypes.Object, label: str, known: Set[str]) -> List[str]:
         """Check the fields of one task.
@@ -85,6 +121,9 @@ class PlanGraph:
         files = task.get("files")
         if not isinstance(files, list) or not files or not all(isinstance(f, str) and f for f in files):
             problems.append(f"task {label}: files must be a non-empty list of strings: {files!r}.")
+        else:
+            for path in files:
+                problems.extend(self._check_path(str(path), label))
         wave = task.get("wave")
         if not self._is_wave(wave):
             problems.append(f"task {label}: wave must be an integer of 1 or more: {wave!r}.")

@@ -256,6 +256,9 @@ flowchart LR
     gui --> mockups[SpecMockupsCommand.mockups]
     mockups --> mockupmod[SpecMockups.mockups in module/spec/mockup]
     mockups --> leave
+    spec --> generate[SpecGenerateCommand.register, generate command]
+    generate --> generatemod[SpecGeneration.generate in module/spec/generation]
+    generatemod --> leave
     app --> ticket[TicketCommand.register, ticket group]
     ticket --> ticketopen[TicketCommand.open_ticket]
     ticketopen --> opening[TicketOpening.open_ticket in module/ticket/opening]
@@ -581,6 +584,17 @@ each command in the order `HscaffoldCommand.application()` registers it.
       Its exit codes are `0` (every mock-up is written or kept, or the capability is off), `1` (a failed state, or sample
       data that looks like a real person's, as [BR-F10-06](../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-06-screenshots-never-show-real-personal-data.md)
       forbids) and `2` (no browser, no usable `harness.yaml`, or a usage error).
+    - `generate`, registered by `SpecGenerateCommand.register()` in [`spec/generation/generate.py`](spec/generation/generate.py),
+      is a command with no sub-command. The command holds no logic: it calls `SpecGeneration.generate()` in
+      [`module/spec/generation/`](../module/spec/generation/generation.py) with the roots, the record and the folder, and
+      ends with `_leave()`. It writes the specification pages from the confirmed interview record ([UC-F4-04](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-04-generate-the-specifications-from-the-interview-record.md),
+      [BR-F11-06](../../../docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-06-the-interview-record-is-the-only-input-of-the-generated-specifications.md)).
+      Its options are:
+      - `--from <record>`, the interview record, `docs/INTERVIEW.md` when omitted;
+      - `--folder <path>`, the specifications folder, `docs/specs` when omitted.
+      Its exit codes are `0` (the specifications are generated, or there is nothing to do), `1` (an agent failure, or a
+      page still refused or failing the check) and `2` (a missing or unconfirmed record, or no AI tool). Nothing is
+      written on exit code `2`.
     - `retro`, registered by `RetroCommand.register()` in [`spec/retro.py`](spec/retro.py), is a group of six
       sub-commands, each one method of the class, which calls the retro-specification modules of
       [`module/spec/`](../module/spec/README.md) and ends with `_leave()`:
@@ -735,6 +749,7 @@ The exit codes of `qa doctor`, from the result of the three checks:
 | `CredentialsCommand` | [`credential/credential.py`](credential/credential.py) | None | `register(app)`, `set_credential(name)`, `show_credential(name)`, `remove_credential(name)` |
 | `SpecCommand` | [`spec/spec.py`](spec/spec.py) | `LifecycleCommand` | `register(app)`, `init(...)`, `new(...)`, `check(ctx, folder)` |
 | `SpecImpactCommand` | [`spec/impact.py`](spec/impact.py) | `LifecycleCommand` | `callback()`, `impact(ctx, spec_ids, output_format, folder)` |
+| `SpecGenerateCommand` | [`spec/generation/generate.py`](spec/generation/generate.py) | `LifecycleCommand` | `callback()`, `register(app)`, `generate(ctx, record, folder)` |
 | `SpecMockupsCommand` | [`spec/mockups.py`](spec/mockups.py) | `LifecycleCommand` | `callback()`, `register(app)`, which adds the group `gui`, and `mockups(ctx, screen, state, persona, interface, force, report_format, folder)` |
 | `TicketCommand` | [`ticket/ticket.py`](ticket/ticket.py) | `LifecycleCommand` | `register(app)`, `open_ticket(ctx, ticket_id)`, `plan_ticket(ctx, ticket_id)`, `run_ticket(ctx, ticket_id)` |
 | `BoardCommand` | [`board/board.py`](board/board.py) | `LifecycleCommand` | `callback()`, `register(app)`, which adds the group `board` |
@@ -809,6 +824,9 @@ src/hscaffold/command/
 ├── spec/              # The spec group
 │   ├── __init__.py    # Makes the folder a package
 │   ├── change.py      # SpecChangeCommand: the change group, with new, check, merge and archive, calling the change modules
+│   ├── generation/    # The generate command
+│   │   ├── __init__.py    # Makes the folder a package
+│   │   └── generate.py    # SpecGenerateCommand: the generate command, with --from and --folder, calling SpecGeneration
 │   ├── impact.py      # SpecImpactCommand: the impact sub-command, with --format and --folder, calling SpecImpact
 │   ├── mockups.py     # SpecMockupsCommand: the gui group, with mockups and its options, calling SpecMockups
 │   ├── retro.py       # RetroCommand: the retro group, with inventory, skeleton, new, check, gate and findings
@@ -879,6 +897,7 @@ uv run hscaffold spec retro gate --base develop
 uv run hscaffold spec retro findings journal-1.json journal-2.json --date 2026-12-18
 uv run hscaffold spec gui mockups
 uv run hscaffold spec gui mockups --screen S-F1-01 --format json
+uv run hscaffold spec generate --from docs/INTERVIEW.md --folder docs/specs
 uv run hscaffold credentials set github
 uv run hscaffold credentials show github
 uv run hscaffold credentials remove github
@@ -1106,6 +1125,9 @@ The tests of the credentials group are in [`tests/command/credential/`](../../..
   [module/telemetry](../module/telemetry/README.md), the consent flow that `hscaffold telemetry` calls.
 - [D2, Python with Rich and Typer](../../../docs/specs/06-decisions/vision/d2-python-with-rich-and-typer.md) and
   [D16, the names Harness-Scaffold and hscaffold](../../../docs/specs/06-decisions/vision/d16-name-harness-scaffold-and-hscaffold.md).
+- [UC-F4-04, generate the specifications from the interview record](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-04-generate-the-specifications-from-the-interview-record.md),
+  the use case that `hscaffold spec generate` delivers, with [BR-F4-04, nothing is invented](../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md),
+  [D30, the requirements interview skill](../../../docs/specs/06-decisions/product/d30-requirements-interview-skill.md) and [module/spec/generation](../module/spec/generation/generation.py), the module it calls.
 - [UC-F4-10, list what a change touches](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-10-list-what-a-change-touches.md),
   the use case that `hscaffold spec impact` delivers, with [module/spec/impact](../module/spec/impact/impact.py), the module it calls.
 - [UC-F4-11, propose a change as a delta](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-11-propose-a-change-as-a-delta.md), the use case that `hscaffold spec change` delivers, with

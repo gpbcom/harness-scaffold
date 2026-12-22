@@ -113,4 +113,5 @@ class TestSpecCommand:
             "new",
             "check",
             "impact",
+            "generate",
         ]

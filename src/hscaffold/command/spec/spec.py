@@ -10,6 +10,7 @@ import typer
 # First-party imports
 from hscaffold.command.lifecycle.lifecycle import LifecycleCommand
 from hscaffold.command.spec.change import SpecChangeCommand
+from hscaffold.command.spec.generation.generate import SpecGenerateCommand
 from hscaffold.command.spec.impact import SpecImpactCommand
 from hscaffold.command.spec.mockups import SpecMockupsCommand
 from hscaffold.command.spec.retro import RetroCommand
@@ -92,6 +93,7 @@ class SpecCommand(LifecycleCommand):
         RetroCommand().register(group)
         SpecMockupsCommand(version=self.version).register(group)
         SpecChangeCommand().register(group)
+        SpecGenerateCommand().register(group)
         app.add_typer(group, name=self.NAME, help=self.HELP)
         self.logger.debug("Registered the %s group.", self.NAME)
 

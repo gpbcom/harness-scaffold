@@ -13,10 +13,13 @@ TEMPLATES = Path(hscaffold.__file__).parent / "conf" / "templates"
 
 
 MOCKUP_BRIEF = TEMPLATES / "spec" / "mockup" / "brief.md"
+WRITER_BRIEF = TEMPLATES / "spec" / "generation" / "writer.md"
+REVIEWER_BRIEF = TEMPLATES / "spec" / "generation" / "reviewer.md"
+AI_BRIEFS = [MOCKUP_BRIEF, WRITER_BRIEF, REVIEWER_BRIEF]
 
 
 def spec_and_ticket_templates() -> List[Path]:
-    documents = [path for path in sorted((TEMPLATES / "spec").glob("**/*.md")) if path != MOCKUP_BRIEF]
+    documents = [path for path in sorted((TEMPLATES / "spec").glob("**/*.md")) if path not in AI_BRIEFS]
     return [*documents, TEMPLATES / "ticket" / "ticket.md"]
 
 
@@ -42,8 +45,9 @@ class TestTemplateIcons:
         names = {path.name for path in spec_and_ticket_templates()}
         assert {"decision.md", "root.md", "ticket.md"} <= names
 
-    def test_the_mockup_brief_for_an_ai_tool_holds_no_icon(self) -> None:
-        text = MOCKUP_BRIEF.read_text(encoding="utf-8")
+    @pytest.mark.parametrize("brief", AI_BRIEFS, ids=lambda path: f"{path.parent.name}/{path.name}")
+    def test_a_brief_for_an_ai_tool_holds_no_icon(self, brief: Path) -> None:
+        text = brief.read_text(encoding="utf-8")
         assert "{{icon:" not in text
         assert "{{badge:" not in text
         assert not any(icon in text for icon in DocumentIcons().every_icon())

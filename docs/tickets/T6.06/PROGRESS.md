@@ -104,6 +104,7 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 | 2026-12-21 18:17 | Push approved after the code review | 👤 person | 🟢 |
 | 2026-12-21 18:17 | develop moved: src/hscaffold/conf/README.md merged with it, both sides kept (L-126) | integrator | ✅ |
 | 2026-12-21 18:17 | Verify 1 | verifier | ✅ passed |
+| 2026-12-22 11:04 | #448 Windows Binary job: the frozen init asked a question with its input on NUL, as T6.06's release.yml template raises a secret-variable warning and Windows says NUL is a TTY. ModeProbe now counts a Windows input as a terminal only when it is a console (GetConsoleMode), with its test and README line | 🤖 main session | 🟢 |
 
 ## 🔜 Follow-ups
 

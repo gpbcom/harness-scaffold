@@ -140,10 +140,11 @@ The steps follow a run: the logs are set up, a command runs and reports, then th
    logged.
 5. **The mode.** `ModeProbe` ([`mode/mode.py`](output/mode/mode.py)) takes the environment, the streams and two flags
    (`plain`, `non_interactive`), and reads the real ones at each call by default. `is_interactive()` is false when
-   non-interactive mode was asked for, when `CI` is set, or when the input is closed or not a terminal. `is_plain()` is
-   true when plain output was asked for, when nobody can answer, when the output is not a terminal, when `NO_COLOR` is
-   set, when `TERM` is `dumb`, or when the encoding is not UTF-8. `width()` is read each time, from `COLUMNS` or the
-   terminal, and is unknown (`None`) below 40 columns or off a terminal. `encoding()` normalises the encoding of the out
+   non-interactive mode was asked for, when `CI` is set, or when the input is closed or not a terminal. On Windows, where
+   `isatty()` is true for every character device, the input is a terminal only when it is a console, so `NUL` is none.
+   `is_plain()` is true when plain output was asked for, when nobody can answer, when the output is not a terminal,
+   when `NO_COLOR` is set, when `TERM` is `dumb`, or when the encoding is not UTF-8. `width()` is read each time, from
+   `COLUMNS` or the terminal, and is unknown (`None`) below 40 columns or off a terminal. `encoding()` normalises the encoding of the out
    stream and assumes `utf-8` when it has none. `out_stream()` and `in_stream()` give the streams, and
    `help_markup()` gives the command help its markup: none in plain mode, so that the help is plain text even where
    Typer would force Rich's styles, as under `GITHUB_ACTIONS`.

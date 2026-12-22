@@ -99,6 +99,11 @@ class TestModeProbe:
         probe = ModeProbe(RICH_ENVIRONMENT, a_tty(monkeypatch), io.StringIO())
         assert probe.is_interactive() is False
 
+    def test_stdin_read_from_the_null_device_is_not_interactive(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        with open(os.devnull, encoding="utf-8") as stdin:
+            probe = ModeProbe(RICH_ENVIRONMENT, a_tty(monkeypatch), stdin)
+            assert probe.is_interactive() is False
+
     def test_a_closed_stdin_is_not_interactive(self, monkeypatch: pytest.MonkeyPatch) -> None:
         stdin = a_tty(monkeypatch)
         stdin.close()

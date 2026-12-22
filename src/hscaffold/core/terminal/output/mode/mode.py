@@ -2,6 +2,8 @@ from __future__ import annotations
 
 # Standard library imports
 import codecs
+import ctypes
+import importlib
 import io
 import os
 import sys
@@ -20,6 +22,9 @@ class ModeProbe:
         COLUMNS_VARIABLE (str): Environment variable that forces the width.
         WIDTH_COLS_MIN (int): Width below which no wrapping is added.
         RICH_MARKUP (str): Markup mode of a help drawn by Rich.
+        WINDOWS_NAME (str): The value of ``os.name`` on Windows.
+        WINDOWS_MODULE (str): The module that gives the system handle of a descriptor on Windows.
+        WINDOWS_LIBRARIES (str): The attribute of ``ctypes`` that loads the libraries of Windows.
         environment (Mapping[str, str]): The environment read.
         stdout (Optional[TextIO]): The given out stream.
         stdin (Optional[TextIO]): The given in stream.
@@ -35,6 +40,9 @@ class ModeProbe:
     COLUMNS_VARIABLE: ClassVar[str] = "COLUMNS"
     WIDTH_COLS_MIN: ClassVar[int] = 40
     RICH_MARKUP: ClassVar[Literal["rich"]] = "rich"
+    WINDOWS_NAME: ClassVar[str] = "nt"
+    WINDOWS_MODULE: ClassVar[str] = "msvcrt"
+    WINDOWS_LIBRARIES: ClassVar[str] = "windll"
 
     def __init__(
         self,
@@ -80,7 +88,38 @@ class ModeProbe:
         except ValueError:
             self.logger.debug("A stream is closed, so it is no terminal.")
             return False
+        if result and os.name == type(self).WINDOWS_NAME:
+            return self._is_console(stream)
         return result
+
+    def _is_console(self, stream: TextIO) -> bool:
+        """Tell whether a Windows stream that says it is a TTY is a console.
+
+        Args:
+            stream (TextIO): The stream to test.
+
+        Returns:
+            bool: ``False`` when the stream is a character device that is no console, such as ``NUL``.
+
+        Notes:
+            - **On Windows, ``isatty()`` is true for every character device**, ``NUL`` included, so a process whose
+              input is ``NUL`` would be asked questions no one can answer. A console is the device whose mode
+              ``GetConsoleMode`` can read.
+            - A stream with no descriptor, a stand-in of the tests, keeps the answer of its ``isatty()``.
+        """
+        try:
+            handle = importlib.import_module(type(self).WINDOWS_MODULE).get_osfhandle(stream.fileno())
+        except (OSError, ValueError, io.UnsupportedOperation):
+            self.logger.debug("A stream has no system handle, so its own answer is kept.")
+            return True
+        console_mode = ctypes.c_ulong()
+        is_console = bool(
+            getattr(ctypes, type(self).WINDOWS_LIBRARIES).kernel32.GetConsoleMode(
+                ctypes.c_void_p(handle), ctypes.byref(console_mode)
+            )
+        )
+        self.logger.debug("A Windows character device is %s console.", "a" if is_console else "no")
+        return is_console
 
     ############################
     # Publicly Exposed Methods #

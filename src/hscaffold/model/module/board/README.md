@@ -21,6 +21,10 @@
 > `BranchReason` and `BranchVerdictKind` of [`branch/enums.py`](branch/enums.py), and their exceptions. The survey, the
 > judge and the prune that build and use them are in [`module/board/`](../../../module/board/README.md).
 >
+> T6.01 writes the models of the board creation: `BoardRecord`, one item of the board, and `BoardRegister`, the content of
+> `.hscaffold/board.json`, with their exceptions. The creation that builds and writes them is in
+> [`module/board/board/`](../../../module/board/board/).
+>
 > T6.06 writes the models of the release: `ReleaseChange`, `SuiteResult` and `ReleaseRecord`, with the enums `ChangeKind`,
 > `ReleaseOutcome` and `ReleaseState` of [`release/enums.py`](release/enums.py), and their exceptions. The release flow that
 > builds them is in [`module/board/release/`](../../../module/board/release/).
@@ -49,6 +53,8 @@ rule asks:
 | [`branch/`](branch/) | `BranchAction`, `BranchLocation`, `BranchReason`, `BranchVerdictKind` | The enums, in [`branch/enums.py`](branch/enums.py) |
 | [`release/change/`](release/change/) | `ReleaseChange` | One change a release carries: its pull request number, title, branch and kind |
 | [`release/suite/`](release/suite/) | `SuiteResult` | The result of one test suite: its name, its test count and its time |
+| [`record/`](record/) | `BoardRecord` | One item of the board: its roadmap id, kind, title, tool id, address, parent, prerequisites and milestone |
+| [`register/`](register/) | `BoardRegister` | The tracked file `.hscaffold/board.json`: the board's address and its items, one per roadmap id |
 | [`release/record/`](release/record/) | `ReleaseRecord` | One release: its version, tag, branch, verdict, changes, documents and state |
 | [`release/`](release/) | `ChangeKind`, `ReleaseOutcome`, `ReleaseState` | The enums, in [`release/enums.py`](release/enums.py) |
 
@@ -58,6 +64,7 @@ The models deliver the following specification:
 | --- | --- |
 | The verdict of each branch, live, merged, abandoned or to keep, and the action `prune` takes | [UC-F6-05](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-05-give-each-branch-its-verdict-and-prune.md), [E-F6-02](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-02-branch-verdict.md) |
 | The prune deletes a branch only after its backup | [BR-F6-04](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-04-a-branch-is-deleted-only-after-a-backup.md) |
+| The board items, one per phase, epic and ticket, and the file that records them | [E-F6-01](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-01-board-item.md), [UC-F6-01](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-01-create-the-board-from-the-roadmap.md) |
 | The release record: its version, its tag, its branch, its suites and its verdict | [E-F6-03](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-03-release.md), [UC-F6-06](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-06-release-a-version.md) |
 
 ## 💼 Business logic
@@ -69,6 +76,11 @@ The models deliver the following specification:
   `integrated`, `superseded`, `own-commits` or `not-comparable`), so that a person can read why a branch stays.
 - **Deletion is allowed only for what is merged or abandoned.** `BranchVerdict` allows the action `delete` for a
   `merged` or an `abandoned` verdict and for no other. A protected or open branch can never be deleted by a verdict.
+- **A board item is one roadmap item.** `BoardRecord` accepts a roadmap id of a phase (`P6`), an epic (`E6.1`) or a
+  ticket (`T6.01`), and its kind must match that id. An epic names its phase as parent, and a ticket its epic. A
+  ticket's prerequisites are ticket ids.
+- **The register holds each item once.** `BoardRegister` refuses two items with one roadmap id, and an item with no
+  tool id, so that a second creation finds what the first one made (BR-F6-05).
 - **Only a live branch is rebased.** The action `rebase` is allowed for `live` only, and a `live` verdict may also carry
   the action `none`. A branch that cannot be compared is `live` with no rebase, so that nothing is moved blindly.
 - **A report is the survey of one run.** `BranchReport` lists the verdicts sorted by name, the base branch and its
@@ -165,6 +177,29 @@ The enums are in [`branch/enums.py`](branch/enums.py). The judge that gives the 
 [`judge/judge.py`](../../../module/board/branch/judge/judge.py), and the survey that builds the report is
 [`survey/survey.py`](../../../module/board/branch/survey/survey.py).
 
+### The board records
+
+`BoardRecord` and `BoardRegister` read and write kebab-case keys, as `.hscaffold/board.json` holds them (E-F6-01). Each
+model forbids any other key, and accepts the field name as well as its key.
+
+| Model | Key | Field | Meaning |
+| --- | --- | --- | --- |
+| `BoardRecord` | `roadmap-id` | `roadmap_id` | The roadmap id: `P6`, `E6.1` or `T6.01` (required) |
+| `BoardRecord` | `kind` | `kind` | `phase`, `epic` or `ticket`, as `BoardItemKind` (required) |
+| `BoardRecord` | `title` | `title` | The title of the item (required) |
+| `BoardRecord` | `tool-id` | `tool_id` | The id of the item in the board tool, once it is created |
+| `BoardRecord` | `url` | `url` | The address of the item in the board tool |
+| `BoardRecord` | `parent` | `parent` | The roadmap id of the parent: `P` for an epic, `E` for a ticket |
+| `BoardRecord` | `blocked-by` | `blocked_by` | The ticket ids that block the item |
+| `BoardRecord` | `milestone` | `milestone` | The milestone of the item, when the tool has milestones |
+| `BoardRegister` | `url` | `url` | The address of the board |
+| `BoardRegister` | `items` | `items` | The items, one per roadmap id |
+
+Their exceptions are in [`record/exception/`](record/exception/board_record_exceptions.py), with the base
+`SEInvalidBoardRecordException`, and in [`register/exception/`](register/exception/board_register_exceptions.py), with
+the base `SEInvalidBoardRegisterException`. A register refuses a duplicate roadmap id (`SEBoardRegisterDuplicateItem`)
+and an item without a tool id (`SEBoardRegisterItemWithoutToolId`).
+
 ## 🕸️ Code graph
 
 ![graphify graph of this folder](.graphify/graph.svg)
@@ -187,6 +222,12 @@ board/
 │   │   ├── exception/ # The SEBranchVerdict errors, the action rule among them
 │   │   └── verdict.py # The verdict model
 │   └── enums.py       # BranchAction, BranchLocation, BranchReason, BranchVerdictKind
+├── record/            # BoardRecord: one item of the board, as it is recorded
+│   ├── exception/     # The SEBoardRecord errors
+│   └── record.py      # The record model
+├── register/          # BoardRegister: the tracked file .hscaffold/board.json
+│   ├── exception/     # The SEBoardRegister errors
+│   └── register.py    # The register model
 ├── release/           # The release, one entity per folder
 │   ├── change/        # ReleaseChange: one change a release carries
 │   │   ├── exception/ # The SEReleaseChange errors
@@ -204,7 +245,8 @@ board/
 
 ## 🧪 Testing
 
-The tests of the folder are in `tests/model/module/board/`, one `Test<Model>` class per model. They run with:
+The tests of the folder are in `tests/model/module/board/`, one `Test<Model>` class per model, with `record/` and
+`register/` beside `branch/` and `release/`. They run with:
 
 ```bash
 uv run pytest tests/model/module/board -n 2
@@ -217,6 +259,6 @@ uv run pytest tests/model/module/board -n 2
 - [BR-F6-04, a branch is deleted only after a backup](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-04-a-branch-is-deleted-only-after-a-backup.md).
 - [E-F6-03, the release](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-03-release.md) and
   [UC-F6-06, release a version](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-06-release-a-version.md).
-- [The module of the board](../../../module/board/README.md) and [the models of the modules](../README.md).
+- [The module of the board](../../../module/board/README.md) and [the models of the modules](../../README.md).
 
 <p align="center"><sub>Part of <a href="../../../../../README.md">Harness-Scaffold</a>, the generic engine of the SimpleERP ticket harness · Apache-2.0</sub></p>

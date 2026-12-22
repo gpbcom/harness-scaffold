@@ -1,0 +1,78 @@
+{
+ "ticket": "T6.01",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T6.01/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/command/board/board.py src/hscaffold/command/board/create.py src/hscaffold/model/module/board/record/__init__.py src/hscaffold/model/module/board/record/exception/__init__.py src/hscaffold/model/module/board/record/exception/board_record_exceptions.py src/hscaffold/model/module/board/record/record.py src/hscaffold/model/module/board/register/__init__.py src/hscaffold/model/module/board/register/exception/__init__.py src/hscaffold/model/module/board/register/exception/board_register_exceptions.py src/hscaffold/model/module/board/register/register.py src/hscaffold/module/board/board/__init__.py src/hscaffold/module/board/board/creation/__init__.py src/hscaffold/module/board/board/creation/creation.py src/hscaffold/module/board/board/exception/__init__.py src/hscaffold/module/board/board/exception/board_creation_errors.py src/hscaffold/module/board/board/file/__init__.py src/hscaffold/module/board/board/file/file.py src/hscaffold/module/board/board/outline/__init__.py src/hscaffold/module/board/board/outline/outline.py tests/command/board/test_create.py tests/model/module/board/record/test_record.py tests/model/module/board/register/test_register.py tests/module/board/board/creation/conftest.py tests/module/board/board/creation/stand_in_tool.py tests/module/board/board/creation/test_creation.py tests/module/board/board/creation/test_failure.py tests/module/board/board/creation/test_option.py tests/module/board/board/creation/test_tracking.py tests/module/board/board/exception/test_board_creation_errors.py tests/module/board/board/file/test_file.py tests/module/board/board/outline/test_outline.py tests/module/board/board/sample_roadmap.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T6.01/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/command/board/board.py src/hscaffold/command/board/create.py src/hscaffold/model/module/board/record/__init__.py src/hscaffold/model/module/board/record/exception/__init__.py src/hscaffold/model/module/board/record/exception/board_record_exceptions.py src/hscaffold/model/module/board/record/record.py src/hscaffold/model/module/board/register/__init__.py src/hscaffold/model/module/board/register/exception/__init__.py src/hscaffold/model/module/board/register/exception/board_register_exceptions.py src/hscaffold/model/module/board/register/register.py src/hscaffold/module/board/board/__init__.py src/hscaffold/module/board/board/creation/__init__.py src/hscaffold/module/board/board/creation/creation.py src/hscaffold/module/board/board/exception/__init__.py src/hscaffold/module/board/board/exception/board_creation_errors.py src/hscaffold/module/board/board/file/__init__.py src/hscaffold/module/board/board/file/file.py src/hscaffold/module/board/board/outline/__init__.py src/hscaffold/module/board/board/outline/outline.py tests/command/board/test_create.py tests/model/module/board/record/test_record.py tests/model/module/board/register/test_register.py tests/module/board/board/creation/conftest.py tests/module/board/board/creation/stand_in_tool.py tests/module/board/board/creation/test_creation.py tests/module/board/board/creation/test_failure.py tests/module/board/board/creation/test_option.py tests/module/board/board/creation/test_tracking.py tests/module/board/board/exception/test_board_creation_errors.py tests/module/board/board/file/test_file.py tests/module/board/board/outline/test_outline.py tests/module/board/board/sample_roadmap.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T6.01/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T6.01/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T6.01/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T6.01/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T6.01",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T6.01/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T6.01",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T6.01/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

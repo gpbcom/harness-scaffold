@@ -17,10 +17,11 @@
 
 > [!NOTE]
 > **Status: partly built, in phase [P6](../../../../docs/specs/00-vision/roadmap/phases/07-p6-board-gitflow-and-release.md).**
-> T6.05 builds the branch verdicts (`hscaffold board branches`) and the prune (`hscaffold board prune`), and T6.06
-> builds the release (`hscaffold release`), with the models of
-> [`model/module/board/`](../../model/module/board/README.md). The other tickets of P6 (the board, the publication, the
-> issue forms, the claims and the work in progress) are still to come, in the sprints S17 and S18. What
+> T6.05 builds the branch verdicts (`hscaffold board branches`) and the prune (`hscaffold board prune`), T6.06
+> builds the release (`hscaffold release`), and T6.01 builds the creation of the board (`hscaffold board create`), with
+> the models of [`model/module/board/`](../../model/module/board/README.md). The other tickets of P6 (the column
+> mapping, the publication, the issue forms, the claims and the work in progress) are still to come, in the sprints S17
+> and S18. What
 > the adapters those tickets will call can do today is listed in the overview.
 
 ## 📑 Table of contents
@@ -43,10 +44,11 @@ It never names a tool: it reaches the Git host through `GitHostAdapter` ([`host.
 which `AdapterLookup` builds from `harness.yaml`, and reads the local repository through `BranchRepository`. The
 project-management interface `ProjectToolAdapter` ([`tool.py`](../../extension/adapter/pm/tool.py)) is not used yet.
 
-### What is built: the branch verdicts, the prune and the release
+### What is built: the branch verdicts, the prune, the release and the board creation
 
 | Ticket | Built | Where | Specification |
 | --- | --- | --- | --- |
+| T6.01 | `hscaffold board create [--dry-run]`: one board item per phase, epic and ticket, linked parent to child, recorded in `.hscaffold/board.json` as each is made, so that a second run creates nothing twice | [`board/`](board/), [`board/file/`](board/file/file.py), [`board/outline/`](board/outline/outline.py), [`board/creation/`](board/creation/creation.py), [`board/exception/`](board/exception/board_creation_errors.py), [`command/board/create.py`](../../command/board/create.py) | [UC-F6-01](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-01-create-the-board-from-the-roadmap.md), [BR-F6-05](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-05-one-board-item-per-phase-epic-and-ticket.md), [E-F6-01](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-01-board-item.md) |
 | T6.06 | `hscaffold release [<version>]`: the release on the host's workflow, or the files written here with `--local`, with the changelog and the notes on `release/<version>` | [`release/`](release/), [`command/board/release.py`](../../command/board/release.py) | [UC-F6-06](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-06-release-a-version.md), [FL-F6-02](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/flows/fl-f6-02-release-a-version.md), [E-F6-03](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-03-release.md), [BR-F6-03](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-03-a-release-reaches-the-main-branch-by-itself.md) |
 | T6.05 | One verdict per branch, local and on the host, and `prune` after a backup bundle | [`branch/`](branch/), [`flow.py`](flow.py), [`command/board/branches.py`](../../command/board/branches.py) | [UC-F6-05](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-05-give-each-branch-its-verdict-and-prune.md), [E-F6-02](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-02-branch-verdict.md), [BR-F6-04](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-04-a-branch-is-deleted-only-after-a-backup.md) |
 
@@ -56,8 +58,7 @@ The planned paths are those of the roadmap, and each ticket's plan may name them
 
 | Ticket | Delivers | Planned place under `src/hscaffold/` | Specification |
 | --- | --- | --- | --- |
-| T6.01 | `hscaffold board create`: one board item per phase, epic and ticket, linked parent to child, in the mapped columns, never twice | `module/board/board/`, `command/board/create.py` | [UC-F6-01](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-01-create-the-board-from-the-roadmap.md), [BR-F6-05](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-05-one-board-item-per-phase-epic-and-ticket.md) |
-| T6.02 | The six ticket states mapped to columns, and the moves the ticket commands make at each step | `module/board/column/`, `module/board/move/`, `module/ticket/run/` | [UC-F6-02](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-02-move-a-card-as-its-ticket-progresses.md), [FL-F6-01](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/flows/fl-f6-01-a-ticket-from-backlog-to-done.md), [BR-F6-06](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-06-columns-map-to-each-tool-s-own-states.md) |
+| T6.02 | The six ticket states mapped to columns, the first column of a new item, the local cache of the board, and the moves the ticket commands make at each step | `module/board/column/`, `module/board/move/`, `module/ticket/run/` | [UC-F6-02](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-02-move-a-card-as-its-ticket-progresses.md), [FL-F6-01](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/flows/fl-f6-01-a-ticket-from-backlog-to-done.md), [BR-F6-06](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-06-columns-map-to-each-tool-s-own-states.md) |
 | T6.03 | `hscaffold board`: the board in the terminal, with each ticket's worktree and pull request, and a plain form for CI | `module/board/view/`, `core/terminal/output/view/board/`, `command/board/show.py` | [UC-F6-03](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-03-show-the-board-in-the-terminal.md), [S-F6-01](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/screens/s-f6-01-board-in-the-terminal.md) |
 | T6.04 | Publish a branch with its automerge pull request (the command name `board publish` is Proposed) | `module/board/publication/`, `command/board/publish.py` | [UC-F6-04](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-04-publish-a-branch-with-its-automerge-pull-request.md), [BR-F6-01](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-01-long-lived-branches-change-only-through-pull-requests.md) |
 | T6.07 | The customer issue forms of each host, and the approval label on an issue an agent creates | `module/board/issue/` | [UC-F6-07](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-07-report-a-customer-issue.md) |
@@ -126,6 +127,10 @@ The branch verdicts are read-only. Only `prune` writes, and it does so in a fixe
 
 ```mermaid
 flowchart TD
+    create[hscaffold board create] --> creation[BoardCreation: the roadmap on the tool]
+    creation --> outline[BoardOutline: phases, epics, tickets]
+    creation --> file[BoardFile: .hscaffold/board.json]
+    creation --> tool[ProjectToolAdapter: create, link, board address]
     cmd[hscaffold board branches / prune] --> flow[BoardFlow: harness.yaml]
     flow --> prune[BranchPrune]
     prune --> survey[BranchSurvey: base, branches, verdicts]
@@ -231,6 +236,24 @@ classDiagram
         +reason: BranchReason
         +action: BranchAction
     }
+    class BoardCreation {
+        +dry_run: bool
+        +created: int
+        +existing: int
+        +linked: int
+        +create() ExitCode
+    }
+    class BoardOutline {
+        +records() List~BoardRecord~
+    }
+    class BoardFile {
+        +path() Path
+        +read() BoardRegister
+        +write(register)
+    }
+    BoardFlow <|-- BoardCreation
+    BoardCreation --> BoardOutline
+    BoardCreation --> BoardFile
     BoardFlow <|-- BranchPrune
     BranchPrune --> BranchSurvey
     BranchPrune --> BranchBackup
@@ -241,6 +264,39 @@ classDiagram
     BranchSurvey --> BranchReport
     BranchReport --> BranchVerdict
 ```
+
+### How `board create` works
+
+`hscaffold board create` puts the roadmap on the project-management tool. It is one class, `BoardCreation`, in
+[`board/creation/`](board/creation/creation.py), which the command calls once. It runs in this order:
+
+1. **Configuration.** `BoardFlow` reads `harness.yaml`. With no tool set (`none`), it prints that the roadmap stays in
+   files only, and it exits with success (REQ-T04-06).
+2. **Access.** `AdapterLookup` builds the tool's adapter from the configuration, and `check_access` asks it whether the
+   credential works. A refused credential raises `SEBoardCreationToolRefused`, which names the command that sets it.
+3. **Outline.** `BoardOutline` reads the phase pages and the ticket graph of the roadmap, and gives the records in
+   order: the phases by number, the epics by number, then the tickets by phase and number. A phase page missing, or a
+   malformed roadmap, raises before anything is created.
+4. **Register.** `BoardFile` reads `.hscaffold/board.json`, the tracked record of what is already on the board. Each
+   record whose roadmap id is not in it is missing, and the others are counted as already there.
+5. **Dry run.** With `--dry-run`, `BoardCreation` prints how many phases, epics and tickets would be created, and stops
+   there. It writes nothing and creates nothing.
+6. **Create.** The tool creates the project, then each missing record in order. Each item is created with its title,
+   its body (the kind, the roadmap id, the parent and the prerequisites), and a milestone when the tool has them. Then
+   its links are made: an epic or a ticket is linked to its parent, and a ticket to each ticket that blocks it.
+7. **Record at once.** As soon as an item is created, the register gets its tool id and its address, and
+   `.hscaffold/board.json` is written. A failed run therefore resumes where it stopped, and an item already recorded is
+   never created again. A failure of the tool raises `SEBoardCreationToolFailed` and says to run the command again.
+8. **Address.** When the tool gives a board address, it is written to the file and printed.
+
+The command prints a line with the counts of created items, existing items and links made. A tool that cannot do a
+step (a degraded operation) is reported as a warning, with what is done instead, and the run goes on.
+
+**No tool.** With the tool `none`, the command only prints that the roadmap stays in files, and no file is written.
+
+**What this ticket does not do.** The mapping of the six ticket states to columns, the first column of a new item and
+the local cache of the board belong to T6.02. Until then, `board create` does not move a card, and the columns are
+those the adapter gives.
 
 ### The release flow
 
@@ -327,6 +383,11 @@ board/
 │   ├── survey/        # BranchSurvey: the base, the branches and their verdicts
 │   ├── table/         # BranchTable: one row per branch, in the terminal
 │   └── ticket/        # BranchTicket: the ticket ids of names and subjects
+├── board/             # The board of the roadmap, its creation and its tracked file
+│   ├── creation/      # BoardCreation: the items created on the tool, each recorded at once
+│   ├── exception/     # The SEBoardCreation errors
+│   ├── file/          # BoardFile: .hscaffold/board.json, read and written
+│   └── outline/       # BoardOutline: the phases, epics and tickets of the roadmap, in order
 ├── exception/         # The SEBoard errors
 ├── flow.py            # BoardFlow: the project root and its harness.yaml, shared by the commands
 ├── release/           # ReleaseFlow: the release, its suites, its reports and its documents, one entity per folder
@@ -336,7 +397,8 @@ board/
 
 ## 🧪 Testing
 
-The tests of the folder are in `tests/module/board/`, mirroring its tree (`branch/` and `exception/`). They run with:
+The tests of the folder are in `tests/module/board/`, mirroring its tree (`board/`, `branch/` and `exception/`). They
+run with:
 
 ```bash
 uv run pytest tests/module/board -n 2

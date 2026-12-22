@@ -100,6 +100,7 @@ class TestTicketWorkflows:
         assert "Number the tasks K01, K02" in text
         assert "write every interface in full" in text
         assert "Write every files entry as a normalised path from the repository root" in text
+        assert "Name every folder of a files entry below src/hscaffold/ and tests/ with one singular word" in text
 
     def test_ticket_plan_moves_the_ticket_to_planned(self) -> None:
         assert "board.py move --ticket ${ID} --status planned" in repo_text(self.PLAN)

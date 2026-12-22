@@ -83,6 +83,11 @@
    },
    {
     "kind": "test",
+    "path": "tests/harness/check_plan/paths/test_check_plan_folder_names.py",
+    "what": "a files entry that puts a Python file in a folder the folder-names convention rule refuses (not singular, or several words) is refused at approval, naming the task, the entry, the folder and why, T9.04's tests/packaging/windows/ among them; winget, an uncountable name (status, progress), the harness's tests, the broken fixtures, the templates data folders and a file that is not Python pass; the rule's judgement is the convention's own FolderWord (L-150)"
+   },
+   {
+    "kind": "test",
     "path": "tests/harness/planner_facts/test_planner_facts.py",
     "what": "every fact of the planner, from a fixture repository"
    },

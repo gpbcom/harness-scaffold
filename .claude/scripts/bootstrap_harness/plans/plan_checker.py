@@ -9,6 +9,7 @@ from typing import ClassVar, List, Optional, Tuple
 
 # First-party imports
 from bootstrap_harness.models.json_types import JsonTypes
+from bootstrap_harness.plans.plan_folder_names import PlanFolderNames
 from bootstrap_harness.plans.plan_graph import PlanGraph
 from bootstrap_harness.plans.plan_interfaces import PlanInterfaces
 from bootstrap_harness.plans.plan_shared_files import PlanSharedFiles
@@ -24,6 +25,7 @@ class PlanChecker:
         JSON_BLOCK (re.Pattern[str]): The fenced json block that holds the task graph.
         E2E_FILE (re.Pattern[str]): A file of a front end's Playwright tests.
         graph (PlanGraph): Checks the tasks and their waves.
+        folders (PlanFolderNames): Checks the folders of the tasks' files against the ``folder-names`` rule.
         interfaces (PlanInterfaces): Checks the pinned interfaces.
         shared (PlanSharedFiles): Checks the owners of the shared files: READMEs, graphs and lock files.
         screens (TicketScreens): Reads the screens of the plan's ticket.
@@ -47,6 +49,7 @@ class PlanChecker:
             logger (Optional[Logger]): Logger instance.
         """
         self.graph = PlanGraph()
+        self.folders = PlanFolderNames()
         self.interfaces = PlanInterfaces()
         self.shared = PlanSharedFiles()
         self.screens = TicketScreens()
@@ -126,6 +129,7 @@ class PlanChecker:
             problems.append("the json block must be an array of objects.")
             return problems
         problems.extend(self.graph.check_graph(data, min_parallel))
+        problems.extend(self.folders.check_folder_names(data))
         problems.extend(self._check_screens(path, data))
         problems.extend(self.interfaces.check_interfaces(data))
         problems.extend(self.shared.check_shared_files(path.parents[3], data))

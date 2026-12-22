@@ -16,7 +16,7 @@ class FolderCounts:
 
     Attributes:
         CONVENTION_RULES (str): The file of ``tests/convention/`` that sets the folder limit and the folders it covers.
-        RULES_MODULE (str): The name that file is loaded under.
+        RULES_MODULE (str): The name a file of ``tests/convention/`` is loaded under.
         logger (Logger): Logger instance.
 
     Notes:
@@ -40,11 +40,14 @@ class FolderCounts:
     # Publicly Exposed Methods #
     ############################
 
-    def load_convention_rules(self, root: Path) -> ModuleType:
-        """Load ``tests/convention/helpers.py`` of a tree, where the folder limit and the folders it covers are set.
+    def load_convention_rules(self, root: Path, relative: str = CONVENTION_RULES) -> ModuleType:
+        """Load a file of ``tests/convention/`` of a tree, by default ``helpers.py``, which sets the folder limit.
 
         Args:
             root (Path): The tree.
+            relative (str): The file of ``tests/convention/`` to load, from the tree's root: ``helpers.py`` by default,
+                or another file that imports nothing of the repository, such as the ``folder-names`` rule's
+                ``FolderWord`` (L-150).
 
         Returns:
             ModuleType: The loaded module.
@@ -52,10 +55,10 @@ class FolderCounts:
         Raises:
             SEConventionRulesError: When no loader exists for the file.
         """
-        spec = importlib.util.spec_from_file_location(self.RULES_MODULE, root / self.CONVENTION_RULES)
+        spec = importlib.util.spec_from_file_location(self.RULES_MODULE, root / relative)
         if spec is None or spec.loader is None:
-            self.logger.error("No loader for %s.", root / self.CONVENTION_RULES)
-            raise SEConventionRulesError(root / self.CONVENTION_RULES)
+            self.logger.error("No loader for %s.", root / relative)
+            raise SEConventionRulesError(root / relative)
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         return module

@@ -149,6 +149,7 @@ happened, so that each problem is closed once and never met twice
 | [L-147](#l-147) | 2026-12-21 | The report showed a ticket with another ticket's pull request | 🟢 Closed |
 | [L-148](#l-148) | 2026-12-22 | The stop hook refused a worker for mypy errors only in another task's tests | 🟢 Closed |
 | [L-149](#l-149) | 2026-12-22 | The plan check accepted a files entry that is not a normalised path | 🟢 Closed |
+| [L-150](#l-150) | 2026-12-22 | The plan check accepted a files entry in a folder the folder-names rule refuses | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -2108,4 +2109,21 @@ happened, so that each problem is closed once and never met twice
 - **Fix:** PlanGraph refuses, at approval, a files entry that is not a normalised path from the repository root, naming
   the task, the path and its normal form; the planner's brief and the ticket-plan prompt ask for normalised paths.
 - **Test:** `tests/harness/check_plan/paths/test_check_plan_normal_paths.py`
+- **Rule:** [TKT-3](../../.claude/rules/tickets.md#tkt-3)
+
+### <a id="l-150"></a>L-150: The plan check accepted a files entry in a folder the folder-names rule refuses
+
+- **Status:** 🟢 Closed
+- **Seen:** /ticket-run T9.04, 2026-12-22
+- **What happened:** T9.04's approved plan gave the test task K03 tests/packaging/windows/test_workflow.py. The
+  folder-names convention rule (FolderNameScanner) refuses windows as not singular, so the test-writer was blocked twice
+  and the run stopped after 18 minutes.
+- **Cause:** check_plan.py checked each files entry's spelling but not the folder names the convention tests enforce, so
+  a name they refuse reached the person's approval and the run.
+- **Fix:** check_plan.py refuses a files entry that puts a Python file in a folder below src/hscaffold/ or tests/ whose
+  name holds several words or is not singular, naming the task, the entry, the folder and why (PlanFolderNames). The
+  judgement moved from FolderNameScanner to FolderWord (tests/convention/scanner/name/word.py), which the scanner and
+  the plan check both use, so the rule is defined once. The planner's brief and the ticket-plan prompt ask for singular
+  folder names.
+- **Test:** `tests/harness/check_plan/paths/test_check_plan_folder_names.py`
 - **Rule:** [TKT-3](../../.claude/rules/tickets.md#tkt-3)

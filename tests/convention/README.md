@@ -136,7 +136,7 @@ Each scanner path is relative to this folder. The fixture column lists the broke
 | `enum-unique` | Every enum has `@unique` | [`scanner/enumeration/enum_unique.py`](scanner/enumeration/enum_unique.py) (`EnumUniqueScanner`) | [`fixtures/enum-unique/`](fixtures/enum-unique/): `fixtures/enum-unique/src/hscaffold/pkg/enums.py.txt` |
 | `enum-tests` | Every `enums.py` has a `test_enums.py` in the mirrored folder of `tests/` | [`scanner/enumeration/enum_tests.py`](scanner/enumeration/enum_tests.py) (`EnumTestScanner`) | [`fixtures/enum-tests/`](fixtures/enum-tests/): `fixtures/enum-tests/src/hscaffold/pkg/enums.py.txt` |
 | `kebab-case-values` | An enum value holds no underscore (D38) | [`scanner/name/kebab_value.py`](scanner/name/kebab_value.py) (`KebabValueScanner`) | [`fixtures/kebab-case-values/`](fixtures/kebab-case-values/): `fixtures/kebab-case-values/src/hscaffold/pkg/enums.py.txt` |
-| `folder-names` | Every folder holds one singular word, no `_` or `-`; the `templates` data folders, harness tests, fixtures and the `UNCOUNTABLE` names are left out | [`scanner/name/folder.py`](scanner/name/folder.py) (`FolderNameScanner`) | [`fixtures/folder-names/`](fixtures/folder-names/): `fixtures/folder-names/src/hscaffold/git_hosts/host.py.txt` |
+| `folder-names` | Every folder holds one singular word, no `_` or `-`; the `templates` data folders, harness tests, fixtures and the `UNCOUNTABLE` names are left out; the judgement is `FolderWord` of [`scanner/name/word.py`](scanner/name/word.py), which the harness's `check_plan.py` also applies to a plan's files | [`scanner/name/folder.py`](scanner/name/folder.py) (`FolderNameScanner`) | [`fixtures/folder-names/`](fixtures/folder-names/): `fixtures/folder-names/src/hscaffold/git_hosts/host.py.txt` |
 | `kebab-case-files` | A file of `src/` or `tests/` that is not Python has no underscore in its name; `.graphify/` and the fixtures are left out | [`scanner/name/kebab_file.py`](scanner/name/kebab_file.py) (`KebabFileScanner`) | [`fixtures/kebab-case-files/`](fixtures/kebab-case-files/): `fixtures/kebab-case-files/src/hscaffold/pkg/release_notes.md.txt` |
 | `enum-folder` | No folder is named `enums` | [`scanner/enumeration/enum_folder.py`](scanner/enumeration/enum_folder.py) (`EnumFolderScanner`) | [`fixtures/enum-folder/`](fixtures/enum-folder/): `fixtures/enum-folder/src/hscaffold/enums/__init__.py.txt` |
 | `exception-names` | Every exception class starts with `SE` | [`scanner/exception/name.py`](scanner/exception/name.py) (`ExceptionNameScanner`) | [`fixtures/exception-names/`](fixtures/exception-names/): `fixtures/exception-names/src/hscaffold/pkg/exception/bad_errors.py.txt` |
@@ -239,7 +239,7 @@ tests/convention/
     ├── log/                        # lazy-log, logger-argument, raise-log, silent-function (and log.py, the base)
     ├── logger/                     # logger-not-passed
     ├── message/                    # message-lines
-    ├── name/                       # folder-names, kebab-case-files, kebab-case-values, unit-names
+    ├── name/                       # folder-names, kebab-case-files, kebab-case-values, unit-names (and word.py, its judgement)
     ├── prose/                      # british-english
     ├── shape/                      # one-class-per-file, no-classmethod, entity-folders, files-per-folder, module-level-code
     └── style/                      # em-dash, file-encoding, except-name, print-call, pytest-files

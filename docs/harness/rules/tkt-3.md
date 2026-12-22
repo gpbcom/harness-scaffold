@@ -30,6 +30,13 @@ hooks (`.claude/hooks/guard_ownership.py` and `.claude/hooks/guard_git.py`) refu
   own brief, so `check_plan.py` refuses an interface that points to another task's text (`Same text as K03`). A plan
   written before `interface` existed (no task carries it) keeps
   the check it was approved under, so that a ticket already running continues (TKT-11).
+- **A folder a task writes in is named as the convention tests want.** `check_plan.py` refuses a `files` entry that
+  puts a Python file in a folder below `src/hscaffold/` or `tests/` whose name holds several words or is not singular,
+  naming the task, the entry, the folder and why, and asking for one singular word or nested folders (`git/host`). The
+  judgement is the `folder-names` rule's own, `FolderWord` of `tests/convention/scanner/name/word.py`, which
+  `FolderNameScanner` uses too, loaded from the harness's checkout: the folders it leaves out (`tests/harness/`,
+  `tests/ci/`, `tests/convention/fixtures/`, `templates` data folders, caches) and its uncountable names (`status`,
+  `progress`...) are the same, and the rule is never copied.
 - **The approved plan still holds when the run starts:** at the gate of `/ticket-run`, once the prerequisites are
   merged (never at approval, when their paths do not exist yet), `check_plan_paths.py` refuses before any wave a path
   a brief, interface or done-when reads as existing that is not in the tree and that no task creates, a path it
@@ -68,18 +75,24 @@ targets K10's examples give for the include lines `See @docs/rules.md.` and `@./
 specifies (L-132). On 2026-12-22 it refused T8.05's approved plan, whose K10 owned
 `src/hscaffold/model/module/qa/../../../module/qa/verdict/quarantine/quarantine.py`, a spelling of the file its brief
 cited that no check had refused at approval and that escapes the one owner per wave and the start rule's file locks
-(L-149).
+(L-149). The same day T9.04's approved plan gave its test task K03 `tests/packaging/windows/test_workflow.py`: the
+`folder-names` convention rule refuses `windows` as not singular, so the test-writer was blocked twice and the run
+stopped after 18 minutes, for a name the plan check could have refused before the person approved it (L-150).
 
 **Check:** `/ticket-run` reads the status first and stops when it is not approved. `python3 .claude/skills/ticket/scripts/check_plan.py <ID>`
-prints nothing (graph, waves, file ownership, normalised `files` paths, tests first, and the pinned interfaces): `/ticket-plan` runs it after
+prints nothing (graph, waves, file ownership, normalised `files` paths, folder names, tests first, and the pinned interfaces): `/ticket-plan` runs it after
 writing `PLAN.md`, gives a refused plan back to the planner once with the check's problems, moves the card to 📝 Planned
 only when the check passes, and stops saying so when the fixed plan still fails (L-72,
 `tests/harness/workflows/plan_fixes/test_plan_fix_round.py`); `/ticket-run` runs it at the gate. The tests of `tests/harness/check_plan/paths/test_check_plan_normal_paths.py` (a `files` entry with a `.` or `..`
 segment, a leading `/` or `./`, a `//` or a backslash is refused with its normal form, T8.05's K10 among them, and a
-normalised file, folder or glob passes), `tests/harness/check_plan/test_check_plan_interfaces.py`
+normalised file, folder or glob passes), `tests/harness/check_plan/paths/test_check_plan_folder_names.py` (a `files`
+entry in a folder that is not singular or holds several words is refused with the task, the entry, the folder and why,
+T9.04's `tests/packaging/windows/` among them, and `winget`, an uncountable name, the harness's tests, the broken
+fixtures, the `templates` data folders and a file that is not Python pass), `tests/harness/check_plan/test_check_plan_interfaces.py`
 (a test-writer or an implementer that pins no interface is refused, so is an interface that points to another
 task's text, a plan from before is not), `tests/harness/wiring/test_ticket_workflows.py` (the plan schema accepts
-only `K<nn>` ids and the prompt asks for interfaces written in full and normalised `files` paths),
+only `K<nn>` ids and the prompt asks for interfaces written in full, normalised `files` paths and singular folder
+names),
 `tests/harness/planner_facts/test_planner_facts.py` (each fact is read from a fixture repository) and
 `tests/harness/workflows/test_plan_facts_and_interfaces.py` (the planner is given the facts and the interface reaches
 both briefs) pass. `/ticket-run` runs `python3 .claude/skills/ticket/scripts/check_plan_paths.py <ID>` at the gate and

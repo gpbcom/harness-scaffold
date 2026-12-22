@@ -60,6 +60,8 @@ tasks:
 - **Files:** list the exact files each task may create or change; two tasks of the same wave never share a file.
   Write each as a normalised path from the repository root (`src/hscaffold/module/qa/run.py`): no `.` or `..`
   segment, no `//`, no leading `/` or `./`, no backslash; `check_plan.py` refuses any other spelling (L-149).
+  Name every folder below `src/hscaffold/` and `tests/` with one singular word, nested for several (`git/host`, never
+  `git_hosts` or `windows`): `check_plan.py` refuses a folder the `folder-names` convention rule refuses (L-150).
 - **Briefs:** each brief is self-contained: what to do, which specification pages and rules apply, the files, and
   `done_when` as a command or an observable result. Every brief links, as relative paths from the repository root,
   the specification and design pages of `TICKET.md` that its task applies, by their IDs (`UC-F6-01`, `BR-F6-01`,

@@ -1205,6 +1205,14 @@ const ONTO_DEVELOP_FIX = 'An "onto develop" failure means origin/develop changed
   'names the 3-way merge checks.py wrote, with its conflict markers, and quotes each conflicting hunk, your side and ' +
   "develop's. Make each of those hunks equal develop's side (or the base), word for word, and put your own lines outside " +
   'them, never on a line right next to one; never rewrite the file from your own version.'
+// TKT-6 (T8.05, T9.05 and T5.09, 2026-12-22): checks.py judges the view of PLAN.md with the renderer of its clean tree,
+// develop with the ticket's own changes. The DOC-PLAN.md scribe redrew it with plan.py render in the main checkout,
+// whose renderer carried another running ticket's uncommitted change (T5.31), and the next round failed again on "the
+// readable view is out of date". checks.py --render-plan draws it in the check's own tree and writes back PLAN.md only.
+const PLAN_VIEW = 'plan view'
+const PLAN_VIEW_FIX = `A "plan view" failure means the readable view of PLAN.md is not the one the check's renderer draws. ` +
+  `Draw it with python3 .claude/scripts/tickets/checks.py --ticket ${ID} --render-plan, which draws it in the tree the check ` +
+  'ran in and writes back PLAN.md only. Never run plan.py render in the main checkout for it, and never edit the view or the json block by hand.'
 function fixNotes(items) {
   return [FIX_NEW_FILES, ...(items.some(i => i.check === ONTO_DEVELOP) ? [ONTO_DEVELOP_FIX] : [])].join('\n')
 }
@@ -1213,7 +1221,8 @@ async function runFixers(groups, label) {
     if (g.task.direct) {
       // The ticket's own documents are in the main checkout, uncommitted: no worktree and no hand-off.
       const onto = g.items.some(i => i.check === ONTO_DEVELOP) ? `\n${ONTO_DEVELOP_FIX}` : ''
-      return agent(inHome(`Fix only these problems in ${g.task.files.join(', ')}, and change no other file: ${JSON.stringify(g.items)}${onto}`), {
+      const view = g.items.some(i => i.check === PLAN_VIEW) ? `\n${PLAN_VIEW_FIX}` : ''
+      return agent(inHome(`Fix only these problems in ${g.task.files.join(', ')}, and change no other file: ${JSON.stringify(g.items)}${onto}${view}`), {
         agentType: g.task.agent, phase: label, label: `${g.task.id} ${g.task.agent} (fix)`,
       }).then(r => ({ task: g.task, result: r ? { status: 'done', blocked_by: [], assumptions: [], decisions: [] } : null, direct: true }))
     }

@@ -16,6 +16,7 @@ from bootstrap_harness.checks.models.exceptions import SEDevelopConflictError, S
 from bootstrap_harness.checks.ticket_verifier import TicketVerifier
 from bootstrap_harness.checks.trees.clean_trees import CleanTrees
 from bootstrap_harness.checks.trees.develop_base import DevelopBase
+from bootstrap_harness.checks.trees.plan_view import PlanView
 from bootstrap_harness.checks.verdicts.verdict_file import VerdictFile
 from bootstrap_harness.checks.verdicts.verdict_key import VerdictKey
 from bootstrap_harness.checks.verdicts.verdict_store import VerdictStore
@@ -24,7 +25,7 @@ from bootstrap_harness.layout.derived_files import DerivedFiles
 
 
 class ChecksCommand(HarnessCommand):
-    """The command ``checks.py --ticket <ID> [--base develop] [--no-reuse]``: the done check of a ticket (TKT-6).
+    """The command ``checks.py --ticket <ID> [--base develop] [--no-reuse] [--render-plan]``: the done check (TKT-6).
 
     Attributes:
         USAGE (str): What the command prints to stderr when its arguments are wrong.
@@ -33,6 +34,7 @@ class ChecksCommand(HarnessCommand):
         NO_REUSE_OPTION (str): The option that runs every check whatever was recorded.
         PAGE_OPTION (str): The option that prints one page of the verdict file and runs no check.
         PAGE_SIZE_OPTION (str): The option that sets the size of a page, in characters.
+        RENDER_PLAN_OPTION (str): The option that draws the view of ``PLAN.md`` in the tree of the checks.
         DEFAULT_BASE (str): The base branch when none is given.
         runner (CheckCommands): Runs the commands of the checks.
         repository (CheckRepository): Reads the repository and the ticket's own files.
@@ -44,6 +46,7 @@ class ChecksCommand(HarnessCommand):
         derived (DerivedFiles): Writes again, in the clean tree, the files that belong to no ticket.
         slots (HeavySlots): The machine-wide queue the code checks wait in, at most ``HS_HEAVY_SLOTS`` at once.
         verdict_file (VerdictFile): The verdict file of a ticket, cleared by a run and read by ``--page``.
+        plan_view (PlanView): Draws the view of ``PLAN.md`` in the tree its check runs in.
         logger (Logger): Logger instance.
 
     Notes:
@@ -89,6 +92,13 @@ class ChecksCommand(HarnessCommand):
           line, one page of that file: a page is 20000 characters by default and never cuts a check. A file that is
           missing or unreadable, or an offset out of range, prints its message on stderr and exits 1; a page or a
           page size that is no integer prints the usage and exits 2.
+        - **The view of ``PLAN.md`` is judged and drawn by the renderer of the same tree** (TKT-6): the ``plan view``
+          check runs in the tree of the code checks, and so does the one of a reused verdict, so that another running
+          ticket's uncommitted renderer in the main checkout never judges it. ``--ticket <ID> --render-plan`` runs no
+          check: it draws the view in that tree (``plan.py render``) and writes back only the ticket's ``PLAN.md``,
+          its json blocks unchanged, then removes the tree (TKT-27). It exits 0 once drawn, 1 when it cannot be. A view
+          drawn with ``plan.py render`` in the main checkout failed the next round again on T8.05, T9.05 and T5.09
+          (2026-12-22), drawn by T5.31's uncommitted renderer.
     """
 
     USAGE: ClassVar[
@@ -98,6 +108,7 @@ class ChecksCommand(HarnessCommand):
 Usage, from the repository root, on the ticket branch:
     python3 .claude/scripts/tickets/checks.py --ticket T0.01 [--base develop] [--no-reuse]
     python3 .claude/scripts/tickets/checks.py --ticket T0.01 --page <offset> [--page-size <chars>]
+    python3 .claude/scripts/tickets/checks.py --ticket T0.01 --render-plan [--base develop]
 
 Which checks apply is decided here, never by a model (TKT-6): a check whose target does not exist yet (no Python source for
 mypy) is reported under
@@ -139,12 +150,17 @@ documents change between runs. ``--no-reuse`` runs every check whatever was reco
 The verdict is also written to ``docs/tickets/<ID>/tests-evidences/verdict.json``, and a run clears the file of an
 earlier run before any check. ``--page <offset>`` runs no check and prints one page of that file as one JSON line;
 ``--page-size <chars>`` sets the page (20000 characters by default), and a page never cuts a check.
+
+``--render-plan`` runs no check: it draws the readable view of ``docs/tickets/<ID>/PLAN.md`` with ``plan.py render`` in
+the tree the ``plan view`` check runs in, and writes back only that file, its json blocks unchanged. Fix a failed
+``plan view`` with it, never with ``plan.py render`` in the main checkout, whose renderer another ticket may change.
 """  # noqa: E501
     TICKET_OPTION: ClassVar[str] = "--ticket"
     BASE_OPTION: ClassVar[str] = "--base"
     NO_REUSE_OPTION: ClassVar[str] = "--no-reuse"
     PAGE_OPTION: ClassVar[str] = "--page"
     PAGE_SIZE_OPTION: ClassVar[str] = "--page-size"
+    RENDER_PLAN_OPTION: ClassVar[str] = "--render-plan"
     DEFAULT_BASE: ClassVar[str] = "develop"
 
     def __init__(self, logger: Optional[Logger] = None) -> None:
@@ -164,6 +180,7 @@ earlier run before any check. ``--page <offset>`` runs no check and prints one p
         self.derived = DerivedFiles()
         self.slots = HeavySlots(self.repository)
         self.verdict_file = VerdictFile(self.repository.ROOT)
+        self.plan_view = PlanView(self.runner)
 
     ############################
     # Internal Helpers Methods #
@@ -242,6 +259,57 @@ earlier run before any check. ``--page <offset>`` runs no check and prints one p
             return self.trees.isolated_tree(changed)
         return self.repository.ROOT
 
+    def _document_tree(self, ticket: str, changed: List[str], onto: CheckBase) -> Path:
+        """Return the tree the ``plan view`` check runs in: the tree of the code checks, or the main checkout.
+
+        Args:
+            ticket (str): The ticket ID.
+            changed (List[str]): The files the ticket changed.
+            onto (CheckBase): The commits the changes are checked on.
+
+        Returns:
+            Path: The tree of ``_tree``, or the main checkout when the changes do not merge onto ``origin/develop``,
+            where ``conflict_checks`` checks the documents.
+        """
+        try:
+            return self._tree(ticket, changed, onto)
+        except SEDevelopConflictError:
+            self.logger.warning(
+                "%s does not merge onto origin/develop: its documents are checked in the checkout.", ticket
+            )
+            return self.repository.ROOT
+
+    def _render_plan(self, ticket: str, base: str) -> int:
+        """Draw the view of the ticket's ``PLAN.md`` in the tree its ``plan view`` check runs in.
+
+        Args:
+            ticket (str): The ticket ID.
+            base (str): The branch the ticket's branch left.
+
+        Returns:
+            int: 0 when the main checkout's ``PLAN.md`` holds the view drawn there, 1 when it cannot be drawn.
+
+        Notes:
+            The tree is removed whatever happens (TKT-27).
+        """
+        root = self.repository.ROOT
+        onto = self.develop.resolve()
+        changed = self.repository.changed_files(base, ticket)
+        self.trees.sweep_stale_trees()
+        tree = self._document_tree(ticket, changed, onto)
+        try:
+            problems = self.plan_view.draw(ticket, tree, root)
+        finally:
+            if tree != root:
+                self.trees.remove_tree(tree)
+        if problems:
+            self.logger.warning("The view of %s's PLAN.md was not drawn.", ticket)
+            print("\n".join(problems), file=sys.stderr)
+            return 1
+        where = "the main checkout" if tree == root else "the clean tree of its plan view check"
+        print(f"docs/tickets/{ticket}/PLAN.md: the readable view is drawn, in {where}.")
+        return 0
+
     ############################
     # Publicly Exposed Methods #
     ############################
@@ -250,10 +318,11 @@ earlier run before any check. ``--page <offset>`` runs no check and prints one p
         """Run the checks of the ticket named on the command line and print the JSON verdict.
 
         Args:
-            argv (List[str]): ``--ticket <ID> [--base <branch>] [--no-reuse]``, or ``--ticket <ID> --page <offset>``.
+            argv (List[str]): ``--ticket <ID> [--base <branch>] [--no-reuse] [--render-plan]``, or
+                ``--ticket <ID> --page <offset>``.
 
         Returns:
-            int: 0 when every check passed, 1 when one failed, 2 on a usage error.
+            int: 0 when every check passed (or the view was drawn), 1 when one failed, 2 on a usage error.
 
         Raises:
             Exception: Any error that stops a check, after it is reported on stderr and the clean tree is removed.
@@ -273,6 +342,8 @@ earlier run before any check. ``--page <offset>`` runs no check and prints one p
             return 2
         if self.PAGE_OPTION in args:
             return self._page(ticket, args)
+        if self.RENDER_PLAN_OPTION in args:
+            return self._render_plan(ticket, base)
         self.verdict_file.clear(ticket)
         root = self.repository.ROOT
         onto = self.develop.resolve()
@@ -281,7 +352,12 @@ earlier run before any check. ``--page <offset>`` runs no check and prints one p
         key = self.keys.verify_key(ticket, base, changed, develop=onto.develop)
         recorded = None if self.NO_REUSE_OPTION in args else self.store.recorded_verdict(ticket, key)
         if recorded is not None:
-            verdict = self.verifier.reused_checks(ticket, recorded)
+            documents = self._document_tree(ticket, changed, onto)
+            try:
+                verdict = self.verifier.reused_checks(ticket, recorded, documents)
+            finally:
+                if documents != root:
+                    self.trees.remove_tree(documents)
             print(json.dumps(verdict))
             return 0 if verdict["passed"] else 1
         with self.slots.held(root, f"checks.py {ticket}"):

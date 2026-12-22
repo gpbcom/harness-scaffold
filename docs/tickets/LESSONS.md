@@ -147,6 +147,7 @@ happened, so that each problem is closed once and never met twice
 | [L-145](#l-145) | 2026-12-21 | A refresh content-merged the README graphs it then threw away, for minutes per ticket | 🟢 Closed |
 | [L-146](#l-146) | 2026-12-21 | A refresh --merged copy that predates develop's lines dropped them from the rebuilt commit | 🟢 Closed |
 | [L-147](#l-147) | 2026-12-21 | The report showed a ticket with another ticket's pull request | 🟢 Closed |
+| [L-148](#l-148) | 2026-12-22 | The stop hook refused a worker for mypy errors only in another task's tests | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -2076,3 +2077,18 @@ happened, so that each problem is closed once and never met twice
   starts with <ID>:.
 - **Test:** `tests/harness/tickets/group/test_group_report.py`
 - **Rule:** [TKT-9](../../.claude/rules/tickets.md#tkt-9)
+
+### <a id="l-148"></a>L-148: The stop hook refused a worker for mypy errors only in another task's tests
+
+- **Status:** 🟢 Closed
+- **Seen:** 2026-12-22, T6.08, run wf_e7c61c85-c18, implementer K12
+- **What happened:** The SubagentStop hook refused K12 twice (max_blocks 2) on the mypy engine rule, its own files
+  passing, for errors such as attr-defined and arg-type only in tests/module/lifecycle/doctor/team/test_people.py, a
+  test written first by another task, which K12 may not touch (TKT-19).
+- **Cause:** Only the pytest rule had a classifier that left the failures of the other tasks' tests to them: the mypy
+  rule of layer-checks.json had no classify, so any mypy error blocked.
+- **Fix:** The mypy rule classifies its failures (classify mypy): FailureClassifier._classify_mypy lets the worker
+  through, with a note, when every file of mypy's error: lines is a test of the ticket's other tasks, and any other
+  error still blocks.
+- **Test:** `tests/harness/check_touched/runs/test_check_touched_mypy.py`
+- **Rule:** [TKT-13](../../.claude/rules/tickets.md#tkt-13)

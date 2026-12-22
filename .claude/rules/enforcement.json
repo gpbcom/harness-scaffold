@@ -728,6 +728,11 @@
    },
    {
     "kind": "test",
+    "path": "tests/harness/check_touched/runs/test_check_touched_mypy.py",
+    "what": "mypy errors only in the ticket's other tasks' tests are left to them with a note; an error in any other file, the worker's own included, still sends the worker back"
+   },
+   {
+    "kind": "test",
     "path": "tests/harness/format_edited/test_format_edited.py",
     "what": "the format hook"
    },

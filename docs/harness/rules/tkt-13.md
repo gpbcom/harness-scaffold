@@ -24,7 +24,10 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
     of each changed repository test, and `tests/convention` when package or harness code changed; never every
     package's tests for a shared change, never the repository suite for a file under `.claude/`, `tests/` or
     `.github/` (`CheckSelectors._python_tests`). A failure only in the tests of the ticket's other tasks (written first,
-    in the tree the worker started from) is theirs, not the worker's;
+    in the tree the worker started from) is theirs, not the worker's: a pytest failure, and a `mypy` error too
+    (`"classify": "mypy"`, `FailureClassifier._classify_mypy`), as long as every file of its `error:` lines is such a
+    test; any error in another file still sends the worker back (T6.08's K12 was refused twice for another task's
+    test);
   - the front ends CI selects (every front end a shared package reaches), and `pnpm install --frozen-lockfile` before
     them **only where `node_modules` is missing** (`"unless": "node_modules"`), so that a `pnpm-lock.yaml` out of date
     fails here once, never a fresh install at every stop;
@@ -71,6 +74,7 @@ checkout and its sub-folders left alone (`test_check_touched.py`), the selection
 `test_check_touched_layout.py`), the loads of tests written first and the open tickets (`runs/`);
 `runs/test_check_touched_scope.py` fails when a documentation-only change (a `.claude/**/*.md` page among them) runs or
 lists a check, when a package or harness change lists the whole `tests` suite or another package's tests, or when
-`pnpm install` is listed where `node_modules` exists; `runs/test_check_touched_worktree.py` when the checks run
+`pnpm install` is listed where `node_modules` exists; `runs/test_check_touched_mypy.py` when `mypy` errors only in another task's test send the worker back, or when an error
+in its own file lets it through; `runs/test_check_touched_worktree.py` when the checks run
 anywhere but the worker's worktree, when a clean tree is made, or when they run without holding a heavy-work slot;
 `grep -n 'tkt-13' .claude/rules/tickets.md docs/harness/rules/tkt-13.md` finds the index entry and the heading.

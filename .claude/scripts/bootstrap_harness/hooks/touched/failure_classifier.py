@@ -18,6 +18,7 @@ class FailureClassifier:
             implementation brings.
         MISSING_TOOL (re.Pattern[str]): The output of a command that is not installed.
         PYTEST_FAILED (re.Pattern[str]): A failed or erroring test file in pytest's summary.
+        MYPY_ERROR (re.Pattern[str]): The file of an ``error:`` line of mypy, never of a ``note:`` line.
         COLLECT_SECTION (re.Pattern[str]): The header of a collection error in pytest's output.
         SECTION_END (re.Pattern[str]): The line that ends a section of pytest's output.
         NO_MODULE (re.Pattern[str]): A module that cannot be found.
@@ -41,6 +42,7 @@ class FailureClassifier:
         r"command not found|Command \"[^\"]+\" not found|: not found\s*$", re.MULTILINE
     )
     PYTEST_FAILED: ClassVar[re.Pattern[str]] = re.compile(r"^(?:FAILED|ERROR) ([^\s:]+\.py)\b", re.MULTILINE)
+    MYPY_ERROR: ClassVar[re.Pattern[str]] = re.compile(r"^(\S+\.py):\d+: error:", re.MULTILINE)
     COLLECT_SECTION: ClassVar[re.Pattern[str]] = re.compile(r"^_+ ERROR collecting (\S+) _+$", re.MULTILINE)
     SECTION_END: ClassVar[re.Pattern[str]] = re.compile(r"^=+ ", re.MULTILINE)
     NO_MODULE: ClassVar[re.Pattern[str]] = re.compile(r"ModuleNotFoundError: No module named '([^']+)'")
@@ -166,6 +168,31 @@ class FailureClassifier:
             return False, f"only tests of the ticket's other tasks fail ({', '.join(sorted(failing))}): left to them."
         return True, ""
 
+    def _classify_mypy(self, out: str, others: Set[str]) -> Tuple[bool, str]:
+        """Judge a failed mypy: errors only in the ticket's other tasks' tests are theirs, not this worker's.
+
+        Args:
+            out (str): The output of the command.
+            others (Set[str]): The test files of the ticket's other tasks.
+
+        Returns:
+            Tuple[bool, str]: Whether it blocks, and the note when it does not.
+
+        Notes:
+            - Tests come first (TKT-4): a test of another task may not type-check until its implementation lands, and
+              this worker may not touch it (TKT-19).
+            - **Any error in a file that is not another task's still blocks**, and so does an output with no
+              ``error:`` line.
+        """
+        failing = set(self.MYPY_ERROR.findall(out))
+        self.logger.debug("%d files fail mypy, %d belong to other tasks.", len(failing), len(failing & others))
+        if failing and failing <= others:
+            return (
+                False,
+                f"only files of the ticket's other tasks fail mypy ({', '.join(sorted(failing))}): left to them.",
+            )
+        return True, ""
+
     ############################
     # Publicly Exposed Methods #
     ############################
@@ -176,7 +203,8 @@ class FailureClassifier:
         """Return whether a failed command blocks the worker, and the note to print when it does not.
 
         Args:
-            kind (str): The classifier of the command: ``pytest-collect``, ``typescript``, ``pytest`` or empty.
+            kind (str): The classifier of the command: ``pytest-collect``, ``typescript``, ``pytest``, ``mypy`` or
+                empty.
             out (str): The output of the command.
             root (Path): The tree checked.
             tests_only (bool): Whether the change is made only of tests.
@@ -193,6 +221,8 @@ class FailureClassifier:
             return self._classify_typescript(out, tests_only)
         if kind == "pytest":
             return self._classify_pytest(out, others)
+        if kind == "mypy":
+            return self._classify_mypy(out, others)
         return True, ""
 
     def missing_tool(self, code: int, out: str, root: Path, checks: Optional[CheckTools]) -> bool:

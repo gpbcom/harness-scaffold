@@ -11,7 +11,8 @@ class PlannedCheck(NamedTuple):
         name (str): The name of the check, its rule's ``name`` with the captured groups put in.
         argv (List[str]): The command line, run from the root of the tree checked.
         env (Dict[str, str]): The variables it adds to the environment.
-        classify (str): The classifier of its failures (``pytest``, ``pytest-collect``, ``typescript``), or empty.
+        classify (str): The classifier of its failures (``pytest``, ``pytest-collect``, ``typescript``,
+            ``mypy``), or empty.
     """
 
     name: str

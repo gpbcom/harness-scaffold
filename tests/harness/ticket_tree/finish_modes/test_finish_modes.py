@@ -43,3 +43,17 @@ class TestFinishModes:
         root = a_repository(tmp_path)
         TicketFinisher([])._commit_paths(root, ["tool.py"], "T9.01: graph", "Body.", {"graph.svg": b"<svg/>\n"})
         assert git(root, "ls-tree", "HEAD", "--", "graph.svg").split()[0] == "100644"
+
+    def test_a_mode_only_change_of_a_file_the_ticket_does_not_name_is_not_committed(self, tmp_path: Path) -> None:
+        root = a_repository(tmp_path)
+        os.chmod(root / "tool.py", 0o644)
+        (root / "new.py").write_text("x = 1\n", encoding="utf-8")
+        TicketFinisher([])._commit_paths(root, ["."], "T6.09: claim", "Body.")
+        assert git(root, "ls-tree", "HEAD", "--", "tool.py").split()[0] == "100755"
+        assert git(root, "show", "--name-only", "--format=", "HEAD").split() == ["new.py"]
+
+    def test_a_mode_change_of_a_file_the_ticket_names_is_committed(self, tmp_path: Path) -> None:
+        root = a_repository(tmp_path)
+        os.chmod(root / "tool.py", 0o644)
+        TicketFinisher([])._commit_paths(root, ["tool.py"], "T9.01: tool", "Body.")
+        assert git(root, "ls-tree", "HEAD", "--", "tool.py").split()[0] == "100644"

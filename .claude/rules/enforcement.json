@@ -176,6 +176,21 @@
     "what": "hand-offs, integration and the single commit"
    },
    {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/follow_modes/test_follow_modes.py",
+    "what": "a checkout that follows develop gets each file with develop's mode, so a script develop added stays executable (L-159)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/finish_modes/test_finish_modes.py",
+    "what": "finish never commits a mode-only change of a file the ticket does not name itself (L-159)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/fixups/test_ticket_tree_fixup.py",
+    "what": "fixup run from the main checkout makes the fix in the ticket's own home and pushes it to feature/<ID> (L-160)"
+   },
+   {
     "kind": "script",
     "path": ".claude/scripts/tickets/ticket_tree.py",
     "what": "finish commits uv.lock and pnpm-lock.yaml rebuilt in a clean tree of the ticket's own files (LV-P0-02)"

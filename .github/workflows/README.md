@@ -34,6 +34,8 @@
 > release pipeline (T9.07), which is still to come, and it can also be started by hand. The binaries are **unsigned**
 > while [Q4](../../docs/specs/07-questions/q4-code-signing-of-the-binaries.md) is open.
 
+> **Status (T9.04):** the workflow `package-winget-scoop.yml` validates the winget manifest and installs from it and
+> from the local Scoop bucket on Windows, and checks that an archive with one byte changed is refused by both.
 ## 📑 Table of contents
 
 - [🔭 Overview](#-overview)
@@ -62,9 +64,12 @@ which the jobs run for real.
 | [`package-binaries.yml`](package-binaries.yml) | `Package binaries` | `pull_request` and `push` to `develop` and `master` touching `packaging/`, `src/`, `tests/packaging/`, `pyproject.toml`, `uv.lock` or the workflow, `workflow_dispatch` | `binary` |
 | [`package-homebrew.yml`](package-homebrew.yml) | `Package Homebrew` | `pull_request` and `push` to `develop` and `master` touching `packaging/`, `src/`, `tests/packaging/`, `pyproject.toml`, `uv.lock` or the workflow, `workflow_dispatch` | `formula` |
 | [`package-checksums.yml`](package-checksums.yml) | `package-checksums` | `workflow_call` and `workflow_dispatch`, both with the string input `run-id` (the run whose artefacts are summed, this run when empty) | `checksums`, `verify` |
+| [`package-winget-scoop.yml`](package-winget-scoop.yml) | `Package winget and Scoop` | `push` to `develop` and `master` touching `packaging/freeze/`, `packaging/winget/`, `packaging/scoop/`, `pyproject.toml`, `uv.lock` or the workflow, `workflow_dispatch` and `workflow_call` | `windows` |
 
 | Delivers | Specification |
 | --- | --- |
+| Winget and Scoop manifests, validated and installed on Windows, a changed archive refused | [REQ-T10-04](../../docs/specs/03-technical/t10-distribution/requirements/req-t10-04-winget-and-scoop.md) |
+| The archive's SHA-256 in each manifest, checked at install so a changed archive is refused | [REQ-T10-06](../../docs/specs/03-technical/t10-distribution/requirements/req-t10-06-checksums-and-signatures.md) |
 | Frozen binaries for every platform, built in CI | [REQ-T10-01](../../docs/specs/03-technical/t10-distribution/requirements/req-t10-01-frozen-binaries-for-every-platform.md) |
 | The Homebrew tap formula, tested and audited in CI, published later | [REQ-T10-03](../../docs/specs/03-technical/t10-distribution/requirements/req-t10-03-homebrew-tap.md) |
 | The PyPI package, built, checked, installed and published | [REQ-T10-02](../../docs/specs/03-technical/t10-distribution/requirements/req-t10-02-pypi-package.md) |
@@ -107,6 +112,7 @@ which the jobs run for real.
   archive on Linux and macOS, installs it from a throw-away local tap, runs `brew test` and `brew audit --strict`, and
   checks that a changed archive is refused ([REQ-T10-03](../../docs/specs/03-technical/t10-distribution/requirements/req-t10-03-homebrew-tap.md)).
   It publishes nothing and signs nothing; the tap publication is T9.07's.
+- **The Windows packages are checked on Windows only on a push, a run by hand or a release call.** `package-winget-scoop.yml` has no `pull_request` trigger, so it spends Windows minutes only on a push to `develop` or `master`, a run by hand, or a call from a release (D42). `automerge.yml` waits only for the workflows that check a pull request, so it does not wait for this one.
 - **Only a release or a hotfix reaches `master`**, merged with the `RELEASE_TOKEN` secret (TKT-26).
 - **The PyPI publication takes no token.** `test-index` and `pypi` run in the `testpypi` and `pypi` environments with
   `id-token: write`, so PyPI trusts the workflow by OIDC (trusted publishing) and no password is stored.
@@ -144,6 +150,10 @@ flowchart TD
     freeze --> artefact[(hscaffold-os-arch, 7 days)]
     pbpr[Pull request or push touching the engine, or by hand] --> binary[package-binaries.yml binary]
     binary --> archive[(hscaffold-os-arch, 7 days)]
+    wsp[Push to develop or master, by hand or a call] --> windows[package-winget-scoop.yml windows]
+    windows --> wsarchive[archive, manifests, tampered copy]
+    wsarchive --> wserve[local server 127.0.0.1:8765]
+    wserve --> wsinstall[winget and Scoop, refused then real install]
     checks --> done{workflow_run completed, success}
     harness --> done
     rules --> done
@@ -387,6 +397,35 @@ and `pypa/gh-action-pypi-publish@release/v1` uploads `dist` to PyPI when the ver
 The workflow runs one at a time per ref (`concurrency` group `package-pypi-<ref>`, `cancel-in-progress: false`), so a
 publication in progress is never cut.
 
+### 13. `package-winget-scoop.yml`, job `windows`
+
+Runs on `windows-latest` (`timeout-minutes: 40`), with the `pwsh` shell by default, Python 3.11 through
+`astral-sh/setup-uv@v6` with its cache. Its triggers are a `push` to `develop` or `master` touching the paths of the
+winget, Scoop and freeze packaging, `pyproject.toml`, `uv.lock` or the workflow, a `workflow_dispatch` and a
+`workflow_call`. Its steps, in order, any of which fails the job:
+
+1. `uv sync --locked --group freeze --no-editable` (install), then the freeze and the licences, as `package-binaries.yml` does.
+2. `uv run --no-sync python packaging/freeze/build_archive.py` (archive, id `archive`), which builds the Windows archive in `build/archive`.
+3. The real manifests (id `manifests`): `packaging/winget/manifest.py` and `packaging/scoop/manifest.py` write the
+   winget manifests to `build/winget` and the Scoop bucket to `build/scoop/bucket`, from the archive at
+   `http://127.0.0.1:8765/archive`.
+4. The refused manifests (step `Tampered`): the first zip of `build/archive` is copied to `build/tampered`, its last byte is
+   inverted, and both manifest scripts write their files to `build/refused`, pointing at
+   `http://127.0.0.1:8765/tampered`.
+5. The local server on `127.0.0.1:8765`, started hidden over `build`, which is polled for up to 30 seconds before the
+   job goes on.
+6. `winget settings --enable LocalManifestFiles`, after WinGet is installed from `Microsoft.WinGet.Client` when it is missing.
+7. `winget validate --manifest build/winget`.
+8. The refused winget install from `build/refused/winget`, which must fail: a success fails the job.
+9. The real winget install from `build/winget`, then `hscaffold --version`, which must print `hscaffold` and the
+   `VERSION` output of the manifests step.
+10. Scoop set up with `get.scoop.sh`, its path added to `GITHUB_PATH`.
+11. The refused Scoop install of `build/refused/scoop/bucket/hscaffold.json`, which must fail.
+12. The real Scoop install of `build/scoop/bucket/hscaffold.json`, after an uninstall, then `hscaffold --version`, checked
+    against the same `VERSION`.
+
+It signs nothing and publishes nothing: the archives reach a release only with T9.07.
+
 ## 🕸️ Code graph
 
 ![graphify graph of .github/workflows](.graphify/graph.svg)
@@ -409,6 +448,11 @@ The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from th
 | `HSCAFFOLD_BREW_TAP` | `package-homebrew.yml`, job `formula` | The name of the throw-away local tap (`hscaffold-test/local`), never published |
 | `HOMEBREW_NO_AUTO_UPDATE`, `HOMEBREW_NO_ANALYTICS`, `HOMEBREW_NO_ENV_HINTS`, `HOMEBREW_NO_INSTALL_CLEANUP` | `package-homebrew.yml`, job `formula` | Set to `1` to keep Homebrew quiet, offline of updates and analytics, and to keep the runner's cache steady |
 | `HSCAFFOLD_RELEASE_FOLDER` | `package-checksums.yml`, jobs `checksums` | The release folder that `sums.py` writes and `scan.py` searches (`release`) |
+| `HSCAFFOLD_ARCHIVE_FOLDER` | `package-winget-scoop.yml`, job `windows` | The folder of the archive the manifests describe (`build/archive`) |
+| `HSCAFFOLD_ARCHIVE_BASE_URL` | `package-winget-scoop.yml`, job `windows` | The address the local server gives the archive, real or tampered |
+| `HSCAFFOLD_WINGET_FOLDER` | `package-winget-scoop.yml`, job `windows` | The folder of the winget manifests (`build/winget`) |
+| `HSCAFFOLD_SCOOP_BUCKET` | `package-winget-scoop.yml`, job `windows` | The folder of the Scoop bucket (`build/scoop/bucket`) |
+| `VERSION` | `package-winget-scoop.yml`, job `windows` | The version the install must report, read from the manifests step |
 
 ## 📁 Structure
 
@@ -421,7 +465,8 @@ The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from th
 ├── automerge.yml    # Merges a labelled pull request once its checks pass, and a release into master
 ├── gitflow.yml      # Checks the branch, base and title of a pull request
 ├── package-binaries.yml # Freezes, licenses, archives and tests the engine on three systems, then uploads the archive
-└── package-homebrew.yml # Freezes and archives the engine on Linux and macOS, then tests the Homebrew formula in a throw-away tap
+├── package-homebrew.yml # Freezes and archives the engine on Linux and macOS, then tests the Homebrew formula in a throw-away tap
+└── package-winget-scoop.yml # Writes the winget and Scoop manifests, refuses a changed archive, and installs on Windows
 ```
 
 ## 🚀 Usage
@@ -436,7 +481,8 @@ see the usage of [`packaging/`](../../packaging/README.md).
 A workflow is tested by the pull request that changes it, and by `tests/ci/workflows/`
 (`uv run pytest tests/ci/workflows -n 2`, which runs `scope` and `rules` under bash against throwaway Git
 repositories and reads the YAML for time limits, runners and permissions). The PyPI workflow's structure is tested with
-`uv run pytest tests/packaging/pypi/test_workflow.py`. The freeze is tested with:
+`uv run pytest tests/packaging/pypi/test_workflow.py`. The winget and Scoop workflow is tested with
+`uv run pytest tests/packaging/winget/workflow`. The freeze is tested with:
 
 ```bash
 HSCAFFOLD_FROZEN_BUILD=build/freeze uv run --no-sync pytest tests/packaging/freeze
@@ -463,6 +509,9 @@ The Homebrew formula is tested with `uv run --no-sync pytest tests/packaging/hom
 - [REQ-T01-03, every command can run again and does nothing twice](../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)
   and [REQ-T01-05, packs and adapters found through a registry](../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md),
   which the registry step checks.
+- [REQ-T10-04, winget and Scoop](../../docs/specs/03-technical/t10-distribution/requirements/req-t10-04-winget-and-scoop.md),
+  built and installed by `package-winget-scoop.yml`, and [REQ-T10-06, checksums and signatures](../../docs/specs/03-technical/t10-distribution/requirements/req-t10-06-checksums-and-signatures.md).
+- [Platforms, the systems the engine is checked on](../../docs/specs/05-non-functional/platforms.md).
 - [Q1, minimum Python version for PyPI installs](../../docs/specs/07-questions/q1-minimum-python-version.md), still open.
 - [REQ-T02-03, the TypeScript pack with pnpm, Vite, ESLint, Prettier, Vitest and Playwright](../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-03-typescript-pack-pnpm-vite-eslint-prettier-vitest-playwright.md),
   whose CI job is `typescript-pack`.

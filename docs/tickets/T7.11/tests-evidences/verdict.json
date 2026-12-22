@@ -1,0 +1,78 @@
+{
+ "ticket": "T7.11",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T7.11/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/command/adoption/adopt.py src/hscaffold/model/module/adoption/importer/__init__.py src/hscaffold/model/module/adoption/importer/change/__init__.py src/hscaffold/model/module/adoption/importer/change/change.py src/hscaffold/model/module/adoption/importer/change/exception/__init__.py src/hscaffold/model/module/adoption/importer/change/exception/imported_change_exceptions.py src/hscaffold/model/module/adoption/importer/enums.py src/hscaffold/model/module/adoption/importer/item/__init__.py src/hscaffold/model/module/adoption/importer/item/exception/__init__.py src/hscaffold/model/module/adoption/importer/item/exception/import_item_exceptions.py src/hscaffold/model/module/adoption/importer/item/item.py src/hscaffold/model/module/adoption/importer/map/__init__.py src/hscaffold/model/module/adoption/importer/map/exception/__init__.py src/hscaffold/model/module/adoption/importer/map/exception/import_map_exceptions.py src/hscaffold/model/module/adoption/importer/map/map.py src/hscaffold/model/module/adoption/importer/plan/__init__.py src/hscaffold/model/module/adoption/importer/plan/exception/__init__.py src/hscaffold/model/module/adoption/importer/plan/exception/import_plan_exceptions.py src/hscaffold/model/module/adoption/importer/plan/plan.py src/hscaffold/model/module/adoption/importer/reading/__init__.py src/hscaffold/model/module/adoption/importer/reading/exception/__init__.py src/hscaffold/model/module/adoption/importer/reading/exception/import_reading_exceptions.py src/hscaffold/model/module/adoption/importer/reading/reading.py src/hscaffold/model/module/adoption/state/exception/__init__.py src/hscaffold/model/module/adoption/state/exception/adopt_state_exceptions.py src/hscaffold/model/module/adoption/state/state.py src/hscaffold/model/module/adoption/step/enums.py src/hscaffold/module/adoption/flow/flow.py src/hscaffold/module/adoption/importer/__init__.py src/hscaffold/module/adoption/importer/exception/__init__.py src/hscaffold/module/adoption/importer/exception/importer_errors.py src/hscaffold/module/adoption/importer/importer.py src/hscaffold/module/adoption/importer/map/__init__.py src/hscaffold/module/adoption/importer/map/map.py src/hscaffold/module/adoption/importer/page/__init__.py src/hscaffold/module/adoption/importer/page/page.py src/hscaffold/module/adoption/importer/plan/__init__.py src/hscaffold/module/adoption/importer/plan/plan.py src/hscaffold/module/adoption/importer/source/__init__.py src/hscaffold/module/adoption/importer/source/bmad/__init__.py src/hscaffold/module/adoption/importer/source/bmad/bmad.py src/hscaffold/module/adoption/importer/source/openspec/__init__.py src/hscaffold/module/adoption/importer/source/openspec/openspec.py src/hscaffold/module/adoption/importer/source/source.py src/hscaffold/module/adoption/importer/step/__init__.py src/hscaffold/module/adoption/importer/step/step.py src/hscaffold/module/adoption/importer/view/__init__.py src/hscaffold/module/adoption/importer/view/view.py tests/command/adoption/test_adopt.py tests/model/module/adoption/importer/change/test_change.py tests/model/module/adoption/importer/item/test_item.py tests/model/module/adoption/importer/map/test_map.py tests/model/module/adoption/importer/plan/test_plan.py tests/model/module/adoption/importer/reading/test_reading.py tests/model/module/adoption/importer/test_enums.py tests/model/module/adoption/state/test_state.py tests/model/module/adoption/step/test_enums.py tests/module/adoption/flow/importing_step.py tests/module/adoption/flow/test_flow.py tests/module/adoption/importer/exception/test_importer_errors.py tests/module/adoption/importer/importer/helpers.py tests/module/adoption/importer/importer/test_change.py tests/module/adoption/importer/importer/test_create.py tests/module/adoption/importer/importer/test_replace.py tests/module/adoption/importer/importer/test_rerun.py tests/module/adoption/importer/map/test_map.py tests/module/adoption/importer/page/test_page.py tests/module/adoption/importer/plan/helpers.py tests/module/adoption/importer/plan/test_plan.py tests/module/adoption/importer/source/bmad/test_bmad.py tests/module/adoption/importer/source/helpers.py tests/module/adoption/importer/source/openspec/test_openspec.py tests/module/adoption/importer/source/test_source.py tests/module/adoption/importer/step/test_step.py tests/module/adoption/importer/view/test_view.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T7.11/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/command/adoption/adopt.py src/hscaffold/model/module/adoption/importer/__init__.py src/hscaffold/model/module/adoption/importer/change/__init__.py src/hscaffold/model/module/adoption/importer/change/change.py src/hscaffold/model/module/adoption/importer/change/exception/__init__.py src/hscaffold/model/module/adoption/importer/change/exception/imported_change_exceptions.py src/hscaffold/model/module/adoption/importer/enums.py src/hscaffold/model/module/adoption/importer/item/__init__.py src/hscaffold/model/module/adoption/importer/item/exception/__init__.py src/hscaffold/model/module/adoption/importer/item/exception/import_item_exceptions.py src/hscaffold/model/module/adoption/importer/item/item.py src/hscaffold/model/module/adoption/importer/map/__init__.py src/hscaffold/model/module/adoption/importer/map/exception/__init__.py src/hscaffold/model/module/adoption/importer/map/exception/import_map_exceptions.py src/hscaffold/model/module/adoption/importer/map/map.py src/hscaffold/model/module/adoption/importer/plan/__init__.py src/hscaffold/model/module/adoption/importer/plan/exception/__init__.py src/hscaffold/model/module/adoption/importer/plan/exception/import_plan_exceptions.py src/hscaffold/model/module/adoption/importer/plan/plan.py src/hscaffold/model/module/adoption/importer/reading/__init__.py src/hscaffold/model/module/adoption/importer/reading/exception/__init__.py src/hscaffold/model/module/adoption/importer/reading/exception/import_reading_exceptions.py src/hscaffold/model/module/adoption/importer/reading/reading.py src/hscaffold/model/module/adoption/state/exception/__init__.py src/hscaffold/model/module/adoption/state/exception/adopt_state_exceptions.py src/hscaffold/model/module/adoption/state/state.py src/hscaffold/model/module/adoption/step/enums.py src/hscaffold/module/adoption/flow/flow.py src/hscaffold/module/adoption/importer/__init__.py src/hscaffold/module/adoption/importer/exception/__init__.py src/hscaffold/module/adoption/importer/exception/importer_errors.py src/hscaffold/module/adoption/importer/importer.py src/hscaffold/module/adoption/importer/map/__init__.py src/hscaffold/module/adoption/importer/map/map.py src/hscaffold/module/adoption/importer/page/__init__.py src/hscaffold/module/adoption/importer/page/page.py src/hscaffold/module/adoption/importer/plan/__init__.py src/hscaffold/module/adoption/importer/plan/plan.py src/hscaffold/module/adoption/importer/source/__init__.py src/hscaffold/module/adoption/importer/source/bmad/__init__.py src/hscaffold/module/adoption/importer/source/bmad/bmad.py src/hscaffold/module/adoption/importer/source/openspec/__init__.py src/hscaffold/module/adoption/importer/source/openspec/openspec.py src/hscaffold/module/adoption/importer/source/source.py src/hscaffold/module/adoption/importer/step/__init__.py src/hscaffold/module/adoption/importer/step/step.py src/hscaffold/module/adoption/importer/view/__init__.py src/hscaffold/module/adoption/importer/view/view.py tests/command/adoption/test_adopt.py tests/model/module/adoption/importer/change/test_change.py tests/model/module/adoption/importer/item/test_item.py tests/model/module/adoption/importer/map/test_map.py tests/model/module/adoption/importer/plan/test_plan.py tests/model/module/adoption/importer/reading/test_reading.py tests/model/module/adoption/importer/test_enums.py tests/model/module/adoption/state/test_state.py tests/model/module/adoption/step/test_enums.py tests/module/adoption/flow/importing_step.py tests/module/adoption/flow/test_flow.py tests/module/adoption/importer/exception/test_importer_errors.py tests/module/adoption/importer/importer/helpers.py tests/module/adoption/importer/importer/test_change.py tests/module/adoption/importer/importer/test_create.py tests/module/adoption/importer/importer/test_replace.py tests/module/adoption/importer/importer/test_rerun.py tests/module/adoption/importer/map/test_map.py tests/module/adoption/importer/page/test_page.py tests/module/adoption/importer/plan/helpers.py tests/module/adoption/importer/plan/test_plan.py tests/module/adoption/importer/source/bmad/test_bmad.py tests/module/adoption/importer/source/helpers.py tests/module/adoption/importer/source/openspec/test_openspec.py tests/module/adoption/importer/source/test_source.py tests/module/adoption/importer/step/test_step.py tests/module/adoption/importer/view/test_view.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T7.11/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T7.11/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T7.11/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T7.11/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T7.11",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T7.11/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T7.11",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T7.11/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

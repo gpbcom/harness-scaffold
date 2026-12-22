@@ -17,9 +17,11 @@ class AdoptStage(StrEnum):
         MERGE: Merge the extracted rules.
         REVIEW: Let the person review the rules.
         INSTALL: Install the harness.
+        IMPORTER: Import a BMAD or OpenSpec project into the specifications, only with --from.
 
     Notes:
         - **The members stay in the order of FL-F2-01: that order is the order of the steps.**
+        - The importer runs only with ``--from``.
     """
 
     SCAN = "scan"
@@ -30,3 +32,4 @@ class AdoptStage(StrEnum):
     MERGE = "merge"
     REVIEW = "review"
     INSTALL = "install"
+    IMPORTER = "importer"

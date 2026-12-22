@@ -7,6 +7,7 @@ import pytest
 from pydantic import ValidationError
 
 from hscaffold.core.exception import SEInvalidModelException
+from hscaffold.model.module.adoption.importer.enums import ImportSource
 from hscaffold.model.module.adoption.rule.enums import ExtractedRuleOrigin
 from hscaffold.model.module.adoption.rule.rule import ExtractedRule
 from hscaffold.model.module.adoption.rule.source.enums import RuleSourceKind
@@ -15,6 +16,7 @@ from hscaffold.model.module.adoption.scan.enums import GapKind, ScanPart
 from hscaffold.model.module.adoption.scan.gap.gap import ScanGap
 from hscaffold.model.module.adoption.scan.result.result import ScanResult
 from hscaffold.model.module.adoption.state.exception import (
+    SEAdoptStateInvalidImportFrom,
     SEAdoptStateInvalidNotRead,
     SEAdoptStateInvalidRoot,
     SEAdoptStateInvalidRules,
@@ -158,12 +160,54 @@ class TestAdoptState:
         state.not_read = [a_gap]
         assert state.not_read == [a_gap]
 
+    def test_import_from_defaults_to_none(self, root: Path) -> None:
+        assert AdoptState(root=root).import_from is None
+
+    @pytest.mark.parametrize("source", list(ImportSource))
+    def test_import_from_accepts_an_import_source(self, root: Path, source: ImportSource) -> None:
+        assert AdoptState(root=root, import_from=source).import_from is source
+
+    @pytest.mark.parametrize("source", list(ImportSource))
+    def test_import_from_accepts_the_value_of_an_import_source(self, root: Path, source: ImportSource) -> None:
+        assert AdoptState.model_validate({"root": root, "import-from": source.value}).import_from is source
+
+    def test_none_for_import_from_stays_none(self, root: Path) -> None:
+        assert AdoptState.model_validate({"root": root, "import-from": None}).import_from is None
+
+    @pytest.mark.parametrize("value", ["unknown", "", 3, True, ["bmad"]])
+    def test_a_bad_import_from_raises_its_own_exception(
+        self, root: Path, value: Union[str, int, bool, List[str]]
+    ) -> None:
+        with pytest.raises(SEAdoptStateInvalidImportFrom):
+            AdoptState.model_validate({"root": root, "import-from": value})
+
+    def test_import_from_is_written_under_its_kebab_case_alias(self, root: Path) -> None:
+        dumped = AdoptState(root=root, import_from=ImportSource.BMAD).model_dump(by_alias=True)
+        assert dumped["import-from"] == ImportSource.BMAD
+        assert "import_from" not in dumped
+
+    def test_import_from_survives_a_round_trip(self, root: Path) -> None:
+        state = AdoptState(root=root, import_from=ImportSource.OPENSPEC)
+        assert AdoptState.model_validate(state.model_dump(by_alias=True)) == state
+
+    def test_an_import_from_assignment_is_validated(self, root: Path) -> None:
+        state = AdoptState(root=root)
+        field = "import_from"
+        with pytest.raises(SEAdoptStateInvalidImportFrom):
+            setattr(state, field, "unknown")
+
     def test_the_model_exception_subclasses_the_invalid_model_root(self) -> None:
         assert issubclass(SEInvalidAdoptStateException, SEInvalidModelException)
 
     @pytest.mark.parametrize(
         "exception",
-        [SEAdoptStateInvalidNotRead, SEAdoptStateInvalidRoot, SEAdoptStateInvalidRules, SEAdoptStateInvalidScan],
+        [
+            SEAdoptStateInvalidImportFrom,
+            SEAdoptStateInvalidNotRead,
+            SEAdoptStateInvalidRoot,
+            SEAdoptStateInvalidRules,
+            SEAdoptStateInvalidScan,
+        ],
     )
     def test_every_field_exception_is_an_error_of_the_model(
         self, exception: Type[SEInvalidAdoptStateException]

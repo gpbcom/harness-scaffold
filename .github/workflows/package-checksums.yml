@@ -1,0 +1,130 @@
+# The package checksums (T9.06, REQ-T10-06, D17): sums every archive, wheel and source package of a release into
+# SHA256SUMS, refuses a release holding a credential, signs the provenance of each artefact with GitHub's Sigstore-backed
+# attestations, then checks the sums on Linux, macOS and Windows with each system's tool and proves that a changed byte
+# fails. There is no platform signing while Q4 is open, and no secret.
+name: package-checksums
+
+on:
+  workflow_call:
+    inputs:
+      run-id:
+        description: The run whose artefacts are summed, this run when empty.
+        type: string
+        default: ""
+        required: false
+  workflow_dispatch:
+    inputs:
+      run-id:
+        description: The run whose artefacts are summed, this run when empty.
+        type: string
+        default: ""
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: package-checksums-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  checksums:
+    name: Checksums
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+      attestations: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.11"
+          enable-cache: true
+      - name: Archives
+        uses: actions/download-artifact@v4
+        with:
+          pattern: "hscaffold-*"
+          merge-multiple: true
+          path: release
+          run-id: ${{ inputs.run-id || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Wheel and source package
+        uses: actions/download-artifact@v4
+        with:
+          name: pypi-dist
+          path: release
+          run-id: ${{ inputs.run-id || github.run_id }}
+          github-token: ${{ github.token }}
+      - name: Sums
+        env:
+          HSCAFFOLD_RELEASE_FOLDER: release
+        run: uv run --no-project python packaging/checksums/sums.py
+      - name: Secrets
+        env:
+          HSCAFFOLD_RELEASE_FOLDER: release
+        run: uv run --no-project python packaging/checksums/scan.py
+      - name: Provenance
+        uses: actions/attest-build-provenance@v2
+        with:
+          subject-checksums: release/SHA256SUMS
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-checksums
+          path: release
+          if-no-files-found: error
+          retention-days: 7
+
+  verify:
+    name: "Verify · ${{ matrix.os }}"
+    needs: checksums
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-checksums
+          path: release
+      - name: Linux
+        if: runner.os == 'Linux'
+        shell: bash
+        working-directory: release
+        run: sha256sum -c SHA256SUMS
+      - name: macOS
+        if: runner.os == 'macOS'
+        shell: bash
+        working-directory: release
+        run: shasum -a 256 -c SHA256SUMS
+      - name: Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./packaging/checksums/verify.ps1 -Folder release
+      - name: Tampered
+        shell: bash
+        run: |
+          set -u
+          cp -R release tampered
+          first="$(awk 'NR==1 {print $2}' tampered/SHA256SUMS | sed 's/^\*//')"
+          printf 'x' >> "tampered/${first}"
+          status=0
+          case "$RUNNER_OS" in
+            Linux) (cd tampered && sha256sum -c SHA256SUMS) || status=$? ;;
+            macOS) (cd tampered && shasum -a 256 -c SHA256SUMS) || status=$? ;;
+            Windows) pwsh -NoProfile -File packaging/checksums/verify.ps1 -Folder tampered || status=$? ;;
+            *) echo "Unknown system $RUNNER_OS."; exit 1 ;;
+          esac
+          if [ "$status" -eq 0 ]; then
+            echo "The tampered check passed, which must not happen."
+            exit 1
+          fi
+          echo "The tampered check failed as expected."

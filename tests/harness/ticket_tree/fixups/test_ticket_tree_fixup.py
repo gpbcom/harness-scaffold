@@ -127,3 +127,15 @@ class TestTicketTreeFixup:
         assert git(home, "show", "--name-only", "--format=", "HEAD") == "src/new.py"
         assert git(tmp_path / "remote.git", "rev-parse", f"feature/{TICKET}") == git(home, "rev-parse", "HEAD")
         assert (home / "stray.txt").read_text(encoding="utf-8") == STRAY
+
+    def test_a_fix_run_from_the_main_checkout_is_made_in_the_tickets_own_home(self, tmp_path: Path) -> None:
+        main = finished(tmp_path)
+        home = main.parent / f"{main.name}-tickets" / TICKET
+        git(main, "worktree", "add", "-b", f"feature/{TICKET}", str(home), "HEAD")
+        git(main, "reset", "-q", "--hard", "origin/develop")
+        (home / "src/new.py").write_text(FIXED, encoding="utf-8")
+        result = fixup(main, gh(tmp_path, True), "src/new.py")
+        assert result.returncode == 0, result.stderr
+        assert git(home, "log", "-1", "--format=%s") == f"{TICKET}: {SUBJECT}"
+        assert git(tmp_path / "remote.git", "rev-parse", f"feature/{TICKET}") == git(home, "rev-parse", "HEAD")
+        assert git(main, "rev-parse", "HEAD") == git(main, "rev-parse", "origin/develop")

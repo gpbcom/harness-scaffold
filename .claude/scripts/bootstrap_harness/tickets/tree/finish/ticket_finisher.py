@@ -6,7 +6,7 @@ import shutil
 import tempfile
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, Dict, List, Optional
+from typing import ClassVar, Dict, List, Optional, Set
 
 # First-party imports
 from bootstrap_harness.docs.readme_sources import ReadmeSources
@@ -225,6 +225,8 @@ class TicketFinisher:
               is.
             - **No file of a ``.graphify/`` folder is staged** (L-144): a path that is a graph is left out, and the
               graphs under a folder given are excluded, so a stray graph edit stays uncommitted in the home.
+            - **A mode-only change is committed only for a file named itself** (L-159, ``_keep_modes``): one found
+              under a folder or ``.`` keeps ``HEAD``'s mode.
         """
         trailers = self.signature.trailers(home)
         present = [
@@ -243,6 +245,7 @@ class TicketFinisher:
             self.git.command(home, "read-tree", "HEAD", index=index)
             if staged:
                 self.git.command(home, "add", "-A", "--", *staged, ReadmeSources.GRAPH_PATHSPEC, index=index)
+            self._keep_modes(home, index, set(staged))
             for name, content in (contents or {}).items():
                 blob_file = Path(folder) / "blob"
                 blob_file.write_bytes(content)
@@ -257,6 +260,37 @@ class TicketFinisher:
         self.git.command(home, "reset", "--quiet", "--", *present, *(contents or {}))
         self.logger.info("Committed %s as %s.", title, commit)
         return commit
+
+    def _keep_modes(self, home: Path, index: Path, named: Set[str]) -> List[str]:
+        """Put back ``HEAD``'s mode on each staged file whose only change is its mode, unless it is named itself.
+
+        Args:
+            home (Path): The ticket's home.
+            index (Path): The temporary index of the commit.
+            named (Set[str]): The paths given to the commit.
+
+        Returns:
+            List[str]: The files whose mode was put back, sorted.
+
+        Notes:
+            - A file a ticket only writes keeps its mode, but a checkout written without it, as ``move_to`` did before
+              L-159, staged ``100755 -> 100644`` for a script the ticket never changed (#471). A file the ticket names
+              itself may still change its mode on purpose.
+        """
+        raw = self.git.command(
+            home, "diff", "--cached", "--raw", "--no-abbrev", "-z", "--no-renames", "HEAD", index=index
+        )[1]
+        fields = raw.split("\0")
+        kept: List[str] = []
+        for meta, name in zip(fields[0::2], fields[1::2], strict=False):
+            parts = meta.lstrip(":").split(" ")
+            if len(parts) < 5 or parts[4] != "M" or parts[2] != parts[3] or parts[0] == parts[1] or name in named:
+                continue
+            self.git.command(home, "update-index", "--cacheinfo", f"{parts[0]},{parts[2]},{name}", index=index)
+            kept.append(name)
+        if kept:
+            self.logger.warning("Kept HEAD's mode of %d files whose only change is their mode: %s", len(kept), kept)
+        return sorted(kept)
 
     def _own_paths(self, home: Path, ticket: str, state: JsonTypes.Object) -> List[str]:
         """Return the ticket's own files to commit: none when it has no state.
@@ -580,7 +614,15 @@ class TicketFinisher:
               stays uncommitted (TKT-16).
             - One fix-up or finish runs at a time in one home: they share its lock (``HomeLock``).
             - A ticket in a home of its own is fixed there, on ``feature/<ID>``, where a hand commit is refused.
+            - **Run from the main checkout, a fix-up of a ticket with a home of its own is made in that home**
+              (L-160): its pull request is the one of ``feature/<ID>``, and ``feature/tickets`` holds none of its
+              commits, so the fix-up of T6.09's #471 was refused from the main checkout. The paths are read in the
+              home.
         """
+        own = self.homes.find_home(top, ticket)
+        if own is not None and own.resolve() != top.resolve() and not self.homes.is_worker(top):
+            self.logger.info("%s has a home of its own, %s: the fix-up is made there.", ticket, own)
+            top = own
         branch = self.git.current_branch(top)
         accepted = (self.homes.SHARED_BRANCH, self.homes.ticket_branch(ticket))
         if branch not in accepted or not self.git.has_remote(top):

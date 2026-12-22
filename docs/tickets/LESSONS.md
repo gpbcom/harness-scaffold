@@ -158,6 +158,8 @@ happened, so that each problem is closed once and never met twice
 | [L-156](#l-156) | 2026-12-22 | The stop hook refused a worker for the plan check of done tickets' PLAN.md it only restyled | 🟢 Closed |
 | [L-157](#l-157) | 2026-12-22 | The check cap ran out before the full suite on a loaded machine | 🟢 Closed |
 | [L-158](#l-158) | 2026-12-22 | pytest's shared temporary folder deleted under a long check run | 🟢 Closed |
+| [L-159](#l-159) | 2026-12-22 | A script develop added reached the ticket homes without its executable bit | 🟢 Closed |
+| [L-160](#l-160) | 2026-12-22 | fixup run from the main checkout refused a ticket with its own home | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -2292,3 +2294,30 @@ happened, so that each problem is closed once and never met twice
   the one a killed run left.
 - **Test:** `tests/harness/checks/gaps/test_checks_pytest_temp.py`
 - **Rule:** [TKT-27](../../.claude/rules/tickets.md#tkt-27)
+
+### <a id="l-159"></a>L-159: A script develop added reached the ticket homes without its executable bit
+
+- **Status:** 🟢 Closed
+- **Seen:** T6.09 #471, T3.11
+- **What happened:** T6.09's finish committed 100755 -> 100644 for packaging/install/install.sh, a file the ticket never
+  changed; T3.11's home held the same file at 664.
+- **Cause:** SharedBranch.move_to wrote develop's new and changed files with write_bytes, which creates a file with the
+  ordinary mode and never applies a mode-only change; finish then staged the mode change with git add -A on the ticket's
+  paths.
+- **Fix:** move_to sets each written file's executable bit from the target's index entry (_set_modes); finish puts
+  HEAD's mode back on a mode-only change of a file the ticket does not name itself (_keep_modes).
+- **Test:** `tests/harness/ticket_tree/follow_modes/test_follow_modes.py`
+- **Rule:** [TKT-5](../../.claude/rules/tickets.md#tkt-5)
+
+### <a id="l-160"></a>L-160: fixup run from the main checkout refused a ticket with its own home
+
+- **Status:** 🟢 Closed
+- **Seen:** T6.09 #471
+- **What happened:** ticket_tree.py fixup --ticket T6.09 run in the main checkout refused: T6.09 has no commit on
+  feature/tickets that develop lacks.
+- **Cause:** fixup worked only in the checkout it ran in, and a ticket in its own home publishes from feature/<ID>,
+  which the main checkout's feature/tickets does not hold.
+- **Fix:** fixup run from the main checkout of a ticket with a home of its own makes the fix in that home and pushes it
+  to feature/<ID>.
+- **Test:** `tests/harness/ticket_tree/fixups/test_ticket_tree_fixup.py`
+- **Rule:** [TKT-5](../../.claude/rules/tickets.md#tkt-5)

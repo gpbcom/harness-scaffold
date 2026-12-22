@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 # Standard library imports
+import os
+import stat
 from logging import Logger, getLogger
 from pathlib import Path, PurePosixPath
 from typing import ClassVar, Dict, List, Optional, Set, Tuple
@@ -35,6 +37,8 @@ class SharedBranch:
         READMES_KEY (str): The key of the READMEs written with conflict markers, in the output.
         MARK_LABELS (Tuple[str, str, str]): The names the conflict markers of a README give the ticket's version, the
             base and ``develop``'s version.
+        EXECUTABLE_MODE (str): The index mode of an executable file.
+        MODES_CHUNK (int): The most files one ``git ls-files`` call is given.
 
     Notes:
         - ``prepare`` puts the main checkout on the shared branch, from ``origin/develop`` when no other ticket runs,
@@ -65,12 +69,17 @@ class SharedBranch:
           merge with its conflict markers in its working copy, for the integrator to keep both sides, and the move is
           run again with it named ``resolved``. A conflict in any other file, or a README one side deleted, changes
           nothing, as before.
+        - **Every file written keeps the mode the target gives it** (L-159): ``write_bytes`` creates a new file with
+          the ordinary mode, so a script ``develop`` added as executable reached the tickets' homes as an ordinary
+          file, and T6.09's ``finish`` committed ``100755 -> 100644`` for a file it never changed (#471).
     """
 
     CONFLICT_MARKERS: ClassVar[Tuple[bytes, ...]] = (b"<<<<<<< ", b"\n=======\n", b">>>>>>> ")
     README: ClassVar[str] = "README.md"
     READMES_KEY: ClassVar[str] = "readmes"
     MARK_LABELS: ClassVar[Tuple[str, str, str]] = ("ticket", "base", "develop")
+    EXECUTABLE_MODE: ClassVar[str] = "100755"
+    MODES_CHUNK: ClassVar[int] = 500
 
     def __init__(
         self,
@@ -232,6 +241,41 @@ class SharedBranch:
                 current = current.parent
         self.logger.debug("Removed %d stale caches and empty folders.", len(cleaned))
         return cleaned
+
+    def _set_modes(self, home: Path, names: List[str]) -> int:
+        """Give each written file the executable bit its index entry has, or take it away.
+
+        Args:
+            home (Path): The checkout, its index already at the target.
+            names (List[str]): The files written, relative to the checkout.
+
+        Returns:
+            int: The number of files whose mode changed.
+
+        Notes:
+            - An executable file gets the execute bit wherever it can be read, as ``git checkout`` gives it; any
+              other file loses it. A symbolic link or a missing file is left as it is.
+        """
+        changed = 0
+        for start in range(0, len(names), self.MODES_CHUNK):
+            chunk = names[start : start + self.MODES_CHUNK]
+            listed = self.git.command(home, "ls-files", "--stage", "-z", "--", *chunk)[1]
+            for entry in listed.split("\0"):
+                meta, _, name = entry.partition("\t")
+                path = home / name
+                if not name or path.is_symlink() or not path.is_file():
+                    continue
+                current = stat.S_IMODE(path.stat().st_mode)
+                wanted = (
+                    current | ((current & 0o444) >> 2)
+                    if meta.split(" ")[0] == self.EXECUTABLE_MODE
+                    else current & ~0o111
+                )
+                if wanted != current:
+                    os.chmod(path, wanted)
+                    changed += 1
+        self.logger.debug("Set the mode of %d of the %d files written.", changed, len(names))
+        return changed
 
     ############################
     # Publicly Exposed Methods #
@@ -494,6 +538,7 @@ class SharedBranch:
             else:
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_bytes(content)
+        self._set_modes(home, sorted(name for name, content in merged.items() if content is not None))
         cleaned = self._clean_after(home, removed)
         derived, notes = self.derived.refresh(home, sorted(local))
         if notes:

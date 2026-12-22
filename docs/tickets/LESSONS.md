@@ -152,6 +152,7 @@ happened, so that each problem is closed once and never met twice
 | [L-150](#l-150) | 2026-12-22 | The plan check accepted a files entry in a folder the folder-names rule refuses | 🟢 Closed |
 | [L-151](#l-151) | 2026-12-22 | The files of a project's layout and a test's listed inputs in a plan were read as stale paths | 🟢 Closed |
 | [L-152](#l-152) | 2026-12-22 | The stop hook refused workers for a convention failure only in another open ticket's file | 🟢 Closed |
+| [L-153](#l-153) | 2026-12-22 | Pull requests waited on macOS packaging legs that GitHub cancelled before they started | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -2175,3 +2176,21 @@ happened, so that each problem is closed once and never met twice
   fix it is a follow-up.
 - **Test:** `tests/harness/check_touched/others/test_check_touched_conventions.py`
 - **Rule:** [TKT-13](../../.claude/rules/tickets.md#tkt-13)
+
+### <a id="l-153"></a>L-153: Pull requests waited on macOS packaging legs that GitHub cancelled before they started
+
+- **Status:** 🟢 Closed
+- **Seen:** 2026-12-22, the Package binaries and Package Homebrew runs of pull requests to develop, as the person
+  reported
+- **What happened:** The legs Binary · macos-latest and Homebrew · macos-latest were often cancelled with no step run
+  (The job was not acquired by Runner of type hosted even after multiple attempts). The workflow then ended cancelled,
+  so automerge.yml never merged the pull request, even when its change did not touch packaging/.
+- **Cause:** Both packaging workflows ran their whole matrix, macOS included, on every pull request that touched src/,
+  tests/packaging/, pyproject.toml or uv.lock, while GitHub's hosted macOS runners are scarce. Nothing kept the macOS
+  leg for the changes that need it.
+- **Fix:** Each packaging workflow has a scope job (Binary · scope, Homebrew · scope) that writes the systems of its
+  matrix: a pull request drops macos-latest unless it changes packaging/ or one of the two workflows, comes from a
+  release or a hotfix, goes to master or is labelled full-matrix. A push to develop or master and a run by hand keep it.
+  A leg left out is no check, so automerge.yml, which waits for every check of the head commit, never waits for it.
+- **Test:** `tests/ci/workflows/test_package_workflows.py`
+- **Rule:** [TKT-15](../../.claude/rules/tickets.md#tkt-15)

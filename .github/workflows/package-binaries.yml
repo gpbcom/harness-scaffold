@@ -18,16 +18,66 @@ permissions:
   contents: read
 
 jobs:
-  # Freezes the engine on Linux, Windows and macOS, adds the licences, packs the archive,
+  # The legs this run builds on. GitHub's hosted macOS runners are scarce, and a job that waits for one is often
+  # cancelled before it starts ("not acquired by Runner of type hosted"). A pull request builds on macOS only when it
+  # changes packaging/ or one of the two packaging workflows, comes from a release or a hotfix, goes to master or is
+  # labelled `full-matrix`. A push to develop or master and a run by hand always build on macOS.
+  scope:
+    name: "Binary · scope"
+    # D42: the 1-core runner, at a third of the 2-core's price, is enough for a git diff.
+    runs-on: "ubuntu-slim"
+    timeout-minutes: 5
+    outputs:
+      systems: "${{ steps.scope.outputs.systems }}"
+    steps:
+      # Two commits: a pull request's merge commit and its first parent, the base it is compared with.
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
+      - name: "Scope"
+        id: "scope"
+        env:
+          SYSTEMS: '["ubuntu-latest", "windows-latest", "macos-latest"]'
+          EVENT: "${{ github.event_name }}"
+          HEAD_REF: "${{ github.head_ref || github.ref_name }}"
+          BASE_REF: "${{ github.base_ref }}"
+          LABELS: "${{ join(github.event.pull_request.labels.*.name, ' ') }}"
+        run: |
+          macos=true
+          if [ "$EVENT" = pull_request ]; then
+            macos=false
+            case "$HEAD_REF" in release/*|hotfix/*) macos=true ;; esac
+            [ "$BASE_REF" != master ] || macos=true
+            case " $LABELS " in *" full-matrix "*) macos=true ;; esac
+            files=$(git diff --name-only HEAD^1 HEAD)
+            while IFS= read -r file; do
+              case "$file" in
+                packaging/*|.github/workflows/package-binaries.yml|.github/workflows/package-homebrew.yml) macos=true ;;
+              esac
+            done <<< "$files"
+          fi
+          if [ "$macos" = true ]; then
+            systems=$(jq -c . <<< "$SYSTEMS")
+          else
+            systems=$(jq -c 'map(select(. != "macos-latest"))' <<< "$SYSTEMS")
+          fi
+          {
+            echo "macos=$macos"
+            echo "systems=$systems"
+          } >> "$GITHUB_OUTPUT"
+          echo "Scope of $EVENT on $HEAD_REF: macOS $macos, systems $systems."
+
+  # Freezes the engine on Linux, Windows and, as the scope says, macOS, adds the licences, packs the archive,
   # tests the build and the archive, and uploads the archive. It signs and releases nothing.
   binary:
     name: "Binary · ${{ matrix.os }}"
+    needs: "scope"
     runs-on: "${{ matrix.os }}"
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        os: ["ubuntu-latest", "windows-latest", "macos-latest"]
+        os: "${{ fromJSON(needs.scope.outputs.systems) }}"
     steps:
       - uses: actions/checkout@v5
       - uses: astral-sh/setup-uv@v6

@@ -61,8 +61,8 @@ which the jobs run for real.
 | [`package-pypi.yml`](package-pypi.yml) | `package-pypi` | `workflow_dispatch` and `workflow_call`, both with the boolean input `publish` (default `false`) | `build`, `install`, `test-index`, `test-install`, `pypi` |
 | [`gitflow.yml`](gitflow.yml) | `gitflow` | `pull_request` of type `opened`, `edited`, `reopened`, `synchronize` | `rules` |
 | [`automerge.yml`](automerge.yml) | `automerge` | `workflow_run` of `CI` or `gitflow`, type `completed` | `merge` |
-| [`package-binaries.yml`](package-binaries.yml) | `Package binaries` | `pull_request` and `push` to `develop` and `master` touching `packaging/`, `src/`, `tests/packaging/`, `pyproject.toml`, `uv.lock` or the workflow, `workflow_dispatch` | `binary` |
-| [`package-homebrew.yml`](package-homebrew.yml) | `Package Homebrew` | `pull_request` and `push` to `develop` and `master` touching `packaging/`, `src/`, `tests/packaging/`, `pyproject.toml`, `uv.lock` or the workflow, `workflow_dispatch` | `formula` |
+| [`package-binaries.yml`](package-binaries.yml) | `Package binaries` | `pull_request` and `push` to `develop` and `master` touching `packaging/`, `src/`, `tests/packaging/`, `pyproject.toml`, `uv.lock` or the workflow, `workflow_dispatch` | `scope`, `binary` |
+| [`package-homebrew.yml`](package-homebrew.yml) | `Package Homebrew` | `pull_request` and `push` to `develop` and `master` touching `packaging/`, `src/`, `tests/packaging/`, `pyproject.toml`, `uv.lock` or the workflow, `workflow_dispatch` | `scope`, `formula` |
 | [`package-checksums.yml`](package-checksums.yml) | `package-checksums` | `workflow_call` and `workflow_dispatch`, both with the string input `run-id` (the run whose artefacts are summed, this run when empty) | `checksums`, `verify` |
 | [`package-winget-scoop.yml`](package-winget-scoop.yml) | `Package winget and Scoop` | `push` to `develop` and `master` touching `packaging/freeze/`, `packaging/winget/`, `packaging/scoop/`, `pyproject.toml`, `uv.lock` or the workflow, `workflow_dispatch` and `workflow_call` | `windows` |
 
@@ -106,13 +106,18 @@ which the jobs run for real.
 - **A person merges a change to the workflows.** GitHub never lets `GITHUB_TOKEN` change `.github/workflows/`, so
   `automerge.yml` labels such a pull request `needs-person` instead of merging it (TKT-15).
 - **Every change to the engine's packaging is built for the three systems.** `package-binaries.yml` runs its `binary`
-  job on Linux, Windows and macOS whenever the packaging, the engine's code or its lock changes, so a broken freeze
-  shows before a release ([REQ-T10-01](../../docs/specs/03-technical/t10-distribution/requirements/req-t10-01-frozen-binaries-for-every-platform.md)).
+  job on Linux and Windows whenever the packaging, the engine's code or its lock changes, and on macOS too for every
+  push to `develop` or `master`, so a broken freeze shows before a release ([REQ-T10-01](../../docs/specs/03-technical/t10-distribution/requirements/req-t10-01-frozen-binaries-for-every-platform.md)).
 - **The Homebrew formula is tested before it is published.** `package-homebrew.yml` builds the formula from the frozen
   archive on Linux and macOS, installs it from a throw-away local tap, runs `brew test` and `brew audit --strict`, and
   checks that a changed archive is refused ([REQ-T10-03](../../docs/specs/03-technical/t10-distribution/requirements/req-t10-03-homebrew-tap.md)).
   It publishes nothing and signs nothing; the tap publication is T9.07's.
 - **The Windows packages are checked on Windows only on a push, a run by hand or a release call.** `package-winget-scoop.yml` has no `pull_request` trigger, so it spends Windows minutes only on a push to `develop` or `master`, a run by hand, or a call from a release (D42). `automerge.yml` waits only for the workflows that check a pull request, so it does not wait for this one.
+- **A pull request waits for a macOS runner only when it changes the packaging.** GitHub's hosted macOS runners are
+  scarce, and a job that waits for one is often cancelled before it starts. The `scope` job of both packaging workflows
+  leaves the macOS leg out of a pull request that changes neither `packaging/` nor one of the two workflows, unless it
+  comes from a release or a hotfix, goes to `master` or is labelled `full-matrix`. A leg left out is no check at all, so
+  `automerge.yml` never waits for it.
 - **Only a release or a hotfix reaches `master`**, merged with the `RELEASE_TOKEN` secret (TKT-26).
 - **The PyPI publication takes no token.** `test-index` and `pypi` run in the `testpypi` and `pypi` environments with
   `id-token: write`, so PyPI trusts the workflow by OIDC (trusted publishing) and no password is stored.
@@ -148,7 +153,8 @@ flowchart TD
     pinstall -->|publish| ptest
     ptest -->|tag| ppypi[pypi]
     freeze --> artefact[(hscaffold-os-arch, 7 days)]
-    pbpr[Pull request or push touching the engine, or by hand] --> binary[package-binaries.yml binary]
+    pbpr[Pull request or push touching the engine, or by hand] --> pbscope[package-binaries.yml scope]
+    pbscope -->|systems| binary[package-binaries.yml binary]
     binary --> archive[(hscaffold-os-arch, 7 days)]
     wsp[Push to develop or master, by hand or a call] --> windows[package-winget-scoop.yml windows]
     windows --> wsarchive[archive, manifests, tampered copy]
@@ -161,7 +167,8 @@ flowchart TD
     merge -->|develop| dev[merge commit, close_done.py, delete branch]
     merge -->|master| rel[merge, tag, GitHub release, way back to develop]
     merge -->|changes workflows| person[label needs-person]
-    pbhr[Pull request or push touching the engine, or by hand] --> formula[package-homebrew.yml formula]
+    pbhr[Pull request or push touching the engine, or by hand] --> phscope[package-homebrew.yml scope]
+    phscope -->|systems| formula[package-homebrew.yml formula]
     formula --> tap[(throw-away local tap, never published)]
     release[release pipeline, T9.07, to come] -.->|calls| checksums_flow[package-checksums.yml checksums]
     checksums_flow --> sums[sums.py, scan.py, provenance]
@@ -249,9 +256,16 @@ Runs on `ubuntu-slim`, 5 minutes. The branch, base and title come through `env`,
 A head `feature/T<n>.<nn>` needs a title starting `<ID>:` or `<ID> `. A head `feature/tickets` needs a title matching
 `^(T[0-9]+\.[0-9]{2}: |Tickets T[0-9]+\.[0-9]{2})`.
 
-### 8. `package-binaries.yml`, job `binary`
+### 8. `package-binaries.yml`, jobs `scope` and `binary`
 
-Runs on `ubuntu-latest`, `windows-latest` and `macos-latest` (`fail-fast: false`, 30 minutes), Python 3.11, with
+`scope` (named `Binary · scope`, apart from the `Scope` of `ci.yml`, since `automerge.yml` judges each check by its
+name) runs on `ubuntu-slim`, 5 minutes. It checks out two commits, a pull request's merge commit and its base, and
+writes `systems`, the list of `SYSTEMS` (`["ubuntu-latest", "windows-latest", "macos-latest"]`) the legs run on. A push
+and a run by hand get the whole list. A pull request loses `macos-latest` unless `git diff --name-only HEAD^1 HEAD`
+names a file under `packaging/`, `package-binaries.yml` or `package-homebrew.yml`, its head is `release/*` or
+`hotfix/*`, its base is `master`, or it is labelled `full-matrix`.
+
+`binary` waits for `scope` and runs on each of its `systems` (`fail-fast: false`, 30 minutes), Python 3.11, with
 `astral-sh/setup-uv@v6` and its cache. Its triggers are a `pull_request`, a `push` to `develop` or `master`, and a
 `workflow_dispatch`, and each of the first two runs only when a change touches `packaging/**`, `src/**`,
 `tests/packaging/**`, `pyproject.toml`, `uv.lock` or the workflow itself. Its steps, in order, any of which fails the job:
@@ -267,13 +281,18 @@ Runs on `ubuntu-latest`, `windows-latest` and `macos-latest` (`fail-fast: false`
 
 It differs from the `freeze` job of `ci.yml`, which stays: `freeze` runs over the systems of the scope (Linux only on a
 pull request, all three on a full run), uploads `build/freeze` only for a release, a hotfix, a push to `master` or a run
-by hand, and tests the build alone. `binary` always runs on all three systems, adds the licences, packs the archive
+by hand, and tests the build alone. `binary` runs on all three systems but for a pull request that leaves the
+packaging alone, adds the licences, packs the archive
 with `build_archive.py`, tests the archive too, and uploads `build/archive` on every run. It signs and releases nothing: attaching the archives to a release is
 T9.07.
 
-### 8b. `package-homebrew.yml`, job `formula`
+### 8b. `package-homebrew.yml`, jobs `scope` and `formula`
 
-Runs on `ubuntu-latest` and `macos-latest` (`fail-fast: false`, 45 minutes), Python 3.11, with
+`scope` (named `Homebrew · scope`) is the `scope` of `package-binaries.yml`, word for word, with `SYSTEMS`
+`["ubuntu-latest", "macos-latest"]`: a pull request that changes neither `packaging/` nor one of the two workflows
+runs the formula on Linux only.
+
+`formula` waits for `scope` and runs on each of its `systems` (`fail-fast: false`, 45 minutes), Python 3.11, with
 `astral-sh/setup-uv@v6` and its cache. Its triggers are the same as `package-binaries.yml`: a `pull_request`, a `push` to
 `develop` or `master` and a `workflow_dispatch`, the first two only when a change touches `packaging/**`, `src/**`,
 `tests/packaging/**`, `pyproject.toml`, `uv.lock` or the workflow itself. On Linux, the step `Homebrew path` adds
@@ -480,7 +499,8 @@ see the usage of [`packaging/`](../../packaging/README.md).
 
 A workflow is tested by the pull request that changes it, and by `tests/ci/workflows/`
 (`uv run pytest tests/ci/workflows -n 2`, which runs `scope` and `rules` under bash against throwaway Git
-repositories and reads the YAML for time limits, runners and permissions). The PyPI workflow's structure is tested with
+repositories, the `scope` of the two packaging workflows included (`test_package_workflows.py`), and reads the YAML for
+time limits, runners and permissions). The PyPI workflow's structure is tested with
 `uv run pytest tests/packaging/pypi/test_workflow.py`. The winget and Scoop workflow is tested with
 `uv run pytest tests/packaging/winget/workflow`. The freeze is tested with:
 

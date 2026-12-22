@@ -40,7 +40,8 @@ class TestShellInstall:
         assert entry.is_file()
         assert (program / "hscaffold").is_file()
         assert (program / "LICENSE").is_file()
-        assert not any(child.name.startswith("hscaffold-") for child in program.iterdir())
+        assert not any(child.name.startswith(".hscaffold-stage") for child in program.parent.iterdir())
+        assert not any(child.name.endswith((".tar.gz", ".zip")) for child in program.iterdir())
         version = subprocess.run(
             [str(entry), "--version"], capture_output=True, text=True, check=False, stdin=subprocess.DEVNULL
         )
@@ -152,8 +153,7 @@ class TestShellInstall:
 
     def test_no_token_is_read_or_sent(self, environment: Dict[str, str], home: Path, server: StandInRelease) -> None:
         for name in ("GITHUB_TOKEN", "GH_TOKEN", "HSCAFFOLD_TOKEN"):
-            environment[name] = "SENTINEL"
-        environment["GITHUB_TOKEN"] = SENTINEL
+            environment[name] = SENTINEL
 
         result = run_shell(environment, home)
 
@@ -161,12 +161,10 @@ class TestShellInstall:
         assert server.requests
         for _, headers in server.requests:
             assert "authorization" not in headers
-            assert not any(SENTINEL in value or "SENTINEL" in value for value in headers.values())
+            assert not any(SENTINEL in value for value in headers.values())
         for path in home.rglob("*"):
             if path.is_file():
-                content = path.read_bytes()
-                assert SENTINEL.encode() not in content
-                assert b"SENTINEL" not in content
+                assert SENTINEL.encode() not in path.read_bytes()
 
     def test_the_temp_folder_is_empty_after_the_run(self, environment: Dict[str, str], home: Path, temp: Path) -> None:
         result = run_shell(environment, home)

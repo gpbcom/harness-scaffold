@@ -842,6 +842,11 @@
    },
    {
     "kind": "test",
+    "path": "tests/ci/workflows/test_package_workflows.py",
+    "what": "a pull request runs the macOS leg of the packaging workflows only when it changes packaging/ or one of the two workflows, a release, a hotfix, master or the full-matrix label, and a push or a run by hand always does, so a macOS runner GitHub never gives holds no merge (L-154)"
+   },
+   {
+    "kind": "test",
     "path": "tests/harness/ticket_tree/test_ticket_tree.py",
     "what": "finish updates an open pull request through the REST API, never gh pr edit, and removes the state once pushed (L-30, L-36)"
    },

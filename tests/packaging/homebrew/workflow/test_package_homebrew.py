@@ -31,7 +31,7 @@ class TestPackageHomebrewWorkflow:
     def job(self, workflow: Workflow) -> Job:
         jobs = workflow["jobs"]
         assert isinstance(jobs, dict)
-        assert list(jobs) == ["formula"]
+        assert list(jobs) == ["scope", "formula"]
         found = jobs["formula"]
         assert isinstance(found, dict)
         return cast(Job, found)
@@ -91,17 +91,17 @@ class TestPackageHomebrewWorkflow:
         assert isinstance(strategy, dict)
         assert strategy["fail-fast"] is False
 
-    def test_the_matrix_builds_on_linux_and_macos_only(self, job: Job) -> None:
+    def test_the_matrix_takes_its_systems_from_the_scope(self, job: Job) -> None:
         strategy = job["strategy"]
         assert isinstance(strategy, dict)
-        assert strategy["matrix"] == {"os": ["ubuntu-latest", "macos-latest"]}
+        assert job["needs"] == "scope"
+        assert strategy["matrix"] == {"os": "${{ fromJSON(needs.scope.outputs.systems) }}"}
 
-    def test_no_runner_is_a_windows_one(self, job: Job) -> None:
-        strategy = job["strategy"]
-        assert isinstance(strategy, dict)
-        matrix = strategy["matrix"]
-        assert isinstance(matrix, dict)
-        assert not [runner for runner in matrix["os"] if "windows" in runner]
+    def test_the_scope_builds_on_linux_and_macos_only(self, workflow: Workflow) -> None:
+        jobs = cast(Dict[str, Dict[str, List[Step]]], workflow["jobs"])
+        env = self.named(jobs["scope"]["steps"], "Scope")["env"]
+        assert isinstance(env, dict)
+        assert env["SYSTEMS"] == '["ubuntu-latest", "macos-latest"]'
 
     def test_the_job_has_eight_steps(self, steps: List[Step]) -> None:
         assert len(steps) == 8

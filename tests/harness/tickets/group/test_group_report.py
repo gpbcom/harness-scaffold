@@ -8,7 +8,9 @@ from __future__ import annotations
 
 # Standard library imports
 import json
+import os
 import subprocess
+from pathlib import Path
 from typing import List
 
 # Third-party imports
@@ -20,6 +22,53 @@ from bootstrap_harness.tickets.group.group_report import GroupReport
 
 
 class TestGroupReport:
+    def request(self, number: int, branch: str, title: str) -> JsonTypes.Object:
+        return {"number": number, "headRefOid": f"sha{number}", "title": title, "headRefName": branch}
+
+    def line_of(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, requests: List[JsonTypes.Object], ticket: str
+    ) -> str:
+        """Ask the report with a ``gh`` that lists ``requests`` and gives every commit one passing check."""
+        main = tmp_path / "main"
+        main.mkdir(exist_ok=True)
+        subprocess.run(["git", "init", "-q", str(main)], check=True)
+        subprocess.run(
+            ["git", "-C", str(main), "remote", "add", "origin", "https://example.invalid/r.git"], check=False
+        )
+        tools = tmp_path / "tools"
+        tools.mkdir(exist_ok=True)
+        listing = tmp_path / "listing.json"
+        listing.write_text(json.dumps(requests), encoding="utf-8")
+        gh = tools / "gh"
+        gh.write_text(
+            f'#!/bin/sh\nif [ "$2" = "list" ]; then cat {listing}; else echo "success=1"; fi\n', encoding="utf-8"
+        )
+        gh.chmod(0o755)
+        monkeypatch.setenv("PATH", f"{tools}:{os.environ['PATH']}")
+        return GroupReport().pull_request_line(main, ticket)
+
+    def test_a_ticket_in_its_own_home_is_not_shown_with_the_shared_branchs_other_ticket(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        requests = [self.request(443, "feature/tickets", "T7.03: Rules of the linter")]
+        assert self.line_of(tmp_path, monkeypatch, requests, "T6.06") == ""
+
+    def test_a_ticket_is_shown_with_the_pull_request_of_its_own_branch(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        requests = [
+            self.request(443, "feature/tickets", "T7.03: Rules of the linter"),
+            self.request(448, "feature/T6.06", "T6.06: Something"),
+        ]
+        assert self.line_of(tmp_path, monkeypatch, requests, "T6.06").startswith(" · #448 ")
+
+    def test_a_ticket_is_shown_with_the_shared_branchs_pull_request_titled_with_its_id(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        requests = [self.request(443, "feature/tickets", "T7.03: Rules of the linter")]
+        assert self.line_of(tmp_path, monkeypatch, requests, "T7.03").startswith(" · #443 ")
+        assert self.line_of(tmp_path, monkeypatch, requests, "T7.0") == ""
+
     def checks_of(self, runs: List[JsonTypes.Object]) -> str:
         payload = json.dumps({"total_count": len(runs), "check_runs": runs})
         counts = subprocess.run(

@@ -28,9 +28,11 @@ sources of each line are in [the progress report](../progress-report.md).
 
 The session **relays each report whole, as printed**: its Markdown, its icons, every line, never summarised, never
 rewritten, and a last one when the watch ends, fails or stalls (⚠️ no change for 20 minutes). A source that fails prints
-one ⚠️ line in its own section, and the report still prints. A worktree removed while the report reads it is no failure:
-it is skipped, and the other worktrees and the pull requests still print (L-138). `progress.py once` and `tickets.py
-watch <refs> --once` give the report on demand.
+one ⚠️ line in its own section, and the report still prints. **A ticket is shown only with its own pull request**: the
+open one of its `feature/<ID>` branch, or the open one of `feature/tickets` whose title starts with `<ID>:`, never
+another ticket's (L-147). A worktree removed while the report reads it is no failure: it is skipped, and the other
+worktrees and the pull requests still print (L-138). `progress.py once` and `tickets.py watch <refs> --once` give the
+report on demand.
 
 **One definition of a live run.** The 🧭 Milestone writes an open ticket `⏹️ stopped` only when the 👥 Live runs
 section lists no live run of it: both decide by `LiveWorkflows.stalled`, and a step still inside a running tool call is
@@ -76,4 +78,5 @@ agent starts while the report is written is listed live but offered by a `▶️
 said to wait for another. `tests/harness/tickets/group/test_group_report.py` fails when the checks of a ticket's
 pull request (`#<n> ✅ ❌ ⏳ ⏭️`) count a `cancelled`, `timed_out`, `action_required`, `startup_failure` or `stale`
 check anywhere but ❌, a `neutral` one anywhere but ⏭️, or an earlier run of a check run again beside its latest
-(L-143). The conversation shows the whole report at least every 2 minutes for the whole run.
+(L-143), or when a ticket in its own worktree is shown with the pull request of another ticket on `feature/tickets`, or
+not with its own (L-147). The conversation shows the whole report at least every 2 minutes for the whole run.

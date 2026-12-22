@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import json
 import subprocess
 from logging import Logger, getLogger
 from pathlib import Path
@@ -19,7 +20,6 @@ class GroupReport:
         STATES (Tuple[Tuple[str, str, str], ...]): Each state of a ticket, with its icon and its label, in report order.
         ICON (Dict[str, str]): The icon of each state.
         LABEL (Dict[str, str]): The label of each state.
-        PR_JQ (str): The filter of the open pull request of a branch: its number and its head commit.
         CHECKS_JQ (str): The filter of the checks of a commit: the latest run of each check name, counted as
             ``success``, ``failure``, ``pending`` or ``skipped``.
         groups (TicketGroups): The groups and the state of their tickets.
@@ -33,6 +33,10 @@ class GroupReport:
           ``action_required``, ``startup_failure``, ``stale``) is ❌, as none of them lets ``automerge.yml`` merge. On
           2026-12-21 the macOS job of #437 was cancelled, GitHub having no runner, and the line read ``✅8 ❌0 ⏳0
           ⏭️1``.
+        - **A ticket is shown only with its own pull request**: the open one of its branch ``feature/<ID>``, or the open
+          one of the shared branch whose title starts with ``<ID>:``, never another ticket's. On 2026-12-21 T6.06, in
+          its own worktree and no longer open in the main checkout, was shown with the pull request and the checks of
+          T7.03, which holds ``feature/tickets``.
         - **Only the latest run of each check name counts**, the one with the highest ``id``: after
           ``gh run rerun --failed`` the commit holds both the cancelled run and its rerun.
     """
@@ -49,7 +53,6 @@ class GroupReport:
     )
     ICON: ClassVar[Dict[str, str]] = {name: icon for name, icon, _ in STATES}
     LABEL: ClassVar[Dict[str, str]] = {name: label for name, _, label in STATES}
-    PR_JQ: ClassVar[str] = '.[0] | "\\(.number) \\(.headRefOid)"'
     CHECKS_JQ: ClassVar[str] = (
         "[.check_runs | group_by(.name)[] | max_by(.id) | .conclusion"
         ' | if . == null then "pending" elif . == "success" then "success"'
@@ -104,30 +107,30 @@ class GroupReport:
         ledger = self.groups.rule.ledger
         if not ledger.git.has_remote(main):
             return ""
-        own = ticket in ledger.states.open_states(main) or ticket not in ledger.open_tickets(main)
-        branch = TicketHomes.SHARED_BRANCH if own else f"{TicketHomes.BRANCH_PREFIX}{ticket}"
         result = subprocess.run(
             [
                 "gh",
                 "pr",
                 "list",
-                "--head",
-                branch,
                 "--state",
                 "open",
+                "--limit",
+                "100",
                 "--json",
-                "number,headRefOid",
-                "--jq",
-                self.PR_JQ,
+                "number,headRefOid,title,headRefName",
             ],
             cwd=main,
             capture_output=True,
             text=True,
             check=False,
         )
-        if result.returncode != 0 or not result.stdout.strip() or result.stdout.strip() == "null":
+        if result.returncode != 0:
             return ""
-        number, sha = result.stdout.split()
+        found = self.own_pull_request(result.stdout, ticket)
+        if not found:
+            self.logger.debug("Pull request line: no open pull request of %s.", ticket)
+            return ""
+        number, sha = found
         runs = subprocess.run(
             ["gh", "api", f"repos/{{owner}}/{{repo}}/commits/{sha}/check-runs?per_page=100", "--jq", self.CHECKS_JQ],
             cwd=main,
@@ -136,6 +139,32 @@ class GroupReport:
             check=False,
         )
         return self.checks_text(number, runs.stdout if runs.returncode == 0 else "")
+
+    def own_pull_request(self, listing: str, ticket: str) -> Optional[Tuple[str, str]]:
+        """Return the open pull request of a ticket, and never another ticket's.
+
+        Args:
+            listing (str): What ``gh pr list --json number,headRefOid,title,headRefName`` printed.
+            ticket (str): The ticket.
+
+        Returns:
+            Optional[Tuple[str, str]]: The number and the head commit of the pull request of the branch
+            ``feature/<ticket>``, else of the shared branch when its title starts with ``<ticket>:``, else ``None``.
+        """
+        try:
+            requests = json.loads(listing) if listing.strip() else []
+        except json.JSONDecodeError:
+            self.logger.warning("Pull request line: gh printed no JSON.")
+            return None
+        own_branch = f"{TicketHomes.BRANCH_PREFIX}{ticket}"
+        for branch, titled in ((own_branch, False), (TicketHomes.SHARED_BRANCH, True)):
+            for request in requests:
+                if request.get("headRefName") != branch:
+                    continue
+                if titled and not str(request.get("title", "")).startswith(f"{ticket}:"):
+                    continue
+                return str(request["number"]), str(request["headRefOid"])
+        return None
 
     def checks_text(self, number: str, counts: str) -> str:
         """Return the end of a pull request's line: its number and its checks by state.

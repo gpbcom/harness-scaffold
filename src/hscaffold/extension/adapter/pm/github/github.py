@@ -9,6 +9,7 @@ from urllib.parse import urlparse
 from pydantic import JsonValue
 
 # First-party imports
+from hscaffold.extension.adapter.pm.github.assignee.assignee import GitHubAssignee
 from hscaffold.extension.adapter.pm.github.client.client import GitHubApiClient
 from hscaffold.extension.adapter.pm.tool import ProjectToolAdapter
 from hscaffold.model.core.config.pm.config import ProjectManagementConfig
@@ -25,7 +26,6 @@ from hscaffold.model.extension.adapter.pm.enums import (
     TicketState,
 )
 from hscaffold.model.extension.adapter.pm.exception import (
-    SEProjectToolClaimedError,
     SEProjectToolColumnError,
     SEProjectToolRefusedError,
 )
@@ -58,6 +58,7 @@ class GitHubProjectAdapter(ProjectToolAdapter):
         options (Dict[str, str]): The ids of the Status options, by name.
         repository_id (Optional[str]): The node id of the repository, cached once read.
         owner_id (Optional[str]): The node id of the repository's owner, cached once read.
+        assignees (GitHubAssignee): Reads and checks the holder of an issue.
         logger (Logger): Logger of the adapter.
 
     Notes:
@@ -111,6 +112,7 @@ class GitHubProjectAdapter(ProjectToolAdapter):
         self.options: Dict[str, str] = {}
         self.repository_id: Optional[str] = None
         self.owner_id: Optional[str] = None
+        self.assignees = GitHubAssignee()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -355,7 +357,6 @@ class GitHubProjectAdapter(ProjectToolAdapter):
         title = self._text(issue.get("title"))
         body = self._text(issue.get("body"))
         parent = self._obj(issue.get("parent"))
-        assignees = self._nodes(issue.get("assignees"))
         milestone = self._obj(issue.get("milestone"))
         item = BoardItem(
             roadmap_id=self._first_word(title),
@@ -367,7 +368,7 @@ class GitHubProjectAdapter(ProjectToolAdapter):
             blocked_by=self._blocked_of(body),
             column=state,
             closed=issue.get("closed") is True,
-            assignee=self._account(assignees[0]) if assignees else None,
+            assignee=self.assignees.holder(issue),
             milestone=self._text(milestone.get("title")) or None,
             labels=[self._text(label.get("name")) for label in self._nodes(issue.get("labels"))],
         )
@@ -1022,19 +1023,10 @@ class GitHubProjectAdapter(ProjectToolAdapter):
         operation = "assign"
         node = self._node(operation, tool_id)
         state = self._state_of_node(operation, node)
-        holders = self._nodes(node.get("assignees"))
-        if holders:
-            holder = self._account(holders[0])
-            if holder.id == account.id:
-                self.logger.debug("%s holds the issue already.", account.id)
-                return self._item_of(node, state)
-            self.logger.error("The issue %s is held by %s.", tool_id, holder.id)
-            raise self._error(
-                SEProjectToolClaimedError,
-                operation,
-                f"The issue is held by {holder.display_name} ({holder.id}).",
-                "Ask the holder to release it.",
-            )
+        holder = self.assignees.holder(node)
+        if self.assignees.check(operation, tool_id, holder, account):
+            self.logger.debug("%s holds the issue already.", account.id)
+            return self._item_of(node, state)
         data = self._graphql(operation, "AddAssignees", {"assignableId": tool_id, "assigneeIds": [account.id]})
         self.logger.info("Assigned the issue %s to %s.", tool_id, account.id)
         assigned = self._obj(self._obj(data.get("addAssigneesToAssignable")).get("assignable"))

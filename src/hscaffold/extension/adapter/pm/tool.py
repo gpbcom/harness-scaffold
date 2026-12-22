@@ -251,6 +251,26 @@ class ProjectToolAdapter(ABC):
             SEProjectToolRefusedError: When the item is not found.
         """
 
+    def assignee(self, tool_id: str) -> Union[Optional[ToolAccount], Degradation]:
+        """Read the account that holds one item.
+
+        Args:
+            tool_id (str): The id of the item in the tool.
+
+        Returns:
+            Union[Optional[ToolAccount], Degradation]: The assignee, ``None`` when the item has none, or the
+                degradation of the read.
+
+        Raises:
+            SEProjectToolError: What ``read_item`` raises.
+        """
+        item = self.read_item(tool_id)
+        if isinstance(item, Degradation):
+            self.logger.debug("%s has no readable assignee for %s.", self.ID, tool_id)
+            return item
+        self.logger.debug("Read the assignee of %s from %s.", tool_id, self.ID)
+        return item.assignee
+
     @abstractmethod
     def list_items(self) -> List[BoardItem]:
         """List the items of the board.

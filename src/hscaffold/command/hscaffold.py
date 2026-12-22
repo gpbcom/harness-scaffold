@@ -11,6 +11,7 @@ import typer
 # First-party imports
 from hscaffold.command.adoption.adopt import AdoptCommand
 from hscaffold.command.board.board import BoardCommand
+from hscaffold.command.claim import ClaimCommand
 from hscaffold.command.credential.credential import CredentialsCommand
 from hscaffold.command.lifecycle.doctor import DoctorCommand
 from hscaffold.command.lifecycle.uninstall import UninstallCommand
@@ -100,7 +101,7 @@ class HscaffoldCommand:
             typer.Typer: The application, with the upgrade, uninstall, doctor, whoami, init, interview and adopt
             commands,
             the rule group, the hook command, the status-line command, the credentials group, the spec group,
-            the ticket group, the board group, the telemetry group and the qa group.
+            the ticket group, the board group, the claim group, the telemetry group and the qa group.
 
         Notes:
             - In plain mode the help and the usage errors are Click's plain text (``ModeProbe.help_markup``).
@@ -128,6 +129,7 @@ class HscaffoldCommand:
         SpecCommand(version=self.version).register(app)
         TicketCommand().register(app)
         BoardCommand().register(app)
+        ClaimCommand().register(app)
         TelemetryCommand(self.telemetry).register(app)
         QaCommand().register(app)
         self.logger.debug("Built the %s application.", self.NAME)

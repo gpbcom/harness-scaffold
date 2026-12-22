@@ -145,6 +145,13 @@ Each path is below `/api/v4/projects/<project path, percent-encoded>`, which the
 | `file_issue` | `GET /issues`, looking for the fingerprint; `POST /issues` otherwise, with the marker on its last line | `FiledIssue`, the existing one for a known fingerprint | Never |
 | `board_url` | `GET` the project and `GET /boards`: the address is built from the web address of the project and the board; no call when no project is set | `str`, or `None` when no project is set | Refuses a project with no web address |
 
+### The assignee
+
+`GitLabAssignee`, in [`assignee/`](assignee/), reads the holder of an issue from the first of `assignees`, else from
+`assignee`, through `GitLabIssueReader`. It extends the `ItemAssignee` base of [`pm/`](../README.md). `assign` takes a
+free issue, keeps one the same account holds, and raises `SEProjectToolClaimedError` naming the other holder. Only
+`assign` and `unassign` send `assignee_ids`, so `update_item`, `move_item`, `close_item` and `link` keep the assignee.
+
 ### The degradation against an error
 
 | Situation | Returned or raised | Example |
@@ -176,6 +183,8 @@ gitlab/
 ├── README.md         # This page
 ├── __init__.py       # The package, with no code of its own
 ├── gitlab.py         # GitLabIssueAdapter: the 21 operations, the degradations and the errors
+├── assignee/
+│   └── assignee.py   # GitLabAssignee: reads the holder of an issue, from assignees or assignee
 ├── board/
 │   └── board.py      # GitLabIssueBoard: the Roadmap board, its lists and its labels
 ├── client/

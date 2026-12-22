@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import ClassVar, List, Optional, Tuple, Union
 
 # First-party imports
-from hscaffold.core.config.people.account.account import PeopleAccounts
+from hscaffold.core.config.people.people import People
 from hscaffold.core.config.people.settings.exception import SEPersonalSettingsError
 from hscaffold.core.config.people.settings.settings import PersonalSettingsFile
 from hscaffold.extension.adapter.git.host import GitHostAdapter
@@ -31,7 +31,7 @@ class TeamCheck:
         team (TeamConfig): The team of the project.
         adapter (GitHostAdapter): The Git host adapter, reached through its interface only.
         settings (PersonalSettingsFile): The personal settings of the machine.
-        accounts (PeopleAccounts): The look-up of the lines of harness.yaml.
+        people (People): The people of harness.yaml, for the lines of its locations.
         identity (Identity): The resolution of the user of the machine.
         person (Optional[TeamPerson]): The person ``checks()`` resolved, ``None`` before and when there is none.
         logger (Logger): Logger instance.
@@ -65,7 +65,7 @@ class TeamCheck:
         self.team = team
         self.adapter = adapter
         self.settings = settings
-        self.accounts = PeopleAccounts(path, team, adapter.find_account)
+        self.people = People(path)
         self.identity = Identity(team, adapter, settings)
         self.person: Optional[TeamPerson] = None
         self.logger = logger if logger else getLogger(__name__)
@@ -83,7 +83,7 @@ class TeamCheck:
         Returns:
             str: ``<file>, line <n>``, or the file alone when the line is not found.
         """
-        number = self.accounts.line_of(location)
+        number = self.people.line_of(location)
         self.logger.debug("Found the line %s of a location.", number)
         return f"{self.path.name}, line {number}" if number is not None else self.path.name
 

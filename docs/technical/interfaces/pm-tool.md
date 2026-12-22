@@ -34,6 +34,11 @@ and a failure raises an `SEProjectToolError` (see [Errors](#errors)).
 | `file_issue` | Files an issue once for a fingerprint, and returns the same issue on a second call. |
 | `board_url` | Returns the address of the board, or nothing when the tool has none. |
 
+`assignee` is not one of the 21 operations of the contract. It is a concrete read of `ProjectToolAdapter` that every
+adapter gets from `read_item`: it returns the `ToolAccount` holding the item, `None` when the item has none, or the
+`Degradation` of the read. `assign` refuses an item another account holds and names that holder, and `update_item`,
+`move_item`, `close_item` and `link` never clear an assignee ([REQ-T04-07](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-07-assignees-of-the-board-items.md)).
+
 ## Signatures
 
 The class and its compared methods, as the source states them, with bodies left out.
@@ -82,6 +87,8 @@ class ProjectToolAdapter(ABC):
     def assign(self, tool_id: str, account: ToolAccount) -> Union[BoardItem, Degradation]: ...
 
     def unassign(self, tool_id: str) -> Optional[Degradation]: ...
+
+    def assignee(self, tool_id: str) -> Union[Optional[ToolAccount], Degradation]: ...
 
     def find_account(self, handle: str) -> Optional[ToolAccount]: ...
 

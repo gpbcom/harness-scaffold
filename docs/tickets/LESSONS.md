@@ -152,6 +152,7 @@ happened, so that each problem is closed once and never met twice
 | [L-150](#l-150) | 2026-12-22 | The plan check accepted a files entry in a folder the folder-names rule refuses | 🟢 Closed |
 | [L-151](#l-151) | 2026-12-22 | The files of a project's layout and a test's listed inputs in a plan were read as stale paths | 🟢 Closed |
 | [L-152](#l-152) | 2026-12-22 | The stop hook refused workers for a convention failure only in another open ticket's file | 🟢 Closed |
+| [L-153](#l-153) | 2026-12-22 | The plan view a scribe redrew in the main checkout failed the verifier again, drawn by another ticket's renderer | 🟢 Closed |
 | [L-154](#l-154) | 2026-12-22 | Pull requests waited on macOS packaging legs that GitHub cancelled before they started | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
@@ -2176,6 +2177,29 @@ happened, so that each problem is closed once and never met twice
   fix it is a follow-up.
 - **Test:** `tests/harness/check_touched/others/test_check_touched_conventions.py`
 - **Rule:** [TKT-13](../../.claude/rules/tickets.md#tkt-13)
+
+### <a id="l-153"></a>L-153: The plan view a scribe redrew in the main checkout failed the verifier again, drawn by another ticket's renderer
+
+- **Status:** 🟢 Closed
+- **Seen:** 2026-12-22, the ticket-run verify rounds of T8.05, T9.05 and T5.09
+- **What happened:** The verifier's plan view check failed on 'the readable view is out of date'. The workflow sent the
+  DOC-PLAN.md scribe (fix), which ran plan.py render --ticket <ID> in the main checkout, as the failure's hint and its
+  brief say. The next verify round failed again on the same line, and the runs stopped after their last round.
+- **Cause:** checks.py runs plan.py check in its clean tree, origin/develop (or the shared branch's commit) with the
+  ticket's own changes, so with develop's renderer. The main checkout's renderer carried T5.31's uncommitted change to
+  .claude/scripts/bootstrap_harness/plans/rendering/, so the scribe drew the view with another renderer than the
+  check's. Nothing gave the fixer a way to draw the view where the check judges it.
+- **Fix:** checks.py --ticket <ID> --render-plan (PlanView, checks/trees/plan_view.py) draws the view with plan.py
+  render in the tree the plan view check runs in, develop or the shared branch's commit with the ticket's own changes,
+  writes back only the ticket's PLAN.md, refused when its json block would change, and removes the tree (TKT-27). A
+  failed plan view names that command (TicketVerifier.PLAN_VIEW_FIX), the DOC-PLAN.md scribe's fix prompt (PLAN_VIEW_FIX
+  of ticket-run.js) and scribe.md tell it to run it, never plan.py render in the main checkout, and a reused verdict now
+  checks the documents in that same tree, not the main checkout. Proof: without the fix the three tests of
+  test_checks_render_plan.py and the plan view test of test_plan_view_fixes.py fail; with it all pass, and with only the
+  reuse change undone the reused round fails on plan view.
+- **Test:** `tests/harness/checks/view/test_checks_render_plan.py`,
+  `tests/harness/workflows/plan_fixes/test_plan_view_fixes.py`
+- **Rule:** [TKT-6](../../.claude/rules/tickets.md#tkt-6)
 
 ### <a id="l-154"></a>L-154: Pull requests waited on macOS packaging legs that GitHub cancelled before they started
 

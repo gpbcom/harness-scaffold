@@ -369,6 +369,16 @@
    },
    {
     "kind": "test",
+    "path": "tests/harness/checks/view/test_checks_render_plan.py",
+    "what": "checks.py --render-plan draws a ticket's plan view with the renderer of the plan view check's own tree, never another ticket's uncommitted one in the main checkout, writes back only its PLAN.md with its json block unchanged and leaves no tree; a failed plan view names that command, and the view it draws passes the next round and a reused verdict (L-153)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/plan_fixes/test_plan_view_fixes.py",
+    "what": "the DOC-PLAN.md scribe sent to fix a failed plan view is told to run checks.py --render-plan, never plan.py render in the main checkout (L-153)"
+   },
+   {
+    "kind": "test",
     "path": "tests/harness/checks/failures/test_checks_offender_lists.py",
     "what": "the checks' pytest prints a convention test's whole list of offenders, and each offender gets its own failure opening on its own offence (L-45)"
    },

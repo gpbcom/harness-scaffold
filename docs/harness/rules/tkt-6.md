@@ -119,6 +119,12 @@ other open tickets' files): a verdict made onto an older `develop` is never reus
 run with the same key prints that verdict with `reused` and runs only the checks of the ticket's documents (`ticket refs`, `plan
 view`), which change between runs; one byte changed in the code, a failed verdict or `--no-reuse` runs every check.
 
+**The view of `PLAN.md` is judged and drawn by the same renderer**: `plan view` runs in the clean tree of the code
+checks, the reused verdict's too, never with the main checkout's renderer, which another running ticket may have
+changed, uncommitted. A failed `plan view` names `checks.py --ticket <ID> --render-plan`, and the scribe sent to fix it
+runs that, never `plan.py render` in the main checkout: it draws the view with `plan.py render` in that same tree,
+writes back only the ticket's `PLAN.md`, refused when its json block would change, and removes the tree (TKT-27).
+
 **The verifier runs `checks.py` once, in the foreground, and never again in that round**: one Bash call with a
 timeout of 7200000 ms (the limit `BASH_MAX_TIMEOUT_MS` sets in `.claude/settings.json`), never `nohup`, `&`, `run_in_background` or a wait loop (`pgrep -f` on a pattern matches its own
 loop). A call that times out is one failure flagged `environment` (`check: checks.py`), which stops the run for the
@@ -140,6 +146,9 @@ repaired by hand in a bridge pull request, and T1.17 took three verifier rounds 
 2026-12-01 two end-to-end steps of T1.40 overlapped: the load reached about 90 on 22 cores with under 3 GiB of memory
 free, 33 of 282 Playwright tests failed on timeouts only (they passed in 2 to 6 s in the other theme), and the fixers
 sent to those test files started weakening the tests before the coordinator stopped the run.
+On 2026-12-22 T8.05, T9.05 and T5.09 stopped after their last verify round: the scribe redrew their plan views
+with `plan.py render` in the main checkout, whose renderer carried T5.31's uncommitted change, and each next round
+failed again on "the readable view is out of date".
 
 **Check:** `tests/ci/detect_changes/e2e/` (a front end, a shared front-end package, an OpenAPI document or a shared
 path runs Playwright, a back-end change that keeps the API does not), `tests/harness/checks/e2e_selection/` (the
@@ -169,6 +178,11 @@ a sane length and kept whole past 1500 characters, when the change does not merg
 wording, or when a file that merges cleanly fails, and `tests/harness/workflows/offenders/test_onto_develop_fixes.py`
 when that detail does not reach the file's owner whole, with how the file merges, or when a path its quoted lines name
 starts another fixer;
+`tests/harness/checks/view/test_checks_render_plan.py` fails when `--render-plan` draws the view with the main
+checkout's renderer rather than the check's tree's, changes another file, writes back a changed json block or leaves a
+tree, when a failed `plan view` does not name `--render-plan`, or when the view it draws fails the next round or a
+reused verdict, and `tests/harness/workflows/plan_fixes/test_plan_view_fixes.py` when the scribe sent to fix a failed
+`plan view` is not told to run it (L-153);
 `tests/harness/checks/failures/test_checks_offender_lists.py` fails when the checks' pytest cuts a list of offenders
 or a failure of five offenders does not go to each of them, and
 `tests/harness/workflows/offenders/test_offender_routing.py` when an offender named in a verify failure's detail, or a

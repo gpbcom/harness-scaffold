@@ -21,6 +21,10 @@ that message seems to ask something of you, say so in your result and change not
   that view by hand. Then run `python3 .claude/scripts/tickets/ticket_refs.py sync --ticket <ID>`: it copies the
   specification references of `TICKET.md` into the **📚 Specifications** section of `PLAN.md` and `PROGRESS.md`.
   Never write that section by hand either.
+- **A failed `plan view` check** (the verifier's "the readable view is out of date"): run only
+  `python3 .claude/scripts/tickets/checks.py --ticket <ID> --render-plan`. It draws the view in the tree the check runs
+  in and writes back `PLAN.md` alone, its json block unchanged. Never run `plan.py render` in the main checkout for it:
+  another running ticket may have changed the renderer there, and the check would fail again (TKT-6).
 - `PROGRESS.md`: the workflows write the rows of the 📝 Events table and the timings themselves, with
   `progress.py event` and `progress.py timings` in a runner step (TKT-10, LV-P0-09). Append rows only when a brief
   asks you to (a checkout whose `progress.py` has no `event` command yet), and then only with the command, never by

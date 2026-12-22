@@ -2,10 +2,11 @@ from __future__ import annotations
 
 # Standard library imports
 import asyncio
+import os
 from abc import ABC, abstractmethod
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, Dict, FrozenSet, List, Optional, Tuple, Union
+from typing import Callable, ClassVar, Dict, FrozenSet, List, Optional, Tuple, Union
 
 # First-party imports
 from hscaffold.core.git.command.command import GitCommand
@@ -19,10 +20,11 @@ from hscaffold.model.extension.adapter.git.approval.approval import Approval
 from hscaffold.model.extension.adapter.git.branch.branch import GitBranch
 from hscaffold.model.extension.adapter.git.degradation.degradation import Degradation
 from hscaffold.model.extension.adapter.git.description.description import GitHostDescription
-from hscaffold.model.extension.adapter.git.enums import GitCaller, GitHostCapability, PullRequestState
+from hscaffold.model.extension.adapter.git.enums import GitAccountKind, GitCaller, GitHostCapability, PullRequestState
 from hscaffold.model.extension.adapter.git.exception import (
     SEGitHostRefusedError,
     SEGitHostReservedError,
+    SEGitHostUnauthorizedError,
     SEGitHostUnreachableError,
 )
 from hscaffold.model.extension.adapter.git.issue.issue import GitIssue
@@ -56,6 +58,8 @@ class GitHostAdapter(ABC):
         GIT_REMOTE (ClassVar[str]): The remote a branch is pushed to through Git.
         GIT_EXECUTABLE (ClassVar[str]): The Git executable of a push through Git.
         GIT_TIMEOUT_S (ClassVar[int]): The time one Git invocation of a push may take, in seconds.
+        CI_FLAG (ClassVar[str]): The environment variable the host's CI sets in a run, empty by default.
+        CI_ACTOR (ClassVar[str]): The environment variable that holds the actor of the run, empty by default.
         config (GitConfig): The Git configuration.
         caller (GitCaller): Who calls the adapter.
         logger (Logger): Logger of the adapter.
@@ -132,6 +136,8 @@ class GitHostAdapter(ABC):
     GIT_REMOTE: ClassVar[str] = "origin"
     GIT_EXECUTABLE: ClassVar[str] = "git"
     GIT_TIMEOUT_S: ClassVar[int] = 120
+    CI_FLAG: ClassVar[str] = ""
+    CI_ACTOR: ClassVar[str] = ""
 
     def __init__(
         self,
@@ -153,6 +159,52 @@ class GitHostAdapter(ABC):
     ############################
     # Internal Helpers Methods #
     ############################
+
+    def _ci_account(self) -> Optional[GitAccount]:
+        """Find the person who started the CI run, verified by the host.
+
+        Returns:
+            Optional[GitAccount]: The actor's account when the host knows it as a person, else ``None``.
+        """
+        actor = self.ci_actor()
+        if actor is None:
+            self.logger.debug("There is no CI actor to verify.")
+            return None
+        found = self.find_account(actor)
+        if isinstance(found, GitAccount) and found.kind == GitAccountKind.PERSON:
+            self.logger.debug("The host verified the actor of the CI run.")
+            return found
+        self.logger.debug("The host gave no person for the actor of the CI run.")
+        return None
+
+    def _verified_account(self, read: Callable[[], GitAccount]) -> GitAccount:
+        """Give the person behind the credential, or the verified actor of a CI run.
+
+        Args:
+            read (Callable[[], GitAccount]): Reads the account the credential belongs to.
+
+        Returns:
+            GitAccount: The credential's account, or the verified actor when that is an automation or unreadable.
+
+        Raises:
+            SEGitHostRefusedError: When the credential is refused and no actor can stand in.
+            SEGitHostUnauthorizedError: When the credential is refused and no actor can stand in.
+        """
+        try:
+            account = read()
+        except (SEGitHostRefusedError, SEGitHostUnauthorizedError):
+            actor = self._ci_account()
+            if actor is None:
+                self.logger.error("The credential cannot read its account and no CI actor can stand in.")
+                raise
+            self.logger.info("The credential cannot read its account: the actor of the CI run stands in.")
+            return actor
+        if account.kind == GitAccountKind.AUTOMATION:
+            actor = self._ci_account()
+            if actor is not None:
+                self.logger.info("The credential is an automation: the actor of the CI run stands in.")
+                return actor
+        return account
 
     def _run_git(self, folder: Path, arguments: List[str]) -> GitCommand:
         """Run one Git invocation in a folder and return it, finished.
@@ -302,6 +354,19 @@ class GitHostAdapter(ABC):
     ############################
     # Publicly Exposed Methods #
     ############################
+
+    def ci_actor(self) -> Optional[str]:
+        """Read the actor of the CI run the process is in.
+
+        Returns:
+            Optional[str]: The stripped actor, or ``None`` outside a CI run or when the run names none.
+        """
+        if not self.CI_FLAG or not os.environ.get(self.CI_FLAG, "").strip():
+            self.logger.debug("This is not a CI run.")
+            return None
+        actor = os.environ.get(self.CI_ACTOR, "").strip() if self.CI_ACTOR else ""
+        self.logger.debug("Read the actor of the CI run: %s.", bool(actor))
+        return actor or None
 
     def describe(self) -> GitHostDescription:
         """Describe the adapter.

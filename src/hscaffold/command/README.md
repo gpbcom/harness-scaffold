@@ -17,7 +17,7 @@
 
 > [!NOTE]
 > **Status:** the root command, `hscaffold --version` and `hscaffold --help`, is built by T0.05. The lifecycle
-> sub-commands `upgrade`, `uninstall` and `doctor` are registered by `HscaffoldCommand.application()`, and their
+> sub-commands `upgrade`, `uninstall`, `doctor` and `whoami` are registered by `HscaffoldCommand.application()`, and their
 > modules are in [`module/lifecycle/`](../module/lifecycle/README.md). The sub-command `interview`, built by
 > T2.11, starts the requirements interview of [`module/setup/`](../module/setup/README.md). The sub-command `init`,
 > built by T2.05, starts the setup wizard of the same module, and its `--config` option, built by T2.08, replays a
@@ -109,6 +109,7 @@ setup, rule, spec, ticket and board. Nothing imports it except the console scrip
 | Scan an existing project and stop after the scan (built, T7.01). Adopting it after the person's answer, without `--scan-only`, is to come | [UC-F2-01](../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-01-scan-an-existing-project.md), [S-F2-01](../../../docs/specs/02-functional/f02-project-adoption/screens/s-f2-01-scan-results.md) |
 | Diagnose an installation, drift included | [UC-F3-05](../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-05-diagnose-an-installation.md) |
 | Uninstall the harness from one scope | [UC-F3-06](../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-06-uninstall-the-harness-from-a-scope.md) |
+| Tell who you are on the project, from your verified account, or record the id you state on a host with no accounts | [UC-F9-02](../../../docs/specs/02-functional/f09-team-collaboration/use-cases/uc-f9-02-join-a-project-already-on-the-harness.md), [D44](../../../docs/specs/06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md) |
 | Set up a new project, from the welcome screen to the generated project | [UC-F1-01](../../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md) |
 | Replay a saved setup with `--config harness.yaml`, asking no question | [I-T01-01](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md), [UC-F1-08](../../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md), [BR-F1-03](../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md) |
 | Non-interactive mode asks nothing, and a folder that holds a project is refused | [REQ-T09-02](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md), [BR-F1-04](../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-04-init-refuses-a-folder-that-holds-a-project.md) |
@@ -294,6 +295,7 @@ each command in the order `HscaffoldCommand.application()` registers it.
    - `UpgradeCommand`, as `upgrade`, in [`lifecycle/upgrade.py`](lifecycle/upgrade.py);
    - `UninstallCommand`, as `uninstall`, in [`lifecycle/uninstall.py`](lifecycle/uninstall.py);
    - `DoctorCommand`, as `doctor`, in [`lifecycle/doctor.py`](lifecycle/doctor.py);
+   - `WhoamiCommand`, as `whoami`, in [`whoami.py`](whoami.py);
    - `InitCommand`, as `init`, in [`setup/init.py`](setup/init.py);
    - `InterviewCommand`, as `interview`, in [`setup/interview.py`](setup/interview.py);
    - `RuleCommand`, as the group `rule`, in [`rule/rule.py`](rule/rule.py);
@@ -359,7 +361,21 @@ each command in the order `HscaffoldCommand.application()` registers it.
    A confirmation with nobody to answer gives `ConfirmAnswer.UNATTENDED`, which is the `1` above (UC-F3-01 A4, UC-F3-06
    A4). A text or choice prompt instead raises `SETerminalNonInteractiveError`, exit `2`
    ([REQ-T09-02](../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md)).
-10. **`init`.** [`InitCommand`](setup/init.py) takes one optional argument, `FOLDER` (the current folder when omitted),
+10. **`whoami`.** [`WhoamiCommand.whoami`](whoami.py) takes `--set`, the handle to record as the person at the machine,
+    and shows the person the machine resolves to when it is omitted. It calls `Whoami.whoami(handle)` in
+    [`module/lifecycle/whoami/`](../module/lifecycle/whoami/whoami.py), with the adapter lookup of its constructor,
+    so that a test can pass its own. It writes nothing but `team.me` in the personal settings.
+
+    The exit codes, read from the module:
+    - `0` when a person is known: shown, or recorded with `--set`;
+    - `1` when nobody is known, with the next step printed: the machine states nobody, or the host cannot tell which
+      account the credential uses;
+    - `2` when `harness.yaml` is refused or has no team section, when the handle is the id of no active person, or
+      when the host denies that the handle is the user (the verified account is another person's).
+
+    A host failure is raised by the module and not caught there.
+
+11. **`init`.** [`InitCommand`](setup/init.py) takes one optional argument, `FOLDER` (the current folder when omitted),
     and the option `--config FILE`. Its method `init` builds `InitFlow` in
     [`module/setup/init/`](../module/setup/init/init.py) with the folder, the file and the version, and runs its
     coroutine `launch()` once with `asyncio.run`, then `_leave()` ends the command with the code the launch returns.
@@ -394,7 +410,7 @@ each command in the order `HscaffoldCommand.application()` registers it.
       invalid interview answer;
     - `130`: the person pressed Ctrl+C. Before the summary is confirmed nothing was written; during the generation the
       finished steps are kept, and the next run resumes them.
-11. **`interview`.** [`InterviewCommand`](setup/interview.py) takes five options: `--tool`, which names one AI coding
+12. **`interview`.** [`InterviewCommand`](setup/interview.py) takes five options: `--tool`, which names one AI coding
     tool (an `AiToolId`, and every configured one of `harness.yaml` when it is omitted), and four modes, `--report`,
     `--resume`, `--review` and `--topic <id>`. Its method `interview` builds `Interview` in
     [`module/setup/interview/`](../module/setup/interview/interview.py) with the `ScopeRoots` of the project, the
@@ -412,7 +428,7 @@ each command in the order `HscaffoldCommand.application()` registers it.
     written, and exit with `2`. Without a terminal, a mode that needs one raises `SETerminalNonInteractiveError`, which
     `ErrorReport` turns into its usage exit code, `2`. A missing record is `SEInterviewRecordMissing`, exit `1`, and a
     `--tool` that `harness.yaml` does not list is `SEInterviewToolMissing`, exit `2`.
-12. **`rule`.** [`RuleCommand`](rule/rule.py) registers a Typer group named `rule`, with five sub-commands, each given
+13. **`rule`.** [`RuleCommand`](rule/rule.py) registers a Typer group named `rule`, with five sub-commands, each given
     one method of the class:
     - `new TITLE`, with `--statement`, `--why`, `--check` and `--non-interactive`, calls `RuleIndexFile.create` of
       [`module/rule/index/`](../module/rule/index/index.py) (UC-F7-01);
@@ -449,7 +465,7 @@ each command in the order `HscaffoldCommand.application()` registers it.
     [BR-F7-01](../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-01-every-rule-has-an-enforcer-that-is-not-only-an-agent-s-reading.md)
     live in `RuleCheck`, the byte budget of UC-F7-07 in `RuleBudget`, and the gap check of UC-F7-05 is not a
     sub-command yet.
-13. **`credentials`.** [`CredentialsCommand`](credential/credential.py) is the one command that is no
+14. **`credentials`.** [`CredentialsCommand`](credential/credential.py) is the one command that is no
     `LifecycleCommand`: it calls no `_leave`, since the store raises its errors and `ErrorReport` turns them into the
     exit code. Its `register` method builds a Typer group named `credentials`, with three sub-commands, and adds it to
     the application. Its constructor takes a `CredentialStore`, a default one when none is given. Each sub-command calls
@@ -468,7 +484,7 @@ each command in the order `HscaffoldCommand.application()` registers it.
     empty token or one that cannot be sent in a request. An unknown name is refused by Typer's check of the enum, as a
     usage error. The class follows
     [REQ-T01-06](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md).
-14. **`hook`.** [`HookCommand.hook`](rule/hook.py) takes the optional argument `NAME`, a `HookName` with six hooks:
+15. **`hook`.** [`HookCommand.hook`](rule/hook.py) takes the optional argument `NAME`, a `HookName` with six hooks:
     `check-touched`, `format-edited`, `guard-git`, `guard-ownership`, `guard-role` and `sync-branches`. It also takes
     `--list`, `--tool` (`claude-code` by default, and `claude` is an alias of it) and `--mode` (`local` by default, or
     `ci`). It calls `HookFlow.answer` of [`module/rule/hook/flow.py`](../module/rule/hook/flow.py), whose code it hands
@@ -481,7 +497,7 @@ each command in the order `HscaffoldCommand.application()` registers it.
     raises `SEHookUnknownError`, which exits `2` too
     ([I-T13-01](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/interfaces/i-t13-01-hook-contract.md),
     [REQ-T13-01](../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md)).
-15. **`spec`.** [`SpecCommand`](spec/spec.py) registers a Typer group named `spec`, with the sub-commands `init`, `new`
+16. **`spec`.** [`SpecCommand`](spec/spec.py) registers a Typer group named `spec`, with the sub-commands `init`, `new`
     and `check`, each given one method of the class and ending with `_leave()`, and the sub-command `impact` and the
     groups `retro` and `change`, each registered by its own class:
     - `init`, with `--folder` (`docs/specs` when omitted) and `--yes`, calls `SpecFolder.init()` in
@@ -584,7 +600,7 @@ each command in the order `HscaffoldCommand.application()` registers it.
       [UC-F4-07](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-07-collect-the-findings-of-a-retro-spec-run.md).
 
     The group holds no logic: the modules decide what is written, and the templates and the refusals are in them.
-16. **`ticket`.** [`TicketCommand`](ticket/ticket.py) registers a Typer group named `ticket`, with three sub-commands
+17. **`ticket`.** [`TicketCommand`](ticket/ticket.py) registers a Typer group named `ticket`, with three sub-commands
     that each take the argument `ID`, such as `T1.01`, and `approve`, which takes the references `REFS`. Each sub-command
     calls one module, and `_leave()` ends the command with the code the module returns:
     - `open ID`, `open_ticket`, calls `TicketOpening` in [`module/ticket/opening/`](../module/ticket/opening/opening.py),
@@ -610,7 +626,7 @@ each command in the order `HscaffoldCommand.application()` registers it.
       alone behaves as before. Resolving issue references of the project-management tool is not built yet (UC-F5-09).
       Every plan awaiting approval that passes its check is approved, and the person confirms first (UC-F5-09,
       BR-F5-08). An unknown reference exits `2`, and the engine names it and starts nothing.
-17. **`board`.** [`BoardCommand`](board/board.py) registers a Typer group named `board`, with two sub-commands that
+18. **`board`.** [`BoardCommand`](board/board.py) registers a Typer group named `board`, with two sub-commands that
     `BranchesCommand` ([`board/branches.py`](board/branches.py)) registers on it. Each one calls one module, and
     `_leave()` ends the command with the code the module returns:
     - `branches`, `BranchesCommand.branches`, calls `BranchListing` in
@@ -632,7 +648,7 @@ each command in the order `HscaffoldCommand.application()` registers it.
     [`module/board/board/creation/`](../module/board/board/creation/creation.py) with `--dry-run` when given. It creates
     the phases, epics and tickets the board lacks, each recorded in `.hscaffold/board.json` as it is made, so a second
     run creates nothing twice (UC-F6-01, BR-F6-05). It holds no logic and leaves with the code the module returns.
-18. **`release`.** [`ReleaseCommand`](board/release.py) registers the top-level command `release`, with the optional
+19. **`release`.** [`ReleaseCommand`](board/release.py) registers the top-level command `release`, with the optional
     `version` argument, `--dry-run` and the hidden `--local`. It calls `ReleaseFlow.release()` in
     [`module/board/release/`](../module/board/release/release.py) once, with `asyncio.run`, and leaves with the code the
     flow returns (UC-F6-06, FL-F6-02). It holds no logic.
@@ -700,6 +716,7 @@ The exit codes of `qa doctor`, from the result of the three checks:
 | `UpgradeCommand` | [`lifecycle/upgrade.py`](lifecycle/upgrade.py) | `LifecycleCommand` | `upgrade(ctx, scope, dry_run, assume_yes)` |
 | `UninstallCommand` | [`lifecycle/uninstall.py`](lifecycle/uninstall.py) | `LifecycleCommand` | `uninstall(ctx, scope, dry_run, assume_yes, purge_overrides)` |
 | `DoctorCommand` | [`lifecycle/doctor.py`](lifecycle/doctor.py) | `LifecycleCommand` | `doctor(ctx, scope, drift_only)` |
+| `WhoamiCommand` | [`whoami.py`](whoami.py) | `LifecycleCommand` | `callback()` gives the method Typer runs, `whoami(ctx, handle)` |
 | `TelemetryCommand` | [`telemetry/telemetry.py`](telemetry/telemetry.py) | none | `register(app)`, `turn_on()`, `turn_off()` |
 | `InitCommand` | [`setup/init.py`](setup/init.py) | `LifecycleCommand` | `init(ctx, folder, config)` |
 | `InterviewCommand` | [`setup/interview.py`](setup/interview.py) | `LifecycleCommand` | `interview(ctx, tool, report, resume, review, topic)` |
@@ -747,6 +764,7 @@ src/hscaffold/command/
 ├── README.md          # This page
 ├── __init__.py        # Makes the folder a package
 ├── hscaffold.py       # HscaffoldCommand: the Typer application, its root callback, its commands and the console-script entry
+├── whoami.py          # WhoamiCommand: the whoami command, with --set, calling Whoami
 ├── board/             # The board group
 │   ├── __init__.py    # Makes the folder a package
 │   ├── board.py       # BoardCommand: the board group, which registers branches, prune and create
@@ -806,6 +824,8 @@ uv run hscaffold adopt --scan-only
 uv run hscaffold upgrade --scope project --dry-run
 uv run hscaffold uninstall --scope global --yes --purge-overrides
 uv run hscaffold doctor --drift-only
+uv run hscaffold whoami
+uv run hscaffold whoami --set ben
 uv run hscaffold telemetry on
 uv run hscaffold telemetry off
 uv run hscaffold qa personas

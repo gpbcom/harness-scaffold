@@ -1,0 +1,26 @@
+# The GitLab REST API v4 answers of a CI run whose token belongs to an automation, written after the GitLab documentation.
+interactions:
+  - method: GET
+    path: /api/v4/user
+    responses:
+      - status: 200
+        body:
+          id: 9
+          username: ci-bot
+          name: CI Bot
+          state: active
+          bot: true
+          web_url: http://gitlab.example/ci-bot
+  - method: GET
+    path: /api/v4/users
+    query:
+      username: ana
+    responses:
+      - status: 200
+        body:
+          - id: 1
+            username: ana
+            name: Ana Martin
+            state: active
+            bot: false
+            web_url: http://gitlab.example/ana

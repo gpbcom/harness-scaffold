@@ -74,6 +74,8 @@ remote, and the adapter names its CI file, `bitbucket-pipelines.yml` at the root
 - **Secrets stay secret.** The token is in no log record, no answer and no error, and it is never written to the
   configuration.
 
+- **The account is the token's, or the verified actor of a CI run.** `current_account` reads `GET /user` with the token, `HSCAFFOLD_BITBUCKET_TOKEN`. In a Pipelines run (`BITBUCKET_BUILD_NUMBER` set), an automation account, or a token that cannot read its own account, is replaced by the triggerer of the step (`BITBUCKET_STEP_TRIGGERER_UUID`), looked up by the value it holds, when Bitbucket confirms it as a person ([REQ-T03-07](../../../../../../docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-07-the-person-behind-each-account.md), [D44](../../../../../../docs/specs/06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md)).
+
 ## ⚙️ How it works
 
 `BitbucketAdapter` composes one client and one reader. `BitbucketApi` makes the HTTP calls and maps their failures, and

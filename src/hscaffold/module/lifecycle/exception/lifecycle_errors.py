@@ -18,6 +18,16 @@ class SELifecycleError(SEError):
     EXIT_CODE: ClassVar[ExitCode] = ExitCode.FAILURE
 
 
+class SELifecycleAccountMismatch(SELifecycleError):
+    """Raised when a handle is not the person of the verified account, or the host cannot verify it.
+
+    Attributes:
+        EXIT_CODE (ClassVar[ExitCode]): The exit code of a refused statement, ``ExitCode.USAGE``.
+    """
+
+    EXIT_CODE: ClassVar[ExitCode] = ExitCode.USAGE
+
+
 class SELifecycleBackupFailed(SELifecycleError):
     """Raised when a backup copy cannot be read or written.
 
@@ -71,11 +81,31 @@ class SELifecyclePathOutsideScope(SELifecycleError):
     EXIT_CODE: ClassVar[ExitCode] = ExitCode.FAILURE
 
 
+class SELifecyclePersonUnknown(SELifecycleError):
+    """Raised when a handle is the id of no active person of ``team.people``.
+
+    Attributes:
+        EXIT_CODE (ClassVar[ExitCode]): The exit code of a refused statement, ``ExitCode.USAGE``.
+    """
+
+    EXIT_CODE: ClassVar[ExitCode] = ExitCode.USAGE
+
+
 class SELifecycleScopeMissing(SELifecycleError):
     """Raised when an uninstall is asked for without ``--scope``.
 
     Attributes:
         EXIT_CODE (ClassVar[ExitCode]): The exit code of a missing scope, ``ExitCode.USAGE``.
+    """
+
+    EXIT_CODE: ClassVar[ExitCode] = ExitCode.USAGE
+
+
+class SELifecycleTeamMissing(SELifecycleError):
+    """Raised when ``harness.yaml`` has no ``team`` section.
+
+    Attributes:
+        EXIT_CODE (ClassVar[ExitCode]): The exit code of a refused statement, ``ExitCode.USAGE``.
     """
 
     EXIT_CODE: ClassVar[ExitCode] = ExitCode.USAGE

@@ -8,6 +8,7 @@ from typing import ClassVar, Dict, List, Optional, Tuple
 # First-party imports
 from hscaffold.core.config.exception import SEHarnessFileError, SEHarnessFileMissing
 from hscaffold.core.config.file import HarnessConfigFile
+from hscaffold.core.config.people.settings.settings import PersonalSettingsFile
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.core.terminal.output.theme.enums import LineKind
@@ -29,6 +30,7 @@ from hscaffold.model.module.lifecycle.doctor.check.check import DoctorCheck
 from hscaffold.model.module.lifecycle.doctor.check.enums import CheckSection, CheckStatus
 from hscaffold.model.module.lifecycle.doctor.diagnostic.diagnostic import Diagnostic
 from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
+from hscaffold.module.lifecycle.doctor.team.team import TeamCheck
 from hscaffold.module.lifecycle.flow import LifecycleFlow
 from hscaffold.module.setup.generation.pack.exception import SEPackSetPackInvalid
 from hscaffold.module.setup.generation.pack.set import PackSet
@@ -53,10 +55,12 @@ class Doctor(LifecycleFlow):
         packs (PackSet): The language packs of the configuration.
         git_host (bool): Whether the Git host section is checked.
         console (TerminalConsole): The console the report is printed through.
+        team_check (Optional[TeamCheck]): The Team check of the last diagnosis, ``None`` when it had none.
         logger (Logger): Logger instance.
 
     Notes:
-        - **Nothing is written to the disk**, and everything printed goes through the console.
+        - **Nothing is written to the disk but ``team.me`` of the personal settings**, once, for a verified person,
+          by ``doctor()`` and never by ``diagnose()``. Everything printed goes through the console.
         - **No file content and no credential is logged.**
     """
 
@@ -75,6 +79,7 @@ class Doctor(LifecycleFlow):
         CheckSection.DRIFT: "Drift",
         CheckSection.BOTH_SCOPES: "Same file in both scopes",
         CheckSection.GIT_HOST: "Git host",
+        CheckSection.TEAM: "Team",
     }
     STATUS_WORDS: ClassVar[Dict[CheckStatus, str]] = {
         CheckStatus.OK: "ok",
@@ -122,6 +127,7 @@ class Doctor(LifecycleFlow):
         self.lookup = lookup if lookup else AdapterLookup()
         self.git_host = git_host
         self.packs = packs if packs else PackSet()
+        self.team_check: Optional[TeamCheck] = None
 
     ############################
     # Internal Helpers Methods #
@@ -313,6 +319,30 @@ class Doctor(LifecycleFlow):
             )
         return checks
 
+    def _team_checks(self, config: HarnessConfig) -> List[DoctorCheck]:
+        """Check the people of the team, through the adapter of the Git host only.
+
+        Args:
+            config (HarnessConfig): The configuration.
+
+        Returns:
+            List[DoctorCheck]: The lines of the Team section, none when the adapter cannot be loaded.
+        """
+        if config.team is None:
+            self.logger.debug("The configuration has no team.")
+            return []
+        try:
+            adapter = self.lookup.git_host(config)
+        except SERegistryError as error:
+            self.logger.warning(
+                "The Team section is left out, as the Git host is not loaded: %s.", type(error).__name__
+            )
+            return []
+        self.team_check = TeamCheck(
+            self._config_path(), config.team, adapter, PersonalSettingsFile(home=self.roots.home)
+        )
+        return self.team_check.checks()
+
     def _pack_checks(self, config: HarnessConfig) -> List[DoctorCheck]:
         """Report the commands the language packs lack, without ever raising.
 
@@ -468,6 +498,7 @@ class Doctor(LifecycleFlow):
             CheckSection.DRIFT,
             CheckSection.BOTH_SCOPES,
             CheckSection.GIT_HOST,
+            CheckSection.TEAM,
         ]
         for section in order:
             self._show_section(diagnostic, section)
@@ -481,6 +512,7 @@ class Doctor(LifecycleFlow):
             Diagnostic: The facts of the run. Nothing is written.
         """
         scopes = [self.scope] if self.scope else list(self.SCOPES)
+        self.team_check = None
         config, usage_error, usage_fix = self._diagnose_config()
         checks: List[DoctorCheck] = []
         manifests: Dict[str, str] = {}
@@ -521,6 +553,7 @@ class Doctor(LifecycleFlow):
             checks.extend(self._pack_checks(config))
         if self.git_host and not self.drift_only and config is not None:
             checks.extend(self._git_host_checks(config))
+            checks.extend(self._team_checks(config))
         for scope, manifest in installed.items():
             checks.extend(self._drift_checks(self.roots.of(scope), manifest))
         if not self.drift_only and len(installed) == 2:
@@ -542,5 +575,7 @@ class Doctor(LifecycleFlow):
         """
         diagnostic = await self.diagnose()
         self.display(diagnostic)
+        if self.team_check is not None:
+            self.team_check.record()
         self.logger.info("Doctor ended with exit code %d.", int(diagnostic.exit_code))
         return diagnostic.exit_code

@@ -24,6 +24,7 @@ from hscaffold.command.setup.interview import InterviewCommand
 from hscaffold.command.spec.spec import SpecCommand
 from hscaffold.command.telemetry.telemetry import TelemetryCommand
 from hscaffold.command.ticket.ticket import TicketCommand
+from hscaffold.command.whoami import WhoamiCommand
 from hscaffold.core.terminal.error.report import ErrorReport
 from hscaffold.core.terminal.log.mask import SecretMask
 from hscaffold.core.terminal.log.setup import LogSetup
@@ -96,7 +97,8 @@ class HscaffoldCommand:
         """Build the Typer application.
 
         Returns:
-            typer.Typer: The application, with the upgrade, uninstall, doctor, init, interview and adopt commands,
+            typer.Typer: The application, with the upgrade, uninstall, doctor, whoami, init, interview and adopt
+            commands,
             the rule group, the hook command, the status-line command, the credentials group, the spec group,
             the ticket group, the board group, the telemetry group and the qa group.
 
@@ -115,6 +117,7 @@ class HscaffoldCommand:
         UpgradeCommand(version=self.version).register(app)
         UninstallCommand().register(app)
         DoctorCommand(version=self.version).register(app)
+        WhoamiCommand().register(app)
         InitCommand(version=self.version).register(app)
         InterviewCommand(version=self.version).register(app)
         AdoptCommand().register(app)

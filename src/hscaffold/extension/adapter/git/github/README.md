@@ -84,6 +84,8 @@ The adapter protects the company's work on GitHub, in business terms:
 - **A missing or refused token says how to fix it, and never shows its value.** The error names the credential and the
   command that sets it ([D19](../../../../../../docs/specs/06-decisions/technical/d19-os-keyring-and-environment-variables.md)).
 
+- **The account is the token's, or the verified actor of a CI run.** `current_account` reads `GET /user` with the token, `HSCAFFOLD_GITHUB_TOKEN` first and then the keyring. In a GitHub Actions run (`GITHUB_ACTIONS` set), an automation account, or a token that cannot read its own account, is replaced by the actor of the run (`GITHUB_ACTOR`), when GitHub confirms that actor as a person ([REQ-T03-07](../../../../../../docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-07-the-person-behind-each-account.md), [D44](../../../../../../docs/specs/06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md)).
+
 ## ⚙️ How it works
 
 The engine calls one operation of `GitHubAdapter`. The adapter reads the state through `GitHubClient`, which sends the

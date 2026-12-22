@@ -6,7 +6,9 @@ from pathlib import Path
 from typing import ClassVar, Dict, FrozenSet, List, Optional, Set, Union
 
 # First-party imports
+from hscaffold.core.config.people.settings.settings import PersonalSettingsFile
 from hscaffold.extension.adapter.git.host import GitHostAdapter
+from hscaffold.extension.adapter.git.plain.account.account import PlainAccount
 from hscaffold.extension.adapter.git.plain.repository.repository import PlainRepository
 from hscaffold.model.core.config.git.config import GitConfig
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
@@ -39,12 +41,14 @@ class PlainGitAdapter(GitHostAdapter):
         caller (GitCaller): Who calls the adapter.
         root (Path): The repository folder.
         repository (PlainRepository): The Git commands of the repository.
+        account (PlainAccount): The account of the person who stated who they are.
         reported_features (Set[str]): The features already reported at ``INFO`` on this instance.
         logger (Logger): Logger of the adapter.
 
     Notes:
         - **No hosting call is made and no network connection is opened but to the Git remote.**
-        - Building the adapter runs no Git.
+        - Building the adapter runs no Git and reads no file.
+        - The current account is the stated handle of the personal settings, never ``git config``.
     """
 
     ID: ClassVar[str] = "plain"
@@ -66,6 +70,7 @@ class PlainGitAdapter(GitHostAdapter):
         caller: GitCaller = GitCaller.AGENT,
         root: Optional[Path] = None,
         executable: str = "git",
+        settings: Optional[PersonalSettingsFile] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the adapter.
@@ -75,11 +80,13 @@ class PlainGitAdapter(GitHostAdapter):
             caller (GitCaller): Who calls the adapter.
             root (Optional[Path]): The repository folder, the current folder when ``None``.
             executable (str): The Git executable.
+            settings (Optional[PersonalSettingsFile]): The personal settings, the machine's by default.
             logger (Optional[Logger]): Logger to use, a default one when ``None``.
         """
         super().__init__(config, caller)
         self.root = root if root is not None else Path.cwd()
         self.repository = PlainRepository(self.root, executable)
+        self.account = PlainAccount(self.root, settings)
         self.reported_features: Set[str] = set()
         self.logger = logger if logger else getLogger(__name__)
 
@@ -344,12 +351,19 @@ class PlainGitAdapter(GitHostAdapter):
         return self.off("check_access")
 
     def current_account(self) -> Union[GitAccount, Degradation]:
-        """Answer that accounts are off.
+        """Give the account of the person who stated who they are.
 
         Returns:
-            Union[GitAccount, Degradation]: The off degradation.
+            Union[GitAccount, Degradation]: The stated account, else the off degradation telling how to state it.
         """
-        return self.off("current_account")
+        account = self.account.read()
+        if account is not None:
+            self.logger.debug("The current account is the stated one.")
+            return account
+        self.logger.debug("No account is stated.")
+        return self.off(
+            "current_account", "State who you are once: hscaffold whoami --set <handle>, an id of team.people."
+        )
 
     def find_account(self, handle: str) -> Optional[Union[GitAccount, Degradation]]:
         """Answer that accounts are off.

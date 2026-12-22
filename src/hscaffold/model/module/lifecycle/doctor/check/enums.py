@@ -14,6 +14,7 @@ class CheckSection(StrEnum):
         GIT_HOST: Checks of the Git host credential and its scopes.
         GLOBAL_SCOPE: Checks of the global scope.
         PROJECT_SCOPE: Checks of the project scope.
+        TEAM: Checks of the people of the project and of the user of the machine.
     """
 
     BOTH_SCOPES = "both-scopes"
@@ -21,6 +22,7 @@ class CheckSection(StrEnum):
     GIT_HOST = "git-host"
     GLOBAL_SCOPE = "global-scope"
     PROJECT_SCOPE = "project-scope"
+    TEAM = "team"
 
 
 @unique

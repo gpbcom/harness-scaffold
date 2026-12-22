@@ -1,0 +1,78 @@
+{
+ "ticket": "T6.08",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T6.08/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/command/hscaffold.py src/hscaffold/command/whoami.py src/hscaffold/core/config/file.py src/hscaffold/core/config/people/__init__.py src/hscaffold/core/config/people/account/__init__.py src/hscaffold/core/config/people/account/account.py src/hscaffold/core/config/people/exception/__init__.py src/hscaffold/core/config/people/exception/people_errors.py src/hscaffold/core/config/people/line/__init__.py src/hscaffold/core/config/people/line/line.py src/hscaffold/core/config/people/settings/__init__.py src/hscaffold/core/config/people/settings/exception/__init__.py src/hscaffold/core/config/people/settings/exception/personal_settings_errors.py src/hscaffold/core/config/people/settings/settings.py src/hscaffold/extension/adapter/git/bitbucket/bitbucket.py src/hscaffold/extension/adapter/git/github/github.py src/hscaffold/extension/adapter/git/gitlab/gitlab.py src/hscaffold/extension/adapter/git/host.py src/hscaffold/extension/adapter/git/plain/account/__init__.py src/hscaffold/extension/adapter/git/plain/account/account.py src/hscaffold/extension/adapter/git/plain/plain.py src/hscaffold/model/core/config/harness/config/config.py src/hscaffold/model/core/config/personal/__init__.py src/hscaffold/model/core/config/personal/exception/__init__.py src/hscaffold/model/core/config/personal/exception/personal_settings_exceptions.py src/hscaffold/model/core/config/personal/settings.py src/hscaffold/model/core/config/personal/team/__init__.py src/hscaffold/model/core/config/personal/team/exception/__init__.py src/hscaffold/model/core/config/personal/team/exception/personal_team_exceptions.py src/hscaffold/model/core/config/personal/team/team.py src/hscaffold/model/core/config/team/__init__.py src/hscaffold/model/core/config/team/approver/__init__.py src/hscaffold/model/core/config/team/approver/approver.py src/hscaffold/model/core/config/team/approver/exception/__init__.py src/hscaffold/model/core/config/team/approver/exception/team_approvers_exceptions.py src/hscaffold/model/core/config/team/config.py src/hscaffold/model/core/config/team/exception/__init__.py src/hscaffold/model/core/config/team/exception/team_config_exceptions.py src/hscaffold/model/core/config/team/person/__init__.py src/hscaffold/model/core/config/team/person/exception/__init__.py src/hscaffold/model/core/config/team/person/exception/team_person_exceptions.py src/hscaffold/model/core/config/team/person/person.py src/hscaffold/model/core/config/team/role/__init__.py src/hscaffold/model/core/config/team/role/exception/__init__.py src/hscaffold/model/core/config/team/role/exception/team_role_exceptions.py src/hscaffold/model/core/config/team/role/role.py src/hscaffold/model/module/lifecycle/doctor/check/enums.py src/hscaffold/module/lifecycle/doctor/doctor.py src/hscaffold/module/lifecycle/doctor/team/__init__.py src/hscaffold/module/lifecycle/doctor/team/team.py src/hscaffold/module/lifecycle/exception/__init__.py src/hscaffold/module/lifecycle/exception/lifecycle_errors.py src/hscaffold/module/lifecycle/identity/__init__.py src/hscaffold/module/lifecycle/identity/identity.py src/hscaffold/module/lifecycle/whoami/__init__.py src/hscaffold/module/lifecycle/whoami/whoami.py tests/command/test_whoami.py tests/core/config/people/account/test_account.py tests/core/config/people/exception/test_people_errors.py tests/core/config/people/line/test_line.py tests/core/config/people/settings/exception/test_personal_settings_errors.py tests/core/config/people/settings/test_settings.py tests/core/config/people/test_load.py tests/extension/adapter/git/account/ci_host.py tests/extension/adapter/git/account/conftest.py tests/extension/adapter/git/account/test_actor.py tests/extension/adapter/git/account/test_host.py tests/extension/adapter/git/account/test_plain.py tests/model/core/config/harness/config/test_config.py tests/model/core/config/personal/team/test_team.py tests/model/core/config/personal/test_settings.py tests/model/core/config/team/approver/test_approver.py tests/model/core/config/team/person/test_person.py tests/model/core/config/team/role/test_role.py tests/model/core/config/team/test_config.py tests/model/module/lifecycle/doctor/check/test_enums.py tests/module/lifecycle/doctor/team/conftest.py tests/module/lifecycle/doctor/team/helpers.py tests/module/lifecycle/doctor/team/people_host.py tests/module/lifecycle/doctor/team/test_people.py tests/module/lifecycle/doctor/team/test_section.py tests/module/lifecycle/doctor/team/user/test_record.py tests/module/lifecycle/doctor/team/user/test_user.py tests/module/lifecycle/doctor/test_report.py tests/module/lifecycle/exception/test_lifecycle_errors.py tests/module/lifecycle/identity/team_host.py tests/module/lifecycle/identity/test_identity.py tests/module/lifecycle/whoami/conftest.py tests/module/lifecycle/whoami/helpers.py tests/module/lifecycle/whoami/test_question.py tests/module/lifecycle/whoami/test_statement.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T6.08/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/command/hscaffold.py src/hscaffold/command/whoami.py src/hscaffold/core/config/file.py src/hscaffold/core/config/people/__init__.py src/hscaffold/core/config/people/account/__init__.py src/hscaffold/core/config/people/account/account.py src/hscaffold/core/config/people/exception/__init__.py src/hscaffold/core/config/people/exception/people_errors.py src/hscaffold/core/config/people/line/__init__.py src/hscaffold/core/config/people/line/line.py src/hscaffold/core/config/people/settings/__init__.py src/hscaffold/core/config/people/settings/exception/__init__.py src/hscaffold/core/config/people/settings/exception/personal_settings_errors.py src/hscaffold/core/config/people/settings/settings.py src/hscaffold/extension/adapter/git/bitbucket/bitbucket.py src/hscaffold/extension/adapter/git/github/github.py src/hscaffold/extension/adapter/git/gitlab/gitlab.py src/hscaffold/extension/adapter/git/host.py src/hscaffold/extension/adapter/git/plain/account/__init__.py src/hscaffold/extension/adapter/git/plain/account/account.py src/hscaffold/extension/adapter/git/plain/plain.py src/hscaffold/model/core/config/harness/config/config.py src/hscaffold/model/core/config/personal/__init__.py src/hscaffold/model/core/config/personal/exception/__init__.py src/hscaffold/model/core/config/personal/exception/personal_settings_exceptions.py src/hscaffold/model/core/config/personal/settings.py src/hscaffold/model/core/config/personal/team/__init__.py src/hscaffold/model/core/config/personal/team/exception/__init__.py src/hscaffold/model/core/config/personal/team/exception/personal_team_exceptions.py src/hscaffold/model/core/config/personal/team/team.py src/hscaffold/model/core/config/team/__init__.py src/hscaffold/model/core/config/team/approver/__init__.py src/hscaffold/model/core/config/team/approver/approver.py src/hscaffold/model/core/config/team/approver/exception/__init__.py src/hscaffold/model/core/config/team/approver/exception/team_approvers_exceptions.py src/hscaffold/model/core/config/team/config.py src/hscaffold/model/core/config/team/exception/__init__.py src/hscaffold/model/core/config/team/exception/team_config_exceptions.py src/hscaffold/model/core/config/team/person/__init__.py src/hscaffold/model/core/config/team/person/exception/__init__.py src/hscaffold/model/core/config/team/person/exception/team_person_exceptions.py src/hscaffold/model/core/config/team/person/person.py src/hscaffold/model/core/config/team/role/__init__.py src/hscaffold/model/core/config/team/role/exception/__init__.py src/hscaffold/model/core/config/team/role/exception/team_role_exceptions.py src/hscaffold/model/core/config/team/role/role.py src/hscaffold/model/module/lifecycle/doctor/check/enums.py src/hscaffold/module/lifecycle/doctor/doctor.py src/hscaffold/module/lifecycle/doctor/team/__init__.py src/hscaffold/module/lifecycle/doctor/team/team.py src/hscaffold/module/lifecycle/exception/__init__.py src/hscaffold/module/lifecycle/exception/lifecycle_errors.py src/hscaffold/module/lifecycle/identity/__init__.py src/hscaffold/module/lifecycle/identity/identity.py src/hscaffold/module/lifecycle/whoami/__init__.py src/hscaffold/module/lifecycle/whoami/whoami.py tests/command/test_whoami.py tests/core/config/people/account/test_account.py tests/core/config/people/exception/test_people_errors.py tests/core/config/people/line/test_line.py tests/core/config/people/settings/exception/test_personal_settings_errors.py tests/core/config/people/settings/test_settings.py tests/core/config/people/test_load.py tests/extension/adapter/git/account/ci_host.py tests/extension/adapter/git/account/conftest.py tests/extension/adapter/git/account/test_actor.py tests/extension/adapter/git/account/test_host.py tests/extension/adapter/git/account/test_plain.py tests/model/core/config/harness/config/test_config.py tests/model/core/config/personal/team/test_team.py tests/model/core/config/personal/test_settings.py tests/model/core/config/team/approver/test_approver.py tests/model/core/config/team/person/test_person.py tests/model/core/config/team/role/test_role.py tests/model/core/config/team/test_config.py tests/model/module/lifecycle/doctor/check/test_enums.py tests/module/lifecycle/doctor/team/conftest.py tests/module/lifecycle/doctor/team/helpers.py tests/module/lifecycle/doctor/team/people_host.py tests/module/lifecycle/doctor/team/test_people.py tests/module/lifecycle/doctor/team/test_section.py tests/module/lifecycle/doctor/team/user/test_record.py tests/module/lifecycle/doctor/team/user/test_user.py tests/module/lifecycle/doctor/test_report.py tests/module/lifecycle/exception/test_lifecycle_errors.py tests/module/lifecycle/identity/team_host.py tests/module/lifecycle/identity/test_identity.py tests/module/lifecycle/whoami/conftest.py tests/module/lifecycle/whoami/helpers.py tests/module/lifecycle/whoami/test_question.py tests/module/lifecycle/whoami/test_statement.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T6.08/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T6.08/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-2375735-j28ep46m-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T6.08/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T6.08/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T6.08",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T6.08/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T6.08",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T6.08/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

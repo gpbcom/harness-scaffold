@@ -68,6 +68,12 @@ that read that file. Each section of the file has its own folder, and one entity
 | [`interface/device/`](interface/device/) | `DeviceConfig`, one per device a screen is drawn on | `gui.interfaces.devices` (each entry) |
 | [`interface/gui/`](interface/gui/) | `GuiConfig`, the whole gui section, optional | `gui` |
 | [`interface/picture/`](interface/picture/) | `PictureConfig`, the folder base of the pictures, with `MockupConfig` and `ScreenshotConfig` | `gui.mockups`, `gui.screenshots` |
+| [`team/`](team/) | `TeamConfig`, the whole section, with `TeamPerson`, `TeamRole` and `TeamApprovers` | `team` |
+| [`team/person/`](team/person/) | `TeamPerson`, one person of the team | `team.people` (each entry) |
+| [`team/role/`](team/role/) | `TeamRole`, one role of the team | `team.roles` (each entry) |
+| [`team/approver/`](team/approver/) | `TeamApprovers`, the roles that approve a plan, a push and a release | `team.approvers` |
+| [`personal/`](personal/) | `PersonalSettings`, the personal settings file of a machine | the whole `settings.yaml` |
+| [`personal/team/`](personal/team/) | `PersonalTeam`, the id of the person at the machine | `team` of `settings.yaml` |
 
 [`harness_section.py`](harness_section.py) holds `HarnessSection`, the base class that every section shares. It is the
 only file of this folder about no entity.
@@ -617,6 +623,56 @@ Every exception of a section is in the `exception/` folder of its entity, in one
 `AiToolConfig.validate_id` accepts every `AiToolId`, `antigravity` included, but its error hint reads "Use one of: claude-code, codex, gemini, cursor." (`ai/tool/config.py`, line 51), which omits `antigravity`.
 
 The two rules across the list of the root are also `SEHarnessConfigInvalidAiTools` and `SEHarnessConfigInvalidLanguages`, raised when an id is listed twice. A toolchain that its pack does not declare raises `SELanguageConfigUnknownToolchain`, from `check_toolchain`, never from the field validators. `HarnessSection.validate_keys` also raises `SEHarnessConfigInvalidSection` for a section that is no mapping.
+
+### The team section
+
+`team` names the people of the project, their roles and the approvers of each kind of step. It is shared, in
+`harness.yaml`, and it changes only through a pull request. Two people, two roles and the approvers, as the file writes
+them:
+
+```yaml
+team:
+  people:
+    - id: ada-l
+      name: Ada Lovelace
+      git-account: ada
+      roles: [developer, approver]
+    - id: alan-t
+      name: Alan Turing
+      git-account: alan
+      roles: [developer]
+      pm-account: alan.t
+      email: alan@example.org
+      active: false
+  roles:
+    - name: developer
+      description: Writes and reviews the code.
+    - name: approver
+  approvers:
+    plan: [approver]
+    push: [approver]
+    release: [approver]
+```
+
+Here `alan-t` has left the project (`active: false`): he is kept in the file, and no check asks for his account. The
+roles of a person must be roles of `team.roles`, and each approving role must be one too.
+
+The file is refused when:
+
+- the list of people or of roles is empty, or a role name is given twice;
+- an id is not lower-case letters, digits and hyphens, or it is given twice, and so is a git account, whatever its case;
+- a person or an approver names a role that `team.roles` does not define;
+- an approver list is empty or names a role twice, or an email holds no `@`.
+
+Each refusal names the file, the line and the location of the item, so that a wrong person is found at once.
+
+### The personal settings
+
+`PersonalSettings` is the personal settings file of the person at a machine. It lives outside every project, under the
+person's own configuration folder, so that nothing of it is shared. Its only key is `team.me`, the id of the person at
+this machine, which must be an id of `team.people`. Credentials never go into it, and no value of it is logged
+([BR-F9-06](../../../../../docs/specs/02-functional/f09-team-collaboration/business-rules/br-f9-06-each-person-keeps-their-own-credentials-and-personal-settings.md),
+[E-F9-05](../../../../../docs/specs/02-functional/f09-team-collaboration/data/e-f9-05-personal-settings.md)).
 
 ## 🕸️ Code graph
 

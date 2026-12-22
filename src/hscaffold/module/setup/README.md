@@ -650,6 +650,28 @@ flowchart LR
     project --> play[playwright: changed paths only]
 ```
 
+### The release job of the pipeline
+
+[`PipelineRender`](generation/pipeline/render.py) fills the release job of the host from its `release.yml` part, in
+`PipelineRender._release()`, and puts it in the `{{ release }}` place of `ci.yml`, before the jobs of the packs and the
+project. The part is optional: a host with no `release.yml` gets an empty place, and no release job.
+
+- **Waits for every job.** `PipelineRender._job_ids()` reads the id of each filled job from the first line of its key
+  (for example `lint:`), and the release job takes them as `needs`, as a JSON list, so that a release starts only after
+  every check of the pipeline has passed.
+- **Values.** The part gets the main and the development branch of `harness.yaml`, and `docs/releases` as the folder of the
+  release notes. These are the `PipelineRender.NOTES_FOLDER` and the `RELEASE_PART` file name.
+- **Triggers.** The `ci.yml` of GitHub also gets a `workflow_dispatch` trigger with the `version` input, which the person
+  starts with `hscaffold release`. The job runs only on that trigger.
+
+```mermaid
+flowchart LR
+    jobs[filled jobs, each with its key line] --> ids[_job_ids, the ids]
+    ids --> release[_release, the values]
+    part[release.yml part of the host] --> release
+    release --> ci[ci.yml, the release place before the jobs]
+```
+
 ### Errors and exit codes
 
 Every setup error is an [`SESetupError`](exception/setup_errors.py) with its exit code. A usage error, such as a

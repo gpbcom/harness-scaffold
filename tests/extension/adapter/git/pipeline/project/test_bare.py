@@ -13,12 +13,12 @@ from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.module.setup.generation.pipeline.render import PipelineRender
 
 DIGESTS: Dict[Tuple[str, str], str] = {
-    ("github", "python"): "dc91fb1866d017d6aa5e77851d2d9625d56e8947716d1bc771614a2ae4d07862",
-    ("github", "both"): "b1bd5ad110e7cbf59dabbba1ef70e47c5d6ac3404d5537e1d81085f0678887bd",
-    ("gitlab", "python"): "660ffa87df4380ef1da585d151ab2982a736d31aea778a1b758e7a5ed16c0591",
-    ("gitlab", "both"): "49356d3cf4c298d3192bd962cee675bc33de6e9d7fb2ce0585fe451b7f4561e7",
-    ("bitbucket", "python"): "02ea225ad42e891969dd31ef133902094e2dd8eddb76e47caf46bd68d07dba26",
-    ("bitbucket", "both"): "82e0471c1daab1609485182dc87d7444a197259a51ec16d2aaaf416294b2f99d",
+    ("github", "python"): "f0d5024bc693bf8af1fac7ab767be9f81c1c428b051d28464aa1d8eb48bf5c79",
+    ("github", "both"): "4946b0a47676916ad90477475d70a54a10bb7dc1be193b1acb0031bca983c7fb",
+    ("gitlab", "python"): "59bd15c0ea89fbe061aa6949273ef42c2d76c905678c30ffc5ccc3a058215f17",
+    ("gitlab", "both"): "b9c93962a130ad01efe828829671fa123775f82c0c506367383a3739127a1d40",
+    ("bitbucket", "python"): "26a1cf139059fe468c44265753310e85d3aa46d4d8dc7ae4919c9779caae0b3e",
+    ("bitbucket", "both"): "39047abdea4c8127dfb275714b9293a391d475da3063b0cafb963563b711d135",
 }
 PATHS: Dict[str, List[str]] = {
     "github": [".github/workflows/ci.yml"],

@@ -1,0 +1,29 @@
+      - step:
+          name: Release
+          image: {{ image }}
+          script:
+{{ setups }}
+            - pip install harness-scaffold
+            - hscaffold release "$version" --local
+            - git config user.name "release"
+            - git config user.email "release@users.noreply.bitbucket.org"
+            - git checkout -b "release/$version"
+            - git add -A
+            - git commit -m "Release $version"
+            - git push "https://x-token-auth:${RELEASE_TOKEN}@bitbucket.org/${BITBUCKET_WORKSPACE}/${BITBUCKET_REPO_SLUG}.git" "release/$version"
+            - export api="https://api.bitbucket.org/2.0/repositories/${BITBUCKET_WORKSPACE}/${BITBUCKET_REPO_SLUG}"
+            - >-
+              curl --fail --silent --show-error --request POST --header "Authorization: Bearer ${RELEASE_TOKEN}" --header "Content-Type: application/json"
+              --data "{\"title\": \"Release $version [automerge]\", \"source\": {\"branch\": {\"name\": \"release/$version\"}}, \"destination\": {\"branch\": {\"name\": \"{{ main-branch }}\"}}, \"description\": \"Release notes: {{ notes-dir }}/v$version\", \"close_source_branch\": true}"
+              "$api/pullrequests" > /dev/null
+            - >-
+              for attempt in $(seq 1 120); do
+              state=$(curl --fail --silent --header "Authorization: Bearer ${RELEASE_TOKEN}" "$api/pullrequests?q=source.branch.name%3D%22release/$version%22" | python -c "import json,sys; print(json.load(sys.stdin)['values'][0]['state'])");
+              if [ "$state" = "MERGED" ]; then break; fi; sleep 30; done; test "$state" = "MERGED"
+            - >-
+              curl --fail --silent --show-error --request POST --header "Authorization: Bearer ${RELEASE_TOKEN}" --header "Content-Type: application/json"
+              --data "{\"name\": \"v$version\", \"target\": {\"hash\": \"{{ main-branch }}\"}}" "$api/refs/tags" > /dev/null
+            - >-
+              curl --fail --silent --show-error --request POST --header "Authorization: Bearer ${RELEASE_TOKEN}" --header "Content-Type: application/json"
+              --data "{\"title\": \"Release $version back [automerge]\", \"source\": {\"branch\": {\"name\": \"{{ main-branch }}\"}}, \"destination\": {\"branch\": {\"name\": \"{{ development-branch }}\"}}}"
+              "$api/pullrequests" > /dev/null

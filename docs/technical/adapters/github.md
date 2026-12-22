@@ -50,8 +50,15 @@ The file is managed: a hand edit is drift that `hscaffold doctor --drift-only` r
 step adds an override, which `upgrade` merges in ([D15](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/06-decisions/product/d15-managed-files-plus-overrides.md),
 [REQ-T03-06](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-06-the-ci-pipeline-of-each-host.md)).
 
+The release job is rendered from `templates/adapter/git/github/pipeline/release.yml`, and `ci.yml` gets the trigger that
+starts it: a `workflow_dispatch` with the `version` input. The job runs `hscaffold release "$VERSION" --local` on the runner,
+then opens a pull request from `release/<version>` to the main branch with the `automerge` label, waits for its merge, tags
+the main branch, publishes the release and opens the pull request that brings the main branch back into the development
+branch. It waits for every job of the pipeline, through `needs`. The person starts it with `hscaffold release`, which asks
+for the confirmation, and never an agent ([REQ-T08-04](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)).
+
 Not in the pipeline yet: the rebase of open pull requests after a merge (`git.rebase-after-merge`, ticket T6.16), a job
-that runs only for what changed, the automerge and release jobs, and the check of the file against GitHub's schema.
+that runs only for what changed, the automerge job, and the check of the file against GitHub's schema.
 
 ## Credential
 
@@ -125,6 +132,11 @@ The adapter lists four reserved operations, which an agent is refused: `merge_pu
 `start_workflow` and `create_release`. The pushes of a branch and the deletion of a branch are long-lived operations
 and are also reserved. The reserved calls are marked apart in the interface, and the engine refuses them when the caller
 is an agent ([REQ-T08-04](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)).
+
+The release reaches GitHub in two steps. `hscaffold release` on the person's machine checks the credential, the pushed
+development branch and the person's answer, then starts the release workflow with `start_workflow` (reserved). The job of
+the workflow publishes the release with `gh release create`, the GitHub counterpart of the reserved `create_release`, after
+the merge of the release pull request.
 
 ## Errors and rate limits
 

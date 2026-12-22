@@ -2,6 +2,12 @@ name: CI
 
 on:
   pull_request:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: The version to release
+        required: true
+        type: string
   push:
     branches: ["{{ main-branch }}", "{{ development-branch }}"]
 
@@ -9,4 +15,5 @@ permissions:
   contents: read
 
 jobs:
+{{ release }}
 {{ jobs }}

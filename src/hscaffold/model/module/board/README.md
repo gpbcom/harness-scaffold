@@ -20,6 +20,10 @@
 > **Status:** T6.05 writes the models `BranchVerdict` and `BranchReport`, with the enums `BranchAction`, `BranchLocation`,
 > `BranchReason` and `BranchVerdictKind` of [`branch/enums.py`](branch/enums.py), and their exceptions. The survey, the
 > judge and the prune that build and use them are in [`module/board/`](../../../module/board/README.md).
+>
+> T6.06 writes the models of the release: `ReleaseChange`, `SuiteResult` and `ReleaseRecord`, with the enums `ChangeKind`,
+> `ReleaseOutcome` and `ReleaseState` of [`release/enums.py`](release/enums.py), and their exceptions. The release flow that
+> builds them is in [`module/board/release/`](../../../module/board/release/).
 
 ## 📑 Table of contents
 
@@ -43,6 +47,10 @@ rule asks:
 | [`branch/verdict/`](branch/verdict/) | `BranchVerdict` | The verdict of one branch against the base branch, with its reason and its action |
 | [`branch/report/`](branch/report/) | `BranchReport` | The verdicts of one survey, with the base, the remote and the notes |
 | [`branch/`](branch/) | `BranchAction`, `BranchLocation`, `BranchReason`, `BranchVerdictKind` | The enums, in [`branch/enums.py`](branch/enums.py) |
+| [`release/change/`](release/change/) | `ReleaseChange` | One change a release carries: its pull request number, title, branch and kind |
+| [`release/suite/`](release/suite/) | `SuiteResult` | The result of one test suite: its name, its test count and its time |
+| [`release/record/`](release/record/) | `ReleaseRecord` | One release: its version, tag, branch, verdict, changes, documents and state |
+| [`release/`](release/) | `ChangeKind`, `ReleaseOutcome`, `ReleaseState` | The enums, in [`release/enums.py`](release/enums.py) |
 
 The models deliver the following specification:
 
@@ -50,6 +58,7 @@ The models deliver the following specification:
 | --- | --- |
 | The verdict of each branch, live, merged, abandoned or to keep, and the action `prune` takes | [UC-F6-05](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-05-give-each-branch-its-verdict-and-prune.md), [E-F6-02](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-02-branch-verdict.md) |
 | The prune deletes a branch only after its backup | [BR-F6-04](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-04-a-branch-is-deleted-only-after-a-backup.md) |
+| The release record: its version, its tag, its branch, its suites and its verdict | [E-F6-03](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-03-release.md), [UC-F6-06](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-06-release-a-version.md) |
 
 ## 💼 Business logic
 
@@ -178,6 +187,17 @@ board/
 │   │   ├── exception/ # The SEBranchVerdict errors, the action rule among them
 │   │   └── verdict.py # The verdict model
 │   └── enums.py       # BranchAction, BranchLocation, BranchReason, BranchVerdictKind
+├── release/           # The release, one entity per folder
+│   ├── change/        # ReleaseChange: one change a release carries
+│   │   ├── exception/ # The SEReleaseChange errors
+│   │   └── change.py  # The change model
+│   ├── record/        # ReleaseRecord: one release, with its suites and documents
+│   │   ├── exception/ # The SEReleaseRecord errors
+│   │   └── record.py  # The record model
+│   ├── suite/         # SuiteResult: the result of one test suite
+│   │   ├── exception/ # The SESuiteResult errors
+│   │   └── suite.py   # The suite model
+│   └── enums.py       # ChangeKind, ReleaseOutcome, ReleaseState
 ├── README.md          # This page
 └── __init__.py        # The package
 ```
@@ -195,6 +215,8 @@ uv run pytest tests/model/module/board -n 2
 - [E-F6-02, the branch verdict](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-02-branch-verdict.md)
   and [UC-F6-05, give each branch its verdict and prune](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-05-give-each-branch-its-verdict-and-prune.md).
 - [BR-F6-04, a branch is deleted only after a backup](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-04-a-branch-is-deleted-only-after-a-backup.md).
+- [E-F6-03, the release](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-03-release.md) and
+  [UC-F6-06, release a version](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-06-release-a-version.md).
 - [The module of the board](../../../module/board/README.md) and [the models of the modules](../README.md).
 
 <p align="center"><sub>Part of <a href="../../../../../README.md">Harness-Scaffold</a>, the generic engine of the SimpleERP ticket harness · Apache-2.0</sub></p>

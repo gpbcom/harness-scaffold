@@ -3,10 +3,11 @@ from __future__ import annotations
 # Standard library imports
 import inspect
 import json
+import re
 import shlex
 from logging import Logger, getLogger
 from pathlib import Path, PurePosixPath
-from typing import ClassVar, Dict, List, Optional, Tuple
+from typing import ClassVar, Dict, List, Optional, Pattern, Tuple
 
 # First-party imports
 from hscaffold.core.config.app.file import AppConfigFile
@@ -18,6 +19,7 @@ from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.file.enums import ManagedFileKind
 from hscaffold.model.extension.adapter.git.pipeline.file.file import PipelineFile
 from hscaffold.model.extension.pack.ci.step.step import CiStep
+from hscaffold.module.board.release.document.document import ReleaseDocuments
 from hscaffold.module.setup.generation.pack.set import PackSet
 from hscaffold.module.setup.generation.pipeline.project.project import ProjectJobRender
 
@@ -28,6 +30,11 @@ class PipelineRender:
     Attributes:
         TOOL_FOLDER (str): The folder of the parts that set a tool up, below the pipeline template's folder.
         IMAGE_FOLDER (str): The folder of the parts that name a job's image, below the same folder.
+        RELEASE_PART (str): The part that holds the release job, in the same folder.
+        NOTES_FOLDER (str): The folder of the release notes.
+        RELEASE_IMAGE_PART (str): The part, in the image folder, that names the release job's image.
+        NODE_DEFAULT_VERSION (str): The Node.js release the release job installs when no step names one.
+        JOB_ID_PATTERN (Pattern[str]): The first line of a keyed job, its id followed by a colon.
         lookup (AdapterLookup): The adapters of the configuration.
         packs (PackSet): The language packs of the configuration.
         logger (Logger): Logger instance.
@@ -40,6 +47,11 @@ class PipelineRender:
 
     TOOL_FOLDER: ClassVar[str] = "tool"
     IMAGE_FOLDER: ClassVar[str] = "image"
+    RELEASE_PART: ClassVar[str] = "release.yml"
+    NOTES_FOLDER: ClassVar[str] = "docs/releases"
+    RELEASE_IMAGE_PART: ClassVar[str] = "release.txt"
+    NODE_DEFAULT_VERSION: ClassVar[str] = "lts"
+    JOB_ID_PATTERN: ClassVar[Pattern[str]] = re.compile(r"^\s*([A-Za-z0-9_-]+):\s*$")
 
     def __init__(
         self,
@@ -167,13 +179,14 @@ class PipelineRender:
             return self._fill(default, {}), None
         return "", None
 
-    def _setups(self, parts: Path, tools: Dict[str, str], chosen: Optional[str]) -> List[str]:
+    def _setups(self, parts: Path, tools: Dict[str, str], chosen: Optional[str], warn: bool = True) -> List[str]:
         """Fill the parts that set the tools up.
 
         Args:
             parts (Path): The folder of the pipeline template's parts.
             tools (Dict[str, str]): The version of each tool of the job.
             chosen (Optional[str]): The tool whose image the job uses.
+            warn (bool): Whether a tool with no template is logged, ``False`` for a job that repeats the check jobs.
 
         Returns:
             List[str]: The filled parts, in order of the tools.
@@ -183,7 +196,7 @@ class PipelineRender:
             part = parts / self.TOOL_FOLDER / f"{tool}.yml"
             if part.is_file():
                 filled.append(self._fill(part, {"version": version}))
-            elif tool != chosen:
+            elif tool != chosen and warn:
                 self.logger.warning("The tool %s has no template for this host.", tool)
         return filled
 
@@ -266,6 +279,63 @@ class PipelineRender:
         self.logger.debug("The project jobs use %d tools.", len(tools))
         return ProjectJobRender().jobs(pipeline, parts, image, setups)
 
+    def _job_ids(self, jobs: List[str]) -> List[str]:
+        """Read the ids of the filled jobs.
+
+        Args:
+            jobs (List[str]): The filled jobs.
+
+        Returns:
+            List[str]: The id of each job whose first line is a key, in order.
+        """
+        ids: List[str] = []
+        for job in jobs:
+            found = self.JOB_ID_PATTERN.match(job.splitlines()[0]) if job else None
+            if found:
+                ids.append(found.group(1))
+        self.logger.debug("Found %d job ids.", len(ids))
+        return ids
+
+    def _release(self, config: HarnessConfig, parts: Path, job_ids: List[str]) -> str:
+        """Fill the release job of the host.
+
+        Args:
+            config (HarnessConfig): The validated ``harness.yaml``.
+            parts (Path): The folder of the pipeline template's parts.
+            job_ids (List[str]): The ids of the jobs the release waits for, in order.
+
+        Returns:
+            str: The filled release job, empty when the host has no release part.
+        """
+        part = parts / self.RELEASE_PART
+        if not part.is_file():
+            self.logger.debug("The host has no release part.")
+            return ""
+        steps: List[CiStep] = []
+        for pack in self.packs.packs(config):
+            steps.extend(pack.ci_steps(config))
+        tools = self._tools(steps)
+        image, chosen = self._image(parts, tools)
+        fallback = parts / self.IMAGE_FOLDER / self.RELEASE_IMAGE_PART
+        if fallback.is_file():
+            release = self._fill(fallback, {})
+            if image.split(":")[0] != release.split(":")[0]:
+                image = release
+                chosen = None
+        if fallback.is_file() and ("pnpm" in tools or "node" in tools):
+            tools = {"node": tools.get("node", self.NODE_DEFAULT_VERSION), **tools}
+        values = {
+            "needs": json.dumps(job_ids),
+            "image": self._quoted(image),
+            "setups": "\n".join(self._setups(parts, tools, chosen, warn=False)),
+            "notes-file": ReleaseDocuments.NOTES_FILE,
+            "main-branch": config.git.main_branch,
+            "development-branch": config.git.development_branch,
+            "notes-dir": self.NOTES_FOLDER,
+        }
+        self.logger.debug("Filled the release job after %d jobs.", len(job_ids))
+        return self._fill(part, values)
+
     ############################
     # Publicly Exposed Methods #
     ############################
@@ -308,6 +378,7 @@ class PipelineRender:
                 "main-branch": config.git.main_branch,
                 "development-branch": config.git.development_branch,
                 "jobs": "\n".join(jobs),
+                "release": self._release(config, parts, self._job_ids(jobs)),
             }
             text = self._fill(folder / file.template, values) + "\n"
             texts[file.path] = TextFile().normalise(text)

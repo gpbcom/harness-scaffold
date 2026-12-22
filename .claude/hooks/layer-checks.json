@@ -36,7 +36,8 @@
         "--exclude",
         "^tests/(harness|ci)/"
       ],
-      "skip_when_only_tests": true
+      "skip_when_only_tests": true,
+      "classify": "mypy"
     },
     {
       "name": "pytest {1}",

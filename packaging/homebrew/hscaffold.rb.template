@@ -1,0 +1,17 @@
+class Hscaffold < Formula
+  desc "Generic engine of the SimpleERP ticket harness"
+  homepage "https://github.com/gpbcom/harness-scaffold"
+  version "$version"
+  license "Apache-2.0"
+
+$archives
+
+  def install
+    libexec.install Dir["*"]
+    bin.write_exec_script libexec/"hscaffold"
+  end
+
+  test do
+    assert_match version.to_s, shell_output("#{bin}/hscaffold --version")
+  end
+end

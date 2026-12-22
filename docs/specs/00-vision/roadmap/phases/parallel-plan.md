@@ -7,23 +7,23 @@ markers below is written by `python3 .claude/scripts/reports/roadmap_gantt.py bu
 
 ## <a id="timeline"></a>📆 Timeline
 
-As of 22 Dec 2026: 114 of the 176 tickets are merged. The 62 software tickets left are scheduled in working days of 6 hours, without holidays. The [interactive Gantt chart](gantt/parallel-plan.html) shows every ticket.
+As of 22 Dec 2026: 115 of the 176 tickets are merged. The 61 software tickets left are scheduled in working days of 6 hours, without holidays. The [interactive Gantt chart](gantt/parallel-plan.html) shows every ticket.
 
 | Scenario | Lanes | Review time | Working days | Built by | Review load |
 | --- | --- | --- | --- | --- | --- |
-| One ticket at a time | 1 | full | 11 | 6 Jan 2027 | 47 % |
+| One ticket at a time | 1 | full | 11 | 5 Jan 2027 | 47 % |
 | 2 tickets at once | 2 | full | 6 | 29 Dec 2026 | 91 % |
-| 3 tickets at once | 3 | full | 6 | 29 Dec 2026 | 90 % |
-| 4 tickets at once | 4 | full | 6 | 29 Dec 2026 | 90 % |
-| 4 at once, lighter review | 4 | halved off the security-critical code | 3 | 25 Dec 2026 | 79 % |
-| 6 at once, lighter review | 6 | halved off the security-critical code | 3 | 25 Dec 2026 | 78 % |
+| 3 tickets at once | 3 | full | 5 | 29 Dec 2026 | 93 % |
+| 4 tickets at once | 4 | full | 6 | 29 Dec 2026 | 88 % |
+| 4 at once, lighter review | 4 | halved off the security-critical code | 3 | 25 Dec 2026 | 78 % |
+| 6 at once, lighter review | 6 | halved off the security-critical code | 3 | 25 Dec 2026 | 76 % |
 
 ```mermaid
 gantt
     title Building the software tickets, by scenario
     dateFormat YYYY-MM-DD
     axisFormat %d %b
-    One ticket at a time :serial, 2026-12-22, 2027-01-06
+    One ticket at a time :serial, 2026-12-22, 2027-01-05
     2 tickets at once :k2, 2026-12-22, 2026-12-29
     3 tickets at once :k3, 2026-12-22, 2026-12-29
     4 tickets at once :k4, 2026-12-22, 2026-12-29
@@ -38,13 +38,13 @@ gantt
     title Phases, 4 tickets at once
     dateFormat YYYY-MM-DD
     axisFormat %d %b
-    P0 Foundations (4) :p0, 2026-12-25, 2026-12-29
+    P0 Foundations (4) :p0, 2026-12-24, 2026-12-29
     P3 Rules and specifications (3) :p3, 2026-12-22, 2026-12-25
     P5 Orchestrator and tickets (17) :p5, 2026-12-22, 2026-12-29
     P6 Board, GitFlow and release (13) :p6, 2026-12-22, 2026-12-28
     P7 Project adoption (6) :p7, 2026-12-22, 2026-12-24
     P8 QA persona fleet (3) :p8, 2026-12-22, 2026-12-24
-    P9 Distribution, documentation and 1.0 (11) :p9, 2026-12-22, 2026-12-28
+    P9 Distribution, documentation and 1.0 (10) :p9, 2026-12-22, 2026-12-28
     P10 SimpleERP on Harness-Scaffold (5) :p10, 2026-12-28, 2026-12-29
 ```
 
@@ -68,7 +68,6 @@ gantt
 - T7.05: Code conventions inferred by an agent
 - T7.11: Importers from BMAD and OpenSpec
 - T8.05: Deterministic verdicts
-- T9.03: Homebrew tap
 - T9.04: winget and Scoop
 - T9.06: Checksums and signing
 
@@ -80,7 +79,7 @@ T5.09 › T5.10 › T5.15 › T5.18 › T5.17 › T5.19 › T9.08 › T9.10 › 
 
 | Wave | Tickets | Count |
 | --- | --- | --- |
-| 1 | T0.01 T0.02 T0.03 T0.04 T3.11 T3.38 T5.09 T5.12 T5.13 T5.26 T5.31 T6.07 T6.08 T7.05 T7.11 T8.05 T9.03 T9.04 T9.06 | 19 |
+| 1 | T0.01 T0.02 T0.03 T0.04 T3.11 T3.38 T5.09 T5.12 T5.13 T5.26 T5.31 T6.07 T6.08 T7.05 T7.11 T8.05 T9.04 T9.06 | 18 |
 | 2 | T3.12 T5.10 T5.24 T5.25 T5.29 T6.09 T6.11 T6.15 T7.07 T7.08 T8.06 T9.05 | 12 |
 | 3 | T5.15 T5.23 T6.02 T6.04 T7.09 T8.07 T9.07 | 7 |
 | 4 | T5.18 T5.20 T5.21 T6.03 T6.10 T6.14 T6.16 T7.10 | 8 |
@@ -104,7 +103,7 @@ gantt
     dateFormat YYYY-MM-DD
     axisFormat %b %Y
     section Software
-    62 tickets, 4 at once :sw, 2026-12-22, 2026-12-29
+    61 tickets, 4 at once :sw, 2026-12-22, 2026-12-29
 ```
 
 | Item | Date | Tickets waiting for it | Tickets after it |

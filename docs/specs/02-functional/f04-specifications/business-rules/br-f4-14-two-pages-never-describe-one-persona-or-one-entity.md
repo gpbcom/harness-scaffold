@@ -6,7 +6,7 @@
 
 ## Statement
 
-Each persona and each entity has one page. Two persona pages, or two entity pages, that look like two names for the same thing are asked about: merge them into one page, keep both and say on each how they differ, or record one name as an alias of the other in the glossary.
+Each persona and each entity has one page. Two persona pages, or two entity pages, that look like two names for the same thing are asked about: merge them into one page, keep both and say on each how they differ, or record one name as an alias of the other in the glossary. While no option is picked, the finding refuses the change: `hscaffold spec check` fails ([D58](../../../06-decisions/product/d58-an-unclear-persona-or-entity-refuses-the-change.md)).
 
 ## Why
 
@@ -23,7 +23,8 @@ The owner's request of 2026-12-22. The glossary check compares words ([BR-F4-10]
 | An agent, when one is set up, reads the two pages and clears the pair | The pair is not asked about |
 | The answer "merge" | The edit is shown first and written only with the person's approval ([BR-F3-08](../../f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md)); the ID of the page merged away is never reused ([BR-F4-02](br-f4-02-ids-never-change-and-are-never-reused.md)) |
 | The answer "they differ" | Recorded, and the pair is not asked about again until one of the two pages changes |
-| No terminal | The question is a warning, and the exit code is unchanged |
+| No answer picked, or a free answer that picks no option | The change is refused: the finding is a failure of the report and `spec check` exits `1` ([D58](../../../06-decisions/product/d58-an-unclear-persona-or-entity-refuses-the-change.md)) |
+| No terminal | An answer recorded by an earlier run is used. With none, the finding is a failure, never a warning, and `spec check` exits `1` |
 
 ## Applies to
 
@@ -35,7 +36,7 @@ A persona and an entity may share a name (a "Customer" persona and a "Customer" 
 
 ## Configurable
 
-The share of fields that marks two entities (Proposed: 80 %) is data, set in `specs.duplicates` (Proposed). The check can be switched off in `specs.checks` (Proposed). It only asks and never refuses ([BR-F4-08](br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)).
+The share of fields that marks two entities (Proposed: 80 %) is data, set in `specs.duplicates` (Proposed). The check can be switched off in `specs.checks` (Proposed). Switched on, it asks first and refuses the change while the answer is not clear, an exception to [BR-F4-08](br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md) decided by the owner ([D58](../../../06-decisions/product/d58-an-unclear-persona-or-entity-refuses-the-change.md)). An agent may clear a candidate pair, but never picks an option.
 
 ## Open questions
 

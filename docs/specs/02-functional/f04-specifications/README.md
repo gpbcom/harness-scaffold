@@ -15,7 +15,7 @@ A project is specified first, in the format of SimpleERP's specifications: one p
 - **Folder and templates:** the specifications folder created from the templates, which a project may override.
 - **Pages:** each page created with its next free ID, its breadcrumb, its footer and its row in its folder's Contents.
 - **Checks:** sections, IDs, links and navigation, and a Mermaid flowchart in every use case and flow (D29).
-- **Semantic checks (V2):** wording, quality words, glossary, drift, contradictions, and personas and entities that nothing uses or that two pages describe, which only ask clarification questions and never change the result of the check ([BR-F4-08](business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)); what a change touches; change proposals as opt-in deltas; the data model enforced.
+- **Semantic checks (V2):** wording, quality words, glossary, drift and contradictions, which only ask clarification questions and never change the result of the check ([BR-F4-08](business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)); what a change touches; change proposals as opt-in deltas; the data model enforced; personas and entities that nothing uses or that two pages describe, asked about first and refused while unanswered ([D58](../../06-decisions/product/d58-an-unclear-persona-or-entity-refuses-the-change.md)).
 - **Retro-specs:** inventory of the code per language pack, coverage files, pages drawn from the code, findings, and the gate of the done check (SimpleERP's TKT-34).
 
 ## Personas

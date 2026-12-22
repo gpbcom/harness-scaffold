@@ -25,7 +25,7 @@
 3. **The question is the engine's usual one** ([BR-F11-04](../../02-functional/f11-requirements-interview/business-rules/br-f11-04-one-question-at-a-time-with-its-options-and-the-recommended-one-first.md)): one at a time, two to four options, the recommended one first, and always a free answer and the option to keep things as they are. **The person's answer is applied only with their approval**: the engine shows the edit it would make, and writes it after a confirmation, never before ([BR-F3-07](../../02-functional/f03-harness-lifecycle/business-rules/br-f3-07-an-upgrade-shows-its-changes-before-it-writes.md)).
 4. **With no terminal, the question is printed as a warning in the report**, and the exit code is unchanged. Nothing waits for an answer that nobody can give.
 
-**The one deliberate exception is [D44](../product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md)**, a verified assignee before a ticket is planned or run, which the owner asked for. Even there the engine asks first: it proposes the assignee and waits for the confirmation, and it stops the ticket only when nobody can be asked or confirmed.
+**The one deliberate exception is [D44](../product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md)**, a verified assignee before a ticket is planned or run, which the owner asked for. Even there the engine asks first: it proposes the assignee and waits for the confirmation, and it stops the ticket only when nobody can be asked or confirmed. The second, [D58](../product/d58-an-unclear-persona-or-entity-refuses-the-change.md) of 2026-12-22, is the persona and entity usage and duplicate checks: they ask first, and refuse the change while the answer picks no option.
 
 ### What counts as "fishy"
 

@@ -6,7 +6,7 @@
 
 ## Statement
 
-The wording, glossary, drift, contradiction, measurability, persona and entity usage, and duplicate persona and entity checks add safety to every change of the specifications and never change the behaviour of `hscaffold spec check`: they never refuse a change, never rewrite a page and never change its exit code. Their only effect is a clarification question to the person, with the options and the recommended one first. With no terminal, the question is a warning in the report. The person's answer is applied only with their approval.
+The wording, glossary, drift, contradiction and measurability checks add safety to every change of the specifications and never change the behaviour of `hscaffold spec check`: they never refuse a change, never rewrite a page and never change its exit code. Their only effect is a clarification question to the person, with the options and the recommended one first. With no terminal, the question is a warning in the report. The person's answer is applied only with their approval.
 
 ## Why
 
@@ -32,7 +32,7 @@ The owner stated it on 2026-12-11 ([D47](../../../06-decisions/vision/d47-v2-kee
 
 ## Exceptions
 
-None. The structural checks of [UC-F4-03](../use-cases/uc-f4-03-check-the-specifications.md) (sections, IDs, links, navigation, flowcharts, coverage and the gate) keep refusing as before: they are not semantic checks, and this rule does not touch them. The one deliberate exception of V2 to [D47](../../../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md), the verified assignee of [D44](../../../06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md), is not a check of the specifications.
+None. The structural checks of [UC-F4-03](../use-cases/uc-f4-03-check-the-specifications.md) (sections, IDs, links, navigation, flowcharts, coverage and the gate) keep refusing as before: they are not semantic checks, and this rule does not touch them. The one deliberate exception of V2 to [D47](../../../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md), the verified assignee of [D44](../../../06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md), is not a check of the specifications. The persona and entity usage and duplicate checks ([BR-F4-13](br-f4-13-every-persona-and-every-entity-is-used.md), [BR-F4-14](br-f4-14-two-pages-never-describe-one-persona-or-one-entity.md)) are the owner's second exception ([D58](../../../06-decisions/product/d58-an-unclear-persona-or-entity-refuses-the-change.md)): they ask first, as this rule says, and refuse the change while no option is picked.
 
 ## Configurable
 

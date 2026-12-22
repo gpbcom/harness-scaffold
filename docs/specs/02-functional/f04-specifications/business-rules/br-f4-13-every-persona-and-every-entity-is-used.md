@@ -6,7 +6,7 @@
 
 ## Statement
 
-Every persona page and every entity page is cited by at least one use case or business rule. A persona or an entity that no use case and no business rule cites is asked about: cite it where it is used, remove its page, or keep it as it is.
+Every persona page and every entity page is cited by at least one use case or business rule. A persona or an entity that no use case and no business rule cites is asked about: cite it where it is used, remove its page, or keep it as it is. While no option is picked, the finding refuses the change: `hscaffold spec check` fails ([D58](../../../06-decisions/product/d58-an-unclear-persona-or-entity-refuses-the-change.md)).
 
 ## Why
 
@@ -22,11 +22,12 @@ The owner's request of 2026-12-22. The IDs check already refuses a use case that
 | A persona that no use case and no business rule cites | One question with the same three options, the first one recommended |
 | A persona cited only by a screen or a flow | One question: a screen or a flow is not a use or a rule, so the use case that leads to it is missing (Proposed) |
 | The answer "keep as it is" | Recorded, and the same page is not asked about again until a page that cites it changes ([E-F4-06](../data/e-f4-06-clarification-question.md)) |
-| No terminal | The question is a warning, and the exit code is unchanged |
+| No answer picked, or a free answer that picks no option | The change is refused: the finding is a failure of the report and `spec check` exits `1` ([D58](../../../06-decisions/product/d58-an-unclear-persona-or-entity-refuses-the-change.md)) |
+| No terminal | An answer recorded by an earlier run is used. With none, the finding is a failure, never a warning, and `spec check` exits `1` |
 
 ## Applies to
 
-[UC-F4-12](../use-cases/uc-f4-12-check-that-every-persona-and-entity-is-used-and-named-once.md), [BR-F4-08](br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md), [E-F4-06](../data/e-f4-06-clarification-question.md), [E-F4-02](../data/e-f4-02-specification-id.md).
+[UC-F4-12](../use-cases/uc-f4-12-check-that-every-persona-and-entity-is-used-and-named-once.md), [BR-F4-08](br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md), [D58](../../../06-decisions/product/d58-an-unclear-persona-or-entity-refuses-the-change.md), [E-F4-06](../data/e-f4-06-clarification-question.md), [E-F4-02](../data/e-f4-02-specification-id.md).
 
 ## Exceptions
 
@@ -34,7 +35,7 @@ A project with no use case page yet is not asked: the check starts when the firs
 
 ## Configurable
 
-The check can be switched off in `specs.checks` (Proposed). It only asks and never refuses ([BR-F4-08](br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)).
+The check can be switched off in `specs.checks` (Proposed). Switched on, it asks first and refuses the change while the answer is not clear, an exception to [BR-F4-08](br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md) decided by the owner ([D58](../../../06-decisions/product/d58-an-unclear-persona-or-entity-refuses-the-change.md)).
 
 ## Open questions
 

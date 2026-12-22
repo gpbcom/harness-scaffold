@@ -1,0 +1,78 @@
+{
+ "ticket": "T9.05",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T9.05/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check tests/e2e/packaging/install/conftest.py tests/e2e/packaging/install/helpers.py tests/e2e/packaging/install/powershell/test_install.py tests/e2e/packaging/install/powershell/test_refusal.py tests/e2e/packaging/install/shell/test_install.py tests/e2e/packaging/install/shell/test_refusal.py tests/e2e/packaging/install/stand_in_release.py tests/e2e/packaging/install/test_lint.py tests/packaging/freeze/workflow/test_package_binaries.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.05/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check tests/e2e/packaging/install/conftest.py tests/e2e/packaging/install/helpers.py tests/e2e/packaging/install/powershell/test_install.py tests/e2e/packaging/install/powershell/test_refusal.py tests/e2e/packaging/install/shell/test_install.py tests/e2e/packaging/install/shell/test_refusal.py tests/e2e/packaging/install/stand_in_release.py tests/e2e/packaging/install/test_lint.py tests/packaging/freeze/workflow/test_package_binaries.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.05/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.05/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-1529411-jw14qzqk-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.05/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T9.05/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T9.05",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.05/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T9.05",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.05/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

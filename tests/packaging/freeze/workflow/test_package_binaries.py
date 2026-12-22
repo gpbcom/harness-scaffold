@@ -17,6 +17,7 @@ class TestPackageBinariesWorkflow:
         "packaging/**",
         "src/**",
         "tests/packaging/**",
+        "tests/e2e/packaging/**",
         "pyproject.toml",
         "uv.lock",
         ".github/workflows/package-binaries.yml",
@@ -103,8 +104,8 @@ class TestPackageBinariesWorkflow:
         assert isinstance(env, dict)
         assert env["SYSTEMS"] == '["ubuntu-latest", "windows-latest", "macos-latest"]'
 
-    def test_the_job_has_eight_steps(self, steps: List[Step]) -> None:
-        assert len(steps) == 8
+    def test_the_job_has_nine_steps(self, steps: List[Step]) -> None:
+        assert len(steps) == 9
 
     def test_the_checkout_comes_first(self, steps: List[Step]) -> None:
         assert steps[0] == {"uses": "actions/checkout@v5"}
@@ -140,6 +141,11 @@ class TestPackageBinariesWorkflow:
         }
         assert step["run"] == "uv run --no-sync pytest tests/packaging/freeze"
 
+    def test_the_install_scripts_step_runs_the_install_tests_on_the_archive(self, steps: List[Step]) -> None:
+        step = self.named(steps, "Install scripts")
+        assert step["env"] == {"HSCAFFOLD_FROZEN_ARCHIVE": "build/archive"}
+        assert step["run"] == "uv run --no-sync pytest tests/e2e/packaging/install"
+
     def test_the_upload_step_uses_upload_artifact_4(self, steps: List[Step]) -> None:
         assert self.named(steps, "Upload")["uses"] == "actions/upload-artifact@v4"
 
@@ -156,4 +162,4 @@ class TestPackageBinariesWorkflow:
 
     def test_the_named_steps_come_in_order(self, steps: List[Step]) -> None:
         names = [step["name"] for step in steps if "name" in step]
-        assert names == ["Install", "Freeze", "Licences", "Archive", "Binary", "Upload"]
+        assert names == ["Install", "Freeze", "Licences", "Archive", "Binary", "Install scripts", "Upload"]

@@ -1,0 +1,5 @@
+$ uv run ruff format --check tests/e2e/packaging/install/conftest.py tests/e2e/packaging/install/helpers.py tests/e2e/packaging/install/powershell/test_install.py tests/e2e/packaging/install/powershell/test_refusal.py tests/e2e/packaging/install/shell/test_install.py tests/e2e/packaging/install/shell/test_refusal.py tests/e2e/packaging/install/stand_in_release.py tests/e2e/packaging/install/test_lint.py tests/packaging/freeze/workflow/test_package_binaries.py
+(cwd ., on the ticket's own files only)
+
+9 files already formatted
+warning: `VIRTUAL_ENV=/home/guillaume/Documents/Projects/Others/harness-scaffold/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead

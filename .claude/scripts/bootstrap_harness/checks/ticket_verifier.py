@@ -29,6 +29,7 @@ class TicketVerifier:
     Attributes:
         TICKET_REFS (str): The check that the ticket's documents refer to the specification (TKT-2).
         PLAN_VIEW (str): The check that the readable view of ``PLAN.md`` is up to date.
+        PLAN_VIEW_FIX (str): How a failed ``PLAN_VIEW`` is fixed, the ticket's ID to fill in, added to its detail.
         ONTO_DEVELOP (str): The check that the ticket's changes merge onto ``origin/develop``, where the others run.
         runner (CheckCommands): Runs the commands of the checks.
         repository (Path): The repository of the checks, whose ``docs/tickets/<ID>/`` holds the evidence.
@@ -47,6 +48,11 @@ class TicketVerifier:
     TICKET_REFS: ClassVar[str] = "ticket refs"
     PLAN_VIEW: ClassVar[str] = "plan view"
     ONTO_DEVELOP: ClassVar[str] = "onto develop"
+    PLAN_VIEW_FIX: ClassVar[str] = (
+        "Draw the view with python3 .claude/scripts/tickets/checks.py --ticket {ticket} --render-plan, "
+        "never with plan.py render in the main checkout: it draws the view with the renderer of the tree this check "
+        "ran in, which another running ticket's uncommitted renderer in the main checkout may not match."
+    )
 
     def __init__(
         self,
@@ -106,6 +112,10 @@ class TicketVerifier:
         Args:
             checks (TicketChecks): The checks of the ticket.
             ticket (str): The ticket ID.
+
+        Notes:
+            A failed ``plan view`` names the command that draws the view in the same tree (``PLAN_VIEW_FIX``): the
+            hint of ``plan.py check`` draws it in the main checkout, with a renderer that may not be this tree's.
         """
         folder = f"docs/tickets/{ticket}"
         checks.check(
@@ -113,11 +123,16 @@ class TicketVerifier:
         )
         self.logger.debug("Checked the references of %s.", ticket)
         if (checks.root / folder / "PLAN.md").is_file():
-            checks.check(
+            start = len(checks.failures)
+            passed = checks.check(
                 self.PLAN_VIEW,
                 ["python3", ".claude/scripts/tickets/plan.py", "check", "--ticket", ticket],
                 f"{folder}/PLAN.md",
             )
+            if not passed:
+                self.logger.warning("The view of %s's PLAN.md is out of date.", ticket)
+                for failure in [failure for failure in checks.failures[start:] if not failure.get("environment")]:
+                    failure["detail"] = f"{failure['detail']}\n{self.PLAN_VIEW_FIX.format(ticket=ticket)}"
 
     def base_check(self, checks: TicketChecks, onto: Optional[CheckBase]) -> None:
         """Record the commit the code checks run on: onto ``origin/develop``, or the shared branch's alone, and why.
@@ -246,7 +261,8 @@ class TicketVerifier:
             JsonTypes.Object: The verdict, with ``reused``.
 
         Notes:
-            The documents change between runs, so they are always checked again, in the checkout.
+            The documents change between runs, so they are always checked again, in ``root``: ``checks.py`` gives the
+            tree of the code checks, so that ``plan view`` is judged by the renderer that judged it before.
         """
         checks = self.new_checks(ticket, root if root is not None else self.repository, [])
         self.document_checks(checks, ticket)

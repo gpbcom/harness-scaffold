@@ -758,6 +758,11 @@
    },
    {
     "kind": "test",
+    "path": "tests/harness/check_touched/others/test_check_touched_done_plans.py",
+    "what": "a touched PLAN.md of a done ticket (merged on develop, or its issue closed) is not plan-checked; the same PLAN.md of a ticket not done, or when done cannot be read, still sends the worker back"
+   },
+   {
+    "kind": "test",
     "path": "tests/harness/format_edited/test_format_edited.py",
     "what": "the format hook"
    },

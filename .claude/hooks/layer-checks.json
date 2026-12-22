@@ -91,7 +91,8 @@
         "python3",
         ".claude/skills/ticket/scripts/check_plan.py",
         "{1}"
-      ]
+      ],
+      "unless_done": "{1}"
     },
     {
       "name": "files of other open tickets",

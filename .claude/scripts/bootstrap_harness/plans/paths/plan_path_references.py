@@ -36,6 +36,12 @@ class PlanPathReferences:
             strings after it, each after a comma, then its closing bracket.
         LISTED_WINDOW (int): How many characters on each side of a quoted string its collection may span.
         INCLUDE_MARK (str): What opens an include line's target in an instruction file (``@docs/rules.md``).
+        LAYOUT_ASSIGNMENT (re.Pattern[str]): A constant of code assigned one quoted folder name
+            (``FOLDER = "docs"``, ``FOLDER: ClassVar[str] = "docs"``): the folder of a layout the code reads.
+        PARAGRAPH_BREAK (re.Pattern[str]): A blank line, which ends a paragraph of a text.
+        INLINE_LIST (re.Pattern[str]): An inline list of code values: backticked items separated by commas.
+        INLINE_ITEM (re.Pattern[str]): One backticked item of an inline list.
+        INLINE_LIST_ITEMS_MIN (int): How many items an inline list holds at least to be read as a test's inputs.
         MADE_UP (re.Pattern[str]): A folder or file name that marks a made-up path (``x``, ``a.py``, ``newlib``,
             ``T9.99``).
         WINDOW (int): How many characters on each side of a path its clause may span.
@@ -67,6 +73,14 @@ class PlanPathReferences:
           and so is the same path written bare in the same text (``gives `docs/rules.md` ``): the text speaks of the
           target of an include line of an instruction file, which the product parses. A path the text never writes
           after an ``@`` is not.
+        - A path whose first folder the same paragraph assigned before it to a constant of code, as one quoted name
+          (``class BmadReader: FOLDER = "docs"; marker: docs/prd.md is a file``), is marked ``layout``: the code reads
+          that folder in a project, so the paths under it are the files of that project's layout. A paragraph ends at
+          a blank line, so a page cited in another paragraph (``Specifications: ... (docs/specs/...)``) is not.
+        - A path that is a whole item of an inline list of at least ``INLINE_LIST_ITEMS_MIN`` backticked values, one
+          of which names no folder (``these are not: `graphify.py`, `src/graphify/x.py`, `docs/.graphify-notes.md` ``),
+          is marked ``enumerated``: such a list mixes bare names with paths, as the inputs a test feeds a function do,
+          while a list of files to read names each by its path.
     """
 
     FIELDS: ClassVar[Tuple[str, ...]] = ("brief", "interface", "done_when")
@@ -93,6 +107,13 @@ class PlanPathReferences:
     LISTED_AFTER: ClassVar[re.Pattern[str]] = re.compile(r"^((?:\s*,\s*([\"'])[^\"'\n]*\2)*)\s*,?\s*[)\]}]")
     LISTED_WINDOW: ClassVar[int] = 400
     INCLUDE_MARK: ClassVar[str] = "@"
+    LAYOUT_ASSIGNMENT: ClassVar[re.Pattern[str]] = re.compile(
+        r"\b[A-Z][A-Z0-9_]*\s*(?::[^=\n]*)?=\s*\\?([\"'])([\w.-]+)\\?\1"
+    )
+    PARAGRAPH_BREAK: ClassVar[re.Pattern[str]] = re.compile(r"\n[ \t]*\n")
+    INLINE_LIST: ClassVar[re.Pattern[str]] = re.compile(r"`[^`\n]+`(?:\s*,\s*(?:(?:and|or)\s+)?`[^`\n]+`)+")
+    INLINE_ITEM: ClassVar[re.Pattern[str]] = re.compile(r"`([^`\n]+)`")
+    INLINE_LIST_ITEMS_MIN: ClassVar[int] = 3
     MADE_UP: ClassVar[re.Pattern[str]] = re.compile(
         r"^(?:[abxyz]|foo|bar|baz|sub|new\w*|[abxyz]\.\w+|test_[abxyz]\.\w+)$|9\.99|f99", re.IGNORECASE
     )
@@ -235,6 +256,44 @@ class PlanPathReferences:
         }
         return {target for target in targets if target is not None}
 
+    def _layout_folders(self, text: str, start: int) -> Set[str]:
+        """Return the folder names that constants of code are assigned in a paragraph before a path.
+
+        Args:
+            text (str): The text.
+            start (int): Where the path starts.
+
+        Returns:
+            Set[str]: The quoted folder names assigned between the start of the path's paragraph and the path.
+
+        Notes:
+            - Runs for every event: its outcome is logged by ``references``.
+        """
+        breaks = [found.end() for found in self.PARAGRAPH_BREAK.finditer(text, 0, start)]
+        paragraph = text[breaks[-1] if breaks else 0 : start]
+        return {found.group(2) for found in self.LAYOUT_ASSIGNMENT.finditer(paragraph)}
+
+    def _enumerated_items(self, text: str) -> Set[Tuple[int, int]]:
+        """Return where the items of each inline list of code values that holds a bare name start and end.
+
+        Args:
+            text (str): The text.
+
+        Returns:
+            Set[Tuple[int, int]]: The start and the end of each item, inside its backticks, of every list of at least
+            ``INLINE_LIST_ITEMS_MIN`` items one of which names no folder.
+
+        Notes:
+            - Runs for every event: its outcome is logged by ``references``.
+        """
+        spans: Set[Tuple[int, int]] = set()
+        for found in self.INLINE_LIST.finditer(text):
+            items = list(self.INLINE_ITEM.finditer(text, found.start(), found.end()))
+            bare = any("/" not in item.group(1) and "\\" not in item.group(1) for item in items)
+            if len(items) >= self.INLINE_LIST_ITEMS_MIN and bare:
+                spans |= {(item.start(1), item.end(1)) for item in items}
+        return spans
+
     ############################
     # Publicly Exposed Methods #
     ############################
@@ -254,6 +313,7 @@ class PlanPathReferences:
         for field in self.FIELDS:
             for text in self._texts(task.get(field)):
                 targets = self._include_targets(text)
+                items = self._enumerated_items(text)
                 for match in self.TOKEN.finditer(text):
                     word = match.group(0)
                     marked = word.startswith(self.INCLUDE_MARK)
@@ -270,7 +330,11 @@ class PlanPathReferences:
                     listed = self._listed(text, match.start(), match.end())
                     attributed = self._attributed_to(before, ticket)
                     included = marked or path in targets
-                    reference = PathReference(path, field, attributed, folder, linked, listed, included)
+                    layout = path.split("/", 1)[0] in self._layout_folders(text, match.start())
+                    enumerated = (match.start(), match.end()) in items
+                    reference = PathReference(
+                        path, field, attributed, folder, linked, listed, included, layout, enumerated
+                    )
                     if reference not in found:
                         found.append(reference)
         self.logger.debug("Task %s cites %d paths of the repository.", task.get("id", "?"), len(found))

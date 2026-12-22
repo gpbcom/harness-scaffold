@@ -149,6 +149,7 @@ happened, so that each problem is closed once and never met twice
 | [L-147](#l-147) | 2026-12-21 | The report showed a ticket with another ticket's pull request | 🟢 Closed |
 | [L-148](#l-148) | 2026-12-22 | The stop hook refused a worker for mypy errors only in another task's tests | 🟢 Closed |
 | [L-149](#l-149) | 2026-12-22 | The plan check accepted a files entry that is not a normalised path | 🟢 Closed |
+| [L-151](#l-151) | 2026-12-22 | The files of a project's layout and a test's listed inputs in a plan were read as stale paths | 🟢 Closed |
 | [L-152](#l-152) | 2026-12-22 | The stop hook refused workers for a convention failure only in another open ticket's file | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
@@ -2109,6 +2110,28 @@ happened, so that each problem is closed once and never met twice
 - **Fix:** PlanGraph refuses, at approval, a files entry that is not a normalised path from the repository root, naming
   the task, the path and its normal form; the planner's brief and the ticket-plan prompt ask for normalised paths.
 - **Test:** `tests/harness/check_plan/paths/test_check_plan_normal_paths.py`
+- **Rule:** [TKT-3](../../.claude/rules/tickets.md#tkt-3)
+
+### <a id="l-151"></a>L-151: The files of a project's layout and a test's listed inputs in a plan were read as stale paths
+
+- **Status:** 🟢 Closed
+- **Seen:** T7.11 and T5.12, 2026-12-22: check_plan_paths.py at the gate of the approved plans
+- **What happened:** The gate refused T7.11's K07 and K08 for docs/prd.md, docs/project-brief.md and
+  docs/architecture.md, the files of a BMAD project that the reader BmadReader (FOLDER = "docs") of their interface
+  reads, and T5.12's K08 for docs/.graphify-notes.md, one of the inputs its test of a path predicate lists as no code
+  graph, and neither run could start
+- **Cause:** PlanPathReferences read every word with a slash as a path of this repository, and the data readings of
+  StalePlanPaths covered neither a path under a folder the product's code reads in a project nor an input of a test
+  listed beside bare names in a folder that exists
+- **Fix:** PlanPathReferences marks a path layout when the same paragraph assigned its first folder, as one quoted name,
+  to a constant of code before it (FOLDER = "docs"), and enumerated when it is a whole item of an inline list of at
+  least three backticked values one of which is a bare name; StalePlanPaths does not read a layout path in the brief or
+  interface of a product task (unless under conf, src, tests or e2e, or attributed to a ticket), nor an enumerated one
+  of a test task of the product. A page in another paragraph or before the assignment, a list of paths only, any
+  done_when path and every path of a harness task or of a task owning code are still read
+  (test_t7_11_k08_a_product_task_reads_the_files_of_a_layout_its_code_reads_as_data,
+  test_t5_12_k08_a_test_task_reads_an_inline_list_of_its_inputs_as_data)
+- **Test:** `tests/harness/plan_paths/test_stale_plan_paths.py`
 - **Rule:** [TKT-3](../../.claude/rules/tickets.md#tkt-3)
 
 ### <a id="l-152"></a>L-152: The stop hook refused workers for a convention failure only in another open ticket's file

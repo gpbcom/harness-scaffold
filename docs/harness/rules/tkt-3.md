@@ -46,7 +46,15 @@ hooks (`.claude/hooks/guard_ownership.py` and `.claude/hooks/guard_git.py`) refu
   interface writes a path right after an `@` (`See @docs/rules.md.`, `@./docs/style.md`) names the target of an
   include line of an instruction file, the data of a parser it specifies: neither that path nor the same path written
   bare in the same text is read. A path never written after an `@`, any path of a done-when and every path of a task
-  of the harness still are.
+  of the harness still are. A task of the product whose brief or interface assigns a folder to a constant of its code,
+  as one quoted name (`class BmadReader: FOLDER = "docs"; marker: docs/prd.md is a file`), describes the layout of a
+  project its code reads: a path under that folder cited after the assignment in the same paragraph is that project's
+  file, not read, unless the folder is `conf`, `src`, `tests` or `e2e`, where the product's own code lives, or the
+  path is attributed to another ticket. A test task of the product whose brief or interface writes a path as a whole
+  item of an inline list of at least three backticked values, one of them a bare name
+  (`` these are not: `graphify.py`, `src/graphify/x.py`, `docs/.graphify-notes.md` ``), lists the inputs its test feeds
+  the code: that path is not read. A page cited in another paragraph or before the assignment, a list of paths only,
+  any path of a done-when and every path of a task of the harness or that owns code still are.
   A missing page of a folder that is there (cited by a test task that writes nothing in `tmp_path`, or as a link), an
   attributed path, a `--folder` and every path of a done-when are still refused, as is every path of a task that owns
   code.
@@ -68,7 +76,9 @@ targets K10's examples give for the include lines `See @docs/rules.md.` and `@./
 specifies (L-132). On 2026-12-22 it refused T8.05's approved plan, whose K10 owned
 `src/hscaffold/model/module/qa/../../../module/qa/verdict/quarantine/quarantine.py`, a spelling of the file its brief
 cited that no check had refused at approval and that escapes the one owner per wave and the start rule's file locks
-(L-149).
+(L-149). The same day it refused T7.11's for `docs/prd.md`, `docs/project-brief.md` and `docs/architecture.md`, the
+files of a BMAD project that K07's and K08's interface says the reader `BmadReader` (its `FOLDER = "docs"`) reads, and
+T5.12's for `docs/.graphify-notes.md`, one of the inputs K08's test of a path predicate lists as no code graph (L-151).
 
 **Check:** `/ticket-run` reads the status first and stops when it is not approved. `python3 .claude/skills/ticket/scripts/check_plan.py <ID>`
 prints nothing (graph, waves, file ownership, normalised `files` paths, tests first, and the pinned interfaces): `/ticket-plan` runs it after
@@ -86,7 +96,10 @@ both briefs) pass. `/ticket-run` runs `python3 .claude/skills/ticket/scripts/che
 stops before `prepare` when it prints anything: `tests/harness/plan_paths/` fails when the T1.12 K25 or K26 plan
 passes, a plan whose paths are all real is refused, T5.22's K04 is refused for its sample paths, T3.35's K05 is
 refused for the paths it writes in `tmp_path`, T7.01's K10 or K27 is refused for a folder quoted beside other
-candidates in a tuple of its code, T7.02's K10 is refused for the targets of its `@` include examples, a path
+candidates in a tuple of its code, T7.02's K10 is refused for the targets of its `@` include examples, T7.11's K08
+is refused for the files of the layout its reader's code reads, T5.12's K08 for an inline list of its test's inputs,
+a layout path cited in another paragraph, in a done-when, under a package folder or by a harness task passes, a list
+of paths only, in a done-when or by a task owning code passes, a path
 never written after an `@` passes, a path quoted alone, in a done-when or by a harness task passes, or a test task's missing page of an existing folder passes (one that
 writes nothing in `tmp_path`, or one that links the page), a task owning code or a done-when path passes, and `tests/harness/workflows/stale_paths/` when a stale path
 does not stop the run before any wave with the plan change to make.

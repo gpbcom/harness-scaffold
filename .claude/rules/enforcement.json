@@ -431,6 +431,11 @@
     "kind": "test",
     "path": "tests/module/telemetry/delivery/test_delivery.py",
     "what": "a delivery given a count sends and drops only that many of the oldest events (L-125)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/checks/load/test_timeout_room.py",
+    "what": "a check's time cap holds three times the longest recorded run of the full suite, and two capped commands fit in the verifier's Bash call"
    }
   ],
   "TKT-7": [

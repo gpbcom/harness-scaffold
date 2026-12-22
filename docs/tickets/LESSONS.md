@@ -146,6 +146,7 @@ happened, so that each problem is closed once and never met twice
 | [L-144](#l-144) | 2026-12-21 | README graphs drawn during every ticket | 🟢 Closed |
 | [L-145](#l-145) | 2026-12-21 | A refresh content-merged the README graphs it then threw away, for minutes per ticket | 🟢 Closed |
 | [L-146](#l-146) | 2026-12-21 | A refresh --merged copy that predates develop's lines dropped them from the rebuilt commit | 🟢 Closed |
+| [L-147](#l-147) | 2026-12-21 | The report showed a ticket with another ticket's pull request | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -2062,3 +2063,16 @@ happened, so that each problem is closed once and never met twice
 - **Test:** `tests/harness/ticket_tree/refresh/test_ticket_tree_refresh_merged.py`,
   `tests/harness/ticket_tree/readme/test_finish_readmes.py`
 - **Rule:** [TKT-25](../../.claude/rules/tickets.md#tkt-25), [TKT-16](../../.claude/rules/tickets.md#tkt-16)
+
+### <a id="l-147"></a>L-147: The report showed a ticket with another ticket's pull request
+
+- **Status:** 🟢 Closed
+- **Seen:** 2026-12-21 18:19, T6.06 in its own worktree after its finish
+- **What happened:** The report showed T6.06 as in review with #443 and its checks, the pull request of T7.03 on
+  feature/tickets, not #448 of feature/T6.06.
+- **Cause:** pull_request_line chose feature/tickets for any ticket no longer open in the main checkout, without
+  checking whose pull request it held.
+- **Fix:** The report lists the open pull requests once and takes feature/<ID>, else feature/tickets only when its title
+  starts with <ID>:.
+- **Test:** `tests/harness/tickets/group/test_group_report.py`
+- **Rule:** [TKT-9](../../.claude/rules/tickets.md#tkt-9)

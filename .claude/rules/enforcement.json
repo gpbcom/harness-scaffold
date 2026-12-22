@@ -566,7 +566,7 @@
    {
     "kind": "test",
     "path": "tests/harness/tickets/group/test_group_report.py",
-    "what": "the checks of a pull request in the report: only the latest run of each check name counts, cancelled, timed_out, action_required, startup_failure, stale and failure are failed, neutral and skipped are skipped, no conclusion is pending (L-143)"
+    "what": "the checks of a pull request in the report: only the latest run of each check name counts, cancelled, timed_out, action_required, startup_failure, stale and failure are failed, neutral and skipped are skipped, no conclusion is pending (L-143); a ticket is shown only with its own pull request, `feature/<ID>` or the shared branch's titled `<ID>:` (L-147)"
    },
    {
     "kind": "test",

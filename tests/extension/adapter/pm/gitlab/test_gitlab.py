@@ -22,7 +22,11 @@ from tests.contract.pm.gitlab.fake.server import GitLabStandIn
 
 class TestGitLabIssueAdapter:
     FOLDER = Path(__file__).resolve().parents[5] / "src" / "hscaffold" / "extension" / "adapter" / "pm" / "gitlab"
-    ALLOWED = ("hscaffold.extension.adapter.pm.tool", "hscaffold.extension.adapter.http")
+    ALLOWED = (
+        "hscaffold.extension.adapter.pm.assignee",
+        "hscaffold.extension.adapter.pm.tool",
+        "hscaffold.extension.adapter.http",
+    )
 
     def _project(self, site: str) -> ProjectManagementConfig:
         return ProjectManagementConfig(tool=ProjectManagementTool.GITLAB, site=site, project=GitLabStandIn.PROJECT)

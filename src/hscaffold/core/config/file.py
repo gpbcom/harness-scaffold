@@ -20,7 +20,7 @@ from hscaffold.core.config.exception import (
     SEHarnessFileUnreadable,
     SEHarnessFileUnwritable,
 )
-from hscaffold.core.config.people.line.line import PeopleLine
+from hscaffold.core.config.people.people import People
 from hscaffold.core.exception import SEException
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.config.harness.config.exception import (
@@ -308,7 +308,7 @@ class HarnessConfigFile:
             config = self.validate(data)
         except SEInvalidHarnessConfigException as error:
             location = error.location if isinstance(error, SEInvalidTeamConfigException) else ()
-            line = PeopleLine().find(text, location)
+            line = People(path).find(text, location)
             where = f"{path}, line {line}" if line is not None else f"{path}"
             refused = type(error)(f"{where}: {error.cause}", error.action)
             if isinstance(refused, SEInvalidTeamConfigException):

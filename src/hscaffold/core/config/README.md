@@ -235,15 +235,15 @@ The errors are `SEAppConfigSectionMissing` and `SEAppConfigUnreadable`, both und
 ### The people of the team
 
 The `people/` folder holds the checks of the people of `team.people` against the file, the machine and the git host.
-Its parts are:
+It is one class, `People`, in [`people/people.py`](people/people.py). It finds the line of a location in the YAML text
+(`find`, `line_of`), so that a refusal names its file and its line and a wrong person is found at once:
+`HarnessConfigFile.load` gives the file, the line and the location of the refused item, and keeps the location on the
+error. Its `check` looks up the git account of each active person through a look-up of the host that is given to it.
+An account the host does not know, or an automation, is refused with the line of that account. A person who left is
+skipped, and the look-up is given so that `core` never imports an adapter.
 
-- [`line/`](people/line/line.py), `PeopleLine`, which finds the line of a location in the YAML text. A refusal names
-  its file and its line, so that a wrong person is found at once: `HarnessConfigFile.load` gives the file, the line and
-  the location of the refused item, and keeps the location on the error.
-- [`account/`](people/account/account.py), `PeopleAccounts`, which checks the git account of each active person
-  through a look-up of the host that is given to it. An account the host does not know, or an automation, is refused
-  with the line of that account. A person who left is skipped, and the look-up is given so that `core` never imports
-  an adapter.
+Its other part is:
+
 - [`settings/`](people/settings/settings.py), `PersonalSettingsFile`, which reads and writes the personal settings
   file, outside every project. `team.me` holds the id of the person at this machine. A missing file is an empty
   one, and a write happens only when the id changes. The file is:
@@ -285,11 +285,8 @@ src/hscaffold/core/config/
 │       ├── __init__.py         # Re-exports the family through a sorted __all__
 │       └── app_config_errors.py  # SEAppConfigError and its two subclasses
 ├── people/                     # The checks of the people of the team, against the file, the machine and the host
-│   ├── account/                # PeopleAccounts: the git account of each active person
-│   │   └── account.py          # The check, refusing an unknown or an automation account
 │   ├── exception/              # The errors of the people, grouped by family
-│   ├── line/                   # PeopleLine: the line of a location in the YAML text
-│   │   └── line.py            # The finder of the line of a key or a list item
+│   ├── people.py               # People: finds the line of a location and checks the git account of each person
 │   └── settings/               # PersonalSettingsFile: the personal settings of the machine
 │       ├── exception/          # The errors of the personal settings file
 │       └── settings.py         # The path per system, the reader and the writer of team.me

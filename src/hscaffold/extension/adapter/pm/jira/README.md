@@ -161,6 +161,13 @@ The steps, in the order they run:
     and returns the issue that carries it when there is one. A new issue is created as a bug, or as a ticket when the
     project has no bug type.
 
+### The assignee
+
+`JiraAssignee`, in [`assignee/`](assignee/), reads the holder of an issue from its `assignee` field and extends the
+`ItemAssignee` base of [`pm/`](../README.md). `assign` takes a free issue, keeps one the same account holds, and raises
+`SEProjectToolClaimedError` naming the other holder. `update_item` never sends the assignee, and `move_item` and
+`close_item` keep it, so a person's claim survives every harness write.
+
 ### The transition error
 
 A move that the workflow cannot make is refused, and the error gives the three facts a person needs:
@@ -249,6 +256,8 @@ jira/
 ├── client/
 │   ├── __init__.py
 │   └── client.py    # JiraClient: the HTTP calls, Basic authentication and the rate-limit retries
+├── assignee/
+│   └── assignee.py  # JiraAssignee: reads the holder of an issue from its assignee field
 └── reader/
     ├── __init__.py
     └── reader.py    # JiraReader: reads issues into items, builds the bodies, chooses the next transition

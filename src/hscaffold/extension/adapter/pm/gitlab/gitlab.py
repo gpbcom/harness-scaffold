@@ -8,6 +8,7 @@ from typing import ClassVar, Dict, FrozenSet, List, NoReturn, Optional, Tuple, T
 from pydantic import JsonValue
 
 # First-party imports
+from hscaffold.extension.adapter.pm.gitlab.assignee.assignee import GitLabAssignee
 from hscaffold.extension.adapter.pm.gitlab.board.board import GitLabIssueBoard
 from hscaffold.extension.adapter.pm.gitlab.client.client import GitLabIssueClient
 from hscaffold.extension.adapter.pm.gitlab.link.link import GitLabIssueLinks
@@ -26,7 +27,6 @@ from hscaffold.model.extension.adapter.pm.enums import (
     TicketState,
 )
 from hscaffold.model.extension.adapter.pm.exception import (
-    SEProjectToolClaimedError,
     SEProjectToolColumnError,
     SEProjectToolError,
     SEProjectToolRefusedError,
@@ -53,6 +53,7 @@ class GitLabIssueAdapter(ProjectToolAdapter):
         reader (GitLabIssueReader): Reads an issue as a board item.
         board (GitLabIssueBoard): The issue board of the project, its lists and its labels.
         links (GitLabIssueLinks): The links between issues.
+        assignees (GitLabAssignee): Reads and checks the holder of an issue.
         logger (Logger): Logger of the adapter.
 
     Notes:
@@ -105,6 +106,7 @@ class GitLabIssueAdapter(ProjectToolAdapter):
         self.reader = GitLabIssueReader(mapping)
         self.board = GitLabIssueBoard(self.client)
         self.links = GitLabIssueLinks(self.client, self.reader)
+        self.assignees = GitLabAssignee()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -725,18 +727,9 @@ class GitLabIssueAdapter(ProjectToolAdapter):
             SEProjectToolRefusedError: If GitLab has no active user of that username.
         """
         issue = self._issue("assign", tool_id)
-        item = self._read("assign", issue)
-        holder = item.assignee
-        if holder is not None and holder.id.lower() == account.id.lower():
-            self.logger.debug("Issue %s is held by %s already.", tool_id, account.id)
-            return item
-        if holder is not None:
-            self._fail(
-                SEProjectToolClaimedError,
-                "assign",
-                f"The issue {tool_id} is held by {holder.display_name} ({holder.id}).",
-                "Ask the holder to release it.",
-            )
+        holder = self.assignees.holder(issue)
+        if self.assignees.check("assign", tool_id, holder, account):
+            return self._read("assign", issue)
         user = self._user("assign", account.id)
         if user is None:
             self._fail(

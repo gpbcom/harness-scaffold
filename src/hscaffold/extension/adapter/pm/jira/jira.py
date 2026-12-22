@@ -10,6 +10,7 @@ from pydantic import JsonValue
 # First-party imports
 from hscaffold.core.credential.exception import SECredentialError
 from hscaffold.core.credential.store import CredentialStore
+from hscaffold.extension.adapter.pm.jira.assignee.assignee import JiraAssignee
 from hscaffold.extension.adapter.pm.jira.client.client import JiraClient
 from hscaffold.extension.adapter.pm.jira.reader.reader import JiraReader
 from hscaffold.extension.adapter.pm.tool import ProjectToolAdapter
@@ -28,7 +29,6 @@ from hscaffold.model.extension.adapter.pm.enums import (
     TicketState,
 )
 from hscaffold.model.extension.adapter.pm.exception import (
-    SEProjectToolClaimedError,
     SEProjectToolColumnError,
     SEProjectToolError,
     SEProjectToolRefusedError,
@@ -824,16 +824,11 @@ class JiraAdapter(ProjectToolAdapter):
             SEProjectToolClaimedError: If another account holds the issue.
         """
         operation = "assign"
-        item = self._item(operation, self._issue(operation, tool_id))
-        holder = item.assignee
-        if holder is not None and holder.id != account.id:
-            raise self._unsupported(
-                SEProjectToolClaimedError,
-                operation,
-                f"{tool_id} is held by {holder.display_name} ({holder.id}).",
-                "Ask the holder to unassign it first.",
-            )
-        if holder is not None:
+        issue = self._issue(operation, tool_id)
+        item = self._item(operation, issue)
+        assignee = JiraAssignee()
+        holder = assignee.holder(self._dict(operation, issue))
+        if assignee.check(operation, tool_id, holder, account):
             self.logger.debug("%s is held by the account already.", tool_id)
             return item
         self._call(operation, "PUT", f"/issue/{tool_id}/assignee", None, {"accountId": account.id})

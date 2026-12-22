@@ -112,6 +112,7 @@ setup, rule, spec, ticket and board. Nothing imports it except the console scrip
 | Scan an existing project and stop after the scan (built, T7.01). Adopting it after the person's answer, without `--scan-only`, is to come. The import of a BMAD or OpenSpec project with `--from bmad\|openspec` is built (T7.11), [UC-F2-08](../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-08-import-a-bmad-or-openspec-project.md) | [UC-F2-01](../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-01-scan-an-existing-project.md), [S-F2-01](../../../docs/specs/02-functional/f02-project-adoption/screens/s-f2-01-scan-results.md) |
 | Diagnose an installation, drift included | [UC-F3-05](../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-05-diagnose-an-installation.md) |
 | Uninstall the harness from one scope | [UC-F3-06](../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-06-uninstall-the-harness-from-a-scope.md) |
+| Claim a ticket for yourself, hand it over to another person, release it, or release the claims left idle for too long | [UC-F9-03](../../../docs/specs/02-functional/f09-team-collaboration/use-cases/uc-f9-03-claim-a-ticket.md), [UC-F9-06](../../../docs/specs/02-functional/f09-team-collaboration/use-cases/uc-f9-06-hand-a-ticket-over-to-another-person.md), [S-F9-02](../../../docs/specs/02-functional/f09-team-collaboration/screens/s-f9-02-claim-conflict.md) |
 | Tell who you are on the project, from your verified account, or record the id you state on a host with no accounts | [UC-F9-02](../../../docs/specs/02-functional/f09-team-collaboration/use-cases/uc-f9-02-join-a-project-already-on-the-harness.md), [D44](../../../docs/specs/06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md) |
 | Set up a new project, from the welcome screen to the generated project | [UC-F1-01](../../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md) |
 | Replay a saved setup with `--config harness.yaml`, asking no question | [I-T01-01](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md), [UC-F1-08](../../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md), [BR-F1-03](../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md) |
@@ -289,6 +290,16 @@ flowchart LR
     boardprune --> pruneflow[BranchPrune.prune in module/board/branch/prune]
     listing --> leave
     pruneflow --> leave
+    app --> claim[ClaimCommand.register, claim group]
+    claim --> claimtake[ClaimCommand.take, one or more tickets]
+    claimtake --> claimmod[TicketClaim.take in module/board/claim]
+    claim --> claimhand[ClaimCommand.handover, --to HANDLE]
+    claimhand --> claimmod
+    claim --> claimrelease[ClaimCommand.release]
+    claimrelease --> claimmod
+    claim --> claimidle[ClaimCommand.idle]
+    claimidle --> claimmod
+    claimmod --> leave
     guard -->|SE exception| errout[ErrorReport.write: stderr message, exit 1 or 2]
     main --> exit[sys.exit with the code]
 ```
@@ -306,7 +317,7 @@ each command in the order `HscaffoldCommand.application()` registers it.
    The class holds no logic of its own: it only calls these modules. Its constructor takes a `PackageVersion`, a
    `ModeProbe` and a logger, so that a test can pass its own.
 3. **The application.** `HscaffoldCommand.application()` builds the Typer application, with no completion
-   and the help shown when no argument is given, and registers its root callback, `_root`, then eleven commands, in
+   and the help shown when no argument is given, and registers its root callback, `_root`, then its commands, in
    [`hscaffold.py`](hscaffold.py). Each one adds itself with its `register(app)`, under its `NAME` and its `HELP`:
    - `UpgradeCommand`, as `upgrade`, in [`lifecycle/upgrade.py`](lifecycle/upgrade.py);
    - `UninstallCommand`, as `uninstall`, in [`lifecycle/uninstall.py`](lifecycle/uninstall.py);
@@ -320,7 +331,9 @@ each command in the order `HscaffoldCommand.application()` registers it.
    - `HookCommand`, as `hook`, in [`rule/hook.py`](rule/hook.py);
    - `SpecCommand`, as the group `spec`, in [`spec/spec.py`](spec/spec.py);
    - `TicketCommand`, as the group `ticket`, in [`ticket/ticket.py`](ticket/ticket.py);
-   - `BoardCommand`, as the group `board`, in [`board/board.py`](board/board.py).
+   - `BoardCommand`, as the group `board`, in [`board/board.py`](board/board.py);
+   - `ClaimCommand`, as the group `claim`, in [`claim.py`](claim.py), whose `take`, `handover`, `release` and `idle`
+     sub-commands call `TicketClaim` in [`module/board/claim/`](../module/board/claim/claim.py).
 
    With no argument, Typer prints the help, in plain text when `ModeProbe.help_markup()` finds plain mode (no terminal,
    `NO_COLOR`, `TERM=dumb`). Each group does the same.
@@ -757,6 +770,7 @@ The exit codes of `qa doctor`, from the result of the three checks:
 | `UninstallCommand` | [`lifecycle/uninstall.py`](lifecycle/uninstall.py) | `LifecycleCommand` | `uninstall(ctx, scope, dry_run, assume_yes, purge_overrides)` |
 | `DoctorCommand` | [`lifecycle/doctor.py`](lifecycle/doctor.py) | `LifecycleCommand` | `doctor(ctx, scope, drift_only)` |
 | `WhoamiCommand` | [`whoami.py`](whoami.py) | `LifecycleCommand` | `callback()` gives the method Typer runs, `whoami(ctx, handle)` |
+| `ClaimCommand` | [`claim.py`](claim.py) | `LifecycleCommand` | `callback()`, `register(app)`, which adds the group `claim`, `take(ctx, tickets, take_over)`, `handover(ctx, ticket, to)`, `release(ctx, ticket)`, `idle(ctx)` |
 | `TelemetryCommand` | [`telemetry/telemetry.py`](telemetry/telemetry.py) | none | `register(app)`, `turn_on()`, `turn_off()` |
 | `InitCommand` | [`setup/init.py`](setup/init.py) | `LifecycleCommand` | `init(ctx, folder, config)` |
 | `InterviewCommand` | [`setup/interview.py`](setup/interview.py) | `LifecycleCommand` | `interview(ctx, tool, report, resume, review, topic)` |
@@ -807,6 +821,7 @@ src/hscaffold/command/
 ├── __init__.py        # Makes the folder a package
 ├── hscaffold.py       # HscaffoldCommand: the Typer application, its root callback, its commands and the console-script entry
 ├── whoami.py          # WhoamiCommand: the whoami command, with --set, calling Whoami
+├── claim.py           # ClaimCommand: the claim group, with take, handover, release and idle, calling TicketClaim
 ├── board/             # The board group
 │   ├── __init__.py    # Makes the folder a package
 │   ├── board.py       # BoardCommand: the board group, which registers branches, prune and create
@@ -1081,6 +1096,12 @@ as well as the exit code.
 
 `--version` prints `hscaffold <version>` and exits with code `0`. `--help` prints the help of the command line. With
 `HSCAFFOLD_LOG_LEVEL=DEBUG`, the logs of the run appear on stderr, and the line on stdout is the same as without it.
+
+`claim` is a group of four sub-commands that hold the claims of tickets on the board. `claim take <ID>...` claims one or
+several tickets for the person, and `--take-over` takes a held ticket over once the person confirms. `claim handover <ID>
+--to <HANDLE>` hands a ticket the person holds over to another person. `claim release <ID>` releases a ticket the person
+holds, and `claim idle` releases the claims left idle for too long. Each sub-command calls `TicketClaim` in
+[`module/board/claim/`](../module/board/claim/claim.py) and leaves with the code that the module returns.
 
 `gui mockups` draws the mock-ups of the screens, for a project that declares a graphical interface under `gui.interfaces`:
 `hscaffold spec gui mockups [--screen <ID>] [--state <state>] [--persona <ID>] [--interface <name>] [--force]

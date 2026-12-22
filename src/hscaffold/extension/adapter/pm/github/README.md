@@ -167,6 +167,13 @@ and on one Projects (v2) board of that repository's owner. A site that is not a 
 
 The adapter never returns a `Degradation` but for `check_access`: what GitHub lacks is carried by a non-exact link.
 
+### The assignee
+
+`GitHubAssignee`, in [`assignee/`](assignee/), reads the holder of an issue from its first assignee, the display name
+else the login. It extends the `ItemAssignee` base of [`pm/`](../README.md) with GitHub's reading of an issue. `assign` takes a free issue,
+keeps one the same account holds, and raises `SEProjectToolClaimedError` naming the other holder when another account
+holds it. `update_item`, `move_item`, `close_item` and `link` never send the assignees, so a claim is kept.
+
 ### Credentials, limits, paging and retries
 
 | Topic | What the code does |
@@ -201,6 +208,8 @@ src/hscaffold/extension/adapter/pm/github/
 ├── README.md            # This page
 ├── __init__.py          # The package
 ├── github.py            # GitHubProjectAdapter: the operations of the interface
+├── assignee/
+│   └── assignee.py      # GitHubAssignee: reads the holder of an issue, the first assignee of the issue
 └── client/
     ├── __init__.py
     ├── client.py        # GitHubApiClient: the documents by name, GraphQL and REST calls, failures

@@ -13,7 +13,8 @@
   <b>The models of the board module</b>: the <b>verdict</b> given to each branch of the repository, the <b>report</b> that
   lists the verdicts of one survey, and the four enums they use. Each is a <b>Pydantic model</b> that <b>refuses</b> a bad
   field and says <b>which field</b> is wrong and <b>what it must be</b>, and a verdict refuses an <b>action</b> that does not
-  fit its kind.
+  fit its kind. It also holds the **claim** of a ticket: the person who works on it, and the **conflict** shown when
+  another person holds it.
 </p>
 
 > [!NOTE]
@@ -28,6 +29,12 @@
 > T6.06 writes the models of the release: `ReleaseChange`, `SuiteResult` and `ReleaseRecord`, with the enums `ChangeKind`,
 > `ReleaseOutcome` and `ReleaseState` of [`release/enums.py`](release/enums.py), and their exceptions. The release flow that
 > builds them is in [`module/board/release/`](../../../module/board/release/).
+>
+> T6.09 writes the models of the claims: `ClaimRecord`, the claim of one ticket, and `ClaimRegister`, the content of the
+> untracked claims file, with `ClaimConflict`, the screen of a refused claim, and the enums `ClaimReleaseReason` and
+> `ClaimVerification` of [`claim/enums.py`](claim/enums.py), with their exceptions. The flow that builds them is in
+> [`module/board/claim/`](../../../module/board/claim/README.md) (the README of that folder is written by the
+> ticket that owns it).
 >
 > T6.07 writes the models of the customer issues: `CustomerIssueKind` in [`issue/enums.py`](issue/enums.py),
 > `IssueLabels` ([`issue/label/`](issue/label/label.py)), `FiledCustomerIssue` ([`issue/filed/`](issue/filed/filed.py))
@@ -65,6 +72,10 @@ rule asks:
 | [`issue/label/`](issue/label/) | `IssueLabels` | The labels and colours of the customer issues: the kind labels and the approval label |
 | [`issue/filed/`](issue/filed/) | `FiledCustomerIssue` | One customer issue filed on the host, with its kind, labels, approval flag and board state |
 | [`issue/report/`](issue/report/) | `IssueFormReport` | What rendering the issue forms of a host gave: the paths, the skipped forms and any degradation |
+| [`claim/record/`](claim/record/) | `ClaimRecord` | The claim of one ticket: its roadmap id, the person, how the person was verified, when it was claimed and last active, and who handed it over |
+| [`claim/register/`](claim/register/) | `ClaimRegister` | The untracked claims file of the Git folder: one claim per ticket |
+| [`claim/conflict/`](claim/conflict/) | `ClaimConflict` | The screen of a refused claim: who holds the ticket, since when, its state and pull request, and whether the caller may take it over |
+| [`claim/`](claim/) | `ClaimReleaseReason`, `ClaimVerification` | The enums, in [`claim/enums.py`](claim/enums.py) |
 | [`issue/`](issue/) | `CustomerIssueKind` | The enum of the kind of an issue, `bug` or `feature`, in [`issue/enums.py`](issue/enums.py) |
 
 The models deliver the following specification:
@@ -99,6 +110,15 @@ The models deliver the following specification:
 - **An issue's approval label is never a kind label.** `IssueLabels` refuses an approval label equal to the bug or the
   feature label (`SEIssueLabelsDuplicateLabel`), and a colour that is not six hexadecimal digits. An issue on the board
   carries no `board_problem`: `FiledCustomerIssue` refuses both together (`SEFiledCustomerIssueBoardMismatch`).
+- **A claim names its person and how they were verified.** `ClaimRecord` takes the person's id, and `verified` is
+  `host-credential` or `stated`, as `ClaimVerification` gives it (E-F9-03). A claim never carries a secret or an email.
+- **A claim is released with its reason.** `ClaimReleaseReason` is one of `done`, `handed-over`, `idle` or `manual`, and
+  a record that was released names it in `release_reason`.
+- **One claim per ticket.** `ClaimRegister` gives each ticket one claim, so that a second claim of the same ticket
+  replaces the first one.
+- **A conflict says who holds the ticket.** `ClaimConflict` names the holder and the account, and whether the caller may
+  take it over, so that the screen can show the way out (S-F9-02).
+
 - **A report names what was not rendered.** `IssueFormReport` gives every skipped form a reason, and its `off` property is
   true for plain Git, which has no issue forms.
 
@@ -193,6 +213,46 @@ The enums are in [`branch/enums.py`](branch/enums.py). The judge that gives the 
 [`judge/judge.py`](../../../module/board/branch/judge/judge.py), and the survey that builds the report is
 [`survey/survey.py`](../../../module/board/branch/survey/survey.py).
 
+### The claim records
+
+`ClaimRecord` and `ClaimRegister` read and write the untracked claims file `<git-dir>/hscaffold/claims.json`, which
+the Git folder holds and Git never tracks. The times are timezone-aware, in UTC, and the claim keeps the person's id,
+never a value of `git config`. `ClaimRecord` is frozen, and `ClaimRegister` is the list of one claim per ticket, read
+back after each write.
+
+```mermaid
+classDiagram
+    direction LR
+    class ClaimRegister {
+        +claims: List~ClaimRecord~
+        +of(ticket) ClaimRecord
+        +with_claim(record) ClaimRegister
+        +without(ticket) ClaimRegister
+    }
+    class ClaimRecord {
+        +ticket: str
+        +person: str
+        +verified: ClaimVerification
+        +claimed_at: datetime
+        +last_activity_at: datetime
+        +handed_over_from: str
+        +release_reason: ClaimReleaseReason
+    }
+    class ClaimConflict {
+        +ticket: str
+        +holder_account: str
+        +idle_days: int
+        +can_take_over: bool
+    }
+    ClaimRegister "1" o-- "*" ClaimRecord
+    ClaimConflict ..> ClaimRecord : describes the holder of
+```
+
+The enums are in [`claim/enums.py`](claim/enums.py). Their exceptions are in
+[`claim/record/exception/`](claim/record/exception/claim_record_exceptions.py),
+[`claim/register/exception/`](claim/register/exception/claim_register_exceptions.py) and
+[`claim/conflict/exception/`](claim/conflict/exception/claim_conflict_exceptions.py).
+
 ### The board records
 
 `BoardRecord` and `BoardRegister` read and write kebab-case keys, as `.hscaffold/board.json` holds them (E-F6-01). Each
@@ -238,6 +298,17 @@ board/
 │   │   ├── exception/ # The SEBranchVerdict errors, the action rule among them
 │   │   └── verdict.py # The verdict model
 │   └── enums.py       # BranchAction, BranchLocation, BranchReason, BranchVerdictKind
+├── claim/             # The claims of tickets, one entity per folder
+│   ├── conflict/      # ClaimConflict: the screen of a refused claim
+│   │   ├── exception/ # The SEClaimConflict errors
+│   │   └── conflict.py # The conflict model
+│   ├── record/        # ClaimRecord: the claim of one ticket
+│   │   ├── exception/ # The SEClaimRecord errors
+│   │   └── record.py  # The record model
+│   ├── register/      # ClaimRegister: the untracked claims file, one claim per ticket
+│   │   ├── exception/ # The SEClaimRegister errors
+│   │   └── register.py # The register model
+│   └── enums.py       # ClaimReleaseReason, ClaimVerification
 ├── issue/             # The customer issues, one entity per folder
 │   ├── filed/         # FiledCustomerIssue: one issue filed on the host
 │   │   ├── exception/ # The SEFiledCustomerIssue errors

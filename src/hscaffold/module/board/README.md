@@ -20,8 +20,9 @@
 > T6.05 builds the branch verdicts (`hscaffold board branches`) and the prune (`hscaffold board prune`), T6.06
 > builds the release (`hscaffold release`), T6.01 builds the creation of the board (`hscaffold board create`), and
 > T6.07 builds the customer issue forms and the approval label of an agent's issue, with the models of
-> [`model/module/board/`](../../model/module/board/README.md). The other tickets of P6 (the column mapping, the
-> publication, the claims and the work in progress) are still to come, in the sprints S17 and S18. What the adapters
+> [`model/module/board/`](../../model/module/board/README.md), and T6.09 builds the claims of a ticket, the flow
+> [`claim/`](claim/) (take, hand over, release and release when idle), which the [`claim` command](../../command/claim.py) calls as `hscaffold claim take|handover|release|idle`. The other tickets of P6 (the column mapping, the
+> publication and the work in progress) are still to come, in the sprints S17 and S18. What the adapters
 > those tickets will call can do today is listed in the overview.
 
 ## 📑 Table of contents
@@ -51,6 +52,7 @@ project-management interface `ProjectToolAdapter` ([`tool.py`](../../extension/a
 | T6.01 | `hscaffold board create [--dry-run]`: one board item per phase, epic and ticket, linked parent to child, recorded in `.hscaffold/board.json` as each is made, so that a second run creates nothing twice | [`board/`](board/), [`board/file/`](board/file/file.py), [`board/outline/`](board/outline/outline.py), [`board/creation/`](board/creation/creation.py), [`board/exception/`](board/exception/board_creation_errors.py), [`command/board/create.py`](../../command/board/create.py) | [UC-F6-01](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-01-create-the-board-from-the-roadmap.md), [BR-F6-05](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-05-one-board-item-per-phase-epic-and-ticket.md), [E-F6-01](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-01-board-item.md) |
 | T6.06 | `hscaffold release [<version>]`: the release on the host's workflow, or the files written here with `--local`, with the changelog and the notes on `release/<version>` | [`release/`](release/), [`command/board/release.py`](../../command/board/release.py) | [UC-F6-06](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-06-release-a-version.md), [FL-F6-02](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/flows/fl-f6-02-release-a-version.md), [E-F6-03](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-03-release.md), [BR-F6-03](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-03-a-release-reaches-the-main-branch-by-itself.md) |
 | T6.05 | One verdict per branch, local and on the host, and `prune` after a backup bundle | [`branch/`](branch/), [`flow.py`](flow.py), [`command/board/branches.py`](../../command/board/branches.py) | [UC-F6-05](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-05-give-each-branch-its-verdict-and-prune.md), [E-F6-02](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-02-branch-verdict.md), [BR-F6-04](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-04-a-branch-is-deleted-only-after-a-backup.md) |
+| T6.09 | The claims of a ticket: a person claims it with a verified account, hands it over, releases it, or releases the claims left idle (the flow `TicketClaim`, called by the [`claim` command](../../command/claim.py)) | [`claim/`](claim/) | [UC-F9-03](../../../../docs/specs/02-functional/f09-team-collaboration/use-cases/uc-f9-03-claim-a-ticket.md), [UC-F9-06](../../../../docs/specs/02-functional/f09-team-collaboration/use-cases/uc-f9-06-hand-a-ticket-over-to-another-person.md), [E-F9-03](../../../../docs/specs/02-functional/f09-team-collaboration/data/e-f9-03-claim.md), [BR-F9-01](../../../../docs/specs/02-functional/f09-team-collaboration/business-rules/br-f9-01-one-person-per-ticket-at-a-time.md), [BR-F9-07](../../../../docs/specs/02-functional/f09-team-collaboration/business-rules/br-f9-07-a-claim-left-idle-is-released-after-a-set-time.md) |
 | T6.07 | The customer issue forms of each host, the issue an agent files with its approval label, and the refusal of the label's removal to an agent | [`issue/`](issue/), [`issue/form/`](issue/form/form.py), [`issue/filing/`](issue/filing/filing.py), [`issue/approval/`](issue/approval/approval.py), [`issue/exception/`](issue/exception/issue_errors.py) | [UC-F6-07](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-07-report-a-customer-issue.md), [BR-F6-05](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-05-one-board-item-per-phase-epic-and-ticket.md), [REQ-T08-04](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md) |
 
 ### What the roadmap will deliver
@@ -62,7 +64,6 @@ The planned paths are those of the roadmap, and each ticket's plan may name them
 | T6.02 | The six ticket states mapped to columns, the first column of a new item, the local cache of the board, and the moves the ticket commands make at each step | `module/board/column/`, `module/board/move/`, `module/ticket/run/` | [UC-F6-02](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-02-move-a-card-as-its-ticket-progresses.md), [FL-F6-01](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/flows/fl-f6-01-a-ticket-from-backlog-to-done.md), [BR-F6-06](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-06-columns-map-to-each-tool-s-own-states.md) |
 | T6.03 | `hscaffold board`: the board in the terminal, with each ticket's worktree and pull request, and a plain form for CI | `module/board/view/`, `core/terminal/output/view/board/`, `command/board/show.py` | [UC-F6-03](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-03-show-the-board-in-the-terminal.md), [S-F6-01](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/screens/s-f6-01-board-in-the-terminal.md) |
 | T6.04 | Publish a branch with its automerge pull request (the command name `board publish` is Proposed) | `module/board/publication/`, `command/board/publish.py` | [UC-F6-04](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-04-publish-a-branch-with-its-automerge-pull-request.md), [BR-F6-01](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-01-long-lived-branches-change-only-through-pull-requests.md) |
-| T6.09 | A person claims a ticket, and the claim shows on the card | `module/board/claim/`, `command/claim.py` | [UC-F9-03](../../../../docs/specs/02-functional/f09-team-collaboration/use-cases/uc-f9-03-claim-a-ticket.md), [REQ-T04-07](../../../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-07-assignees-of-the-board-items.md) |
 | T6.12 | Everyone's work in progress: each person, their claimed tickets and pull requests | `module/board/work/in/progress/` | [UC-F9-07](../../../../docs/specs/02-functional/f09-team-collaboration/use-cases/uc-f9-07-see-everyone-s-work-in-progress.md), [S-F9-01](../../../../docs/specs/02-functional/f09-team-collaboration/README.md) |
 | T6.14 | A card move also recomputes the tickets blocked by the moved one, paced under the tracker's write limits | `module/board/move/` | [BR-F6-07](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-07-a-card-move-updates-the-tickets-that-waited-on-it.md) |
 
@@ -98,6 +99,26 @@ come. `board sync` is not yet given to a ticket, so it is not built here.
 | Several people work on one project | Claims, approvals by named roles and everyone's work in progress | [D27](../../../../docs/specs/06-decisions/product/d27-several-people-work-with-the-tool.md) |
 | A customer issue becomes one board item | The issue is filed on the host first, then put in the first column, so that it is planned like any other item | [BR-F6-05](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-05-one-board-item-per-phase-epic-and-ticket.md) |
 | Agents never remove an approval | An issue an agent files waits for a person, who alone removes its approval label | [REQ-T08-04](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md) |
+
+### How a claim works
+
+A claim says which person is working on a ticket, so that two people do not work on it at once (BR-F9-01). The rules
+of a claim are these:
+
+- **One person per ticket at a time.** A ticket held by someone else is refused with the conflict screen, which names
+  the holder, the time since the claim, the state of the ticket and its pull request, and whether the caller may take it
+  over ([S-F9-02](../../../../docs/specs/02-functional/f09-team-collaboration/screens/s-f9-02-claim-conflict.md)).
+- **Only a verified person claims.** The person is the active team member whose account the host credential names
+  (`HOST_CREDENTIAL`), never the value of `git config`, which is not read. A person the machine states with `whoami --set`
+  is recorded as `STATED`. A person who cannot be verified is refused, and so is an account of no active member ([D44](../../../../docs/specs/06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md)).
+- **A done ticket cannot be claimed**, and a claim is written only when the tool confirms the assignee.
+- **A hand-over is made by the holder only.** The receiver becomes the holder, and the claim records the person it came
+  from (UC-F9-06).
+- **Take-over is for a role that allows it.** A person may take a held ticket over only with the take-over right of
+  their role. Otherwise the conflict screen is shown and nothing changes.
+- **An idle claim is released after a set time.** A claim with no activity for 7 days is released by default
+  (BR-F9-07). Activity is the newer of the claim's last activity and the last change of the ticket's `PROGRESS.md`. A
+  ticket with a pull request, or in review, is never idle, and an idle time of 0 days means never.
 
 ### How the issue forms and the approval label work
 
@@ -209,6 +230,47 @@ flowchart TD
 7. **Rebase.** With `--rebase-live`, `BranchRebase` rebases each live branch onto the base, one after the other. A
    branch with a worktree is rebased there, another in a temporary worktree beside the checkout, so the main checkout
    is never touched. A dirty worktree or a conflict is left as it was.
+
+### How a claim is taken
+
+`TicketClaim` takes, hands over and releases the claims of tickets. Each operation reads the board item of the ticket
+through the project-management adapter, writes the assignee only through that adapter, and then records the claim in the
+untracked file `<git-dir>/hscaffold/claims.json`, which the Git folder holds and Git never tracks.
+
+```mermaid
+flowchart TD
+    take[TicketClaim.take: a ticket id] --> verify[Claimant: the verified person and how]
+    verify --> item[ClaimItem: read the board item]
+    item --> open{done or closed?}
+    open -->|yes| refuse[SEClaimTicketDone]
+    open -->|no| held{held by someone?}
+    held -->|no| assign[ClaimItem: assign, then read it back]
+    held -->|yourself| keep[nothing changes]
+    held -->|another, idle| assign
+    held -->|another, take-over allowed| assign
+    held -->|another, no right| screen[ClaimConflictScreen: who holds it]
+    assign --> record[ClaimFile: write the claim to claims.json]
+    record --> done[print the claim and the next step]
+```
+
+1. **Verify.** `Claimant` finds the person from the account the git host gives, which must belong to an active person of
+   `harness.yaml`, and records how: `host-credential`, or `stated` when the person was stated on this machine.
+2. **Read.** `ClaimItem` reads the board item of each ticket through `ProjectToolAdapter`. A done or closed item raises
+   `SEClaimTicketDone` at once.
+3. **Assign.** `ClaimItem.assign` asks the tool for the assignee, then **reads the item back** and checks that the
+   assignee is the account it asked for. A failed read-back raises, so the claim file is never written for a claim the
+   tool did not keep.
+4. **Record.** `ClaimFile` writes `claims.json` in the Git folder: `<git-dir>/hscaffold/claims.json`, the folder of the
+   `gitdir:` line when the checkout is a worktree. It writes the register as a `ClaimRegister` and reads nothing back:
+   only `ClaimItem.assign` reads the tool back.
+5. **Conflict.** `ClaimConflictScreen` prints the holder, the state and the pull request of the ticket, and says whether
+   the caller may take it over. The take then reports a failure for that ticket and changes nothing.
+6. **Hand over and release.** `hand_over` checks that the caller holds the ticket, then moves the assignee to the
+   receiver and records the previous holder. `release` removes the assignee and the record, and only the holder or a
+   person with take-over may do it. `release_idle` releases every idle claim, one after the other.
+
+The verdict of the idle rule is `IdleClaim`: the newer of the record's last activity and the modification time of
+`PROGRESS.md`, compared with the idle days, 7 by default, in UTC.
 
 ### The options of `prune`
 
@@ -449,6 +511,14 @@ board/
 │   ├── exception/     # The SEBoardCreation errors
 │   ├── file/          # BoardFile: .hscaffold/board.json, read and written
 │   └── outline/       # BoardOutline: the phases, epics and tickets of the roadmap, in order
+├── claim/             # The claims of tickets: take, hand over, release and release when idle
+│   ├── conflict/      # ClaimConflictScreen: the screen of a refused claim
+│   ├── exception/     # The SEClaim errors
+│   ├── file/          # ClaimFile: the untracked claims file in the Git folder, read and written
+│   ├── idle/          # IdleClaim: the idle rule of a claim (BR-F9-07)
+│   ├── item/          # ClaimItem: the assignee of a board item, through the adapter, read back
+│   ├── person/        # Claimant: the verified person who claims, and who may take over
+│   └── claim.py       # TicketClaim: take, hand over, release and release when idle
 ├── exception/         # The SEBoard errors
 ├── flow.py            # BoardFlow: the project root and its harness.yaml, shared by the commands
 ├── issue/             # The customer issues: their forms, their filing and their approval label

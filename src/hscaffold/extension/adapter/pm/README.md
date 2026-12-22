@@ -157,6 +157,14 @@ The steps, in the order they run:
 
 The base class also gives its adapters two protected helpers, `_degrade` and `_error`, described in steps 6 and 7 above.
 
+`assignee` is not one of the 21 operations, so it is not in the table above. It is a concrete read that every adapter
+gets from `read_item`: it returns the `ToolAccount` that holds the item, `None` when the item is free, or the
+`Degradation` of the read. Each adapter that has assignees reads the holder in its own `assignee/` folder, through the
+shared `ItemAssignee` base of [`assignee.py`](assignee.py). That base holds the one check every adapter repeats: a free
+item may be taken, an item the same account holds already is kept, and an item another account holds raises
+`SEProjectToolClaimedError`, which names the holder by display name and ID. So `assign` refuses a second holder and
+names them, while `update_item`, `move_item`, `close_item` and `link` never clear an assignee.
+
 ### The adapters of this folder
 
 | Adapter | ID (`project-management.tool`) | Folder | State | Capabilities | Credential variable |
@@ -196,7 +204,8 @@ python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/extension/a
 ```text
 pm/
 ├── __init__.py  # The package of the adapters
-├── tool.py      # ProjectToolAdapter: the interface of the 21 operations and the shared logic
+├── tool.py      # ProjectToolAdapter: the interface of the 21 operations, the assignee read and the shared logic
+├── assignee.py  # ItemAssignee: the holder check every adapter shares (one holder, named when refused)
 ├── github/      # GitHub Projects adapter (T4.09), entry point github-projects
 ├── gitlab/      # GitLab adapter (T4.11), entry point gitlab
 ├── jira/        # Jira adapter (T4.10), entry point jira

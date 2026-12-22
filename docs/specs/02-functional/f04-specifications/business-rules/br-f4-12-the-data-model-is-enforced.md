@@ -40,4 +40,4 @@ None.
 
 ---
 
-⬅️ [BR-F4-11 In-place editing stays the default](br-f4-11-in-place-editing-stays-the-default.md) · ⬆️ [Up](README.md)
+⬅️ [BR-F4-11 In-place editing stays the default](br-f4-11-in-place-editing-stays-the-default.md) · ⬆️ [Up](README.md) · ➡️ [BR-F4-13 Every persona and every entity is used](br-f4-13-every-persona-and-every-entity-is-used.md)

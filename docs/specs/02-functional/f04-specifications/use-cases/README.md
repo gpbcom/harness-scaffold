@@ -21,6 +21,7 @@ One page per item.
 | 📝 | UC-F4-09 | [Find contradictions across the specifications](uc-f4-09-find-contradictions-across-the-specifications.md) | 🔄 |
 | 📝 | UC-F4-10 | [List what a change touches](uc-f4-10-list-what-a-change-touches.md) | 🔄 |
 | 📝 | UC-F4-11 | [Propose a change as a delta](uc-f4-11-propose-a-change-as-a-delta.md) | 🔄 |
+| 📝 | UC-F4-12 | [Check that every persona and entity is used and named once](uc-f4-12-check-that-every-persona-and-entity-is-used-and-named-once.md) | 🔄 |
 
 ---
 

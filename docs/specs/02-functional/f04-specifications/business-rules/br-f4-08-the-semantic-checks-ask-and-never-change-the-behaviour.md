@@ -6,7 +6,7 @@
 
 ## Statement
 
-The wording, glossary, drift, contradiction and measurability checks add safety to every change of the specifications and never change the behaviour of `hscaffold spec check`: they never refuse a change, never rewrite a page and never change its exit code. Their only effect is a clarification question to the person, with the options and the recommended one first. With no terminal, the question is a warning in the report. The person's answer is applied only with their approval.
+The wording, glossary, drift, contradiction, measurability, persona and entity usage, and duplicate persona and entity checks add safety to every change of the specifications and never change the behaviour of `hscaffold spec check`: they never refuse a change, never rewrite a page and never change its exit code. Their only effect is a clarification question to the person, with the options and the recommended one first. With no terminal, the question is a warning in the report. The person's answer is applied only with their approval.
 
 ## Why
 
@@ -28,7 +28,7 @@ The owner stated it on 2026-12-11 ([D47](../../../06-decisions/vision/d47-v2-kee
 
 ## Applies to
 
-[UC-F4-03](../use-cases/uc-f4-03-check-the-specifications.md), [UC-F4-08](../use-cases/uc-f4-08-check-the-wording-and-terminology-of-a-change.md), [UC-F4-09](../use-cases/uc-f4-09-find-contradictions-across-the-specifications.md), [BR-F4-09](br-f4-09-a-quality-requirement-gives-its-measure-and-its-target.md), [BR-F4-10](br-f4-10-one-term-one-word.md), [E-F4-06](../data/e-f4-06-clarification-question.md), [S-F4-01](../screens/s-f4-01-specification-check-report.md), [S-F4-02](../screens/s-f4-02-clarification-questions.md), [FL-F4-03](../flows/fl-f4-03-from-a-change-to-its-clarifications.md).
+[UC-F4-03](../use-cases/uc-f4-03-check-the-specifications.md), [UC-F4-08](../use-cases/uc-f4-08-check-the-wording-and-terminology-of-a-change.md), [UC-F4-09](../use-cases/uc-f4-09-find-contradictions-across-the-specifications.md), [UC-F4-12](../use-cases/uc-f4-12-check-that-every-persona-and-entity-is-used-and-named-once.md), [BR-F4-09](br-f4-09-a-quality-requirement-gives-its-measure-and-its-target.md), [BR-F4-10](br-f4-10-one-term-one-word.md), [BR-F4-13](br-f4-13-every-persona-and-every-entity-is-used.md), [BR-F4-14](br-f4-14-two-pages-never-describe-one-persona-or-one-entity.md), [E-F4-06](../data/e-f4-06-clarification-question.md), [S-F4-01](../screens/s-f4-01-specification-check-report.md), [S-F4-02](../screens/s-f4-02-clarification-questions.md), [FL-F4-03](../flows/fl-f4-03-from-a-change-to-its-clarifications.md).
 
 ## Exceptions
 

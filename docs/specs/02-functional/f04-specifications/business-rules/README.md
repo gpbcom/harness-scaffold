@@ -22,6 +22,8 @@ One page per item.
 | 📏 | BR-F4-10 | [One term, one word](br-f4-10-one-term-one-word.md) | 🔄 |
 | 📏 | BR-F4-11 | [In-place editing stays the default](br-f4-11-in-place-editing-stays-the-default.md) | 🔄 |
 | 📏 | BR-F4-12 | [The data model is enforced](br-f4-12-the-data-model-is-enforced.md) | 🔄 |
+| 📏 | BR-F4-13 | [Every persona and every entity is used](br-f4-13-every-persona-and-every-entity-is-used.md) | 🔄 |
+| 📏 | BR-F4-14 | [Two pages never describe one persona or one entity](br-f4-14-two-pages-never-describe-one-persona-or-one-entity.md) | 🔄 |
 
 ---
 

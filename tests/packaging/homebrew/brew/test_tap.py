@@ -64,7 +64,7 @@ class TestHomebrewTap:
                 Path(cached).unlink()
             refused = run_brew(["install", f"{tap}/hscaffold"])
             assert refused.returncode != 0
-            assert re.search(r"SHA-?256 mismatch", refused.stdout + refused.stderr)
+            assert re.search(r"SHA-?256 mismatch|reports different checksum", refused.stdout + refused.stderr)
             assert run_brew(["list", "--versions", "hscaffold"]).stdout.strip() == ""
         finally:
             write_formula(folder)

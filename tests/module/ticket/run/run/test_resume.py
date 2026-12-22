@@ -14,6 +14,7 @@ from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
 from hscaffold.module.ticket.exception import SETicketPlanStale
 from hscaffold.module.ticket.plan.approval.gate import PlanApprovalGate
 from hscaffold.module.ticket.progress.progress import TicketProgressFile
+from hscaffold.module.ticket.push.approval.exception import SETicketPushAwaiting
 from hscaffold.module.ticket.run.exception import SETicketRunTaskFailed
 from hscaffold.module.ticket.run.factory.factory import TicketRunFactory
 from hscaffold.module.ticket.run.run import TicketRun
@@ -78,10 +79,11 @@ class TestTicketRunResume:
         asyncio.run(first.execute())
         before = self._snapshot(root)
         second, adapter = self._runner(root, tmp_path / "second", tasks)
-        asyncio.run(second.execute())
+        with pytest.raises(SETicketPushAwaiting):
+            asyncio.run(second.execute())
         assert adapter.runs() == []
         assert self._snapshot(root) == before
-        assert second.exit_code == ExitCode.SUCCESS
+        assert second.exit_code != ExitCode.SUCCESS
         assert set(self._states(root).values()) == {"integrated"}
 
     def test_a_run_after_a_stop_in_wave_two_does_not_run_wave_one_again(self, tmp_path: Path) -> None:

@@ -44,12 +44,19 @@ to, and the tickets that must be done before it. Its statement lives on the page
 `docs/specs/00-vision/roadmap/phases/`. Opening a ticket reads that row, asks the ticket-writer for the prose that the
 ticket file needs, and writes `TICKET.md`. The done check then reports, for each of its checks, whether the work of the
 ticket passed, failed or does not apply. This folder holds the Python models of those flows, the planning's included.
-Each entity has its own folder, as the one folder per entity (D580) rule asks:
+Each entity has its own folder, as the one folder per entity (D580) rule asks. T5.09 adds the models of the code review
+(UC-F5-06): `ReviewFinding`, one finding of the reviewer, `ReviewAnswer`, the reviewer's verdict with its findings, and
+`ReviewRecord`, the record of the last review, with their enums and exceptions. The ticket module reads them and writes
+`TICKET.md`:
 
 | Folder | Entity | What it is |
 | --- | --- | --- |
 | [`row/`](row/) | `RoadmapTicketRow` | One ticket row of the roadmap, as read from its phase page: its id, its title, its sprint, its epic, its prerequisites and its statement |
 | [`draft/`](draft/) | `TicketDraft` | What the ticket-writer answers: what the ticket delivers, how it is accepted, its linked sections, what it leaves out and its assumptions |
+| [`review/answer/`](review/answer/) | `ReviewAnswer` | The reviewer's verdict on the code of a ticket: its decision and its findings, each a `ReviewFinding` |
+| [`review/finding/`](review/finding/) | `ReviewFinding` | One finding of the reviewer on the code of a ticket |
+| [`review/record/`](review/record/) | `ReviewRecord` | The record of the last review of a ticket |
+| [`review/enums.py`](review/enums.py) | `FindingSeverity`, `ReviewDecision` and `ReviewMode` | The severity of a finding, the decision of a review and its mode |
 | [`plan/answer/`](plan/answer/) | `PlanAnswer` | What the planner answers: the tasks of the plan, each a `PlanTask`, and the planner's assumptions |
 | [`plan/question/`](plan/question/) | `PlanQuestion` | One question the plan check asks about what a plan seems to miss, with its options, its kind and its enums (`PlanQuestionKind`, `PlanQuestionAnswer`) |
 | [`plan/catalog/`](plan/catalog/) | `PlanQuestionCatalog` | The patterns the plan check looks for in a plan: the Compose files, the data models, the images and charts, the storage and the requirement prefixes |
@@ -312,6 +319,27 @@ ticket/
 │   └── exception/                            # The exceptions of the draft
 │       ├── __init__.py                       # Re-exports the exceptions of the draft
 │       └── ticket_draft_exceptions.py        # SEInvalidTicketDraftException and its fields
+├── review/                                   # The models of the code review (UC-F5-06)
+│   ├── __init__.py                           # Package marker, no code
+│   ├── enums.py                              # FindingSeverity, ReviewDecision and ReviewMode
+│   ├── answer/                               # ReviewAnswer, the reviewer's verdict and findings
+│   │   ├── __init__.py                       # Package marker, no code
+│   │   ├── answer.py                         # ReviewAnswer and its validators
+│   │   └── exception/                        # The exceptions of the answer
+│   │       ├── __init__.py                   # Re-exports the exceptions of the answer
+│   │       └── review_answer_exceptions.py   # SEInvalidReviewAnswerException and its fields
+│   ├── finding/                              # ReviewFinding, one finding of the review
+│   │   ├── __init__.py                       # Package marker, no code
+│   │   ├── finding.py                        # ReviewFinding and its validators
+│   │   └── exception/                        # The exceptions of the finding
+│   │       ├── __init__.py                   # Re-exports the exceptions of the finding
+│   │       └── review_finding_exceptions.py  # SEInvalidReviewFindingException and its fields
+│   └── record/                               # ReviewRecord, the record of the last review
+│       ├── __init__.py                       # Package marker, no code
+│       ├── record.py                         # ReviewRecord and its validators
+│       └── exception/                        # The exceptions of the record
+│           ├── __init__.py                   # Re-exports the exceptions of the record
+│           └── review_record_exceptions.py   # SEInvalidReviewRecordException and its fields
 ├── plan/                                     # The models of the plan and of its check
 │   ├── __init__.py                           # Package marker, no code
 │   ├── answer/                               # PlanAnswer, what the planner answers

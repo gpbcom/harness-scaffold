@@ -47,6 +47,8 @@ counter.write_text(str(number + 1), encoding="utf-8")
 steps = scenario["steps"].get(key, [])
 if number < len(steps):
     step = steps[number]
+elif agent == "reviewer":
+    step = {"answer": {"verdict": "approve", "findings": []}}
 else:
     text = "# " + task + "\\n"
     step = {"write": {name: text for name in scenario["files"].get(task, [])}}

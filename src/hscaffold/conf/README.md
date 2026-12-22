@@ -203,7 +203,7 @@ A template is found through [`AppConfigFile.templates`](../core/config/app/file.
 
 | Folder | Renders | Found by |
 | --- | --- | --- |
-| `templates/ticket/` | The ticket page and the planner's and ticket writer's prompts; the planner's prompt asks for `covers`, the requirement IDs that each task meets | [`module/ticket/opening/opening.py`](../module/ticket/opening/opening.py) and [`module/ticket/plan/planning.py`](../module/ticket/plan/planning.py) |
+| `templates/ticket/` | The ticket page, the planner's and ticket writer's prompts, the workers' and integrator's prompts of `run/`, and the three review templates of `review/` (see below); the planner's prompt asks for `covers`, the requirement IDs that each task meets | [`module/ticket/opening/opening.py`](../module/ticket/opening/opening.py) and [`module/ticket/plan/planning.py`](../module/ticket/plan/planning.py) |
 | `templates/board/release/` | The release documents that `hscaffold release` writes: `CHANGELOG.md`'s section (`changelog.md`), the release notes (`notes.md`) and the test report (`report.md`) | [`module/board/release/document/document.py`](../module/board/release/document/document.py) |
 | `templates/rule/` | The efficiency report of a phase, `efficiency-report.md`: its title with the phase as `{phase}`, and one section per part of the report in their order, the sections of [UC-F7-06](../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-06-write-the-efficiency-report-of-a-phase.md) and the lever table of [E-F7-03](../../../docs/specs/02-functional/f07-rules-and-enforcement/data/e-f7-03-efficiency-report.md). The analyst fills it, and [`EfficiencyReportCheck`](../module/rule/efficiency/check/check.py) checks the result against the same sections | [`module/rule/efficiency/writing/writing.py`](../module/rule/efficiency/writing/writing.py) |
 | `templates/spec/` | The specification pages and the READMEs of the specification tree. The screen pages `pages/gui-screen.md` and `pages/gui-list.md` are installed only in a project that declares a graphical interface, as [UC-F10-02](../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-02-specify-a-screen-and-its-states.md) sets out. The mock-up templates `mockup/brief.md`, the brief of the generation agent, and `mockup/skeleton.html`, the skeleton mock-up written before an AI tool fills it, are read by [`module/spec/mockup/generation/generation.py`](../module/spec/mockup/generation/generation.py) and [`module/spec/mockup/skeleton/skeleton.py`](../module/spec/mockup/skeleton/skeleton.py) | [`module/spec/page/template/template.py`](../module/spec/page/template/template.py), [`module/spec/screen/screen.py`](../module/spec/screen/screen.py) and the two mock-up modules above |
@@ -216,6 +216,24 @@ A template is found through [`AppConfigFile.templates`](../core/config/app/file.
 
 The templates of an owner are the files of its folder, rendered by the engine's managed files of
 [`engine/managed/`](../engine/managed/README.md), so that the change of a template is a change to one file of `conf/`.
+
+### The review templates
+
+The three templates of `templates/ticket/review/` are the prompts and the note of the code review of a ticket
+([UC-F5-06](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-06-review-a-ticket.md),
+[BR-F5-07](../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-07-a-person-reviews-the-code-before-the-push.md)).
+[`ReviewAgent`](../module/ticket/review/agent/agent.py) fills the first two, and
+[`ReviewNoteFile`](../module/ticket/review/note/note.py) the third.
+
+| Template | Renders | Placeholders |
+| --- | --- | --- |
+| `full.md` | The prompt of a full review of the whole diff, through the lens `specifications` | `ticket`, `ticket-file`, `diff`, `assumptions`, `findings` |
+| `confirm.md` | The prompt of a confirm-only review: the fixes of the blocking findings only, not a new review | `ticket`, `ticket-file`, `diff`, `assumptions`, `findings` |
+| `note.md` | The review note of an approved review, with its mode, its fix rounds and its follow-ups | `ticket`, `mode`, `rounds`, `follow-ups` |
+
+The two prompts ask the reviewer for one structured answer, a verdict and its findings, as
+[`ReviewAnswer`](../model/module/ticket/review/answer/answer.py) validates it. The note is written to `REVIEW.md` of the ticket folder
+only when the review is approved.
 
 ### The hooks of the AI tools
 
@@ -317,7 +335,7 @@ src/hscaffold/conf/
     ├── qa/                # The prompt of the QA fleet's scenario compiler agent (scenario-compiler.md)
     ├── rule/              # The efficiency report of a phase (efficiency-report.md)
     ├── spec/              # The specification pages (pages/), the READMEs (readmes/) and the mock-up brief and skeleton (mockup/)
-    └── ticket/            # The ticket page and the planner's and ticket writer's prompts
+    └── ticket/            # The ticket page, the planner's and ticket writer's prompts, the run's prompts (run/) and the review templates (review/)
 ```
 
 ## 📖 Related documentation

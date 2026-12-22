@@ -20,9 +20,14 @@ from hscaffold.engine.orchestrator.worktree.worktree import WorktreeFolder
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
 from hscaffold.model.engine.orchestrator.run.journal.enums import JournalTaskState
+from hscaffold.module.ticket.agent.agent import TicketAgent
 from hscaffold.module.ticket.flow import TicketFlow
 from hscaffold.module.ticket.plan.document.document import TicketPlanFile
 from hscaffold.module.ticket.progress.progress import TicketProgressFile
+from hscaffold.module.ticket.push.approval.gate import PushApprovalGate
+from hscaffold.module.ticket.review.agent.agent import ReviewAgent
+from hscaffold.module.ticket.review.fix.fix import ReviewFixRound
+from hscaffold.module.ticket.review.review import TicketReview
 from hscaffold.module.ticket.run.gate.gate import TicketRunGate
 from hscaffold.module.ticket.run.integration.integration import TicketIntegration
 from hscaffold.module.ticket.run.load.load import TicketTestLoad
@@ -30,7 +35,7 @@ from hscaffold.module.ticket.run.wave.wave import TicketWave
 
 
 class TicketRun(AsyncRunnable):
-    """The whole run of one ticket: the gate, the journal, the waves and the clean-up (UC-F5-04).
+    """The whole run of one ticket: the gate, the journal, the waves, the review and the clean-up (UC-F5-04).
 
     Attributes:
         RESUMED_EVENT (ClassVar[str]): The event of a run that resumes a stopped one.
@@ -45,6 +50,7 @@ class TicketRun(AsyncRunnable):
         limit (LimitGate): The limit of agents at once.
         exit_code (ExitCode): ``FAILURE`` until ``run`` has ended, then ``SUCCESS``.
         passed (bool): Whether the gate passed.
+        push_approved (bool): Whether a person approved the push of a complete ticket, read by ``initialize``.
         waves (List[List[PlanTask]]): The waves of the plan.
         plan_tasks (List[PlanTask]): Every task of the plan.
         recorder (Optional[JournalRecorder]): The journal of the run.
@@ -54,7 +60,8 @@ class TicketRun(AsyncRunnable):
 
     Notes:
         - **Nothing but the approval event is written before the gate passes.**
-        - The done check, the review and the commit are not part of this run.
+        - The review is part of the run: it ends with the push line awaiting the code review (UC-F5-07).
+        - **The run commits and pushes nothing**: the commit and the pull request are not part of this run.
     """
 
     RESUMED_EVENT: ClassVar[str] = "Resumed: {done} of {total} tasks integrated"
@@ -92,6 +99,7 @@ class TicketRun(AsyncRunnable):
         self.limit = limit if limit else LimitGate(MachineMeter())
         self.exit_code = ExitCode.FAILURE
         self.passed = False
+        self.push_approved = False
         self.waves: List[List[PlanTask]] = []
         self.plan_tasks: List[PlanTask] = []
         self.recorder: Optional[JournalRecorder] = None
@@ -142,6 +150,8 @@ class TicketRun(AsyncRunnable):
         Raises:
             SETicketPlanNotApproved: When the plan is not approved, as the gate raises it.
             SETicketRunPathMissing: When a brief links a file that does not exist.
+            SETicketPushAwaiting: When the ticket is complete and its push line awaits the code review.
+            SETicketPushRefused: When an agent wrote the approval of the push.
         """
         flow = TicketFlow(self.root, self.console)
         identifier = flow.ticket_id(self.ticket_id)
@@ -167,14 +177,28 @@ class TicketRun(AsyncRunnable):
             self.recorder.adopt_plan([*kept, *[name for name in own if name not in kept]], payload)
         await WorktreeFolder(self.root, identifier).remove_all()
         done = len(self._integrated())
+        self.push_approved = PushApprovalGate(self.root, self.console).check(
+            identifier, complete=done >= len(self.plan_tasks)
+        )
         if existed and done < len(self.plan_tasks):
             self.progress.add_event(self.RESUMED_EVENT.format(done=done, total=len(self.plan_tasks)))
         self.logger.debug("Initialised the run of %s.", identifier)
 
     async def run(self) -> None:
-        """Run the waves with work left, in order, then print the closing line."""
+        """Run the waves with work left, in order, then review the ticket and print the closing line.
+
+        Raises:
+            SETicketReviewBlocked: When blocking findings stay after the fix rounds.
+            SETicketReviewFixFailed: When a fix round fails.
+            SETicketReviewNoVerdict: When the reviewer gives no verdict.
+        """
         if self.recorder is None or self.adapter is None or self.load is None:
             self.logger.error("The run of %s was not initialised.", self.ticket_id)
+            return
+        if self.push_approved:
+            self.console.line(LineKind.DONE, self.DONE_LINE.format(ticket=self.ticket_id))
+            self.exit_code = ExitCode.SUCCESS
+            self.logger.info("The push of %s is approved, so nothing runs.", self.ticket_id)
             return
         integration = TicketIntegration(
             self.root, self.ticket_id, self.plan_tasks, self.recorder, self.progress, self.adapter
@@ -204,9 +228,15 @@ class TicketRun(AsyncRunnable):
             await runner.complete(left)
             done = len([task for task in wave if task.id in self._integrated()])
             self.progress.add_event(self.WAVE_EVENT.format(number=number, done=done, total=len(wave)))
+        fixer = ReviewFixRound(self.root, self.ticket_id, self.plan_tasks, self.adapter, self.load, integration)
+        flow = TicketFlow(self.root, self.console)
+        reviewer = ReviewAgent(self.root, TicketAgent(self.root, self.adapter))
+        own = self._own_files(flow)
+        await TicketReview(self.root, self.ticket_id, own, fixer.fix, self.console, reviewer).review()
+        PushApprovalGate(self.root, self.console).await_review(self.ticket_id)
         self.console.line(LineKind.DONE, self.DONE_LINE.format(ticket=self.ticket_id))
         self.exit_code = ExitCode.SUCCESS
-        self.logger.info("Every task of %s is integrated.", self.ticket_id)
+        self.logger.info("Every task of %s is integrated and reviewed.", self.ticket_id)
 
     async def close(self) -> None:
         """Remove every worktree of the ticket, unless the gate did not pass.

@@ -155,6 +155,7 @@ happened, so that each problem is closed once and never met twice
 | [L-153](#l-153) | 2026-12-22 | The plan view a scribe redrew in the main checkout failed the verifier again, drawn by another ticket's renderer | 🟢 Closed |
 | [L-154](#l-154) | 2026-12-22 | Pull requests waited on macOS packaging legs that GitHub cancelled before they started | 🟢 Closed |
 | [L-155](#l-155) | 2026-12-22 | A ticket committed with an icon before its ID was left out of the shared pull request's title and reported as may start | 🟢 Closed |
+| [L-156](#l-156) | 2026-12-22 | The stop hook refused a worker for the plan check of done tickets' PLAN.md it only restyled | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -2247,3 +2248,18 @@ happened, so that each problem is closed once and never met twice
 - **Test:** `tests/harness/ticket_tree/shared_title/test_shared_title.py`,
   `tests/harness/tickets/review/test_committed_review.py`
 - **Rule:** [TKT-23](../../.claude/rules/tickets.md#tkt-23)
+
+### <a id="l-156"></a>L-156: The stop hook refused a worker for the plan check of done tickets' PLAN.md it only restyled
+
+- **Status:** 🟢 Closed
+- **Seen:** T5.31's K19 restyled the icons of every docs/tickets/*/ page, the PLAN.md of tickets merged long ago (T0.05
+  to T5.05) among them, and the stop hook sent it back twice: the ticket run stopped.
+- **What happened:** check_touched.py ran check_plan.py on every PLAN.md the worker touched. The old plans' files lists
+  hold paths from before the folder-names rule (tests/commands, src/hscaffold/models,
+  src/hscaffold/orchestrator/graphs), so the plan check failed on json lines K19 never touched.
+- **Cause:** The hook judged a done ticket's plan, which is history and never runs again, as if it were about to run.
+- **Fix:** A rule of layer-checks.json with "unless_done" is left out for a ticket that done_tickets() counts done
+  (DoneHistory, on DoneDefinition): the plan check runs only on the plans of tickets not done, and still runs, with a
+  note, when done cannot be read.
+- **Test:** `tests/harness/check_touched/others/test_check_touched_done_plans.py`
+- **Rule:** [TKT-13](../../.claude/rules/tickets.md#tkt-13)

@@ -52,7 +52,8 @@ class CheckTouchedCommand(HarnessCommand):
         nothing at all. The commands hold one of the machine's heavy-work slots (``HS_HEAVY_SLOTS``, shared with
         ``checks.py``), each in a process group of its own (TKT-27). A change made only of tests (Markdown aside) runs
         no test: it loads them, and an import of code not written yet is expected (TKT-4, TKT-19). A missing tool is a
-        note, never a failure.
+        note, never a failure. The ``PLAN.md`` of a done ticket (``done_tickets()``, TKT-23) is history: the plan
+        check leaves it out (``unless_done``), and checks it still when done cannot be read.
 
         Usage: Claude Code runs it when a sub-agent stops, with the payload on stdin: ``python3
         .claude/hooks/check_touched.py [--dry-run]``. Outside a linked worktree it does nothing. It exits 0 when nothing

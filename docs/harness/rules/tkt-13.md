@@ -36,6 +36,10 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   - the front ends CI selects (every front end a shared package reaches), and `pnpm install --frozen-lockfile` before
     them **only where `node_modules` is missing** (`"unless": "node_modules"`), so that a `pnpm-lock.yaml` out of date
     fails here once, never a fresh install at every stop;
+  - **the plan check only on the plans of tickets not done**: a done ticket's `PLAN.md` (`done_tickets()`, TKT-23) is
+    history and never runs again, so a worker that restyles every `docs/tickets/*/` page is not judged on the json of
+    plans written before a later rule (`"unless_done"`, `DoneHistory`, L-156); when done cannot be read, the plan
+    is checked, with a note;
   - and two checks of the shared checkout (TKT-16): a file of the task that **another open ticket owns** (`integrate`
     would refuse it), and a folder that goes **over the limit of AGENT.md once the open tickets are merged**
     (`structure with open tickets`).
@@ -82,6 +86,8 @@ lists a check, when a package or harness change lists the whole `tests` suite or
 `pnpm install` is listed where `node_modules` exists; `runs/test_check_touched_mypy.py` when `mypy` errors only in another task's test send the worker back, or when an error
 in its own file lets it through; `others/test_check_touched_conventions.py` when a `tests/convention` failure only in
 files of another task or another open ticket sends the worker back, or when one naming its own file, a folder holding
-it, a file nobody holds or no file lets it through; `runs/test_check_touched_worktree.py` when the checks run
-anywhere but the worker's worktree, when a clean tree is made, or when they run without holding a heavy-work slot;
+it, a file nobody holds or no file lets it through; `others/test_check_touched_done_plans.py` when a touched
+`PLAN.md` of a done ticket (merged, or its issue closed) is plan-checked, or when the same plan of a ticket not done,
+or one whose done state cannot be read, lets the worker through; `runs/test_check_touched_worktree.py` when the
+checks run anywhere but the worker's worktree, when a clean tree is made, or when they run without holding a heavy-work slot;
 `grep -n 'tkt-13' .claude/rules/tickets.md docs/harness/rules/tkt-13.md` finds the index entry and the heading.

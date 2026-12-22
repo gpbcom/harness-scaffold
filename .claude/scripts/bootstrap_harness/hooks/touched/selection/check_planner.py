@@ -11,6 +11,7 @@ from typing import ClassVar, Dict, List, Optional, Tuple
 from bootstrap_harness.checks.check_tools import CheckTools
 from bootstrap_harness.hooks.touched.models.planned_check import PlannedCheck
 from bootstrap_harness.hooks.touched.selection.check_selectors import CheckSelectors
+from bootstrap_harness.hooks.touched.selection.done_history import DoneHistory
 from bootstrap_harness.hooks.touched.worker_changes import WorkerChanges
 from bootstrap_harness.models.json_types import JsonTypes
 
@@ -25,6 +26,7 @@ class CheckPlanner:
         EMPTY_CATALOGUE (JsonTypes.Object): The catalogue when none can be found.
         fallback_catalogue (Path): The catalogue beside the hook, read when the worktree has none.
         selectors (CheckSelectors): The selectors of the rules.
+        done (DoneHistory): Tells which tickets are done (TKT-23).
         logger (Logger): Logger instance.
 
     Notes:
@@ -36,6 +38,10 @@ class CheckPlanner:
         - A rule with ``builtin`` is checked by ``BuiltinChecks``, never planned here.
         - A rule with ``unless`` is left out when that path exists in the worktree: ``pnpm install`` runs only where
           ``node_modules`` does not exist yet, never again at every stop.
+        - **A rule with ``unless_done`` is left out for a ticket that is done** (``DoneHistory``, TKT-23): its value,
+          such as ``{1}``, names the ticket. A done ticket's ``PLAN.md`` is history, never run again: T5.31's K19
+          restyled the icons of every ``docs/tickets/*/`` page and was sent back twice, as the plans of T0.05 to T5.05
+          list paths from before the ``folder-names`` rule (L-156).
         - **A change made only of documentation runs nothing** (``only_documentation``): Markdown, ``docs/``, a
           ``README`` and the ``.graphify/`` graphs. On 2026-12-01 a doc-writer's ``.md`` under ``.claude/`` ran the
           whole repository suite, as CI's ``repository`` flag selects it.
@@ -45,16 +51,24 @@ class CheckPlanner:
     DOCUMENTATION: ClassVar[re.Pattern[str]] = re.compile(r"\.md$|^docs/|(^|/)README[^/]*$|(^|/)\.graphify/")
     EMPTY_CATALOGUE: ClassVar[JsonTypes.Object] = {"max_blocks": 2, "rules": []}
 
-    def __init__(self, fallback_catalogue: Path, selectors: CheckSelectors, logger: Optional[Logger] = None) -> None:
+    def __init__(
+        self,
+        fallback_catalogue: Path,
+        selectors: CheckSelectors,
+        done: Optional[DoneHistory] = None,
+        logger: Optional[Logger] = None,
+    ) -> None:
         """Create the planner.
 
         Args:
             fallback_catalogue (Path): The catalogue beside the hook.
             selectors (CheckSelectors): The selectors of the rules.
+            done (Optional[DoneHistory]): Tells which tickets are done. Defaults to one on the selectors' notes.
             logger (Optional[Logger]): Logger instance.
         """
         self.fallback_catalogue = fallback_catalogue
         self.selectors = selectors
+        self.done = done if done else DoneHistory(selectors.notes)
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -184,6 +198,9 @@ class CheckPlanner:
                     continue
                 unless = rule.get("unless")
                 if unless and (root / self._substitute(str(unless), captured)).exists():
+                    continue
+                unless_done = rule.get("unless_done")
+                if unless_done and self.done.is_done(root, self._substitute(str(unless_done), captured)):
                     continue
                 argv: List[str] = []
                 for item in list(rule["run"]):  # type: ignore[call-overload]

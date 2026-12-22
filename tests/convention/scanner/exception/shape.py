@@ -37,15 +37,16 @@ class ExceptionShapeScanner(RuleScanner):
         stem = self._stem(first.name, prefix, end)
         if stem is None or self.WORD_BOUNDARY.sub("_", stem).lower() != file_stem:
             return True
-        derived = self.derived(self.top_classes(path), frozenset({first.name}))
-        return node.name != first.name and node.name not in derived
+        derived = self.derived([(path, item) for item in self.top_classes(path)], frozenset({first.name}))
+        return node.name != first.name and (path, node.name) not in derived
 
     def breaches(self) -> List[str]:
         classes = self.source_classes()
-        exceptions = self.derived([node for _, node in classes], ExceptionNameScanner.ROOT_EXCEPTIONS)
+        exceptions = self.derived(classes, ExceptionNameScanner.ROOT_EXCEPTIONS)
         found: List[str] = []
         for path, node in classes:
-            if node.name not in exceptions or (self.relative(path) == self.ROOTS_FILE and node.name in self.ROOTS):
+            is_root = self.relative(path) == self.ROOTS_FILE and node.name in self.ROOTS
+            if (path, node.name) not in exceptions or is_root:
                 continue
             if self._breaks(path, node, self.top_classes(path)[0]):
                 found.append(f"{self.where(path, node.lineno)} {node.name} breaks the shape of its file")

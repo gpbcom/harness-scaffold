@@ -12,10 +12,10 @@ class KebabValueScanner(RuleScanner):
 
     def breaches(self) -> List[str]:
         classes = self.source_classes()
-        enums = self.derived([node for _, node in classes], EnumPlacementScanner.ENUM_BASES)
+        enums = self.derived(classes, EnumPlacementScanner.ENUM_BASES)
         found: List[str] = []
         for path, node in classes:
-            if node.name not in enums:
+            if (path, node.name) not in enums:
                 continue
             for item in node.body:
                 if not isinstance(item, ast.Assign) or not isinstance(item.value, ast.Constant):

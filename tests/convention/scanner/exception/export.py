@@ -23,10 +23,10 @@ class ExceptionExportScanner(RuleScanner):
 
     def breaches(self) -> List[str]:
         classes = self.source_classes()
-        names = self.derived([node for _, node in classes], ExceptionNameScanner.ROOT_EXCEPTIONS)
+        names = self.derived(classes, ExceptionNameScanner.ROOT_EXCEPTIONS)
         defined: Dict[Path, List[str]] = {}
         for path, node in classes:
-            if node.name in names:
+            if (path, node.name) in names:
                 for folder in path.parents:
                     if folder.name == "exception":
                         defined.setdefault(folder, []).append(node.name)

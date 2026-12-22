@@ -12,9 +12,9 @@ class ExceptionNameScanner(RuleScanner):
 
     def breaches(self) -> List[str]:
         classes = self.source_classes()
-        names = self.derived([node for _, node in classes], self.ROOT_EXCEPTIONS)
+        names = self.derived(classes, self.ROOT_EXCEPTIONS)
         return sorted(
             f"{self.where(path, node.lineno)} {node.name} does not start with SE"
             for path, node in classes
-            if node.name in names and not node.name.startswith("SE")
+            if (path, node.name) in names and not node.name.startswith("SE")
         )

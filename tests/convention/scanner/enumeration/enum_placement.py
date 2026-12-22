@@ -12,9 +12,9 @@ class EnumPlacementScanner(RuleScanner):
 
     def breaches(self) -> List[str]:
         classes = self.source_classes()
-        enums = self.derived([node for _, node in classes], self.ENUM_BASES)
+        enums = self.derived(classes, self.ENUM_BASES)
         return sorted(
             f"{self.where(path, node.lineno)} {node.name} is an enum outside enums.py"
             for path, node in classes
-            if node.name in enums and path.name != "enums.py"
+            if (path, node.name) in enums and path.name != "enums.py"
         )

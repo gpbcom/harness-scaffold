@@ -26,6 +26,9 @@
 > only when asked: to the test index first (**Proposed**), then to PyPI on a tag. The release pipeline that calls it on
 > a tag is still to come (T9.07).
 
+> **Status (T9.03):** the workflow `package-homebrew.yml` freezes and archives the engine on Linux and macOS, then
+> tests the Homebrew formula in a throw-away local tap. It publishes nothing: pushing the formula to the tap is T9.07's.
+
 ## 📑 Table of contents
 
 - [🔭 Overview](#-overview)
@@ -39,7 +42,7 @@
 
 ## 🔭 Overview
 
-This folder holds the four GitHub Actions workflows of the repository. Maintainers read it, and every pull request runs
+This folder holds the six GitHub Actions workflows of the repository. Maintainers read it, and every pull request runs
 through it. It sits in `.github/` beside `scripts/` (`bootstrap_ci/`, and `releases/close_done.py` that `automerge.yml`
 calls), in the [repository layout](../../docs/specs/03-technical/repository-layout.md). Its tests are `tests/ci/workflows/`, which run
 the `scope` and `rules` scripts under bash, and `tests/packaging/freeze/` and `tests/core/credential/real/keyring/`,
@@ -52,10 +55,12 @@ which the jobs run for real.
 | [`gitflow.yml`](gitflow.yml) | `gitflow` | `pull_request` of type `opened`, `edited`, `reopened`, `synchronize` | `rules` |
 | [`automerge.yml`](automerge.yml) | `automerge` | `workflow_run` of `CI` or `gitflow`, type `completed` | `merge` |
 | [`package-binaries.yml`](package-binaries.yml) | `Package binaries` | `pull_request` and `push` to `develop` and `master` touching `packaging/`, `src/`, `tests/packaging/`, `pyproject.toml`, `uv.lock` or the workflow, `workflow_dispatch` | `binary` |
+| [`package-homebrew.yml`](package-homebrew.yml) | `Package Homebrew` | `pull_request` and `push` to `develop` and `master` touching `packaging/`, `src/`, `tests/packaging/`, `pyproject.toml`, `uv.lock` or the workflow, `workflow_dispatch` | `formula` |
 
 | Delivers | Specification |
 | --- | --- |
 | Frozen binaries for every platform, built in CI | [REQ-T10-01](../../docs/specs/03-technical/t10-distribution/requirements/req-t10-01-frozen-binaries-for-every-platform.md) |
+| The Homebrew tap formula, tested and audited in CI, published later | [REQ-T10-03](../../docs/specs/03-technical/t10-distribution/requirements/req-t10-03-homebrew-tap.md) |
 | The PyPI package, built, checked, installed and published | [REQ-T10-02](../../docs/specs/03-technical/t10-distribution/requirements/req-t10-02-pypi-package.md) |
 | The install channels the binaries and the package are shipped through | [D17](../../docs/specs/06-decisions/distribution/d17-install-channels.md) |
 | Every command can run again and does nothing twice | [REQ-T01-03](../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md) |
@@ -90,6 +95,10 @@ which the jobs run for real.
 - **Every change to the engine's packaging is built for the three systems.** `package-binaries.yml` runs its `binary`
   job on Linux, Windows and macOS whenever the packaging, the engine's code or its lock changes, so a broken freeze
   shows before a release ([REQ-T10-01](../../docs/specs/03-technical/t10-distribution/requirements/req-t10-01-frozen-binaries-for-every-platform.md)).
+- **The Homebrew formula is tested before it is published.** `package-homebrew.yml` builds the formula from the frozen
+  archive on Linux and macOS, installs it from a throw-away local tap, runs `brew test` and `brew audit --strict`, and
+  checks that a changed archive is refused ([REQ-T10-03](../../docs/specs/03-technical/t10-distribution/requirements/req-t10-03-homebrew-tap.md)).
+  It publishes nothing and signs nothing; the tap publication is T9.07's.
 - **Only a release or a hotfix reaches `master`**, merged with the `RELEASE_TOKEN` secret (TKT-26).
 - **The PyPI publication takes no token.** `test-index` and `pypi` run in the `testpypi` and `pypi` environments with
   `id-token: write`, so PyPI trusts the workflow by OIDC (trusted publishing) and no password is stored.
@@ -127,6 +136,8 @@ flowchart TD
     merge -->|develop| dev[merge commit, close_done.py, delete branch]
     merge -->|master| rel[merge, tag, GitHub release, way back to develop]
     merge -->|changes workflows| person[label needs-person]
+    pbhr[Pull request or push touching the engine, or by hand] --> formula[package-homebrew.yml formula]
+    formula --> tap[(throw-away local tap, never published)]
 ```
 
 Every workflow sets `permissions: contents: read` at the top, and only the `merge` job of `automerge.yml` raises it. `ci.yml` has `concurrency` group `ci-<ref>` with
@@ -231,6 +242,24 @@ by hand, and tests the build alone. `binary` always runs on all three systems, a
 with `build_archive.py`, tests the archive too, and uploads `build/archive` on every run. It signs and releases nothing: attaching the archives to a release is
 T9.07.
 
+### 8b. `package-homebrew.yml`, job `formula`
+
+Runs on `ubuntu-latest` and `macos-latest` (`fail-fast: false`, 45 minutes), Python 3.11, with
+`astral-sh/setup-uv@v6` and its cache. Its triggers are the same as `package-binaries.yml`: a `pull_request`, a `push` to
+`develop` or `master` and a `workflow_dispatch`, the first two only when a change touches `packaging/**`, `src/**`,
+`tests/packaging/**`, `pyproject.toml`, `uv.lock` or the workflow itself. On Linux, the step `Homebrew path` adds
+`/home/linuxbrew/.linuxbrew/bin` to the `PATH` of the later steps. Its steps, in order, any of which fails the job:
+
+1. `uv sync --locked --group freeze --no-editable` (install).
+2. `uv run --no-sync python packaging/freeze/freeze_setup.py` (freeze, id `freeze`).
+3. `uv run --no-sync python packaging/freeze/bundled_licences.py` (licences).
+4. `uv run --no-sync python packaging/freeze/build_archive.py` (archive, id `archive`).
+5. `uv run --no-sync pytest tests/packaging/homebrew`, which writes the formula into the throw-away tap, installs it,
+   runs `brew test` and `brew audit --strict`, and checks that a changed archive is refused.
+
+It differs from `binary` in that it runs on two systems, not three, and in its last step, which tests the formula
+rather than the archive alone. It uploads nothing and publishes nothing.
+
 ### 9. `automerge.yml`, job `merge`
 
 Runs when the finished workflow's conclusion is `success`, on `ubuntu-slim`, 10 minutes. Job permissions: `contents`,
@@ -329,6 +358,9 @@ The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from th
 | `HSCAFFOLD_PACKAGE_INDEX`, `HSCAFFOLD_RELEASE_VERSION` | `package-pypi.yml`, jobs `test-index` and `pypi` | The index that `index.py` asks, and the version it looks for |
 | `HSCAFFOLD_SAMPLE_FOLDER`, `HSCAFFOLD_EXPECTED_PACK` | `package-pypi.yml`, job `install` | The folder of the sample pack, and the pack the registry must find |
 | `HSCAFFOLD_TOOL_FOLDER` | `package-pypi.yml`, job `install` | The folder of the installed tool, set for the later steps |
+| `HSCAFFOLD_FROZEN_ARCHIVE` | `package-homebrew.yml`, job `formula` | The archive folder the formula is written from (`build/archive`) |
+| `HSCAFFOLD_BREW_TAP` | `package-homebrew.yml`, job `formula` | The name of the throw-away local tap (`hscaffold-test/local`), never published |
+| `HOMEBREW_NO_AUTO_UPDATE`, `HOMEBREW_NO_ANALYTICS`, `HOMEBREW_NO_ENV_HINTS`, `HOMEBREW_NO_INSTALL_CLEANUP` | `package-homebrew.yml`, job `formula` | Set to `1` to keep Homebrew quiet, offline of updates and analytics, and to keep the runner's cache steady |
 
 ## 📁 Structure
 
@@ -339,7 +371,8 @@ The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from th
 ├── package-pypi.yml # Builds, checks and installs the PyPI package, and publishes it when asked
 ├── automerge.yml    # Merges a labelled pull request once its checks pass, and a release into master
 ├── gitflow.yml      # Checks the branch, base and title of a pull request
-└── package-binaries.yml # Freezes, licenses, archives and tests the engine on three systems, then uploads the archive
+├── package-binaries.yml # Freezes, licenses, archives and tests the engine on three systems, then uploads the archive
+└── package-homebrew.yml # Freezes and archives the engine on Linux and macOS, then tests the Homebrew formula in a throw-away tap
 ```
 
 ## 🚀 Usage
@@ -360,11 +393,16 @@ repositories and reads the YAML for time limits, runners and permissions). The P
 HSCAFFOLD_FROZEN_BUILD=build/freeze uv run --no-sync pytest tests/packaging/freeze
 ```
 
+The Homebrew formula is tested with `uv run --no-sync pytest tests/packaging/homebrew`, with `HSCAFFOLD_FROZEN_ARCHIVE` and
+`HSCAFFOLD_BREW_TAP` set as in the workflow; its tests skip when those variables are missing.
+
 ## 📖 Related documentation
 
 - [T10, distribution](../../docs/specs/03-technical/t10-distribution/README.md), and
   [REQ-T10-01](../../docs/specs/03-technical/t10-distribution/requirements/req-t10-01-frozen-binaries-for-every-platform.md).
 - [D17, install channels](../../docs/specs/06-decisions/distribution/d17-install-channels.md).
+- [REQ-T10-03, the Homebrew tap](../../docs/specs/03-technical/t10-distribution/requirements/req-t10-03-homebrew-tap.md),
+  whose Tests section `package-homebrew.yml` applies.
 - [NFR-PLAT-02 and NFR-PLAT-09, platforms](../../docs/specs/05-non-functional/platforms.md) and
   [NFR-PERF-01, performance](../../docs/specs/05-non-functional/performance.md).
 - [REQ-T02-02, the Python pack with uv, Ruff, mypy and pytest](../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-02-python-pack-uv-ruff-mypy-pytest.md)

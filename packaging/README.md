@@ -20,7 +20,8 @@
 > **Status:** the frozen binaries, their bundled licences and their archive are built, and CI builds, tests and
 > uploads them on Linux, Windows and macOS. Attaching the archives to a release (T9.07), code signing
 > ([Q4](../docs/specs/07-questions/q4-code-signing-of-the-binaries.md)), the install channels and the timing targets
-> stay **Proposed** for P9 and later, not built yet.
+> stay **Proposed** for P9 and later, not built yet. The Homebrew tap is built here ([`homebrew/`](homebrew/README.md)),
+> and publishing its formula on each release waits for T9.07.
 
 ## 📑 Table of contents
 
@@ -47,6 +48,7 @@ package and never changes it. Its entry scripts import the engine's command line
 | Delivers | Specification |
 | --- | --- |
 | Frozen binaries for every platform, built in CI | [REQ-T10-01](../docs/specs/03-technical/t10-distribution/requirements/req-t10-01-frozen-binaries-for-every-platform.md) |
+| The Homebrew tap, whose formula installs the frozen archives with a checksum check ([`homebrew/`](homebrew/README.md)) | [REQ-T10-03](../docs/specs/03-technical/t10-distribution/requirements/req-t10-03-homebrew-tap.md) |
 | The install channels the binaries are shipped through | [D17](../docs/specs/06-decisions/distribution/d17-install-channels.md) |
 | The licence of the engine, which the build copies beside the programs | [D8](../docs/specs/06-decisions/vision/d8-apache-2-licence.md) |
 | Licences of the dependencies: no copyleft library in the build | [NFR-LIC-01 and NFR-LIC-02](../docs/specs/05-non-functional/licences-of-dependencies.md) |
@@ -79,6 +81,10 @@ package and never changes it. Its entry scripts import the engine's command line
 - **The frozen build finds what the package finds.** The registry listing program lets CI check that a frozen build
   sees the same packs and adapters as the Python package, third-party ones included
   ([REQ-T01-05](../docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md)).
+- **One line installs it on macOS and Linux.** A user with Homebrew installs the frozen program with
+  `brew install gpbcom/tap/hscaffold`, and the formula refuses an archive whose SHA-256 sum has changed
+  ([REQ-T10-03](../docs/specs/03-technical/t10-distribution/requirements/req-t10-03-homebrew-tap.md),
+  [REQ-T10-06](../docs/specs/03-technical/t10-distribution/requirements/req-t10-06-checksums-and-signatures.md)).
 - **Nothing is published twice.** A version that already exists on the index is skipped and reported, so a second run for
   one tag publishes nothing ([REQ-T01-03](../docs/specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)).
 - **Supported platforms.** The three operating systems and their architectures are those of
@@ -184,6 +190,13 @@ flowchart LR
    artefact of each system, whether the tests pass or not, once the archive itself has been written. It signs and
    releases nothing.
 
+### The Homebrew tap
+
+The formula of each release is written from its `SHA256SUMS` by
+[`homebrew/formula.py`](homebrew/formula.py), from its Ruby template. The formula lists the four frozen archives with
+their checksums and installs the program with `write_exec_script`. The steps, the variables and the tests are in
+[`homebrew/README.md`](homebrew/README.md).
+
 ### The classes and entry scripts
 
 | Item | File | Does |
@@ -222,12 +235,16 @@ python3 .claude/scripts/docs/readmes.py graph --folder packaging
 packaging/
 ├── README.md                          # This page
 ├── .graphify/                         # The code graph, drawn by readmes.py
-└── freeze/
-    ├── freeze_setup.py                # FreezeSetup: the cx_Freeze set-up, run by CI and by hand
-    ├── bundled_licences.py            # BundledLicences: the licences of the bundled libraries
-    ├── build_archive.py               # BuildArchive: the archive of the frozen build
-    ├── hscaffold_entry.py             # Entry script of the hscaffold program
-    └── registry_listing_entry.py      # Entry script of the hscaffold-registry-listing program
+├── freeze/
+│   ├── freeze_setup.py                # FreezeSetup: the cx_Freeze set-up, run by CI and by hand
+│   ├── bundled_licences.py            # BundledLicences: the licences of the bundled libraries
+│   ├── build_archive.py               # BuildArchive: the archive of the frozen build
+│   ├── hscaffold_entry.py             # Entry script of the hscaffold program
+│   └── registry_listing_entry.py      # Entry script of the hscaffold-registry-listing program
+└── homebrew/
+    ├── README.md                      # The Homebrew tap, its formula and its tests
+    ├── formula.py                     # HomebrewFormula: writes the formula from SHA256SUMS
+    └── hscaffold.rb.template          # Ruby template of the formula
 ```
 
 ## 🚀 Usage
@@ -255,6 +272,9 @@ The frozen build and the archive are tested with the folders given to the tests:
 HSCAFFOLD_FROZEN_BUILD=build/freeze HSCAFFOLD_FROZEN_ARCHIVE=build/archive uv run --no-sync pytest tests/packaging/freeze
 ```
 
+The Homebrew formula generator is tested with `uv run pytest tests/packaging/homebrew/formula -n 2`, and the tap is
+tested on macOS and Linux by the `package-homebrew` workflow.
+
 The tests are grouped by what they check: `binary/` for the frozen programs, `licence/` for the bundled licences,
 `archive/` for the archive and its content, `workflow/` for the CI workflow, and `grammar/` for the grammar modules.
 They run on a copy of the build, with a `PATH` that holds no Python, so that a missing library in the freeze shows up
@@ -274,8 +294,8 @@ here and not on a user's machine.
 - [The repository layout](../docs/specs/03-technical/repository-layout.md).
 - The [CI workflows](../.github/workflows/README.md), where the `package-binaries` workflow runs.
 
-**Proposed for P9 and later, not built here:** attaching the archives to a release (T9.07), the Homebrew formula, the
-winget and Scoop manifests, the install scripts (`install.sh` and `install.ps1`), signing (open question Q4) and the
+**Proposed for P9 and later, not built here:** attaching the archives to a release (T9.07), publishing the Homebrew
+formula to the tap on each release (T9.07), the winget and Scoop manifests, the install scripts (`install.sh` and `install.ps1`), signing (open question Q4) and the
 timing targets of [NFR-PERF-01](../docs/specs/05-non-functional/performance.md).
 
 <p align="center"><sub>Part of <a href="../README.md">Harness-Scaffold</a>, the generic engine of the SimpleERP ticket harness · Apache-2.0</sub></p>

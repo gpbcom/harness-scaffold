@@ -1,0 +1,119 @@
+from __future__ import annotations
+
+# Standard library imports
+from typing import ClassVar, FrozenSet, List, Optional, Tuple, Type, Union
+
+# First-party imports
+from hscaffold.extension.adapter.pm.tool import ProjectToolAdapter
+from hscaffold.model.extension.adapter.pm.access.check.check import AccessCheck
+from hscaffold.model.extension.adapter.pm.board.item.item import BoardItem
+from hscaffold.model.extension.adapter.pm.column.mapping.mapping import ColumnMapping
+from hscaffold.model.extension.adapter.pm.degradation.degradation import Degradation
+from hscaffold.model.extension.adapter.pm.enums import (
+    BoardItemKind,
+    FiledIssueKind,
+    LinkKind,
+    PmCapability,
+    TicketState,
+)
+from hscaffold.model.extension.adapter.pm.exception import SEProjectToolError
+from hscaffold.model.extension.adapter.pm.filed.issue.issue import FiledIssue
+from hscaffold.model.extension.adapter.pm.item.link.link import ItemLink
+from hscaffold.model.extension.adapter.pm.project.board.board import ProjectBoard
+from hscaffold.model.extension.adapter.pm.tool.account.account import ToolAccount
+
+
+class ToolStandIn(ProjectToolAdapter):
+    ID: ClassVar[str] = "stand-in"
+    DISPLAY_NAME: ClassVar[str] = "Stand-in"
+    CAPABILITIES: ClassVar[FrozenSet[PmCapability]] = frozenset(PmCapability)
+
+    def __init__(
+        self,
+        degrade_move: bool = False,
+        move_error: Optional[Type[SEProjectToolError]] = None,
+    ) -> None:
+        super().__init__()
+        self.degrade_move = degrade_move
+        self.move_error = move_error
+        self.moves: List[Tuple[str, TicketState]] = []
+
+    def _degradation(self, operation: str) -> Degradation:
+        return Degradation(
+            adapter=self.ID, operation=operation, reason="The stand-in does not do it.", instead="Do it."
+        )
+
+    def check_access(self) -> Union[AccessCheck, Degradation]:
+        return self._degradation("check_access")
+
+    def ensure_project(self) -> Union[ProjectBoard, Degradation]:
+        return self._degradation("ensure_project")
+
+    def columns(self) -> Union[List[str], Degradation]:
+        return self._degradation("columns")
+
+    def check_columns(self, mapping: ColumnMapping) -> List[TicketState]:
+        return []
+
+    def create_item(
+        self,
+        kind: BoardItemKind,
+        roadmap_id: str,
+        title: str,
+        body: str,
+        labels: List[str],
+        milestone: Optional[str],
+    ) -> Union[BoardItem, Degradation]:
+        return self._degradation("create_item")
+
+    def update_item(self, tool_id: str, title: str, body: str, labels: List[str]) -> Union[BoardItem, Degradation]:
+        return self._degradation("update_item")
+
+    def read_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
+        return self._degradation("read_item")
+
+    def list_items(self) -> List[BoardItem]:
+        return []
+
+    def link(self, kind: LinkKind, from_id: str, to_id: str) -> Union[ItemLink, Degradation]:
+        return self._degradation("link")
+
+    def move_item(self, tool_id: str, state: TicketState) -> Union[BoardItem, Degradation]:
+        self.moves.append((tool_id, state))
+        if self.move_error is not None:
+            raise self.move_error(self.ID, "move_item", "The tool refuses the move.", "Move it by hand.")
+        if self.degrade_move:
+            return self._degradation("move_item")
+        return BoardItem(roadmap_id="ISSUE", kind=BoardItemKind.TICKET, title="Issue", tool_id=tool_id, column=state)
+
+    def close_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
+        return self._degradation("close_item")
+
+    def ensure_milestone(self, name: str) -> Optional[Degradation]:
+        return self._degradation("ensure_milestone")
+
+    def close_milestone(self, name: str) -> Optional[Degradation]:
+        return self._degradation("close_milestone")
+
+    def ensure_labels(self, labels: List[str]) -> Optional[Degradation]:
+        return self._degradation("ensure_labels")
+
+    def assign(self, tool_id: str, account: ToolAccount) -> Union[BoardItem, Degradation]:
+        return self._degradation("assign")
+
+    def unassign(self, tool_id: str) -> Optional[Degradation]:
+        return self._degradation("unassign")
+
+    def find_account(self, handle: str) -> Optional[ToolAccount]:
+        return None
+
+    def remove_label(self, tool_id: str, label: str) -> Optional[Degradation]:
+        return self._degradation("remove_label")
+
+    def file_issue(
+        self, title: str, body: str, labels: List[str], fingerprint: str, kind: FiledIssueKind
+    ) -> Union[FiledIssue, Degradation]:
+        return self._degradation("file_issue")
+
+    def board_url(self) -> Optional[str]:
+        return None

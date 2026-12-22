@@ -101,8 +101,19 @@ class TestStepPerformer:
 
         assert reason is None
         assert (project / ".github" / "workflows" / "ci.yml").is_file()
-        assert performer.written == 1
+        assert performer.written == 1 + len(list((project / ".github" / "ISSUE_TEMPLATE").glob("*.yml")))
         assert performer.skipped == []
+
+    def test_the_issue_forms_of_a_github_project_are_listed_in_the_manifest(
+        self, performer: StepPerformer, project: Path
+    ) -> None:
+        asyncio.run(performer.perform(a_step("ci:github", "CI for github", 4), project))
+
+        manifest = json.loads((project / ".hscaffold" / "manifest.json").read_text(encoding="utf-8"))
+        paths = [entry["path"] for entry in manifest["files"]]
+        forms = [path for path in paths if path.startswith(".github/ISSUE_TEMPLATE/")]
+        assert forms
+        assert all((project / path).is_file() for path in forms)
 
     def test_the_ci_file_is_listed_in_the_manifest_with_the_tool_github_and_the_kind_ci(
         self, performer: StepPerformer, project: Path

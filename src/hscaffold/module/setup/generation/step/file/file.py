@@ -27,6 +27,7 @@ from hscaffold.model.core.file.template.template import Template
 from hscaffold.model.engine.managed.file.file import ManagedFile
 from hscaffold.model.engine.managed.manifest.manifest import Manifest
 from hscaffold.model.extension.pack.skeleton.file.file import SkeletonFile
+from hscaffold.module.board.issue.form.form import IssueFormRender
 from hscaffold.module.rule.render.render import RuleRender
 from hscaffold.module.setup.generation.pack.set import PackSet
 from hscaffold.module.setup.generation.pipeline.render import PipelineRender
@@ -290,6 +291,23 @@ class StepFiles:
         texts, origins = PipelineRender(self.lookup, self.packs).render(config)
         if not texts:
             self.logger.debug("There is no pipeline to render.")
+            return []
+        return self._merge(config, texts, origins, scope_root)
+
+    def render_issue_forms(self, config: HarnessConfig, scope_root: Path) -> List[Tuple[ManagedFile, bytes]]:
+        """Render the issue forms of the Git host and merge the overrides.
+
+        Args:
+            config (HarnessConfig): The validated ``harness.yaml``.
+            scope_root (Path): The root folder of the scope, whose overrides folder is merged.
+
+        Returns:
+            List[Tuple[ManagedFile, bytes]]: Each managed file with its final content, sorted by path, empty when
+            the host has no issue forms.
+        """
+        texts, origins = IssueFormRender(self.lookup).render(config)
+        if not texts:
+            self.logger.debug("There are no issue forms to render.")
             return []
         return self._merge(config, texts, origins, scope_root)
 

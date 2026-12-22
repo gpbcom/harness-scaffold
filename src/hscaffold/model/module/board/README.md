@@ -28,6 +28,11 @@
 > T6.06 writes the models of the release: `ReleaseChange`, `SuiteResult` and `ReleaseRecord`, with the enums `ChangeKind`,
 > `ReleaseOutcome` and `ReleaseState` of [`release/enums.py`](release/enums.py), and their exceptions. The release flow that
 > builds them is in [`module/board/release/`](../../../module/board/release/).
+>
+> T6.07 writes the models of the customer issues: `CustomerIssueKind` in [`issue/enums.py`](issue/enums.py),
+> `IssueLabels` ([`issue/label/`](issue/label/label.py)), `FiledCustomerIssue` ([`issue/filed/`](issue/filed/filed.py))
+> and `IssueFormReport` ([`issue/report/`](issue/report/report.py)), with their exceptions. The forms, the filing and the
+> approval that build them are in [`module/board/issue/`](../../../module/board/issue/README.md).
 
 ## 📑 Table of contents
 
@@ -57,6 +62,10 @@ rule asks:
 | [`register/`](register/) | `BoardRegister` | The tracked file `.hscaffold/board.json`: the board's address and its items, one per roadmap id |
 | [`release/record/`](release/record/) | `ReleaseRecord` | One release: its version, tag, branch, verdict, changes, documents and state |
 | [`release/`](release/) | `ChangeKind`, `ReleaseOutcome`, `ReleaseState` | The enums, in [`release/enums.py`](release/enums.py) |
+| [`issue/label/`](issue/label/) | `IssueLabels` | The labels and colours of the customer issues: the kind labels and the approval label |
+| [`issue/filed/`](issue/filed/) | `FiledCustomerIssue` | One customer issue filed on the host, with its kind, labels, approval flag and board state |
+| [`issue/report/`](issue/report/) | `IssueFormReport` | What rendering the issue forms of a host gave: the paths, the skipped forms and any degradation |
+| [`issue/`](issue/) | `CustomerIssueKind` | The enum of the kind of an issue, `bug` or `feature`, in [`issue/enums.py`](issue/enums.py) |
 
 The models deliver the following specification:
 
@@ -66,6 +75,7 @@ The models deliver the following specification:
 | The prune deletes a branch only after its backup | [BR-F6-04](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-04-a-branch-is-deleted-only-after-a-backup.md) |
 | The board items, one per phase, epic and ticket, and the file that records them | [E-F6-01](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-01-board-item.md), [UC-F6-01](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-01-create-the-board-from-the-roadmap.md) |
 | The release record: its version, its tag, its branch, its suites and its verdict | [E-F6-03](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-03-release.md), [UC-F6-06](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-06-release-a-version.md) |
+| The customer issue, its kind and its labels, and the report of its forms | [UC-F6-07](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-07-report-a-customer-issue.md), [BR-F6-05](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-05-one-board-item-per-phase-epic-and-ticket.md) |
 
 ## 💼 Business logic
 
@@ -85,6 +95,12 @@ The models deliver the following specification:
   the action `none`. A branch that cannot be compared is `live` with no rebase, so that nothing is moved blindly.
 - **A report is the survey of one run.** `BranchReport` lists the verdicts sorted by name, the base branch and its
   reference, the remote read, and the notes, such as a missing development branch or a shallow clone.
+
+- **An issue's approval label is never a kind label.** `IssueLabels` refuses an approval label equal to the bug or the
+  feature label (`SEIssueLabelsDuplicateLabel`), and a colour that is not six hexadecimal digits. An issue on the board
+  carries no `board_problem`: `FiledCustomerIssue` refuses both together (`SEFiledCustomerIssueBoardMismatch`).
+- **A report names what was not rendered.** `IssueFormReport` gives every skipped form a reason, and its `off` property is
+  true for plain Git, which has no issue forms.
 
 Rules: [D37](../../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md) (Pydantic
 models, no `@classmethod`, and the layers of `model/`).
@@ -222,6 +238,17 @@ board/
 │   │   ├── exception/ # The SEBranchVerdict errors, the action rule among them
 │   │   └── verdict.py # The verdict model
 │   └── enums.py       # BranchAction, BranchLocation, BranchReason, BranchVerdictKind
+├── issue/             # The customer issues, one entity per folder
+│   ├── filed/         # FiledCustomerIssue: one issue filed on the host
+│   │   ├── exception/ # The SEFiledCustomerIssue errors
+│   │   └── filed.py   # The filed issue model
+│   ├── label/         # IssueLabels: the kind labels and the approval label
+│   │   ├── exception/ # The SEIssueLabels errors
+│   │   └── label.py   # The labels model
+│   ├── report/        # IssueFormReport: what rendering the issue forms gave
+│   │   ├── exception/ # The SEIssueFormReport errors
+│   │   └── report.py  # The report model
+│   └── enums.py       # CustomerIssueKind
 ├── record/            # BoardRecord: one item of the board, as it is recorded
 │   ├── exception/     # The SEBoardRecord errors
 │   └── record.py      # The record model

@@ -147,6 +147,19 @@ class StepPerformer:
         self.files.write(project_root, AiToolScope.PROJECT, files, self._on_file)
         return None
 
+    def _issue_forms(self, project_root: Path) -> None:
+        """Write the issue forms of the Git host, when it has some.
+
+        Args:
+            project_root (Path): The project folder.
+        """
+        files = self.files.render_issue_forms(self.config, project_root)
+        if not files:
+            self.logger.debug("The host gives no issue form.")
+            return
+        self.logger.debug("Writing %d issue forms.", len(files))
+        self.files.write(project_root, AiToolScope.PROJECT, files, self._on_file)
+
     async def _dispatch(self, step: SetupStep, project_root: Path) -> Optional[str]:
         """Do the work of a step by its kind.
 
@@ -173,6 +186,7 @@ class StepPerformer:
                 self._harness(name, project_root)
             case SetupStepKind.CI:
                 reason = self._pipeline(project_root)
+                self._issue_forms(project_root)
             case SetupStepKind.VERIFY:
                 await self._verify()
         return reason

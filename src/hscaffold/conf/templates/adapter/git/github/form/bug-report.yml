@@ -6,7 +6,8 @@ body:
   - type: markdown
     attributes:
       value: |
-        **Never paste a secret, a token or a password in this issue.**
+        **Never paste a secret, a token, a password or personal data in this issue.**
+        Mask the logs and screenshots before you attach them.
         Report a security problem through the security policy, never in a public issue.
   - type: textarea
     id: what-happens
@@ -16,12 +17,27 @@ body:
     validations:
       required: true
   - type: input
+    id: where
+    attributes:
+      label: Where
+      description: Say where it happens, such as the command, the page or the step.
+  - type: input
     id: version
     attributes:
       label: Version
       description: The version you run.
     validations:
       required: true
+  - type: input
+    id: run-mode
+    attributes:
+      label: How you run the product
+      description: Say how you run it, such as the command line, a container or a pipeline.
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence
+      description: Add logs or screenshots, with every secret and personal datum masked.
   - type: checkboxes
     id: confirmations
     attributes:

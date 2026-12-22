@@ -1,0 +1,146 @@
+name: "Package winget and Scoop"
+
+on:
+  push:
+    branches: ["develop", "master"]
+    paths:
+      - "packaging/freeze/**"
+      - "packaging/winget/**"
+      - "packaging/scoop/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/package-winget-scoop.yml"
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  # Builds the Windows archive, writes the winget manifests and the Scoop bucket, serves them locally,
+  # validates and installs them, and checks that an archive with one byte changed is refused.
+  windows:
+    name: "winget and Scoop · windows-latest"
+    runs-on: "windows-latest"
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.11"
+          enable-cache: true
+      - name: "Install"
+        run: "uv sync --locked --group freeze --no-editable"
+      - name: "Freeze"
+        id: "freeze"
+        run: "uv run --no-sync python packaging/freeze/freeze_setup.py"
+      - name: "Licences"
+        run: "uv run --no-sync python packaging/freeze/bundled_licences.py"
+      - name: "Archive"
+        id: "archive"
+        run: "uv run --no-sync python packaging/freeze/build_archive.py"
+      - name: "Manifests"
+        id: "manifests"
+        env:
+          HSCAFFOLD_ARCHIVE_FOLDER: "build/archive"
+          HSCAFFOLD_ARCHIVE_BASE_URL: "http://127.0.0.1:8765/archive"
+          HSCAFFOLD_WINGET_FOLDER: "build/winget"
+          HSCAFFOLD_SCOOP_BUCKET: "build/scoop/bucket"
+        run: |
+          uv run --no-project python packaging/winget/manifest.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          uv run --no-project python packaging/scoop/manifest.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: "Tampered"
+        env:
+          HSCAFFOLD_ARCHIVE_FOLDER: "build/archive"
+          HSCAFFOLD_ARCHIVE_BASE_URL: "http://127.0.0.1:8765/tampered"
+          HSCAFFOLD_WINGET_FOLDER: "build/refused/winget"
+          HSCAFFOLD_SCOOP_BUCKET: "build/refused/scoop/bucket"
+        run: |
+          $zip = Get-ChildItem -Path build/archive -Filter *.zip | Select-Object -First 1
+          if (-not $zip) { throw "No zip archive in build/archive." }
+          New-Item -ItemType Directory -Force -Path build/tampered | Out-Null
+          $copy = Join-Path (Resolve-Path build/tampered) $zip.Name
+          Copy-Item -Path $zip.FullName -Destination $copy
+          $bytes = [System.IO.File]::ReadAllBytes($copy)
+          $bytes[$bytes.Length - 1] = $bytes[$bytes.Length - 1] -bxor 0xFF
+          [System.IO.File]::WriteAllBytes($copy, $bytes)
+          uv run --no-project python packaging/winget/manifest.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          uv run --no-project python packaging/scoop/manifest.py
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: "Serve"
+        run: |
+          Start-Process -FilePath python -ArgumentList "-m", "http.server 8765", "--bind 127.0.0.1", "--directory build" -WindowStyle Hidden
+          $ready = $false
+          foreach ($attempt in 1..30) {
+            try {
+              Invoke-WebRequest -Uri "http://127.0.0.1:8765/" -UseBasicParsing | Out-Null
+              $ready = $true
+              break
+            } catch {
+              Start-Sleep -Seconds 1
+            }
+          }
+          if (-not $ready) { throw "The local server did not start." }
+      - name: "Set up winget"
+        run: |
+          if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
+            Install-PackageProvider -Name NuGet -Force | Out-Null
+            Install-Module -Name Microsoft.WinGet.Client -Force -Repository PSGallery | Out-Null
+            Repair-WinGetPackageManager -AllUsers
+          }
+          winget settings --enable LocalManifestFiles
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: "Validate"
+        run: |
+          winget validate --manifest build/winget
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: "Refused by winget"
+        run: |
+          winget install --manifest build/refused/winget --accept-package-agreements --accept-source-agreements --disable-interactivity
+          if ($LASTEXITCODE -eq 0) { throw "winget installed the archive with a changed byte." }
+          exit 0
+      - name: "Install with winget"
+        env:
+          VERSION: "${{ steps.manifests.outputs.version }}"
+        run: |
+          winget install --manifest build/winget --accept-package-agreements --accept-source-agreements --disable-interactivity
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $env:PATH = "$env:LOCALAPPDATA\Microsoft\WinGet\Links;$env:PATH"
+          $found = Get-Command hscaffold -ErrorAction SilentlyContinue
+          if (-not $found) {
+            $package = Get-ChildItem -Path "$env:LOCALAPPDATA\Microsoft\WinGet\Packages" -Filter hscaffold.exe -Recurse | Select-Object -First 1
+            if (-not $package) { throw "winget installed no hscaffold." }
+            $env:PATH = "$($package.DirectoryName);$env:PATH"
+          }
+          $output = (hscaffold --version | Out-String).Trim()
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($output -ne "hscaffold $env:VERSION") { throw "Expected 'hscaffold $env:VERSION', got '$output'." }
+      - name: "Set up Scoop"
+        run: |
+          Invoke-RestMethod -Uri https://get.scoop.sh -OutFile install-scoop.ps1
+          .\install-scoop.ps1 -RunAsAdmin
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "$HOME\scoop\shims" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      - name: "Refused by Scoop"
+        run: |
+          $env:PATH = "$HOME\scoop\shims;$env:PATH"
+          scoop install build/refused/scoop/bucket/hscaffold.json
+          if ($LASTEXITCODE -eq 0) { throw "Scoop installed the archive with a changed byte." }
+          exit 0
+      - name: "Install with Scoop"
+        env:
+          VERSION: "${{ steps.manifests.outputs.version }}"
+        run: |
+          $env:PATH = "$HOME\scoop\shims;$env:PATH"
+          scoop uninstall hscaffold 2>$null
+          scoop install build/scoop/bucket/hscaffold.json
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $output = (hscaffold --version | Out-String).Trim()
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($output -ne "hscaffold $env:VERSION") { throw "Expected 'hscaffold $env:VERSION', got '$output'." }

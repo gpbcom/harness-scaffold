@@ -19,11 +19,13 @@
 > [!NOTE]
 > **Status:** the frozen binaries, their bundled licences and their archive are built, and CI builds, tests and
 > uploads them on Linux, Windows and macOS. The checksums, the credential scan and the signed provenance are built
-> too, and `package-checksums.yml` runs them. Platform signing (Apple notarisation and Windows Authenticode) is not
+> too, and `package-checksums.yml` runs them. The winget and Scoop manifests are generated and checked on a Windows
+> runner. Their publication (the pipeline step, Scoop's `autoupdate` and the pull request to the winget community
+> repository) is T9.07's. Platform signing (Apple notarisation and Windows Authenticode) is not
 > built while [Q4](../docs/specs/07-questions/q4-code-signing-of-the-binaries.md) is open, so the binaries are
 > **unsigned**: macOS and Windows may warn about them when they are opened
 > ([REQ-T10-06](../docs/specs/03-technical/t10-distribution/requirements/req-t10-06-checksums-and-signatures.md),
-> criterion 5). Attaching the archives to a release (T9.07), the install channels and the timing targets stay
+> criterion 5). Attaching the archives to a release (T9.07), the other install channels and the timing targets stay
 > **Proposed** for P9 and later, not built yet. The Homebrew tap is built here ([`homebrew/`](homebrew/README.md)),
 > and publishing its formula on each release waits for T9.07.
 
@@ -59,6 +61,8 @@ package and never changes it. Its entry scripts import the engine's command line
 | The licence of the engine, which the build copies beside the programs | [D8](../docs/specs/06-decisions/vision/d8-apache-2-licence.md) |
 | Licences of the dependencies: no copyleft library in the build | [NFR-LIC-01 and NFR-LIC-02](../docs/specs/05-non-functional/licences-of-dependencies.md) |
 | Packs and adapters found through a registry, third-party ones included, which the frozen build must list too | [REQ-T01-05](../docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md) |
+| Winget and Scoop manifests, generated from the release archive for Windows | [REQ-T10-04](../docs/specs/03-technical/t10-distribution/requirements/req-t10-04-winget-and-scoop.md) |
+| Checksums of the archive, which each manifest checks at install | [REQ-T10-06](../docs/specs/03-technical/t10-distribution/requirements/req-t10-06-checksums-and-signatures.md) |
 | The whole distribution technical capability | [T10](../docs/specs/03-technical/t10-distribution/README.md) |
 
 ## 💼 Business logic
@@ -68,6 +72,10 @@ package and never changes it. Its entry scripts import the engine's command line
 - **Install with the Python tools.** A user who already has `uv` or `pipx` installs the engine with
   `uv tool install harness-scaffold` or `pipx install harness-scaffold`, and gets the `hscaffold` command
   ([REQ-T10-02](../docs/specs/03-technical/t10-distribution/requirements/req-t10-02-pypi-package.md)).
+- **Install with winget or Scoop on Windows.** A Windows user installs the same release archive with winget or Scoop,
+  and gets the `hscaffold` command with no Python installed ([REQ-T10-04](../docs/specs/03-technical/t10-distribution/requirements/req-t10-04-winget-and-scoop.md)).
+- **A changed archive is refused.** Each manifest carries the SHA-256 of the archive, so an archive whose bytes differ
+  from the released ones fails the check at install ([REQ-T10-06](../docs/specs/03-technical/t10-distribution/requirements/req-t10-06-checksums-and-signatures.md)).
 - **Python 3.10 is refused.** The package requires Python `>=3.11`, so an install on Python 3.10 fails, names the bound
   and installs nothing. The bound is proposed and still open ([Q1](../docs/specs/07-questions/q1-minimum-python-version.md)).
 - **A third-party pack installed beside the tool is found.** A pack installed with the tool is listed by the registry of
@@ -248,6 +256,42 @@ flowchart LR
    tool of the system ([`verify.ps1`](checksums/verify.ps1) on Windows), then copies the folder, appends a byte to the
    first artefact, and expects the same check to fail. A check that passes on a changed file stops the job.
 
+### The winget and Scoop manifests
+
+```mermaid
+flowchart LR
+    archive[(build/archive hscaffold-version-windows-x86_64.zip)] --> winget[winget/manifest.py]
+    archive --> scoop[scoop/manifest.py]
+    winget --> wingetout[(build/winget three YAML files)]
+    scoop --> bucket[(build/scoop/bucket hscaffold.json)]
+    wingetout --> validate[validate with winget]
+    bucket --> validate
+    validate --> refused[refused copy: a changed archive fails the hash]
+    validate --> install[winget or Scoop installs hscaffold]
+```
+
+1. **The scripts read the environment.** Both scripts run by path with `uv run --no-project python`, and read the same
+   variables: `HSCAFFOLD_ARCHIVE_FOLDER` is the folder of the archive (`build/archive` by default),
+   `HSCAFFOLD_ARCHIVE_BASE_URL` the address of the folder that serves it, which must be set or the script stops,
+   `HSCAFFOLD_RELEASE_VERSION` the version (read from the archive name when unset). `HSCAFFOLD_WINGET_FOLDER` gives the
+   winget output folder (`build/winget`), and `HSCAFFOLD_SCOOP_BUCKET` the Scoop bucket folder (`build/scoop/bucket`)
+   ([`winget/manifest.py`](winget/manifest.py), [`scoop/manifest.py`](scoop/manifest.py)).
+2. **Winget writes three files.** [`WingetManifest`](winget/manifest.py) writes the files of `Gpbcom.HarnessScaffold`
+   (Proposed identifier): the version file, the installer file, and the locale file for `en-US`. The installer is a
+   `zip` (`InstallerType: zip`) whose nested portable program is `hscaffold.exe`, and it points to the archive by its
+   address. It sets `ArchiveBinariesDependOnPath: true`, so that winget adds the install folder to the path instead of
+   making a symlink: the frozen program needs its DLLs and `lib/` beside it, which a symlink would hide.
+3. **Scoop writes one file.** [`ScoopManifest`](scoop/manifest.py) writes `hscaffold.json` in the bucket folder. Its
+   `architecture` entry for 64 bit holds the archive's address and hash, an `extract_dir` named after the archive, and
+   `bin` names `hscaffold.exe`. The bucket file name is Proposed, as the specifications do not settle it.
+4. **The hash is taken from the archive.** Each script reads the archive's bytes and writes their SHA-256: upper case
+   for winget, lower case for Scoop. A changed archive therefore has another hash, and winget or Scoop refuses it at
+   install ([REQ-T10-06](../docs/specs/03-technical/t10-distribution/requirements/req-t10-06-checksums-and-signatures.md)).
+5. **The workflow checks them.** The [`package-winget-scoop.yml`](../.github/workflows/package-winget-scoop.yml)
+   workflow builds the Windows archive, writes both sets of manifests, serves `build` on `127.0.0.1:8765` with a local
+   Python HTTP server, and validates the manifests there on a Windows runner. Publication is not in this workflow: it is
+   T9.07's.
+
 ### The classes and entry scripts
 
 | Item | File | Does |
@@ -257,6 +301,8 @@ flowchart LR
 | `BuildArchive` | [`build_archive.py`](freeze/build_archive.py) | `name()` gives `hscaffold-<version>-<os>-<arch>` from the system and the machine, `suffix()` gives `.zip` on Windows and `.tar.gz` elsewhere, and `write()` packs the build into `build/archive/` after checking it holds a `LICENSE` file |
 | `hscaffold_entry.py` | [`hscaffold_entry.py`](freeze/hscaffold_entry.py) | Has no class: its `__main__` block calls `HscaffoldCommand.main()`, so the frozen `hscaffold` is the console script |
 | `RegistryListingEntry` | [`registry_listing_entry.py`](freeze/registry_listing_entry.py) | `listing()` gives the sorted names of every kind of the registry, keyed by the kind's value (and raises `SERegistryDuplicateNameError` when two packages declare one name for one kind), `text()` renders it as one JSON line with sorted keys, and the static `main()` configures the logs on stderr, so that standard output holds the listing alone, and writes it. It imports no target: it only reads the entry points |
+| `WingetManifest` | [`winget/manifest.py`](winget/manifest.py) | Writes the three winget files of `Gpbcom.HarnessScaffold` (version, installer as a zip with a nested `hscaffold.exe`, locale) into `build/winget`, with the SHA-256 of the archive taken from its bytes. `HSCAFFOLD_ARCHIVE_BASE_URL` is required |
+| `ScoopManifest` | [`scoop/manifest.py`](scoop/manifest.py) | Writes `hscaffold.json` into `build/scoop/bucket`, with the archive's address and its lower-case SHA-256 under the 64 bit architecture |
 | `DistributionMetadata` | [`metadata.py`](pypi/metadata.py) | Reads the wheel and the source package that `uv build` wrote to `dist/`, and lists every way their metadata misses what PyPI must receive. Reads the environment variables of its `main()` only through the folder it is given |
 | `PackageIndex` | [`index.py`](pypi/index.py) | Asks the JSON API of an index whether one version is published: `HSCAFFOLD_RELEASE_VERSION` is the version, `HSCAFFOLD_PACKAGE_INDEX` the index (PyPI by default), and `GITHUB_OUTPUT` and `GITHUB_STEP_SUMMARY` receive the answer |
 | `ToolEnvironment` | [`environment.py`](pypi/environment.py) | Finds the interpreter of the environment that `uv tool install` or `pipx install` made, and checks the registry listing of that interpreter for a pack. `HSCAFFOLD_TOOL_FOLDER` is the environment's folder, `HSCAFFOLD_EXPECTED_PACK` the pack's name (`throwaway` by default) |
@@ -299,10 +345,14 @@ packaging/
 │   ├── README.md                      # The Homebrew tap, its formula and its tests
 │   ├── formula.py                     # HomebrewFormula: writes the formula from SHA256SUMS
 │   └── hscaffold.rb.template          # Ruby template of the formula
-└── checksums/
-    ├── sums.py                        # ChecksumFile: writes SHA256SUMS for the release folder
-    ├── scan.py                        # SecretScan: refuses a release holding a credential
-    └── verify.ps1                     # Windows check of SHA256SUMS with Get-FileHash
+├── checksums/
+│   ├── sums.py                        # ChecksumFile: writes SHA256SUMS for the release folder
+│   ├── scan.py                        # SecretScan: refuses a release holding a credential
+│   └── verify.ps1                     # Windows check of SHA256SUMS with Get-FileHash
+├── winget/
+│   └── manifest.py                    # WingetManifest: the winget manifests of the Windows archive
+└── scoop/
+    └── manifest.py                    # ScoopManifest: the Scoop bucket manifest of the Windows archive
 ```
 
 ## 🚀 Usage
@@ -332,6 +382,18 @@ cd release && shasum -a 256 -c SHA256SUMS  # macOS
 pwsh -File packaging/checksums/verify.ps1 -Folder release   # Windows
 ```
 
+To generate the winget and Scoop manifests from a built Windows archive, serve the archive folder and run both scripts
+with its address:
+
+```bash
+HSCAFFOLD_ARCHIVE_FOLDER=build/archive HSCAFFOLD_ARCHIVE_BASE_URL=http://127.0.0.1:8765 \
+  HSCAFFOLD_RELEASE_VERSION=1.0.0 uv run --no-project python packaging/winget/manifest.py
+HSCAFFOLD_ARCHIVE_FOLDER=build/archive HSCAFFOLD_ARCHIVE_BASE_URL=http://127.0.0.1:8765 \
+  HSCAFFOLD_RELEASE_VERSION=1.0.0 uv run --no-project python packaging/scoop/manifest.py
+```
+
+The winget files are written to `build/winget/` and the Scoop manifest to `build/scoop/bucket/hscaffold.json`.
+
 ## ✅ Testing
 
 The frozen build and the archive are tested with the folders given to the tests:
@@ -341,6 +403,7 @@ HSCAFFOLD_FROZEN_BUILD=build/freeze HSCAFFOLD_FROZEN_ARCHIVE=build/archive uv ru
 ```
 
 The checksums are tested with `uv run pytest tests/packaging/checksum -n 2`.
+The winget and Scoop manifests are tested with `uv run pytest tests/packaging/winget tests/packaging/scoop -n 2`.
 The Homebrew formula generator is tested with `uv run pytest tests/packaging/homebrew/formula -n 2`, and the tap is
 tested on macOS and Linux by the `package-homebrew` workflow.
 
@@ -353,6 +416,8 @@ here and not on a user's machine.
 
 - [T10, distribution](../docs/specs/03-technical/t10-distribution/README.md), and its requirements, among them
   [REQ-T10-01](../docs/specs/03-technical/t10-distribution/requirements/req-t10-01-frozen-binaries-for-every-platform.md).
+- [REQ-T10-04, winget and Scoop](../docs/specs/03-technical/t10-distribution/requirements/req-t10-04-winget-and-scoop.md)
+  and [REQ-T10-06, checksums and signatures](../docs/specs/03-technical/t10-distribution/requirements/req-t10-06-checksums-and-signatures.md).
 - [D17, install channels](../docs/specs/06-decisions/distribution/d17-install-channels.md) and
   [D8, Apache-2.0 licence](../docs/specs/06-decisions/vision/d8-apache-2-licence.md).
 - [NFR-LIC-01 and NFR-LIC-02, licences of dependencies](../docs/specs/05-non-functional/licences-of-dependencies.md).
@@ -370,7 +435,8 @@ here and not on a user's machine.
 - The [CI workflows](../.github/workflows/README.md), where the `package-binaries` and `package-checksums` workflows run.
 
 **Proposed for P9 and later, not built here:** attaching the archives to a release (T9.07), publishing the Homebrew
-formula to the tap on each release (T9.07), the winget and Scoop manifests, the install scripts (`install.sh` and
+formula to the tap on each release (T9.07), the publication of the winget and Scoop manifests
+(T9.07), the install scripts (`install.sh` and
 `install.ps1`), platform signing (Apple notarisation and Windows Authenticode, open question Q4) and the timing targets
 of [NFR-PERF-01](../docs/specs/05-non-functional/performance.md).
 

@@ -20,8 +20,10 @@ from tests.harness.plan_paths.helpers import (
     K25_STALE,
     K26_FIXED,
     K26_STALE,
+    T5_12_CASES,
     T7_01_PLACES,
     T7_02_INCLUDES,
+    T7_11_LAYOUT,
     TICKET,
     a_task,
     git,
@@ -301,3 +303,123 @@ class TestStalePlanPaths:
         result = run_check(tmp_path)
         assert result.returncode == 1
         assert f"K10: {refused}, which does not exist" in result.stdout
+
+    @pytest.mark.parametrize(
+        "files",
+        [
+            [
+                "src/hscaffold/module/adoption/importer/__init__.py",
+                "src/hscaffold/module/adoption/importer/exception/importer_errors.py",
+            ],
+            [
+                "src/hscaffold/module/adoption/importer/source/source.py",
+                "src/hscaffold/module/adoption/importer/source/bmad/bmad.py",
+            ],
+        ],
+    )
+    def test_t7_11_k08_a_product_task_reads_the_files_of_a_layout_its_code_reads_as_data(
+        self, tmp_path: Path, files: List[str]
+    ) -> None:
+        page = "docs/specs/02-functional/f25-devops-agents/business-rules/br-f25-11-agents-metered-and-audited.md"
+        task = a_task("K08", f"Specifications: UC-F2-08 ({page}).\n\n{T7_11_LAYOUT}", files=files)
+        task["interface"] = T7_11_LAYOUT
+        write_plan(make_tree(tmp_path), [task])
+        result = run_check(tmp_path)
+        assert (result.returncode, result.stdout) == (0, "")
+
+    @pytest.mark.parametrize(
+        ("brief", "files", "done_when", "refused"),
+        [
+            (
+                f"{T7_11_LAYOUT}\nFollow docs/specs/02-functional/f25-devops-agents/business-rules/"
+                "br-f25-12-audited.md.",
+                ["src/hscaffold/module/adoption/importer/source/bmad/bmad.py"],
+                "It works.",
+                "its brief cites docs/specs/02-functional/f25-devops-agents/business-rules/br-f25-12-audited.md",
+            ),
+            (
+                'Read docs/prd.md first, then write `FOLDER = "docs"`.',
+                ["src/hscaffold/module/adoption/importer/source/bmad/bmad.py"],
+                "It works.",
+                "its brief cites docs/prd.md",
+            ),
+            (
+                T7_11_LAYOUT,
+                ["src/hscaffold/module/adoption/importer/source/bmad/bmad.py"],
+                "`cat docs/prd.md` prints it.",
+                "its done_when cites docs/prd.md",
+            ),
+            (
+                f"{T7_11_LAYOUT}    It extends T7.01's docs/reader.md.",
+                ["src/hscaffold/module/adoption/importer/source/bmad/bmad.py"],
+                "It works.",
+                "its brief reads docs/reader.md as T7.01's, but it does not exist",
+            ),
+            (
+                'ROOT = "tests"; it reads tests/harness/plan_paths/test_reader.py.',
+                ["src/hscaffold/module/adoption/importer/source/bmad/bmad.py"],
+                "It works.",
+                "its brief cites tests/harness/plan_paths/test_reader.py",
+            ),
+            (
+                'FOLDER = ".claude"; marker: .claude/rules/prd.md is a file.',
+                [".claude/scripts/rules/rule_index.py"],
+                "It works.",
+                "its brief cites .claude/rules/prd.md",
+            ),
+        ],
+    )
+    def test_a_layout_path_in_another_paragraph_a_done_when_a_package_or_a_harness_task_is_still_refused(
+        self, tmp_path: Path, brief: str, files: List[str], done_when: str, refused: str
+    ) -> None:
+        write_plan(make_tree(tmp_path), [a_task("K08", brief, files=files, done_when=done_when)])
+        result = run_check(tmp_path)
+        assert result.returncode == 1
+        assert f"K08: {refused}" in result.stdout
+
+    def test_t5_12_k08_a_test_task_reads_an_inline_list_of_its_inputs_as_data(self, tmp_path: Path) -> None:
+        files = [
+            "tests/module/ticket/phase/graph/test_graph.py",
+            "tests/module/ticket/phase/exception/test_ticket_phase_errors.py",
+        ]
+        task = a_task("K08", f"Write the tests of `CodeGraphPath`.\n\n{T5_12_CASES}", files=files)
+        write_plan(make_tree(tmp_path), [task])
+        result = run_check(tmp_path)
+        assert (result.returncode, result.stdout) == (0, "")
+
+    @pytest.mark.parametrize(
+        ("brief", "files", "done_when", "refused"),
+        [
+            (
+                "Read `docs/specs/README.md`, `docs/guide.md`, `docs/.graphify-notes.md` first.",
+                ["tests/module/ticket/phase/graph/test_graph.py"],
+                "It works.",
+                "its brief cites docs/.graphify-notes.md",
+            ),
+            (
+                "these are not: `graphify.py`, `docs/.graphify-notes.md`.",
+                ["tests/module/ticket/phase/graph/test_graph.py"],
+                "It works.",
+                "its brief cites docs/.graphify-notes.md",
+            ),
+            (
+                "Write the tests.",
+                ["tests/module/ticket/phase/graph/test_graph.py"],
+                "`cat docs/.graphify-notes.md`, `graphify.py`, `uv run pytest tests/module/ticket/phase/graph`.",
+                "its done_when cites docs/.graphify-notes.md",
+            ),
+            (
+                T5_12_CASES,
+                ["tests/module/ticket/phase/graph/test_graph.py", "src/hscaffold/module/ticket/phase/graph/graph.py"],
+                "It works.",
+                "its brief cites docs/.graphify-notes.md",
+            ),
+        ],
+    )
+    def test_a_list_of_paths_only_a_done_when_list_or_a_task_owning_code_is_still_refused(
+        self, tmp_path: Path, brief: str, files: List[str], done_when: str, refused: str
+    ) -> None:
+        write_plan(make_tree(tmp_path), [a_task("K08", brief, files=files, done_when=done_when)])
+        result = run_check(tmp_path)
+        assert result.returncode == 1
+        assert f"K08: {refused}, which does not exist" in result.stdout

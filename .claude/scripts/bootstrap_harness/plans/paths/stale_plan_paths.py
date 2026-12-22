@@ -93,6 +93,18 @@ class StalePlanPaths:
           (a kind of file fed ``docs/guide.md``): when such a task names ``TMP_FIXTURE`` in its ``brief`` or its
           ``interface``, a path it cites there is not refused, whatever its parent folder, unless it is the target of
           a Markdown link (``[UC-F4-10](docs/specs/...)``), which cites a page (T3.35 K05, 2026-12-18).
+        - **A task of the product reads the files of a layout its code reads as that project's data** (a reader of
+          BMAD projects, ``class BmadReader: FOLDER = "docs"; marker: docs/prd.md is a file``): when no file of a task
+          is in ``HARNESS_AREAS``, a path its ``brief`` or its ``interface`` cites after a constant of code assigned
+          the path's first folder, as one quoted name, in the same paragraph, is not read, unless that folder is one of
+          ``PACKAGE_FOLDERS``, where the product's own code lives, or the path is attributed to another ticket
+          (T7.11 K07 and K08, 2026-12-22). A page cited in another paragraph or before the assignment, any path of a
+          ``done_when`` and every path of a task of the harness are still read.
+        - **A test task of the product reads the items of an inline list of inputs as data** (the cases of a path
+          predicate, ``these are not: `graphify.py`, `src/graphify/x.py`, `docs/.graphify-notes.md` ``): when every file
+          of a task sits in a ``TESTS_FOLDER`` and none in ``HARNESS_AREAS``, a path its ``brief`` or its ``interface``
+          writes as a whole item of an ``enumerated`` list, which mixes it with a bare name, is not read (T5.12 K08,
+          2026-12-22). A list of paths only, a ``done_when`` and a task that owns code are still read.
         - Those readings are kept narrow, so that a real stale citation is still refused: a missing page of a folder
           that exists (a renamed page), cited by a test task that writes nothing in ``tmp_path`` or cited as a link,
           a path attributed to another ticket, a ``--folder`` of a ``done_when``, any path of the ``done_when`` (its
@@ -293,6 +305,49 @@ class StalePlanPaths:
             self.logger.debug("%s is the target of an include line, data of a parser: not read.", reference.path)
         return target
 
+    def _layout_file(self, reference: PathReference, product: bool) -> bool:
+        """Tell whether a product task cites a path as a file of the layout of a project its code reads.
+
+        Args:
+            reference (PathReference): The cited path.
+            product (bool): Whether no file of the task is in the harness.
+
+        Returns:
+            bool: ``True`` when the path is ``layout``, cited in a field of ``DESCRIBING_FIELDS``, attributed to no
+            ticket, and its first folder is none of ``PACKAGE_FOLDERS``.
+        """
+        layout = (
+            product
+            and reference.layout
+            and reference.field in self.DESCRIBING_FIELDS
+            and not reference.attributed_to
+            and reference.path.split("/", 1)[0] not in self.PACKAGE_FOLDERS
+        )
+        if layout:
+            self.logger.debug("%s is a file of a layout the code reads in a project: not read.", reference.path)
+        return layout
+
+    def _example_input(self, reference: PathReference, test_task: bool) -> bool:
+        """Tell whether a test task of the product writes a path as one input of an inline list of its cases.
+
+        Args:
+            reference (PathReference): The cited path.
+            test_task (bool): Whether every file of the task is a test file of the product.
+
+        Returns:
+            bool: ``True`` when the path is ``enumerated``, cited in a field of ``DESCRIBING_FIELDS`` and attributed to
+            no ticket.
+        """
+        example = (
+            test_task
+            and reference.enumerated
+            and reference.field in self.DESCRIBING_FIELDS
+            and not reference.attributed_to
+        )
+        if example:
+            self.logger.debug("%s is one input of a test's inline list of cases: not read.", reference.path)
+        return example
+
     def _in_tests(self, entry: str) -> bool:
         """Tell whether a path a task owns is a test file: one of its folders is ``TESTS_FOLDER``.
 
@@ -469,6 +524,8 @@ class StalePlanPaths:
                     self._generated(reference, product)
                     or self._candidate(reference, product)
                     or self._include_target(reference, product)
+                    or self._layout_file(reference, product)
+                    or self._example_input(reference, test_task)
                 ):
                     continue
                 problem = self._reference_problem(reference, entries, paths, own_folder, test_task, in_tmp_path)

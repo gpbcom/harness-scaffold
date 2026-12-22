@@ -18,6 +18,10 @@ class PathReference(NamedTuple):
             (``("docs/specs", "docs/specifications")``): a candidate the product looks for in a project it reads.
         included (bool): Whether the text writes it after an ``@`` (``@docs/rules.md``, ``@./docs/rules.md``): the
             target of an include line of an instruction file, which the product parses.
+        layout (bool): Whether the text assigns its first folder to a constant in code earlier in the same paragraph
+            (``FOLDER = "docs"``, then ``docs/prd.md``): a file of the layout of a project the product reads.
+        enumerated (bool): Whether it is one item of an inline list of code values that holds a bare name
+            (``graphify.py``, ``src/graphify/x.py``, ``docs/.graphify-notes.md``): an input a test feeds the code.
     """
 
     path: str
@@ -27,3 +31,5 @@ class PathReference(NamedTuple):
     linked: bool = False
     listed: bool = False
     included: bool = False
+    layout: bool = False
+    enumerated: bool = False

@@ -4,6 +4,7 @@ import ast
 from pathlib import Path
 from typing import ClassVar, Dict, FrozenSet, List, Optional, Set
 
+from tests.convention.base.class_index import ClassSite
 from tests.convention.base.rule import RuleScanner
 
 
@@ -39,13 +40,12 @@ class ProcessScanner(RuleScanner):
             return f"{module}.{name}"
         return None
 
-    def _file_breaches(self, path: Path, allowed: Set[str]) -> List[str]:
+    def _file_breaches(self, path: Path, allowed: Set[ClassSite]) -> List[str]:
         tree = self.parse(path)
         imported = self._imported(tree)
         found: List[str] = []
         for node in tree.body:
-            owner = node.name if isinstance(node, ast.ClassDef) else None
-            if owner in allowed:
+            if isinstance(node, ast.ClassDef) and (path, node.name) in allowed:
                 continue
             for call in ast.walk(node):
                 if not isinstance(call, ast.Call):
@@ -57,8 +57,7 @@ class ProcessScanner(RuleScanner):
         return found
 
     def breaches(self) -> List[str]:
-        classes = [node for _, node in self.source_classes()]
-        allowed = self.derived(classes, self.ROOTS)
+        allowed = self.derived(self.source_classes(), self.ROOTS)
         found: List[str] = []
         for path in self.source_files():
             found.extend(self._file_breaches(path, allowed))

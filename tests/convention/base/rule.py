@@ -5,6 +5,7 @@ from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import FrozenSet, Iterator, List, Set, Tuple, Union
 
+from tests.convention.base.class_index import ClassIndex, ClassSite
 from tests.convention.helpers import SKIPPED_FOLDERS, SOURCE_FOLDER, TESTS_FOLDER
 
 FunctionNode = Union[ast.FunctionDef, ast.AsyncFunctionDef]
@@ -73,17 +74,13 @@ class RuleScanner(ABC):
     def source_classes(self) -> List[Tuple[Path, ast.ClassDef]]:
         return [(path, node) for path in self.source_files() for node in self.top_classes(path)]
 
-    def derived(self, classes: List[ast.ClassDef], roots: FrozenSet[str]) -> Set[str]:
-        """Return the names of the classes whose base resolves, by name and transitively, to one of the roots."""
-        names: Set[str] = set(roots)
-        grown = True
-        while grown:
-            grown = False
-            for node in classes:
-                if node.name not in names and self.base_names(node) & names:
-                    names.add(node.name)
-                    grown = True
-        return names - roots
+    def derived(self, classes: List[Tuple[Path, ast.ClassDef]], roots: FrozenSet[str]) -> Set[ClassSite]:
+        """Return the classes, as (file, name), whose own bases resolve, transitively, to one of the roots.
+
+        Each class is known by its own definition (``ClassIndex``), never by its bare name, so that a class that only
+        shares its name with a derived one is not taken for it.
+        """
+        return ClassIndex(self.root, classes).derived(roots)
 
     def functions(self, tree: ast.AST) -> Iterator[FunctionNode]:
         for node in ast.walk(tree):

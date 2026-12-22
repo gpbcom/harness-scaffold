@@ -13,8 +13,7 @@ class RunnableFactoryScanner(RuleScanner):
     FACTORIES: ClassVar[str] = "factory"
 
     def breaches(self) -> List[str]:
-        classes = [node for _, node in self.source_classes()]
-        runnables = self.derived(classes, self.ROOTS)
+        runnables = {name for _, name in self.derived(self.source_classes(), self.ROOTS)}
         found: List[str] = []
         for path in self.source_files():
             if self.FACTORIES in path.relative_to(self.root).parts:

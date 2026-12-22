@@ -99,9 +99,15 @@ flowchart LR
    `tests/` (`test_files`) or both (`all_files`), skipping `.git`, `.venv`, `node_modules`, `__pycache__`, the mypy,
    ruff and pytest caches, `dist` and `build` (`SKIPPED_FOLDERS` in [`helpers.py`](helpers.py)). It also gives the
    helpers the scanners share: `parse`, `where`, `base_names`, `name_of`, `top_classes`, `derived` (classes derived
-   from a root, by name and transitively), `functions`, `annotations` and `string_annotation`. The logging scanners
-   share [`scanner/log/log.py`](scanner/log/log.py) (`LogScanner`: the log methods, data holders, and which files are
-   scanned, `model/` excluded).
+   from a root, transitively, each as its file and name), `functions`, `annotations` and `string_annotation`. The
+   logging scanners share [`scanner/log/log.py`](scanner/log/log.py) (`LogScanner`: the log methods, data holders, and
+   which files are scanned, `model/` excluded).
+   `derived` is [`base/class_index.py`](base/class_index.py) (`ClassIndex`): a class is known by its own definition,
+   never by its bare name, so that a `ReviewDecision(BaseModel)` is not taken for an enum when another file defines a
+   `ReviewDecision(StrEnum)`. A base resolves to the class of its name in the same file, else to the class its
+   `from ... import` brings in from the tree (followed through re-exports), else to the only class of that name. A
+   name several classes share, that the file neither defines nor imports, resolves to none. A base written with a
+   root's name (`StrEnum`, `Exception`, `AsyncRunnable`...) is that root.
 4. **A fixture is a broken tree.** [`base/fixture_tree.py`](base/fixture_tree.py) (`FixtureTree.materialise`) copies the
    `*.py.txt` files of `fixtures/<rule>/` into a temporary folder, dropping the `.txt`, so that ruff, mypy and the
    other scanners never read a broken file as code. `fixtures/clean/` (31 files) breaks no rule.
@@ -117,6 +123,9 @@ flowchart LR
 
 [`scanner/layout/test_layer_import.py`](scanner/layout/test_layer_import.py) is the one test beside a scanner: it tries
 every pair of layers in both directions.
+[`base/test_class_index.py`](base/test_class_index.py) proves that a class sharing an enum's name is no enum for
+`enum-placement`, `enum-unique` and `kebab-case-values`, and that a base imported under a shared name resolves to the
+class it imports.
 
 ### The rules
 
@@ -222,7 +231,7 @@ tests/convention/
 ├── test_broken_fixtures.py         # Every broken fixture is refused, once, by its rule
 ├── test_new_package.py             # A new empty package passes every rule
 ├── test_repository_conventions.py  # The repository itself passes every rule
-├── base/                           # RuleScanner (rule.py) and FixtureTree (fixture_tree.py)
+├── base/                           # RuleScanner (rule.py), ClassIndex (class_index.py), FixtureTree (fixture_tree.py)
 ├── catalog/                        # ConventionRule (rule.py) and RuleCatalog (rule_catalog.py)
 ├── fixtures/                       # One folder per rule of broken *.py.txt files, and clean/
 └── scanner/                        # One scanner per rule, in a folder per topic

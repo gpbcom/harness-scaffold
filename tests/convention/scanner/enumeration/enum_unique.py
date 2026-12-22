@@ -11,9 +11,9 @@ class EnumUniqueScanner(RuleScanner):
 
     def breaches(self) -> List[str]:
         classes = self.source_classes()
-        enums = self.derived([node for _, node in classes], EnumPlacementScanner.ENUM_BASES)
+        enums = self.derived(classes, EnumPlacementScanner.ENUM_BASES)
         return sorted(
             f"{self.where(path, node.lineno)} {node.name} lacks @unique"
             for path, node in classes
-            if node.name in enums and "unique" not in {self.name_of(item) for item in node.decorator_list}
+            if (path, node.name) in enums and "unique" not in {self.name_of(item) for item in node.decorator_list}
         )

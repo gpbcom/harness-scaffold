@@ -27,7 +27,12 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
     in the tree the worker started from) is theirs, not the worker's: a pytest failure, and a `mypy` error too
     (`"classify": "mypy"`, `FailureClassifier._classify_mypy`), as long as every file of its `error:` lines is such a
     test; any error in another file still sends the worker back (T6.08's K12 was refused twice for another task's
-    test);
+    test). **A failed `tests/convention` is judged on the files its breaches name, never on its own path**
+    (`FailureClassifier._classify_pytest`, L-152): when every one belongs to another task of the ticket (in the tree
+    the worker started from, not in `HEAD`) or to another open ticket (its files of TKT-16), the worker goes through
+    with a note naming each file and its holder; a file of the worker, a folder holding one, a file nobody holds, or a
+    failure that names no file still sends it back (T5.31's K09 and K10 were refused for a file of T8.05, integrated
+    uncommitted in the shared checkout);
   - the front ends CI selects (every front end a shared package reaches), and `pnpm install --frozen-lockfile` before
     them **only where `node_modules` is missing** (`"unless": "node_modules"`), so that a `pnpm-lock.yaml` out of date
     fails here once, never a fresh install at every stop;
@@ -75,6 +80,8 @@ checkout and its sub-folders left alone (`test_check_touched.py`), the selection
 `runs/test_check_touched_scope.py` fails when a documentation-only change (a `.claude/**/*.md` page among them) runs or
 lists a check, when a package or harness change lists the whole `tests` suite or another package's tests, or when
 `pnpm install` is listed where `node_modules` exists; `runs/test_check_touched_mypy.py` when `mypy` errors only in another task's test send the worker back, or when an error
-in its own file lets it through; `runs/test_check_touched_worktree.py` when the checks run
+in its own file lets it through; `others/test_check_touched_conventions.py` when a `tests/convention` failure only in
+files of another task or another open ticket sends the worker back, or when one naming its own file, a folder holding
+it, a file nobody holds or no file lets it through; `runs/test_check_touched_worktree.py` when the checks run
 anywhere but the worker's worktree, when a clean tree is made, or when they run without holding a heavy-work slot;
 `grep -n 'tkt-13' .claude/rules/tickets.md docs/harness/rules/tkt-13.md` finds the index entry and the heading.

@@ -198,6 +198,30 @@ class WorkerChanges:
         self.logger.debug("The worker changed %d files since the base.", len(found))
         return sorted(f for f in found if f and (top / f).exists())
 
+    def other_task_files(self, top: Path, git_dir: Path, own: List[str]) -> Set[str]:
+        """Return the files of the other tasks: in the tree the worker started from, not in ``HEAD``, nor its own.
+
+        Args:
+            top (Path): The worktree.
+            git_dir (Path): Its git directory.
+            own (List[str]): The worker's own files.
+
+        Returns:
+            Set[str]: The files of the other tasks, their tests included.
+
+        Notes:
+            - The tree the worker started from is the ticket's home: the ticket's earlier waves, and, in the shared
+              main checkout, the work the other open tickets integrated there, uncommitted (TKT-16).
+        """
+        marker = git_dir / self.BASE_TREE_FILE
+        if not marker.is_file():
+            self.logger.debug("The worker has no start tree: no other task has files.")
+            return set()
+        names = self.git(top, "diff", "--name-only", "HEAD", marker.read_text(encoding="utf-8").strip())[1].splitlines()
+        others = {name for name in names if name and name not in own}
+        self.logger.debug("The other tasks have %d files.", len(others))
+        return others
+
     def other_task_tests(self, top: Path, git_dir: Path, own: List[str]) -> Set[str]:
         """Return the test files of the ticket's other tasks: in the tree the worker started from, not in ``HEAD``.
 
@@ -213,12 +237,7 @@ class WorkerChanges:
             Tests come first (TKT-4): a later task's tests fail until its implementation lands, so their failures
             belong to that task, never to this worker.
         """
-        marker = git_dir / self.BASE_TREE_FILE
-        if not marker.is_file():
-            self.logger.debug("The worker has no start tree: no other task has tests.")
-            return set()
-        names = self.git(top, "diff", "--name-only", "HEAD", marker.read_text(encoding="utf-8").strip())[1].splitlines()
-        others = {name for name in names if name and self.TESTS_PATTERN.search(name) and name not in own}
+        others = {name for name in self.other_task_files(top, git_dir, own) if self.TESTS_PATTERN.search(name)}
         self.logger.debug("The other tasks have %d test files.", len(others))
         return others
 

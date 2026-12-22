@@ -58,6 +58,26 @@ class BuiltinChecks:
     # Publicly Exposed Methods #
     ############################
 
+    def open_ticket_owners(self, top: Path, ticket: str) -> Optional[Dict[str, str]]:
+        """Return every file or folder another open ticket owns, with that ticket (TKT-16).
+
+        Args:
+            top (Path): The worker's worktree.
+            ticket (str): The worker's ticket.
+
+        Returns:
+            Optional[Dict[str, str]]: Each file or folder with its owner, empty for a worker of no ticket, or ``None``
+            when the states of the open tickets cannot be read.
+        """
+        if not ticket:
+            self.logger.debug("The worker has no ticket: no other open ticket holds its files.")
+            return {}
+        try:
+            return self.states.owners_of_files(top, ticket)
+        except (SETicketTreeError, OSError, ValueError) as error:
+            self.logger.info("The files of the open tickets are unknown (%s).", type(error).__name__)
+            return None
+
     def ownership_problems(self, top: Path, ticket: str, own: List[str]) -> List[Tuple[str, str]]:
         """Return the worker's files that another open ticket owns: ``integrate`` would refuse them (TKT-16).
 
@@ -69,11 +89,9 @@ class BuiltinChecks:
         Returns:
             List[Tuple[str, str]]: Each such file, with the problem.
         """
-        try:
-            owners = self.states.owners_of_files(top, ticket)
-        except (SETicketTreeError, OSError, ValueError) as error:
-            self.logger.info("The files of the open tickets are unknown (%s).", type(error).__name__)
-            self.notes.append(f"note: the files of the open tickets are unknown ({type(error).__name__}).")
+        owners = self.open_ticket_owners(top, ticket)
+        if owners is None:
+            self.notes.append("note: the files of the open tickets are unknown.")
             return []
         found = []
         for name in own:

@@ -12,6 +12,7 @@ from bootstrap_harness.checks.load.heavy_slots import HeavySlots
 from bootstrap_harness.checks.models.exceptions import SESlotWaitError
 from bootstrap_harness.hooks.touched.builtin_checks import BuiltinChecks
 from bootstrap_harness.hooks.touched.failure_classifier import FailureClassifier
+from bootstrap_harness.hooks.touched.models.failure_owners import FailureOwners
 from bootstrap_harness.hooks.touched.selection.check_planner import CheckPlanner
 from bootstrap_harness.hooks.touched.worker_changes import WorkerChanges
 from bootstrap_harness.models.json_types import JsonTypes
@@ -115,8 +116,37 @@ class TouchedChecksRunner:
         self.logger.debug("The command %s ended with exit code %d.", argv[0], code)
         return code, output
 
+    def _owners(self, top: Path, git_dir: Path, ticket: str, own: List[str]) -> FailureOwners:
+        """Return who holds the files a failed check may name: the worker, the other tasks, the other open tickets.
+
+        Args:
+            top (Path): The worker's worktree.
+            git_dir (Path): Its git directory.
+            ticket (str): The worker's ticket, or an empty string.
+            own (List[str]): The worker's own files.
+
+        Returns:
+            FailureOwners: The holders of the files.
+        """
+        open_tickets = self.builtins.open_ticket_owners(top, ticket) or {}
+        owners = FailureOwners(
+            own=set(own),
+            other_tests=self.changes.other_task_tests(top, git_dir, own),
+            other_files=self.changes.other_task_files(top, git_dir, own),
+            open_tickets=open_tickets,
+        )
+        self.logger.debug(
+            "The other tasks hold %d files, the other open tickets %d.", len(owners.other_files), len(open_tickets)
+        )
+        return owners
+
     def _run_planned(
-        self, top: Path, rules: List[JsonTypes.Object], own: List[str], checks: Optional[CheckTools], others: List[str]
+        self,
+        top: Path,
+        rules: List[JsonTypes.Object],
+        own: List[str],
+        checks: Optional[CheckTools],
+        owners: FailureOwners,
     ) -> List[Tuple[str, str]]:
         """Run the planned checks in the worktree and return the blocking failures.
 
@@ -125,7 +155,7 @@ class TouchedChecksRunner:
             rules (List[JsonTypes.Object]): The rules of the catalogue.
             own (List[str]): The worker's own files.
             checks (Optional[CheckTools]): The parts of the verifier's checks, when given.
-            others (List[str]): The test files of the ticket's other tasks.
+            owners (FailureOwners): Who holds the files a failure may name.
 
         Returns:
             List[Tuple[str, str]]: The blocking failures, each with the name of its check and the tail of its output.
@@ -139,7 +169,7 @@ class TouchedChecksRunner:
             if self.classifier.missing_tool(code, output, top, checks):
                 self.notes.append(f"note: {name} skipped, a tool or a third-party module is missing.")
                 continue
-            blocking, note = self.classifier.classify(kind, output, top, tests_only, set(others), checks)
+            blocking, note = self.classifier.classify(kind, output, top, tests_only, owners, checks)
             if not blocking:
                 self.notes.append(f"note: {name}: {note}")
                 continue
@@ -196,11 +226,11 @@ class TouchedChecksRunner:
                 failures.append((builtins[kind], "\n".join(sorted({text for _, text in problems}))))
         if not self.planner.plan_commands(top, rules, own, checks):
             return failures
-        others = sorted(self.changes.other_task_tests(top, git_dir, own))
+        owners = self._owners(top, git_dir, ticket, own)
         holder = f"hook {ticket or 'worker'} {top.name}"
         try:
             with self.slots.held(top, holder, wait_limit_s=self.WAIT_LIMIT_S):
-                failures.extend(self._run_planned(top, rules, own, checks, others))
+                failures.extend(self._run_planned(top, rules, own, checks, owners))
         except SESlotWaitError as error:
             self.logger.warning("%s had no heavy-work slot: its checks are left to the verifier.", holder)
             self.notes.append(

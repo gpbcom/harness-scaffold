@@ -23,6 +23,7 @@ from hscaffold.model.core.config.pm.config import ProjectManagementConfig
 from hscaffold.model.core.config.project.config import ProjectConfig
 from hscaffold.model.core.config.rule.config import RulesConfig
 from hscaffold.model.core.config.spec.config import SpecsConfig
+from hscaffold.model.core.config.team.config import TeamConfig
 
 
 class HarnessConfig(HarnessSection):
@@ -41,6 +42,7 @@ class HarnessConfig(HarnessSection):
         telemetry (Optional[bool]): Whether telemetry is on, absent unless the file writes it.
         orchestrator (Optional[OrchestratorConfig]): The orchestrator section, absent unless the file writes it.
         gui (Optional[GuiConfig]): The gui section, absent unless the file writes it.
+        team (Optional[TeamConfig]): The team section, absent for a project of one person.
     """
 
     SECTION: ClassVar[str] = ""
@@ -58,6 +60,7 @@ class HarnessConfig(HarnessSection):
         default=None, description="The orchestrator section, absent unless written."
     )
     gui: Optional[GuiConfig] = Field(default=None, description="The gui section, absent unless written.")
+    team: Optional[TeamConfig] = Field(default=None, description="The team section, absent unless written.")
 
     @field_validator("languages", mode="before")
     def validate_languages(cls, value: JsonValue) -> JsonValue:
@@ -129,6 +132,20 @@ class HarnessConfig(HarnessSection):
 
         Returns:
             Union[JsonValue, RulesConfig]: ``None`` for ``None``, else the value.
+        """
+        if value is None:
+            return None
+        return value
+
+    @field_validator("team", mode="before")
+    def validate_team(cls, value: JsonValue) -> Union[JsonValue, TeamConfig]:
+        """Leave the team section to ``TeamConfig``, which raises its own exceptions.
+
+        Args:
+            value (JsonValue): The raw team section.
+
+        Returns:
+            Union[JsonValue, TeamConfig]: ``None`` for ``None``, else the value.
         """
         if value is None:
             return None

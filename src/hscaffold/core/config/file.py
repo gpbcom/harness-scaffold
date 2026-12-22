@@ -20,6 +20,7 @@ from hscaffold.core.config.exception import (
     SEHarnessFileUnreadable,
     SEHarnessFileUnwritable,
 )
+from hscaffold.core.config.people.line.line import PeopleLine
 from hscaffold.core.exception import SEException
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.config.harness.config.exception import (
@@ -28,6 +29,7 @@ from hscaffold.model.core.config.harness.config.exception import (
     SEInvalidHarnessConfigException,
 )
 from hscaffold.model.core.config.harness_section import HarnessSection
+from hscaffold.model.core.config.team.exception import SEInvalidTeamConfigException
 
 
 class HarnessConfigFile:
@@ -300,12 +302,19 @@ class HarnessConfigFile:
             SEInvalidHarnessConfigException: If the data is invalid, its cause naming the path.
         """
         self.logger.debug("Loading %s.", path)
-        data = self._parse(path, self._read(path))
+        text = self._read(path)
+        data = self._parse(path, text)
         try:
             config = self.validate(data)
         except SEInvalidHarnessConfigException as error:
+            location = error.location if isinstance(error, SEInvalidTeamConfigException) else ()
+            line = PeopleLine().find(text, location)
+            where = f"{path}, line {line}" if line is not None else f"{path}"
+            refused = type(error)(f"{where}: {error.cause}", error.action)
+            if isinstance(refused, SEInvalidTeamConfigException):
+                refused.location = location
             self.logger.error("Refused %s: %s.", path, type(error).__name__)
-            raise type(error)(f"{path}: {error.cause}", error.action) from error
+            raise refused from error
         self.logger.info("Loaded %s.", path)
         return config
 

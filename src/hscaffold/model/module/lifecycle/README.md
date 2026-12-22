@@ -67,9 +67,15 @@ The enums are in each folder's `enums.py`: `ChangeKind` in [`change/enums.py`](c
 - **Hand edits are visible.** A file edited by hand is shown as `drifted`, and an orphan (a file no longer generated but
   still present) is shown as `orphan`, so the person decides what to do with it.
 - **The doctor report is a verdict.** Each `DoctorCheck` is one line, in one section (`both-scopes`, `drift`,
-  `git-host`, `global-scope` or `project-scope`), with a status of `ok`, `info`, `warn` or `fail`, and a `fix` when one exists.
+  `git-host`, `global-scope`, `project-scope` or `team`), with a status of `ok`, `info`, `warn` or `fail`, and a `fix` when one exists.
   A `Diagnostic` turns the report into an exit code: a usage error is `USAGE`, a failed check is `FAILURE`, and anything
   else, a warning included, is `SUCCESS`.
+- **The team section checks the people.** The `team` section of the report holds one line per person of
+  `team.people`: `ok` for a person whose account the host knows, `info` for a person who left the project, and `warn`
+  for an account the host does not know. An approving role that no active person holds is a `fail`. A line named
+  `you` says which person the machine is, from the personal settings, and warns or fails when the account of the
+  machine does not match that person. Each line that needs a fix gives one, through a pull request for the shared file
+  ([UC-F9-08](../../../../../docs/specs/02-functional/f09-team-collaboration/use-cases/uc-f9-08-change-the-shared-configuration-through-a-pull-request.md)).
 - **A change set is one previewed list.** A rule or a pack that needs files in the project gives them as one
   `RequiredChangeSet`: at least one `RequiredChange`, no path listed twice, and every file under a harness folder
   (`.claude/`, `.github/`, `.githooks/`, `.husky/` or `.git/hooks/`). Each change names the rule or the pack that calls
@@ -197,7 +203,7 @@ The folder imports only `hscaffold.model` and `hscaffold.core.exception`, as the
 | `ChangePreview` | `engine_from`, `engine_to` | `Optional[str]` | `None` | Stripped, non-empty when given |
 | `ChangePreview` | `changes` | `List[FileChange]` | `[]` | Changes or mappings, sorted by path, one change per path |
 | `ChangePreview` | `overrides_kept` | `int` | `0` | 0 or more, never a bool |
-| `DoctorCheck` | `section` | `CheckSection` | required | `both-scopes`, `drift`, `git-host`, `global-scope` or `project-scope` |
+| `DoctorCheck` | `section` | `CheckSection` | required | `both-scopes`, `drift`, `git-host`, `global-scope`, `project-scope` or `team` |
 | `DoctorCheck` | `status` | `CheckStatus` | required | `fail`, `info`, `ok` or `warn` |
 | `DoctorCheck` | `subject`, `detail` | `str` | required | Stripped, non-empty |
 | `DoctorCheck` | `fix` | `Optional[str]` | `None` | Stripped, non-empty when given |

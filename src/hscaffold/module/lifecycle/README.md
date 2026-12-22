@@ -40,6 +40,10 @@
 home folder). Each scope has its own manifest of the files the engine wrote, and each command reads the manifest before
 it touches anything.
 
+The `whoami` flow, [`whoami/`](whoami/), is the one flow with no scope. It tells who the user of the machine is in
+the team, from the verified account of the Git host or from the id the person states, through
+[`identity/`](identity/). It writes nothing but `team.me` in the personal settings.
+
 The commands are thin: a command class in `src/hscaffold/command/` calls one of the flows of this module, and the
 flows use the models of [`model/lifecycle/`](../../model/module/lifecycle/), the AI tool adapters of the lookup, the
 managed-file helpers of `hscaffold/engine/managed/` and the terminal kit. The module writes its output only through the
@@ -60,12 +64,14 @@ lifecycle goes through it, so that nothing is written without the person's appro
 | --- | --- |
 | Upgrade the engine and its managed files, after a preview | [UC-F3-01](../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-01-upgrade-the-engine-and-the-managed-files.md) |
 | Merge an overridden managed file three ways, instead of overwriting it | [BR-F3-10](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-10-an-overridden-managed-file-is-merged-three-ways.md), [REQ-T07-07](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-07-three-way-merge-of-an-overridden-managed-file.md) |
-| Diagnose an installation, and write nothing | [UC-F3-05](../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-05-diagnose-an-installation.md) |
+| Diagnose an installation, and write nothing but `team.me` in the personal settings | [UC-F3-05](../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-05-diagnose-an-installation.md) |
 | Uninstall the harness from one scope | [UC-F3-06](../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-06-uninstall-the-harness-from-a-scope.md) |
 | Show every change before it is written | [REQ-T07-06](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-06-preview-of-every-change.md) |
 | Write nothing without the person's approval | [BR-F3-08](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md), [D49](../../../../docs/specs/06-decisions/product/d49-nothing-written-without-the-person-s-approval.md) |
 | Refuse the engine's own repository unless dogfooding is on | [BR-F3-09](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-09-the-engine-never-manages-its-own-repository-unless-told-to.md) |
 | Preview and write, as one change set, the files a rule or a pack calls for | [REQ-T07-08](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-08-changes-a-project-needs-come-as-one-previewed-change-set.md), [REQ-T07-06](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-06-preview-of-every-change.md) |
+| Join a project already on the harness: the newcomer's credentials, then `doctor` and `whoami` | [UC-F9-02](../../../../docs/specs/02-functional/f09-team-collaboration/use-cases/uc-f9-02-join-a-project-already-on-the-harness.md), [FL-F9-02](../../../../docs/specs/02-functional/f09-team-collaboration/flows/fl-f9-02-a-newcomer-joins-the-project.md) |
+| Tell who the user is from the verified account or the id they state, never from `git config` | [D44](../../../../docs/specs/06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md) |
 | Running a command again changes nothing the second time | [REQ-T01-03](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md) |
 
 ## 💼 Business logic
@@ -230,7 +236,7 @@ file like any other ([D15](../../../../docs/specs/06-decisions/product/d15-manag
 ### The doctor
 
 [`Doctor`](doctor/doctor.py) reads `harness.yaml`, the manifest of each scope, the adapters, the overrides folder and
-the drift check, and returns a `Diagnostic` of checks. It writes nothing. Its checks fall into five sections of
+the drift check, and returns a `Diagnostic` of checks. It writes nothing but `team.me`, in the Team section below. Its checks fall into five sections of
 [S-F3-02](../../../../docs/specs/02-functional/f03-harness-lifecycle/screens/s-f3-02-doctor-report.md): the project scope,
 the global scope, the drift, the files that both scopes manage (the project file wins) and the Git host. An orphan override and a
 hand-edited file are failures, a missing adapter on the machine is a warning.
@@ -257,6 +263,22 @@ with the scopes the adapter declares. For GitLab, the declared scope is `api`, a
 INFO line for the scopes in excess. When the host does not give its scopes, the line is an INFO "not read", and the
 doctor guesses nothing. A refused credential is a FAIL, and no token value is ever written.
 
+The **Team** section, the sixth of the report that [S-F3-02](../../../../docs/specs/02-functional/f03-harness-lifecycle/screens/s-f3-02-doctor-report.md)
+proposes with a team block, lists the people of `team.people` and the user of the machine, through the Git host
+adapter only. [`TeamCheck`](doctor/team/team.py) builds it and writes nothing, except one thing: when the user is
+resolved to a person and `team.me` is not yet set, `doctor` records that person's id there. Its lines mean:
+
+- **People.** `ok` when the host knows the account of the person. `warn` when the host does not know it, or when it
+  is an automation and not a person, with the line of `harness.yaml` to correct. `info` when the person has left the
+  project, when the host cannot look the account up, or when the host already failed earlier in the run, so that the
+  account is not checked.
+- **Approvers.** `FAIL` for each approver role that no active person holds.
+- **You.** `ok` with the id of the person the machine states, on a host with no accounts, or with the account and its
+  person. `warn` when nobody is stated on such a host, with the command `hscaffold whoami --set <handle>`, when
+  `team.me` names another person than the account, or when the personal settings cannot be read. `FAIL` when the
+  verified account is in no active entry of `team.people`. `info` for an automation account, or when the account
+  is not read.
+
 `diagnose()` and `doctor()` are coroutines, unlike the public methods of `Upgrade` and `Uninstall`: the check of each
 adapter awaits its `check_available()`, which reads the tool's version through a `ToolVersionProbe`, an
 `AsyncRunnable` of [`adapter/ai/version/`](../../extension/adapter/ai/version/probe.py). The `doctor` command runs them with
@@ -264,6 +286,28 @@ adapter awaits its `check_available()`, which reads the tool's version through a
 
 `doctor()` then prints that diagnostic as the report, in `Doctor.display(diagnostic)`, section by section, with
 the word `ok`, `warn`, `FAIL` or `info` before each line and the fix under every failure.
+
+### The identity and the whoami flow
+
+[`Identity`](identity/identity.py) tells who the user of the machine is in the team, and never reads `git config`.
+On a Git host with accounts, the verified account of the credential decides: it is matched to the active person whose
+`git-account` it is, and an automation account never matches. On a host with no accounts, which is plain Git, the
+person states who they are, and the id is kept as `team.me` in the personal settings. `resolve()` gives the account
+and the person, and `self_stated()` tells the two cases apart.
+
+[`Whoami`](whoami/whoami.py) is the flow behind `hscaffold whoami`. Without an argument, it shows the person the
+machine resolves to, and records it as `team.me` when none is recorded yet. When nobody is known, it asks once at a
+terminal on a host with no accounts, and otherwise it stops and names the next step. With a handle, it checks that
+the handle is an active person and, on a host with accounts, that the verified account is that person, then records
+it. It never writes `harness.yaml`.
+
+The newcomer's path, specified by [UC-F9-02](../../../../docs/specs/02-functional/f09-team-collaboration/use-cases/uc-f9-02-join-a-project-already-on-the-harness.md)
+(its items are still proposed), is:
+
+1. install `hscaffold` and clone the repository;
+2. `hscaffold credentials set <host>`, which stores the token in the keyring;
+3. `hscaffold doctor`, which matches the account to a person, records `team.me` and shows the Team section;
+4. on plain Git, with no host credential, `hscaffold whoami --set <handle>`, once, with an id of `team.people`.
 
 ### The approval package
 
@@ -314,6 +358,9 @@ flowchart TD
 | [`BackupFolder`](backup/backup.py) | `save(paths, stamp)` | Copies each file, byte for byte, to `.hscaffold/backups/<stamp>/<path>`. The folder is created only when there is something to copy. A file it cannot read or write is `SELifecycleBackupFailed` |
 | [`Uninstall`](uninstall/uninstall.py) | `uninstall()` | Removes the files of one scope's manifest. Options: `dry_run` shows the preview and removes nothing, `assume_yes`, and `purge_overrides` removes the overrides folder as well |
 | [`Doctor`](doctor/doctor.py) | `diagnose()`, `display(diagnostic)`, `doctor()` | `diagnose` builds the `Diagnostic`, `display` prints it, `doctor` does both and returns the exit code of the diagnostic. Options: `scope` limits it to one scope, `drift_only` skips the adapters, the overrides, the files of both scopes and the Git host, and `git_host=False` skips the Git host section only |
+| [`Identity`](identity/identity.py) | `self_stated()`, `resolve()` | Tells who the user of the machine is in the team: the verified account on a host with accounts, the id stated on a host without |
+| [`Whoami`](whoami/whoami.py) | `whoami(handle)` | Shows the person the machine resolves to, or records the id given with `--set`. Its one write is `team.me` |
+| [`TeamCheck`](doctor/team/team.py) | `checks()`, `record()` | The Team section of the doctor, and the recording of `team.me` when it is not set |
 
 The lines of `Doctor` that the person reads are `ok`, `warn`, `FAIL` and `info`, and the last line is `Result: healthy`
 or the counts of problems and warnings with the exit code. The drift lines say, for each finding of the drift check, its reason and its fix.
@@ -325,12 +372,15 @@ Every error of this module is an `SELifecycleError`, and its `EXIT_CODE` is the 
 | Error | Raised when | Exit code |
 | --- | --- | --- |
 | `SELifecycleError` | The base class of every lifecycle error | `FAILURE` (1) |
+| `SELifecycleAccountMismatch` | `whoami --set` names a person the host denies is the user, or the verified account is another person's | `USAGE` (2) |
 | `SELifecycleBackupFailed` | A backup copy cannot be read or written | `FAILURE` (1) |
 | `SELifecycleConfigRefused` | `harness.yaml` is missing, unreadable, unparsable or invalid | `USAGE` (2) |
 | `SELifecycleDogfoodingOff` | The engine's own repository is managed while `dogfooding` is off | `FAILURE` (1) |
 | `SELifecycleManifestUnreadable` | The manifest of a scope cannot be read or parsed | `FAILURE` (1) |
 | `SELifecyclePathOutsideScope` | A manifest entry resolves outside the scope root | `FAILURE` (1) |
+| `SELifecyclePersonUnknown` | The id given with `whoami --set` is of no active person | `USAGE` (2) |
 | `SELifecycleScopeMissing` | An uninstall is asked for without `--scope` | `USAGE` (2) |
+| `SELifecycleTeamMissing` | `whoami` runs on a `harness.yaml` with no team section | `USAGE` (2) |
 
 The errors are grouped in [`exception/lifecycle_errors.py`](exception/lifecycle_errors.py). A class of the registry that is
 no AI tool adapter is refused by the lookup instead, with `SELookupAdapterInvalidError` and the exit code `USAGE` (2). The doctor does not raise
@@ -366,9 +416,15 @@ lifecycle/
 ├── backup/
 │   └── backup.py            # BackupFolder: copies before a replace
 ├── doctor/
-│   └── doctor.py            # Doctor: diagnoses, prints its report, writes nothing
+│   ├── doctor.py            # Doctor: diagnoses, prints its report, writes team.me at most
+│   └── team/
+│       └── team.py          # TeamCheck: the Team section of the report, and the record of team.me
 ├── exception/
 │   └── lifecycle_errors.py  # The SELifecycleError family
+├── identity/
+│   └── identity.py          # Identity: who the user is, from the verified account or the id stated
+├── whoami/
+│   └── whoami.py            # Whoami: shows the person at the machine, or records the id stated
 ├── uninstall/
 │   └── uninstall.py         # Uninstall: one scope, manifest files only
 └── upgrade/                 # The upgrade flow, the diff of changes and the render of a scope

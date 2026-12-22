@@ -18,9 +18,13 @@
 
 > [!NOTE]
 > **Status:** the frozen binaries, their bundled licences and their archive are built, and CI builds, tests and
-> uploads them on Linux, Windows and macOS. Attaching the archives to a release (T9.07), code signing
-> ([Q4](../docs/specs/07-questions/q4-code-signing-of-the-binaries.md)), the install channels and the timing targets
-> stay **Proposed** for P9 and later, not built yet. The Homebrew tap is built here ([`homebrew/`](homebrew/README.md)),
+> uploads them on Linux, Windows and macOS. The checksums, the credential scan and the signed provenance are built
+> too, and `package-checksums.yml` runs them. Platform signing (Apple notarisation and Windows Authenticode) is not
+> built while [Q4](../docs/specs/07-questions/q4-code-signing-of-the-binaries.md) is open, so the binaries are
+> **unsigned**: macOS and Windows may warn about them when they are opened
+> ([REQ-T10-06](../docs/specs/03-technical/t10-distribution/requirements/req-t10-06-checksums-and-signatures.md),
+> criterion 5). Attaching the archives to a release (T9.07), the install channels and the timing targets stay
+> **Proposed** for P9 and later, not built yet. The Homebrew tap is built here ([`homebrew/`](homebrew/README.md)),
 > and publishing its formula on each release waits for T9.07.
 
 ## 📑 Table of contents
@@ -50,6 +54,8 @@ package and never changes it. Its entry scripts import the engine's command line
 | Frozen binaries for every platform, built in CI | [REQ-T10-01](../docs/specs/03-technical/t10-distribution/requirements/req-t10-01-frozen-binaries-for-every-platform.md) |
 | The Homebrew tap, whose formula installs the frozen archives with a checksum check ([`homebrew/`](homebrew/README.md)) | [REQ-T10-03](../docs/specs/03-technical/t10-distribution/requirements/req-t10-03-homebrew-tap.md) |
 | The install channels the binaries are shipped through | [D17](../docs/specs/06-decisions/distribution/d17-install-channels.md) |
+| A checksum of every artefact, a credential scan and the signed provenance of a release | [REQ-T10-06](../docs/specs/03-technical/t10-distribution/requirements/req-t10-06-checksums-and-signatures.md) |
+| No credential in any artefact or in the checksum file | [REQ-T08-03](../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md) |
 | The licence of the engine, which the build copies beside the programs | [D8](../docs/specs/06-decisions/vision/d8-apache-2-licence.md) |
 | Licences of the dependencies: no copyleft library in the build | [NFR-LIC-01 and NFR-LIC-02](../docs/specs/05-non-functional/licences-of-dependencies.md) |
 | Packs and adapters found through a registry, third-party ones included, which the frozen build must list too | [REQ-T01-05](../docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md) |
@@ -91,6 +97,18 @@ package and never changes it. Its entry scripts import the engine's command line
   [NFR-PLAT-02](../docs/specs/05-non-functional/platforms.md).
 - **The licence travels with the package.** The wheel and the source package both carry the Apache-2.0 licence file
   ([D8](../docs/specs/06-decisions/vision/d8-apache-2-licence.md)).
+- **Every artefact has a checksum.** A release holds one `SHA256SUMS` line per archive, wheel and source package, so
+  that a person can check what they downloaded ([NFR-SEC-09](../docs/specs/05-non-functional/security.md),
+  [REQ-T10-06](../docs/specs/03-technical/t10-distribution/requirements/req-t10-06-checksums-and-signatures.md)).
+- **A changed file fails the check on every system.** `sha256sum`, `shasum` and the `Get-FileHash` comparison of
+  Windows each fail on a changed byte, and the workflow proves it by changing one on purpose
+  ([REQ-T10-06](../docs/specs/03-technical/t10-distribution/requirements/req-t10-06-checksums-and-signatures.md)).
+- **No credential ships.** A release holding a private key, or a GitHub, GitLab, PyPI, AWS or API key, is refused before its checksums are signed,
+  and the findings name the file and the kind only, never the text found
+  ([REQ-T08-03](../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
+- **The pipeline signs the provenance.** The provenance of each artefact listed in `SHA256SUMS` is attested by GitHub's
+  Sigstore-backed attestations, produced by the pipeline itself, with no secret of the project's own
+  ([REQ-T10-06](../docs/specs/03-technical/t10-distribution/requirements/req-t10-06-checksums-and-signatures.md)).
 
 ## ⚙️ How it works
 
@@ -197,6 +215,39 @@ The formula of each release is written from its `SHA256SUMS` by
 their checksums and installs the program with `write_exec_script`. The steps, the variables and the tests are in
 [`homebrew/README.md`](homebrew/README.md).
 
+### The checksums
+
+```mermaid
+flowchart LR
+    download[download-artifact: hscaffold-* archives and pypi-dist] --> release[release/ folder]
+    release --> sums[sums.py writes SHA256SUMS]
+    sums --> scan[scan.py searches every file and archive member]
+    scan --> provenance[attest-build-provenance signs SHA256SUMS]
+    provenance --> upload[upload-artifact release-checksums]
+    upload --> linux[Linux: sha256sum -c]
+    upload --> macos[macOS: shasum -a 256 -c]
+    upload --> windows[Windows: verify.ps1]
+    linux --> tampered[changed copy must fail]
+    macos --> tampered
+    windows --> tampered
+```
+
+1. **The artefacts are gathered.** The `package-checksums.yml` workflow of [`.github/workflows/`](../.github/workflows/package-checksums.yml)
+   downloads the `hscaffold-*` archives and the `pypi-dist` artefact of the run it is given, or of its own run, into
+   `release/`.
+2. **The sums are written.** [`sums.py`](checksums/sums.py) (`ChecksumFile.write()`) hashes every regular file at the top
+   of `release/` with SHA-256, in name order, and writes `SHA256SUMS` in the `<digest>  <name>` form. It refuses a file
+   of no known kind, and a release that lacks an archive, a wheel or a source package.
+3. **The release is searched.** [`scan.py`](checksums/scan.py) (`SecretScan.findings()`) searches each file, and each
+   member of every `.zip`, `.whl` and `.tar.gz`, for a private key, a GitHub, GitLab or PyPI token, an AWS key or an API
+   key. A finding names its location and its kind, and the step fails, so nothing is signed with a secret inside.
+4. **The provenance is signed.** `actions/attest-build-provenance` attests each artefact listed in `SHA256SUMS` as a subject, with its own digest, with
+   the workflow's `id-token` and `attestations` permissions.
+5. **The checksums are uploaded.** `release-checksums` holds the whole folder for seven days, for the verify jobs.
+6. **Each system checks the sums.** The `verify` job runs on Ubuntu, macOS and Windows, checks `SHA256SUMS` with the
+   tool of the system ([`verify.ps1`](checksums/verify.ps1) on Windows), then copies the folder, appends a byte to the
+   first artefact, and expects the same check to fail. A check that passes on a changed file stops the job.
+
 ### The classes and entry scripts
 
 | Item | File | Does |
@@ -210,6 +261,9 @@ their checksums and installs the program with `write_exec_script`. The steps, th
 | `PackageIndex` | [`index.py`](pypi/index.py) | Asks the JSON API of an index whether one version is published: `HSCAFFOLD_RELEASE_VERSION` is the version, `HSCAFFOLD_PACKAGE_INDEX` the index (PyPI by default), and `GITHUB_OUTPUT` and `GITHUB_STEP_SUMMARY` receive the answer |
 | `ToolEnvironment` | [`environment.py`](pypi/environment.py) | Finds the interpreter of the environment that `uv tool install` or `pipx install` made, and checks the registry listing of that interpreter for a pack. `HSCAFFOLD_TOOL_FOLDER` is the environment's folder, `HSCAFFOLD_EXPECTED_PACK` the pack's name (`throwaway` by default) |
 | `SamplePack` | [`sample.py`](pypi/sample.py) | Writes the source of a throw-away third-party language pack, a second Python project written at run time and never committed. `HSCAFFOLD_SAMPLE_FOLDER` is the folder to write (`build/sample-pack` by default) |
+| `ChecksumFile` | [`sums.py`](checksums/sums.py) | Writes `SHA256SUMS` for the release folder: one SHA-256 line per archive, wheel and source package. `HSCAFFOLD_RELEASE_FOLDER` is the folder (`release` by default), and `GITHUB_STEP_SUMMARY` receives the answer |
+| `SecretScan` | [`scan.py`](checksums/scan.py) | Searches the release folder, and every member of its archives, for a credential, a token or a private key, and reports each finding by location and kind only. Exit 0 when clean, 1 on a finding, 2 when the folder is missing |
+| `verify.ps1` | [`verify.ps1`](checksums/verify.ps1) | The Windows check of `SHA256SUMS`: compares each file's `Get-FileHash` with its line and prints `OK` or `FAILED`. Exit 0 when every file passes, 1 when one fails, 2 when the sums are missing. It takes the folder as `-Folder` |
 
 **Why the scripts are loaded by path.** The folder is named `packaging`, which is also the name of a library on the
 Python package index. Nothing imports `packaging` as a package: the set-up and the entry scripts are run as files, so
@@ -241,10 +295,14 @@ packaging/
 │   ├── build_archive.py               # BuildArchive: the archive of the frozen build
 │   ├── hscaffold_entry.py             # Entry script of the hscaffold program
 │   └── registry_listing_entry.py      # Entry script of the hscaffold-registry-listing program
-└── homebrew/
-    ├── README.md                      # The Homebrew tap, its formula and its tests
-    ├── formula.py                     # HomebrewFormula: writes the formula from SHA256SUMS
-    └── hscaffold.rb.template          # Ruby template of the formula
+├── homebrew/
+│   ├── README.md                      # The Homebrew tap, its formula and its tests
+│   ├── formula.py                     # HomebrewFormula: writes the formula from SHA256SUMS
+│   └── hscaffold.rb.template          # Ruby template of the formula
+└── checksums/
+    ├── sums.py                        # ChecksumFile: writes SHA256SUMS for the release folder
+    ├── scan.py                        # SecretScan: refuses a release holding a credential
+    └── verify.ps1                     # Windows check of SHA256SUMS with Get-FileHash
 ```
 
 ## 🚀 Usage
@@ -264,6 +322,16 @@ The build is written to `build/freeze/`, with `hscaffold`, `hscaffold-registry-l
 it. The archive is written to `build/archive/`. The last `uv sync --locked` gives the environment back to the
 development install.
 
+To write and check the checksums of a release folder by hand, from the repository root, on each system:
+
+```bash
+HSCAFFOLD_RELEASE_FOLDER=release uv run --no-project python packaging/checksums/sums.py
+HSCAFFOLD_RELEASE_FOLDER=release uv run --no-project python packaging/checksums/scan.py
+cd release && sha256sum -c SHA256SUMS      # Linux
+cd release && shasum -a 256 -c SHA256SUMS  # macOS
+pwsh -File packaging/checksums/verify.ps1 -Folder release   # Windows
+```
+
 ## ✅ Testing
 
 The frozen build and the archive are tested with the folders given to the tests:
@@ -272,6 +340,7 @@ The frozen build and the archive are tested with the folders given to the tests:
 HSCAFFOLD_FROZEN_BUILD=build/freeze HSCAFFOLD_FROZEN_ARCHIVE=build/archive uv run --no-sync pytest tests/packaging/freeze
 ```
 
+The checksums are tested with `uv run pytest tests/packaging/checksum -n 2`.
 The Homebrew formula generator is tested with `uv run pytest tests/packaging/homebrew/formula -n 2`, and the tap is
 tested on macOS and Linux by the `package-homebrew` workflow.
 
@@ -292,10 +361,17 @@ here and not on a user's machine.
 - [NFR-PLAT-02, platforms](../docs/specs/05-non-functional/platforms.md) and
   [NFR-PERF-01, performance](../docs/specs/05-non-functional/performance.md).
 - [The repository layout](../docs/specs/03-technical/repository-layout.md).
-- The [CI workflows](../.github/workflows/README.md), where the `package-binaries` workflow runs.
+- [REQ-T10-06, checksums and signatures](../docs/specs/03-technical/t10-distribution/requirements/req-t10-06-checksums-and-signatures.md),
+  and [REQ-T08-03, no credential in a configuration file or a log](../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md),
+  which the credential scan checks.
+- [Q4, code signing of the binaries](../docs/specs/07-questions/q4-code-signing-of-the-binaries.md), still open.
+- [D17, install channels](../docs/specs/06-decisions/distribution/d17-install-channels.md), and
+  [T10, distribution](../docs/specs/03-technical/t10-distribution/README.md).
+- The [CI workflows](../.github/workflows/README.md), where the `package-binaries` and `package-checksums` workflows run.
 
 **Proposed for P9 and later, not built here:** attaching the archives to a release (T9.07), publishing the Homebrew
-formula to the tap on each release (T9.07), the winget and Scoop manifests, the install scripts (`install.sh` and `install.ps1`), signing (open question Q4) and the
-timing targets of [NFR-PERF-01](../docs/specs/05-non-functional/performance.md).
+formula to the tap on each release (T9.07), the winget and Scoop manifests, the install scripts (`install.sh` and
+`install.ps1`), platform signing (Apple notarisation and Windows Authenticode, open question Q4) and the timing targets
+of [NFR-PERF-01](../docs/specs/05-non-functional/performance.md).
 
 <p align="center"><sub>Part of <a href="../README.md">Harness-Scaffold</a>, the generic engine of the SimpleERP ticket harness · Apache-2.0</sub></p>

@@ -46,6 +46,8 @@ class GitLabAdapter(GitHostAdapter):
         DISPLAY_NAME (ClassVar[str]): The name of the host as a person reads it.
         REMOTE_HOSTS (ClassVar[Tuple[str, ...]]): The host names of the remotes the adapter claims.
         CI_PATHS (ClassVar[Tuple[str, ...]]): The glob patterns of the CI files, relative to the project root.
+        CI_FLAG (ClassVar[str]): The environment variable the host's CI sets in a run.
+        CI_ACTOR (ClassVar[str]): The variable that holds the actor of the run.
         CAPABILITIES (ClassVar[FrozenSet[GitHostCapability]]): Every capability.
         NEEDED_SCOPES (ClassVar[Tuple[str, ...]]): The scopes the token needs.
         ISSUE_TEMPLATES (ClassVar[Tuple[str, ...]]): The issue templates the adapter ships.
@@ -68,6 +70,8 @@ class GitLabAdapter(GitHostAdapter):
     DISPLAY_NAME: ClassVar[str] = "GitLab"
     REMOTE_HOSTS: ClassVar[Tuple[str, ...]] = ("gitlab.com",)
     CI_PATHS: ClassVar[Tuple[str, ...]] = (".gitlab-ci.yml",)
+    CI_FLAG: ClassVar[str] = "GITLAB_CI"
+    CI_ACTOR: ClassVar[str] = "GITLAB_USER_LOGIN"
     CAPABILITIES: ClassVar[FrozenSet[GitHostCapability]] = frozenset(GitHostCapability)
     NEEDED_SCOPES: ClassVar[Tuple[str, ...]] = ("api",)
     ISSUE_TEMPLATES: ClassVar[Tuple[str, ...]] = ("bug", "feature")
@@ -100,6 +104,17 @@ class GitLabAdapter(GitHostAdapter):
     ############################
     # Internal Helpers Methods #
     ############################
+
+    def _read_account(self) -> GitAccount:
+        """Read the account the token belongs to.
+
+        Returns:
+            GitAccount: The account.
+        """
+        operation = "current_account"
+        account = self.reader.to_account(self._object(operation, self.api.get(operation, "/user")))
+        self.logger.debug("The token belongs to %s.", account.login)
+        return account
 
     def _object(self, operation: str, value: JsonValue) -> Dict[str, JsonValue]:
         """Check that an answer is a JSON object.
@@ -391,10 +406,7 @@ class GitLabAdapter(GitHostAdapter):
         Returns:
             Union[GitAccount, Degradation]: The account.
         """
-        operation = "current_account"
-        account = self.reader.to_account(self._object(operation, self.api.get(operation, "/user")))
-        self.logger.debug("The token belongs to %s.", account.login)
-        return account
+        return self._verified_account(self._read_account)
 
     def find_account(self, handle: str) -> Optional[Union[GitAccount, Degradation]]:
         """Find an account by its handle.

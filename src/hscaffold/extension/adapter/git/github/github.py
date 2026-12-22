@@ -44,6 +44,8 @@ class GitHubAdapter(GitHostAdapter):
         DISPLAY_NAME (ClassVar[str]): The name of the host as a person reads it.
         REMOTE_HOSTS (ClassVar[Tuple[str, ...]]): The host names of the remotes the adapter claims.
         CI_PATHS (ClassVar[Tuple[str, ...]]): The glob patterns of the CI files, relative to the project root.
+        CI_FLAG (ClassVar[str]): The environment variable the host's CI sets in a run.
+        CI_ACTOR (ClassVar[str]): The variable that holds the actor of the run.
         CAPABILITIES (ClassVar[FrozenSet[GitHostCapability]]): Every capability of the interface.
         PIPELINE_PATH (ClassVar[str]): The path of the CI workflow in a repository.
         PIPELINE_TEMPLATE (ClassVar[str]): The template of the CI workflow, below the adapter's templates.
@@ -70,6 +72,8 @@ class GitHubAdapter(GitHostAdapter):
     DISPLAY_NAME: ClassVar[str] = "GitHub"
     REMOTE_HOSTS: ClassVar[Tuple[str, ...]] = ("github.com",)
     CI_PATHS: ClassVar[Tuple[str, ...]] = (".github/workflows/*.yml", ".github/workflows/*.yaml")
+    CI_FLAG: ClassVar[str] = "GITHUB_ACTIONS"
+    CI_ACTOR: ClassVar[str] = "GITHUB_ACTOR"
     CAPABILITIES: ClassVar[FrozenSet[GitHostCapability]] = frozenset(
         {
             GitHostCapability.ACCOUNTS,
@@ -125,6 +129,16 @@ class GitHubAdapter(GitHostAdapter):
     ############################
     # Internal Helpers Methods #
     ############################
+
+    def _read_account(self) -> GitAccount:
+        """Read the account the token belongs to.
+
+        Returns:
+            GitAccount: The account.
+        """
+        body, _ = self.client.user("current_account")
+        self.logger.debug("Read the current account.")
+        return self.answer.account(body)
 
     def _unsupported(self, error_type: type, operation: str, cause: str, action: str) -> SEGitHostError:
         """Log and build one Git host error.
@@ -408,9 +422,7 @@ class GitHubAdapter(GitHostAdapter):
         Returns:
             Union[GitAccount, Degradation]: The account.
         """
-        body, _ = self.client.user("current_account")
-        self.logger.debug("Read the current account.")
-        return self.answer.account(body)
+        return self._verified_account(self._read_account)
 
     def find_account(self, handle: str) -> Optional[Union[GitAccount, Degradation]]:
         """Find an account by its handle.

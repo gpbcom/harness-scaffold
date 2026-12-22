@@ -68,6 +68,8 @@ adapters of [`adapter/git/`](../README.md), and the engine loads it by its regis
   branch when the repository has it, locally or on the remote, and the main branch otherwise. A repository with
   neither is refused.
 
+- **The account is the one the person states, never Git's.** The `account/` folder (`PlainAccount`) gives the handle stated once with `hscaffold whoami --set <handle>`, kept in the personal settings, matched to a person of `team.people` in `harness.yaml`. `git config` is never read for it: until a handle is stated, `current_account` answers an off degradation that says how to state it ([REQ-T03-07](../../../../../../docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-07-the-person-behind-each-account.md), [E-F9-05](../../../../../../docs/specs/02-functional/f09-team-collaboration/data/e-f9-05-personal-settings.md)).
+
 ## ⚙️ How it works
 
 ```mermaid

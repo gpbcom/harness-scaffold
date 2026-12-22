@@ -29,6 +29,11 @@
 > **Status (T9.03):** the workflow `package-homebrew.yml` freezes and archives the engine on Linux and macOS, then
 > tests the Homebrew formula in a throw-away local tap. It publishes nothing: pushing the formula to the tap is T9.07's.
 
+> **Status (T9.06):** the workflow `package-checksums.yml` writes `SHA256SUMS` for a release, refuses a release that
+> holds a credential, attests its provenance, and checks the sums on Linux, macOS and Windows. It is called by the
+> release pipeline (T9.07), which is still to come, and it can also be started by hand. The binaries are **unsigned**
+> while [Q4](../../docs/specs/07-questions/q4-code-signing-of-the-binaries.md) is open.
+
 ## 📑 Table of contents
 
 - [🔭 Overview](#-overview)
@@ -42,7 +47,7 @@
 
 ## 🔭 Overview
 
-This folder holds the six GitHub Actions workflows of the repository. Maintainers read it, and every pull request runs
+This folder holds the seven GitHub Actions workflows of the repository. Maintainers read it, and every pull request runs
 through it. It sits in `.github/` beside `scripts/` (`bootstrap_ci/`, and `releases/close_done.py` that `automerge.yml`
 calls), in the [repository layout](../../docs/specs/03-technical/repository-layout.md). Its tests are `tests/ci/workflows/`, which run
 the `scope` and `rules` scripts under bash, and `tests/packaging/freeze/` and `tests/core/credential/real/keyring/`,
@@ -56,12 +61,15 @@ which the jobs run for real.
 | [`automerge.yml`](automerge.yml) | `automerge` | `workflow_run` of `CI` or `gitflow`, type `completed` | `merge` |
 | [`package-binaries.yml`](package-binaries.yml) | `Package binaries` | `pull_request` and `push` to `develop` and `master` touching `packaging/`, `src/`, `tests/packaging/`, `pyproject.toml`, `uv.lock` or the workflow, `workflow_dispatch` | `binary` |
 | [`package-homebrew.yml`](package-homebrew.yml) | `Package Homebrew` | `pull_request` and `push` to `develop` and `master` touching `packaging/`, `src/`, `tests/packaging/`, `pyproject.toml`, `uv.lock` or the workflow, `workflow_dispatch` | `formula` |
+| [`package-checksums.yml`](package-checksums.yml) | `package-checksums` | `workflow_call` and `workflow_dispatch`, both with the string input `run-id` (the run whose artefacts are summed, this run when empty) | `checksums`, `verify` |
 
 | Delivers | Specification |
 | --- | --- |
 | Frozen binaries for every platform, built in CI | [REQ-T10-01](../../docs/specs/03-technical/t10-distribution/requirements/req-t10-01-frozen-binaries-for-every-platform.md) |
 | The Homebrew tap formula, tested and audited in CI, published later | [REQ-T10-03](../../docs/specs/03-technical/t10-distribution/requirements/req-t10-03-homebrew-tap.md) |
 | The PyPI package, built, checked, installed and published | [REQ-T10-02](../../docs/specs/03-technical/t10-distribution/requirements/req-t10-02-pypi-package.md) |
+| A checksum of every artefact, the sums checked on three systems, and the signed provenance | [REQ-T10-06](../../docs/specs/03-technical/t10-distribution/requirements/req-t10-06-checksums-and-signatures.md) |
+| No credential in any artefact or in the checksum file | [REQ-T08-03](../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md) |
 | The install channels the binaries and the package are shipped through | [D17](../../docs/specs/06-decisions/distribution/d17-install-channels.md) |
 | Every command can run again and does nothing twice | [REQ-T01-03](../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md) |
 | Packs and adapters found through a registry, third-party ones included | [REQ-T01-05](../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md) |
@@ -109,6 +117,13 @@ which the jobs run for real.
 - **A third-party pack is found.** After the install, a sample pack in another folder must appear in the registry of
   the installed tool (REQ-T01-05).
 - **Only a tag reaches PyPI.** The `pypi` job runs for a tag ref and `publish` only, after `test-index` and `test-install`.
+- **Every artefact has a checksum, checked on three systems.** `checksums` writes `SHA256SUMS` for the archives, the
+  wheel and the source package, and `verify` checks it with `sha256sum`, `shasum` and `verify.ps1`, then proves that a
+  changed byte fails ([REQ-T10-06](../../docs/specs/03-technical/t10-distribution/requirements/req-t10-06-checksums-and-signatures.md)).
+- **No credential ships.** `checksums` refuses the release when a credential, token or private key is found, before the
+  provenance is signed ([REQ-T08-03](../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
+- **Binaries stay unsigned until Q4 is decided.** No job signs a platform binary, so the programs are unsigned
+  ([Q4](../../docs/specs/07-questions/q4-code-signing-of-the-binaries.md)).
 
 ## ⚙️ How it works
 
@@ -138,9 +153,13 @@ flowchart TD
     merge -->|changes workflows| person[label needs-person]
     pbhr[Pull request or push touching the engine, or by hand] --> formula[package-homebrew.yml formula]
     formula --> tap[(throw-away local tap, never published)]
+    release[release pipeline, T9.07, to come] -.->|calls| checksums_flow[package-checksums.yml checksums]
+    checksums_flow --> sums[sums.py, scan.py, provenance]
+    sums --> verify_flow[verify on Linux, macOS and Windows]
 ```
 
-Every workflow sets `permissions: contents: read` at the top, and only the `merge` job of `automerge.yml` raises it. `ci.yml` has `concurrency` group `ci-<ref>` with
+Every workflow sets `permissions: contents: read` at the top, and only the `merge` job of `automerge.yml` raises it, and
+the `checksums` job of `package-checksums.yml`, which also needs `actions`, `id-token` and `attestations`. `ci.yml` has `concurrency` group `ci-<ref>` with
 `cancel-in-progress: true`, so a new push cancels the run before it. `automerge.yml` has group
 `automerge-<head branch>` with `cancel-in-progress: false`, so a merge in progress is never cut.
 
@@ -288,6 +307,34 @@ Runs when the finished workflow's conclusion is `success`, on `ubuntu-slim`, 10 
 > release notes read, the release creation, the way back) does not undo the merge, and the next run of this workflow
 > exits on step 1.
 
+### 13. `package-checksums.yml`, job `checksums`
+
+Runs on `ubuntu-latest`, 15 minutes, with the job permissions `contents: read`, `actions: read`, `id-token: write` and
+`attestations: write`, the only ones of the workflow beyond `contents: read`. It is run by the release pipeline or by
+hand, and runs one at a time per ref (`concurrency` group `package-checksums-<ref>`, `cancel-in-progress: false`). Its
+steps, in order, any of which fails the job:
+
+1. `actions/checkout@v5` and `astral-sh/setup-uv@v6` with Python 3.11 and the cache.
+2. `actions/download-artifact@v4` of the `hscaffold-*` artefacts into `release/`, merged, from the run given by
+   `run-id` or from this run.
+3. `actions/download-artifact@v4` of `pypi-dist` (the wheel and the source package) into `release/`, from the same run.
+4. `uv run --no-project python packaging/checksums/sums.py` with `HSCAFFOLD_RELEASE_FOLDER=release`, which writes
+   `release/SHA256SUMS`.
+5. `uv run --no-project python packaging/checksums/scan.py` with the same folder, which refuses a credential.
+6. `actions/attest-build-provenance@v2` of `release/SHA256SUMS` as the subject checksums.
+7. `actions/upload-artifact@v4` of `release` as `release-checksums`, with `if-no-files-found: error` and
+   `retention-days: 7`.
+
+### 14. `package-checksums.yml`, job `verify`
+
+Needs `checksums`, runs on `ubuntu-latest`, `macos-latest` and `windows-latest` (`fail-fast: false`, 15 minutes), with
+`contents: read` only. Each job checks out the repository, downloads `release-checksums` into `release/`, then runs:
+
+- **Linux** (`sha256sum -c SHA256SUMS` in `release`), **macOS** (`shasum -a 256 -c SHA256SUMS`) or **Windows**
+  (`packaging/checksums/verify.ps1 -Folder release`), whichever matches the runner.
+- **Tampered** copies `release` to `tampered`, appends a byte to the first file of `SHA256SUMS`, and runs the same
+  check on the copy. The step fails when that check passes, so the proof that a changed file fails is part of every run.
+
 ### 9. `package-pypi.yml`, job `build`
 
 Runs on `ubuntu-latest`, 15 minutes, with the output `version`. It checks out the repository, sets up uv with Python
@@ -361,6 +408,7 @@ The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from th
 | `HSCAFFOLD_FROZEN_ARCHIVE` | `package-homebrew.yml`, job `formula` | The archive folder the formula is written from (`build/archive`) |
 | `HSCAFFOLD_BREW_TAP` | `package-homebrew.yml`, job `formula` | The name of the throw-away local tap (`hscaffold-test/local`), never published |
 | `HOMEBREW_NO_AUTO_UPDATE`, `HOMEBREW_NO_ANALYTICS`, `HOMEBREW_NO_ENV_HINTS`, `HOMEBREW_NO_INSTALL_CLEANUP` | `package-homebrew.yml`, job `formula` | Set to `1` to keep Homebrew quiet, offline of updates and analytics, and to keep the runner's cache steady |
+| `HSCAFFOLD_RELEASE_FOLDER` | `package-checksums.yml`, jobs `checksums` | The release folder that `sums.py` writes and `scan.py` searches (`release`) |
 
 ## 📁 Structure
 
@@ -369,6 +417,7 @@ The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from th
 ├── README.md        # This page
 ├── ci.yml           # scope, checks, harness, freeze, typescript-pack and keyring jobs
 ├── package-pypi.yml # Builds, checks and installs the PyPI package, and publishes it when asked
+├── package-checksums.yml # Writes and checks SHA256SUMS for a release, and attests its provenance
 ├── automerge.yml    # Merges a labelled pull request once its checks pass, and a release into master
 ├── gitflow.yml      # Checks the branch, base and title of a pull request
 ├── package-binaries.yml # Freezes, licenses, archives and tests the engine on three systems, then uploads the archive
@@ -421,6 +470,9 @@ The Homebrew formula is tested with `uv run --no-sync pytest tests/packaging/hom
 **Proposed for P9, not built here:** the release pipeline (the release workflow, its publication of the binaries and
 the install channels), the release pipeline that calls `package-pypi.yml` on a tag (T9.07), and the timing targets of
 [NFR-PERF-01](../../docs/specs/05-non-functional/performance.md). The test-index publication of `package-pypi.yml` is
-also **Proposed**.
+also **Proposed**. Platform signing (Apple notarisation and Windows Authenticode) is **Proposed** too, and waits for
+[Q4](../../docs/specs/07-questions/q4-code-signing-of-the-binaries.md).
+
+Also: the release pipeline that calls `package-checksums.yml` (T9.07) is still to come, so the job runs by hand until then.
 
 <p align="center"><sub>Part of <a href="../../README.md">Harness-Scaffold</a>, the generic engine of the SimpleERP ticket harness · Apache-2.0</sub></p>

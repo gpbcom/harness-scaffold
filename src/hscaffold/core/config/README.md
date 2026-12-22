@@ -74,6 +74,18 @@ beside [`model/`](../../model/README.md), and delivers the following specificati
 - **The engine's data is read, never hard-coded.** A catalogue, a rule or a template is a section or a file of
   [`conf/`](../../conf/README.md), so a change to the engine's data is a change to one file, not to the code
   ([D56](../../../../docs/specs/06-decisions/technical/d56-the-engine-s-data-and-templates-in-one-conf-folder.md)).
+- **The shared file changes only through a pull request.** `harness.yaml` is shared in the repository, with its
+  `team` section, so a change to the people, their roles or the approvers is proposed and reviewed like any other
+  change ([BR-F9-05](../../../../docs/specs/02-functional/f09-team-collaboration/business-rules/br-f9-05-the-shared-configuration-changes-only-through-a-pull-request.md),
+  [UC-F9-08](../../../../docs/specs/02-functional/f09-team-collaboration/use-cases/uc-f9-08-change-the-shared-configuration-through-a-pull-request.md)).
+- **Credentials and personal settings never go into the shared file.** Each person keeps their own credentials and
+  personal settings outside the project, in a personal settings file at their machine, so the shared file never holds
+  them ([BR-F9-06](../../../../docs/specs/02-functional/f09-team-collaboration/business-rules/br-f9-06-each-person-keeps-their-own-credentials-and-personal-settings.md),
+  [E-F9-05](../../../../docs/specs/02-functional/f09-team-collaboration/data/e-f9-05-personal-settings.md)).
+- **A person of the team is checked against the git host.** Each active person's git account must be an account the
+  host knows, and not an automation. A person who left the project is skipped
+  ([E-F9-01](../../../../docs/specs/02-functional/f09-team-collaboration/data/e-f9-01-person.md),
+  [E-F9-02](../../../../docs/specs/02-functional/f09-team-collaboration/data/e-f9-02-role.md)).
 - **A secret is never printed.** The value of a credential is never shown in a message or a log. A key ending in `-key`
   names an entry of the keyring instead, where the secret lives ([REQ-T08-03](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
 
@@ -220,6 +232,30 @@ The errors are `SEAppConfigSectionMissing` and `SEAppConfigUnreadable`, both und
 [`app/exception/`](app/exception/app_config_errors.py). The sections and their readers are listed in
 [`conf/`](../../conf/README.md#the-catalogue-file).
 
+### The people of the team
+
+The `people/` folder holds the checks of the people of `team.people` against the file, the machine and the git host.
+Its parts are:
+
+- [`line/`](people/line/line.py), `PeopleLine`, which finds the line of a location in the YAML text. A refusal names
+  its file and its line, so that a wrong person is found at once: `HarnessConfigFile.load` gives the file, the line and
+  the location of the refused item, and keeps the location on the error.
+- [`account/`](people/account/account.py), `PeopleAccounts`, which checks the git account of each active person
+  through a look-up of the host that is given to it. An account the host does not know, or an automation, is refused
+  with the line of that account. A person who left is skipped, and the look-up is given so that `core` never imports
+  an adapter.
+- [`settings/`](people/settings/settings.py), `PersonalSettingsFile`, which reads and writes the personal settings
+  file, outside every project. `team.me` holds the id of the person at this machine. A missing file is an empty
+  one, and a write happens only when the id changes. The file is:
+
+| System | Path of `settings.yaml` |
+| --- | --- |
+| Linux and the other systems | `~/.config/hscaffold/settings.yaml` |
+| macOS | `~/Library/Application Support/hscaffold/settings.yaml` |
+| Windows | `%APPDATA%\hscaffold\settings.yaml` |
+
+No value of the personal settings file is ever logged, only its path and the names of the errors.
+
 ## 🕸️ Code graph
 
 ![graphify graph of config](.graphify/graph.svg)
@@ -248,6 +284,15 @@ src/hscaffold/core/config/
 │   └── exception/              # The family SEAppConfigError and its two errors
 │       ├── __init__.py         # Re-exports the family through a sorted __all__
 │       └── app_config_errors.py  # SEAppConfigError and its two subclasses
+├── people/                     # The checks of the people of the team, against the file, the machine and the host
+│   ├── account/                # PeopleAccounts: the git account of each active person
+│   │   └── account.py          # The check, refusing an unknown or an automation account
+│   ├── exception/              # The errors of the people, grouped by family
+│   ├── line/                   # PeopleLine: the line of a location in the YAML text
+│   │   └── line.py            # The finder of the line of a key or a list item
+│   └── settings/               # PersonalSettingsFile: the personal settings of the machine
+│       ├── exception/          # The errors of the personal settings file
+│       └── settings.py         # The path per system, the reader and the writer of team.me
 └── exception/                  # The family SEHarnessFileError and its five errors
     ├── __init__.py             # Re-exports the family through a sorted __all__
     └── harness_file_errors.py  # SEHarnessFileError and its five subclasses

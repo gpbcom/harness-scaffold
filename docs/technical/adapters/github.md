@@ -38,6 +38,8 @@ The adapter declares every capability of the interface, `pipeline` included: its
 Branch pushes and branch deletions go through Git and the REST references API. Milestones and releases are also
 implemented, and the reserved operations are described in [Operations reserved to a person](#operations-reserved-to-a-person).
 
+On GitHub Actions, `current_account` reads `GET /user` with the token. When the run is a CI run (`GITHUB_ACTIONS` is set) and the account is an automation, or the token cannot read its own account, the actor of the run (`GITHUB_ACTOR`) stands in, but only when GitHub confirms that actor as a person.
+
 ## CI pipeline
 
 The adapter generates `.github/workflows/ci.yml` as a managed file, from `conf/templates/adapter/git/github/pipeline/`.

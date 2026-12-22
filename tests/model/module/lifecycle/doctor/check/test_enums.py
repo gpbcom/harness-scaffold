@@ -30,6 +30,10 @@ class TestEnums:
         assert member.value == value
         assert type(member)(value) is member
 
+    def test_the_team_section_has_its_kebab_case_value(self) -> None:
+        assert CheckSection.TEAM.value == "team"
+        assert CheckSection("team") is CheckSection.TEAM
+
     @pytest.mark.parametrize("enum", [CheckSection, CheckStatus])
     def test_every_value_is_kebab_case_and_unique(self, enum: Type[StrEnum]) -> None:
         values = [member.value for member in enum]
@@ -37,7 +41,7 @@ class TestEnums:
         assert all("_" not in value and value == value.lower() for value in values)
 
     def test_the_members_are_counted(self) -> None:
-        assert len(list(CheckSection)) == 5
+        assert len(list(CheckSection)) == 6
         assert len(list(CheckStatus)) == 4
 
     @pytest.mark.parametrize("enum", [CheckSection, CheckStatus])

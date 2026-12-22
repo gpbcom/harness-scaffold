@@ -32,6 +32,7 @@ from hscaffold.model.core.config.rule.config import RulesConfig
 from hscaffold.model.core.config.rule.exception import SERulesConfigInvalidIdPrefix
 from hscaffold.model.core.config.spec.config import SpecsConfig
 from hscaffold.model.core.config.spec.enums import SpecChangeFormat
+from hscaffold.model.core.config.team.config import TeamConfig
 
 
 class TestHarnessConfig:
@@ -316,6 +317,7 @@ modules:
             "telemetry",
             "orchestrator",
             "gui",
+            "team",
         ]
 
     def test_a_config_without_a_rules_key_has_no_rules(self) -> None:
@@ -529,3 +531,55 @@ modules:
 
         assert dumped["gui"]["interfaces"][0]["name"] == "backoffice"
         assert HarnessConfig.model_validate(dumped) == config
+
+    def test_a_config_without_a_team_key_has_no_team(self) -> None:
+        config = HarnessConfig.model_validate(self.minimal())
+
+        assert config.team is None
+
+    def test_the_dump_of_a_config_without_team_holds_no_team_key(self) -> None:
+        config = HarnessConfig.model_validate(self.minimal())
+
+        assert "team" not in config.model_dump(mode="json", exclude_none=True, by_alias=True)
+
+    def test_a_team_mapping_becomes_a_team_config(self) -> None:
+        data = self.minimal()
+        data["team"] = {
+            "people": [{"id": "ana", "name": "Ana Martin", "git-account": "ana-martin", "roles": ["lead"]}],
+            "roles": [{"name": "lead"}],
+            "approvers": {"plan": ["lead"], "push": ["lead"], "release": ["lead"]},
+        }
+
+        config = HarnessConfig.model_validate(data)
+
+        assert isinstance(config.team, TeamConfig)
+        assert config.team.people[0].id == "ana"
+
+    def test_a_none_team_section_stays_none(self) -> None:
+        data = self.minimal()
+        data["team"] = None
+
+        assert HarnessConfig.model_validate(data).team is None
+
+    def test_the_personal_setting_team_me_is_refused_in_the_shared_file(self) -> None:
+        data = self.minimal()
+        data["team"] = {
+            "me": "ana",
+            "people": [{"id": "ana", "name": "Ana Martin", "git-account": "ana-martin", "roles": ["lead"]}],
+            "roles": [{"name": "lead"}],
+            "approvers": {"plan": ["lead"], "push": ["lead"], "release": ["lead"]},
+        }
+
+        with pytest.raises(SEHarnessConfigUnknownKey) as caught:
+            HarnessConfig.model_validate(data)
+
+        assert "team.me" in caught.value.cause
+
+    def test_a_top_level_colour_is_refused(self) -> None:
+        data = self.minimal()
+        data["colour"] = "red"
+
+        with pytest.raises(SEHarnessConfigUnknownKey) as caught:
+            HarnessConfig.model_validate(data)
+
+        assert "colour" in caught.value.cause

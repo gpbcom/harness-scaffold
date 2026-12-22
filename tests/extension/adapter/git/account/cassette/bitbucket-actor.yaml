@@ -1,0 +1,20 @@
+- method: GET
+  path: /user
+  status: 200
+  headers:
+    Content-Type: application/json
+  body:
+    type: team
+    nickname: ci-bot
+    display_name: CI Bot
+    account_id: "557058:ci-bot"
+- method: GET
+  path: /users/%7Bana-uuid%7D
+  status: 200
+  headers:
+    Content-Type: application/json
+  body:
+    type: user
+    nickname: ana
+    display_name: Ana Martin
+    account_id: "557058:ana"

@@ -79,6 +79,8 @@ as [REQ-T08-05](../../../../../../docs/specs/03-technical/t08-credentials-and-sa
 - **Pushes go through Git, the rest through the API.** A branch is pushed with Git, and its merge request, labels,
   protection and deletion go through the REST API, so that the host's own rules apply.
 
+- **The account is the token's, or the verified actor of a CI run.** `current_account` reads `GET /user` with the token, `HSCAFFOLD_GITLAB_TOKEN` first and then the keyring. In a GitLab CI run (`GITLAB_CI` set), an automation account (a `bot` user), or a token that cannot read its own account, is replaced by the actor of the run (`GITLAB_USER_LOGIN`), when GitLab confirms that actor as a person ([REQ-T03-07](../../../../../../docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-07-the-person-behind-each-account.md), [D44](../../../../../../docs/specs/06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md)).
+
 ## ⚙️ How it works
 
 ```mermaid

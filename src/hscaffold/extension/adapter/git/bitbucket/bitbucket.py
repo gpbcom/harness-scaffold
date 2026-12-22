@@ -33,6 +33,8 @@ class BitbucketAdapter(GitHostAdapter):
         DISPLAY_NAME (ClassVar[str]): The name of the host as a person reads it.
         REMOTE_HOSTS (ClassVar[Tuple[str, ...]]): The host names of the remotes the adapter claims.
         CI_PATHS (ClassVar[Tuple[str, ...]]): The glob patterns of the CI files, relative to the project root.
+        CI_FLAG (ClassVar[str]): The environment variable the host's CI sets in a run.
+        CI_ACTOR (ClassVar[str]): The variable that holds the actor of the run.
         CAPABILITIES (ClassVar[FrozenSet[GitHostCapability]]): Accounts, branch protection, check status, the
             pipeline file and pull requests.
         PIPELINE_PATH (ClassVar[str]): The path of the pipeline file in the repository.
@@ -52,6 +54,8 @@ class BitbucketAdapter(GitHostAdapter):
     DISPLAY_NAME: ClassVar[str] = "Bitbucket"
     REMOTE_HOSTS: ClassVar[Tuple[str, ...]] = ("bitbucket.org",)
     CI_PATHS: ClassVar[Tuple[str, ...]] = ("bitbucket-pipelines.yml",)
+    CI_FLAG: ClassVar[str] = "BITBUCKET_BUILD_NUMBER"
+    CI_ACTOR: ClassVar[str] = "BITBUCKET_STEP_TRIGGERER_UUID"
     PIPELINE_PATH: ClassVar[str] = "bitbucket-pipelines.yml"
     PIPELINE_TEMPLATE: ClassVar[str] = "pipeline/ci.yml"
     CAPABILITIES: ClassVar[FrozenSet[GitHostCapability]] = frozenset(
@@ -224,7 +228,7 @@ class BitbucketAdapter(GitHostAdapter):
         Returns:
             Union[GitAccount, Degradation]: The account.
         """
-        return self.reader.me()
+        return self._verified_account(self.reader.me)
 
     def find_account(self, handle: str) -> Optional[Union[GitAccount, Degradation]]:
         """Find an account by its handle.

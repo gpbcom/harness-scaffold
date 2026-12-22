@@ -3,7 +3,8 @@
 T1.06 built the devops service's ``AppFactory`` in ``backend/devops/src/erp_devops/api/app_factory.py``, and T1.37
 moved the services from ``backend/services/<service>/`` to ``backend/<service>/``. T1.12's plan, approved before both
 merged, still read ``T1.06's backend/devops/src/erp_devops/api/http/app_builder.py`` (task K25) and gave task K26 the
-README and the graph of ``backend/services/``: each worker stopped mid-run.
+README and the graph of ``backend/services/``: each worker stopped mid-run. ``T7_11_LAYOUT`` and ``T5_12_CASES`` are
+the texts of T7.11's K08 and T5.12's K08 the gate refused on 2026-12-22 (a project's layout, a test's inputs).
 """
 
 from __future__ import annotations
@@ -113,6 +114,22 @@ T7_02_INCLUDES = (
     "  - `See @docs/rules.md.` gives `docs/rules.md`;\n"
     "  - `@./docs/style.md` gives `./docs/style.md`;\n"
     "  - `@~/.claude/mine.md` gives `~/.claude/mine.md`.\n"
+)
+T7_11_LAYOUT = (
+    "hscaffold.module.adoption.importer.source.bmad.bmad\n"
+    "  class BmadReader(ImportSourceReader): SOURCE = ImportSource.BMAD; "
+    'FOLDER = "docs"; marker: docs/prd.md is a file\n'
+    "    read(root) returns ImportReading(source=BMAD, changes=[]) with, in this order:\n"
+    '    - each line of docs/prd.md of the form "FR<n>: <text>" -> ImportItem(source_id="FR<n>", kind="br")\n'
+    '    - docs/project-brief.md or docs/brief.md, when present -> source_id "brief", kind None\n'
+    '    - docs/architecture.md, when present -> source_id "architecture", kind None\n'
+)
+T5_12_CASES = (
+    "In `test_graph.py`, `TestCodeGraphPath`, with parametrized cases:\n"
+    "- these are graphs: `.graphify/graph.svg`, `src/a/.graphify/graph.svg`, `.graphify`, and a Windows path "
+    "`src\\\\a\\\\.graphify\\\\graph.svg`;\n"
+    "- these are not: `graphify.py`, `src/graphify/x.py`, `docs/.graphify-notes.md`;\n"
+    "- `graph_paths` keeps the order."
 )
 K01: Dict[str, JsonValue] = {
     "id": "K01",

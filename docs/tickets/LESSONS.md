@@ -157,6 +157,7 @@ happened, so that each problem is closed once and never met twice
 | [L-155](#l-155) | 2026-12-22 | A ticket committed with an icon before its ID was left out of the shared pull request's title and reported as may start | 🟢 Closed |
 | [L-156](#l-156) | 2026-12-22 | The stop hook refused a worker for the plan check of done tickets' PLAN.md it only restyled | 🟢 Closed |
 | [L-157](#l-157) | 2026-12-22 | The check cap ran out before the full suite on a loaded machine | 🟢 Closed |
+| [L-158](#l-158) | 2026-12-22 | pytest's shared temporary folder deleted under a long check run | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -2276,3 +2277,18 @@ happened, so that each problem is closed once and never met twice
   at most
 - **Test:** `tests/harness/checks/load/test_timeout_room.py`
 - **Rule:** [TKT-6](../../.claude/rules/tickets.md#tkt-6)
+
+### <a id="l-158"></a>L-158: pytest's shared temporary folder deleted under a long check run
+
+- **Status:** 🟢 Closed
+- **Seen:** T3.11, T6.09 (Verify, 2026-12-22)
+- **What happened:** The full pytest of a ticket's checks failed with 6520 errors: could not create numbered dir with
+  prefix log-state in /tmp/pytest-of-guillaume/pytest-5532/popen-gw1 after 20 tries.
+- **Cause:** Outside a clean tree the checks gave pytest no --basetemp, so it used /tmp/pytest-of-<user>, which every
+  pytest of the machine shares and prunes to its three newest folders: the other tickets' checks and hooks started over
+  a hundred sessions during the 13-minute run and deleted its folder.
+- **Fix:** pytest_command gives every pytest of the checks a folder of its own run, erp-checks-<pid>-<tree>-pytest in
+  the checks folder beside the main checkout; PythonChecks removes it when the checks end, and sweep_stale_trees removes
+  the one a killed run left.
+- **Test:** `tests/harness/checks/gaps/test_checks_pytest_temp.py`
+- **Rule:** [TKT-27](../../.claude/rules/tickets.md#tkt-27)

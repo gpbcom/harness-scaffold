@@ -121,11 +121,11 @@ class TestChecksCleanup:
         assert command[command.index("--basetemp") + 1] == str(
             tmp_path / "erp-checks-123-abc-pytest" / "backend-models-tests"
         )
-        # A checkout that is no clean tree keeps pytest's default. The repository's root is no example: the checks
-        # run these very tests inside a clean tree named erp-checks-<pid>-.
+        # A checkout that is no clean tree gets a folder of this run, never the /tmp/pytest-of-<user> every pytest
+        # shares (L-158). The repository's root is no example: the checks run these very tests inside a clean tree.
         checkout = tmp_path / "checkout"
         command = PythonPackages().pytest_command("tests", checkout)
-        assert "--basetemp" not in command
+        assert command[command.index("--basetemp") + 1] == str(CleanTrees().run_pytest_temp(checkout) / "tests")
         assert not checkout.exists()
 
     def test_pytest_runs_with_the_temporary_folder_it_is_given_beside_the_clean_tree(self, tmp_path: Path) -> None:

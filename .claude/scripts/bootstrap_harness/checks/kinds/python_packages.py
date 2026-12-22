@@ -103,10 +103,15 @@ class PythonPackages:
               ``/tmp/pytest-of-<user>``, so that they go with the tree; beside it rather than inside, so that no scan
               of the tree finds the files a test writes there (TKT-27). pytest makes its ``--basetemp`` folder but not
               the folders above it, so the folder beside the tree is made here.
+            - **In any other tree, pytest keeps them in this run's own folder** (``run_pytest_temp``), never in the
+              ``/tmp/pytest-of-<user>`` every pytest shares and prunes to its three newest folders (L-158).
         """
         command = ["uv", "run", "pytest", folder, "-q", "-n", "2", *self.ASSERTIONS_IN_FULL, *extras]
         if root.name.startswith(self.trees.TREE_PREFIX):
-            self.trees.pytest_temp(root).mkdir(parents=True, exist_ok=True)
-            command += ["--basetemp", str(self.trees.pytest_temp(root) / folder.replace("/", "-"))]
+            temp = self.trees.pytest_temp(root)
+        else:
+            temp = self.trees.run_pytest_temp(root)
+        temp.mkdir(parents=True, exist_ok=True)
+        command += ["--basetemp", str(temp / folder.replace("/", "-"))]
         self.logger.debug("The pytest command of %s has %d words.", folder, len(command))
         return command

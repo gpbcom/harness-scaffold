@@ -46,7 +46,7 @@ class TestChecksPython:
             *PythonPackages.ASSERTIONS_IN_FULL,
             "--ignore=tests/harness",
             "--ignore=tests/ci",
-        ] in commands
+        ] in [command[: command.index("--basetemp")] for command in commands if "--basetemp" in command]
 
     def test_an_engine_change_runs_none_of_the_harness_commands(self, tmp_path: Path) -> None:
         commands, _ = python_run(tmp_path, [SOURCE, TEST])

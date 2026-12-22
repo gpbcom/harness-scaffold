@@ -58,7 +58,8 @@
 > [`board/release.py`](board/release.py).
 > Only these three commands of the group are built, and their names are Proposed, so they may change before the roadmap
 > settles them. The sub-group `telemetry`, built by T9.14, turns the anonymous usage telemetry on with
-> `telemetry on` and off with `telemetry off`, in [`telemetry/`](telemetry/telemetry.py). The sub-command `adopt` scans an existing project and stops after the scan, with its `--scan-only` option, in
+> `telemetry on` and off with `telemetry off`, in [`telemetry/`](telemetry/telemetry.py). The sub-command `adopt` scans an existing project and stops after the scan, with its `--scan-only` option, and
+> `adopt --from bmad|openspec` imports a BMAD or OpenSpec project into the specifications (T7.11), in
 > [`adoption/`](adoption/adopt.py). The extraction and the installation are not built yet. The sub-command `release` comes in a later phase of the roadmap, with the rest of
 > [I-T01-01](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md).
 
@@ -106,7 +107,7 @@ setup, rule, spec, ticket and board. Nothing imports it except the console scrip
 | Check that every rule has its page, its index entry and an enforcer | [S-F7-01](../../../docs/specs/02-functional/f07-rules-and-enforcement/screens/s-f7-01-rules-check-report.md), [UC-F7-05](../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-05-close-a-harness-gap.md) |
 | Keep what every session loads under its byte budget, and measure it with `rule budget` | [UC-F7-07](../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-07-keep-what-every-session-loads-under-its-byte-budget.md), [I-T01-01](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md) |
 | Add, turn a rule off, update or remove the rule packs of a project, after a preview | [UC-F7-09](../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-09-choose-the-rule-packs-of-a-project.md), [BR-F7-06](../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-06-every-rule-proves-itself-on-its-examples.md), [BR-F7-08](../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-08-a-new-rule-on-existing-code-starts-as-a-warning.md) |
-| Scan an existing project and stop after the scan (built, T7.01). Adopting it after the person's answer, without `--scan-only`, is to come | [UC-F2-01](../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-01-scan-an-existing-project.md), [S-F2-01](../../../docs/specs/02-functional/f02-project-adoption/screens/s-f2-01-scan-results.md) |
+| Scan an existing project and stop after the scan (built, T7.01). Adopting it after the person's answer, without `--scan-only`, is to come. The import of a BMAD or OpenSpec project with `--from bmad\|openspec` is built (T7.11), [UC-F2-08](../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-08-import-a-bmad-or-openspec-project.md) | [UC-F2-01](../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-01-scan-an-existing-project.md), [S-F2-01](../../../docs/specs/02-functional/f02-project-adoption/screens/s-f2-01-scan-results.md) |
 | Diagnose an installation, drift included | [UC-F3-05](../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-05-diagnose-an-installation.md) |
 | Uninstall the harness from one scope | [UC-F3-06](../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-06-uninstall-the-harness-from-a-scope.md) |
 | Tell who you are on the project, from your verified account, or record the id you state on a host with no accounts | [UC-F9-02](../../../docs/specs/02-functional/f09-team-collaboration/use-cases/uc-f9-02-join-a-project-already-on-the-harness.md), [D44](../../../docs/specs/06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md) |
@@ -171,6 +172,12 @@ setup, rule, spec, ticket and board. Nothing imports it except the console scrip
   stops with exit code `0` under `--scan-only`, which never asks. It exits with `1` when nothing is found, `2` for a
   usage error and `130` when cancelled ([UC-F2-01](../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-01-scan-an-existing-project.md),
   [S-F2-01](../../../docs/specs/02-functional/f02-project-adoption/screens/s-f2-01-scan-results.md)).
+- **Importing is opt-in and asks before it writes.** `adopt --from bmad` or `adopt --from openspec` (the
+  `ImportSource` values, read by Typer as an option) imports that project after the adoption steps. It previews the
+  pages and asks once before any page is written. With no terminal to ask on, the preview is printed, nothing is written
+  and the exit code is `1`.
+  Without `--from`, `adopt` does what it did (T7.11, [UC-F2-08](../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-08-import-a-bmad-or-openspec-project.md),
+  [BR-F2-01](../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-01-adoption-changes-no-existing-file-without-a-backup-and-a-confirmation.md)).
 - **Typer for the command line** ([D2](../../../docs/specs/06-decisions/vision/d2-python-with-rich-and-typer.md)), and
   the name `hscaffold` ([D16](../../../docs/specs/06-decisions/vision/d16-name-harness-scaffold-and-hscaffold.md)).
 
@@ -225,6 +232,7 @@ flowchart LR
     app --> adopt[AdoptCommand.adopt]
     adopt --> adoptflow[AdoptFlow.adopt in module/adoption/flow]
     adoptflow --> adoptscan[Scan, then stop with --scan-only]
+    adoptflow --> adoptimport[Import with --from, last, T7.11]
     app --> status[StatusLineCommand.status_line]
     status --> statusdraw[StatusLine.draw in module/rule/status/line]
     statusdraw --> leave
@@ -773,7 +781,7 @@ src/hscaffold/command/
 │   └── release.py     # ReleaseCommand: the top-level release command, with --dry-run and the hidden --local
 ├── adoption/          # The adopt command
 │   ├── __init__.py    # Makes the folder a package
-│   └── adopt.py       # AdoptCommand: the adopt command, with --scan-only, calling AdoptFlow
+│   └── adopt.py       # AdoptCommand: the adopt command, with --scan-only and --from, calling AdoptFlow
 ├── credential/        # The credentials group
 │   ├── __init__.py    # Makes the folder a package
 │   └── credential.py  # CredentialsCommand: the credentials group, with set, show and remove, and a hidden token prompt
@@ -821,6 +829,7 @@ After `uv sync`, from the repository root:
 uv run hscaffold --version
 uv run hscaffold --help
 uv run hscaffold adopt --scan-only
+uv run hscaffold adopt --from bmad
 uv run hscaffold upgrade --scope project --dry-run
 uv run hscaffold uninstall --scope global --yes --purge-overrides
 uv run hscaffold doctor --drift-only

@@ -16,6 +16,7 @@ from hscaffold.engine.managed.file.manifest.manifest import ManifestFile
 from hscaffold.extension.adapter.git.host import GitHostAdapter
 from hscaffold.extension.pack.pack import LanguagePack
 from hscaffold.extension.registry.registry import Registry
+from hscaffold.model.module.adoption.importer.enums import ImportSource
 from hscaffold.model.module.adoption.state.state import AdoptState
 from hscaffold.model.module.adoption.step.enums import AdoptStage
 from hscaffold.module.adoption.step.factory.factory import AdoptStepFactory
@@ -38,6 +39,7 @@ class AdoptFlow:
         registry (Registry): The registry of packs and adapters the steps read.
         steps (AdoptStepRegistry): The registry of the steps.
         console (TerminalConsole): The console to write and read through.
+        import_from (Optional[ImportSource]): The tool whose project is imported, ``None`` for no import.
         logger (Logger): The logger of the flow.
 
     Notes:
@@ -64,6 +66,7 @@ class AdoptFlow:
         registry: Optional[Registry] = None,
         steps: Optional[AdoptStepRegistry] = None,
         console: Optional[TerminalConsole] = None,
+        import_from: Optional[ImportSource] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the flow.
@@ -74,6 +77,7 @@ class AdoptFlow:
             registry (Optional[Registry]): The registry, one of language packs and Git host adapters when ``None``.
             steps (Optional[AdoptStepRegistry]): The steps, the default registry when ``None``.
             console (Optional[TerminalConsole]): The console, a default one when ``None``.
+            import_from (Optional[ImportSource]): The tool whose project is imported, ``None`` for no import.
             logger (Optional[Logger]): The logger to use, a module logger by default.
         """
         self.folder = (folder if folder is not None else Path.cwd()).resolve()
@@ -81,6 +85,7 @@ class AdoptFlow:
         self.registry = registry if registry else Registry([LanguagePack.CONTRACT, GitHostAdapter.CONTRACT])
         self.steps = steps if steps else AdoptStepRegistry()
         self.console = console if console else TerminalConsole()
+        self.import_from = import_from
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -136,13 +141,28 @@ class AdoptFlow:
         self.logger.debug("The step %s ended with %s.", step_class.__name__, step.exit_code)
         return step.exit_code
 
+    async def _import_managed(self) -> ExitCode:
+        """Run only the importer step on a managed project, or write the managed line when there is none.
+
+        Returns:
+            ExitCode: The exit code of the importer step, or ``SUCCESS`` when no step imports.
+        """
+        for step_class in self.steps.steps():
+            if step_class.STAGE == AdoptStage.IMPORTER:
+                self.logger.debug("The project is managed: only %s runs.", step_class.__name__)
+                state = AdoptState(root=self.folder, import_from=self.import_from)
+                return await self._run_step(step_class, state)
+        self.logger.debug("The project is managed and no step imports.")
+        self.console.line(LineKind.INFORMATION, self.MANAGED_LINE)
+        return ExitCode.SUCCESS
+
     async def _adopt(self) -> ExitCode:
         """Run the steps in order, with the decisions after the scan.
 
         Returns:
             ExitCode: The exit code of the flow.
         """
-        state = AdoptState(root=self.folder)
+        state = AdoptState(root=self.folder, import_from=self.import_from)
         classes: List[Type[AdoptStep]] = self.steps.steps()
         for index, step_class in enumerate(classes):
             code = await self._run_step(step_class, state)
@@ -176,10 +196,12 @@ class AdoptFlow:
             - The exceptions of the steps pass unchanged.
         """
         self._keep_interrupt()
-        if self._is_managed():
-            self.console.line(LineKind.INFORMATION, self.MANAGED_LINE)
-            return ExitCode.SUCCESS
         try:
+            if self._is_managed():
+                if self.import_from is None:
+                    self.console.line(LineKind.INFORMATION, self.MANAGED_LINE)
+                    return ExitCode.SUCCESS
+                return await self._import_managed()
             return await self._adopt()
         except KeyboardInterrupt:
             self.logger.warning("The adoption was cancelled.")

@@ -23,7 +23,9 @@
 > and the enums `ReviewAction` and `ReviewGroup`, the linter models `LinterOutcome` and `UnreadFile` with
 > `UnreadFileReason` (T7.03), `AdoptState`, with its `not_read` list of the sources the extraction steps could not read,
 > and the enum `AdoptStage` are written, with their exceptions. The instruction step's models `InstructionExtraction`
-> and `InstructionGap`, with its enum `InstructionGapReason`, are written too. The steps that read the project, merge
+> and `InstructionGap`, with its enum `InstructionGapReason`, are written too. The import's models `ImportSource`,
+> `ImportItem`, `ImportedChange`, `ImportReading`, `ImportMap` and `ImportPlan` (T7.11) are written too, with the stage
+> `AdoptStage.IMPORTER` and the field `AdoptState.import_from`. The steps that read the project, merge
 > and review the rules and install the harness are not written here: their logic is in
 > [`module/adoption/`](../../../module/adoption/README.md), and this folder holds only their data.
 
@@ -51,6 +53,12 @@ rule asks:
 | [`rule/secret/`](rule/secret/) | `SecretText` | The checker that tells whether a text holds a credential, so that no secret reaches a rule |
 | [`linter/file/`](linter/file/) | `UnreadFile`, `UnreadFileReason` | One configuration file the linter step found and did not read, and why |
 | [`linter/outcome/`](linter/outcome/) | `LinterOutcome` | What the linter step extracted: its rules and the files it did not read |
+| [`importer/`](importer/) | `ImportSource` | The kind of project `adopt --from` imports, BMAD or OpenSpec (T7.11) |
+| [`importer/item/`](importer/item/) | `ImportItem` | One item a source states, with its source ID, its kind, its owner, its line and its reason when it is not imported |
+| [`importer/change/`](importer/change/) | `ImportedChange` | One OpenSpec change read as a delta: its ADDED, MODIFIED and REMOVED requirements |
+| [`importer/reading/`](importer/reading/) | `ImportReading` | What a source reader found, nothing decided: the items and the changes |
+| [`importer/map/`](importer/map/) | `ImportMap` | The content of `.hscaffold/imports/<source>.json`: which page took each source ID |
+| [`importer/plan/`](importer/plan/) | `ImportPlan` | What an import would do, decided and not yet written: create, replace, unchanged and not imported |
 | [`review/`](review/) | `ReviewAction`, `ReviewGroup` | The actions the person takes on a rule, and the groups the rules are shown in |
 | [`review/decision/`](review/decision/) | `ReviewDecision`, `DecisionStatus` | What the person decided about one rule, kept in the review file |
 | [`review/outcome/`](review/outcome/) | `ReviewOutcome` | What the review gives: every rule after the review, the accepted ones and the count still waiting |
@@ -320,6 +328,70 @@ The mechanism, in the order the flow runs:
    refused when it holds a secret. [`LinterOutcome`](linter/outcome/outcome.py) holds the `ExtractedRule`s the step
    extracted and the `UnreadFile`s it did not read, and checks each list in its own validator.
 
+11. **The import reads and plans.** [`ImportItem`](importer/item/item.py) holds one source ID with its title, its statement
+   (`text`), its `file` and `line`, and, once the planner has placed it, its `kind` and `owner`. Its `reason` is set only
+   when the item is not imported. [`ImportReading`](importer/reading/reading.py) holds the items and the
+   [`ImportedChange`](importer/change/change.py)s that a reader found, and [`ImportPlan`](importer/plan/plan.py) splits the
+   items into `create`, `replace`, `unchanged` and `not_imported`, with the changes read as deltas. The planner,
+   not the model, refuses a source ID used twice.
+12. **The import map remembers the pages.** [`ImportMap`](importer/map/map.py) holds the `source`, the `aliases` (a source
+   ID to its page ID, such as `FR3` to `BR-F1-04`), the `pages` (a page ID to its path, with `/`) and the `changes` of the
+   last import. Its validator refuses an alias that names a page missing from `pages`.
+13. **The state knows the import.** `AdoptState.import_from` is the [`ImportSource`](importer/enums.py) given by `--from`,
+   or `None`. `AdoptStage.IMPORTER` is the last stage of the flow, run only with that source.
+
+```mermaid
+classDiagram
+    direction LR
+    class ImportReading {
+        +ImportSource source
+        +List~ImportItem~ items
+        +List~ImportedChange~ changes
+    }
+    class ImportPlan {
+        +ImportSource source
+        +List~ImportItem~ create
+        +List~ImportItem~ replace
+        +List~ImportItem~ unchanged
+        +List~ImportItem~ not_imported
+        +List~ImportedChange~ changes
+    }
+    class ImportMap {
+        +ImportSource source
+        +Dict~str,str~ aliases
+        +Dict~str,str~ pages
+        +List~ImportedChange~ changes
+    }
+    class ImportItem {
+        +str source_id
+        +Optional~str~ kind
+        +Optional~str~ owner
+        +str title
+        +str text
+        +str file
+        +int line
+        +Optional~str~ reason
+    }
+    class ImportedChange {
+        +str name
+        +str file
+        +List~str~ added
+        +List~str~ modified
+        +List~str~ removed
+    }
+    class ImportSource {
+        <<enumeration>>
+        BMAD
+        OPENSPEC
+    }
+    ImportReading --> ImportItem
+    ImportReading --> ImportedChange
+    ImportPlan --> ImportItem
+    ImportPlan --> ImportedChange
+    ImportMap --> ImportedChange
+    ImportReading --> ImportSource
+```
+
 Nothing in this folder logs: the models raise, and the step that runs the flow logs the outcome. The folder imports only
 `hscaffold.model` and `hscaffold.core.exception`, as the layer rule of D37 requires. `SecretText` is a plain class with
 no validator of its own: the validators of `ExtractedRule`, `RuleSource` and `ReviewDecision` call it.
@@ -342,6 +414,13 @@ python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/model/modul
 ```text
 adoption/
 ├── __init__.py            # Package marker, no code
+├── importer/              # The import of a BMAD or OpenSpec project (T7.11)
+│   ├── enums.py           # ImportSource: BMAD or OpenSpec
+│   ├── change/            # ImportedChange: one OpenSpec change read as a delta
+│   ├── item/              # ImportItem: one item a source states
+│   ├── map/               # ImportMap: the import map of a source
+│   ├── plan/              # ImportPlan: what an import would do
+│   └── reading/           # ImportReading: what a source reader found
 ├── review/                # The review of the proposed rules (UC-F2-06)
 │   ├── enums.py           # ReviewAction and ReviewGroup
 │   ├── decision/          # ReviewDecision, the decision the person took on one rule

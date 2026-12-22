@@ -3,18 +3,20 @@ from __future__ import annotations
 import asyncio
 import io
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 import pytest
 
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.core.terminal.output.mode.mode import ModeProbe
+from hscaffold.model.module.adoption.importer.enums import ImportSource
 from hscaffold.module.adoption.exception import SEAdoptionNothingFoundError
 from hscaffold.module.adoption.flow.flow import AdoptFlow
 from hscaffold.module.adoption.scan.step.step import ScanStep
 from hscaffold.module.adoption.step.registry.registry import AdoptStepRegistry
 from tests.module.adoption.flow.following_step import FollowingStep
+from tests.module.adoption.flow.importing_step import ImportingStep
 from tests.module.adoption.flow.stopping_step import StoppingStep
 
 
@@ -22,6 +24,8 @@ class TestAdoptFlow:
     @pytest.fixture(autouse=True)
     def _reset_runs(self) -> None:
         FollowingStep.RUNS.clear()
+        ImportingStep.RUNS.clear()
+        ImportingStep.EXIT = ExitCode.SUCCESS
 
     def _console(
         self, monkeypatch: pytest.MonkeyPatch, lines: List[str], interactive: bool = True
@@ -154,3 +158,61 @@ class TestAdoptFlow:
         console, _ = self._console(monkeypatch, answers)
         self._run(root, console, scan_only=scan_only, later=later)
         assert self._snapshot(root) == before
+
+    def _import_run(
+        self,
+        root: Path,
+        console: TerminalConsole,
+        import_from: Optional[ImportSource],
+        importer: bool = True,
+    ) -> ExitCode:
+        steps = AdoptStepRegistry([ScanStep])
+        steps.register(FollowingStep)
+        if importer:
+            steps.register(ImportingStep)
+        flow = AdoptFlow(folder=root, steps=steps, console=console, import_from=import_from)
+        return asyncio.run(flow.adopt())
+
+    def _managed(self, root: Path) -> Path:
+        self._project(root)
+        (root / "harness.yaml").write_text("{}\n", encoding="utf-8")
+        return root
+
+    def test_a_managed_project_with_import_from_runs_only_the_importer_and_returns_its_exit_code(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        root = self._managed(tmp_path)
+        ImportingStep.EXIT = ExitCode.FAILURE
+        console, out = self._console(monkeypatch, [""])
+        assert self._import_run(root, console, ImportSource.BMAD) == ExitCode.FAILURE
+        assert ImportingStep.RUNS == [ImportSource.BMAD]
+        assert FollowingStep.RUNS == []
+        assert "hscaffold upgrade" not in out.getvalue()
+
+    def test_a_managed_project_without_import_from_is_unchanged(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        root = self._managed(tmp_path)
+        console, out = self._console(monkeypatch, [""])
+        assert self._import_run(root, console, None) == ExitCode.SUCCESS
+        assert "hscaffold upgrade" in out.getvalue()
+        assert ImportingStep.RUNS == []
+
+    def test_a_managed_project_with_import_from_and_no_importer_step_says_the_managed_line(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        root = self._managed(tmp_path)
+        console, out = self._console(monkeypatch, [""])
+        assert self._import_run(root, console, ImportSource.OPENSPEC, importer=False) == ExitCode.SUCCESS
+        assert "hscaffold upgrade" in out.getvalue()
+        assert ImportingStep.RUNS == []
+
+    @pytest.mark.parametrize("source", [ImportSource.BMAD, ImportSource.OPENSPEC])
+    def test_an_unmanaged_project_with_import_from_runs_every_step_and_the_state_carries_it(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, source: ImportSource
+    ) -> None:
+        root = self._project(tmp_path)
+        console, _ = self._console(monkeypatch, [""])
+        assert self._import_run(root, console, source) == ExitCode.SUCCESS
+        assert [str(root.resolve())] == FollowingStep.RUNS
+        assert [source] == ImportingStep.RUNS

@@ -6,6 +6,7 @@ from typing import List
 
 import pytest
 
+from hscaffold.command.adoption.adopt import AdoptCommand
 from tests.command.adoption.sample_project import SampleProject
 
 
@@ -77,3 +78,22 @@ class TestAdoptCommand:
         code, out, _ = sample.run(["adopt", "--scan-only"], project, tmp_path / "home", site=site)
         assert code == 0
         assert "Cobol (copybook)" in out
+
+    def test_the_help_shows_the_from_option_and_its_text(self, sample: SampleProject, tmp_path: Path) -> None:
+        code, out, _ = sample.run(["adopt", "--help"], tmp_path, tmp_path / "home")
+        assert code == 0
+        assert "--from" in out
+        assert AdoptCommand.IMPORT_FROM_HELP in " ".join(out.split())
+
+    @pytest.mark.parametrize("source", ["bmad", "openspec"])
+    def test_from_takes_bmad_and_openspec(self, source: str, sample: SampleProject, tmp_path: Path) -> None:
+        folder = tmp_path / "empty"
+        folder.mkdir()
+        _, out, err = sample.run(["adopt", "--from", source], folder, tmp_path / "home")
+        assert "No such option" not in out + err
+        assert "Invalid value" not in out + err
+
+    def test_from_with_another_value_is_a_usage_error(self, sample: SampleProject, tmp_path: Path) -> None:
+        code, out, err = sample.run(["adopt", "--from", "other"], tmp_path, tmp_path / "home")
+        assert code == 2
+        assert "Invalid value" in out + err

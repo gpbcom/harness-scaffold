@@ -8,10 +8,12 @@ from typing import List, Optional
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
 
 # First-party imports
+from hscaffold.model.module.adoption.importer.enums import ImportSource
 from hscaffold.model.module.adoption.rule.rule import ExtractedRule
 from hscaffold.model.module.adoption.scan.gap.gap import ScanGap
 from hscaffold.model.module.adoption.scan.result.result import ScanResult
 from hscaffold.model.module.adoption.state.exception import (
+    SEAdoptStateInvalidImportFrom,
     SEAdoptStateInvalidNotRead,
     SEAdoptStateInvalidRoot,
     SEAdoptStateInvalidRules,
@@ -27,6 +29,7 @@ class AdoptState(BaseModel):
         scan (Optional[ScanResult]): The result of the scan step, ``None`` before it ran.
         rules (List[ExtractedRule]): The rules extracted so far.
         not_read (List[ScanGap]): The sources the extraction steps could not read.
+        import_from (Optional[ImportSource]): The kind of project to import, ``None`` unless ``--from`` is given.
     """
 
     model_config = ConfigDict(
@@ -43,6 +46,9 @@ class AdoptState(BaseModel):
     scan: Optional[ScanResult] = Field(default=None, description="The result of the scan step.")
     rules: List[ExtractedRule] = Field(default=[], description="The rules extracted so far.")
     not_read: List[ScanGap] = Field(default=[], description="The sources the extraction steps could not read.")
+    import_from: Optional[ImportSource] = Field(
+        default=None, description="The kind of project to import, None unless --from is given."
+    )
 
     ############################
     # Publicly Exposed Methods #
@@ -120,3 +126,25 @@ class AdoptState(BaseModel):
         if not isinstance(value, (list, tuple)) or not all(isinstance(item, (ScanGap, dict)) for item in value):
             raise SEAdoptStateInvalidNotRead("Invalid not-read.", "Must be a list of scan gaps.")
         return list(value)
+
+    @field_validator("import_from", mode="before")
+    def validate_import_from(cls, value: JsonValue) -> Optional[ImportSource]:
+        """Keep ``None`` and check that any other ``import_from`` is an import source or its value.
+
+        Args:
+            value (JsonValue): The raw input.
+
+        Returns:
+            Optional[ImportSource]: The source, or ``None``.
+
+        Raises:
+            SEAdoptStateInvalidImportFrom: If the value is neither ``None`` nor an import source.
+        """
+        if value is None or isinstance(value, ImportSource):
+            return value
+        allowed = [source.value for source in ImportSource]
+        if isinstance(value, str) and value.strip() in allowed:
+            return ImportSource(value.strip())
+        raise SEAdoptStateInvalidImportFrom(
+            f"Invalid import-from: {value!r}.", f"Must be None or one of {', '.join(allowed)}."
+        )

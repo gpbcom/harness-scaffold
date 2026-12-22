@@ -14,6 +14,7 @@ class TestEnums:
             ("MERGE", "merge"),
             ("REVIEW", "review"),
             ("INSTALL", "install"),
+            ("IMPORTER", "importer"),
         ]
 
     def test_adopt_stage_values_are_unique(self) -> None:

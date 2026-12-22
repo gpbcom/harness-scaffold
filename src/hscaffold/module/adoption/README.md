@@ -4,7 +4,7 @@
 
 <p align="center">
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
-  <img alt="Status: scan, instructions, linter, pipeline and review built" src="https://img.shields.io/badge/status-scan%2C%20instructions%2C%20linter%2C%20pipeline%20and%20review%20built-yellow">
+  <img alt="Status: scan, instructions, linter, pipeline, review and import built" src="https://img.shields.io/badge/status-scan%2C%20instructions%2C%20linter%2C%20pipeline%2C%20review%20and%20import%20built-yellow">
   <img alt="Phase P7" src="https://img.shields.io/badge/roadmap-P7-6f42c1">
   <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
 </p>
@@ -17,17 +17,18 @@
   shows what it found, the instruction step extracts the rules of the AI coding tool instructions, the linter step
   extracts the rules of the linter and formatter configuration, the pipeline reads what CI, hooks, CODEOWNERS and branch
   protection enforce, and the review keeps the decisions in a file of the project.
-  <b>Nothing is installed yet.</b>
+  The import reads a BMAD or OpenSpec project into the specifications, with a preview and a backup, when the person
+  names it with <code>--from</code>. <b>Nothing is installed yet.</b>
 </p>
 
 > [!NOTE]
-> **Status: the scan (T7.01), the extraction of the AI coding tool instructions (T7.02), the linter step (T7.03), the pipeline rules (T7.04) and the review (T7.06) are built, in phase [P7](../../../../docs/specs/00-vision/roadmap/phases/08-p7-project-adoption.md).**
-> The inference (T7.05), the installation (T7.07), and the screens, captures and imports (T7.08 to T7.11) are **not
-> built yet**. Until the inference comes, the review shows only the rules of the instructions, of the linter and of the
+> **Status: the scan (T7.01), the extraction of the AI coding tool instructions (T7.02), the linter step (T7.03), the pipeline rules (T7.04), the review (T7.06) and the import of a BMAD or OpenSpec project (T7.11) are built, in phase [P7](../../../../docs/specs/00-vision/roadmap/phases/08-p7-project-adoption.md).**
+> The inference (T7.05), the installation (T7.07), and the screens and captures (T7.08 to T7.10) are **not built
+> yet**. Until the inference comes, the review shows only the rules of the instructions, of the linter and of the
 > pipeline, and says so when it has none. `hscaffold adopt` runs the scan, the instruction step, the linter step and the
-> pipeline step, with `--scan-only`: the [command layer](../../command/README.md) registers the `adopt` command
-> (`command/adoption/adopt.py`). Everything in *How it works* is what the code does today, except where it says that a
-> later ticket brings it.
+> pipeline step, with `--scan-only`, and `hscaffold adopt --from bmad|openspec` imports a project after them: the
+> [command layer](../../command/README.md) registers the `adopt` command (`command/adoption/adopt.py`). Everything in
+> *How it works* is what the code does today, except where it says that a later ticket brings it.
 
 ## 📑 Table of contents
 
@@ -73,7 +74,7 @@ third-party ones included.
 | T7.08 | To come, for a graphical application only. The screens found from the routes the packs scan | `module/adoption/screen/`, `extension/pack/<pack>/route/` | [UC-F10-06](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/README.md), [REQ-T12-07](../../../../docs/specs/03-technical/t12-rendering-and-capture/README.md) |
 | T7.09 | To come. A screenshot per screen, state, device and theme, with test accounts and test data | `module/adoption/capture/` | [UC-F10-07](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/README.md) |
 | T7.10 | To come. A screen specification per screen, every statement "(Proposed)" and citing its source | `module/adoption/screen/spec/` | [UC-F10-08](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/README.md) |
-| T7.11 | To come. The import of a BMAD or OpenSpec project into the specifications, every source ID kept as an alias | `module/adoption/import/` | [UC-F2-08](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-08-import-a-bmad-or-openspec-project.md) |
+| T7.11 | **Built.** The import of a BMAD or OpenSpec project into the specifications, every source ID kept as an alias, with a preview, a backup before any replaced page and the import map `.hscaffold/imports/<source>.json`. The roadmap's `import/` is not a Python name, so the package is `importer/` | `module/adoption/importer/`, `model/module/adoption/importer/`, `command/adoption/adopt.py` (`--from`) | [UC-F2-08](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-08-import-a-bmad-or-openspec-project.md) |
 
 The test folders named in the table, such as `tests/e2e/adoption/` (T7.07), are planned by their tickets and do not
 exist yet. The paths are the roadmap's, and each ticket's own plan may name them differently.
@@ -126,17 +127,19 @@ What F2 requires of the module, and why a company needs it:
 | No secret is read into a rule, a file or a log | A CI command or a host's answer never carries a token into the extracted rules or the logs | [REQ-T08-03](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md) |
 | A person who has no terminal asks nothing | The review of a script or a CI job reports what waits and writes no file | [REQ-T09-02](../../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md) |
 | Screens are reverse-engineered for a graphical interface only, and stay "(Proposed)" | A command-line project is told it has none, and no screenshot shows real personal data. Not yet built (T7.08 to T7.10) | [D28](../../../../docs/specs/06-decisions/product/d28-gui-mock-ups-and-screenshots.md) |
-| Without the import flag, `adopt` does what it did | The import of BMAD or OpenSpec is opt-in. Not yet built (T7.11) | [D47](../../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md) |
+| Without the import flag, `adopt` does what it did | The import of BMAD or OpenSpec is opt-in, given by `--from`, and it changes no existing file without a backup and a confirmation (T7.11) | [D47](../../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md) |
 
 ## ⚙️ How it works
 
 The flow the specification gives ([FL-F2-01](../../../../docs/specs/02-functional/f02-project-adoption/flows/fl-f2-01-adopt-an-existing-project.md))
 is drawn below. The solid path runs the scan, the instruction step, the linter step, the pipeline step, the merge and
-the review, which are built. The dashed steps and the boxes after the review belong to the tickets named in the diagram.
+the review, which are built, and the import, which runs last and only with `--from`. The dashed steps belong to the
+tickets named in the diagram.
 
 ```mermaid
 flowchart LR
     flow[AdoptFlow: managed check] --> scan[Scan, built in T7.01]
+    flow -- "managed, with --from: only the import" --> imp
     scan --> q{Continue? interactive only}
     q -- "no, or --scan-only" --> stop[Stop, nothing written]
     q -- yes --> ins[Instructions, built in T7.02]
@@ -151,15 +154,16 @@ flowchart LR
     rev -- "quit or not confirmed" --> canc[Cancelled, exit 130, review kept]
     rev -- confirmed --> ins2[Install with backups, T7.07]
     ins2 --> rep[Adoption report]
+    rep -- "with --from, last" --> imp[BMAD or OpenSpec import, built in T7.11]
     scan -. graphical interface only .-> scr[Screens, captures and screen specs, T7.08 to T7.10]
-    flow -. with an import flag .-> imp[BMAD or OpenSpec import, T7.11]
 ```
 
 Today's run, in the order the code runs it:
 
 1. **Managed check.** `AdoptFlow.adopt()` ([`flow/flow.py`](flow/flow.py)) looks for `harness.yaml` and the manifest in
    the folder. When either is there, it prints that the project is managed already and stops, with the line that names
-   `hscaffold upgrade` and `hscaffold doctor`.
+   `hscaffold upgrade` and `hscaffold doctor`. With `--from`, a managed project runs only the importer step
+   (`_import_managed`), and nothing else.
 2. **Steps in order.** `AdoptFlow` asks the `AdoptStepRegistry` ([`step/registry/registry.py`](step/registry/registry.py))
    for the steps, the one it finds in the folder of each stage, in the order of the members of `AdoptStage`. Each one is
    built by `AdoptStepFactory` ([`step/factory/factory.py`](step/factory/factory.py)) and run once, as an `AsyncRunnable`
@@ -213,6 +217,47 @@ Today's run, in the order the code runs it:
    cannot be read raises `SEReviewFileError` and is left untouched; a bad entry raises the error of its field.
 12. **Ctrl+C.** The flow raises `KeyboardInterrupt` where it stands, so that a question waiting for its answer is
     interrupted. It then prints that the adoption was cancelled and returns `CANCELLED`.
+13. **Import.** Only with `--from bmad|openspec`, `ImporterStep` ([`importer/step/step.py`](importer/step/step.py)), the
+    last stage of `AdoptStage`, runs `SourceImport` ([`importer/importer.py`](importer/importer.py)). It is described
+    in the next section. Without `--from` it writes nothing and keeps the exit code at success.
+
+### The import of a BMAD or OpenSpec project (T7.11)
+
+The import turns the items a BMAD or OpenSpec project states into pages of the specifications
+([UC-F2-08](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-08-import-a-bmad-or-openspec-project.md)),
+and keeps every source ID as an alias of the page that took it. Nothing is invented: only what the structure states is
+read ([BR-F4-04](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md)).
+
+- **Readers.** `ImportSourceReader` ([`importer/source/source.py`](importer/source/source.py)) is the base of two readers,
+  which only read ([BR-F2-01](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-01-adoption-changes-no-existing-file-without-a-backup-and-a-confirmation.md)).
+  `BmadReader` ([`importer/source/bmad/bmad.py`](importer/source/bmad/bmad.py)) reads the PRD requirements (`FR<n>` and
+  `NFR<n>`) and the epics, the brief, the architecture and the story files. The roadmap rows, the brief, the architecture
+  and the stories carry the reason that says why they are not a page, and are listed as not imported. `OpenSpecReader`
+  ([`importer/source/openspec/openspec.py`](importer/source/openspec/openspec.py)) reads the requirements of each capability
+  and the live changes as deltas (ADDED, MODIFIED and REMOVED). The archived changes are left out, and a requirement with
+  no text or a change with no delta is listed as not imported, with its reason. Both give an `ImportReading`.
+- **Planner.** `ImportPlanner` ([`importer/plan/plan.py`](importer/plan/plan.py)) writes nothing. It places each item in
+  reading order into one of four lists: **create** (a new source ID, with its page kind and its owner folder),
+  **replace** (a source ID already imported whose page differs), **unchanged** (already imported, the same page) and
+  **not imported** (with the reason: no page kind, no single owner folder, a missing page, or an ID used twice). A
+  source ID used twice is refused, not guessed.
+- **Preview and confirmation.** `ImportView` ([`importer/view/view.py`](importer/view/view.py)) prints the plan first.
+  `WriteApproval` asks once before any page is written (`write the imported pages?`). With no terminal to ask on, the
+  preview is printed, nothing is written and the exit code is `1`. Each page to replace is asked on its own, and the answer is kept, so a refused page is left as it is.
+- **Pages.** `SpecPageCreation` creates each new page with the kind and the owner of the planner, and
+  `ImportedPage` ([`importer/page/page.py`](importer/page/page.py)) fills it with one block per item, between two
+  markers, under its heading, with the source statement and the mark that says it is proposed. A replaced page is
+  saved by `BackupFolder` first, under a UTC timestamp, and only its block is rewritten.
+- **Import map.** `ImportMapFile` ([`importer/map/map.py`](importer/map/map.py)) reads and writes
+  `.hscaffold/imports/<source>.json`: the aliases (source ID to page ID), the pages (page ID to path) and the OpenSpec
+  changes kept as deltas (`ImportMap`, `ImportedChange`). The file is rewritten only when its bytes change.
+- **Specification check.** Once the pages are written, `SpecCheck` runs. Its questions are printed, but they never change
+  the exit code, which is success once the import has run.
+- **A second run writes nothing.** When the plan has no page to create or replace and the changes are those of the map,
+  the import says so and writes no file.
+
+The models are in [`model/module/adoption/importer/`](../../model/module/adoption/README.md), and the command
+is `hscaffold adopt --from bmad|openspec` ([`command/adoption/adopt.py`](../../command/adoption/adopt.py)).
 
 ### The scan and its finders
 
@@ -395,6 +440,17 @@ adoption/
 ├── __init__.py           # The package, with no code of its own
 ├── exception/            # adoption_errors.py: SEAdoptionError and its subclasses
 ├── flow/                 # flow.py: AdoptFlow, the flow of hscaffold adopt
+├── importer/             # The import of a BMAD or OpenSpec project (T7.11), last, only with --from
+│   ├── importer.py       # SourceImport: previews, asks, backs up, writes the pages and the map
+│   ├── map/              # ImportMapFile: reads and writes .hscaffold/imports/<source>.json
+│   ├── page/             # ImportedPage: fills a page with the block of an item
+│   ├── plan/             # ImportPlanner: create, replace, unchanged or not imported, writes nothing
+│   ├── exception/        # importer_errors.py: SEImporterError and its subclasses
+│   ├── source/           # ImportSourceReader: the base of the readers, which only read
+│   │   ├── bmad/         # BmadReader: the PRD, the epics, the brief, the architecture and the stories
+│   │   └── openspec/     # OpenSpecReader: the capabilities and the live changes, as deltas
+│   ├── step/             # ImporterStep: the step of AdoptStage.IMPORTER
+│   └── view/             # ImportView: prints the preview and the report
 ├── instruction/          # The instruction step: the rules of the AI coding tool instructions
 │   ├── document/         # InstructionDocument: reads a file and follows its includes
 │   ├── extraction/       # InstructionExtractor: asks the tools and gives one extraction
@@ -449,6 +505,12 @@ adoption/
 
 - [P7, project adoption](../../../../docs/specs/00-vision/roadmap/phases/08-p7-project-adoption.md) and
   [F2, project adoption](../../../../docs/specs/02-functional/f02-project-adoption/README.md).
+- [UC-F2-08, import a BMAD or OpenSpec project](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-08-import-a-bmad-or-openspec-project.md),
+  [BR-F4-01, one page per item with its ID](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-01-one-page-per-item-with-its-id.md),
+  [BR-F4-04, nothing is invented](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md),
+  [E-F4-05, change proposal](../../../../docs/specs/02-functional/f04-specifications/data/e-f4-05-change-proposal.md),
+  [REQ-T01-03, every command can run again and does nothing twice](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)
+  and [D47](../../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md).
 - [UC-F2-01, scan an existing project](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-01-scan-an-existing-project.md),
   [UC-F2-04, extract what CI, hooks, CODEOWNERS and branch protection enforce](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-04-extract-what-ci-hooks-codeowners-and-branch-protection-enforce.md),
   [UC-F2-06, review and confirm the proposed rules](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-06-review-and-confirm-the-proposed-rules.md),

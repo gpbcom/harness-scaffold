@@ -738,6 +738,11 @@
    },
    {
     "kind": "test",
+    "path": "tests/harness/check_touched/others/test_check_touched_conventions.py",
+    "what": "a tests/convention failure whose every named file belongs to another task of the ticket or to another open ticket is left to them with a note; one naming the worker's own file, a folder holding it, a file nobody holds or no file still sends the worker back"
+   },
+   {
+    "kind": "test",
     "path": "tests/harness/format_edited/test_format_edited.py",
     "what": "the format hook"
    },

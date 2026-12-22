@@ -149,6 +149,7 @@ happened, so that each problem is closed once and never met twice
 | [L-147](#l-147) | 2026-12-21 | The report showed a ticket with another ticket's pull request | 🟢 Closed |
 | [L-148](#l-148) | 2026-12-22 | The stop hook refused a worker for mypy errors only in another task's tests | 🟢 Closed |
 | [L-149](#l-149) | 2026-12-22 | The plan check accepted a files entry that is not a normalised path | 🟢 Closed |
+| [L-152](#l-152) | 2026-12-22 | The stop hook refused workers for a convention failure only in another open ticket's file | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -2109,3 +2110,27 @@ happened, so that each problem is closed once and never met twice
   the task, the path and its normal form; the planner's brief and the ticket-plan prompt ask for normalised paths.
 - **Test:** `tests/harness/check_plan/paths/test_check_plan_normal_paths.py`
 - **Rule:** [TKT-3](../../.claude/rules/tickets.md#tkt-3)
+
+### <a id="l-152"></a>L-152: The stop hook refused workers for a convention failure only in another open ticket's file
+
+- **Status:** 🟢 Closed
+- **Seen:** 2026-12-22, T5.31, workers K09 and K10
+- **What happened:** The SubagentStop hook refused K09 and K10, their own files passing, because pytest tests/convention
+  failed on tests/module/qa/verdict/rerun/test_rerun.py, a file of T8.05, another open ticket, integrated uncommitted in
+  the shared main checkout and copied into their worktrees. They rightly left it alone and reported it in blocked_by,
+  and the run of T5.31 stopped for a plan change (a blocking file no task of the plan owns), although its plan was fine
+  and T8.05's own run fixes its file.
+- **Cause:** The pytest classifier judged a failure by the failing test file only: a failed convention test is
+  tests/convention itself, never a file of another task, so it always blocked, whichever files its breaches named. L-148
+  had left mypy errors in other tasks' tests to them, but nothing knew the files a convention failure names, nor the
+  other open tickets' files.
+- **Fix:** FailureClassifier._classify_pytest reads the files and folders the failed convention tests name (the
+  assertion lines of their sections) and lets the worker through, with a note naming each one and its holder, when every
+  one belongs to another task of the ticket (WorkerChanges.other_task_files) or to another open ticket
+  (BuiltinChecks.open_ticket_owners, the files of TKT-16), passed as FailureOwners. A file of the worker, a folder
+  holding one, a file nobody holds or a failure naming no file still blocks. Proof: without the fix the two pass cases
+  of test_check_touched_conventions.py fail (the hook exits 2), with it all seven cases pass. The ticket-run workflow
+  still stops for a plan change when a worker reports such a file in blocked_by: waiting for the other ticket's run to
+  fix it is a follow-up.
+- **Test:** `tests/harness/check_touched/others/test_check_touched_conventions.py`
+- **Rule:** [TKT-13](../../.claude/rules/tickets.md#tkt-13)

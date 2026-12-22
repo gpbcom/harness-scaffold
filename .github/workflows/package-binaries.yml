@@ -6,6 +6,7 @@ on:
       - "packaging/**"
       - "src/**"
       - "tests/packaging/**"
+      - "tests/e2e/packaging/**"
       - "pyproject.toml"
       - "uv.lock"
       - ".github/workflows/package-binaries.yml"
@@ -99,6 +100,10 @@ jobs:
           HSCAFFOLD_FROZEN_BUILD: "build/freeze"
           HSCAFFOLD_FROZEN_ARCHIVE: "build/archive"
         run: "uv run --no-sync pytest tests/packaging/freeze"
+      - name: "Install scripts"
+        env:
+          HSCAFFOLD_FROZEN_ARCHIVE: "build/archive"
+        run: "uv run --no-sync pytest tests/e2e/packaging/install"
       - name: "Upload"
         uses: "actions/upload-artifact@v4"
         if: "always() && steps.archive.outcome == 'success'"

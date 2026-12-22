@@ -46,6 +46,9 @@ module are in [`exception/ticket_errors.py`](exception/ticket_errors.py), and th
 [repository layout](../../../../docs/specs/03-technical/repository-layout.md), and the module is specified in
 [F5, tickets](../../../../docs/specs/02-functional/f05-tickets/README.md).
 
+T5.09 adds the review of the code of a ticket, at the end of its run ([`TicketReview`](review/review.py)), and the push
+approval gate ([`PushApprovalGate`](push/approval/gate.py)), which holds the push until the person approves the code.
+
 It is used by the person who starts a ticket, and by the agents that the flows ask for a structured answer: the
 ticket-writer and the planner. It reads the roadmap, the specification pages and the configuration, and writes the
 files of one ticket folder, `docs/tickets/<ID>/`.
@@ -63,6 +66,8 @@ files of one ticket folder, `docs/tickets/<ID>/`.
 | Tests come first: a test-writer's tests load before its hand-off | [BR-F5-02](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-02-tests-come-first.md) |
 | A file is owned by one task per wave | [BR-F5-03](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-03-a-file-is-owned-by-one-task-per-wave.md) |
 | Workers hand off uncommitted patches from their own worktrees | [BR-F5-04](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-04-workers-hand-off-uncommitted-patches-from-their-own-worktrees.md) |
+| The code of a ticket is reviewed before its push, and the person approves the push | [UC-F5-06](../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-06-review-a-ticket.md), [UC-F5-07](../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-07-review-the-code-and-approve-the-push.md) |
+| The review of the code is a full review, then confirm-only fix rounds, and the push waits for the person | [BR-F5-07](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-07-a-person-reviews-the-code-before-the-push.md) |
 | Each agent kind runs on its tier | [BR-F5-10](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md) |
 | Plan and run a group of tickets, an epic or a phase, each ticket starting when it may | [UC-F5-09](../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-09-plan-and-run-a-group-of-tickets.md) |
 | A ticket starts only when its prerequisites are done and no open ticket holds its files | [BR-F5-08](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md) |
@@ -501,6 +506,79 @@ A merge of a mergeable file is written by `MergeableMerge`: a generated file tak
 list keeps the lines that both sides added
 ([`group/merge/merge.py`](group/merge/merge.py)).
 
+### Reviewing a ticket
+
+`TicketReview` ([`review/review.py`](review/review.py)) is the last step of `TicketRun`. It reviews the own files of the
+ticket against its page and the specifications, and does not stop until no blocking finding is left
+([UC-F5-06](../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-06-review-a-ticket.md),
+[BR-F5-06](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-06-a-ticket-states-nothing-the-specifications-and-the-roadmap-do-not-state.md)).
+Its steps are:
+
+1. **The mode.** When the saved review record holds blocking findings, the review is a confirm-only review of those
+   findings. Otherwise it is a full review of the whole diff. [`ReviewAgent`](review/agent/agent.py) fills the
+   template of the mode, from [`conf/templates/ticket/review/`](../../conf/README.md), and asks the reviewer agent for
+   a structured answer. The prompt and the answer are never logged.
+2. **The diff.** [`ReviewDiff`](review/diff/diff.py) gives the diff against `HEAD` of the own files, with each new
+   untracked file in full, and a fingerprint of it, so that the record shows which diff the review saw.
+3. **The fix rounds.** While blocking findings are left and fewer than `FIX_ROUNDS_MAX` (2) rounds are done,
+   [`ReviewFixRound`](review/fix/fix.py) sends each blocking finding to the owner of its file, integrates the fixes,
+   runs the done check and reviews again in confirm-only mode.
+4. **The stop.** When blocking findings are still left, the record is written and the review raises
+   `SETicketReviewBlocked`: the run stops, and the next review confirms only those findings.
+5. **The approval.** Otherwise [`ReviewRecordFile`](review/record/record.py) writes the record,
+   [`ReviewNoteFile`](review/note/note.py) writes the review note, and the follow-ups go to `PROGRESS.md`
+   ([`TicketProgressFile`](progress/progress.py), its follow-ups). The approval event is written.
+
+Findings are blocking or follow-up. Only blocking ones are fixed ([TKT-12](../../../../docs/harness/rules/tkt-12.md)).
+A reviewer that gives no verdict, or a fix that fails, raises its own error from the `review/exception/` family.
+
+```mermaid
+flowchart TD
+    S[Review starts] --> M{Blocking findings saved?}
+    M -- no --> F[Full review of the diff]
+    M -- yes --> C[Confirm-only review of those findings]
+    F --> B{Blocking findings left?}
+    C --> B
+    B -- no --> A[Approved: record, note and follow-ups written]
+    B -- yes --> R{Fix rounds below 2?}
+    R -- yes --> X[Fix round by the owners of the files] --> C
+    R -- no --> T[Stop: record written, SETicketReviewBlocked]
+```
+
+When the review is approved, `TicketRun` calls [`PushApprovalGate`](push/approval/gate.py) to await the review. The
+gate writes `**Push:** 🟡 Awaiting code review` on the push line of `PLAN.md`
+([`TicketPlanFile`](plan/document/document.py), its push line), and prints the next step. The run ends there: nothing
+is committed or pushed.
+
+### Approving the push
+
+The person reviews the uncommitted code, then writes `**Push:** 🟢 Approved` under the plan line
+([UC-F5-07](../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-07-review-the-code-and-approve-the-push.md),
+[BR-F5-07](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-07-a-person-reviews-the-code-before-the-push.md)).
+`PushApprovalGate.check` reads that line and decides:
+
+- **No push line:** nothing to gate, the check returns `False`.
+- **Awaiting, tasks left:** the check waits and returns `False`.
+- **Awaiting, every task integrated:** the check raises `SETicketPushAwaiting` and names the line to write.
+- **Approved, written by an agent:** the approval is refused (`SETicketPushRefused`), recorded in `PROGRESS.md`, and no
+  agent may write it ([REQ-T08-04](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)).
+- **Approved, written before every task is integrated:** the approval is void, the line goes back to awaiting, and the
+  check returns `False`.
+- **Approved and complete:** the approval event is recorded once, and the check returns `True`.
+
+The gate never writes the approval itself, and nothing here commits, stages or pushes.
+
+```mermaid
+flowchart TD
+    P[Push line: awaiting code review] --> H{Person writes Approved}
+    H -- tasks left --> W[Wait: returns False]
+    H -- all integrated, not yet approved --> E[SETicketPushAwaiting]
+    H -- written by an agent --> X[SETicketPushRefused]
+    H -- written before every task is integrated --> V[Voided back to awaiting]
+    H -- approved and complete --> O[Approval recorded: returns True]
+```
+
+
 ### Icons of the ticket documents
 
 The documents the module writes (`TICKET.md`, `PLAN.md` and `PROGRESS.md`) take every icon from the one list of the
@@ -613,6 +691,18 @@ ticket/
 │   └── run/
 │       ├── run.py                  # TicketGroupRun: starts each ticket as the start rule allows, until none is pending
 │       └── factory/factory.py      # TicketGroupRunFactory: builds the run of a group
+├── push/                           # The push approval gate (BR-F5-07), see Approving the push
+│   └── approval/
+│       ├── gate.py                 # PushApprovalGate: the person's approval of the push, and the awaiting line
+│       └── exception/ticket_push_errors.py # SETicketPushError and its family, each with its exit code
+├── review/                         # The review of the code (UC-F5-06), see Reviewing a ticket
+│   ├── review.py                   # TicketReview: the mode, the fix rounds, the stop and the approval
+│   ├── agent/agent.py              # ReviewAgent: fills the review template of the mode and asks the reviewer
+│   ├── diff/diff.py                # ReviewDiff: the diff of the own files and its fingerprint
+│   ├── fix/fix.py                  # ReviewFixRound: sends the blocking findings to their owners and integrates them
+│   ├── note/note.py                # ReviewNoteFile: writes the review note of an approved review
+│   ├── record/record.py            # ReviewRecordFile: reads and writes the record of the last review
+│   └── exception/ticket_review_errors.py # SETicketReviewError and its family, each with its exit code
 ├── start/rule/                     # The start rule (BR-F5-08), see Judging a ticket with the start rule
 │   ├── rule.py                     # StartRule: judges one ticket, done, in review, held or ready, with its place
 │   ├── done/done.py                # DoneTickets: the one definition of done of the start rule

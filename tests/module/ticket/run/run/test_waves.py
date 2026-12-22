@@ -97,7 +97,7 @@ class TestTicketRunWaves:
     def test_each_request_is_on_the_tier_of_its_kind(self, tmp_path: Path) -> None:
         _, adapter, run = self._run(tmp_path, self._plan())
         asyncio.run(run.execute())
-        tiers = {request.task_id: request.tier.value for request in adapter.requests}
+        tiers = {request.task_id: request.tier.value for request in adapter.requests if request.task_id != TICKET}
         assert tiers == {"K01": "mid", "K02": "mid", "K03": "light"}
 
     @pytest.mark.parametrize("number", [1, 2, 3])
@@ -120,12 +120,15 @@ class TestTicketRunWaves:
         asyncio.run(run.execute())
         assert run.exit_code == ExitCode.SUCCESS
 
-    def test_the_plan_is_unchanged_byte_for_byte(self, tmp_path: Path) -> None:
+    def test_the_plan_is_unchanged_but_for_its_push_line(self, tmp_path: Path) -> None:
         root, _, run = self._run(tmp_path, self._plan())
         path = root / "docs" / "tickets" / TICKET / "PLAN.md"
-        before = path.read_bytes()
+        before = path.read_text(encoding="utf-8").splitlines()
         asyncio.run(run.execute())
-        assert path.read_bytes() == before
+        after = path.read_text(encoding="utf-8").splitlines()
+        assert [line for line in after if not line.startswith("**Push:**")] == [
+            line for line in before if not line.startswith("**Push:**")
+        ]
 
     def test_no_worktree_and_no_patch_file_is_left(self, tmp_path: Path) -> None:
         root, _, run = self._run(tmp_path, self._plan())

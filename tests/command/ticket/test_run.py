@@ -30,7 +30,8 @@ if found and found.group(1) in files:
     target = Path.cwd() / files[found.group(1)]
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text("# " + found.group(1) + "\\n", encoding="utf-8")
-sys.stdout.write(json.dumps({{"result": json.dumps({{"status": "done"}}), "is_error": False}}))
+answer = {{"verdict": "approve", "findings": []}} if prompt.startswith("Agent: reviewer") else {{"status": "done"}}
+sys.stdout.write(json.dumps({{"result": json.dumps(answer), "is_error": False}}))
 """
 TICKET = "T1.01"
 
@@ -90,7 +91,7 @@ class TestTicketRunCommand:
             assert (project / name).is_file()
         assert self._git(project, "log", "--oneline") == log
 
-    def test_a_second_call_exits_zero_and_changes_no_file(
+    def test_a_second_call_while_the_push_awaits_exits_non_zero_and_changes_no_file(
         self, project: Path, invoke: Callable[..., Result], snapshot: Callable[[], Dict[str, bytes]]
     ) -> None:
         self._write_plan(project, approved=True)
@@ -101,7 +102,7 @@ class TestTicketRunCommand:
             return {name: data for name, data in snapshot().items() if not name.startswith(".git/")}
 
         before = outside_git()
-        assert invoke(["ticket", "run", TICKET]).exit_code == 0
+        assert invoke(["ticket", "run", TICKET]).exit_code != 0
         assert outside_git() == before
 
     def test_a_plan_not_approved_is_refused_and_creates_nothing(

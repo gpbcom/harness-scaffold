@@ -13,16 +13,18 @@ from hscaffold.module.document.icon.icon import DocumentIcons
 
 
 class TicketProgressFile:
-    """The ``PROGRESS.md`` of a ticket: its header, its assumptions and its events.
+    """The ``PROGRESS.md`` of a ticket: its header, its assumptions, its events and its follow-ups.
 
     Attributes:
         FILE_NAME (ClassVar[str]): The name of the file.
         HEADER (ClassVar[str]): The header line, ``{ticket}`` being the name of the ticket's folder.
         ASSUMPTIONS (ClassVar[str]): The heading of the assumptions section.
         EVENTS (ClassVar[str]): The heading of the events section.
+        FOLLOW_UPS (ClassVar[str]): The heading of the follow-ups section.
         TITLE_ENTRY (ClassVar[str]): The icon entry of the title.
         ASSUMPTIONS_ENTRY (ClassVar[str]): The icon entry of the assumptions section.
         EVENTS_ENTRY (ClassVar[str]): The icon entry of the events section.
+        FOLLOW_UPS_ENTRY (ClassVar[str]): The icon entry of the follow-ups section.
         MOMENT_FORMAT (ClassVar[str]): The format of the UTC time of an event.
         folder (Path): The folder of the ticket.
         path (Path): The file, in the folder.
@@ -34,7 +36,7 @@ class TicketProgressFile:
     Notes:
         - Headings are found by their words, so a file written without icons is extended as it is.
         - Only the two sections are edited: any other text of the file is kept as it is.
-        - The assumptions section is always written before the events section.
+        - The assumptions section is always written before the events section, and the follow-ups after it.
         - **No assumption and no event text is logged**, only counts and paths.
     """
 
@@ -42,9 +44,11 @@ class TicketProgressFile:
     HEADER: ClassVar[str] = "# Progress of {ticket}"
     ASSUMPTIONS: ClassVar[str] = "## Assumptions"
     EVENTS: ClassVar[str] = "## Events"
+    FOLLOW_UPS: ClassVar[str] = "## Follow-ups"
     TITLE_ENTRY: ClassVar[str] = "ticket"
     ASSUMPTIONS_ENTRY: ClassVar[str] = "assumptions"
     EVENTS_ENTRY: ClassVar[str] = "events"
+    FOLLOW_UPS_ENTRY: ClassVar[str] = "follow-ups"
     MOMENT_FORMAT: ClassVar[str] = "%Y-%m-%dT%H:%M:%SZ"
 
     def __init__(
@@ -124,7 +128,12 @@ class TicketProgressFile:
         Returns:
             str: The heading line to write.
         """
-        entry = self.ASSUMPTIONS_ENTRY if heading == self.ASSUMPTIONS else self.EVENTS_ENTRY
+        entries = {
+            self.ASSUMPTIONS: self.ASSUMPTIONS_ENTRY,
+            self.EVENTS: self.EVENTS_ENTRY,
+            self.FOLLOW_UPS: self.FOLLOW_UPS_ENTRY,
+        }
+        entry = entries[heading]
         self.logger.debug("Writing the heading of the %s entry.", entry)
         return self.icons.heading(2, entry, heading.split(" ", 1)[1])
 
@@ -225,3 +234,28 @@ class TicketProgressFile:
         line = when.strftime(self.MOMENT_FORMAT) + " " + " ".join(text.splitlines())
         self.logger.debug("Adding an event stamped %s.", when.strftime(self.MOMENT_FORMAT))
         self._add(self.EVENTS, [line])
+
+    def follow_ups(self) -> List[str]:
+        """Read the follow-ups.
+
+        Returns:
+            List[str]: The follow-ups, empty when the file or the section is absent.
+        """
+        return self._items(self.FOLLOW_UPS)
+
+    def add_follow_ups(self, follow_ups: List[str]) -> None:
+        """Add follow-ups, each as one bullet and none twice.
+
+        Args:
+            follow_ups (List[str]): The follow-ups, a line break inside one becoming a space.
+        """
+        known = self.follow_ups()
+        fresh: List[str] = []
+        for follow_up in follow_ups:
+            text = " ".join(follow_up.splitlines())
+            if text not in known and text not in fresh:
+                fresh.append(text)
+        if not fresh:
+            self.logger.debug("No new follow-up to add.")
+            return
+        self._add(self.FOLLOW_UPS, fresh)

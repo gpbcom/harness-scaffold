@@ -20,8 +20,8 @@
 > **Status:** T8.01 writes the contracts of the fleet: the models `QaPersona`, `QaScenario`, `RunVerdict`, `ReleaseVerdict`,
 > `BugReport` and the release models, with their enums and exceptions. T8.02 adds `PersonaInventory`, the content of
 > `index.yaml`, with its exceptions. T8.03 adds the models that plan the scenarios of a release: `ReleaseDelta`,
-> `ScenarioAnswer`, `ScenarioRuleAnswer`, `ScenarioFinding` and `ScenarioCompilation`. The verdict computation comes
-> with T8.05, the fingerprint and the filing of bugs with T8.06. The roadmap is in
+> `ScenarioAnswer`, `ScenarioRuleAnswer`, `ScenarioFinding` and `ScenarioCompilation`. T8.05 adds the models of the judge, in `judge/`, and the verdict
+> computation, in the module. The fingerprint and the filing of bugs come with T8.06. The roadmap is in
 > [the roadmap](../../../../../docs/specs/00-vision/roadmap/phases/09-p8-qa-persona-fleet.md).
 
 ## 📑 Table of contents
@@ -59,6 +59,7 @@ following specifications:
 | The description of a persona, with its kind, surfaces, skill and device | [E-F8-01](../../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-01-qa-persona.md) |
 | The scenario: one rule, one persona, one release, what is given, done and expected | [E-F8-02](../../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-02-scenario.md) |
 | The verdict of a run: script results, persona verdicts, release status and counts | [E-F8-03](../../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-03-verdict.md) |
+| The judging of a run: an attempt, its re-run, a triage candidate, the agent's answer and the settled outcome | [BR-F8-02](../../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-02-verdicts-come-from-deterministic-scripts.md) and [E-F8-03](../../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-03-verdict.md) |
 | The bug report: a classified finding, its citations, its replay and its occurrences | [E-F8-04](../../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-04-bug-report.md) |
 | Every bug cites the specification it contradicts and quotes the line | [BR-F8-03](../../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-03-every-bug-cites-the-specification-it-contradicts.md) |
 | The layer rule of the models: Pydantic, never dataclasses, no class method | [D37](../../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md) |
@@ -253,11 +254,32 @@ classDiagram
    items a compilation attempts. The models only check the shape of each piece: which items are compiled is decided by the
    compiler of T8.03.
 
+### Judging
+
+1. **An attempt is read.** [`ScriptAttempt`](judge/attempt/attempt.py) is one play of a script: its scenario, whether it
+   passed, the index of the failed `then` line, the business outcome it observed and its evidence. A scenario is a name
+   without white space.
+2. **A re-run is read.** [`ScriptRerun`](judge/rerun/rerun.py) holds the result of a failed script, its attempts, at least
+   one, and the [`RerunOutcome`](judge/enums.py) they showed.
+3. **A candidate is read.** [`TriageCandidate`](judge/candidate/candidate.py) is one script failure or agent finding sent to
+   triage. Its persona is a slug, or `*` for every persona, and it holds whether its script reproduced it and whether it is
+   intermittent.
+4. **The triage answer is checked.** [`TriageAnswer`](judge/answer/answer.py) is the agent's answer for one candidate: its
+   kind, impact, severity, specification IDs and quotation. **A bug answer must hold a severity, cite a specification ID
+   and quote its line in at most 25 words**, and the cited IDs must exist when the known IDs are given.
+5. **The outcome is checked.** [`TriageOutcome`](judge/outcome/outcome.py) is a settled candidate. A classified outcome has
+   a kind and a failed one has none. A bug has a severity, a citation and a quotation, a usability issue has an impact,
+   and only a bug may be intermittent.
+
+The enums of [`judge/enums.py`](judge/enums.py) are `FindingSource` (`agent`, `script`), `MissionOutcome` (`blocked`,
+`failed`, `partly`, `succeeded`), `RerunOutcome` (`flaky`, `intermittent`, `real-failure`) and `TriageStatus` (`classified`,
+`triage-failed`). The kinds of finding and the severities are in the shared [`enums.py`](enums.py).
+
 ### What the models leave to later tickets
 
 - **The fingerprint** is computed from the kind, the primary reference, the persona scope, the surface and the symptom class.
   The models only check its form, and T8.06 computes it.
-- **The verdict** is computed by the script runner and the triage rules of T8.05 ([UC-F8-04](../../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-04-judge-the-results-deterministically.md)).
+- **The verdict** is computed by the judge of the module, from the rules of T8.05 ([UC-F8-04](../../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-04-judge-the-results-deterministically.md)).
   The models refuse an inconsistent verdict, and never decide one.
 - **The reading of the specifications**, the personas and the scenarios drawn from them, is in T8.02 and T8.03.
 
@@ -290,6 +312,12 @@ qa/
 │   ├── finding/           # ScenarioFinding, an ambiguity raised to the product owner
 │   └── compilation/       # ScenarioCompilation, the summary of one compilation
 ├── verdict/               # VerdictModel, RunVerdict, VerdictCoverage and ScriptResult
+├── judge/                 # The judging of a run, with enums.py (T8.05)
+│   ├── answer/            # TriageAnswer, the triage agent's answer for one candidate
+│   ├── attempt/           # ScriptAttempt, one play of a script
+│   ├── candidate/         # TriageCandidate, one failure or finding sent to triage
+│   ├── outcome/           # TriageOutcome, a settled candidate
+│   └── rerun/             # ScriptRerun, a failed script and its attempts
 ├── runner/                # RunInput, RunRecord and RunnerSettings, with the enums IncidentReason and RunStatus
 │   ├── run/               # RunInput (input/) and RunRecord (record/), with their exceptions
 │   └── settings/          # RunnerSettings, with its exceptions

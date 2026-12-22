@@ -28,7 +28,8 @@ if sys.argv[1:] == ["--version"]:
 prompt = sys.stdin.read()
 with Path(os.environ["WORKER_LOG"]).open("a", encoding="utf-8") as log:
     log.write(prompt + "\\n")
-sys.stdout.write(json.dumps({"result": json.dumps({"status": "done"}), "is_error": False}))
+answer = {"verdict": "approve", "findings": []} if prompt.startswith("Agent: reviewer") else {"status": "done"}
+sys.stdout.write(json.dumps({"result": json.dumps(answer), "is_error": False}))
 """
 
 

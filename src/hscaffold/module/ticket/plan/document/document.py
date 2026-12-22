@@ -39,6 +39,7 @@ class TicketPlanFile:
         GRAPH_ENTRY (ClassVar[str]): The icon list entry of the dependency graph section.
         TASKS_ENTRY (ClassVar[str]): The icon list entry of the tasks section and each task heading.
         PUSH_PREFIX (ClassVar[str]): The start of the push line.
+        PUSH_AWAITING_WORD (ClassVar[str]): The word of the push line of a ticket awaiting the code review.
         VIEW_START (ClassVar[str]): The marker that opens the view.
         VIEW_END (ClassVar[str]): The marker that closes the view.
         FINGERPRINT (ClassVar[str]): The line that holds the fingerprint of the task graph the file was written with.
@@ -80,6 +81,7 @@ class TicketPlanFile:
     GRAPH_ENTRY: ClassVar[str] = "dependency-graph"
     TASKS_ENTRY: ClassVar[str] = "task"
     PUSH_PREFIX: ClassVar[str] = "**Push:**"
+    PUSH_AWAITING_WORD: ClassVar[str] = "Awaiting code review"
     VIEW_START: ClassVar[str] = "<!-- plan:view -->"
     VIEW_END: ClassVar[str] = "<!-- /plan:view -->"
     FINGERPRINT: ClassVar[str] = "<!-- plan:fingerprint {digest} -->"
@@ -366,6 +368,22 @@ class TicketPlanFile:
         """
         return f"{self.PLAN_PREFIX} {self.icons.badge(self.APPROVED_ENTRY, self.APPROVED_WORD)}"
 
+    def push_awaiting_line(self) -> str:
+        """Return the push line of a ticket awaiting the code review.
+
+        Returns:
+            str: The line, as ``**Push:** 🟡 Awaiting code review``, its icon taken from the list.
+        """
+        return f"{self.PUSH_PREFIX} {self.icons.badge(self.AWAITING_ENTRY, self.PUSH_AWAITING_WORD)}"
+
+    def push_approved_line(self) -> str:
+        """Return the push line of an approved push.
+
+        Returns:
+            str: The line, as ``**Push:** 🟢 Approved``, its icon taken from the list.
+        """
+        return f"{self.PUSH_PREFIX} {self.icons.badge(self.APPROVED_ENTRY, self.APPROVED_WORD)}"
+
     def exists(self) -> bool:
         """Say whether the file exists.
 
@@ -535,6 +553,28 @@ class TicketPlanFile:
         _, line_end, rest = self._text().partition("\n")
         self.text_file.write(self.path, self.approved_line() + line_end + rest)
         self.logger.info("Approved the plan %s.", self.path)
+
+    def write_push(self, line: str) -> None:
+        """Write the push line right after the plan status line, and change nothing else.
+
+        Args:
+            line (str): The push line, replacing any push line of the file.
+
+        Notes:
+            - A line that starts with the push prefix inside the view is part of the view and stays.
+        """
+        kept: List[str] = []
+        in_view = False
+        for text in self._text().splitlines(keepends=True):
+            if self.VIEW_START in text:
+                in_view = True
+            if in_view or not text.startswith(self.PUSH_PREFIX):
+                kept.append(text)
+            if self.VIEW_END in text:
+                in_view = False
+        first = kept[0].rstrip("\r\n") if kept else ""
+        self.text_file.write(self.path, first + "\n" + line + "\n" + "".join(kept[1:]))
+        self.logger.info("Wrote the push line of %s.", self.path)
 
     def render(self, waves: List[List[PlanTask]]) -> str:
         """Render the view of a plan: its waves, its dependency graph and one section per task.

@@ -57,3 +57,37 @@ class TestTicketPlanFileApprove:
         plan.void()
         assert not plan.approved()
         assert plan.path.read_bytes() == awaiting
+
+    def test_the_push_lines_read_back_through_the_push_word(self, tmp_path: Path) -> None:
+        plan = a_written_plan(tmp_path)
+        assert plan.push_awaiting_line() == "**Push:** 🟡 Awaiting code review"
+        assert plan.push_approved_line() == "**Push:** 🟢 Approved"
+
+    def test_a_plan_with_no_push_line_reads_a_dash(self, tmp_path: Path) -> None:
+        assert a_written_plan(tmp_path).push() == "-"
+
+    def test_the_push_line_is_written_right_after_the_plan_line(self, tmp_path: Path) -> None:
+        plan = a_written_plan(tmp_path)
+        plan.write_push(plan.push_awaiting_line())
+        lines = plan.path.read_text(encoding="utf-8").splitlines()
+        assert lines[1] == plan.push_awaiting_line()
+        assert plan.push() == "AWAITING CODE REVIEW"
+
+    def test_an_existing_push_line_is_replaced(self, tmp_path: Path) -> None:
+        plan = a_written_plan(tmp_path)
+        plan.write_push(plan.push_awaiting_line())
+        plan.write_push(plan.push_approved_line())
+        text = plan.path.read_text(encoding="utf-8")
+        assert text.count(plan.PUSH_PREFIX) == 1
+        assert plan.push() == "APPROVED"
+
+    def test_writing_the_push_line_changes_nothing_else(self, tmp_path: Path) -> None:
+        plan = a_written_plan(tmp_path)
+        before = plan.path.read_text(encoding="utf-8").splitlines()
+        digest = plan.digest()
+        plan.write_push(plan.push_awaiting_line())
+        after = plan.path.read_text(encoding="utf-8").splitlines()
+        assert after[:1] + after[2:] == before
+        assert plan.digest() == digest
+        assert plan.current()
+        assert not plan.approved()

@@ -1,0 +1,78 @@
+{
+ "ticket": "T5.09",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T5.09/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/model/module/ticket/review/__init__.py src/hscaffold/model/module/ticket/review/answer/__init__.py src/hscaffold/model/module/ticket/review/answer/answer.py src/hscaffold/model/module/ticket/review/answer/exception/__init__.py src/hscaffold/model/module/ticket/review/answer/exception/review_answer_exceptions.py src/hscaffold/model/module/ticket/review/enums.py src/hscaffold/model/module/ticket/review/finding/__init__.py src/hscaffold/model/module/ticket/review/finding/exception/__init__.py src/hscaffold/model/module/ticket/review/finding/exception/review_finding_exceptions.py src/hscaffold/model/module/ticket/review/finding/finding.py src/hscaffold/model/module/ticket/review/record/__init__.py src/hscaffold/model/module/ticket/review/record/exception/__init__.py src/hscaffold/model/module/ticket/review/record/exception/review_record_exceptions.py src/hscaffold/model/module/ticket/review/record/record.py src/hscaffold/module/ticket/plan/document/document.py src/hscaffold/module/ticket/progress/progress.py src/hscaffold/module/ticket/push/__init__.py src/hscaffold/module/ticket/push/approval/__init__.py src/hscaffold/module/ticket/push/approval/exception/__init__.py src/hscaffold/module/ticket/push/approval/exception/ticket_push_errors.py src/hscaffold/module/ticket/push/approval/gate.py src/hscaffold/module/ticket/review/__init__.py src/hscaffold/module/ticket/review/agent/__init__.py src/hscaffold/module/ticket/review/agent/agent.py src/hscaffold/module/ticket/review/diff/__init__.py src/hscaffold/module/ticket/review/diff/diff.py src/hscaffold/module/ticket/review/exception/__init__.py src/hscaffold/module/ticket/review/exception/ticket_review_errors.py src/hscaffold/module/ticket/review/fix/__init__.py src/hscaffold/module/ticket/review/fix/fix.py src/hscaffold/module/ticket/review/note/__init__.py src/hscaffold/module/ticket/review/note/note.py src/hscaffold/module/ticket/review/record/__init__.py src/hscaffold/module/ticket/review/record/record.py src/hscaffold/module/ticket/review/review.py src/hscaffold/module/ticket/run/run.py tests/command/ticket/helpers.py tests/command/ticket/test_run.py tests/model/module/ticket/review/answer/test_answer.py tests/model/module/ticket/review/finding/test_finding.py tests/model/module/ticket/review/record/test_record.py tests/model/module/ticket/review/test_enums.py tests/module/ticket/plan/document/test_approve.py tests/module/ticket/progress/test_follow_up.py tests/module/ticket/push/approval/exception/test_ticket_push_errors.py tests/module/ticket/push/approval/gate/helpers.py tests/module/ticket/push/approval/gate/test_await.py tests/module/ticket/push/approval/gate/test_check.py tests/module/ticket/review/agent/stand_in_reviewer.py tests/module/ticket/review/agent/test_agent.py tests/module/ticket/review/diff/test_diff.py tests/module/ticket/review/exception/test_ticket_review_errors.py tests/module/ticket/review/fix/test_fix.py tests/module/ticket/review/note/test_note.py tests/module/ticket/review/record/test_record.py tests/module/ticket/review/review/helpers.py tests/module/ticket/review/review/stand_in_agent.py tests/module/ticket/review/review/test_confirm.py tests/module/ticket/review/review/test_round.py tests/module/ticket/review/review/test_stop.py tests/module/ticket/run/helpers.py tests/module/ticket/run/run/test_push.py tests/module/ticket/run/run/test_resume.py tests/module/ticket/run/run/test_waves.py tests/module/ticket/run/stand_in_worker.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.09/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/model/module/ticket/review/__init__.py src/hscaffold/model/module/ticket/review/answer/__init__.py src/hscaffold/model/module/ticket/review/answer/answer.py src/hscaffold/model/module/ticket/review/answer/exception/__init__.py src/hscaffold/model/module/ticket/review/answer/exception/review_answer_exceptions.py src/hscaffold/model/module/ticket/review/enums.py src/hscaffold/model/module/ticket/review/finding/__init__.py src/hscaffold/model/module/ticket/review/finding/exception/__init__.py src/hscaffold/model/module/ticket/review/finding/exception/review_finding_exceptions.py src/hscaffold/model/module/ticket/review/finding/finding.py src/hscaffold/model/module/ticket/review/record/__init__.py src/hscaffold/model/module/ticket/review/record/exception/__init__.py src/hscaffold/model/module/ticket/review/record/exception/review_record_exceptions.py src/hscaffold/model/module/ticket/review/record/record.py src/hscaffold/module/ticket/plan/document/document.py src/hscaffold/module/ticket/progress/progress.py src/hscaffold/module/ticket/push/__init__.py src/hscaffold/module/ticket/push/approval/__init__.py src/hscaffold/module/ticket/push/approval/exception/__init__.py src/hscaffold/module/ticket/push/approval/exception/ticket_push_errors.py src/hscaffold/module/ticket/push/approval/gate.py src/hscaffold/module/ticket/review/__init__.py src/hscaffold/module/ticket/review/agent/__init__.py src/hscaffold/module/ticket/review/agent/agent.py src/hscaffold/module/ticket/review/diff/__init__.py src/hscaffold/module/ticket/review/diff/diff.py src/hscaffold/module/ticket/review/exception/__init__.py src/hscaffold/module/ticket/review/exception/ticket_review_errors.py src/hscaffold/module/ticket/review/fix/__init__.py src/hscaffold/module/ticket/review/fix/fix.py src/hscaffold/module/ticket/review/note/__init__.py src/hscaffold/module/ticket/review/note/note.py src/hscaffold/module/ticket/review/record/__init__.py src/hscaffold/module/ticket/review/record/record.py src/hscaffold/module/ticket/review/review.py src/hscaffold/module/ticket/run/run.py tests/command/ticket/helpers.py tests/command/ticket/test_run.py tests/model/module/ticket/review/answer/test_answer.py tests/model/module/ticket/review/finding/test_finding.py tests/model/module/ticket/review/record/test_record.py tests/model/module/ticket/review/test_enums.py tests/module/ticket/plan/document/test_approve.py tests/module/ticket/progress/test_follow_up.py tests/module/ticket/push/approval/exception/test_ticket_push_errors.py tests/module/ticket/push/approval/gate/helpers.py tests/module/ticket/push/approval/gate/test_await.py tests/module/ticket/push/approval/gate/test_check.py tests/module/ticket/review/agent/stand_in_reviewer.py tests/module/ticket/review/agent/test_agent.py tests/module/ticket/review/diff/test_diff.py tests/module/ticket/review/exception/test_ticket_review_errors.py tests/module/ticket/review/fix/test_fix.py tests/module/ticket/review/note/test_note.py tests/module/ticket/review/record/test_record.py tests/module/ticket/review/review/helpers.py tests/module/ticket/review/review/stand_in_agent.py tests/module/ticket/review/review/test_confirm.py tests/module/ticket/review/review/test_round.py tests/module/ticket/review/review/test_stop.py tests/module/ticket/run/helpers.py tests/module/ticket/run/run/test_push.py tests/module/ticket/run/run/test_resume.py tests/module/ticket/run/run/test_waves.py tests/module/ticket/run/stand_in_worker.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.09/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.09/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-1513915-mhvqvyjx-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.09/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T5.09/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T5.09",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.09/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T5.09",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.09/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

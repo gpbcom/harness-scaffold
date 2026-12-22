@@ -23,6 +23,7 @@
 > macOS and Linux are judged by CI, not by the machine that writes the tests. The generation and the interview are called
 > directly, except the two command checks of the interview and every replay, which run the `hscaffold` script.
 > `init/` runs the real `hscaffold init` under a pseudo-terminal (T2.13), with its wizard, its summary and its resume.
+> `packaging/install/` runs the install scripts `install.sh` and `install.ps1` against a stand-in release (T9.05).
 
 ## 📑 Table of contents
 
@@ -155,7 +156,42 @@ with `require()`, and calls `pytest.skip` with its name when it is not on the `P
 A skip is reported by pytest with its reason, so a run on a machine without `pnpm` shows the TypeScript test as skipped,
 and never as passed.
 
+### The install scripts
+
+`packaging/install/` checks the install scripts of [REQ-T10-05](../../docs/specs/03-technical/t10-distribution/requirements/req-t10-05-install-scripts.md)
+and the refusals of [REQ-T10-06](../../docs/specs/03-technical/t10-distribution/requirements/req-t10-06-checksums-and-signatures.md).
+The acceptance criteria 1 to 10 of [T9.05](../../docs/tickets/T9.05/TICKET.md) are the business checks:
+
+| Criterion | What it says | Test |
+| --- | --- | --- |
+| 1 | `install.sh` puts the entry script and the program under the home folder, with no question asked | `TestShellInstall.test_a_default_install_puts_the_entry_and_the_program_under_home` |
+| 2 | The install folder setting moves the entry script | `TestShellInstall.test_the_install_dir_setting_moves_the_entry` |
+| 3 | A requested version is downloaded from its own tag, and the output reports the installed version | `TestShellInstall.test_a_requested_version_is_downloaded_from_its_own_tag` and `TestShellInstall.test_the_run_prints_what_it_installed_and_the_program_version` |
+| 4 | A second run changes nothing, and a folder off the Path gets its one Path line | `TestShellInstall.test_a_second_run_does_nothing` and `TestShellInstall.test_a_folder_off_the_path_gets_an_export_line_for_bash` |
+| 5 | `install.ps1` installs under `%LOCALAPPDATA%`, adds the folder to the user Path only with `-AddToPath`, and adds it once | `TestPowershellInstall.test_the_user_path_is_unchanged_without_the_add_to_path_switch` and `TestPowershellInstall.test_the_add_to_path_switch_adds_the_folder_once` |
+| 6 | A tampered archive is refused with exit code 1, and nothing is installed | `TestShellRefusal.test_a_tampered_archive_is_refused_and_leaves_nothing` and `TestPowershellRefusal.test_a_tampered_archive_is_refused_and_nothing_is_installed` |
+| 7 | An invalid setting exits with code 2 before any request | `TestShellRefusal.test_a_version_that_is_not_a_version_is_refused` and `TestPowershellRefusal.test_an_invalid_setting_is_refused_before_any_request` |
+| 8 | The output is plain, with no escape code, and stdin is closed | `TestShellInstall.test_the_output_has_no_escape_code_and_the_run_reads_no_input` and `TestPowershellInstall.test_the_output_has_no_escape_code_and_stdin_is_closed` |
+| 9 | No request carries a credential, and no Python on the Path is run | `TestShellInstall.test_no_token_is_read_or_sent` and `TestShellInstall.test_a_python_on_the_path_is_never_run` |
+| 10 | The temporary folder is empty after each run | `TestShellInstall.test_the_temp_folder_is_empty_after_the_run` and `TestPowershellInstall.test_the_temp_folder_is_empty_after_the_run` |
+
+`test_lint.py` adds the static checks: the shebang, the stop on errors, `shellcheck` and `PSScriptAnalyzer` finding nothing,
+and the `-AddToPath` switch.
+
 ## ⚙️ How it works
+
+### The install scripts against a stand-in release
+
+[`StandInRelease`](packaging/install/stand_in_release.py) is a local HTTP server, on the loopback address, that serves the
+GitHub release paths of a folder (`SHA256SUMS`, the archives, `latest/download` and `download/v<version>`) and records every
+request it receives. The fixtures of [`conftest.py`](packaging/install/conftest.py) build the release in `tmp_path`:
+`release_version` and `release` write a stub archive per platform and its sums, `server` starts the stand-in, and `home`
+and `temp` are empty folders. `environment` points `HSCAFFOLD_DOWNLOAD_URL` at the server, sets the home and the temporary
+folder, and drops the variables that would change the run. The helpers of [`helpers.py`](packaging/install/helpers.py) run
+`install.sh` with `sh` and `install.ps1` with PowerShell, and take a snapshot of the folders to compare before and after a
+refusal. The PowerShell suites skip when PowerShell is not installed, and the lint checks skip when `shellcheck` or
+`PSScriptAnalyzer` is missing. The frozen archive of the build is read from the folder named by `HSCAFFOLD_FROZEN_ARCHIVE`,
+and the install tests need it on Windows, where they skip without it.
 
 ### The setup under a pseudo-terminal
 
@@ -308,6 +344,14 @@ e2e/
 │   └── test_setup.py        # TestInitSetup: the screens in order and the saved harness.yaml
 ├── interview/               # The interview flow of F11, checked on its record
 │   └── test_flow.py         # TestInterviewFlow: the report, the resume, the revisit and the scripted keys
+├── packaging/
+│   └── install/             # The install scripts install.sh and install.ps1 against a stand-in release
+│       ├── conftest.py      # The release, server, home, temp and environment fixtures
+│       ├── helpers.py       # The stub archives, the sums, the runners of sh and PowerShell, the snapshot
+│       ├── stand_in_release.py # StandInRelease: the local release server that records each request
+│       ├── test_lint.py     # TestInstallLint: the shebang, shellcheck, PSScriptAnalyzer and the switch
+│       ├── shell/           # The install.sh checks, install and refusal
+│       └── powershell/      # The install.ps1 checks, install and refusal
 └── replay/                  # The replay of a harness.yaml through the hscaffold script
     ├── conftest.py          # The run, write_harness, harness_data and tree_of fixtures
     ├── test_outcomes.py     # TestReplayOutcomes: the bytes, the toolchain, the plain output and the second run
@@ -321,6 +365,7 @@ uv run pytest tests/e2e/init -n 2
 uv run pytest tests/e2e/replay -n 2
 uv run pytest tests/e2e/generation -n 2
 uv run pytest tests/e2e/interview -n 2
+uv run pytest tests/e2e/packaging/install -n 2
 ```
 
 The tests run from the repository root, with the environment of `uv sync`. A test that needs a missing tool is skipped.
@@ -342,6 +387,9 @@ uv run pytest tests/e2e/replay/test_refusals.py -n 2
 uv run pytest tests/e2e/generation/test_outcomes.py -n 2
 uv run pytest tests/e2e/generation/test_toolchains.py -n 2
 uv run pytest tests/e2e/interview -n 2
+uv run pytest tests/e2e/packaging/install/shell -n 2
+uv run pytest tests/e2e/packaging/install/powershell -n 2
+uv run pytest tests/e2e/packaging/install/test_lint.py -n 2
 ```
 
 ## 📖 Related documentation

@@ -164,7 +164,7 @@ happened, so that each problem is closed once and never met twice
 | [L-162](#l-162) | 2026-12-23 | An unawaited coroutine used as a condition passed mypy | 🟢 Closed |
 | [L-163](#l-163) | 2026-12-23 | The suite outgrew a third of the check cap, and every harness pull request failed | 🟢 Closed |
 | [L-164](#l-164) | 2026-12-23 | A ticket started in a checkout that lacked its merged prerequisite | 🟢 Closed |
-| [L-165](#l-165) | 2026-12-23 | The start rule let a second run start on a live ticket | 🟢 Closed |
+| [L-167](#l-167) | 2026-12-23 | The start rule let a second run start on a live ticket | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -2389,7 +2389,7 @@ happened, so that each problem is closed once and never met twice
 - **Test:** `tests/harness/tickets/start_rule/test_start_rule_stale_base.py`
 - **Rule:** [TKT-16](../../.claude/rules/tickets.md#tkt-16)
 
-### <a id="l-165"></a>L-165: The start rule let a second run start on a live ticket
+### <a id="l-167"></a>L-167: The start rule let a second run start on a live ticket
 
 - **Status:** 🟢 Closed
 - **Seen:** T5.23, T8.07, T5.25, T5.15 and T7.08 after a session restart, 2026-12-23

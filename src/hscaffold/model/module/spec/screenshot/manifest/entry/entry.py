@@ -5,16 +5,20 @@ import re
 from typing import ClassVar, Optional
 
 # Third-party imports
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator, model_validator
 
 # First-party imports
+from hscaffold.model.module.spec.capture.enums import CaptureOrigin
 from hscaffold.model.module.spec.screenshot.manifest.entry.exception import (
+    SEScreenshotEntryInvalidAccount,
     SEScreenshotEntryInvalidBrowser,
     SEScreenshotEntryInvalidDevice,
     SEScreenshotEntryInvalidDigest,
     SEScreenshotEntryInvalidHeightPx,
+    SEScreenshotEntryInvalidOrigin,
     SEScreenshotEntryInvalidPath,
     SEScreenshotEntryInvalidPersona,
+    SEScreenshotEntryInvalidRoute,
     SEScreenshotEntryInvalidScreen,
     SEScreenshotEntryInvalidSources,
     SEScreenshotEntryInvalidState,
@@ -45,6 +49,9 @@ class ScreenshotEntry(BaseModel):
         digest (str): The digest of the PNG file.
         browser (str): The browser that took the screenshot.
         system (str): The system the screenshot was taken on.
+        origin (CaptureOrigin): Whether the screenshot pictures a mock-up or the running application.
+        account (Optional[str]): The name of the test account, or ``None``.
+        route (Optional[str]): The route of the application, or ``None``.
     """
 
     SOURCES_PATTERN: ClassVar[str] = r"^sha256:[0-9a-f]{64}$"
@@ -71,6 +78,9 @@ class ScreenshotEntry(BaseModel):
     digest: str = Field(description="The digest of the PNG file.")
     browser: str = Field(description="The browser that took the screenshot.")
     system: str = Field(description="The system the screenshot was taken on.")
+    origin: CaptureOrigin = Field(default=CaptureOrigin.MOCK_UP, description="What the screenshot pictures.")
+    account: Optional[str] = Field(default=None, description="The name of the test account.")
+    route: Optional[str] = Field(default=None, description="The route of the application.")
 
     ############################
     # Publicly Exposed Methods #
@@ -299,3 +309,88 @@ class ScreenshotEntry(BaseModel):
         if not text:
             raise SEScreenshotEntryInvalidSystem(f"Invalid system: {value!r}.", "Must be a non-empty string.")
         return text
+
+    @field_validator("origin", mode="before")
+    def validate_origin(cls, value: JsonValue) -> CaptureOrigin:
+        """Check that ``origin`` is a capture origin.
+
+        Args:
+            value (JsonValue): The raw input.
+
+        Returns:
+            CaptureOrigin: The origin, ``MOCK_UP`` for ``None``.
+
+        Raises:
+            SEScreenshotEntryInvalidOrigin: If the value is neither ``None``, an origin nor the value of one.
+        """
+        if value is None:
+            return CaptureOrigin.MOCK_UP
+        try:
+            return CaptureOrigin(value if isinstance(value, str) else "")
+        except ValueError as error:
+            expected = ", ".join(origin.value for origin in CaptureOrigin)
+            raise SEScreenshotEntryInvalidOrigin(
+                f"Invalid origin: {value!r}.", f"Must be one of {expected}."
+            ) from error
+
+    @field_validator("account", mode="before")
+    def validate_account(cls, value: JsonValue) -> Optional[str]:
+        """Check that ``account`` is a non-empty string and strip it.
+
+        Args:
+            value (JsonValue): The raw input.
+
+        Returns:
+            Optional[str]: The stripped text, or ``None``.
+
+        Raises:
+            SEScreenshotEntryInvalidAccount: If the value is neither ``None`` nor a non-empty string.
+        """
+        if value is None:
+            return None
+        text = value.strip() if isinstance(value, str) else ""
+        if not text:
+            raise SEScreenshotEntryInvalidAccount(f"Invalid account: {value!r}.", "Must be a non-empty string.")
+        return text
+
+    @field_validator("route", mode="before")
+    def validate_route(cls, value: JsonValue) -> Optional[str]:
+        """Check that ``route`` is a path starting with ``/`` and strip it.
+
+        Args:
+            value (JsonValue): The raw input.
+
+        Returns:
+            Optional[str]: The stripped route, or ``None``.
+
+        Raises:
+            SEScreenshotEntryInvalidRoute: If the value is neither ``None`` nor a string starting with ``/``.
+        """
+        if value is None:
+            return None
+        text = value.strip() if isinstance(value, str) else ""
+        if not text.startswith("/"):
+            raise SEScreenshotEntryInvalidRoute(f"Invalid route: {value!r}.", "Must be a string starting with /.")
+        return text
+
+    @model_validator(mode="after")
+    def validate_origin_fields(self) -> ScreenshotEntry:  # noqa: N804
+        """Check that a mock-up entry names no account and no route.
+
+        Returns:
+            ScreenshotEntry: This entry.
+
+        Raises:
+            SEScreenshotEntryInvalidAccount: If the origin is a mock-up and an account is given.
+            SEScreenshotEntryInvalidRoute: If the origin is a mock-up and a route is given.
+        """
+        if self.origin is CaptureOrigin.MOCK_UP:
+            if self.account is not None:
+                raise SEScreenshotEntryInvalidAccount(
+                    f"Invalid account: {self.account!r}.", "A mock-up screenshot has no account."
+                )
+            if self.route is not None:
+                raise SEScreenshotEntryInvalidRoute(
+                    f"Invalid route: {self.route!r}.", "A mock-up screenshot has no route."
+                )
+        return self

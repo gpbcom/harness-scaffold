@@ -816,7 +816,13 @@ flowchart LR
    `screen`, `state`, optional `persona`, `interface`, `device`, `theme`, the `mockup` it is drawn from and the `sources`
    digest, which must be a `sha256:` digest.
 5. **A row is kept.** [`ScreenshotEntry`](screenshot/manifest/entry/entry.py) is one row of the manifest: the same keys as a
-   screenshot, with the `width_px`, `height_px`, `digest`, `browser` and `system` of the PNG written. The manifest,
+   screenshot, with the `width_px`, `height_px`, `digest`, `browser` and `system` of the PNG written. An entry also keeps its `origin` (`CaptureOrigin`: `mock-up` by default, or
+   `application` for a screenshot of a running application), its `account`, the name of the test account the screen inventory says reached the
+   screen (a capture reads no credential), and its `route`, the route of the application (both `null` for a mock-up). The `origin` is set by
+   [UC-F10-07](../../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-07-take-the-screenshots-of-an-existing-application.md),
+   the `account` must be a test account ([BR-F10-06](../../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-06-screenshots-never-show-real-personal-data.md)),
+   and the keys are described in [E-F10-04](../../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-04-screenshot.md).
+   The manifest,
    [`ScreenshotManifest`](screenshot/manifest/manifest.py), holds the `version` and the `entries`, sorted by path, with each
    path once. Its `entry(path)` method finds a row, and `with_entries(entries)` returns a new manifest where the given rows
    replace the ones with the same path and the others are kept.
@@ -849,7 +855,10 @@ flowchart LR
       "height-px": 900,
       "digest": "sha256:9c0e...",
       "browser": "chromium 130",
-      "system": "linux"
+      "system": "linux",
+      "origin": "mock-up",
+      "account": null,
+      "route": null
     }
   ]
 }

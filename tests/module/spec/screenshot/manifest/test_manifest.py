@@ -97,7 +97,30 @@ class TestScreenshotManifestFile:
             "digest",
             "browser",
             "system",
+            "origin",
+            "account",
+            "route",
         }
+
+    def test_a_mock_up_row_and_an_application_row_render_sorted_by_path_and_the_same_twice(self) -> None:
+        files = ScreenshotManifestFile()
+        application = ScreenshotEntry.model_validate(
+            {
+                **an_entry("a.png").model_dump(by_alias=True),
+                "origin": "application",
+                "account": "admin",
+                "route": "/orders/new",
+            }
+        )
+        manifest = ScreenshotManifest(entries=[an_entry("b.png"), application])
+        text = files.render(manifest)
+        rows = json.loads(text)["entries"]
+        assert [(row["path"], row["origin"], row["account"], row["route"]) for row in rows] == [
+            ("a.png", "application", "admin", "/orders/new"),
+            ("b.png", "mock-up", None, None),
+        ]
+        assert files.render(manifest) == text
+        assert files.render(ScreenshotManifest(entries=[application, an_entry("b.png")])) == text
 
     def test_write_writes_whole_and_returns_true(self, tmp_path: Path) -> None:
         files = ScreenshotManifestFile()

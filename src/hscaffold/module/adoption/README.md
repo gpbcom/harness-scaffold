@@ -22,8 +22,8 @@
 </p>
 
 > [!NOTE]
-> **Status: the scan (T7.01), the extraction of the AI coding tool instructions (T7.02), the linter step (T7.03), the pipeline rules (T7.04), the review (T7.06), the screen step (T7.08) and the import of a BMAD or OpenSpec project (T7.11) are built, in phase [P7](../../../../docs/specs/00-vision/roadmap/phases/08-p7-project-adoption.md).**
-> The inference (T7.05), the installation (T7.07), and the screens and captures (T7.08 to T7.10) are **not built
+> **Status: the scan (T7.01), the extraction of the AI coding tool instructions (T7.02), the linter step (T7.03), the pipeline rules (T7.04), the review (T7.06), the screen step (T7.08), the capture step (T7.09) and the import of a BMAD or OpenSpec project (T7.11) are built, in phase [P7](../../../../docs/specs/00-vision/roadmap/phases/08-p7-project-adoption.md).**
+> The inference (T7.05), the installation (T7.07) and the screen specifications (T7.10) are **not built
 > yet**. Until the inference comes, the review shows only the rules of the instructions, of the linter and of the
 > pipeline, and says so when it has none. `hscaffold adopt` runs the scan, the instruction step, the linter step and the
 > pipeline step, with `--scan-only`, and `hscaffold adopt --from bmad|openspec` imports a project after them: the
@@ -72,7 +72,7 @@ third-party ones included.
 | T7.06 | **Built.** The review: rules grouped by source, one rule merged from several sources, unenforced ones marked, confirm, edit or reject, the decisions kept in `.hscaffold/adoption/review.yaml` | `module/adoption/review/` (with `merge/` and `merge/step/`), `model/module/adoption/review/` | [UC-F2-06](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-06-review-and-confirm-the-proposed-rules.md) |
 | T7.07 | To come. The installation with backups, the manifest and the adoption report | `module/adoption/install/`, `model/adoption/report/`, `tests/e2e/adoption/` | [UC-F2-07](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-07-install-the-harness-on-the-adopted-project.md) |
 | T7.08 | **Built.** The screen step, for a graphical application only: the screens found from the routes the packs scan, written as Proposed | `module/adoption/screen/`, `extension/pack/<pack>/route/` | [UC-F10-06](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/README.md), [REQ-T12-07](../../../../docs/specs/03-technical/t12-rendering-and-capture/README.md) |
-| T7.09 | To come. A screenshot per screen, state, device and theme, with test accounts and test data | `module/adoption/capture/` | [UC-F10-07](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/README.md) |
+| T7.09 | **Built.** A screenshot per screen, state, device and theme, with test accounts only | `module/adoption/capture/` | [UC-F10-07](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/README.md) |
 | T7.10 | To come. A screen specification per screen, every statement "(Proposed)" and citing its source | `module/adoption/screen/spec/` | [UC-F10-08](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/README.md) |
 | T7.11 | **Built.** The import of a BMAD or OpenSpec project into the specifications, every source ID kept as an alias, with a preview, a backup before any replaced page and the import map `.hscaffold/imports/<source>.json`. The roadmap's `import/` is not a Python name, so the package is `importer/` | `module/adoption/importer/`, `model/module/adoption/importer/`, `command/adoption/adopt.py` (`--from`) | [UC-F2-08](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-08-import-a-bmad-or-openspec-project.md) |
 
@@ -126,7 +126,8 @@ What F2 requires of the module, and why a company needs it:
 | The four sources of rules are fixed | Instructions, linter configuration, CI with hooks and branch protection, and inference | [D11](../../../../docs/specs/06-decisions/product/d11-adopt-extracts-from-four-sources.md) |
 | No secret is read into a rule, a file or a log | A CI command or a host's answer never carries a token into the extracted rules or the logs | [REQ-T08-03](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md) |
 | A person who has no terminal asks nothing | The review of a script or a CI job reports what waits and writes no file | [REQ-T09-02](../../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md) |
-| Screens are reverse-engineered for a graphical interface only, and stay "(Proposed)" | A command-line project is told it has none, and no screenshot shows real personal data. Not yet built (T7.08 to T7.10) | [D28](../../../../docs/specs/06-decisions/product/d28-gui-mock-ups-and-screenshots.md) |
+| Screens are reverse-engineered for a graphical interface only, and stay "(Proposed)" | A command-line project is told it has none, and no screenshot shows real personal data. Built in T7.08, with the captures of T7.09; the screen specifications (T7.10) are not yet built | [D28](../../../../docs/specs/06-decisions/product/d28-gui-mock-ups-and-screenshots.md) |
+| Screenshots of a running application use test accounts only and never show real personal data | A capture refuses any account that is not `kind: test` before anything starts, refuses a page with real-looking personal data and writes no picture of it, and records the test account the screen inventory says reached the screen. Built in T7.09 | [UC-F10-07](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-07-take-the-screenshots-of-an-existing-application.md), [BR-F10-06](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-06-screenshots-never-show-real-personal-data.md) |
 | Without the import flag, `adopt` does what it did | The import of BMAD or OpenSpec is opt-in, given by `--from`, and it changes no existing file without a backup and a confirmation (T7.11) | [D47](../../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md) |
 
 ## ⚙️ How it works
@@ -157,6 +158,7 @@ flowchart LR
     rep -- "with --from, last" --> imp[BMAD or OpenSpec import, built in T7.11]
     scan -. graphical interface only .-> scr[Screen step, built in T7.08]
     ins2 -.-> scr
+    scr -.-> cap[Capture step, built in T7.09]
 ```
 
 Today's run, in the order the code runs it:
@@ -223,6 +225,8 @@ Today's run, in the order the code runs it:
     in the next section. Without `--from` it writes nothing and keeps the exit code at success.
 14. **Screen.** `ScreenStep` ([`screen/step/step.py`](screen/step/step.py)) runs at `AdoptStage.SCREEN`, after the install,
     and only with a graphical interface. It is described in the next section.
+15. **Capture.** `AdoptCaptureStep` runs at `AdoptStage.CAPTURE`, after the screen step, and takes the screenshots
+    of the running application. It is described in the next section.
 
 ### The screen step of adopt (T7.08)
 
@@ -266,6 +270,73 @@ flowchart LR
     cap --> links[Links within gui.adopt.max-screens]
     links --> inv[screen-inventory.json, Proposed]
     links --> cov[Coverage: screen rows, Proposed]
+```
+
+### The capture step of adopt (T7.09)
+
+`AdoptCaptureStep` ([`capture/step/step.py`](capture/step/step.py)) takes the screenshots of the running application
+that the screen step found, following
+[UC-F10-07](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-07-take-the-screenshots-of-an-existing-application.md)
+and [FL-F10-02](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/flows/fl-f10-02-from-an-existing-application-to-screen-specifications.md).
+It runs at `AdoptStage.CAPTURE`, after the screen step, and only with a graphical interface and a screen inventory.
+The requirement it meets is [REQ-T12-07](../../../../docs/specs/03-technical/t12-rendering-and-capture/requirements/req-t12-07-a-running-application-driven-to-each-screen-and-state.md),
+through the capture interface [I-T12-01](../../../../docs/specs/03-technical/t12-rendering-and-capture/interfaces/i-t12-01-capture-interface.md).
+
+**Business logic**
+
+- **Test accounts only, checked before anything starts.** `CaptureAccountGuard`
+  ([`capture/account/account.py`](capture/account/account.py)) refuses every account that is not declared `kind: test`.
+  The guard runs before the application is started, so no real account is ever used by a capture
+  ([BR-F10-06](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-06-screenshots-never-show-real-personal-data.md)).
+- **No real personal data in a picture.** A page that shows real-looking personal data is refused and no PNG of it is
+  written. The run stops at that page, and the shots after it are reported as not captured.
+- **The application is not changed.** The pictures go to the screenshots folder. Nothing is written into the
+  application's own files, and no credential is read ([REQ-T08-03](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
+
+**How it works**
+
+1. **Source.** `CaptureSource` ([`capture/source/source.py`](capture/source/source.py)) reads `harness.yaml` and the
+   screen inventory, and plans nothing else. Of an account it takes only the name and the kind. An account with no kind
+   or with `kind: real` loads as written, so that the guard can name it.
+2. **Account guard.** `CaptureAccountGuard.refuse_real` checks every account declared in `gui.adopt.accounts` of `harness.yaml`.
+   It names every account that is not `kind: test` in `SEAdoptionCaptureRealAccountError`, whose exit code is the usage
+   code, and refuses before the application is started.
+3. **Shots and requests.** `ApplicationShotPlan` ([`capture/plan/plan.py`](capture/plan/plan.py)) plans one shot per
+   screen, state, device and theme, each with a stable file name made of those names. `ApplicationRequestBuilder`
+   ([`capture/request/request.py`](capture/request/request.py)) then turns each shot into a `CaptureRequest` for the
+   interface it names, with the address of the application.
+4. **Application.** The step starts the application as the screen step does, with the `gui.adopt` settings of the
+   project, through `RunningApplicationFactory`. A project with no start command raises `SEScreenConfigMissingError`.
+5. **Browser.** `ApplicationBrowserCapture` ([`capture/browser/browser.py`](capture/browser/browser.py)), built by
+   `ApplicationBrowserCaptureFactory` ([`capture/browser/factory/factory.py`](capture/browser/factory/factory.py)),
+   photographs each page in a headless Chromium. It reaches only the scheme, host and port of the application, redirects
+   included. Any other request is blocked, service workers are blocked and WebSockets are closed. The blocked requests
+   are kept in the capture result. A page with real-looking personal data is refused.
+6. **Run.** `ApplicationCaptureRun` ([`capture/run/run.py`](capture/run/run.py)), built by
+   `ApplicationCaptureRunFactory` ([`capture/run/factory/factory.py`](capture/run/factory/factory.py)), takes the shots one
+   after the other. A shot whose screen or state is not reached is `not-reached`, with its cause. A new PNG is written to a
+   staging file and then published under its stable name. An unchanged page leaves its PNG and its manifest row untouched.
+   Every new or changed PNG gets a manifest row with the origin `application`, the test account the screen inventory says reached the screen, and its route
+   ([`ScreenshotEntry`](../../model/module/spec/README.md)). The first refused page stops the run.
+7. **Report.** `ApplicationCaptureReport` ([`capture/report/report.py`](capture/report/report.py)) prints one line per shot,
+   with its outcome (taken, unchanged, failed, not reached, refused or not captured), then a summary. A cause is written
+   but never logged, since it may quote the text of a page. A failed or refused shot makes the exit code `FAILURE`.
+8. **Stop.** The application is always stopped, with its child processes, whatever happens, including a cancellation.
+
+```mermaid
+flowchart LR
+    step[AdoptCaptureStep, AdoptStage.CAPTURE] -- "no graphical interface or inventory" --> none[Nothing, exit 0]
+    step --> guard[CaptureAccountGuard: kind test only]
+    guard -- "an account that is not a test account" --> refused[Refused before any start]
+    guard --> plan[ApplicationShotPlan and requests]
+    plan --> app[RunningApplication: start]
+    app --> run[ApplicationCaptureRun]
+    run --> br[ApplicationBrowserCapture: headless Chromium]
+    br -- "page with personal data" --> stop[Run stops, nothing written]
+    br --> png[Stable PNG and manifest row, origin application]
+    run -- "screen not reached" --> miss[not-reached, with its cause]
+    run --> rep[ApplicationCaptureReport]
+    app -.-> kill[Application stopped, always]
 ```
 
 ### The import of a BMAD or OpenSpec project (T7.11)
@@ -485,6 +556,16 @@ adoption/
 ├── .graphify/            # The graph of this folder
 ├── README.md             # This page
 ├── __init__.py           # The package, with no code of its own
+├── capture/              # The capture of the screenshots of a running application (T7.09)
+│   ├── account/          # CaptureAccountGuard: refuses every account that is not a test account
+│   ├── browser/          # ApplicationBrowserCapture: the headless Chromium, and its factory
+│   ├── exception/        # adoption_capture_errors.py: SEAdoptionCaptureError and its subclasses
+│   ├── plan/             # ApplicationShotPlan: one shot per screen, state, device and theme
+│   ├── report/           # ApplicationCaptureReport: prints the outcome of each shot
+│   ├── request/          # ApplicationRequestBuilder: turns a shot into a capture request
+│   ├── run/              # ApplicationCaptureRun: takes the shots, writes the PNG files and rows
+│   ├── source/           # CaptureSource: reads the configuration and the screen inventory
+│   └── step/             # AdoptCaptureStep: the step of AdoptStage.CAPTURE
 ├── exception/            # adoption_errors.py: SEAdoptionError and its subclasses
 ├── flow/                 # flow.py: AdoptFlow, the flow of hscaffold adopt
 ├── importer/             # The import of a BMAD or OpenSpec project (T7.11), last, only with --from

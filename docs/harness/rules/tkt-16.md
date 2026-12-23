@@ -242,4 +242,8 @@ an own home, never taken twice by a run of the main checkout),
 refresh draw no graph and commit none), `tests/harness/layout/test_mergeable_files.py` (what merges, the
 sections of `app.yaml` kept whole, and what is left to a person), `tests/harness/ticket_tree/derived/test_ticket_tree_derived.py` (`integrate`, `finish` and
 `follow-develop` on a derived file), `tests/harness/layout/` (both layouts, the importers' areas, the container
-folders) and `tests/ci/models/test_model_importers.py` (`importers.yaml` matches the imports).
+folders) and `tests/ci/models/test_model_importers.py` (`importers.yaml` matches the imports). No ticket is
+started twice: `tickets.py check` refuses a ticket with a live run, open or not, even with `--force`, the gate of a
+run is let through only when that run is the ticket's only live one or every other has ended, and a run with no agent
+yet counts for the ticket of its arguments (`tests/harness/tickets/live_run/test_check_live_run.py`,
+`tests/harness/tickets/live_run/test_just_started_run.py`).

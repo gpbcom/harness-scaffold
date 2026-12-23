@@ -1101,6 +1101,16 @@
     "kind": "test",
     "path": "tests/harness/ticket_tree/graph/test_no_graph_in_a_ticket.py",
     "what": "a finish, on its head or behind develop, and a refresh draw no graph, under finish.lock or outside it, and commit none (L-142, L-144)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/tickets/live_run/test_check_live_run.py",
+    "what": "check refuses a ticket whose run is live, open or not and even with --force, lets it continue once the run ended, was stopped by hand or lost its session, and lets a run's gate through only when no other run of the ticket is live"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/tickets/live_run/test_just_started_run.py",
+    "what": "a run whose journal holds only its launched line counts for the ticket of the run with the same arguments, in watch and check, while its journal is fresh"
    }
   ],
   "TKT-17": [

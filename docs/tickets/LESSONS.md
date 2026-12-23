@@ -165,6 +165,7 @@ happened, so that each problem is closed once and never met twice
 | [L-163](#l-163) | 2026-12-23 | The suite outgrew a third of the check cap, and every harness pull request failed | 🟢 Closed |
 | [L-164](#l-164) | 2026-12-23 | A ticket started in a checkout that lacked its merged prerequisite | 🟢 Closed |
 | [L-166](#l-166) | 2026-12-23 | A changed integrated task was skipped on re-run | 🟢 Closed |
+| [L-167](#l-167) | 2026-12-23 | The start rule let a second run start on a live ticket | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -2400,3 +2401,18 @@ happened, so that each problem is closed once and never met twice
   integrated and runs again
 - **Test:** `tests/harness/ticket_tree/changed_task/test_ticket_tree_changed_task.py`
 - **Rule:** [TKT-11](../../.claude/rules/tickets.md#tkt-11)
+
+### <a id="l-167"></a>L-167: The start rule let a second run start on a live ticket
+
+- **Status:** 🟢 Closed
+- **Seen:** T5.23, T8.07, T5.25, T5.15 and T7.08 after a session restart, 2026-12-23
+- **What happened:** tickets.py check printed nothing and exited 0 for five tickets whose ticket-run workflows still
+  wrote their journals. The progress report once showed T7.08 as stopped just after a new run of it started.
+- **Cause:** The start rule let every open ticket pass, as a ticket continuing its run, without asking whether a run of
+  it was live. A run whose journal held only its launched line named no ticket, since the ticket was read from agent
+  labels only.
+- **Fix:** check refuses a ticket with a live run by LiveWorkflows, the report's definition; the workflow gate passes
+  --gate to let its own run through; a run with no agent yet takes the ticket of the run with the same arguments.
+- **Test:** `tests/harness/tickets/live_run/test_check_live_run.py`,
+  `tests/harness/tickets/live_run/test_just_started_run.py`
+- **Rule:** [TKT-16](../../.claude/rules/tickets.md#tkt-16)

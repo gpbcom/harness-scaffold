@@ -1264,7 +1264,7 @@ const GATE_STEPS = [
   { name: 'integrated', command: `python3 .claude/scripts/tickets/ticket_tree.py status --ticket ${ID} --brief` },
   { name: 'review', command: `cat ${REVIEW_STATE}` },
   { name: 'plan', command: `python3 .claude/skills/ticket/scripts/check_plan.py ${ID}` },
-  { name: 'start', command: `python3 .claude/scripts/tickets/tickets.py check --ticket ${ID}${FORCE ? ' --force' : ''}` },
+  { name: 'start', command: `python3 .claude/scripts/tickets/tickets.py check --ticket ${ID} --gate${FORCE ? ' --force' : ''}` },
   { name: 'paths', command: `python3 .claude/skills/ticket/scripts/check_plan_paths.py ${ID}`, when: ['plan'] },
   { name: 'prepare', command: `python3 .claude/scripts/tickets/ticket_tree.py prepare --ticket ${ID} --brief --mark-readmes`, when: ['status', 'integrated', 'plan', 'claim', 'start', ...(FORCE ? [] : ['paths'])] },
   { name: 'board', command: `python3 .claude/scripts/github/board.py move --ticket ${ID} --status running`, when: ['prepare'] },

@@ -308,6 +308,29 @@ class StartRule:
         self.logger.debug("%s has %d problems with the start rule.", ticket, len(found))
         return found
 
+    def live_run_problems(self, main: Path, ticket: str, from_gate: bool = False) -> List[str]:
+        """Return why a ticket may not be started because a run of it is live (TKT-16, TKT-11).
+
+        Args:
+            main (Path): The main checkout.
+            ticket (str): The ticket.
+            from_gate (bool): Whether the gate of a run of the ticket asks.
+
+        Returns:
+            List[str]: One sentence when a run of it is live, else none.
+
+        Notes:
+            - Kept apart from ``problems``: ``--force`` never overrides it, and a milestone's rows do not show it.
+        """
+        runs = self.workflows.blocking_runs(main, ticket, from_gate)
+        self.logger.debug("%s is held by %d live runs.", ticket, len(runs))
+        if not runs:
+            return []
+        return [
+            f"{ticket} has a live ticket-run ({', '.join(runs)}): wait for it, never start it twice. "
+            "A run stopped by hand is recorded with progress.py stop --run <run id>."
+        ]
+
     def overlap(self, main: Path, ticket: str, other: str) -> str:
         """Return what two tickets would both change: one area, or files of their plans.
 

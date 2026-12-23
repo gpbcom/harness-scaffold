@@ -29,6 +29,7 @@ from hscaffold.model.core.config.harness.config.exception import (
     SEInvalidHarnessConfigException,
 )
 from hscaffold.model.core.config.harness_section import HarnessSection
+from hscaffold.model.core.config.orchestrator.exception import SEOrchestratorConfigInvalidRouting
 from hscaffold.model.core.config.team.exception import SEInvalidTeamConfigException
 
 
@@ -282,6 +283,31 @@ class HarnessConfigFile:
                 "Check that the folder exists and that you may write to it.",
             ) from error
 
+    def _check_routing(self, config: HarnessConfig) -> None:
+        """Check that each tool of the orchestrator's routing is one of the AI tools.
+
+        Args:
+            config (HarnessConfig): The configuration, already validated by its models.
+
+        Raises:
+            SEOrchestratorConfigInvalidRouting: If a tool of ``orchestrator.routing`` is not an id of ``ai-tools``.
+
+        Notes:
+            - The refused tool is in the exception only, never in the log.
+        """
+        self.logger.debug("Checking the tools of the orchestrator routing.")
+        if config.orchestrator is None or config.orchestrator.routing is None:
+            return
+        ids = [entry.id.value for entry in config.ai_tools]
+        for tool in config.orchestrator.routing.values():
+            if tool not in ids:
+                names = ", ".join(ids) or "none"
+                self.logger.error("Invalid harness configuration at orchestrator.routing.")
+                raise SEOrchestratorConfigInvalidRouting(
+                    f"Invalid orchestrator.routing tool: {tool!r}.",  # noqa: E501
+                    f"Must be one of the tools of ai-tools: {names}.",
+                )
+
     ############################
     # Publicly Exposed Methods #
     ############################
@@ -300,6 +326,7 @@ class HarnessConfigFile:
             SEHarnessFileUnreadable: If the path cannot be read as UTF-8 text.
             SEHarnessFileUnparsable: If the text is not valid YAML.
             SEInvalidHarnessConfigException: If the data is invalid, its cause naming the path.
+            SEOrchestratorConfigInvalidRouting: If a routed tool is not in ``ai-tools``, its cause naming the path.
         """
         self.logger.debug("Loading %s.", path)
         text = self._read(path)
@@ -370,10 +397,11 @@ class HarnessConfigFile:
 
         Raises:
             SEInvalidHarnessConfigException: If a validation error escapes the models' own exceptions.
+            SEOrchestratorConfigInvalidRouting: If a tool of ``orchestrator.routing`` is not an id of ``ai-tools``.
         """
         self.logger.debug("Validating the harness configuration.")
         try:
-            return HarnessConfig.model_validate(data)
+            config = HarnessConfig.model_validate(data)
         except ValidationError as error:
             first = error.errors()[0]
             location = ".".join(str(part) for part in first["loc"]) or "harness.yaml"
@@ -382,6 +410,8 @@ class HarnessConfigFile:
                 f"Invalid {location}.",
                 "Check the field against the harness.yaml schema.",
             ) from error
+        self._check_routing(config)
+        return config
 
     def dump(self, config: HarnessSection) -> str:
         """Render a model as YAML text.

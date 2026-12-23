@@ -80,6 +80,7 @@ classDiagram
         +datetime started
         +datetime ended
         +str handoff
+        +str tool
     }
     class JournalTaskState {
         <<enumeration>>
@@ -94,7 +95,8 @@ classDiagram
     JournalTask --> JournalTaskState : state
 ```
 
-**Keys.** Every model reads and writes its keys in kebab-case (D38): `plan-digest`, `own-files`, `started`, `handoff`.
+**Keys.** Every model reads and writes its keys in kebab-case (D38): `plan-digest`, `own-files`, `started`, `handoff`,
+`tool`.
 Each model forbids unknown keys, freezes its values and validates its defaults. The enum values are kebab-case too,
 such as `handed-off`.
 
@@ -115,8 +117,16 @@ itself: each method returns a new journal.
 2. `state` is a [`JournalTaskState`](enums.py) or its value, and `None` becomes `pending`.
 3. `started` and `ended` must be timezone-aware. They are converted to UTC, so every time the journal holds is in UTC.
 4. `handoff` is a non-empty, stripped path, or `None`.
-5. The consistency check then makes the times and the hand-off agree with the state: `ended` is not earlier than
+5. `tool` is the kebab-case name of the AI coding tool the task last started on, such as `ai-tool`, stripped, or
+   `None` when unknown. It is left out of the file when unknown. A task's [agent kind](../../../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-16-agent-kinds-routed-to-several-ai-coding-tools.md)
+   may be routed to several tools, and the tool of each start is recorded here, under [D47](../../../../../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
+   when a choice of tool is in doubt.
+6. The consistency check then makes the times and the hand-off agree with the state: `ended` is not earlier than
    `started`, a `running` task has a `started`, and a `handed-off` or `integrated` task has a `handoff`.
+
+The provider, model, reasoning and turns of a step are not in this journal: they are recorded by the step's own
+record, as [REQ-T06-18](../../../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-18-each-step-records-its-provider-model-reasoning-and-turns.md)
+sets, and that record belongs to T5.25.
 
 **Enum.** [`JournalTaskState`](enums.py) has six states, each a kebab-case value: `pending` (not started), `running`,
 `handed-off` (its patch waits to be integrated), `integrated`, `failed` and `blocked` (it needs something it cannot
@@ -136,6 +146,7 @@ get).
 | `JournalTask` | `started` | `Optional[datetime]` | `None` | Timezone-aware, kept in UTC |
 | `JournalTask` | `ended` | `Optional[datetime]` | `None` | Timezone-aware, kept in UTC, not before `started` |
 | `JournalTask` | `handoff` | `Optional[str]` | `None` | Stripped and non-empty when given. Its shape as a POSIX path is not checked here |
+| `JournalTask` | `tool` | `Optional[str]` | `None` | Kebab-case name of the tool the task last started on, stripped. Left out when unknown |
 
 **Refusals.** Each refusal derives from `SEInvalidModelException` through its model's base, names the field and the
 value, and says what must hold. The task refusals are in
@@ -157,6 +168,7 @@ value, and says what must hold. The task refusals are in
 | `SEJournalTaskInvalidState` | `state` is neither a state nor one of the six values |
 | `SEJournalTaskInvalidStarted`, `SEJournalTaskInvalidEnded` | `started` or `ended` is not a timezone-aware ISO 8601 time |
 | `SEJournalTaskInvalidHandoff` | `handoff` is given and is no string or is empty |
+| `SEJournalTaskInvalidTool` | `tool` is given and is no string or is not a kebab-case name |
 | `SEJournalTaskEndedBeforeStarted` | `ended` is earlier than `started` |
 | `SEJournalTaskMissingStarted` | The task is `running` and has no `started` |
 | `SEJournalTaskMissingHandoff` | The task is `handed-off` or `integrated` and has no `handoff` |

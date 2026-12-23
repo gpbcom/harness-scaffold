@@ -27,6 +27,9 @@
 > The workflow packs (`pack/`, REQ-T06-14) are built: the step kinds, the reader of the packs and the choice of the
 > pack of a project, and the run that gives each step to its performer. The performers of the kinds are not wired to the
 > agents and commands yet: that is the work of the ticket that runs a ticket through a pack (T5.07).
+> The routing of the agent kinds to the AI coding tools (`routing/`, REQ-T06-16, T5.20) is built: the tool of each kind,
+> its availability check and the routed performer of a pack. The key `orchestrator.routing` is **Proposed**, awaiting the
+> owner's confirmation (see [Routing of the agent kinds](#the-routing-of-the-agent-kinds)).
 
 ## 📑 Table of contents
 
@@ -60,6 +63,7 @@ run of the machine, through files in the user's folder, so that runs of several 
 | Limits on the agents, the CPU and the memory | [REQ-T06-08](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-08-limits-on-agents-cpu-and-memory.md) |
 | One credit check per provider, shared by every session and every run | [REQ-T06-09](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-09-one-credit-check-shared-by-every-session.md), [D41](../../../../docs/specs/06-decisions/technical/d41-one-credit-check-shared-by-every-session.md) |
 | A running agent is never stopped, the machine is never saturated | [BR-F5-09](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md) |
+| Each agent kind run on the AI coding tool its `orchestrator.routing` names, the first tool of `ai-tools` for the others | [REQ-T06-16](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-16-agent-kinds-routed-to-several-ai-coding-tools.md), [BR-F5-10](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md) |
 | A ticket run through a versioned workflow pack, the `default` one when the project names none | [REQ-T06-14](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-14-the-engine-runs-versioned-workflow-packs.md), [D43](../../../../docs/specs/06-decisions/technical/d43-workflows-as-provider-neutral-data.md), [UC-F5-12](../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-12-choose-the-workflow-pack-of-a-ticket.md) |
 | Running a ticket in waves, with agents that wait for their share | [UC-F5-04](../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md) |
 | The progress report, in which a waiting agent is shown | [S-F5-01](../../../../docs/specs/02-functional/f05-tickets/screens/s-f5-01-progress-report.md), [REQ-T06-06](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-06-progress-report-every-two-minutes.md) |
@@ -93,11 +97,15 @@ The rest of the engine enforces these rules:
 | No agent starts when the CPU or the memory is at its limit, or the agents at once are at their maximum | The machine is never saturated | [BR-F5-09](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md) |
 | Each agent kind runs on its tier, and a planner or a reviewer only reads | The strongest model is spent where it matters, and a reader cannot change a file | [BR-F5-10](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md) |
 | A workflow pack cannot remove the plan's approval, the person's code review, the commit rule, the start rule, the credit check or the project's checks: the schema cannot express it | [BR-F5-12](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-12-no-workflow-pack-removes-the-person-s-controls.md) |
+| Routing changes no configuration, pack or request: a routed kind keeps its tier, its tools and its controls | A tool is chosen per kind without weakening any control | [REQ-T06-16](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-16-agent-kinds-routed-to-several-ai-coding-tools.md), [BR-F5-12](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-12-no-workflow-pack-removes-the-person-s-controls.md) |
+| A kind routed to a tool that is not installed, or has no headless mode, does not start | The run stops before any agent is started on a tool that cannot run it | [REQ-T06-16](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-16-agent-kinds-routed-to-several-ai-coding-tools.md) |
+| Routed kinds that draw on one provider share one budget, and a budget is never split across two providers | Two tools on the same provider never double its budget | [REQ-T06-16](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-16-agent-kinds-routed-to-several-ai-coding-tools.md), [REQ-T06-09](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-09-one-credit-check-shared-by-every-session.md) |
 | The prompt, the output of an agent, a command line and the content of a journal are never logged | They may hold a secret | [REQ-T01-04](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-04-logs-on-stderr-a-stable-stdout-for-scripts.md) |
 
 **Proposed, not yet confirmed:** the keys of `orchestrator.credit` in `harness.yaml`, the budgets per provider, the
 default values and the folder `~/.hscaffold/credits/` are Proposed in REQ-T06-09 and D41, waiting for the owner's
-confirmation. The code follows them as written, and a provider without a budget is granted at once.
+confirmation. The code follows them as written, and a provider without a budget is granted at once. The key
+`orchestrator.routing` is Proposed in REQ-T06-16, waiting for the same confirmation.
 
 ## ⚙️ How it works
 
@@ -221,13 +229,60 @@ the verifier and the runner. `tools_for(kind)` returns a new list: read and sear
 which never change a file, and read, search, edit, write and shell for every other kind. `build(task_id, kind, prompt,
 worktree, timeout_s)` assembles the request, and logs the kind and the tier, never the prompt.
 
+### The routing of the agent kinds
+
+The routing of `routing/` decides which AI coding tool runs each agent kind, so that a project can spend a planner on
+one provider and the implementers on another ([REQ-T06-16](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-16-agent-kinds-routed-to-several-ai-coding-tools.md)).
+It reads only the configuration and the adapters of the tools. It changes no configuration, pack or request, so a
+routed kind keeps its tier and its tools ([BR-F5-10](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md)).
+
+```mermaid
+flowchart TD
+    K[AgentKind of a step] --> Q{orchestrator.routing names the kind?}
+    Q -->|yes| T[the named tool]
+    Q -->|no| D[the first tool of ai-tools]
+    T --> A[AiToolAdapter of the tool]
+    D --> A
+    A -->|provider| P[the credit check of that provider]
+    A --> C{check_available: installed and headless?}
+    C -->|yes| OK[the kind may start]
+    C -->|no| E[SERoutingToolUnavailableError]
+```
+
+The mechanism, in the order it runs:
+
+1. **Each kind has one tool.** [`AgentRouting`](routing/routing.py) `tool_for(kind)` returns the tool that
+   `orchestrator.routing` names for the kind, and otherwise the first tool of `ai-tools`. `routes()` maps every kind of
+   `AgentKind` to its tool, and `is_routed()` says whether the section routes any kind at all. The configuration's
+   shape is checked when `harness.yaml` is loaded, and a tool the routing names that `ai-tools` does not list is refused
+   with the names that are ([REQ-T06-16](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-16-agent-kinds-routed-to-several-ai-coding-tools.md)).
+2. **The adapters are loaded on first use.** `adapter_for(kind)` and `default_adapter()` find the adapter of the tool.
+   The adapters are loaded through `AdapterLookup` once, and a tool with no adapter raises `SERoutingToolMissingError`
+   with the action that names the fix.
+3. **Each provider has one budget.** `provider_for(kind)` returns the catalogue provider of the kind's adapter, or the
+   adapter's identifier when it has none. The caller passes that provider to the credit check, so two tools of one
+   provider draw on one budget ([REQ-T06-09](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-09-one-credit-check-shared-by-every-session.md)).
+4. **The availability is checked before a run.** `check_available(kinds)` asks each distinct tool once whether it is
+   installed and has a headless mode. The first kind that runs on a tool which fails the check raises
+   `SERoutingToolUnavailableError`, which names the kind, the tool and the reason. Nothing starts on a tool that cannot
+   run it.
+5. **The errors share one base.** `SERoutingError` is the base of `SERoutingToolMissingError`, raised when `ai-tools`
+   lists no tool or a tool has no adapter, and of `SERoutingToolUnavailableError`, which keeps the `kind` and the `tool`
+   as attributes ([the routing errors](routing/exception/routing_errors.py)).
+
+[`RoutedStepPerformer`](routing/performer/performer.py) puts the routing into a workflow pack. For each step that has an
+agent kind, it resolves the adapter first, so a missing one stops the step before anything is done, records the tool
+of the step by its name in `tools`, and then hands the step to the inner performer, if there is one. A step with no
+agent kind is handed on unchanged.
+
 ### The workflow packs
 
 A workflow pack is a versioned definition of a ticket's steps, held as data and not as code ([D43](../../../../docs/specs/06-decisions/technical/d43-workflows-as-provider-neutral-data.md)).
 The code of `pack/` reads it, checks it, and gives each of its steps to the performer of the step's kind
 ([REQ-T06-14](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-14-the-engine-runs-versioned-workflow-packs.md)).
 The packs name no provider, tool or model. The step kinds the code knows are run an agent, run a fixed command, integrate
-hand-offs, run a gate, stop for a person, and commit and publish.
+hand-offs, run a gate, stop for a person, and commit and publish. A pack run across several tools is wrapped in a
+`RoutedStepPerformer`, which gives each agent step its routed tool.
 
 ```mermaid
 flowchart TD
@@ -237,6 +292,8 @@ flowchart TD
     V --> R[WorkflowPackRunFactory: create]
     R --> P[WorkflowPackRun: each step to its StepPerformer]
     P -->|one performer per kind| X[perform step]
+    X -->|agent step, routed| RS[RoutedStepPerformer: the tool of the kind]
+    RS --> X2[inner StepPerformer]
 ```
 
 The mechanism, in the order it runs:
@@ -287,7 +344,7 @@ file, changes it and saves it before it returns, so a killed run loses at most t
 | `save(journal)` | Removes the leftovers, then writes a temporary file, `fsync`s it and renames it over the journal. It writes nothing when the bytes are already the file's |
 | `begin(own_files, tasks)` | Creates the journal with every task `pending`, or, when one exists, checks the plan against it and returns it |
 | `adopt_plan(own_files, tasks)` | Rebuilds the journal for a plan the person approved again: a task whose digest did not change keeps its state, a changed or new one restarts as `pending` |
-| `task_started(id)` | Records `running` with the start time. An integrated task is refused |
+| `task_started(task_id, tool)` | Records `running` with the start time and the AI coding tool the task starts on, which is `None` when no tool is given. An integrated task is refused, and a tool the model refuses raises `SEJournalTransitionRefused` |
 | `task_ended(id, state, handoff)` | Records `handed-off` (the hand-off is required), `blocked` or `failed`, for a running task only |
 | `task_integrated(id)` | Records `integrated` for a handed-off task. A task already integrated is returned as it is, so a second call changes nothing |
 
@@ -540,6 +597,10 @@ orchestrator/
 │   └── run/
 │       ├── run.py                     # WorkflowPackRun: each step of a pack to its performer, an AsyncRunnable
 │       └── factory/factory.py         # WorkflowPackRunFactory
+├── routing/
+│   ├── routing.py                     # AgentRouting: the tool of each agent kind, check_available and provider_for
+│   ├── exception/routing_errors.py    # SERoutingError and its two subclasses
+│   └── performer/performer.py         # RoutedStepPerformer: each agent step gets its routed tool, then the inner performer
 ├── run/
 │   ├── agent/
 │   │   ├── agent.py                   # AgentRun: one agent through an AI coding tool, an AsyncRunnable
@@ -616,6 +677,27 @@ When an agent meets a rate-limit answer, the caller reports it with `check.repor
 `delay_s` the delay the provider gives, or `None` for the back-off. The `waiting` property and `folder` read the state of
 the check without changing it.
 
+Each agent kind is routed to its tool, and the availability of the tools is checked before a run starts. A routed pack
+is performed through a `RoutedStepPerformer` wrapping the performer of each step:
+
+```python
+from hscaffold.engine.orchestrator.routing.routing import AgentRouting
+from hscaffold.engine.orchestrator.routing.performer.performer import RoutedStepPerformer
+from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
+
+routing = AgentRouting(config)
+routes = routing.routes()  # for example {AgentKind.PLANNER: "claude", AgentKind.IMPLEMENTER: "other-tool", ...}
+await routing.check_available([AgentKind.PLANNER, AgentKind.IMPLEMENTER])  # raises SERoutingToolUnavailableError
+performer = RoutedStepPerformer(routing, inner=step_performer)
+await performer.perform(step)  # performer.tools records the tool of the step
+```
+
+The journal records the tool each task starts on, with `JournalRecorder.task_started(task_id, tool)`:
+
+```python
+recorder.task_started("T5.20-K12", "claude")
+```
+
 One agent runs through one `AgentRun`, built by its factory and executed once:
 
 ```python
@@ -632,6 +714,7 @@ result = run.result  # the status, the output and the lacks of the run
 uv run pytest tests/engine/orchestrator/limit -n 2
 uv run pytest tests/engine/orchestrator/run/graph tests/engine/orchestrator/run/journal -n 2
 uv run pytest tests/engine/orchestrator/worktree -n 2
+uv run pytest tests/engine/orchestrator/routing -n 2
 ```
 
 The tests of this folder live in `tests/engine/orchestrator/`, and mirror its layout (`limit/`, `run/` with `agent`,
@@ -643,6 +726,8 @@ files rather than mocks.
 
 - [t06-orchestrator](../../../../docs/specs/03-technical/t06-orchestrator/README.md): the capability this folder builds.
 - [REQ-T06-09, one credit check shared by every session](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-09-one-credit-check-shared-by-every-session.md).
+- [REQ-T06-16, agent kinds routed to several AI coding tools](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-16-agent-kinds-routed-to-several-ai-coding-tools.md). Its `orchestrator.routing` key is Proposed.
+- [D47, V2 keeps today's behaviour and asks when in doubt](../../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md): with no routing, every kind runs on the first tool, as today.
 - [D41, one credit check shared by every session](../../../../docs/specs/06-decisions/technical/d41-one-credit-check-shared-by-every-session.md).
 - [BR-F5-09, the machine is never saturated](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md).
 - [UC-F5-04, run a ticket in waves](../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md).

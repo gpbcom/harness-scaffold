@@ -64,6 +64,11 @@ beside [`model/`](../../model/README.md), and delivers the following specificati
   ([REQ-T01-02](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md)).
 - **No credential in the file.** A key that names a credential is refused before anything is written, so the file that a
   team shares in its repository never holds a secret ([BR-F1-06](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md)).
+- **A routed tool is a configured tool.** Each tool that `orchestrator.routing` names must be an id of `ai-tools`. A
+  routing that names another tool is refused by `load` and `validate` with `SEOrchestratorConfigInvalidRouting`, whose
+  message names the tool and the tools of `ai-tools`, so that the person can fix the file before any agent runs. The
+  key is Proposed: its design waits for the owner's confirmation ([REQ-T06-16](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-16-agent-kinds-routed-to-several-ai-coding-tools.md),
+  [REQ-T01-02](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md)).
 - **An answer already given is not asked again.** The setup wizard reads the file as data, key by key, so that the
   technical answers the requirements interview wrote are reused rather than asked a second time, even when the file as a
   whole is not yet valid ([BR-F11-07](../../../../docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md),
@@ -100,7 +105,9 @@ flowchart LR
     parse -->|no| unparsable[SEHarnessFileUnparsable]
     parse -->|yes| validate[HarnessConfig.model_validate]
     validate -->|refused| refused[SEInvalidHarnessConfigException, path added]
-    validate -->|accepted| config[HarnessConfig]
+    validate -->|accepted| routing{every routed tool in ai-tools?}
+    routing -->|no| misrouted[SEOrchestratorConfigInvalidRouting]
+    routing -->|yes| config[HarnessConfig]
     config --> write[HarnessConfigFile.write]
     write -->|dump canonical YAML| dump{credential key found?}
     dump -->|yes, nothing created| credential[SEHarnessConfigCredential]
@@ -122,7 +129,19 @@ flowchart LR
 4. **Validate.** `HarnessConfigFile.validate` gives the data to `HarnessConfig.model_validate`, the root model of
    [`model/core/config/`](../../model/core/config/README.md). The first error of Pydantic becomes an
    `SEInvalidHarnessConfigException` that names the field, and `load` puts the path of the file in front of the cause, so
-   that the person knows which file to fix.
+   that the person knows which file to fix. Once the data is valid, `validate` checks the routing: each tool of
+   `orchestrator.routing` must be an id of `ai-tools`, so that a routing to a tool the file does not configure is refused
+   with `SEOrchestratorConfigInvalidRouting`, which names the tool and the tools of `ai-tools`. For example, with
+   `ai-tools` holding `claude` and `codex`, this routing is accepted:
+
+   ```yaml
+   orchestrator:
+     routing:
+       reviewer: codex
+   ```
+
+   and `reviewer: gemini` is refused. The routing is checked after the models, because the tools are only known once
+   the file is valid.
 5. **Dump.** `HarnessConfigFile.dump` turns a model into YAML: `model_dump` in JSON mode,
    without the `None` values and with the keys in kebab-case, then `yaml.safe_dump` with the keys in the model's order.
 6. **Credential guard.** Before anything is created, `_find_credential` walks the dumped data and finds the first key that
@@ -176,6 +195,7 @@ flowchart TD
 | `SEHarnessFileKeyInvalid` | `write_keys` | A key or value is refused, with the key and the value, or the file holds no mapping (exit `2`) | Nothing is written |
 | `SEInvalidHarnessConfigException` | `validate`, `load` | Pydantic refuses the data; `load` puts the path of the file before the cause (exit `2`) | Nothing is changed |
 | `SEHarnessConfigCredential` | `dump`, `write`, `write_keys` | A key names a credential (exit `2`) | No temporary file, the target untouched |
+| `SEOrchestratorConfigInvalidRouting` | `validate`, `load` | A tool of `orchestrator.routing` is not an id of `ai-tools` (exit `2`) | Nothing is changed |
 
 ### The public methods of `HarnessConfigFile`
 
@@ -184,7 +204,7 @@ flowchart TD
 | `load(path)` | Reads, parses and validates the file, and returns a `HarnessConfig` |
 | `read_data(path)` | Reads and parses the file without validating it |
 | `is_telemetry_on(path)` | Tells whether the file turns telemetry on: `True` only when it is a readable UTF-8 YAML mapping whose `telemetry` key is exactly `true`. It never raises, writes or logs above `DEBUG`, because a missing or broken file must change no output, and it logs only the type name of a failure |
-| `validate(data)` | Gives parsed data to `HarnessConfig.model_validate`, and turns the first Pydantic error into `SEInvalidHarnessConfigException` naming its field |
+| `validate(data)` | Gives parsed data to `HarnessConfig.model_validate`, turns the first Pydantic error into `SEInvalidHarnessConfigException` naming its field, then checks that each routed tool is in `ai-tools` |
 | `dump(config)` | Renders a model as YAML text, refusing a credential key |
 | `write(config, path)` | Dumps a model and replaces the file atomically |
 | `write_keys(values, path)` | Sets dotted keys, validates the sections changed and writes only when something changed |

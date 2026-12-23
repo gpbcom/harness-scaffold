@@ -41,4 +41,4 @@ The owner, on 2026-12-21, asking for the code graphs to be drawn only at the end
 
 ---
 
-⬅️ [D53 One rich icon list for every specification and ticket document](d53-one-rich-icon-list-for-every-specification-and-ticket-document.md) · ⬆️ [Up](README.md)
+⬅️ [D53 One rich icon list for every specification and ticket document](d53-one-rich-icon-list-for-every-specification-and-ticket-document.md) · ⬆️ [Up](README.md) · ➡️ [D58 An unclear persona or entity refuses the change](d58-an-unclear-persona-or-entity-refuses-the-change.md)

@@ -896,6 +896,17 @@
       "size": "M",
       "sprint": "S10"
     },
+    "T3.38": {
+      "deps": [
+        "T3.32",
+        "T3.34",
+        "T3.36"
+      ],
+      "external": [],
+      "area": "src/hscaffold/module/spec/usage/, src/hscaffold/module/spec/duplicate/, tests/module/spec/usage/, tests/module/spec/duplicate/",
+      "size": "M",
+      "sprint": "S10"
+    },
     "T4.01": {
       "deps": [
         "T0.05",

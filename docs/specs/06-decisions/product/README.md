@@ -39,6 +39,7 @@ One file per decision.
 | 📜 | D52 | [Tickets that share only mergeable files run at once](d52-tickets-that-share-only-mergeable-files-run-at-once.md) | ✅ |
 | 📜 | D53 | [One rich icon list for every specification and ticket document](d53-one-rich-icon-list-for-every-specification-and-ticket-document.md) | ✅ |
 | 📜 | D57 | [Code graphs are drawn only when a phase ends](d57-code-graphs-are-drawn-only-when-a-phase-ends.md) | ✅ |
+| 📜 | D58 | [An unclear persona or entity refuses the change](d58-an-unclear-persona-or-entity-refuses-the-change.md) | ✅ |
 
 ---
 

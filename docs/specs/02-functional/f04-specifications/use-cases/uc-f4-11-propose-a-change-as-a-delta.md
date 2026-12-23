@@ -155,4 +155,4 @@ None.
 
 ---
 
-⬅️ [UC-F4-10 List what a change touches](uc-f4-10-list-what-a-change-touches.md) · ⬆️ [Up](README.md)
+⬅️ [UC-F4-10 List what a change touches](uc-f4-10-list-what-a-change-touches.md) · ⬆️ [Up](README.md) · ➡️ [UC-F4-12 Check that every persona and entity is used and named once](uc-f4-12-check-that-every-persona-and-entity-is-used-and-named-once.md)

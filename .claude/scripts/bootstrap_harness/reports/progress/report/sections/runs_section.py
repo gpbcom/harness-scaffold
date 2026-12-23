@@ -165,7 +165,8 @@ class RunsSection:
         if len(run.tickets) == 1:
             ticket = run.tickets[0]
             plan_ids = self.bars.plan_task_ids(self.ledger.folder_of(main, ticket) / "PLAN.md")
-            integrated = self.ledger.states.integrated_ids(self.ledger.states.load_state(main, ticket))
+            states = self.ledger.states
+            integrated = states.current_ids(main, ticket, states.load_state(main, ticket))
         tasks_done = bool(plan_ids) and all(task in integrated for task in plan_ids)
         lines.append(f"- {self.bars.steps_line(self.bars.step_states(run.phases, tasks_done))}")
         lines.append(f"- {self.bars.tasks_line(plan_ids, integrated)}")

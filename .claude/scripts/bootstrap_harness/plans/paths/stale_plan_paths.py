@@ -436,7 +436,7 @@ class StalePlanPaths:
         except (SETicketTreeError, OSError, ValueError) as error:
             self.logger.debug("No state of %s to read: %s.", ticket, type(error).__name__)
             return set()
-        return set(self.states.integrated_ids(state)) if self.STATE_INTEGRATED in state else set()
+        return set(self.states.current_ids(root, ticket, state)) if self.STATE_INTEGRATED in state else set()
 
     def _reference_problem(
         self,

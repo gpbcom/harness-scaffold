@@ -113,7 +113,8 @@ the script uses git *trees* (``git write-tree`` on a temporary index), which nev
   ``origin/develop`` and moves its folder ``docs/tickets/<ID>/`` there, a link left in the main checkout until
   ``finish``. Run again, it keeps the home and its work, and moves an own worktree to ``origin/develop``.
 - ``home`` prints the home's path. ``status`` prints the integrated tasks, the last integrated tree and the ticket's
-  own files; with ``--brief``, as ``prepare --brief``, it prints their number (``path_count``) instead of the list.
+  own files; a task whose ``files``, ``brief``, ``done_when`` or ``interface`` in ``PLAN.md`` changed since it was
+  integrated is not listed as integrated but under ``changed``, and the next run runs it again (TKT-11); with ``--brief``, as ``prepare --brief``, it prints their number (``path_count``) instead of the list.
 - ``start`` copies the home's uncommitted work into a fresh worker worktree, and records the tree it starts from in
   the worktree's git directory (``erp-base-tree``, also read by ``.claude/hooks/check_touched.py``). A worker created
   from another commit (``develop`` moved since the ticket started) is first moved to the home's commit. It first turns

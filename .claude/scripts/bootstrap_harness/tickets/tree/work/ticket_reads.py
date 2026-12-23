@@ -29,6 +29,10 @@ class TicketReads:
         - A ticket started before TKT-5 dropped intermediate commits has one commit per task (``<ID> K01: ...``) on its
           branch ``ticket/<ID>``: those tasks count as integrated too, so that its re-run still continues where it
           stopped (TKT-11).
+        - **A task whose definition changed since its integration is not listed as integrated** (TKT-11): its
+          ``files``, ``brief``, ``done_when`` or ``interface`` in ``PLAN.md`` are no longer those recorded when it was
+          integrated, so ``status`` lists it under ``changed`` and the next run runs it again. Its dependants stay
+          integrated.
         - **A file a worker blames is checked before it is given to it** (TKT-19, L-135): ``unchanged`` tells which
           files the ticket and its pending hand-offs left as the ticket's base has them, so that the workflow runs the
           check the worker named and, when it passes, retries the worker instead of giving it the file.
@@ -108,14 +112,15 @@ class TicketReads:
     ############################
 
     def status(self, top: Path, ticket: str) -> JsonTypes.Object:
-        """Return the integrated task IDs and the last integrated tree.
+        """Return the integrated task IDs still current, those changed since, and the last integrated tree.
 
         Args:
             top (Path): A checkout of the repository.
             ticket (str): The ticket ID.
 
         Returns:
-            JsonTypes.Object: The ticket, its integrated tasks, its last tree and its own files.
+            JsonTypes.Object: The ticket, its integrated tasks, those changed since their integration (under
+            ``changed``, and then not under ``integrated``), its last tree and its own files.
         """
         state = self.states.load_state(top, ticket)
         integrated = self.states.integrated_ids(state)
@@ -127,9 +132,11 @@ class TicketReads:
             committed = [found.group(1) for found in map(pattern.match, reversed(subjects)) if found]
             integrated = [*[task for task in dict.fromkeys(committed) if task not in integrated], *integrated]
             self.logger.debug("%d tasks of %s are committed on %s.", len(committed), ticket, branch)
+        changed = self.states.changed_ids(top, ticket, state)
         return {
             "ticket": ticket,
-            "integrated": list(integrated),
+            "integrated": [task for task in integrated if task not in changed],
+            "changed": list(changed),
             "tree": state.get("tree") or "",
             "paths": list(self.states.ticket_paths(state, ticket)),
         }

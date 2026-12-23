@@ -288,6 +288,24 @@ end in `.py` gives no item.
 the other items of the file are not reported. The scanner logs a warning, `Cannot parse <file> at line <n>: <error>`,
 and raises nothing, so the rest of the project is still scanned.
 
+### The page routes and screens
+
+[`PythonRouteScanner`](route/route.py) finds the routes of a Python file that serve a page, on the same syntax tree as
+the code scanner. It is the route scanner of the screen step of `adopt` (T7.08,
+[UC-F10-06](../../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-06-find-the-screens-of-an-existing-application.md)).
+
+- **FastAPI and Starlette.** A function decorated with `get` or `route` that answers `GET`, and either declares
+  `response_class=HTMLResponse` or calls a page function in its body: `TemplateResponse` or `HTMLResponse`.
+- **Flask.** A function whose body calls `render_template`.
+- **The read is static.** The file is parsed, never run, and a route is kept only with its literal path.
+
+The scanner gives one `ROUTE` item for the route and one `SCREEN` item for the page, each at its file and line.
+`PythonCodeItemScanner` ([`code/item/scanner.py`](code/item/scanner.py)) keeps its `routes` scanner and adds the `SCREEN`
+items beside the `ROUTE` items it already finds, so that `scan` returns both through the interface of
+[I-T02-01](../../../../../docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md).
+A file that cannot be parsed gives one `gap` item, as in the table above, and the other items of the file are not
+reported.
+
 ### The tree language
 
 `tree_languages()` declares the one language of the pack: `python`, whose files end in `.py` and `.pyi`, and whose grammar is

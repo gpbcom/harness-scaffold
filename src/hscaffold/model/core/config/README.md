@@ -547,6 +547,36 @@ today's pipeline: the model's `is_empty()` is true, and the render adds no job (
 - The two dependencies are checked together in one `model_validator`, so a file that sets a command with no image, or
   Playwright with no front end, is refused before anything is rendered.
 
+### The gui.adopt section (Proposed)
+
+The `gui.adopt` section of `harness.yaml` tells `adopt` how to start and drive a graphical application so that its screens
+can be found (UC-F10-06). It is read by `AdoptConfig` ([`interface/adopt/config.py`](interface/adopt/config.py)) and
+its accounts by `AccountConfig` ([`interface/adopt/account/config.py`](interface/adopt/account/config.py)). Its keys are
+Proposed, and the section is optional: without `start-command` the screen step has nothing to start.
+
+| Key | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `start-command` | Text | none | The command that starts the application, a non-empty text |
+| `base-url` | Text | none | The address of the application |
+| `accounts[]` | List | none | The test accounts the screens are reached with, each a mapping with the keys below |
+| `accounts[].name` | Text | none | The name of the account, unique in the list |
+| `accounts[].role` | Text | none | The role the account has in the application, optional |
+| `accounts[].kind` | `test` or `real` | none | Whether the account is a test account (`AccountKind`) |
+| `accounts[].credential-key` | Text | none | The keyring entry or environment variable that holds the credential of the account |
+| `max-screens` | Whole number | `50` | The most screens to find, and so the most links to follow. At least one |
+| `start-timeout-s` | Seconds | `120` | The seconds the application may take to start |
+
+**Business logic**
+
+- **A credential-key names an entry, never a secret.** The value of `credential-key` is the name of an entry of the
+  keyring or of a variable, and the secret itself is never written in `harness.yaml`, never logged and never shown
+  ([REQ-T08-03](../../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
+  A value that is not the name of an entry is refused with `SEAccountConfigInvalidCredentialKey`.
+- **Test accounts only.** An account is driven only when its `kind` is `test`
+  ([BR-F10-06](../../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-06-screenshots-never-show-real-personal-data.md)).
+- **The limit is a whole number.** `max-screens` must be a whole number of at least one, and `start-command` a non-empty
+  text, as their exceptions say .
+
 ## 🚨 Exceptions
 
 Every exception of a section is in the `exception/` folder of its entity, in one grouped file whose first class is the base of the section. Each base derives from `SEInvalidHarnessConfigException`, which derives from `SEInvalidModelException`, so a caller catches the whole file, one section or one field. The exit code of each is `2`, a usage error. Each message says what was given and what to do.

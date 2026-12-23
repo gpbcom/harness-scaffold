@@ -20,6 +20,7 @@ from hscaffold.model.core.config.harness.config.exception import (
     SEHarnessConfigUnknownKey,
     SEInvalidHarnessConfigException,
 )
+from hscaffold.model.core.config.interface.adopt.config import AdoptConfig
 from hscaffold.model.core.config.interface.capture.config import CaptureConfig
 from hscaffold.model.core.config.interface.config import InterfaceConfig
 from hscaffold.model.core.config.interface.device.exception import SEDeviceConfigNoSize
@@ -509,12 +510,14 @@ modules:
 
         assert "watch" in str(caught.value)
 
-    def test_the_gui_adopt_key_is_unknown_for_now(self) -> None:
+    def test_the_gui_adopt_key_is_accepted_with_its_defaults(self) -> None:
         data = self.minimal()
         data["gui"] = {"adopt": {}}
 
-        with pytest.raises(SEHarnessConfigUnknownKey):
-            HarnessConfig.model_validate(data)
+        config = HarnessConfig.model_validate(data)
+
+        assert config.gui is not None
+        assert config.gui.adopt == AdoptConfig()
 
     def test_the_gui_capture_key_is_accepted(self) -> None:
         data = self.minimal()

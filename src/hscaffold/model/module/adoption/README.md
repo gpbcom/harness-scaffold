@@ -62,6 +62,10 @@ rule asks:
 | [`review/`](review/) | `ReviewAction`, `ReviewGroup` | The actions the person takes on a rule, and the groups the rules are shown in |
 | [`review/decision/`](review/decision/) | `ReviewDecision`, `DecisionStatus` | What the person decided about one rule, kept in the review file |
 | [`review/outcome/`](review/outcome/) | `ReviewOutcome` | What the review gives: every rule after the review, the accepted ones and the count still waiting |
+| [`screen/`](screen/) | `ScreenOrigin` | How a screen was found: by a link from a page, or from a route a language pack scanned |
+| [`screen/found/`](screen/found/) | `FoundScreen` | One screen found in an existing application, Proposed until a person confirms it, with its route and its source |
+| [`screen/miss/`](screen/miss/) | `ScreenMiss` | One screen or state that was not reached, with its account and its cause |
+| [`screen/inventory/`](screen/inventory/) | `ScreenInventory` | The content of `screen-inventory.json`: the screens found and the misses |
 | [`scan/`](scan/) | `ScanGap`, `GapKind`, `ScanPart` | The parts of the project the scan could not read or did not scan |
 | [`scan/result/`](scan/result/) | `ScanResult` | Everything one scan found in one project |
 | [`scan/file/`](scan/file/) | `FileFinding` | One file or folder the scan found |
@@ -71,7 +75,7 @@ rule asks:
 | [`instruction/gap/`](instruction/gap/) | `InstructionGap`, `InstructionGapReason` | One instruction file not read, or one include not followed, with its reason |
 | [`instruction/extraction/`](instruction/extraction/) | `InstructionExtraction` | What the instruction step found: the files read, the rules, the context and the gaps |
 | [`state/`](state/) | `AdoptState` | What the steps of `adopt` share while they run, and the sources they could not read |
-| [`step/`](step/) | `AdoptStage` | The steps of `adopt`, in the order of the flow |
+| [`step/`](step/) | `AdoptStage` | The steps of `adopt`, in the order of the flow, including `SCREEN` for the screen step (T7.08) |
 
 The enums are in each folder's `enums.py`: `ExtractedRuleOrigin` and `ExtractedRuleStatus` in
 [`rule/enums.py`](rule/enums.py), `RuleSourceKind` in [`rule/source/enums.py`](rule/source/enums.py), `ReviewAction` and
@@ -315,7 +319,14 @@ The mechanism, in the order the flow runs:
    run (`None` before), the list of `ExtractedRule`s extracted so far, and the `not_read` list of `ScanGap`s, one for each
    source the extraction steps could not read. It validates on assignment, so a step that sets its result is checked at once.
 8. **The stages are ordered.** [`AdoptStage`](step/enums.py) lists the steps of `adopt` in the order of FL-F2-01: scan,
-   instruction, linter, pipeline, inference, merge, review and install.
+   instruction, linter, pipeline, inference, merge, review and install. `SCREEN` (T7.08) is the stage of the screen step,
+   which runs only with a graphical interface.
+**The screens are proposed.** [`FoundScreen`](screen/found/found.py) is one screen of an existing application, with its
+   route, its `ScreenOrigin` and, when a language pack found it, its file and line. [`ScreenMiss`](screen/miss/miss.py)
+   records a screen or state that was not reached, with its account and its cause. [`ScreenInventory`](screen/inventory/inventory.py)
+   gathers both, and is written to `screen-inventory.json` with every screen Proposed until a person confirms it
+   (UC-F10-06, BR-F10-05).
+
 9. **The instruction step reports what it extracted.** [`InstructionExtraction`](instruction/extraction/extraction.py)
    holds the paths of the files read, the `ExtractedRule`s, the `RuleSource`s of the paragraphs that state no behaviour
    (its `context`) and the `InstructionGap`s. Each [`InstructionGap`](instruction/gap/gap.py) names one file not read or

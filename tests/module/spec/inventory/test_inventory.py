@@ -343,7 +343,7 @@ class TestInventory:
         python_kinds = flow_python.scanned_kinds(self._config(python_only))
         both_kinds = flow_both.scanned_kinds(self._config(both))
 
-        assert [kind.value for kind in python_kinds] == ["route", "job", "event", "state"]
+        assert [kind.value for kind in python_kinds] == ["route", "job", "event", "state", "screen"]
         assert [kind.value for kind in both_kinds] == ["route", "job", "event", "state", "screen"]
 
     @pytest.mark.parametrize(

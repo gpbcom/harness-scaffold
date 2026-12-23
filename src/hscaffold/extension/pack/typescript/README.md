@@ -345,6 +345,23 @@ string, comment or bracket, an unclosed or unexpected bracket, or a mismatched p
 `Cannot parse <file> at line <n>: <reason>`, and raises nothing. The tokeniser checks the brackets, not the whole
 syntax: a file that is wrong in a balanced way still gives its items.
 
+### The file-system routes
+
+[`TypeScriptRouteScanner`](route/route.py) finds the file-system routes of a page file, from its path alone: the source
+is never read. It is the route scanner of the screen step of `adopt` (T7.08,
+[UC-F10-06](../../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-06-find-the-screens-of-an-existing-application.md)).
+
+- **Next.js pages router and Nuxt.** A file below `pages/` gives the route of its path: `pages/shop/index.tsx` serves
+  `/shop`, and a file whose stem is `index` stands for its folder. The names of `SKIPPED` are no page.
+- **Next.js app router.** A file named `page` below `app/` gives the route of its folder, and a file below a `pages`
+  folder follows the pages rules only, even when that folder is below an `app` one.
+- **Files read.** Only the extensions of `EXTENSIONS` are pages.
+
+For each page file the scanner gives one `route` item and one `screen` item, the screen being the file itself.
+`TypeScriptCodeItemScanner` ([`code/scanner.py`](code/scanner.py)) keeps its `route_scanner` and adds these items beside
+the router entries it already reads, so that `scan` returns them through the interface of
+[I-T02-01](../../../../../docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md).
+
 ### The tree languages
 
 `tree_languages()` declares two languages, both read through the module `tree_sitter_typescript`. `typescript` covers the

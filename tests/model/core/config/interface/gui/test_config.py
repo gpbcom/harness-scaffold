@@ -100,7 +100,7 @@ capture:
         with pytest.raises(error_type):
             GuiConfig.model_validate({key: value})
 
-    @pytest.mark.parametrize("key", ["adopt", "default_language", "colour"])
+    @pytest.mark.parametrize("key", ["default_language", "colour"])
     def test_rejects_unknown_keys(self, key: str) -> None:
         with pytest.raises(SEHarnessConfigUnknownKey) as caught:
             GuiConfig.model_validate({key: {}})

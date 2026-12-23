@@ -907,6 +907,11 @@
    },
    {
     "kind": "test",
+    "path": "tests/ci/workflows/test_ci_workflow.py",
+    "what": "the Python test job has a time limit of 30 minutes at least, above its slowest passing runs, so a slow runner never cuts a run that passes and holds the merge (L-169)"
+   },
+   {
+    "kind": "test",
     "path": "tests/harness/ticket_tree/test_ticket_tree.py",
     "what": "finish updates an open pull request through the REST API, never gh pr edit, and removes the state once pushed (L-30, L-36)"
    },

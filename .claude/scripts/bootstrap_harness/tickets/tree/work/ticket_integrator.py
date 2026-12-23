@@ -61,6 +61,9 @@ class TicketIntegrator:
           patch kept in ``refused/``. In T1.12
           K27's router was applied without the module it imports, outside K27's files, and a fixer's edits to the
           importers of ``service/agent_run/`` without the renames that made that folder: the tree no longer loaded.
+        - **Each task is recorded with its definition** (TKT-11): its ``files``, ``brief``, ``done_when`` and
+          ``interface`` as ``PLAN.md`` holds them, so that a change to them approved later runs it again. A path the
+          harness adds to a task (a fixer's, or ``adopt``'s) is no such change.
         - **Each task is recorded as soon as it is applied** (TKT-11): the state is saved before the derived files are
           written again, which takes minutes. An integration cut off there is run again as it is: the tasks it applied
           are listed under ``unrefreshed`` in the state, so they are not applied twice, and their derived files are
@@ -225,6 +228,22 @@ class TicketIntegrator:
         self.logger.debug("%d tasks applied have derived files to write again.", len(found))
         return found
 
+    def _current_definitions(self, top: Path, ticket: str, state: JsonTypes.Object) -> List[str]:
+        """Return the tasks whose recorded definition is still the plan's, before the harness adds paths to the plan.
+
+        Args:
+            top (Path): The ticket's home.
+            ticket (str): The ticket ID.
+            state (JsonTypes.Object): The ticket's state.
+
+        Returns:
+            List[str]: The task IDs.
+        """
+        changed = set(self.states.changed_ids(top, ticket, state))
+        current = [task for task in self.states.definitions.recorded(state) if task not in changed]
+        self.logger.debug("%d recorded definitions of %s are current.", len(current), ticket)
+        return current
+
     def _record(self, top: Path, ticket: str, state: JsonTypes.Object) -> None:
         """Write the tree and the patch of the integrated work, then save the ticket's state.
 
@@ -343,6 +362,7 @@ class TicketIntegrator:
                     break
                 self.git.command(top, *apply, str(patch))
             refused.extend(self._refusals(task, foreign, verdict))
+            current = self._current_definitions(top, ticket, state)
             added.extend(dict(entry) for entry in self.additions.record(top, ticket, verdict.added))
             kept = [name for name in names if name not in foreign and name not in verdict.sent]
             applied = folder / self.states.APPLIED
@@ -355,6 +375,8 @@ class TicketIntegrator:
                 meta_path.replace(applied / f"{number:03d}-{self.states.slug(task)}.json")
             integrated = state.get("integrated")
             state["integrated"] = [*(integrated if isinstance(integrated, list) else []), task]
+            followed = [name for name in verdict.added.values() if name in current]
+            self.states.definitions.record(self.states.plan_file(top, ticket, state), state, [*followed, task])
             paths = state.get(self.states.PATHS_KEY)
             if isinstance(paths, list):
                 state[self.states.PATHS_KEY] = list(sorted({*(str(path) for path in paths), *kept}))
@@ -443,7 +465,13 @@ class TicketIntegrator:
         before = self.checker.check_plan(plan, 1)
         own = [name for name in sorted(verdict.added) if self.tracker.names_a_file(top, name)]
         tracked = self.tracker.track(top, ticket, own).get("added") if own else []
+        state = self.states.load_state(top, ticket)
+        current = self._current_definitions(top, ticket, state)
         adopted = self.additions.record(top, ticket, verdict.added, PlanAdditions.ADOPTED)
+        followed = [entry["task"] for entry in adopted if entry["task"] in current]
+        if followed:
+            self.states.definitions.record(self.states.plan_file(top, ticket, state), state, followed)
+            self.states.save_state(top, ticket, state)
         problems = [problem for problem in self.checker.check_plan(plan, 1) if problem not in before]
         for problem in problems:
             self.logger.warning("The plan of %s has a new problem after the adoption: %s", ticket, problem)

@@ -95,6 +95,16 @@ class TestStalePlanPaths:
         result = run_check(tmp_path)
         assert (result.returncode, result.stdout) == (0, "")
 
+    def test_an_integrated_task_changed_since_is_read_again(self, tmp_path: Path) -> None:
+        write_plan(make_tree(tmp_path), [K01, K25_STALE])
+        state = tmp_path / ".git" / "erp" / TICKET / "state.json"
+        state.parent.mkdir(parents=True)
+        held = {"ticket": TICKET, "integrated": ["K25"], "tree": "", "definitions": {"K25": "as integrated"}}
+        state.write_text(json.dumps(held), encoding="utf-8")
+        result = run_check(tmp_path)
+        assert result.returncode == 1
+        assert "K25: its brief reads" in result.stdout
+
     def test_a_path_on_origin_develop_counts_although_the_checkout_lacks_it(self, tmp_path: Path) -> None:
         make_tree(tmp_path)
         merged = tmp_path / "backend" / "devops" / "src" / "erp_devops" / "api" / "audit_router.py"

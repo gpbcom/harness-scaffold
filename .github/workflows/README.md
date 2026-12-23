@@ -16,26 +16,13 @@
 </p>
 
 > [!NOTE]
-> **Status:** four workflows exist: `ci.yml` (T0.03, with `freeze` from T0.10, `typescript-pack` from T2.03 and
-> `keyring` from T4.01), `gitflow.yml` and `automerge.yml` (TKT-15), and `package-binaries.yml` (T9.01), which builds
-> the frozen binaries on each system and uploads their archives. Attaching the archives to a release is T9.07. `automerge.yml` already handles a `release/` or
-> `hotfix/` pull request to `master` (TKT-26), but the `release.yml` that opens it is not in this folder, and the
-> release pipeline of the install channels is **Proposed** for P9.
+> **Status:** nine workflows exist. `ci.yml` (T0.03), `gitflow.yml` and `automerge.yml` (TKT-15) check and merge the
+> pull requests. The packaging workflows build and check the install channels: `package-binaries.yml` (T9.01),
+> `package-pypi.yml` (T9.02), `package-homebrew.yml` (T9.03), `package-winget-scoop.yml` (T9.04) and
+> `package-checksums.yml` (T9.06). `release.yml` (T9.07) calls them on a version tag and publishes the release to every
+> channel. The binaries are **unsigned** while [Q4](../../docs/specs/07-questions/q4-code-signing-of-the-binaries.md) is
+> open.
 
-> **Status (T9.02):** the workflow `package-pypi.yml` builds, checks and installs the PyPI package, and publishes it
-> only when asked: to the test index first (**Proposed**), then to PyPI on a tag. The release pipeline that calls it on
-> a tag is still to come (T9.07).
-
-> **Status (T9.03):** the workflow `package-homebrew.yml` freezes and archives the engine on Linux and macOS, then
-> tests the Homebrew formula in a throw-away local tap. It publishes nothing: pushing the formula to the tap is T9.07's.
-
-> **Status (T9.06):** the workflow `package-checksums.yml` writes `SHA256SUMS` for a release, refuses a release that
-> holds a credential, attests its provenance, and checks the sums on Linux, macOS and Windows. It is called by the
-> release pipeline (T9.07), which is still to come, and it can also be started by hand. The binaries are **unsigned**
-> while [Q4](../../docs/specs/07-questions/q4-code-signing-of-the-binaries.md) is open.
-
-> **Status (T9.04):** the workflow `package-winget-scoop.yml` validates the winget manifest and installs from it and
-> from the local Scoop bucket on Windows, and checks that an archive with one byte changed is refused by both.
 ## 📑 Table of contents
 
 - [🔭 Overview](#-overview)
@@ -49,7 +36,7 @@
 
 ## 🔭 Overview
 
-This folder holds the seven GitHub Actions workflows of the repository. Maintainers read it, and every pull request runs
+This folder holds the nine GitHub Actions workflows of the repository. Maintainers read it, and every pull request runs
 through it. It sits in `.github/` beside `scripts/` (`bootstrap_ci/`, and `releases/close_done.py` that `automerge.yml`
 calls), in the [repository layout](../../docs/specs/03-technical/repository-layout.md). Its tests are `tests/ci/workflows/`, which run
 the `scope` and `rules` scripts under bash, and `tests/packaging/freeze/` and `tests/core/credential/real/keyring/`,
@@ -57,12 +44,13 @@ which the jobs run for real.
 
 | Workflow | Name | Runs on | Jobs |
 | --- | --- | --- | --- |
+| [`release.yml`](release.yml) | `release` | `push` of a tag `v*`, `workflow_dispatch` with the boolean input `dry-run` (default `true`) | `plan`, `binaries`, `pypi`, `homebrew`, `winget-scoop`, `checksums`, `verify`, `manifests`, `publish-pypi`, `publish-release`, `publish-tap`, `publish-winget`, `publish-scoop`, `summary` |
 | [`ci.yml`](ci.yml) | `CI` | `pull_request`, `push` to `develop` and `master`, `schedule` (`17 3 * * *`, UTC), `workflow_dispatch` | `scope`, `checks`, `harness`, `freeze`, `typescript-pack`, `keyring` |
-| [`package-pypi.yml`](package-pypi.yml) | `package-pypi` | `workflow_dispatch` and `workflow_call`, both with the boolean input `publish` (default `false`) | `build`, `install`, `test-index`, `test-install`, `pypi` |
+| [`package-pypi.yml`](package-pypi.yml) | `package-pypi` | `workflow_dispatch` and `workflow_call`, both with the boolean input `publish` (default `false`) and the string input `version` (the tag's when empty) | `build`, `install`, `test-index`, `test-install`, `pypi` |
 | [`gitflow.yml`](gitflow.yml) | `gitflow` | `pull_request` of type `opened`, `edited`, `reopened`, `synchronize` | `rules` |
 | [`automerge.yml`](automerge.yml) | `automerge` | `workflow_run` of `CI` or `gitflow`, type `completed` | `merge` |
-| [`package-binaries.yml`](package-binaries.yml) | `Package binaries` | `pull_request` and `push` to `develop` and `master` touching `packaging/`, `src/`, `tests/packaging/`, `pyproject.toml`, `uv.lock` or the workflow, `workflow_dispatch` | `scope`, `binary` |
-| [`package-homebrew.yml`](package-homebrew.yml) | `Package Homebrew` | `pull_request` and `push` to `develop` and `master` touching `packaging/`, `src/`, `tests/packaging/`, `pyproject.toml`, `uv.lock` or the workflow, `workflow_dispatch` | `scope`, `formula` |
+| [`package-binaries.yml`](package-binaries.yml) | `Package binaries` | `pull_request` and `push` to `develop` and `master` touching `packaging/`, `src/`, `tests/packaging/`, `pyproject.toml`, `uv.lock` or the workflow, `workflow_dispatch` and `workflow_call` | `scope`, `binary` |
+| [`package-homebrew.yml`](package-homebrew.yml) | `Package Homebrew` | `pull_request` and `push` to `develop` and `master` touching `packaging/`, `src/`, `tests/packaging/`, `pyproject.toml`, `uv.lock` or the workflow, `workflow_dispatch` and `workflow_call` | `scope`, `formula` |
 | [`package-checksums.yml`](package-checksums.yml) | `package-checksums` | `workflow_call` and `workflow_dispatch`, both with the string input `run-id` (the run whose artefacts are summed, this run when empty) | `checksums`, `verify` |
 | [`package-winget-scoop.yml`](package-winget-scoop.yml) | `Package winget and Scoop` | `push` to `develop` and `master` touching `packaging/freeze/`, `packaging/winget/`, `packaging/scoop/`, `pyproject.toml`, `uv.lock` or the workflow, `workflow_dispatch` and `workflow_call` | `windows` |
 
@@ -78,6 +66,11 @@ which the jobs run for real.
 | The install channels the binaries and the package are shipped through | [D17](../../docs/specs/06-decisions/distribution/d17-install-channels.md) |
 | Every command can run again and does nothing twice | [REQ-T01-03](../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md) |
 | Packs and adapters found through a registry, third-party ones included | [REQ-T01-05](../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md) |
+| One release pipeline for every channel: one tag builds, verifies and publishes each channel in a fixed order | [REQ-T10-07](../../docs/specs/03-technical/t10-distribution/requirements/req-t10-07-one-release-pipeline-for-every-channel.md) |
+| The release's checksums, attested, and the sums checked on three systems before any channel publishes | [REQ-T10-06](../../docs/specs/03-technical/t10-distribution/requirements/req-t10-06-checksums-and-signatures.md) |
+| The release's credentials read from the secret store only, never a configuration file or a log | [REQ-T08-03](../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md) |
+| Every release run can run again and publishes nothing twice | [REQ-T01-03](../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md) |
+| The install channels the release is published through: PyPI, GitHub, Homebrew, winget and Scoop | [D17](../../docs/specs/06-decisions/distribution/d17-install-channels.md) |
 | The minimum Python version for PyPI installs (open) | [Q1](../../docs/specs/07-questions/q1-minimum-python-version.md) |
 | The whole distribution technical capability | [T10](../../docs/specs/03-technical/t10-distribution/README.md) |
 | Credentials kept in the operating system's keyring | [REQ-T08-01](../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-01-credentials-in-the-operating-system-s-keyring.md) |
@@ -111,7 +104,7 @@ which the jobs run for real.
 - **The Homebrew formula is tested before it is published.** `package-homebrew.yml` builds the formula from the frozen
   archive on Linux and macOS, installs it from a throw-away local tap, runs `brew test` and `brew audit --strict`, and
   checks that a changed archive is refused ([REQ-T10-03](../../docs/specs/03-technical/t10-distribution/requirements/req-t10-03-homebrew-tap.md)).
-  It publishes nothing and signs nothing; the tap publication is T9.07's.
+  It publishes nothing and signs nothing; `release.yml` calls it and pushes the formula to the tap.
 - **The Windows packages are checked on Windows only on a push, a run by hand or a release call.** `package-winget-scoop.yml` has no `pull_request` trigger, so it spends Windows minutes only on a push to `develop` or `master`, a run by hand, or a call from a release (D42). `automerge.yml` waits only for the workflows that check a pull request, so it does not wait for this one.
 - **A pull request waits for a macOS runner only when it changes the packaging.** GitHub's hosted macOS runners are
   scarce, and a job that waits for one is often cancelled before it starts. The `scope` job of both packaging workflows
@@ -134,6 +127,24 @@ which the jobs run for real.
 - **No credential ships.** `checksums` refuses the release when a credential, token or private key is found, before the
   provenance is signed ([REQ-T08-03](../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
 - **Binaries stay unsigned until Q4 is decided.** No job signs a platform binary, so the programs are unsigned
+  ([Q4](../../docs/specs/07-questions/q4-code-signing-of-the-binaries.md)).
+- **One tag, or a dry run by hand, builds and verifies everything.** `release.yml` runs on a `v*` tag, or by hand with
+  `dry-run` on by default. Either way it builds the archives, the wheel and the source package, verifies the release's
+  own archives on Linux, macOS and Windows, and writes the Homebrew formula and the winget and Scoop manifests
+  ([REQ-T10-07](../../docs/specs/03-technical/t10-distribution/requirements/req-t10-07-one-release-pipeline-for-every-channel.md)).
+- **Only a `v<x.y.z>` tag equal to the project version publishes.** `plan` refuses a tag that names another version,
+  and a dry run, or a ref that is not a release tag, builds and verifies everything and publishes nothing (UC-F6-06).
+- **The channels are published in a fixed order:** PyPI, the GitHub release, the Homebrew tap, winget, then Scoop. Each
+  one waits for the one before it, so a channel never gets a release the earlier ones did not reach.
+- **Nothing is published twice, and a half-published release is completed.** The PyPI job asks the index first, the
+  GitHub release adds only the assets it lacks, and each push to a manifest repository commits only when a file changed.
+  A run on the same tag therefore finishes what a failed run left.
+- **Credentials come from the secret store only.** The tokens of the tap, winget and Scoop repositories are secrets,
+  never written in a file or a log ([REQ-T08-03](../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
+- **The tap, winget and Scoop are published only when configured.** Each channel publishes only when its repository
+  variable (`HSCAFFOLD_TAP_REPOSITORY`, `HSCAFFOLD_WINGET_REPOSITORY`, `HSCAFFOLD_SCOOP_REPOSITORY`) and its token secret
+  are set. Otherwise the job reports `not-configured` and publishes nothing.
+- **No platform signing while Q4 is open.** The release carries unsigned binaries, and no channel asks for a signature
   ([Q4](../../docs/specs/07-questions/q4-code-signing-of-the-binaries.md)).
 
 ## ⚙️ How it works
@@ -170,7 +181,18 @@ flowchart TD
     pbhr[Pull request or push touching the engine, or by hand] --> phscope[package-homebrew.yml scope]
     phscope -->|systems| formula[package-homebrew.yml formula]
     formula --> tap[(throw-away local tap, never published)]
-    release[release pipeline, T9.07, to come] -.->|calls| checksums_flow[package-checksums.yml checksums]
+    release[release.yml, tag or dry run] --> rplan[plan, version and publish]
+    rplan --> binaries_flow[package-binaries.yml]
+    rplan --> pypi_flow[package-pypi.yml, no publish]
+    rplan --> rhomebrew[package-homebrew.yml]
+    rplan --> rwinget[package-winget-scoop.yml]
+    binaries_flow --> checksums_flow[package-checksums.yml checksums]
+    pypi_flow --> checksums_flow
+    checksums_flow --> rverify[verify, three systems]
+    checksums_flow --> manifests_flow[manifests, formula and winget and Scoop]
+    rverify --> rpypi[PyPI]
+    manifests_flow --> rpypi
+    rpypi --> rrelease[GitHub release] --> rtap[Homebrew tap] --> rwin[winget] --> rscoop[Scoop]
     checksums_flow --> sums[sums.py, scan.py, provenance]
     sums --> verify_flow[verify on Linux, macOS and Windows]
 ```
@@ -283,8 +305,8 @@ It differs from the `freeze` job of `ci.yml`, which stays: `freeze` runs over th
 pull request, all three on a full run), uploads `build/freeze` only for a release, a hotfix, a push to `master` or a run
 by hand, and tests the build alone. `binary` runs on all three systems but for a pull request that leaves the
 packaging alone, adds the licences, packs the archive
-with `build_archive.py`, tests the archive too, and uploads `build/archive` on every run. It signs and releases nothing: attaching the archives to a release is
-T9.07.
+with `build_archive.py`, tests the archive too, and uploads `build/archive` on every run. It signs and releases nothing:
+`release.yml` attaches the archives to the release, through `workflow_call`.
 
 ### 8b. `package-homebrew.yml`, jobs `scope` and `formula`
 
@@ -305,6 +327,7 @@ runs the formula on Linux only.
 5. `uv run --no-sync pytest tests/packaging/homebrew`, which writes the formula into the throw-away tap, installs it,
    runs `brew test` and `brew audit --strict`, and checks that a changed archive is refused.
 
+It is also called by `release.yml` (`workflow_call`), which runs its `formula` job for the release.
 It differs from `binary` in that it runs on two systems, not three, and in its last step, which tests the formula
 rather than the archive alone. It uploads nothing and publishes nothing.
 
@@ -339,7 +362,7 @@ Runs when the finished workflow's conclusion is `success`, on `ubuntu-slim`, 10 
 ### 13. `package-checksums.yml`, job `checksums`
 
 Runs on `ubuntu-latest`, 15 minutes, with the job permissions `contents: read`, `actions: read`, `id-token: write` and
-`attestations: write`, the only ones of the workflow beyond `contents: read`. It is run by the release pipeline or by
+`attestations: write`, the only ones of the workflow beyond `contents: read`. It is run by `release.yml` or by
 hand, and runs one at a time per ref (`concurrency` group `package-checksums-<ref>`, `cancel-in-progress: false`). Its
 steps, in order, any of which fails the job:
 
@@ -366,7 +389,8 @@ Needs `checksums`, runs on `ubuntu-latest`, `macos-latest` and `windows-latest` 
 
 ### 9. `package-pypi.yml`, job `build`
 
-Runs on `ubuntu-latest`, 15 minutes, with the output `version`. It checks out the repository, sets up uv with Python
+Runs on `ubuntu-latest`, 15 minutes, with the output `version`. When `release.yml` calls it, `version` is the planned
+version, and it is checked against the wheel. It checks out the repository, sets up uv with Python
 3.11 and the uv cache, then: `uv build --out-dir dist` (the wheel and the source package); `uvx twine check --strict
 dist/*`; and the step `metadata` (id `metadata`), which runs `packaging/pypi/metadata.py` with `HSCAFFOLD_DIST=dist` and
 `HSCAFFOLD_RELEASE_TAG`, set to the ref name only on a tag, and writes the version. The `dist` folder is uploaded as the
@@ -443,7 +467,45 @@ winget, Scoop and freeze packaging, `pyproject.toml`, `uv.lock` or the workflow,
 12. The real Scoop install of `build/scoop/bucket/hscaffold.json`, after an uninstall, then `hscaffold --version`, checked
     against the same `VERSION`.
 
-It signs nothing and publishes nothing: the archives reach a release only with T9.07.
+It signs nothing and publishes nothing: `release.yml` attaches the archives to the release.
+
+### 15. `release.yml`, jobs in order
+
+Runs on a `push` of a tag `v*` and by `workflow_dispatch` with the boolean input `dry-run` (default `true`). Its
+permissions are `contents: read` at the top. Its `concurrency` group is `release-<ref>` with `cancel-in-progress: false`,
+so a release in progress is never cut. The jobs run in this order, and a job that fails stops those that need it.
+
+1. **`plan`** (`Plan`, Ubuntu, 5 minutes). Runs `packaging/release/plan.py` with `HSCAFFOLD_DRY_RUN`. It writes the
+   version, the tag `v<version>` and `publish`. Only a release tag `v<x.y.z>` equal to the project version publishes,
+   and never a dry run.
+2. **`binaries`**. Calls `package-binaries.yml`, which freezes and archives the engine on each system.
+3. **`pypi`**. Calls `package-pypi.yml` with `publish: false` and the planned `version`, with `id-token: write`. It
+   builds and checks the wheel and the source package, and installs them, and publishes nothing.
+4. **`homebrew`** and **`winget-scoop`**. Call `package-homebrew.yml` and `package-winget-scoop.yml`, which prove the
+   formula and the manifests before any channel is published.
+5. **`checksums`**. Calls `package-checksums.yml` once `binaries` and `pypi` are done. It writes and attests
+   `SHA256SUMS` for the archives, the wheel and the source package, and refuses a credential.
+6. **`verify`** (Ubuntu, macOS and Windows, `fail-fast: false`, 20 minutes). Downloads `release-checksums` into a local
+   folder served on `127.0.0.1:8766` as a GitHub release is laid out. It installs the release's own archives with
+   `packaging/install/install.sh` or `install.ps1`, and checks that `hscaffold --version` prints `hscaffold <version>`.
+7. **`manifests`** (Ubuntu, 10 minutes). Writes the Homebrew formula, the winget manifests and the Scoop manifest from
+   the checksums and the release's download address, and uploads them as `release-manifests`.
+8. **`publish-pypi`** (environment `pypi`, `id-token: write`, 15 minutes). Runs only when `publish` is `true`. It asks
+   the index whether the version is there, uploads `dist` with trusted publishing when it is not, and reports
+   `already-published` or `published`.
+9. **`publish-release`** (`contents: write`, 15 minutes). Creates the GitHub release `v<version>` from
+   `docs/releases/<tag>/RELEASE_NOTES.md` when there is none, and uploads each missing asset. `automerge.yml` may have
+   created the release already, so it only adds what is missing.
+10. **`publish-tap`**, then **`publish-winget`**, then **`publish-scoop`** (10 minutes each). Each runs
+    `packaging/release/push.sh` with its repository variable and token secret, copies its manifests into the destination
+    repository and pushes one commit only when a file changed. Without the variable or the secret, the job reports
+    `not-configured`.
+11. **`summary`** (`if: always()`, 5 minutes). Writes, whatever happened, the state of each channel and the failed jobs
+    and steps, through `packaging/release/summary.py`.
+
+Every `publish-*` job needs `plan` with `publish` `true`, so a dry run never reaches a channel. The `pypi` environment
+is the only one a publishing job may enter, and PyPI's trusted publisher must name `release.yml` with the environment
+`pypi`.
 
 ## 🕸️ Code graph
 
@@ -466,6 +528,13 @@ The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from th
 | `HSCAFFOLD_FROZEN_ARCHIVE` | `package-homebrew.yml`, job `formula` | The archive folder the formula is written from (`build/archive`) |
 | `HSCAFFOLD_BREW_TAP` | `package-homebrew.yml`, job `formula` | The name of the throw-away local tap (`hscaffold-test/local`), never published |
 | `HOMEBREW_NO_AUTO_UPDATE`, `HOMEBREW_NO_ANALYTICS`, `HOMEBREW_NO_ENV_HINTS`, `HOMEBREW_NO_INSTALL_CLEANUP` | `package-homebrew.yml`, job `formula` | Set to `1` to keep Homebrew quiet, offline of updates and analytics, and to keep the runner's cache steady |
+| `HSCAFFOLD_TAP_REPOSITORY`, `HSCAFFOLD_WINGET_REPOSITORY`, `HSCAFFOLD_SCOOP_REPOSITORY` | `release.yml`, jobs `publish-tap`, `publish-winget`, `publish-scoop` (repository variables) | The destination repository of each channel, as `owner/name`. Its channel is published only when it is set |
+| `HSCAFFOLD_TAP_TOKEN`, `HSCAFFOLD_WINGET_TOKEN`, `HSCAFFOLD_SCOOP_TOKEN` | `release.yml`, jobs `publish-tap`, `publish-winget`, `publish-scoop` (secrets) | The token that writes to each destination repository, never printed. Its channel is published only when it is set |
+| Environment `pypi` | `release.yml`, job `publish-pypi` | Trusted publishing (OIDC, no token) to PyPI, for a tag only |
+| `HSCAFFOLD_DRY_RUN` | `release.yml`, job `plan` | `true` by default: the run builds and verifies, and publishes nothing |
+| `HSCAFFOLD_ATTACHED` | `release.yml`, job `publish-release` | The file that lists the assets the release already holds |
+| `HSCAFFOLD_NEEDS`, `HSCAFFOLD_RUN_JOBS` | `release.yml`, job `summary` | The results of the jobs, and the jobs and steps of the run, read by `summary.py` |
+| `HSCAFFOLD_PUBLISH` | `release.yml`, job `summary` | Whether the run published, as planned by `plan` |
 | `HSCAFFOLD_RELEASE_FOLDER` | `package-checksums.yml`, jobs `checksums` | The release folder that `sums.py` writes and `scan.py` searches (`release`) |
 | `HSCAFFOLD_ARCHIVE_FOLDER` | `package-winget-scoop.yml`, job `windows` | The folder of the archive the manifests describe (`build/archive`) |
 | `HSCAFFOLD_ARCHIVE_BASE_URL` | `package-winget-scoop.yml`, job `windows` | The address the local server gives the archive, real or tampered |
@@ -478,6 +547,7 @@ The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from th
 ```text
 .github/workflows/
 ├── README.md        # This page
+├── release.yml      # The release pipeline: builds, verifies and publishes every install channel, in order
 ├── ci.yml           # scope, checks, harness, freeze, typescript-pack and keyring jobs
 ├── package-pypi.yml # Builds, checks and installs the PyPI package, and publishes it when asked
 ├── package-checksums.yml # Writes and checks SHA256SUMS for a release, and attests its provenance
@@ -491,6 +561,10 @@ The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from th
 ## 🚀 Usage
 
 The workflows run by themselves on each pull request and push. A maintainer starts a full run by hand from the Actions tab (`workflow_dispatch`), or by labelling a pull request `full-matrix`.
+To rehearse a release, start `release` by hand with `dry-run` on (the default): it builds and verifies every channel
+and publishes nothing (`gh workflow run release.yml -f dry-run=true`). A release is made by pushing a tag
+`v<x.y.z>` equal to the project version, and a re-run on the same tag finishes what a failed run left
+(`gh workflow run release.yml -f dry-run=false` publishes only when its ref is that tag).
 To build, check and install the package without publishing it, start `package-pypi` by hand with `publish` off. With
 `publish` on, it uploads to the test index, and to PyPI too on a tag. To run the freeze locally, as the `freeze` job does,
 see the usage of [`packaging/`](../../packaging/README.md).
@@ -507,6 +581,9 @@ time limits, runners and permissions). The PyPI workflow's structure is tested w
 ```bash
 HSCAFFOLD_FROZEN_BUILD=build/freeze uv run --no-sync pytest tests/packaging/freeze
 ```
+
+The release pipeline is tested with `uv run pytest tests/packaging/release -n 2`, which runs `plan.py`, `push.sh`,
+`summary.py` and `assets.py` against throw-away inputs.
 
 The Homebrew formula is tested with `uv run --no-sync pytest tests/packaging/homebrew`, with `HSCAFFOLD_FROZEN_ARCHIVE` and
 `HSCAFFOLD_BREW_TAP` set as in the workflow; its tests skip when those variables are missing.
@@ -536,12 +613,14 @@ The Homebrew formula is tested with `uv run --no-sync pytest tests/packaging/hom
 - [REQ-T02-03, the TypeScript pack with pnpm, Vite, ESLint, Prettier, Vitest and Playwright](../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-03-typescript-pack-pnpm-vite-eslint-prettier-vitest-playwright.md),
   whose CI job is `typescript-pack`.
 
-**Proposed for P9, not built here:** the release pipeline (the release workflow, its publication of the binaries and
-the install channels), the release pipeline that calls `package-pypi.yml` on a tag (T9.07), and the timing targets of
+**Proposed for P9, not built here:** the timing targets of
 [NFR-PERF-01](../../docs/specs/05-non-functional/performance.md). The test-index publication of `package-pypi.yml` is
 also **Proposed**. Platform signing (Apple notarisation and Windows Authenticode) is **Proposed** too, and waits for
 [Q4](../../docs/specs/07-questions/q4-code-signing-of-the-binaries.md).
 
-Also: the release pipeline that calls `package-checksums.yml` (T9.07) is still to come, so the job runs by hand until then.
+- [REQ-T10-07, one release pipeline for every channel](../../docs/specs/03-technical/t10-distribution/requirements/req-t10-07-one-release-pipeline-for-every-channel.md),
+  built by `release.yml`, and [UC-F6-06, release a version](../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-06-release-a-version.md).
+- [REQ-T08-03, no credential in a configuration file or a log](../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md),
+  which the release's tokens follow, and [Q4, code signing of the binaries](../../docs/specs/07-questions/q4-code-signing-of-the-binaries.md), still open.
 
 <p align="center"><sub>Part of <a href="../../README.md">Harness-Scaffold</a>, the generic engine of the SimpleERP ticket harness · Apache-2.0</sub></p>

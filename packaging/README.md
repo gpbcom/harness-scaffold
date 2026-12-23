@@ -63,6 +63,8 @@ package and never changes it. Its entry scripts import the engine's command line
 | Packs and adapters found through a registry, third-party ones included, which the frozen build must list too | [REQ-T01-05](../docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md) |
 | Winget and Scoop manifests, generated from the release archive for Windows | [REQ-T10-04](../docs/specs/03-technical/t10-distribution/requirements/req-t10-04-winget-and-scoop.md) |
 | Checksums of the archive, which each manifest checks at install | [REQ-T10-06](../docs/specs/03-technical/t10-distribution/requirements/req-t10-06-checksums-and-signatures.md) |
+| One release pipeline for every channel: the plan of the run, the assets of the release, the summary and the push of each channel ([`release/`](release/)) | [REQ-T10-07](../docs/specs/03-technical/t10-distribution/requirements/req-t10-07-one-release-pipeline-for-every-channel.md) |
+| Nothing is published twice: a second run for one tag publishes nothing | [REQ-T01-03](../docs/specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md) |
 | The whole distribution technical capability | [T10](../docs/specs/03-technical/t10-distribution/README.md) |
 
 ## 💼 Business logic
@@ -292,6 +294,35 @@ flowchart LR
    Python HTTP server, and validates the manifests there on a Windows runner. Publication is not in this workflow: it is
    T9.07's.
 
+### The release pipeline
+
+```mermaid
+flowchart LR
+    event[push or workflow_dispatch] --> plan[release/plan.py]
+    plan --> decision{release tag, not a dry run?}
+    decision -->|no| verify[build and verify, publish nothing]
+    decision -->|yes| assets[release/assets.py checks the files]
+    assets --> channels[Homebrew, winget and Scoop]
+    channels --> push[release/push.sh per channel]
+    push --> summary[release/summary.py]
+    summary --> step[step summary and failures]
+```
+
+1. **The plan is read.** [`plan.py`](release/plan.py) (`ReleasePlan.main()`) reads the event, the type and the name of the
+   ref, and whether the run is a dry run. A release tag, `v<x.y.z>`, equal to the project version publishes. Any other
+   ref, and a dry run, build and verify everything and publish nothing. It writes the version, the tag and the publish
+   flag to the workflow outputs.
+2. **The assets are checked.** [`assets.py`](release/assets.py) (`ReleaseAssets`) lists the files one version must hold,
+   checks the release folder against that list, and refuses a file of another version. With the list of attached files,
+   it lists the files the GitHub release is still missing.
+3. **Each channel is pushed.** [`push.sh`](release/push.sh) copies the files of one channel (the Homebrew formula, the
+   winget or Scoop manifests) into its destination repository, and pushes a commit only when a file changed. An
+   unconfigured destination is reported and nothing is published. The token travels in a header, never in a URL or in
+   a printed line ([REQ-T08-03](../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
+4. **The summary is written.** [`summary.py`](release/summary.py) (`ReleaseSummary`) writes the channel table, which
+   says how each channel installs the version, and one sentence for each job that failed or was cancelled, to the
+   standard output and the step summary.
+
 ### The classes and entry scripts
 
 | Item | File | Does |
@@ -351,8 +382,13 @@ packaging/
 │   └── verify.ps1                     # Windows check of SHA256SUMS with Get-FileHash
 ├── winget/
 │   └── manifest.py                    # WingetManifest: the winget manifests of the Windows archive
-└── scoop/
-    └── manifest.py                    # ScoopManifest: the Scoop bucket manifest of the Windows archive
+├── scoop/
+│   └── manifest.py                    # ScoopManifest: the Scoop bucket manifest of the Windows archive
+└── release/
+    ├── plan.py                        # ReleasePlan: is this a release tag, which version, does the run publish
+    ├── assets.py                      # ReleaseAssets: is the list of files complete, which are still to attach
+    ├── summary.py                     # ReleaseSummary: the channel table and the failures of the pipeline
+    └── push.sh                        # Idempotent push of a channel's files to its destination repository
 ```
 
 ## 🚀 Usage
@@ -394,6 +430,19 @@ HSCAFFOLD_ARCHIVE_FOLDER=build/archive HSCAFFOLD_ARCHIVE_BASE_URL=http://127.0.0
 
 The winget files are written to `build/winget/` and the Scoop manifest to `build/scoop/bucket/hscaffold.json`.
 
+The release scripts of [`release/`](release/) run in the pipeline, by path, with `uv run --no-project python` (`push.sh`
+with `bash`). Each one writes its answer to the standard output, its logs to the standard error, and reads its inputs
+from the environment:
+
+| Script | Environment variables | Exit codes |
+| --- | --- | --- |
+| `plan.py` | `GITHUB_EVENT_NAME`, `GITHUB_REF_TYPE`, `GITHUB_REF_NAME`, `HSCAFFOLD_DRY_RUN` (`true` for a dry run), `HSCAFFOLD_PYPROJECT` (`pyproject.toml` by default), `GITHUB_OUTPUT`, `GITHUB_STEP_SUMMARY` | `0` plan written, `1` the project file or the version is refused |
+| `assets.py` | `HSCAFFOLD_RELEASE_VERSION` (required), `HSCAFFOLD_RELEASE_FOLDER` (`release` by default), `HSCAFFOLD_ATTACHED` (a file of the names already attached, optional), `GITHUB_STEP_SUMMARY` | `0` complete, `1` a file or folder is refused, `2` no version is given |
+| `summary.py` | `HSCAFFOLD_RELEASE_VERSION`, `HSCAFFOLD_PUBLISH`, `GITHUB_SERVER_URL`, `GITHUB_REPOSITORY`, `HSCAFFOLD_TAP_REPOSITORY`, `HSCAFFOLD_WINGET_REPOSITORY`, `HSCAFFOLD_SCOOP_REPOSITORY`, `HSCAFFOLD_NEEDS` (the `needs` of the workflow as JSON), `HSCAFFOLD_RUN_JOBS` (a JSON-lines file of the jobs), `GITHUB_STEP_SUMMARY` | `0` summary written, `1` the jobs of the run cannot be read |
+| `push.sh` | `REPOSITORY` (`owner/name`), `TOKEN`, `SOURCE`, `TARGET`, `VERSION`, `GITHUB_SERVER_URL`, `GITHUB_OUTPUT` | `0` published, already published or not configured, `1` the repository cannot be cloned or pushed, `2` the source folder does not exist |
+
+`push.sh` writes `state=` to `GITHUB_OUTPUT`: `not-configured`, `already-published` or `published`.
+
 ## ✅ Testing
 
 The frozen build and the archive are tested with the folders given to the tests:
@@ -403,6 +452,8 @@ HSCAFFOLD_FROZEN_BUILD=build/freeze HSCAFFOLD_FROZEN_ARCHIVE=build/archive uv ru
 ```
 
 The checksums are tested with `uv run pytest tests/packaging/checksum -n 2`.
+The release scripts are tested with `uv run pytest tests/packaging/release -n 2`: the plan, the assets, the summary and
+the push of each channel.
 The winget and Scoop manifests are tested with `uv run pytest tests/packaging/winget tests/packaging/scoop -n 2`.
 The Homebrew formula generator is tested with `uv run pytest tests/packaging/homebrew/formula -n 2`, and the tap is
 tested on macOS and Linux by the `package-homebrew` workflow.

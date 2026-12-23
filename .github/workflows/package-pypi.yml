@@ -12,12 +12,22 @@ on:
         type: boolean
         default: false
         required: false
+      version:
+        description: The version the wheel must hold, the tag's when empty.
+        type: string
+        default: ""
+        required: false
   workflow_call:
     inputs:
       publish:
         description: Publish to the test index, and to PyPI too when the ref is a tag.
         type: boolean
         default: false
+        required: false
+      version:
+        description: The version the wheel must hold, the tag's when empty.
+        type: string
+        default: ""
         required: false
 
 permissions:
@@ -48,7 +58,7 @@ jobs:
         id: metadata
         env:
           HSCAFFOLD_DIST: dist
-          HSCAFFOLD_RELEASE_TAG: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+          HSCAFFOLD_RELEASE_TAG: ${{ inputs.version || (github.ref_type == 'tag' && github.ref_name || '') }}
         run: uv run --no-project python packaging/pypi/metadata.py
       - name: Upload
         uses: actions/upload-artifact@v4

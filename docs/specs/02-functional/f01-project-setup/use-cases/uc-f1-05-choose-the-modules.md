@@ -4,37 +4,37 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Summary
+## 📑 Summary
 
 The team lead chooses which modules of the harness the project switches on: tickets, specifications, board with GitFlow and release, rules, and the QA persona fleet.
 
-## Personas
+## 👤 Personas
 
 [U01](../../../01-users/personas/u01-team-lead.md).
 
-## Goal
+## 🎯 Goal
 
 The persona has a set of modules, each on or off, saved under `modules`, so that only the wanted agents, skills, rules and workflows are generated.
 
-## Trigger
+## ⚡ Trigger
 
 The wizard reaches its modules step, after [UC-F1-04](../../../02-functional/f01-project-setup/use-cases/uc-f1-04-choose-the-ai-coding-tools-and-their-scope.md).
 
-## Frequency
+## ⏰ Frequency
 
 Once per project. A module can be added later ([UC-F3-07](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-07-add-or-remove-a-language-an-adapter-or-a-module.md)).
 
-## Preconditions
+## 🛫 Preconditions
 
 - The AI coding tools are chosen ([UC-F1-04](../../../02-functional/f01-project-setup/use-cases/uc-f1-04-choose-the-ai-coding-tools-and-their-scope.md)).
 - The five modules exist ([D9](../../../06-decisions/product/d9-modules-of-the-first-release.md)).
 
-## Postconditions
+## 🛬 Postconditions
 
 - **Success:** `modules` holds each of `tickets`, `specs`, `board`, `rules`, `qa` with `true` or `false` (Proposed).
 - **Failure:** the answer is not kept and the persona stays on the step.
 
-## Main flow
+## 👣 Main flow
 
 1. The tool lists the five modules ([S-F1-02](../../../02-functional/f01-project-setup/screens/s-f1-02-wizard-step.md)): tickets, plan and run ([F5](../../../02-functional/f05-tickets/README.md)); specifications and retro-specs ([F4](../../../02-functional/f04-specifications/README.md)); board, GitFlow and release ([F6](../../../02-functional/f06-board-gitflow-and-release/README.md)); rules and enforcement ([F7](../../../02-functional/f07-rules-and-enforcement/README.md)); QA persona fleet ([F8](../../../02-functional/f08-qa-persona-fleet/README.md)). Each has one line of help.
 2. The tool preselects the defaults: tickets, specs, board and rules on, QA off (Proposed).
@@ -43,7 +43,7 @@ Once per project. A module can be added later ([UC-F3-07](../../../02-functional
 5. If the project-management tool is "none", the tool says the board keeps its state in the repository only.
 6. The wizard moves to the summary of [UC-F1-06](../../../02-functional/f01-project-setup/use-cases/uc-f1-06-confirm-the-summary-and-save-harness-yaml.md).
 
-## Alternative flows
+## 🛤️ Alternative flows
 
 - **1a. A module is not built yet.** It is shown as "not available" with the release that brings it, and cannot be selected (Proposed, see the roadmap phase P2). Its key stays `false`.
 - **3a. The persona turns off every module.** Allowed: only the skeleton and the AI tool instructions are generated.
@@ -51,40 +51,40 @@ Once per project. A module can be added later ([UC-F3-07](../../../02-functional
 
 - **3b. The answer is already in `harness.yaml`.** The requirements interview of [UC-F11-03](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-03-define-the-technical-requirements.md), which may come before `init`, may have written `modules`. The step shows it pre-filled with the mark "from the interview" (Proposed) and, in a terminal, asks only "Keep it? [Y/n]"; with `--config` it is used without a question ([BR-F11-07](../../../02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md), [FL-F11-02](../../../02-functional/f11-requirements-interview/flows/fl-f11-02-from-the-technical-answers-to-the-project-setup.md)).
 
-## Error flows
+## 🚨 Error flows
 
 - **3. The persona turns off a module that another one needs.** The tool names both and turns the needed one on again, or turns the dependent one off, as the persona chooses.
 - **Any. Ctrl+C.** Nothing was written.
 
-## Business rules
+## 📏 Business rules
 
 [BR-F1-01](../../../02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md), [BR-F1-02](../../../02-functional/f01-project-setup/business-rules/br-f1-02-every-answer-is-saved-in-harness-yaml.md).
 
-## Entities
+## 🗃️ Entities
 
 [E-F1-01](../../../02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md) (`modules`).
 
-## Commands and configuration
+## 🎛️ Commands and configuration
 
 - `harness.yaml` key `modules`, a map from module name to a boolean (Proposed).
 
-## Files written
+## 📁 Files written
 
 None at this step. [UC-F1-07](../../../02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md) generates the files of each module that is on.
 
-## Adapters involved
+## 🪛 Adapters involved
 
 The language packs (the rules and convention checks of each pack are part of the rules module, [F7](../../../02-functional/f07-rules-and-enforcement/README.md)) and the AI coding tool adapters ([T05](../../../03-technical/t05-ai-coding-tool-adapters/README.md)) for the agents and skills of each module.
 
-## AI involvement
+## 🤖 AI involvement
 
 None: no agent runs. The module list only chooses which agent files are generated.
 
-## Terminal screens
+## 🖥️ Terminal screens
 
 [S-F1-02](../../../02-functional/f01-project-setup/screens/s-f1-02-wizard-step.md), the modules step, then [S-F1-03](../../../02-functional/f01-project-setup/screens/s-f1-03-summary.md).
 
-## Flowchart
+## 🔀 Flowchart
 
 ```mermaid
 flowchart TD
@@ -102,7 +102,7 @@ flowchart TD
     J --> K["Go to UC-F1-06"]
 ```
 
-## Sequence diagram
+## 🎬 Sequence diagram
 
 ```mermaid
 sequenceDiagram
@@ -123,7 +123,7 @@ sequenceDiagram
     H->>E: hold the answers
 ```
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given a fresh wizard, when the step shows, then the five modules are listed and tickets, specs, board and rules are preselected.
 2. Given a module whose phase is not built, when the step shows, then it is marked "not available" and cannot be toggled.
@@ -131,15 +131,15 @@ sequenceDiagram
 4. Given every module off, when the wizard ends, then `modules` holds five `false` values and the summary lists no module file.
 5. Given the saved `harness.yaml`, when it is loaded, then the `modules` map has exactly the five known keys and no other.
 
-## Non-functional notes
+## 🎚️ Non-functional notes
 
 - The list and the help lines come from the modules' own descriptions, so a new module appears with no change to the wizard.
 
-## Related use cases
+## 📝 Related use cases
 
 Before: [UC-F1-04](../../../02-functional/f01-project-setup/use-cases/uc-f1-04-choose-the-ai-coding-tools-and-their-scope.md). After: [UC-F1-06](../../../02-functional/f01-project-setup/use-cases/uc-f1-06-confirm-the-summary-and-save-harness-yaml.md). Later: [UC-F3-07](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-07-add-or-remove-a-language-an-adapter-or-a-module.md).
 
-## Open questions
+## ❓ Open questions
 
 None.
 

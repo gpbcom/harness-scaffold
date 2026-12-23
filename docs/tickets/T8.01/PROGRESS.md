@@ -1,27 +1,27 @@
-# T8.01: Progress
+# 🎫 T8.01: Progress
 
-**Status:** 🟡 Planned
+**Status:** 📋 Planned
 
 <!-- ticket:specs -->
 ## 📚 Specifications
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [E-F8-01](../../specs/02-functional/f08-qa-persona-fleet/data/e-f8-01-qa-persona.md)
-- [E-F8-02](../../specs/02-functional/f08-qa-persona-fleet/data/e-f8-02-scenario.md)
-- [E-F8-03](../../specs/02-functional/f08-qa-persona-fleet/data/e-f8-03-verdict.md)
-- [E-F8-04](../../specs/02-functional/f08-qa-persona-fleet/data/e-f8-04-bug-report.md)
-- [D21](../../specs/06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md)
-- [D37](../../specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md)
+- [🗃️ E-F8-01](../../specs/02-functional/f08-qa-persona-fleet/data/e-f8-01-qa-persona.md)
+- [🗃️ E-F8-02](../../specs/02-functional/f08-qa-persona-fleet/data/e-f8-02-scenario.md)
+- [🗃️ E-F8-03](../../specs/02-functional/f08-qa-persona-fleet/data/e-f8-03-verdict.md)
+- [🗃️ E-F8-04](../../specs/02-functional/f08-qa-persona-fleet/data/e-f8-04-bug-report.md)
+- [📜 D21](../../specs/06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md)
+- [📜 D37](../../specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md)
 - [📏 BR-F8-03 Every bug cites the specification it contradicts](../../specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-03-every-bug-cites-the-specification-it-contradicts.md)
 - [📝 UC-F8-01 Draw the personas from the specifications](../../specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-01-draw-the-personas-from-the-specifications.md)
 - [📝 UC-F8-02 Plan the scenarios of a release](../../specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-02-plan-the-scenarios-of-a-release.md)
 - [📝 UC-F8-04 Judge the results deterministically](../../specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-04-judge-the-results-deterministically.md)
 - [📜 D14 The QA fleet is a module built with Harness-Scaffold](../../specs/06-decisions/product/d14-qa-fleet-module-built-with-it.md)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
+- [Platforms](../../specs/05-non-functional/platforms.md#measure)
 <!-- /ticket:specs -->
 
-## 📝 Events
+## 📆 Events
 
 | Time | Event | By | Result |
 | --- | --- | --- | --- |

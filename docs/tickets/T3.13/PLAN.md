@@ -1,4 +1,4 @@
-# T3.13: Hook catalogue: Git and ownership guards, session sync, CI role guard and status line
+# 🎫 T3.13: Hook catalogue: Git and ownership guards, session sync, CI role guard and status line
 
 **Plan:** 🟢 Approved
 
@@ -9,24 +9,24 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T13-01](../../specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md)
-- [REQ-T13-02](../../specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-02-one-hook-contract-for-every-ai-coding-tool.md)
-- [I-T13-01](../../specs/03-technical/t13-ai-tool-settings-and-hooks/interfaces/i-t13-01-hook-contract.md)
-- [REQ-T13-05](../../specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-05-settings-of-the-agents-in-ci.md)
-- [REQ-T13-06](../../specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-06-the-status-line.md)
+- [📌 REQ-T13-01](../../specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md)
+- [📌 REQ-T13-02](../../specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-02-one-hook-contract-for-every-ai-coding-tool.md)
+- [🔌 I-T13-01](../../specs/03-technical/t13-ai-tool-settings-and-hooks/interfaces/i-t13-01-hook-contract.md)
+- [📌 REQ-T13-05](../../specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-05-settings-of-the-agents-in-ci.md)
+- [📌 REQ-T13-06](../../specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-06-the-status-line.md)
 - [📏 BR-F6-01 Long-lived branches change only through pull requests](../../specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-01-long-lived-branches-change-only-through-pull-requests.md)
 - [📏 BR-F5-03 A file is owned by one task per wave](../../specs/02-functional/f05-tickets/business-rules/br-f5-03-a-file-is-owned-by-one-task-per-wave.md)
 - [📝 UC-F6-05 Give each branch its verdict and prune](../../specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-05-give-each-branch-its-verdict-and-prune.md)
 - [📌 REQ-T08-04 Agents never take the actions reserved to a person](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)
-- [🪝 T13 AI tool settings and hooks](../../specs/03-technical/t13-ai-tool-settings-and-hooks/README.md)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md)
+- [⚙️ T13 AI tool settings and hooks](../../specs/03-technical/t13-ai-tool-settings-and-hooks/README.md)
+- [Platforms](../../specs/05-non-functional/platforms.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T3.13 is planned as 34 tasks: 13 test-writer tasks in wave 1, 15 implementer tasks and 6 doc-writer tasks. The four missing hooks (guard-git, guard-ownership, guard-role, sync-branches) are one class each under src/hscaffold/module/rule/hook/guard/. A guard fails closed and the other hooks fail open. A HookMapping per adapter (Claude Code, Codex, Gemini CLI, Cursor) wires each hook to the tool's own event or reports a lack. HookFlow runs all six hooks through that mapping, and the status line is a new offline command. Three things to check at approval: (1) the run must wait for T5.28, T5.07 and T4.11, which hold README, template and test files this ticket has to change; (2) Antigravity also declares the hooks capability but is not wired, because TICKET.md lists four adapter folders and no specification gives its JSON answer, so acceptance criterion 8 is met for four adapters only; (3) sync-branches has the background job built and tested, but no command to start until the P6 verdicts exist, so until then it allows and says so.
 
-## Assumptions
+## 🧐 Assumptions
 
 - Q10 (hooks on Windows) is still open: `hscaffold hook <name>` and the frozen binary are its Proposed answer, taken as written.
 - The hook names and `hscaffold status-line` are Proposed in REQ-T13-01 and REQ-T13-06, taken as written.
@@ -57,7 +57,7 @@ T3.13 is planned as 34 tasks: 13 test-writer tasks in wave 1, 15 implementer tas
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -105,7 +105,7 @@ T3.13 is planned as 34 tasks: 13 test-writer tasks in wave 1, 15 implementer tas
 | 6 | [K30](#k30) README of the commands | 📝 doc-writer | [K27](#k27), [K28](#k28) | none |
 | 6 | [K34](#k34) README of the contract tests | 📝 doc-writer | [K27](#k27) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -220,7 +220,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the hook event model and its enums
 
@@ -1434,7 +1434,7 @@ Plain British English, no em dash.
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

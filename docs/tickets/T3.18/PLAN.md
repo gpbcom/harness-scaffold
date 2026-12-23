@@ -1,4 +1,4 @@
-# T3.18: The plan written from the planner's answer, and approvals never silent
+# 🎫 T3.18: The plan written from the planner's answer, and approvals never silent
 
 **Plan:** 🟢 Approved
 
@@ -9,16 +9,16 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [UC-F5-02](../../specs/02-functional/f05-tickets/use-cases/uc-f5-02-plan-a-ticket-as-a-task-graph.md)
-- [UC-F5-03](../../specs/02-functional/f05-tickets/use-cases/uc-f5-03-approve-a-plan.md)
-- [D47](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
+- [📝 UC-F5-02](../../specs/02-functional/f05-tickets/use-cases/uc-f5-02-plan-a-ticket-as-a-task-graph.md)
+- [📝 UC-F5-03](../../specs/02-functional/f05-tickets/use-cases/uc-f5-03-approve-a-plan.md)
+- [📜 D47](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
 - [📏 BR-F5-01 Nothing is built before a person approves the plan](../../specs/02-functional/f05-tickets/business-rules/br-f5-01-nothing-is-built-before-a-person-approves-the-plan.md)
 - [📜 D34 Bootstrap harness copied from SimpleERP](../../specs/06-decisions/technical/d34-bootstrap-harness-copied-from-simpleerp.md)
 - [📌 REQ-T08-04 Agents never take the actions reserved to a person](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)
 - [📌 REQ-T13-10 Every harness command is a skill of each AI coding tool](../../specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-10-every-harness-command-is-a-skill-of-each-ai-coding-tool.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T3.18 changes the bootstrap harness in four ways:
 
@@ -29,7 +29,7 @@ T3.18 changes the bootstrap harness in four ways:
 
 Tests come first, in new sub-folders of `tests/harness/check_plan/`, which already holds 5 of 5 files. The rule pages, the skill and `enforcement.json` are updated last.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The roadmap row names UC-F5-02 and UC-F5-03 and no business rule: BR-F5-01 is linked because both use cases list it and it states the approval gate the criteria verify.
 - The specifications describe `hscaffold ticket approve` (Proposed), which this bootstrap harness names `tickets-approve` (D40, TKT-34); the ticket changes the latter only.
@@ -54,7 +54,7 @@ Tests come first, in new sub-folders of `tests/harness/check_plan/`, which alrea
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -82,7 +82,7 @@ Tests come first, in new sub-folders of `tests/harness/check_plan/`, which alrea
 | 4 | [K12](#k12) ticket-plan.js and the planner: the answer's schema refuses an empty field and plan.py write writes PLAN.md | 🐍 implementer | [K01](#k01), [K05](#k05), [K11](#k11) | [K15](#k15) |
 | 5 | [K15](#k15) Document the plan written by the engine and the approval that is never silent | 📝 doc-writer | [K11](#k11), [K12](#k12), [K13](#k13), [K14](#k14) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -137,7 +137,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests: the planner answer schema refuses an empty field, and the workflow schema mirrors the engine's
 
@@ -775,7 +775,7 @@ Specifications: UC-F5-02 ([docs/specs/02-functional/f05-tickets/use-cases/uc-f5-
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

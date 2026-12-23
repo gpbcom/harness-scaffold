@@ -1,4 +1,4 @@
-# T5.22: Plan questions: `covers`, the data model and the Compose file
+# 🎫 T5.22: Plan questions: `covers`, the data model and the Compose file
 
 **Plan:** 🟢 Approved
 
@@ -9,16 +9,16 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [E-F5-02](../../specs/02-functional/f05-tickets/data/e-f5-02-plan-and-task.md)
-- [BR-F5-14](../../specs/02-functional/f05-tickets/business-rules/br-f5-14-the-plan-check-asks-about-what-a-plan-seems-to-miss.md)
-- [D47](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
+- [🗃️ E-F5-02](../../specs/02-functional/f05-tickets/data/e-f5-02-plan-and-task.md)
+- [📏 BR-F5-14](../../specs/02-functional/f05-tickets/business-rules/br-f5-14-the-plan-check-asks-about-what-a-plan-seems-to-miss.md)
+- [📜 D47](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
 - [📝 UC-F5-02 Plan a ticket as a task graph](../../specs/02-functional/f05-tickets/use-cases/uc-f5-02-plan-a-ticket-as-a-task-graph.md)
 - [📝 UC-F5-03 Approve a plan](../../specs/02-functional/f05-tickets/use-cases/uc-f5-03-approve-a-plan.md)
 - [📏 BR-F5-01 Nothing is built before a person approves the plan](../../specs/02-functional/f05-tickets/business-rules/br-f5-01-nothing-is-built-before-a-person-approves-the-plan.md)
 - [📌 REQ-T06-01 Task graph run in waves with file ownership](../../specs/03-technical/t06-orchestrator/requirements/req-t06-01-task-graph-run-in-waves-with-file-ownership.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T5.22 makes the plan check ask about what a plan seems to miss: a requirement no task covers, a storage change with no data model page, and an image or chart change with no Compose file. Each is a clarification question, with the recommended option first, printed under the plan view. With no terminal it is a warning and the exit code does not change.
 
@@ -33,7 +33,7 @@ The plan has 21 tasks in 6 waves: 8 test tasks first, then 9 code tasks and 4 RE
 
 The ticket needs some files that T5.07, T5.08 and T5.28 still hold, so it starts after them.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The roadmap row names BR-F5-14, E-F5-02 and D47; UC-F5-02, UC-F5-03 and BR-F5-01 are linked because BR-F5-14 lists the first two as where it applies and BR-F5-01 as the approval its answers keep.
 - BR-F5-14, E-F5-02 and the use cases are Proposed, so the ticket keeps their wording until the owner confirms them.
@@ -61,7 +61,7 @@ The ticket needs some files that T5.07, T5.08 and T5.28 still hold, so it starts
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -96,7 +96,7 @@ The ticket needs some files that T5.07, T5.08 and T5.28 still hold, so it starts
 | 5 | [K17](#k17) Show the questions beside the plan view in TicketPlanning | 🐍 implementer | [K08](#k08), [K12](#k12), [K16](#k16) | [K21](#k21) |
 | 6 | [K21](#k21) README and graph of module/ticket: the plan questions | 📝 doc-writer | [K14](#k14), [K15](#k15), [K16](#k16), [K17](#k17) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -174,7 +174,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the question model: PlanQuestion, PlanQuestionKind and PlanQuestionAnswer
 
@@ -948,7 +948,7 @@ Then redraw the graph: `python3 .claude/scripts/docs/readmes.py graph --folder s
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

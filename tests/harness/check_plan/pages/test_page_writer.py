@@ -71,8 +71,8 @@ class TestPageWriter:
         graph = AnswerWaves().graph(answer["tasks"])  # type: ignore[arg-type]
         bullets = "\n".join(f"- {text}" for text in assumptions) if assumptions else "None."
         page = (
-            f"# {TICKET}: A title\n\n**Plan:** 🟡 Awaiting approval\n\n## Summary\n\n{answer['summary']}\n\n"
-            f"## Assumptions\n\n{bullets}\n\n## Task graph\n\n"
+            f"# 🎫 {TICKET}: A title\n\n**Plan:** 🟡 Awaiting approval\n\n## 📑 Summary\n\n{answer['summary']}\n\n"
+            f"## 🧐 Assumptions\n\n{bullets}\n\n## 🕸️ Task graph\n\n"
             f"```json\n{json.dumps(graph, indent=2, ensure_ascii=False)}\n```\n"
         )
         return PlanPage().render(page)

@@ -1,4 +1,4 @@
-# T4.05: Bitbucket adapter
+# 🎫 T4.05: Bitbucket adapter
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - Reports the token scopes held against the four it needs, for `doctor`.
 - Registers itself under the `hscaffold.git_hosts` entry point and passes the T4.02 contract suite against recorded Bitbucket answers.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Registration:** the adapter is found through the `bitbucket` entry point, in [`pyproject.toml:23`](../../../pyproject.toml#L23).
 2. **The adapter is a thin facade:** [`BitbucketAdapter`](../../../src/hscaffold/adapter/git/bitbucket/bitbucket.py#L32) declares its id and capabilities (lines [54-62](../../../src/hscaffold/adapter/git/bitbucket/bitbucket.py#L54-L62)) and delegates each operation to a helper class of its own folder.
@@ -23,7 +23,7 @@
 10. **Degradations:** `REASONS` and `INSTEAD` ([`bitbucket.py:63`](../../../src/hscaffold/adapter/git/bitbucket/bitbucket.py#L63), [`:79`](../../../src/hscaffold/adapter/git/bitbucket/bitbucket.py#L79)) are read by `_degraded` ([`bitbucket.py:124`](../../../src/hscaffold/adapter/git/bitbucket/bitbucket.py#L124)), which makes no network call. `enable_automerge` ([`bitbucket.py:328`](../../../src/hscaffold/adapter/git/bitbucket/bitbucket.py#L328)) is one of them.
 11. **Tests:** a fake Bitbucket server replays the YAML recordings ([`server.py`](../../../tests/contract/git/host/bitbucket/fake/server/server.py), [`handler.py`](../../../tests/contract/git/host/bitbucket/fake/handler/handler.py)), and [`test_contract.py`](../../../tests/contract/git/host/bitbucket/test_contract.py) runs the T4.02 suite on it.
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -94,7 +94,7 @@ uv run mypy src/hscaffold/adapter/git/bitbucket
 
 The first runs the contract suite and the adapter's own tests on the recordings.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): the whole suite passes (11946 tests).
 - [pytest, harness](tests-evidences/pytest-harness.txt): the harness tests.
@@ -104,7 +104,7 @@ The first runs the contract suite and the adapter's own tests on the recordings.
 - [ticket refs](tests-evidences/ticket-refs.txt): the references of the ticket resolve.
 - [verdict](tests-evidences/verdict.json): `passed: true`.
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - Bitbucket Cloud's branch-restrictions endpoints need `repository:admin`, so the scope is in `NEEDED_SCOPES`. That is the least-privilege reading of REQ-T08-05 for the operations this adapter builds, and the owner is still to confirm it.
 - Pagination follows a `next` page only under the configured site, the same rule as `GitHubClient.pages`. Bitbucket's own `next` links are absolute addresses under the API site, so no legitimate page is lost.

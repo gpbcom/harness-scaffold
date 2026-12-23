@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 The orchestrator must retry once an agent that ends without its result, carrying the work it had done, name the cause (out of context or turn limit), and keep the last worktree of each task that is not integrated yet.
 
-## Why
+## 💭 Why
 
 An agent that runs out of context or turns ends with nothing to read, and a run that stops there loses its whole round ([I-T06-01](../../../03-technical/t06-orchestrator/interfaces/i-t06-01-agent-run-contract.md) already has one retry for an unreadable answer). Keeping the last worktree lets the retry, or the person, start from what was done ([REQ-T06-04](../../../03-technical/t06-orchestrator/requirements/req-t06-04-worktrees-and-hand-offs.md)).
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given an agent that ends with no result, when the orchestrator notices, then it starts the same task once more with its earlier work (its worktree's changes and its notes) in the brief.
 2. Given a retry or a stop, when it is reported, then the cause is named: out of context, or the turn limit ([REQ-T06-13](../../../03-technical/t06-orchestrator/requirements/req-t06-13-the-progress-report-tells-every-agent-state-apart.md)).
@@ -20,23 +20,23 @@ An agent that runs out of context or turns ends with nothing to read, and a run 
 4. Given a run that ends, when its worktrees are cleaned, then the last worktree of each task not integrated is kept and listed, and removed when the task is integrated or when the person prunes it (Proposed).
 5. Given a task whose agent finishes with its result, when the run goes on, then there is no retry, as today ([D47](../../../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
 
-## Measure
+## 📊 Measure
 
 Agents retried more than once: 0. Tasks not integrated whose last worktree is lost: 0.
 
-## Priority
+## 🚦 Priority
 
 Must.
 
-## Capabilities served
+## 🔗 Capabilities served
 
 [F5 Tickets](../../../02-functional/f05-tickets/README.md).
 
-## Tests
+## 🧪 Tests
 
 A stand-in agent that ends without a result for each cause, once and twice, and a cleanup test, on the three systems ([P5](../../../00-vision/roadmap/phases/06-p5-orchestrator-and-tickets.md), ticket T5.24).
 
-## Open questions
+## ❓ Open questions
 
 None.
 

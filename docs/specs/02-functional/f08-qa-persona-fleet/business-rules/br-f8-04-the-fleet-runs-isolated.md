@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 The fleet runs isolated: in an ephemeral non-root runner with only the specification export, an egress allowlist, a canary file and deny rules, and a run is identified by the hash of its inputs.
 
-## Why
+## 💭 Why
 
 Isolation is what makes [BR-F8-01](../../../02-functional/f08-qa-persona-fleet/business-rules/br-f8-01-the-fleet-never-sees-the-code.md) real, and it limits the harm an agent can do on a network. A run identity makes the same event harmless to deliver twice.
 
-## Examples
+## 🔎 Examples
 
 | Case | Result |
 | --- | --- |
@@ -25,20 +25,20 @@ Isolation is what makes [BR-F8-01](../../../02-functional/f08-qa-persona-fleet/b
 | A new build of the same release | A new run key and a full run |
 | The product has no test-environment contract | Run degraded, cannot pass |
 
-## Applies to
+## 📍 Applies to
 
-- [UC-F8-03](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-03-run-the-fleet-against-a-test-environment.md), [UC-F8-06](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-06-replay-a-reported-bug.md) (the replay runs in the same runner).
-- [E-F8-03](../../../02-functional/f08-qa-persona-fleet/data/e-f8-03-verdict.md) (the run key and the degraded flag).
+- [📝 UC-F8-03](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-03-run-the-fleet-against-a-test-environment.md), [UC-F8-06](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-06-replay-a-reported-bug.md) (the replay runs in the same runner).
+- [🗃️ E-F8-03](../../../02-functional/f08-qa-persona-fleet/data/e-f8-03-verdict.md) (the run key and the degraded flag).
 
-## Exceptions
+## 🚧 Exceptions
 
 A replay may run outside the runner with `--local` (Proposed), with a warning, because it runs one stored script and starts no agent.
 
-## Configurable
+## 🎛️ Configurable
 
 The egress allowlist (`qa.egress-allowlist`, Proposed), the runner image (`qa.runner.image`, Proposed) and the cap on new items are configurable. The isolation controls are not: a run cannot be started with fewer of them.
 
-## Open questions
+## ❓ Open questions
 
 None.
 

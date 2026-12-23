@@ -1,4 +1,4 @@
-## Review of T3.32, round 2 (confirm fixes)
+## 🔍 Review of T3.32, round 2 (confirm fixes)
 
 **Verdict:** Approved. No finding blocks the merge.
 

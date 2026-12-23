@@ -1,6 +1,6 @@
-# T3.25: progress
+# 🎫 T3.25: progress
 
-**Status:** 🟡 Planned
+**Status:** 📋 Planned
 
 <!-- ticket:specs -->
 ## 📚 Specifications
@@ -17,7 +17,7 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📜 D40: Every harness command is a skill called from the chat](../../specs/06-decisions/product/d40-every-harness-command-is-a-skill.md)
 <!-- /ticket:specs -->
 
-## 📝 Events
+## 📆 Events
 
 | Time | Event | By | Result |
 | --- | --- | --- | --- |

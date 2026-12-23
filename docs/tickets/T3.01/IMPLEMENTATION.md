@@ -1,8 +1,8 @@
-# T3.01: Implementation choices
+# 🎫 T3.01: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - One class per file, no class method, no module-level code, logged ERROR before each raise, one sentence per message line ([`AGENT.md`](../../../AGENT.md), enforced by `tests/conventions/`).
 - The models import only `hscaffold.models` and `hscaffold.exceptions` and never log (D37, [`AGENT.md`](../../../AGENT.md)).
@@ -11,27 +11,27 @@
 - Data names are kebab-case (D38), so the configuration keys are `id-prefix`, `statement-lines-max` and so on.
 - No invented command or fact (TKT-8).
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | Validating nested items | `model_validate` in a before-validator, re-raised as the field's exception | Let pydantic validate after a type check | More code per field |
-| [D2](#d2) | Changing the immutable registry | Build a new registry from copied lists | `model_copy(update=...)` | Validation runs again |
-| [D3](#d3) | Gap path validators | One written-out validator per field | A shared helper | Duplication |
-| [D4](#d4) | Parsing the index | Line by line, one regex, tolerant of the retired mark | A Markdown parser | Ignored lines decided by hand |
-| [D5](#d5) | A `- ` line of the index | Must be a valid entry | Skip non-entry bullets | Index prose cannot use bullets |
-| [D6](#d6) | Atomic write | Temporary file beside the target, then `os.replace` | `mkstemp` | Temporary name not unique |
-| [D7](#d7) | Registry loading | Each rule checked, then the document | Validate the whole registry at once | One extra pass |
-| [D8](#d8) | Refusal helpers | `_refuse` typed `NoReturn` logs then raises | `raise self._refuse(...)` at the caller | Caller loses the `raise` keyword |
-| [D9](#d9) | Errors file | One grouped `rule_errors.py` | One file per exception | Larger file |
-| [D10](#d10) | `rule new` order | Build models, write page, then index, roll back the page | Write the index first | Page may exist briefly |
-| [D11](#d11) | Check reads | Each file once, `only` filter applied after | Per-rule `exists`, inspect one entry | Other pages are read too |
-| [D12](#d12) | Report table | Padded text lines | `TerminalConsole.table` | No colour table, wraps when narrow |
-| [D13](#d13) | `rule enforce` order | Check the rule in the flow before the registry is loaded | Rely on `inspect(only=...)` | Index read by the flow itself |
-| [D14](#d14) | Command registration | Sub-Typer group with three commands | Three flat commands | Callback returns `check` |
-| [D15](#d15) | Documentation | Enforcer kinds as built, gap check shown as not wired, config keys in kebab-case | Roadmap's T3.23 kinds, an invented command | README differs from later tickets |
+| [📜 D1](#d1) | Validating nested items | `model_validate` in a before-validator, re-raised as the field's exception | Let pydantic validate after a type check | More code per field |
+| [📜 D2](#d2) | Changing the immutable registry | Build a new registry from copied lists | `model_copy(update=...)` | Validation runs again |
+| [📜 D3](#d3) | Gap path validators | One written-out validator per field | A shared helper | Duplication |
+| [📜 D4](#d4) | Parsing the index | Line by line, one regex, tolerant of the retired mark | A Markdown parser | Ignored lines decided by hand |
+| [📜 D5](#d5) | A `- ` line of the index | Must be a valid entry | Skip non-entry bullets | Index prose cannot use bullets |
+| [📜 D6](#d6) | Atomic write | Temporary file beside the target, then `os.replace` | `mkstemp` | Temporary name not unique |
+| [📜 D7](#d7) | Registry loading | Each rule checked, then the document | Validate the whole registry at once | One extra pass |
+| [📜 D8](#d8) | Refusal helpers | `_refuse` typed `NoReturn` logs then raises | `raise self._refuse(...)` at the caller | Caller loses the `raise` keyword |
+| [📜 D9](#d9) | Errors file | One grouped `rule_errors.py` | One file per exception | Larger file |
+| [📜 D10](#d10) | `rule new` order | Build models, write page, then index, roll back the page | Write the index first | Page may exist briefly |
+| [📜 D11](#d11) | Check reads | Each file once, `only` filter applied after | Per-rule `exists`, inspect one entry | Other pages are read too |
+| [📜 D12](#d12) | Report table | Padded text lines | `TerminalConsole.table` | No colour table, wraps when narrow |
+| [📜 D13](#d13) | `rule enforce` order | Check the rule in the flow before the registry is loaded | Rely on `inspect(only=...)` | Index read by the flow itself |
+| [📜 D14](#d14) | Command registration | Sub-Typer group with three commands | Three flat commands | Callback returns `check` |
+| [📜 D15](#d15) | Documentation | Enforcer kinds as built, gap check shown as not wired, config keys in kebab-case | Roadmap's T3.23 kinds, an invented command | README differs from later tickets |
 
-## <a id="d1"></a>D1: Validating nested items
+## <a id="d1"></a>📜 D1: Validating nested items
 
 **Chosen:** `model_validate` inside a before-validator, its `SE` or `ValidationError` caught and re-raised as the field's own exception with the cause kept · **Where:** [`src/hscaffold/models/rules/registries/registry.py:35`](../../../src/hscaffold/models/rules/registries/registry.py#L35) · **Source:** K14
 
@@ -45,7 +45,7 @@
 
 **Revisit when:** the models gain many more nested fields and a generic base class pays off.
 
-## <a id="d2"></a>D2: Changing the immutable registry
+## <a id="d2"></a>📜 D2: Changing the immutable registry
 
 **Chosen:** `with_enforcer` and `without_path` build a new registry from copied lists, and a rule keeps an empty list after its last enforcer is removed · **Where:** [`src/hscaffold/models/rules/registries/registry.py:93-130`](../../../src/hscaffold/models/rules/registries/registry.py#L93-L130) · **Source:** K14
 
@@ -59,7 +59,7 @@
 
 **Revisit when:** a registry of thousands of rules makes the re-validation measurable against NFR-PERF-02.
 
-## <a id="d3"></a>D3: Gap path validators
+## <a id="d3"></a>📜 D3: Gap path validators
 
 **Chosen:** each `GapChange` path field has its own validator written out · **Where:** [`src/hscaffold/models/rules/gaps/gap_change.py:44-140`](../../../src/hscaffold/models/rules/gaps/gap_change.py#L44-L140) · **Source:** K14
 
@@ -73,7 +73,7 @@
 
 **Revisit when:** a fifth path field is added.
 
-## <a id="d4"></a>D4: Parsing the index
+## <a id="d4"></a>📜 D4: Parsing the index
 
 **Chosen:** line by line with one compiled regex, `ENTRY_PATTERN`, and a state over the open entry. The retired mark is read before or after the title (groups `early` and `retired`) · **Where:** [`src/hscaffold/modules/rules/indexes/index_file.py:40-42`](../../../src/hscaffold/modules/rules/indexes/index_file.py#L40-L42) and [`:117`](../../../src/hscaffold/modules/rules/indexes/index_file.py#L117) · **Source:** K15
 
@@ -88,7 +88,7 @@
 
 **Revisit when:** the index format gains nested structure.
 
-## <a id="d5"></a>D5: A `- ` line of the index
+## <a id="d5"></a>📜 D5: A `- ` line of the index
 
 **Chosen:** every line starting with `- ` must match `ENTRY_PATTERN` (the `[**` guard was dropped) · **Where:** [`src/hscaffold/modules/rules/indexes/index_file.py:140`](../../../src/hscaffold/modules/rules/indexes/index_file.py#L140) · **Source:** K15
 
@@ -101,7 +101,7 @@
 
 **Revisit when:** the specifications allow prose bullets in the index.
 
-## <a id="d6"></a>D6: Atomic write
+## <a id="d6"></a>📜 D6: Atomic write
 
 **Chosen:** write `<path>.hscaffold-tmp` beside the target, then `os.replace`, comparing bytes first · **Where:** [`src/hscaffold/modules/rules/rule_text.py:68`](../../../src/hscaffold/modules/rules/rule_text.py#L68) · **Source:** K15
 
@@ -114,7 +114,7 @@
 
 **Revisit when:** two commands can write the same rule file at once.
 
-## <a id="d7"></a>D7: Registry loading
+## <a id="d7"></a>📜 D7: Registry loading
 
 **Chosen:** `_check_rule` per rule (kind pre-checked against `EnforcerKind`), then the whole document · **Where:** [`src/hscaffold/modules/rules/registries/registry_file.py:65`](../../../src/hscaffold/modules/rules/registries/registry_file.py#L65) · **Source:** K17
 
@@ -128,7 +128,7 @@
 
 **Revisit when:** E-F7-01 and E-F7-02 line reporting is added.
 
-## <a id="d8"></a>D8: Refusal helpers
+## <a id="d8"></a>📜 D8: Refusal helpers
 
 **Chosen:** `_refuse` typed `NoReturn` that logs ERROR and raises, in [`index_file.py:62`](../../../src/hscaffold/modules/rules/indexes/index_file.py#L62) and [`registry_file.py:51`](../../../src/hscaffold/modules/rules/registries/registry_file.py#L51) · **Source:** K15, K17
 
@@ -141,7 +141,7 @@
 
 **Revisit when:** the raise-log scanner accepts a returned error.
 
-## <a id="d9"></a>D9: Errors file
+## <a id="d9"></a>📜 D9: Errors file
 
 **Chosen:** one `rule_errors.py`, base class first, as `lifecycle_errors.py` does · **Where:** [`src/hscaffold/modules/rules/exceptions/rule_errors.py:1`](../../../src/hscaffold/modules/rules/exceptions/rule_errors.py#L1) · **Source:** K15
 
@@ -154,7 +154,7 @@
 
 **Revisit when:** the family passes a size the scanners flag.
 
-## <a id="d10"></a>D10: `rule new` order
+## <a id="d10"></a>📜 D10: `rule new` order
 
 **Chosen:** build `RuleEntry` and `RulePage` before any write, use the entry's normalised title, write the page then the index, and remove the page if the index append raises a rule error · **Where:** [`src/hscaffold/modules/rules/indexes/index_creation.py:124`](../../../src/hscaffold/modules/rules/indexes/index_creation.py#L124) · **Source:** K16
 
@@ -168,7 +168,7 @@
 
 **Revisit when:** a transactional write of several files is added to `RuleText`.
 
-## <a id="d11"></a>D11: Check reads
+## <a id="d11"></a>📜 D11: Check reads
 
 **Chosen:** read each file once, test page existence by set lookup, and apply `only` after all findings are computed · **Where:** [`src/hscaffold/modules/rules/checks/check.py:164`](../../../src/hscaffold/modules/rules/checks/check.py#L164) · **Source:** K18
 
@@ -182,7 +182,7 @@
 
 **Revisit when:** a measure shows the 2 second budget at risk.
 
-## <a id="d12"></a>D12: Report table
+## <a id="d12"></a>📜 D12: Report table
 
 **Chosen:** space-padded lines through `TerminalConsole.text` · **Where:** [`src/hscaffold/modules/rules/checks/check_report_screen.py:116`](../../../src/hscaffold/modules/rules/checks/check_report_screen.py#L116) · **Source:** K18
 
@@ -196,7 +196,7 @@
 
 **Revisit when:** the console gets a three-column table.
 
-## <a id="d13"></a>D13: `rule enforce` order and the check class shape
+## <a id="d13"></a>📜 D13: `rule enforce` order and the check class shape
 
 **Chosen:** `_enforcer` validates only on the add branch in the order kind, path, existence, what; the flow reads the index and checks the rule before the registry is loaded. `RuleCheckFlow` stores the check as `checker` because `check` is its method · **Where:** [`registry_enforcement.py:78`](../../../src/hscaffold/modules/rules/registries/registry_enforcement.py#L78), [`registry_enforcement.py:120`](../../../src/hscaffold/modules/rules/registries/registry_enforcement.py#L120), [`check_flow.py:57`](../../../src/hscaffold/modules/rules/checks/check_flow.py#L57) · **Source:** K19, K18
 
@@ -210,7 +210,7 @@
 
 **Revisit when:** the check can run against an in-memory registry.
 
-## <a id="d14"></a>D14: Command registration
+## <a id="d14"></a>📜 D14: Command registration
 
 **Chosen:** a sub-Typer group with three commands, added with `app.add_typer`; `callback()` returns `check` to satisfy the base class · **Where:** [`src/hscaffold/commands/rules/rule.py:78`](../../../src/hscaffold/commands/rules/rule.py#L78) · **Source:** K21
 
@@ -224,7 +224,7 @@
 
 **Revisit when:** more commands join the group.
 
-## <a id="d15"></a>D15: Documentation choices
+## <a id="d15"></a>📜 D15: Documentation choices
 
 **Chosen:** the enforcer kinds as built (agent, ci, hook, script, test, workflow), the gap check shown as built and not wired, the configuration keys in kebab-case, and one README per layer with a table per entity folder · **Where:** [`src/hscaffold/modules/rules/README.md`](../../../src/hscaffold/modules/rules/README.md), [`src/hscaffold/models/rules/README.md`](../../../src/hscaffold/models/rules/README.md) · **Source:** K22, K23
 
@@ -238,6 +238,6 @@
 
 **Revisit when:** T3.23 changes the enforcer kinds.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 None.

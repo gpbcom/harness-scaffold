@@ -4,37 +4,37 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Summary
+## 📑 Summary
 
 The ticket commands move a ticket's card through the board's columns as the ticket progresses, and `hscaffold board sync` recomputes every column from the repository when a move was missed. A move never changes a tracked file, and a tool that is down delays a move without stopping a run.
 
-## Personas
+## 👤 Personas
 
 [U01 Team lead](../../../01-users/personas/u01-team-lead.md), [U02 Developer](../../../01-users/personas/u02-developer.md), [U05 Product owner](../../../01-users/personas/u05-product-owner.md).
 
-## Goal
+## 🎯 Goal
 
 The board always tells the truth about each ticket, with no one moving a card by hand.
 
-## Trigger
+## ⚡ Trigger
 
 A step of a ticket command of F5 (plan, run, finish, merge), or the person typing `hscaffold board sync` (Proposed). The moves are not started by a person's drag and drop.
 
-## Frequency
+## ⏰ Frequency
 
 About six moves per ticket, and one `sync` when a person wants it or when the board and the repository disagree.
 
-## Preconditions
+## 🛫 Preconditions
 
 - The board exists ([UC-F6-01](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-01-create-the-board-from-the-roadmap.md)) and the ticket has a board item.
 - The ticket commands run in a clone of the project, with the credentials of the tool.
 
-## Postconditions
+## 🛬 Postconditions
 
 - **Succeeded:** the ticket's card is in the column its state gives ([BR-F6-06](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-06-columns-map-to-each-tool-s-own-states.md)), its parents' columns follow their children's, and a ticket that is merged is closed on the tool and Done.
 - **Failed:** the ticket's own work is untouched, the move is reported, and the next move or `sync` brings the card up to date.
 
-## Main flow
+## 👣 Main flow
 
 1. A ticket command reaches a step: the plan is written, the run starts, the code waits for review, the pull request is merged ([FL-F6-01](../../../02-functional/f06-board-gitflow-and-release/flows/fl-f6-01-a-ticket-from-backlog-to-done.md)).
 2. The engine names the ticket's new state: Backlog, Ready, Planned, Running, In review or Done.
@@ -44,7 +44,7 @@ About six moves per ticket, and one `sync` when a person wants it or when the bo
 6. The engine recomputes the column of the epic and of the phase from their children: Done when every child is, Running while one child is planned, running or in review or some are done, Ready when one can start, Backlog otherwise (as SimpleERP does; a parent whose children only wait never shows as Running). It also recomputes each ticket the moved one blocked, so that a ticket whose last prerequisite is Done becomes Ready at once, the moves paced under the tool's write limits ([BR-F6-07](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-07-a-card-move-updates-the-tickets-that-waited-on-it.md)).
 7. When the ticket is Done, the engine closes its item, then every epic and phase whose items are all closed, then each milestone left with none open.
 
-## Alternative flows
+## 🛤️ Alternative flows
 
 - **A1. `hscaffold board sync`.** The engine recomputes every column from the repository and the tool: a ticket is Done when its pull request is merged, In review once its commit is made or its pull request is open, Running while a run is live, Planned when its plan is approved, Ready when every prerequisite is done, Backlog otherwise ([BR-F6-05](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-05-one-board-item-per-phase-epic-and-ticket.md)). It moves each card that differs, and closes what is done and still open.
 - **A2. `--dry-run`.** `sync` prints the moves it would make and makes none.
@@ -52,7 +52,7 @@ About six moves per ticket, and one `sync` when a person wants it or when the bo
 - **A4. No project-management tool.** No move is made, nothing is reported as an error, and `hscaffold board` shows the states from the files ([UC-F6-03](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-03-show-the-board-in-the-terminal.md)).
 - **A5. The Git host closes issues itself.** On a host whose merge closes the issues a pull request names only when a person merges, the engine closes them as step 7 says. Where the host closes them, the engine finds them closed and moves on (Proposed).
 
-## Error flows
+## 🚨 Error flows
 
 - **4a. The tool is unreachable, or refuses the move.** The run goes on. The move is reported once on the terminal and in the run journal, kept in the local cache as pending, and replayed by the next move or by `sync`.
 - **4b. The credential expired.** As 4a, with the message naming the adapter and `hscaffold credentials set`.
@@ -60,37 +60,37 @@ About six moves per ticket, and one `sync` when a person wants it or when the bo
 - **5a. The local cache is missing or damaged.** The engine rebuilds it from the repository and the tool, as `sync` does.
 - **7a. An item cannot be closed.** The ticket stays Done in the cache, the failure is reported, and `sync` closes it later.
 
-## Business rules
+## 📏 Business rules
 
 [BR-F6-02](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-02-moving-a-card-never-changes-a-tracked-file.md), [BR-F6-05](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-05-one-board-item-per-phase-epic-and-ticket.md), [BR-F6-06](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-06-columns-map-to-each-tool-s-own-states.md), [BR-F6-07](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-07-a-card-move-updates-the-tickets-that-waited-on-it.md).
 
-## Entities
+## 🗃️ Entities
 
 [E-F6-01](../../../02-functional/f06-board-gitflow-and-release/data/e-f6-01-board-item.md), [E-F5-01 Ticket](../../../02-functional/f05-tickets/data/e-f5-01-ticket.md).
 
-## Commands and configuration
+## 🎛️ Commands and configuration
 
 - `hscaffold board sync [--dry-run]` (Proposed). The moves made by the ticket commands have no command of their own.
 - `project-management.columns`: one tool column per state ([REQ-T04-05](../../../03-technical/t04-project-management-adapters/requirements/req-t04-05-columns-mapped-in-harness-yaml.md)).
 - `board.close-done` (Proposed): `true` by default, closes the items of what is done.
 
-## Files written
+## 📁 Files written
 
 The local cache of the columns only, untracked (Proposed path `.git/hscaffold/board-items.json`). The tracked board file and every other tracked file are left as they are.
 
-## Adapters involved
+## 🪛 Adapters involved
 
 The project-management adapter ([I-T04-01](../../../03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md)), and the Git host adapter ([I-T03-01](../../../03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md)) to read whether a pull request is open or merged.
 
-## AI involvement
+## 🤖 AI involvement
 
 No agent moves a card. The engine moves it from the state of the ticket, so that a worker cannot claim a ticket is done ([UC-F5-06](../../../02-functional/f05-tickets/use-cases/uc-f5-06-review-a-ticket.md)). Done is defined once, by the merge of the ticket's pull request (Proposed, as SimpleERP's TKT-23).
 
-## Terminal screens
+## 🖥️ Terminal screens
 
 [S-F6-01](../../../02-functional/f06-board-gitflow-and-release/screens/s-f6-01-board-in-the-terminal.md) shows the result.
 
-## Flowchart
+## 🔀 Flowchart
 
 ```mermaid
 flowchart TD
@@ -114,7 +114,7 @@ flowchart TD
     T --> F
 ```
 
-## Sequence diagram
+## 🎬 Sequence diagram
 
 ```mermaid
 sequenceDiagram
@@ -136,7 +136,7 @@ sequenceDiagram
     E-->>T: continue the run
 ```
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given a sample ticket and a stand-in tool per adapter, when the ticket is planned, run, sent to review and merged, then its card goes through Planned, Running, In review and Done in that order.
 2. Given a card moved by the engine, when `git status` runs, then no tracked file changed.
@@ -149,17 +149,17 @@ sequenceDiagram
 9. Given the same sample on Windows, macOS and Linux, then the moves and the cache are identical.
 10. Given a ticket that waited only on the one that just became Done, when the card moves, then the waiting ticket is Ready in the same move.
 
-## Non-functional notes
+## 🎚️ Non-functional notes
 
 - A move is one call, and it never blocks a run for more than the adapter's timeout (Proposed: 10 seconds).
 - The board is eventually consistent: `sync` makes it exact, and is safe to run again at any time ([REQ-T03-01](../../../03-technical/t03-git-host-adapters/requirements/req-t03-01-one-interface-for-every-git-host.md)).
 - No credential is logged.
 
-## Related use cases
+## 📝 Related use cases
 
 Before: [UC-F6-01](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-01-create-the-board-from-the-roadmap.md). Moves are made by [UC-F5-02](../../../02-functional/f05-tickets/use-cases/uc-f5-02-plan-a-ticket-as-a-task-graph.md), [UC-F5-04](../../../02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md) and [UC-F5-08](../../../02-functional/f05-tickets/use-cases/uc-f5-08-finish-a-ticket-with-one-commit-and-its-pull-request.md). Several people: [UC-F9-07](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-07-see-everyone-s-work-in-progress.md).
 
-## Open questions
+## ❓ Open questions
 
 None.
 

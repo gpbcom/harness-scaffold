@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Summary
+## 📑 Summary
 
 The life of a project's harness after setup: an engine release arrives, `hscaffold upgrade` previews and rewrites the managed files, the team's overrides survive, CI catches a hand edit, and `doctor` confirms the result.
 
-## Personas
+## 👤 Personas
 
 [U01 Team lead](../../../01-users/personas/u01-team-lead.md), [U04 Platform engineer](../../../01-users/personas/u04-platform-engineer.md), [U02 Developer](../../../01-users/personas/u02-developer.md).
 
-## Flowchart
+## 🔀 Flowchart
 
 ```mermaid
 flowchart TD
@@ -33,7 +33,7 @@ flowchart TD
     E3 --> C
 ```
 
-## Sequence diagram
+## 🎬 Sequence diagram
 
 ```mermaid
 sequenceDiagram
@@ -56,7 +56,7 @@ sequenceDiagram
     H-->>G: exit 0
 ```
 
-## Steps
+## 👣 Steps
 
 1. The team installs a newer `hscaffold` (T10).
 2. The lead runs `hscaffold doctor` to see the starting state ([UC-F3-05](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-05-diagnose-an-installation.md)).
@@ -66,14 +66,14 @@ sequenceDiagram
 6. CI runs `hscaffold doctor --drift-only` on the pull request ([UC-F3-04](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-04-check-for-hand-edited-managed-files.md)).
 7. Teammates pull, and run `hscaffold upgrade` for their global scope if they use one ([FL-F3-02](../../../02-functional/f03-harness-lifecycle/flows/fl-f3-02-install-the-harness-at-global-scope.md)).
 
-## Errors
+## 🚨 Errors
 
 - **The configuration is invalid** at step 4: nothing is written, the message names the field.
 - **A write fails** at step 4: the manifest keeps the real hashes and a second run finishes the work.
 - **A hand edit reaches CI** at step 6: the check fails and names the file, and the author moves the edit to an override and pushes again.
 - **A drifted file at upgrade:** it is not overwritten without the person's confirmation for that file, and a backup copy is saved (Proposed).
 
-## Open questions
+## ❓ Open questions
 
 None.
 

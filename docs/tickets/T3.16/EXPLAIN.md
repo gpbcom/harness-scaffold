@@ -1,4 +1,4 @@
-# T3.16: Progress report states and turn counts
+# 🎫 T3.16: Progress report states and turn counts
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -10,7 +10,7 @@
 - `progress.py stop` records a hand stop in the journal, and the next report shows it. The pull request line shows only when the ticket has a pull request number.
 - A run that shows none of these states prints the report it printed before.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Read the transcript's activity:** `TranscriptReader.agent_activity` collects the agent's type, first and last row moments, API-call turns and the last unanswered tool call (`_pending_of` pairs each `tool_use` with its `tool_result`), in [`.claude/scripts/bootstrap_harness/reports/progress/transcripts/transcript_reader.py:306`](../../../.claude/scripts/bootstrap_harness/reports/progress/transcripts/transcript_reader.py#L306) and [`.claude/scripts/bootstrap_harness/reports/progress/transcripts/transcript_reader.py:129`](../../../.claude/scripts/bootstrap_harness/reports/progress/transcripts/transcript_reader.py#L129). The result is the new `AgentActivity` tuple in [`.claude/scripts/bootstrap_harness/reports/progress/models/transcripts/agent_activity.py`](../../../.claude/scripts/bootstrap_harness/reports/progress/models/transcripts/agent_activity.py).
 2. **Find the turn limit:** `TurnLimits.limit_of` reads `maxTurns` from the agent type's definition front matter, in [`.claude/scripts/bootstrap_harness/reports/progress/live/turn_limits.py:37`](../../../.claude/scripts/bootstrap_harness/reports/progress/live/turn_limits.py#L37).
@@ -23,7 +23,7 @@
 9. **Record a hand stop:** `progress.py stop --run <id>` calls `RunJournal.record_stop`, which appends one `stopped-by-hand` line unless one is there, in [`.claude/scripts/bootstrap_harness/reports/progress/commands/progress_command.py:277`](../../../.claude/scripts/bootstrap_harness/reports/progress/commands/progress_command.py#L277) and [`.claude/scripts/bootstrap_harness/reports/progress/live/run_journal.py:64`](../../../.claude/scripts/bootstrap_harness/reports/progress/live/run_journal.py#L64). The skill is [`.claude/skills/progress-stop/SKILL.md`](../../../.claude/skills/progress-stop/SKILL.md).
 10. **Milestone:** a `running` ticket outside the live set shows ⏹️ stopped ([`.claude/scripts/bootstrap_harness/reports/progress/report/sections/milestone_section.py:163`](../../../.claude/scripts/bootstrap_harness/reports/progress/report/sections/milestone_section.py#L163)), and the pull request is added only if its text starts with a number ([`.claude/scripts/bootstrap_harness/reports/progress/report/sections/milestone_section.py:173`](../../../.claude/scripts/bootstrap_harness/reports/progress/report/sections/milestone_section.py#L173)).
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -82,7 +82,7 @@ python3 .claude/scripts/reports/progress.py stop --run <run id> --reason "stoppe
 
 The first runs every progress test, the second the convention scanners, the third records a hand stop that the next report shows as ⏹️.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [Harness tests](tests-evidences/pytest-harness.txt): 2875 passed.
 - [Convention tests](tests-evidences/pytest-conventions.txt): 221 passed.
@@ -90,7 +90,7 @@ The first runs every progress test, the second the convention scanners, the thir
 - [Verdict](tests-evidences/verdict.json): `passed: true`.
 - [Onto develop](tests-evidences/onto-develop.txt), [structure with open tickets](tests-evidences/structure-with-open-tickets.txt), [ticket references](tests-evidences/ticket-refs.txt), [plan view](tests-evidences/plan-view.txt), [planner facts](tests-evidences/planner-facts.md).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 None.
 

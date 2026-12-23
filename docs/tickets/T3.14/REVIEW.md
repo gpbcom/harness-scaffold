@@ -1,15 +1,15 @@
-# T3.14: Review note
+# 🎫 T3.14: Review note
 
 **Verdict:** ✅ Approved · **Branch:** `ticket/T3.14`
 
-## What changed
+## 🆕 What changed
 
 - The plan's `files` globs now have one reading: brace groups are expanded, `**` matches zero or more folders, and an entry covers its own path and everything below it. Three places use it: `PlanFileGlobs` for the gate (`StalePlanPaths`), `TeamRecord.owner_of` for the integration, and its JS mirror (`expandBraces`/`globCovers`) in `ticket-run.js`. All three are checked against the same fixture, `glob-readings.json`.
 - Every reading of a `blocked_by` entry now goes through `routeBlocker`, path by path. A blocker that names a check becomes the plan files its problem names. A root file that a task lists reaches that task. A path the blocked task owns is its own work. A path whose owner has already run is sent to that owner. A path whose owner has not run yet waits in `waiting` and is added to that owner's worker prompt.
 - A fixer that is blocked only by its own files now counts as done (`ownOnly`), and its work is integrated.
 - An agent that ends without its result is retried once (`askOnce`). The retry gets the cause, the path of any pending hand-off and the agent's notes. If the second reply is empty too, the task is `failed`, never a pass. This applies to wave workers and to worktree fixers.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 | Criterion | Evidence | Result |
 | --- | --- | --- |
@@ -23,7 +23,7 @@
 | 8. A second empty reply means `failed`, never a pass | `test_unfinished_wave_tasks.py::test_an_agent_that_ends_twice_without_its_result_is_never_retried_a_third_time`, `test_unfinished_fixers.py::test_a_fixer_that_ends_twice_without_its_result_is_failed_and_not_integrated` | ✅ Pass |
 | 9. No blocker means the same routing and no retry, and the existing tests pass | `test_blocker_owners.py::test_a_run_with_no_blocker_makes_the_same_agent_calls_as_before`, the three `*_returns_its_result_at_once_*` tests, `tests-evidences/pytest-harness.txt` (2774 passed) | ✅ Pass in behaviour. Two existing tests were edited; see follow-ups |
 
-## Look at first
+## 🔦 Look at first
 
 - **`routeBlocker` and its callers** in `/home/guillaume/Documents/Projects/Others/harness-scaffold/.claude/workflows/ticket-run.js`. It is now the single router behind `blockersOf`, the wave retry, the left-out files, the refused hand-offs, `laterOnly`, `unownedBlockers` and `ownOnly`. Read how it decides that a path is the task's own (through `globCovers` only) next to `ownersOf`'s fuzzy matches. A folder named above the task's own files is now unowned and stops the wave (follow-up 1).
 - **The write permission of the agent-team hook.** `TeamRecord.owner_of` in `/home/guillaume/Documents/Projects/Others/harness-scaffold/.claude/scripts/bootstrap_harness/team/team_record.py` is what `ownership_guard.py` uses to allow or deny a write. It now grants globs, and an entry with no trailing slash now owns the paths below it. The mode is dormant in this repository, but this is a widening of a permission check (follow-up 4).
@@ -31,14 +31,14 @@
 - **The `waiting` queue** (`keepWaiting` and `waitingFor`): a problem waiting for an owner of the same wave is never delivered (follow-up 5).
 - The glob matcher `/home/guillaume/Documents/Projects/Others/harness-scaffold/.claude/scripts/bootstrap_harness/plans/paths/plan_file_globs.py` is pure (no input or output, no secret) and passes the convention suite (221 passed).
 
-## Assumptions accepted
+## 🧐 Assumptions accepted
 
 - The ticket's scope cuts (REQ-T06-10 criteria 4 to 6, REQ-T06-11 criterion 4 left to T3.15): accepted as the conservative option.
 - The agents' fixture, stand-in and wording assumptions (K01 to K13): accepted. The tests exercise the full workflow through `simulate`, not mocks.
 - K09, the file copied from a sibling worktree: accepted on its content. That worktree should be cleaned (TKT-27).
 - The FIX task's update of two existing tests: accepted, with the AC 9 follow-up for the person to confirm.
 
-## Follow-ups
+## 🔜 Follow-ups
 
 1. A blocker that names a folder above the blocked task's own files is now unowned and stops the wave for a plan change. Use `ownersOf(path)` including `by.id` to decide that a path is the task's own.
 2. Python and JS read malformed brace entries differently (`a{b/{c,d}`, `{x{a,b}}`). Align them and add both to `glob-readings.json`.

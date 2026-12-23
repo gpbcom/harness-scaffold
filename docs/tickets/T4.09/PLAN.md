@@ -1,4 +1,4 @@
-# T4.09: GitHub Projects adapter
+# 🎫 T4.09: GitHub Projects adapter
 
 **Plan:** 🟢 Approved
 
@@ -9,9 +9,9 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T04-02](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-02-github-projects.md)
-- [I-T04-01](../../specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md#tests)
-- [REQ-T08-05](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md)
+- [📌 REQ-T04-02](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-02-github-projects.md)
+- [🔌 I-T04-01](../../specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md#tests)
+- [📌 REQ-T08-05](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md)
 - [🔌 I-T04-01 Project-management adapter interface](../../specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md)
 - [📌 REQ-T04-01 One interface for every project-management tool](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-01-one-interface-for-every-project-management-tool.md)
 - [📌 REQ-T04-05 Columns mapped in `harness.yaml`](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-05-columns-mapped-in-harness-yaml.md)
@@ -20,16 +20,16 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📝 UC-F6-01 Create the board from the roadmap](../../specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-01-create-the-board-from-the-roadmap.md)
 - [📝 UC-F6-02 Move a card as its ticket progresses](../../specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-02-move-a-card-as-its-ticket-progresses.md)
 - [🗃️ E-F6-01 Board item](../../specs/02-functional/f06-board-gitflow-and-release/data/e-f6-01-board-item.md)
-- [🗂️ T4 Project-management adapters](../../specs/03-technical/t04-project-management-adapters/README.md)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
+- [⚙️ T4 Project-management adapters](../../specs/03-technical/t04-project-management-adapters/README.md)
+- [Platforms](../../specs/05-non-functional/platforms.md#measure)
 - [📏 BR-F6-06](../../specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-06-columns-map-to-each-tool-s-own-states.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T4.09 builds the GitHub Projects adapter in src/hscaffold/adapter/pm/github/project/ on T4.08's ProjectToolAdapter and T4.01's CredentialStore. It has three parts: a GraphQL and REST client (api/client.py) with error mapping, rate-limit retries and the token read through the store; the GraphQL documents with their QueryLibrary (query/); and GitHubProjectAdapter (project.py), registered as the github-projects entry point. Its contract suite runs in tests/contract/pm/github/project/ against a recorded GitHub API: a local stateful HTTP stand-in that answers in GitHub's own shapes, so the suite needs no network and runs on Windows, macOS and Linux. The plan has 10 tasks. Wave 1 is six test-writer tasks: the recorded API with its fixtures and the contract run; the client and library; board creation and idempotency; moves, columns and assignees; links; and the token, scopes and docs page. Then come two implementer tasks (the client and documents, then the adapter and its entry point) and two doc-writer tasks (the least-privilege scopes page in docs/technical/, then the READMEs and graphs of github/project and tests/contract). Every test and implementation task pins the same interface text.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The roadmap row names no use case or business rule; the requirements, the interface, the decision and the use cases that REQ-T04-02 and the interface cite are linked instead.
 - [`docs/technical/`](../../technical/README.md) holds no design page for the project-management adapters; the specification pages of T4 are the technical pages.
@@ -61,7 +61,7 @@ T4.09 builds the GitHub Projects adapter in src/hscaffold/adapter/pm/github/proj
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -84,7 +84,7 @@ T4.09 builds the GitHub Projects adapter in src/hscaffold/adapter/pm/github/proj
 | 4 | [K09](#k09) Least-privilege scopes page of the GitHub Projects adapter | 📝 doc-writer | [K06](#k06), [K08](#k08) | [K10](#k10) |
 | 5 | [K10](#k10) READMEs and graphs of the GitHub Projects adapter and the contract suite | 📝 doc-writer | [K08](#k08), [K09](#k09) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -130,7 +130,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Recorded GitHub API stand-in, fixtures and the contract suite run on it
 
@@ -1552,7 +1552,7 @@ Write plain British English, no em dash.
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

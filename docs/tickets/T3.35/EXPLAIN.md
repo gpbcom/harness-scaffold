@@ -1,4 +1,4 @@
-# T3.35: What a change touches: `spec impact`
+# 🎫 T3.35: What a change touches: `spec impact`
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - `--format json` prints the same items as JSON; a folder that cannot be read gives a warning and the rest is still listed.
 - The command is read-only and two runs print the same text, sorted by kind, path and line.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Command:** `SpecImpactCommand` declares the repeated ID, `--format` and the folder option, and calls the module only, in [`src/hscaffold/command/spec/impact.py:16`](../../../src/hscaffold/command/spec/impact.py#L16); it is registered in the `spec` group in [`src/hscaffold/command/spec/spec.py:87`](../../../src/hscaffold/command/spec/spec.py#L87).
 2. **Entry point:** `SpecImpact.impact` runs the flow in order, in [`src/hscaffold/module/spec/impact/impact.py:255`](../../../src/hscaffold/module/spec/impact/impact.py#L255).
@@ -36,7 +36,7 @@ flowchart LR
   J --> O
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -106,14 +106,14 @@ uv run hscaffold spec impact BR-F4-02 --format json
 
 The first runs the tests of the flow; the second lists what cites BR-F4-02 in this repository.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [Verdict](tests-evidences/verdict.json): every check passed.
 - [Tests](tests-evidences/pytest.txt): 20366 passed, 21 skipped.
 - [Ruff check](tests-evidences/ruff-check.txt), [ruff format](tests-evidences/ruff-format.txt) and [mypy](tests-evidences/mypy.txt): clean.
 - [Onto develop](tests-evidences/onto-develop.txt), [ticket refs](tests-evidences/ticket-refs.txt) and [plan view](tests-evidences/plan-view.txt).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 None.
 

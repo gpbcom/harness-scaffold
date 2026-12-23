@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 A file listed in a scope's manifest belongs to the tool: `upgrade` rewrites it, and no file outside the manifest is ever rewritten or removed by the tool.
 
-## Why
+## 💭 Why
 
 The tool can promise "the upgrade never loses your changes" ([D15](../../../06-decisions/product/d15-managed-files-plus-overrides.md)) only if it knows exactly which files it owns. The manifest is that list, with each file's hash (T7).
 
-## Examples
+## 🔎 Examples
 
 | Case | Result |
 | --- | --- |
@@ -21,19 +21,19 @@ The tool can promise "the upgrade never loses your changes" ([D15](../../../06-d
 | A file at global scope has the same name as a template but is not in the global manifest | Reported as a conflict, not overwritten |
 | A file is removed from the manifest by the team (Proposed: `hscaffold unmanage <path>`) | It becomes the team's file |
 
-## Applies to
+## 📍 Applies to
 
 [UC-F3-01](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-01-upgrade-the-engine-and-the-managed-files.md), [UC-F3-03](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-03-install-the-ai-coding-tool-files-at-project-or-global-scope.md), [UC-F3-06](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-06-uninstall-the-harness-from-a-scope.md), [UC-F3-07](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-07-add-or-remove-a-language-an-adapter-or-a-module.md), [E-F3-01](../../../02-functional/f03-harness-lifecycle/data/e-f3-01-manifest-of-managed-files.md).
 
-## Exceptions
+## 🚧 Exceptions
 
 None. A file the tool wrote before the manifest existed is managed once the first generation lists it.
 
-## Configurable
+## 🎛️ Configurable
 
 No. A team customises a managed file through an override, not by changing who owns it.
 
-## Open questions
+## ❓ Open questions
 
 None.
 

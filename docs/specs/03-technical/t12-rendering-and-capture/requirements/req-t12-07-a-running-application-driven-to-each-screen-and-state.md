@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 Harness-Scaffold must start a running application with the command the project gives, drive it to each screen and each state, and capture them, so that the screens of an existing application can be drawn into screenshots, and a screen that cannot be reached must be reported and never invented.
 
-## Why
+## 💭 Why
 
 Reverse engineering of an existing application ([UC-F10-06](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-06-find-the-screens-of-an-existing-application.md), [UC-F10-07](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-07-take-the-screenshots-of-an-existing-application.md), [FL-F10-02](../../../02-functional/f10-ui-mock-ups-and-screenshots/flows/fl-f10-02-from-an-existing-application-to-screen-specifications.md)) needs the screens as the application shows them, with its own data and states. The routes that the language packs scan give the screens; only a running application shows each state. T7.08 starts the application with a command given in the adoption configuration.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given the command to start the application and its address (Proposed keys `gui.adopt.start-command` and `gui.adopt.base-url`, as in [UC-F10-06](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-06-find-the-screens-of-an-existing-application.md)), when the capture runs, then the application is started, and the tool waits until the address answers, within `gui.adopt.start-timeout-s` (Proposed, default 120).
 2. Given the application does not start or does not answer, when the time is over, then the capture stops with the command, the last lines of its output and the action, and no screen is invented ([REQ-T09-06](../../../03-technical/t09-terminal-experience/requirements/req-t09-06-errors-that-say-what-to-do.md)).
@@ -24,25 +24,25 @@ Reverse engineering of an existing application ([UC-F10-06](../../../02-function
 8. Given the application's folder, when the capture runs, then nothing is written in it (the screenshots go to the project's own folder).
 9. Given the captures, when they are taken, then the devices, themes and stability rules of [REQ-T12-02](../../../03-technical/t12-rendering-and-capture/requirements/req-t12-02-web-screenshots-at-each-device-size.md), [REQ-T12-05](../../../03-technical/t12-rendering-and-capture/requirements/req-t12-05-light-and-dark-themes.md) and [REQ-T12-06](../../../03-technical/t12-rendering-and-capture/requirements/req-t12-06-stable-screenshots.md) apply.
 
-## Measure
+## 📊 Measure
 
 Screens of the sample web application with three routes: 3 found, each with its states. Applications left running after the capture: 0. Screens invented: 0.
 
-## Priority
+## 🚦 Priority
 
 Must for the adoption phase (P7); not used by the generation of mock-ups in P3.
 
-## Capabilities served
+## 🔗 Capabilities served
 
 [T12 Rendering and capture](../../../03-technical/t12-rendering-and-capture/README.md) is the capability. It is used by [F10 UI mock-ups and screenshots](../../../02-functional/f10-ui-mock-ups-and-screenshots/README.md) ([UC-F10-06](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-06-find-the-screens-of-an-existing-application.md), [UC-F10-07](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-07-take-the-screenshots-of-an-existing-application.md), [UC-F10-08](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-08-draw-the-screen-specifications-from-the-code-and-the-screenshots.md), [FL-F10-02](../../../02-functional/f10-ui-mock-ups-and-screenshots/flows/fl-f10-02-from-an-existing-application-to-screen-specifications.md)) and by [F2 Project adoption](../../../02-functional/f02-project-adoption/README.md), the adoption of an existing project.
 
-## Tests
+## 🧪 Tests
 
 - A test on a sample web application with three routes, started by its command, on the three systems.
 - A test with a command that never answers, which expects the time-out report and no process left.
 - A test with an account marked real, which expects the refusal, and one that plants real-looking data (T7.09).
 
-## Open questions
+## ❓ Open questions
 
 None. The keys of the start command and of the test accounts are set by the ticket T7.08, and are proposals here.
 

@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Summary
+## 📑 Summary
 
 From a gap found in the harness to an enforced rule: the failure is described, a test reproduces it, the fix is written, the rule is added or changed with its enforcers, the byte budget and the checks pass, and the rule is rendered into every AI coding tool's instructions.
 
-## Personas
+## 👤 Personas
 
 [U01](../../../01-users/personas/u01-team-lead.md), [U02](../../../01-users/personas/u02-developer.md), [U03](../../../01-users/personas/u03-maintainer-of-an-existing-project.md).
 
-## Flowchart
+## 🔀 Flowchart
 
 ```mermaid
 flowchart TD
@@ -36,7 +36,7 @@ flowchart TD
     E4 --> I
 ```
 
-## Sequence diagram
+## 🎬 Sequence diagram
 
 ```mermaid
 sequenceDiagram
@@ -58,7 +58,7 @@ sequenceDiagram
     Person->>Person: review the change before it is pushed
 ```
 
-## Steps
+## 👣 Steps
 
 1. A gap is found and described ([UC-F7-05](../../../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-05-close-a-harness-gap.md)).
 2. A test reproduces it and fails, then the fix makes it pass ([UC-F7-05](../../../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-05-close-a-harness-gap.md), [BR-F5-02](../../../02-functional/f05-tickets/business-rules/br-f5-02-tests-come-first.md)).
@@ -69,7 +69,7 @@ sequenceDiagram
 7. The rules are rendered for each AI coding tool ([BR-F7-04](../../../02-functional/f07-rules-and-enforcement/business-rules/br-f7-04-rules-are-rendered-for-each-ai-coding-tool.md), [BR-F7-05](../../../02-functional/f07-rules-and-enforcement/business-rules/br-f7-05-language-rules-come-from-the-language-packs.md)).
 8. From then on the hooks format and check the edits ([UC-F7-04](../../../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-04-format-and-check-edited-files-through-hooks.md)), and a phase's efficiency report may name the gap again if it recurs ([UC-F7-06](../../../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-06-write-the-efficiency-report-of-a-phase.md)).
 
-## Errors
+## 🚨 Errors
 
 - **The test passes without the fix.** The flow goes back to the test: it does not prove the gap.
 - **The rule has no enforcer but an agent's reading.** The check names it, and an enforcer is added.
@@ -77,7 +77,7 @@ sequenceDiagram
 - **A rendered file was edited by hand.** The drift check stops the render ([BR-F3-03](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-03-a-hand-edited-managed-file-fails-the-drift-check-and-is-never-overwritten-silently.md)), and the hand edit is moved to the overrides.
 - **A missing tool.** The hooks continue ([BR-F7-03](../../../02-functional/f07-rules-and-enforcement/business-rules/br-f7-03-a-hook-never-fails-on-a-missing-tool.md)), and the done check names the tool.
 
-## Open questions
+## ❓ Open questions
 
 None.
 

@@ -1,8 +1,8 @@
-# T1.01: Implementation choices
+# 🎫 T1.01: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - The same template and configuration give the same bytes on every system, written as UTF-8 with `\n` and no byte order mark (REQ-T07-01 and REQ-T07-05, in [TICKET.md](TICKET.md)).
 - A missing variable names the variable and the template, and nothing is written (I-T07-01, in [TICKET.md](TICKET.md)).
@@ -10,24 +10,24 @@
 - One class per file, no module-level code, no nested function or state hidden on `self`, a log before each `raise` (AGENT.md rules).
 - The specifications name no template engine and no name beyond the Proposed ones, so nothing new is invented (TKT-8, see [PLAN.md](PLAN.md)).
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | How placeholders are found | Standard library `re`, syntax picked by the planner | A template engine library | A small own syntax, no escape for a literal double brace yet |
-| [D2](#d2) | What `render` is given | A list of `Template` models | Reading `templates.yaml` | The caller builds the list for now |
-| [D3](#d3) | How files are read and written | Bytes, strict UTF-8, normalise after decoding | `read_text` and `write_text` | A few more lines |
-| [D4](#d4) | Read and write errors | One wrapper for `OSError` and `UnicodeDecodeError`, `mkdir` inside the `try` | A separate missing-file error, `mkdir` outside | A failing `mkdir` reads as unwritable |
-| [D5](#d5) | Error families | Two families under `SEError` | One managed-files family | One more base class |
-| [D6](#d6) | Substitution loop | `finditer` and join | `re.sub` with a callback | A longer loop |
-| [D7](#d7) | Structure of the renderer | Three private helpers | One long `render` | More methods |
-| [D8](#d8) | Substituted text | Normalised again | Trust the template's text | A little extra work |
-| [D9](#d9) | `Template` validators | Inline checks, `validate_path` returns `Union[Path, str]` | Shared `_stripped` helper, return `Path` | Some repeated code, a return type unlike the interface |
-| [D10](#d10) | Model tests | Models have no defaults, so None is refused, and round trip in two modes | Registry entry test where None becomes a default | One more assertion |
-| [D11](#d11) | Test shape | Parametrized cases and a factory fixture | One test per case, one fixture per template | Failures show as ids, one indirection |
-| [D12](#d12) | README diagrams | Data-flow flowchart, renderer shown as later in the models README | Class diagram | The exception hierarchy is in tables only |
+| [📜 D1](#d1) | How placeholders are found | Standard library `re`, syntax picked by the planner | A template engine library | A small own syntax, no escape for a literal double brace yet |
+| [📜 D2](#d2) | What `render` is given | A list of `Template` models | Reading `templates.yaml` | The caller builds the list for now |
+| [📜 D3](#d3) | How files are read and written | Bytes, strict UTF-8, normalise after decoding | `read_text` and `write_text` | A few more lines |
+| [📜 D4](#d4) | Read and write errors | One wrapper for `OSError` and `UnicodeDecodeError`, `mkdir` inside the `try` | A separate missing-file error, `mkdir` outside | A failing `mkdir` reads as unwritable |
+| [📜 D5](#d5) | Error families | Two families under `SEError` | One managed-files family | One more base class |
+| [📜 D6](#d6) | Substitution loop | `finditer` and join | `re.sub` with a callback | A longer loop |
+| [📜 D7](#d7) | Structure of the renderer | Three private helpers | One long `render` | More methods |
+| [📜 D8](#d8) | Substituted text | Normalised again | Trust the template's text | A little extra work |
+| [📜 D9](#d9) | `Template` validators | Inline checks, `validate_path` returns `Union[Path, str]` | Shared `_stripped` helper, return `Path` | Some repeated code, a return type unlike the interface |
+| [📜 D10](#d10) | Model tests | Models have no defaults, so None is refused, and round trip in two modes | Registry entry test where None becomes a default | One more assertion |
+| [📜 D11](#d11) | Test shape | Parametrized cases and a factory fixture | One test per case, one fixture per template | Failures show as ids, one indirection |
+| [📜 D12](#d12) | README diagrams | Data-flow flowchart, renderer shown as later in the models README | Class diagram | The exception hierarchy is in tables only |
 
-## <a id="d1"></a>D1: How placeholders are found
+## <a id="d1"></a>📜 D1: How placeholders are found
 
 **Chosen:** `re` with the dotted kebab-case path syntax · **Where:** [`src/hscaffold/managed/templates/template_renderer.py:40-42`](../../../src/hscaffold/managed/templates/template_renderer.py#L40-L42) · **Source:** PLAN.md
 
@@ -40,7 +40,7 @@
 
 **Revisit when:** a template needs an escape, a condition or a loop.
 
-## <a id="d2"></a>D2: What `render` is given
+## <a id="d2"></a>📜 D2: What `render` is given
 
 **Chosen:** the caller gives `TemplateRenderer` a sequence of `Template` models · **Where:** [`src/hscaffold/managed/templates/template_renderer.py:46-61`](../../../src/hscaffold/managed/templates/template_renderer.py#L46-L61) · **Source:** PLAN.md
 
@@ -53,7 +53,7 @@
 
 **Revisit when:** the adapter and pack tickets bring `templates.yaml`.
 
-## <a id="d3"></a>D3: How files are read and written
+## <a id="d3"></a>📜 D3: How files are read and written
 
 **Chosen:** bytes, strict UTF-8, normalise after decoding · **Where:** [`src/hscaffold/managed/texts/text_file.py:56-101`](../../../src/hscaffold/managed/texts/text_file.py#L56-L101) · **Source:** K05
 
@@ -66,7 +66,7 @@
 
 **Revisit when:** a file that is not text must be managed (REQ-T07-05, Proposed).
 
-## <a id="d4"></a>D4: Read and write errors
+## <a id="d4"></a>📜 D4: Read and write errors
 
 **Chosen:** one `except (OSError, UnicodeDecodeError)` on read, one `except OSError` on write with `mkdir` inside the `try` · **Where:** [`src/hscaffold/managed/texts/text_file.py:70-77`](../../../src/hscaffold/managed/texts/text_file.py#L70-L77) and [`:92-101`](../../../src/hscaffold/managed/texts/text_file.py#L92-L101) · **Source:** K05
 
@@ -80,7 +80,7 @@
 
 **Revisit when:** a caller needs to react differently to a missing file.
 
-## <a id="d5"></a>D5: Error families
+## <a id="d5"></a>📜 D5: Error families
 
 **Chosen:** `SETemplateError` and `SETextFileError`, both under `SEError` · **Where:** [`src/hscaffold/managed/exceptions/template_errors.py`](../../../src/hscaffold/managed/exceptions/template_errors.py) and [`src/hscaffold/managed/exceptions/text_file_errors.py`](../../../src/hscaffold/managed/exceptions/text_file_errors.py) · **Source:** K07 (documented), read from the diff
 
@@ -93,7 +93,7 @@
 
 **Revisit when:** a caller always catches both together.
 
-## <a id="d6"></a>D6: Substitution loop
+## <a id="d6"></a>📜 D6: Substitution loop
 
 **Chosen:** loop over `finditer` and join the pieces · **Where:** [`src/hscaffold/managed/templates/template_renderer.py:166-175`](../../../src/hscaffold/managed/templates/template_renderer.py#L166-L175) · **Source:** K06
 
@@ -104,7 +104,7 @@
 
 **Trade-off:** a few more lines. **Revisit when:** the syntax grows past one pattern.
 
-## <a id="d7"></a>D7: Structure of the renderer
+## <a id="d7"></a>📜 D7: Structure of the renderer
 
 **Chosen:** `_find`, `_lookup` and `_text_of` · **Where:** [`src/hscaffold/managed/templates/template_renderer.py:67-142`](../../../src/hscaffold/managed/templates/template_renderer.py#L67-L142) · **Source:** K06
 
@@ -115,7 +115,7 @@
 
 **Trade-off:** more methods. **Revisit when:** none foreseen.
 
-## <a id="d8"></a>D8: Substituted text is normalised again
+## <a id="d8"></a>📜 D8: Substituted text is normalised again
 
 **Chosen:** `normalise` on the joined text · **Where:** [`src/hscaffold/managed/templates/template_renderer.py:177`](../../../src/hscaffold/managed/templates/template_renderer.py#L177) · **Source:** K06
 
@@ -126,7 +126,7 @@
 
 **Trade-off:** one more pass. **Revisit when:** a measure shows it costs anything.
 
-## <a id="d9"></a>D9: `Template` validators
+## <a id="d9"></a>📜 D9: `Template` validators
 
 **Chosen:** inline checks, and `validate_path` returns the stripped string for string input · **Where:** [`src/hscaffold/models/managed/templates/template.py:37-91`](../../../src/hscaffold/models/managed/templates/template.py#L37-L91) · **Source:** K04
 
@@ -138,7 +138,7 @@
 
 **Trade-off:** a little repetition. **Revisit when:** a third model repeats the same checks.
 
-## <a id="d10"></a>D10: Model tests
+## <a id="d10"></a>📜 D10: Model tests
 
 **Chosen:** `None` is refused with the field's own exception, and the round trip runs in Python and JSON modes · **Where:** [`tests/models/managed/templates/test_template.py`](../../../tests/models/managed/templates/test_template.py) · **Source:** K01
 
@@ -149,7 +149,7 @@
 
 **Trade-off:** the six-test pattern of AGENT.md is adapted. **Revisit when:** a field gets a default.
 
-## <a id="d11"></a>D11: Test shape
+## <a id="d11"></a>📜 D11: Test shape
 
 **Chosen:** parametrized cases and a factory fixture `a_template` · **Where:** [`tests/managed/templates/conftest.py`](../../../tests/managed/templates/conftest.py), [`tests/managed/texts/test_text_file.py`](../../../tests/managed/texts/test_text_file.py) and [`tests/managed/exceptions/test_template_errors.py`](../../../tests/managed/exceptions/test_template_errors.py) · **Source:** K02, K03
 
@@ -161,7 +161,7 @@
 
 **Trade-off:** membership, not order, is asserted for the exports. **Revisit when:** a bug appears in the order.
 
-## <a id="d12"></a>D12: README diagrams
+## <a id="d12"></a>📜 D12: README diagrams
 
 **Chosen:** a data-flow flowchart, TemplateRenderer linked by path in the models README, `managed/` added as step 7 of the root README · **Where:** [`src/hscaffold/models/managed/README.md`](../../../src/hscaffold/models/managed/README.md), [`src/hscaffold/managed/README.md`](../../../src/hscaffold/managed/README.md) and [`src/hscaffold/README.md`](../../../src/hscaffold/README.md) · **Source:** K07, K08, fixes
 
@@ -172,7 +172,7 @@
 
 **Trade-off:** one diagram style differs from `config/`. **Revisit when:** another `models/` folder adopts one style.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 - No template engine library is picked: supports [D1](#d1).
 - The names of I-T07-01 and `templates.yaml` are Proposed and no further name is picked: supports [D2](#d2) and [D5](#d5).

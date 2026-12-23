@@ -1,4 +1,4 @@
-# T1.01 Plan: Template rendering
+# 🎫 T1.01 Plan: Template rendering
 
 **Plan:** 🟢 Approved
 
@@ -9,20 +9,20 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T07-01](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-01-templates-rendered-with-the-project-s-configuration.md)
-- [I-T07-01](../../specs/03-technical/t07-templates-and-managed-files/interfaces/i-t07-01-template-and-override-layout.md)
-- [REQ-T07-05](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-05-line-endings-and-encodings-right-on-every-platform.md)
+- [📌 REQ-T07-01](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-01-templates-rendered-with-the-project-s-configuration.md)
+- [🔌 I-T07-01](../../specs/03-technical/t07-templates-and-managed-files/interfaces/i-t07-01-template-and-override-layout.md)
+- [📌 REQ-T07-05](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-05-line-endings-and-encodings-right-on-every-platform.md)
 - [🗃️ E-F3-01: Manifest of managed files](../../specs/02-functional/f03-harness-lifecycle/data/e-f3-01-manifest-of-managed-files.md)
 - [📜 D15: Managed files plus overrides](../../specs/06-decisions/product/d15-managed-files-plus-overrides.md)
-- [📄 T7 Templates and managed files](../../specs/03-technical/t07-templates-and-managed-files/README.md)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
+- [⚙️ T7 Templates and managed files](../../specs/03-technical/t07-templates-and-managed-files/README.md)
+- [Platforms](../../specs/05-non-functional/platforms.md#measure)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T1.01 builds template rendering in `src/hscaffold/managed/` without adding a dependency. Two Pydantic models go in `src/hscaffold/models/managed/`: `Template` (id, version, path) and `RenderedFile` (text, template_id, template_version), each with its own exceptions. `TextFile` (`src/hscaffold/managed/texts/`) reads templates as strict UTF-8 and writes text as UTF-8 with LF line endings and no byte order mark. The two error families `SETemplateError` and `SETextFileError` go in `src/hscaffold/managed/exceptions/`. `TemplateRenderer` (`src/hscaffold/managed/templates/`) replaces `{{ dotted.kebab.path }}` placeholders with values from the validated `HarnessConfig`. It raises `SETemplateNotFound` and `SETemplateVariableMissing`, and writes nothing when it refuses. The plan has three test-writer tasks first (models, text file and error families, renderer), then three implementer tasks (models, text file and errors, renderer), then two doc-writer tasks: one for the README and `.graphify/` of `src/hscaffold/managed`, one for the new `src/hscaffold/models/managed` package. No open ticket holds a file, so no task takes another ticket's file. `pyproject.toml`, `uv.lock` and the container READMEs (`src/hscaffold/README.md`, `src/hscaffold/models/README.md`) are left untouched. No folder comes near the five-file limit.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The roadmap row names no use case, business rule or flow, so criteria cite technical requirements and the interface.
 - The rule that a template reads only the configuration is Proposed in REQ-T07-01 and left out of the criteria.
@@ -48,7 +48,7 @@ T1.01 builds template rendering in `src/hscaffold/managed/` without adding a dep
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -68,7 +68,7 @@ T1.01 builds template rendering in `src/hscaffold/managed/` without adding a dep
 | 3 | [K08](#k08) README and code graph of src/hscaffold/models/managed | 📝 doc-writer | [K04](#k04) | none |
 | 4 | [K07](#k07) README and code graph of src/hscaffold/managed | 📝 doc-writer | [K05](#k05), [K06](#k06) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -105,7 +105,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the Template and RenderedFile models
 
@@ -502,7 +502,7 @@ Draw the graph with `python3 .claude/scripts/docs/readmes.py graph --folder src/
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

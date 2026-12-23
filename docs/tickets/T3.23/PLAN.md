@@ -1,4 +1,4 @@
-# T3.23: Rules in any language: rule files, enforcer kinds and their examples
+# 🎫 T3.23: Rules in any language: rule files, enforcer kinds and their examples
 
 **Plan:** 🟢 Approved
 
@@ -9,18 +9,18 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [D45](../../specs/06-decisions/product/d45-rules-in-any-language-and-rule-packs.md)
-- [BR-F7-07](../../specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-07-a-project-s-own-rules-come-in-any-language.md)
-- [E-F7-01](../../specs/02-functional/f07-rules-and-enforcement/data/e-f7-01-rule.md)
-- [E-F7-02](../../specs/02-functional/f07-rules-and-enforcement/data/e-f7-02-enforcer.md)
-- [BR-F7-06](../../specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-06-every-rule-proves-itself-on-its-examples.md)
-- [BR-F7-01](../../specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-01-every-rule-has-an-enforcer-that-is-not-only-an-agent-s-reading.md)
-- [D47](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
+- [📜 D45](../../specs/06-decisions/product/d45-rules-in-any-language-and-rule-packs.md)
+- [📏 BR-F7-07](../../specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-07-a-project-s-own-rules-come-in-any-language.md)
+- [🗃️ E-F7-01](../../specs/02-functional/f07-rules-and-enforcement/data/e-f7-01-rule.md)
+- [🗃️ E-F7-02](../../specs/02-functional/f07-rules-and-enforcement/data/e-f7-02-enforcer.md)
+- [📏 BR-F7-06](../../specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-06-every-rule-proves-itself-on-its-examples.md)
+- [📏 BR-F7-01](../../specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-01-every-rule-has-an-enforcer-that-is-not-only-an-agent-s-reading.md)
+- [📜 D47](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
 - [📝 UC-F7-03 Run the convention tests of the language packs](../../specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-03-run-the-convention-tests-of-the-language-packs.md)
 - [🔌 I-T02-01 Language pack interface](../../specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T3.23 adds rules as data. A rule file of the new format sits beside the rule's page at `<rules.pages-dir>/<ID>.yaml` and holds the rule's scope, severity, examples and enforcers. This brings four enforcer kinds beside T3.01's: `command`, `pattern`, `test` and `review` (`structure` waits for T3.24).
 
@@ -50,7 +50,7 @@ T3.23 adds rules as data. A rule file of the new format sits beside the rule's p
 - Eight implementer tasks follow the layers.
 - A doc-writer task updates the READMEs and graphs of `model/rule`, `module/rule` and `command`.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The format of a rule file (for example `rules/<name>.yaml`) and the registry keys are Proposed in E-F7-01 and E-F7-02, taken as written; none is invented here.
 - How a `command` enforcer reads its findings (SARIF, JSON or a line pattern) is stated by BR-F7-07; the exact option names are not, and are left to the plan.
@@ -87,7 +87,7 @@ T3.23 adds rules as data. A rule file of the new format sits beside the rule's p
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -119,7 +119,7 @@ T3.23 adds rules as data. A rule file of the new format sits beside the rule's p
 | 6 | [K16](#k16) Wire rule files, questions and proofs into rule check, the screen, rule enforce and the command | 🐍 implementer | [K07](#k07), [K10](#k10), [K14](#k14), [K15](#k15) | [K17](#k17) |
 | 7 | [K17](#k17) READMEs and graphs of model/rule, module/rule and command | 📝 doc-writer | [K16](#k16) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -190,7 +190,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests: enforcer kinds, finding kinds, severity, EnforcerCommand and EnforcerPattern models
 
@@ -1399,7 +1399,7 @@ Write in plain British English with no em dashes. State nothing the code and the
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

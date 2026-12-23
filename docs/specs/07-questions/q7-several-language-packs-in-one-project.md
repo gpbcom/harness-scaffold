@@ -4,24 +4,24 @@
 
 **Status:** ❓ open
 
-## Question
+## ❓ Question
 
 May one project combine several language packs?
 
-## Why it matters
+## 💭 Why it matters
 
 The owner chose "Language packs" rather than "Both"; yet SimpleERP, which will use the tool, mixes Python and TypeScript in one repository.
 
-## Options
+## ⚖️ Options
 
 - **Yes (Proposed):** a project lists several packs, each owning its folders.
 - No: one pack per project.
 
-## Owner
+## 🖋️ Owner
 
 The owner of Harness-Scaffold.
 
-## Answer
+## 🔑 Answer
 
 Open.
 

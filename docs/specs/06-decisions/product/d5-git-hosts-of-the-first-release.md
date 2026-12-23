@@ -4,28 +4,28 @@
 
 **Status:** ✅ decided by the owner on 2026-12-03
 
-## Context
+## 🗺️ Context
 
 Teams use different Git hosts; the harness needs pull requests, labels, automerge, CI status and branch protection from them.
 
-## Options
+## ⚖️ Options
 
 The owner could pick any of GitHub, GitLab, Bitbucket and plain Git for the first release, the others staying a documented adapter interface.
 
-## Choice
+## 🔑 Choice
 
 The first release supports GitHub, GitLab, Bitbucket and plain Git.
 
-## Decided by
+## 🖋️ Decided by
 
 The owner, in the founding interview of 2026-12-03 ([record](../../../INTERVIEW.md)).
 
-## Consequences
+## 🌱 Consequences
 
 - Four Git host adapters, and one CI pipeline per host, in P4.
 - Plain Git runs with the hosting features off.
 
-## Related
+## 🔗 Related
 
 [T3 Git host adapters](../../03-technical/t03-git-host-adapters/README.md)
 

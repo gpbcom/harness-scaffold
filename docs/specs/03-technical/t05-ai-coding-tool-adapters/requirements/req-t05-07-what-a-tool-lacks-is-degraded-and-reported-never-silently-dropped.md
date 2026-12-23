@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 When an AI coding tool lacks a capability of the interface, the adapter must degrade to the closest thing it can do and must report the lack, to the person, in the doctor report, the preview and the start of a run, and must never drop it silently.
 
-## Why
+## 💭 Why
 
 The tools differ: one has no hooks, one has one model only, one has no headless mode ([Q9](../../../07-questions/q9-cursor-headless-runs.md)). A harness that silently loses a rule or a check on one tool would look the same as on the others and be weaker. The owner's decision names it ([D7](../../../06-decisions/product/d7-ai-coding-tools-of-the-first-release.md)): what a tool lacks is degraded and reported.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given an adapter, when it is asked what it lacks, then it returns a list of lacks, each with the capability (`instructions`, `agents`, `skills`, `commands`, `hooks`, `permissions`, `headless`, `tiers`, `reasoning-levels`, `turn-limit`, `tool-limits`, `structured-output`; Proposed names), what replaces it, and a message.
 2. Given a capability that an adapter neither implements nor lists as lacking, when the contract suite runs, then it fails and names the adapter and the capability.
@@ -24,23 +24,23 @@ The tools differ: one has no hooks, one has one model only, one has no headless 
 8. Given a tool with no turn limit, when a step has `max_turns`, then the lack `turn-limit` is reported and the engine's time limit (`timeout_s` of [I-T06-01](../../../03-technical/t06-orchestrator/interfaces/i-t06-01-agent-run-contract.md)) stands in for the turns.
 9. Given a tool with no adapter, when it is chosen, then it gets the common layer and each capability the layer cannot give is listed as a lack ([REQ-T05-11](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-11-a-common-layer-for-any-ai-coding-tool.md)).
 
-## Measure
+## 📊 Measure
 
 Capabilities silently dropped: 0 on every adapter. Reports that name the lack: 100 % of the lacks of the contract suite.
 
-## Priority
+## 🚦 Priority
 
 Must.
 
-## Capabilities served
+## 🔗 Capabilities served
 
 [F3 Harness lifecycle](../../../02-functional/f03-harness-lifecycle/README.md), [F5 Tickets](../../../02-functional/f05-tickets/README.md), [F7 Rules and enforcement](../../../02-functional/f07-rules-and-enforcement/README.md), [T6 Orchestrator](../../../03-technical/t06-orchestrator/README.md).
 
-## Tests
+## 🧪 Tests
 
 The contract suite compares the capabilities of the interface with what each adapter implements plus what it lists as lacking. The doctor report is tested with a stand-in adapter that lacks each capability in turn, on Windows, macOS and Linux.
 
-## Open questions
+## ❓ Open questions
 
 [Q9](../../../07-questions/q9-cursor-headless-runs.md): Cursor's headless runs.
 

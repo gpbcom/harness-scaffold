@@ -1,4 +1,4 @@
-# T3.17: A verified assignee before a ticket is planned or run
+# 🎫 T3.17: A verified assignee before a ticket is planned or run
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -10,7 +10,7 @@
 - `/ticket-plan` and `/ticket-run` run the claim before any agent or worktree starts. `--force` does not skip it.
 - The rule is TKT-36, with its page, index entry, enforcers and the `tickets-claim` skill.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **The command:** `tickets.py claim` is parsed with `--ticket` and `--yes` in [`tickets_command.py:185-187`](../../../.claude/scripts/bootstrap_harness/tickets/commands/tickets_command.py#L185-L187) and dispatched in [`tickets_command.py:385`](../../../.claude/scripts/bootstrap_harness/tickets/commands/tickets_command.py#L385) to `_claim` at [`tickets_command.py:222`](../../../.claude/scripts/bootstrap_harness/tickets/commands/tickets_command.py#L222). It prints one message and returns 0 only when `may_start` is true.
 2. **Every `gh` call goes through one helper:** `_gh` runs `gh` in the main checkout and gives back its output, or None on a failure or a missing `gh`, logging a warning ([`claim_tracker.py:60`](../../../.claude/scripts/bootstrap_harness/tickets/claims/claim_tracker.py#L60)).
@@ -34,7 +34,7 @@ flowchart LR
   C -->|exit 1| X[stop with the line]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -82,14 +82,14 @@ uv run pytest tests/conventions -n 2
 
 The first runs the claim tests, the second checks the TKT-36 page, enforcers and skill listing, the third the conventions.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [Harness tests](tests-evidences/pytest-harness.txt): 3184 passed.
 - [Convention tests](tests-evidences/pytest-conventions.txt): 221 passed.
 - [Ruff check](tests-evidences/ruff-check.txt) and [ruff format](tests-evidences/ruff-format.txt).
 - [Onto develop](tests-evidences/onto-develop.txt), [start rule with open tickets](tests-evidences/structure-with-open-tickets.txt), [ticket refs](tests-evidences/ticket-refs.txt), [plan view](tests-evidences/plan-view.txt), [planner facts](tests-evidences/planner-facts.md) and [verdict](tests-evidences/verdict.json).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - K01: test arguments typed with typing `Optional` and `Tuple`, no `|` and no `Any`, as AGENT.md asks.
 - K01: an empty-string account is not verified, so it is never "mine".

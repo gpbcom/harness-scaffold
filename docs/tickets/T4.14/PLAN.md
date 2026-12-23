@@ -1,4 +1,4 @@
-# T4.14: Notion adapter
+# 🎫 T4.14: Notion adapter
 
 **Plan:** 🟢 Approved
 
@@ -9,10 +9,10 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T04-10](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-10-notion.md)
-- [I-T04-01](../../specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md)
-- [REQ-T04-07](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-07-assignees-of-the-board-items.md)
-- [REQ-T08-03](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)
+- [📌 REQ-T04-10](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-10-notion.md)
+- [🔌 I-T04-01](../../specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md)
+- [📌 REQ-T04-07](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-07-assignees-of-the-board-items.md)
+- [📌 REQ-T08-03](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)
 - [📌 REQ-T04-01 One interface for every project-management tool](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-01-one-interface-for-every-project-management-tool.md)
 - [📌 REQ-T08-05 Least-privilege tokens documented per adapter](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md)
 - [📝 UC-F6-01 Create the board from the roadmap](../../specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-01-create-the-board-from-the-roadmap.md)
@@ -21,11 +21,11 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📜 D6 Project-management tools of the first release](../../specs/06-decisions/product/d6-project-management-tools-of-the-first-release.md)
 - [📜 D44 A verified assignee before a ticket is planned or run](../../specs/06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md)
 - [📜 D47 V2 keeps today's behaviour and asks when in doubt](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
-- [🗂️ T4 Project-management adapters](../../specs/03-technical/t04-project-management-adapters/README.md)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
+- [⚙️ T4 Project-management adapters](../../specs/03-technical/t04-project-management-adapters/README.md)
+- [Platforms](../../specs/05-non-functional/platforms.md#measure)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T4.14 builds the Notion project-management adapter in `src/hscaffold/adapter/pm/notion/`, split into four parts:
 
@@ -47,7 +47,7 @@ Waves:
 
 No other ticket is open, and no folder is near the five-file limit. The container READMEs (`src/hscaffold/`, `src/hscaffold/adapter/`, `src/hscaffold/model/`, `tests/`) are left to the run. I received no relayed user request with this brief.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The roadmap row names no use case or business rule; those of the board (F6) that REQ-T04-10 cites are linked.
 - [`docs/technical/`](../../technical/README.md) holds no Notion design page; the specification pages of T4 are the technical pages.
@@ -77,7 +77,7 @@ No other ticket is open, and no folder is near the five-file limit. The containe
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -100,7 +100,7 @@ No other ticket is open, and no folder is near the five-file limit. The containe
 | 5 | [K10](#k10) README of the Notion adapter and of adapter/pm | 📝 doc-writer | [K07](#k07), [K08](#k08), [K09](#k09) | none |
 | 5 | [K12](#k12) README of tests/contract: the recorded Notion suite | 📝 doc-writer | [K02](#k02), [K05](#k05), [K09](#k09) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -146,7 +146,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k02"></a>K02: Test stand-in: the recorded Notion API served locally
 
@@ -861,7 +861,7 @@ Specifications to link: docs/specs/03-technical/t04-project-management-adapters/
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

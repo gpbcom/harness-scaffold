@@ -1,8 +1,8 @@
-# T4.02: Implementation choices
+# 🎫 T4.02: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - The interface covers branches, pull requests, labels, automerge, CI status, branch protection and issue forms, and an adapter lacking a call fails the contract suite by name ([TICKET.md](TICKET.md), [REQ-T03-01](../../specs/03-technical/t03-git-host-adapters/requirements/req-t03-01-one-interface-for-every-git-host.md)).
 - An agent never takes an action reserved to a person ([REQ-T08-04](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)).
@@ -10,18 +10,18 @@
 - The operations and their data come from [I-T03-01](../../specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md); models are Pydantic, one class and one folder per entity, and never log ([`AGENT.md`](../../../AGENT.md)).
 - The type check and the convention tests pass on Windows, macOS and Linux ([Platforms](../../specs/05-non-functional/platforms.md)).
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | Where the reserved guard lives | Concrete public method in the base, abstract hook per adapter | Each adapter guards its own reserved methods | Two methods per reserved operation |
-| [D2](#d2) | Which calls refuse a long-lived branch | `push_branch` and `delete_branch`, every caller | `delete_branch` only, as the page marks it | Stricter than the page for push |
-| [D3](#d3) | How an unsupported operation answers | A returned `Degradation`, logged as a WARNING | Raise an error | Every return type is a union |
-| [D4](#d4) | The caller's role | A `GitCaller` given to the constructor, default agent | A parameter on each call | A person's command must say so |
-| [D5](#d5) | Where the suite lives | `tests/contracts/git_hosts/` | `tests/contracts/git/` of the page | Differs from the page |
-| [D6](#d6) | Unrequired operations | Signatures only | Leave them out | Untested until T4.03 to T4.07 |
+| [📜 D1](#d1) | Where the reserved guard lives | Concrete public method in the base, abstract hook per adapter | Each adapter guards its own reserved methods | Two methods per reserved operation |
+| [📜 D2](#d2) | Which calls refuse a long-lived branch | `push_branch` and `delete_branch`, every caller | `delete_branch` only, as the page marks it | Stricter than the page for push |
+| [📜 D3](#d3) | How an unsupported operation answers | A returned `Degradation`, logged as a WARNING | Raise an error | Every return type is a union |
+| [📜 D4](#d4) | The caller's role | A `GitCaller` given to the constructor, default agent | A parameter on each call | A person's command must say so |
+| [📜 D5](#d5) | Where the suite lives | `tests/contracts/git_hosts/` | `tests/contracts/git/` of the page | Differs from the page |
+| [📜 D6](#d6) | Unrequired operations | Signatures only | Leave them out | Untested until T4.03 to T4.07 |
 
-## <a id="d1"></a>D1: Where the reserved guard lives
+## <a id="d1"></a>📜 D1: Where the reserved guard lives
 
 **Chosen:** the public reserved methods are concrete and call `check_caller`, then an abstract `_hook` · **Where:** [`src/hscaffold/adapters/git/git_host.py:245-262`](../../../src/hscaffold/adapters/git/git_host.py#L245-L262) and [`:331-345`](../../../src/hscaffold/adapters/git/git_host.py#L331-L345) · **Source:** PLAN.md assumptions
 
@@ -34,7 +34,7 @@
 
 **Revisit when:** an operation needs a different guard per host.
 
-## <a id="d2"></a>D2: Which calls refuse a long-lived branch
+## <a id="d2"></a>📜 D2: Which calls refuse a long-lived branch
 
 **Chosen:** `push_branch` and `delete_branch` refuse the configured main and development branches for every caller · **Where:** [`git_host.py:91`](../../../src/hscaffold/adapters/git/git_host.py#L91), [`git_host.py:264-282`](../../../src/hscaffold/adapters/git/git_host.py#L264-L282) · **Source:** PLAN.md assumptions, accepted by the reviewer
 
@@ -47,7 +47,7 @@
 
 **Revisit when:** T4.03 first calls `push_branch`, at the latest.
 
-## <a id="d3"></a>D3: How an unsupported operation answers
+## <a id="d3"></a>📜 D3: How an unsupported operation answers
 
 **Chosen:** `degrade()` logs a WARNING and returns a `Degradation`; operations that only act return `Optional[Degradation]` · **Where:** [`git_host.py:284-297`](../../../src/hscaffold/adapters/git/git_host.py#L284-L297) · **Source:** PLAN.md assumptions
 
@@ -60,7 +60,7 @@
 
 **Revisit when:** callers of P5 find the unions hard to handle.
 
-## <a id="d4"></a>D4: The caller's role
+## <a id="d4"></a>📜 D4: The caller's role
 
 **Chosen:** a `GitCaller` handed to the constructor, default `agent` · **Where:** [`git_host.py:114-134`](../../../src/hscaffold/adapters/git/git_host.py#L114-L134), [`host_resolver.py:64`](../../../src/hscaffold/adapters/git/host_resolver.py#L64) · **Source:** PLAN.md assumptions
 
@@ -73,7 +73,7 @@
 
 **Revisit when:** P5 adds the agents and the person's commands.
 
-## <a id="d5"></a>D5: Where the suite lives
+## <a id="d5"></a>📜 D5: Where the suite lives
 
 **Chosen:** `tests/contracts/git_hosts/` · **Where:** [`tests/contracts/git_hosts/git_host_contract.py`](../../../tests/contracts/git_hosts/git_host_contract.py) · **Source:** PLAN.md, accepted by the reviewer
 
@@ -86,7 +86,7 @@
 
 **Revisit when:** the interface page is corrected.
 
-## <a id="d6"></a>D6: Operations the roadmap row does not list
+## <a id="d6"></a>📜 D6: Operations the roadmap row does not list
 
 **Chosen:** accounts, milestones, workflows, releases and pipeline files are signatures only · **Where:** [`git_host.py:400-639`](../../../src/hscaffold/adapters/git/git_host.py#L400-L639) · **Source:** PLAN.md assumptions
 
@@ -99,7 +99,7 @@
 
 **Revisit when:** T4.01 and T4.03 land.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 - The reserved set is the interface page's, plus the long-lived guard for push: supports [D1](#d1) and [D2](#d2).
 - The contract suite lives in `tests/contracts/git_hosts/` (roadmap row): supports [D5](#d5).

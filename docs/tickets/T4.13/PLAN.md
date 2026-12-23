@@ -1,4 +1,4 @@
-# T4.13: Trello adapter
+# 🎫 T4.13: Trello adapter
 
 **Plan:** 🟢 Approved
 
@@ -9,10 +9,10 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T04-09](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-09-trello.md)
-- [I-T04-01](../../specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md)
-- [REQ-T04-07](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-07-assignees-of-the-board-items.md)
-- [REQ-T08-03](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)
+- [📌 REQ-T04-09](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-09-trello.md)
+- [🔌 I-T04-01](../../specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md)
+- [📌 REQ-T04-07](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-07-assignees-of-the-board-items.md)
+- [📌 REQ-T08-03](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)
 - [📌 REQ-T04-01 One interface for every project-management tool](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-01-one-interface-for-every-project-management-tool.md)
 - [📌 REQ-T08-05 Least-privilege tokens documented per adapter](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md)
 - [📝 UC-F6-01 Create the board from the roadmap](../../specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-01-create-the-board-from-the-roadmap.md)
@@ -21,15 +21,15 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📜 D6 Project-management tools of the first release](../../specs/06-decisions/product/d6-project-management-tools-of-the-first-release.md)
 - [📜 D44 A verified assignee before a ticket is planned or run](../../specs/06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md)
 - [📜 D47 V2 keeps today's behaviour and asks when in doubt](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
-- [🗂️ T4 Project-management adapters](../../specs/03-technical/t04-project-management-adapters/README.md)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
+- [⚙️ T4 Project-management adapters](../../specs/03-technical/t04-project-management-adapters/README.md)
+- [Platforms](../../specs/05-non-functional/platforms.md#measure)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T4.13 builds the Trello project-management adapter in src/hscaffold/adapter/pm/trello/ on the ProjectToolAdapter interface of T4.08 (I-T04-01, REQ-T04-09). It is split into three helpers and the adapter. TrelloApi is a stdlib HTTP client: it reads the key and the token from the T4.01 CredentialStore and sends them only in the OAuth Authorization header. It retries a rate limit and turns each failure into an SEProjectTool error, and never puts a secret in a log or an error. TrelloBoard handles the board, its lists, labels and members. CardDescription keeps the kind, the links and the fingerprint in a block at the end of a card's description. TrelloAdapter implements the 21 operations. The adapter is registered as the entry point `trello`, and uses the `trello` member of ProjectManagementTool and the `trello` and `trello-key` members of CredentialName, which the adapter groundwork already put on develop (#311, with `AdapterSuite` and the Git keys). With no board name set, the adapter degrades every operation without a network call. Its contract suite runs in tests/contract/pm/trello/, which the generic suite of tests/contract/pm/ leaves out through `AdapterSuite` (#311). Tests come first. Wave 1 has seven test-writer tasks: a local stand-in Trello server that answers in the shape of recorded Trello answers, unit tests for each helper and for the adapter, and the contract suite with a forbidden move in tests/contract/pm/trello/. Four implementer tasks follow in dependency order, then two doc-writer tasks for the READMEs of the new trello folder and tests/contract. The READMEs of the container folders (adapter/pm, adapter, model, src/hscaffold, tests) are left to the run.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The roadmap row names no use case or business rule; those of the board (F6) that REQ-T04-09 cites are linked.
 - [`docs/technical/`](../../technical/README.md) holds no Trello design page; the specification pages of T4 are the technical pages.
@@ -60,7 +60,7 @@ T4.13 builds the Trello project-management adapter in src/hscaffold/adapter/pm/t
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -87,7 +87,7 @@ T4.13 builds the Trello project-management adapter in src/hscaffold/adapter/pm/t
 | 5 | [K13](#k13) TrelloAdapter on I-T04-01 and its hscaffold.pm_tools entry point | 🐍 implementer | [K06](#k06), [K07](#k07), [K08](#k08), [K10](#k10), [K11](#k11), [K12](#k12) | [K14](#k14) |
 | 6 | [K14](#k14) README of src/hscaffold/adapter/pm/trello, with the token's permissions | 📝 doc-writer | [K13](#k13) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -142,7 +142,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Stand-in Trello server answering in the shape of the recorded Trello API
 
@@ -1103,7 +1103,7 @@ The tests are tests/adapter/pm/trello/ and tests/contract/pm/trello/, against th
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

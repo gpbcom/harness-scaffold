@@ -1,4 +1,4 @@
-# T4.15: Shortcut adapter
+# 🎫 T4.15: Shortcut adapter
 
 **Plan:** 🟢 Approved
 
@@ -9,11 +9,11 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T04-11](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-11-shortcut.md)
-- [I-T04-01](../../specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md#errors)
-- [I-T04-01](../../specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md#tests)
-- [REQ-T04-07](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-07-assignees-of-the-board-items.md)
-- [D47](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
+- [📌 REQ-T04-11](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-11-shortcut.md)
+- [🔌 I-T04-01](../../specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md#errors)
+- [🔌 I-T04-01](../../specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md#tests)
+- [📌 REQ-T04-07](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-07-assignees-of-the-board-items.md)
+- [📜 D47](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
 - [📌 REQ-T04-01 One interface for every project-management tool](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-01-one-interface-for-every-project-management-tool.md)
 - [🔌 I-T04-01 Project-management adapter interface](../../specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md)
 - [📌 REQ-T04-05 Columns mapped in `harness.yaml`](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-05-columns-mapped-in-harness-yaml.md)
@@ -23,15 +23,15 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📝 UC-F6-01 Create the board from the roadmap](../../specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-01-create-the-board-from-the-roadmap.md)
 - [📝 UC-F6-02 Move a card as its ticket progresses](../../specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-02-move-a-card-as-its-ticket-progresses.md)
 - [🗃️ E-F6-01 Board item](../../specs/02-functional/f06-board-gitflow-and-release/data/e-f6-01-board-item.md)
-- [🗂️ T4 Project-management adapters](../../specs/03-technical/t04-project-management-adapters/README.md)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
+- [⚙️ T4 Project-management adapters](../../specs/03-technical/t04-project-management-adapters/README.md)
+- [Platforms](../../specs/05-non-functional/platforms.md#measure)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T4.15 builds the Shortcut adapter of I-T04-01 in src/hscaffold/adapter/pm/shortcut/. It has three modules: a REST client in rest/client.py, which reads the token from the T4.01 credential store and retries a rate-limited call; a story reader in story/reader.py; and the ShortcutAdapter in shortcut.py, registered as the `shortcut` entry point. Each roadmap phase, epic and ticket is one story. A roadmap epic also gets a Shortcut epic that holds its tickets as stories. Each prerequisite is a 'blocks' story link. A phase is an objective, or a label when the workspace refuses objectives. A move sets the workflow state named by the column mapping; a missing state raises SEProjectToolColumnError and a forbidden move raises SEProjectToolTransitionError, and neither crashes. Assignees are found from team.people. The adapter groundwork (#311, on develop) already adds `shortcut` to ProjectManagementTool and CredentialName, the config message, the model/config README rows, and the `AdapterSuite` rule that leaves an adapter with its own contract folder out of the generic suite of tests/contract/pm; this plan changes none of them. Wave 1 writes the tests: a recorded Shortcut API (a local stand-in HTTP server, its recording and fixtures, in tests/contract/pm/shortcut/, whose conftest.py makes `AdapterSuite` give the adapter its own suite), the reader, the client, and the adapter's description and registration, then the contract, board, move, assignee and token suites against the recorded API, including a workflow that forbids a move. Wave 2 writes the reader. Wave 3 writes the client. Wave 4 writes the adapter and its entry point. Wave 5 writes the READMEs of the new package and of tests/contract. The planner facts gave no interface for T4.08, so the plan is pinned on what is in the repository: ProjectToolAdapter, the pm models and errors, CredentialStore, and the existing contract suite. Its design follows the plan of the sibling T4.12 (Linear) ticket.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The roadmap row names no use case or business rule; those of the board (F6) that REQ-T04-11 cites are linked.
 - [`docs/technical/`](../../technical/README.md) holds no Shortcut design page; the specification pages of T4 are the technical pages.
@@ -70,7 +70,7 @@ T4.15 builds the Shortcut adapter of I-T04-01 in src/hscaffold/adapter/pm/shortc
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -97,7 +97,7 @@ T4.15 builds the Shortcut adapter of I-T04-01 in src/hscaffold/adapter/pm/shortc
 | 5 | [K15](#k15) README of the Shortcut adapter (with its token's permissions) | 📝 doc-writer | [K14](#k14) | none |
 | 5 | [K16](#k16) README of tests/contract: the recorded Shortcut API and the Shortcut suite | 📝 doc-writer | [K02](#k02), [K06](#k06), [K07](#k07), [K08](#k08), [K09](#k09), [K10](#k10), [K14](#k14) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -155,7 +155,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k02"></a>K02: Recorded Shortcut API: the stand-in server, its recording and the shortcut fixtures
 
@@ -1828,7 +1828,7 @@ Do not edit tests/README.md, which is a container README. Write plain British En
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

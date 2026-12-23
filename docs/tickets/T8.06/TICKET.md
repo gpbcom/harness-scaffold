@@ -20,7 +20,7 @@
 
 ## 📚 Features, use cases and business rules
 
-- [🕵️ F8 QA persona fleet](../../specs/02-functional/f08-qa-persona-fleet/README.md)
+- [🧩 F8 QA persona fleet](../../specs/02-functional/f08-qa-persona-fleet/README.md)
 - [📝 UC-F8-05 Report bugs and usability issues](../../specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-05-report-bugs-and-usability-issues.md)
 - [📏 BR-F8-05 Bugs are filed through the project-management adapter](../../specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-05-bugs-are-filed-through-the-project-management-adapter.md)
 - [📏 BR-F8-03 Every bug cites the specification it contradicts](../../specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-03-every-bug-cites-the-specification-it-contradicts.md)
@@ -37,7 +37,7 @@
 - [🏗️ Project-management tool interface](../../technical/interfaces/pm-tool.md): the `ProjectToolAdapter` operations the filing calls, among them `file_issue`, which returns the same issue for one fingerprint.
 - [🏗️ Repository layout](../../technical/layout.md): the `module` layer holds the features, `qa` among them.
 - [🏗️ Architecture](../../technical/architecture.md): the `module` layer uses only the layers below it.
-- [📌 I-T04-01 Project-management adapter interface](../../specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md): the interface the fleet files through.
+- [🔌 I-T04-01 Project-management adapter interface](../../specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md): the interface the fleet files through.
 
 ## 🖥️ Screens touched
 

@@ -4,7 +4,7 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 The engine must ship one catalogue of hooks, each run as `hscaffold hook <name>` ([Q10](../../../07-questions/q10-hooks-on-windows.md)) and wired by each AI coding tool adapter to that tool's own event, so that the guards, the formatting and the checks are the same whatever the tool. The hook names are Proposed:
 
@@ -18,11 +18,11 @@ The engine must ship one catalogue of hooks, each run as `hscaffold hook <name>`
 | `guard-role` | Before every tool call, in CI only | Refuses a tool or a command outside the agent role's list ([REQ-T13-05](req-t13-05-settings-of-the-agents-in-ci.md)) | Tickets |
 | `guard-confirm` | Before a shell command | Refuses an agent's `--yes` on any command of `hscaffold`, so that only the person confirms a write ([REQ-T08-07](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-07-an-agent-never-confirms-a-write-for-the-person.md), [D49](../../../06-decisions/product/d49-nothing-written-without-the-person-s-approval.md)) | Tickets |
 
-## Why
+## 💭 Why
 
 SimpleERP's harness runs five hooks from Claude Code's settings (`guard_git.py`, `guard_ownership.py`, `format_edited.py`, `check_touched.py`, `session/sync_branches.py`) and a sixth from its CI settings (`guard_role.py`). They hold what an agent's reading cannot: a forbidden push, a write to another task's file, an unformatted file, a failing check handed back. Written once per tool as separate scripts, they would drift apart; one catalogue in the engine keeps one behaviour and one set of tests.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given Claude Code at project scope with every module on, when `hscaffold upgrade` runs, then the project settings hold the six local hooks of the catalogue, each calling `hscaffold hook <name>`, and no hook calls a script copied into the repository.
 2. Given the tickets module off, when the harness is installed, then `guard-ownership` and `guard-role` are not installed, and the other hooks are.
@@ -30,23 +30,23 @@ SimpleERP's harness runs five hooks from Claude Code's settings (`guard_git.py`,
 4. Given `hscaffold hook --list`, when it runs, then it prints each hook with its module and, for each installed tool, the event it is wired to or "not available".
 5. Given an unknown hook name, when `hscaffold hook <name>` runs, then it exits 2 and lists the known hooks.
 
-## Measure
+## 📊 Measure
 
 Hooks of the catalogue installed for Claude Code: 7 of 7 (6 in the project settings, 1 in the CI settings). Hook scripts outside the engine: 0.
 
-## Priority
+## 🚦 Priority
 
 Must.
 
-## Capabilities served
+## 🔗 Capabilities served
 
 [F5 Tickets](../../../02-functional/f05-tickets/README.md), [F6 Board, GitFlow and release](../../../02-functional/f06-board-gitflow-and-release/README.md), [F7 Rules and enforcement](../../../02-functional/f07-rules-and-enforcement/README.md), [T5 AI coding tool adapters](../../../03-technical/t05-ai-coding-tool-adapters/README.md).
 
-## Tests
+## 🧪 Tests
 
 For each hook, a recorded event of each tool sent on the standard input and the decision checked. For each adapter, the settings it writes compared with the catalogue: one hook per event, the module switches respected.
 
-## Open questions
+## ❓ Open questions
 
 [Q10](../../../07-questions/q10-hooks-on-windows.md): how the hooks run on Windows.
 

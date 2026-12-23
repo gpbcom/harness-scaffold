@@ -1,4 +1,4 @@
-# T3.22 plan
+# 🎫 T3.22 plan
 
 **Plan:** 🟢 Approved
 
@@ -16,7 +16,7 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📌 REQ-T06-04 Worktrees and hand-offs](../../specs/03-technical/t06-orchestrator/requirements/req-t06-04-worktrees-and-hand-offs.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T3.22 makes the bootstrap harness rebuild a ticket's commits on `origin/develop` (UC-F5-08 step 3, BR-F5-05) in two places. `finish` does it when the shared branch `feature/tickets` has fallen behind. A new `ticket_tree.py refresh` sub-command does the same rebuild on its own.
 
@@ -34,7 +34,7 @@ The tests come first, in three new sub-folders, because `tests/harness/ticket_tr
 
 The code then lands in three implementer tasks: the rebuild class, the finisher, and the command wiring. No README or docs task: the tree package has no README, and the command's USAGE text is its documentation. No other ticket is open, so no file is held elsewhere.
 
-## Assumptions
+## 🧐 Assumptions
 
 - A conflict met by the rebuild is handled as UC-F5-08 says (the integrator agent resolves it, checks run again); nothing more is built.
 - "Refresh" is read as the refresh of a ticket's branch in the ticket-tree scripts the roadmap row names; its exact command is not given in the specifications.
@@ -62,7 +62,7 @@ The code then lands in three implementer tasks: the rebuild class, the finisher,
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -80,7 +80,7 @@ The code then lands in three implementer tasks: the rebuild class, the finisher,
 | 3 | [K05](#k05) finish rebuilds the ticket on origin/develop before its one commit | 🐍 implementer | [K03](#k03), [K04](#k04) | [K06](#k06) |
 | 4 | [K06](#k06) The ticket_tree.py refresh sub-command | 🐍 implementer | [K02](#k02), [K04](#k04), [K05](#k05) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -112,7 +112,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of BranchRebuild and SharedBranch.move_to
 
@@ -943,7 +943,7 @@ class BranchRebuild (no base class):
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

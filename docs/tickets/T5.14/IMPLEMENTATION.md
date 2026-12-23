@@ -1,8 +1,8 @@
-# T5.14: Implementation choices
+# 🎫 T5.14: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - One check shared by every session, no agent stopped, a dead holder's lock released ([REQ-T06-09](../../specs/03-technical/t06-orchestrator/requirements/req-t06-09-one-credit-check-shared-by-every-session.md), [D41](../../specs/06-decisions/technical/d41-one-credit-check-shared-by-every-session.md)).
 - Tests pass on Windows, macOS and Linux ([platforms](../../specs/05-non-functional/platforms.md#measure)).
@@ -10,20 +10,20 @@
 - No new dependency: [`pyproject.toml`](../../../pyproject.toml) and [`uv.lock`](../../../uv.lock) do not change ([PLAN.md](PLAN.md)).
 - No invented facts: sizes, folder and back-off are Proposed in REQ-T06-09 (TKT-8).
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | How sessions share state | Lock files with OS locks | A shared server process, or a lock-free file with a timestamp | No liveness through a service; each try reads files |
-| [D2](#d2) | How a dead holder is found | A per-share `.lock` that is held while alive | A pid or heartbeat in the share file | A corrupt share file can block (follow-up) |
-| [D3](#d3) | Size of a share | Given by the caller, held for the agent's life | A fixed share, or measured use | The caller must know its sizes |
-| [D4](#d4) | Back-off after a 429 | Provider's delay, else 30 s doubling to 10 min, never earlier | A fixed delay | Details are a conservative reading |
-| [D5](#d5) | Share above the whole budget | Refused at once | Wait for ever | A caller error surfaces as an exception |
-| [D6](#d6) | Where the report's waiting state comes from | State supplied, wiring left to the run | Wire the report here | AC6 is shown by the state only |
-| [D7](#d7) | Where the models live | `model/credit/` apart from `orchestrator/credit/` | One folder | Two folders for one feature |
-| [D8](#d8) | Folder layout move in this ticket | Moved here, as the person asked | A separate ticket | A large commit with unrelated files |
+| [📜 D1](#d1) | How sessions share state | Lock files with OS locks | A shared server process, or a lock-free file with a timestamp | No liveness through a service; each try reads files |
+| [📜 D2](#d2) | How a dead holder is found | A per-share `.lock` that is held while alive | A pid or heartbeat in the share file | A corrupt share file can block (follow-up) |
+| [📜 D3](#d3) | Size of a share | Given by the caller, held for the agent's life | A fixed share, or measured use | The caller must know its sizes |
+| [📜 D4](#d4) | Back-off after a 429 | Provider's delay, else 30 s doubling to 10 min, never earlier | A fixed delay | Details are a conservative reading |
+| [📜 D5](#d5) | Share above the whole budget | Refused at once | Wait for ever | A caller error surfaces as an exception |
+| [📜 D6](#d6) | Where the report's waiting state comes from | State supplied, wiring left to the run | Wire the report here | AC6 is shown by the state only |
+| [📜 D7](#d7) | Where the models live | `model/credit/` apart from `orchestrator/credit/` | One folder | Two folders for one feature |
+| [📜 D8](#d8) | Folder layout move in this ticket | Moved here, as the person asked | A separate ticket | A large commit with unrelated files |
 
-## <a id="d1"></a>D1: How sessions share state
+## <a id="d1"></a>📜 D1: How sessions share state
 
 **Chosen:** one folder per provider with `ledger.lock`, `hold.json` and `shares/` · **Where:** [`ledger.py:21`](../../../src/hscaffold/orchestrator/credit/ledger/ledger.py#L21), [`lock.py:72`](../../../src/hscaffold/orchestrator/credit/lock/lock.py#L72) · **Source:** PLAN.md
 
@@ -36,7 +36,7 @@
 
 **Revisit when:** the full-matrix run shows a Windows fault, or tries become frequent enough for the polling to matter.
 
-## <a id="d2"></a>D2: How a dead holder is found
+## <a id="d2"></a>📜 D2: How a dead holder is found
 
 **Chosen:** a share counts as live while its `.lock` is held · **Where:** [`ledger.py:146`](../../../src/hscaffold/orchestrator/credit/ledger/ledger.py#L146) · **Source:** read from the diff
 
@@ -49,7 +49,7 @@
 
 **Revisit when:** the follow-up on corrupt share files is done.
 
-## <a id="d3"></a>D3: Size of a share
+## <a id="d3"></a>📜 D3: Size of a share
 
 **Chosen:** the caller gives each share, held for the agent's whole life · **Where:** [`share.py:16`](../../../src/hscaffold/model/credit/share/share.py#L16) · **Source:** PLAN.md assumptions
 
@@ -62,7 +62,7 @@
 
 **Revisit when:** the specifications fix a share size, or T5.07 measures real use.
 
-## <a id="d4"></a>D4: Back-off after a rate limit
+## <a id="d4"></a>📜 D4: Back-off after a rate limit
 
 **Chosen:** the provider's delay, else 30 s doubling up to 10 min, a hold never moved earlier · **Where:** [`check.py:290`](../../../src/hscaffold/orchestrator/credit/check.py#L290), [`policy.py:84`](../../../src/hscaffold/model/credit/policy/policy.py#L84) · **Source:** REQ-T06-09 (Proposed), PLAN.md
 
@@ -75,7 +75,7 @@
 
 **Revisit when:** the owner confirms or changes the Proposed keys.
 
-## <a id="d5"></a>D5: A share above the whole budget
+## <a id="d5"></a>📜 D5: A share above the whole budget
 
 **Chosen:** refuse with `SECreditShareAboveBudgetError` · **Where:** [`check.py:174`](../../../src/hscaffold/orchestrator/credit/check.py#L174) · **Source:** PLAN.md
 
@@ -88,7 +88,7 @@
 
 **Revisit when:** budgets change at run time.
 
-## <a id="d6"></a>D6: The report's waiting state
+## <a id="d6"></a>📜 D6: The report's waiting state
 
 **Chosen:** supply `CreditCheck.waiting` and `CreditWait.summary` only · **Where:** [`check.py:210`](../../../src/hscaffold/orchestrator/credit/check.py#L210), [`wait.py:168`](../../../src/hscaffold/model/credit/wait/wait.py#L168) · **Source:** PLAN.md, approved
 
@@ -101,7 +101,7 @@
 
 **Revisit when:** T5.07 runs agents.
 
-## <a id="d7"></a>D7: Where the models live
+## <a id="d7"></a>📜 D7: Where the models live
 
 **Chosen:** `src/hscaffold/model/credit/` · **Where:** [`model/credit/`](../../../src/hscaffold/model/credit/) · **Source:** PLAN.md
 
@@ -114,7 +114,7 @@
 
 **Revisit when:** never, unless D37 changes.
 
-## <a id="d8"></a>D8: The folder layout move
+## <a id="d8"></a>📜 D8: The folder layout move
 
 **Chosen:** done inside this ticket · **Where:** [`folder.py`](../../../tests/convention/scanner/name/folder.py) · **Source:** the person, 2026-12-12 (PLAN.md)
 
@@ -127,7 +127,7 @@
 
 **Revisit when:** the decision page for the layout is written (follow-up).
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 - The caller gives each share's size: supports [D3](#d3).
 - The shared folder is `~/.hscaffold/credits/<provider>/`, and OS locks come from the standard library: supports [D1](#d1) and [D2](#d2).

@@ -1,8 +1,8 @@
-# T7.03: Implementation choices
+# 🎫 T7.03: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - Every extracted rule cites its source file and line (BR-F2-02), and a rule with no enforcer is listed as unenforced (BR-F2-04); the same rule from several sources is one rule with all its sources (BR-F2-05), as [PLAN.md](PLAN.md) lists.
 - A new reader must need no change to the engine (REQ-T02-01): the step only calls the pack's `config_files` and `read_settings`.
@@ -10,27 +10,27 @@
 - One class per file, one entity per folder, no `@classmethod`, no module-level code, no mocks in tests ([`AGENT.md`](../../../AGENT.md)).
 - The step must fit the registry T7.01 left, where each step lives in its own folder, without touching `AdoptState` ([PLAN.md](PLAN.md)).
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | A file with no reader | A new unsupported error, a subclass of the unreadable one | A sibling of `SELanguagePackError` | Catching the unreadable error also catches the unsupported one |
-| [D2](#d2) | What a setting holds | `command` optional, new `key` and `tool` | Keep `command` required | Three near-identical validators |
-| [D3](#d3) | A flagged secret in ESLint and Prettier | Show the key `rules`, log no name | Keep `rules.<name>` | Key and logs are less precise |
-| [D4](#d4) | Merging rules | Dict keyed by language and statement, `model_copy` | Rebuild each merged `ExtractedRule` | Merged lists are not validated again |
-| [D5](#d5) | Packs in the step | Reuse the scan's `PluginRoll`, pass pairs to the extraction | Registry inside the extraction | Depends on the scan's plugin module |
-| [D6](#d6) | Secret text in a rule | Replace the statement and the cause by a hidden text | Drop the rule or mask the part | Their text is lost |
-| [D7](#d7) | Is the tool installed | First word of the command, injectable `which` | `shlex` or no check | An environment prefix is misjudged |
-| [D8](#d8) | Python readers' parsing | TOML parse in a base class, INI by `RawConfigParser`, editorconfig by hand | Duplicate parsing, `ConfigParser` | Base class shared by three readers |
-| [D9](#d9) | Mypy options reported | A fixed set of boolean checks | Every boolean option | Some checks are not reported |
-| [D10](#d10) | Line of a key | `KeyLines.find` returns `Optional[int]` | `line_of` with 1 as not found | Callers must handle `None` |
-| [D11](#d11) | Unmatched and unsupported names | `fnmatch` on patterns first, refuse a match with no reader | Return nothing when no reader accepts | A listed pattern with no reader is an unread file |
-| [D12](#d12) | Models for the outcome | Pydantic validates items | Validate each item by hand | Item errors carry the item's exception |
-| [D13](#d13) | Test layout | One file per module, inline cases, a stand-in pack | Fixture files, one big test, a mock | Helpers repeat |
-| [D14](#d14) | Split of the None test | Two tests, required and optional fields | One test for all | One more test name |
-| [D15](#d15) | READMEs | Edit in place, add a Linter section | Rewrite from the template | Sections not all re-checked |
+| [📜 D1](#d1) | A file with no reader | A new unsupported error, a subclass of the unreadable one | A sibling of `SELanguagePackError` | Catching the unreadable error also catches the unsupported one |
+| [📜 D2](#d2) | What a setting holds | `command` optional, new `key` and `tool` | Keep `command` required | Three near-identical validators |
+| [📜 D3](#d3) | A flagged secret in ESLint and Prettier | Show the key `rules`, log no name | Keep `rules.<name>` | Key and logs are less precise |
+| [📜 D4](#d4) | Merging rules | Dict keyed by language and statement, `model_copy` | Rebuild each merged `ExtractedRule` | Merged lists are not validated again |
+| [📜 D5](#d5) | Packs in the step | Reuse the scan's `PluginRoll`, pass pairs to the extraction | Registry inside the extraction | Depends on the scan's plugin module |
+| [📜 D6](#d6) | Secret text in a rule | Replace the statement and the cause by a hidden text | Drop the rule or mask the part | Their text is lost |
+| [📜 D7](#d7) | Is the tool installed | First word of the command, injectable `which` | `shlex` or no check | An environment prefix is misjudged |
+| [📜 D8](#d8) | Python readers' parsing | TOML parse in a base class, INI by `RawConfigParser`, editorconfig by hand | Duplicate parsing, `ConfigParser` | Base class shared by three readers |
+| [📜 D9](#d9) | Mypy options reported | A fixed set of boolean checks | Every boolean option | Some checks are not reported |
+| [📜 D10](#d10) | Line of a key | `KeyLines.find` returns `Optional[int]` | `line_of` with 1 as not found | Callers must handle `None` |
+| [📜 D11](#d11) | Unmatched and unsupported names | `fnmatch` on patterns first, refuse a match with no reader | Return nothing when no reader accepts | A listed pattern with no reader is an unread file |
+| [📜 D12](#d12) | Models for the outcome | Pydantic validates items | Validate each item by hand | Item errors carry the item's exception |
+| [📜 D13](#d13) | Test layout | One file per module, inline cases, a stand-in pack | Fixture files, one big test, a mock | Helpers repeat |
+| [📜 D14](#d14) | Split of the None test | Two tests, required and optional fields | One test for all | One more test name |
+| [📜 D15](#d15) | READMEs | Edit in place, add a Linter section | Rewrite from the template | Sections not all re-checked |
 
-## <a id="d1"></a>D1: A file with no reader
+## <a id="d1"></a>📜 D1: A file with no reader
 
 **Chosen:** `SELanguagePackSettingsUnsupportedError` subclasses the unreadable error · **Where:** [`src/hscaffold/model/extension/pack/exception/language_pack_errors.py:44`](../../../src/hscaffold/model/extension/pack/exception/language_pack_errors.py#L44) · **Source:** K06
 
@@ -41,7 +41,7 @@
 
 **Trade-off:** one except clause must come before the other. **Revisit when:** a caller needs to treat the two apart in more places.
 
-## <a id="d2"></a>D2: What a setting holds
+## <a id="d2"></a>📜 D2: What a setting holds
 
 **Chosen:** `command` optional, new optional `key` and `tool`, one validator shape each · **Where:** [`src/hscaffold/model/extension/pack/settings/setting.py:103`](../../../src/hscaffold/model/extension/pack/settings/setting.py#L103) · **Source:** K06, K01
 
@@ -53,7 +53,7 @@
 
 **Trade-off:** repeated code for the exceptions. **Revisit when:** a base for optional strings exists in the models.
 
-## <a id="d3"></a>D3: A flagged secret in ESLint and Prettier
+## <a id="d3"></a>📜 D3: A flagged secret in ESLint and Prettier
 
 **Chosen:** statement and key both show `rules`, and logs no longer hold the rule or option name · **Where:** [`src/hscaffold/extension/pack/typescript/settings/eslint.py`](../../../src/hscaffold/extension/pack/typescript/settings/eslint.py), [`prettier.py`](../../../src/hscaffold/extension/pack/typescript/settings/prettier.py) · **Source:** K09
 
@@ -64,7 +64,7 @@
 
 **Trade-off:** less precise key and logs. **Revisit when:** a safe way to tell a name from a secret exists. The same leak through `RuleSource.setting` is a follow-up ([EXPLAIN.md](EXPLAIN.md)).
 
-## <a id="d4"></a>D4: Merging rules
+## <a id="d4"></a>📜 D4: Merging rules
 
 **Chosen:** a dict keyed by (language, statement), merged with `model_copy(update=...)` · **Where:** [`src/hscaffold/module/adoption/linter/merge/merge.py:34`](../../../src/hscaffold/module/adoption/linter/merge/merge.py#L34) · **Source:** K10
 
@@ -75,7 +75,7 @@
 
 **Trade-off:** no second validation. **Revisit when:** `ExtractedRule` gains a rule across its sources.
 
-## <a id="d5"></a>D5: Packs in the step
+## <a id="d5"></a>📜 D5: Packs in the step
 
 **Chosen:** reuse `PluginRoll`; `LinterExtraction.extract` takes (finding, pack) pairs · **Where:** [`step.py:97`](../../../src/hscaffold/module/adoption/linter/step/step.py#L97), [`extraction.py:114`](../../../src/hscaffold/module/adoption/linter/extraction/extraction.py#L114) · **Source:** K10
 
@@ -86,7 +86,7 @@
 
 **Trade-off:** a dependency on the scan. **Revisit when:** another step needs packs, then move the roll to a shared place.
 
-## <a id="d6"></a>D6: Secret text in a rule
+## <a id="d6"></a>📜 D6: Secret text in a rule
 
 **Chosen:** `HIDDEN_FORMAT` replaces a statement holding a secret, `HIDDEN_MESSAGE` a cause · **Where:** [`rule.py:50`](../../../src/hscaffold/module/adoption/linter/rule/rule.py#L50), [`extraction.py:73`](../../../src/hscaffold/module/adoption/linter/extraction/extraction.py#L73) · **Source:** K10
 
@@ -98,7 +98,7 @@
 
 **Trade-off:** text lost. **Revisit when:** `SecretText` can mask a span.
 
-## <a id="d7"></a>D7: Is the tool installed
+## <a id="d7"></a>📜 D7: Is the tool installed
 
 **Chosen:** the first word of the command, through an injectable `which` defaulting to `shutil.which` · **Where:** [`rule.py:65`](../../../src/hscaffold/module/adoption/linter/rule/rule.py#L65) · **Source:** K10, K05
 
@@ -110,7 +110,7 @@
 
 **Trade-off:** rare misjudgement. **Revisit when:** a pack gives a command with an environment prefix.
 
-## <a id="d8"></a>D8: Python readers' parsing
+## <a id="d8"></a>📜 D8: Python readers' parsing
 
 **Chosen:** TOML parse and table walk in `PythonSettingReader`, error raised `from None`; INI with `RawConfigParser`; `.editorconfig` by hand · **Where:** [`reader.py:124`](../../../src/hscaffold/extension/pack/python/linter/reader.py#L124), [`mypy.py:105`](../../../src/hscaffold/extension/pack/python/linter/mypy/mypy.py#L105), [`editorconfig.py:88`](../../../src/hscaffold/extension/pack/python/linter/editorconfig/editorconfig.py#L88) · **Source:** K08
 
@@ -123,7 +123,7 @@
 
 **Trade-off:** a base class couples the readers. **Revisit when:** a reader needs a different parse.
 
-## <a id="d9"></a>D9: Mypy options reported
+## <a id="d9"></a>📜 D9: Mypy options reported
 
 **Chosen:** `strict` and a fixed set of boolean checks · **Where:** [`mypy.py:33`](../../../src/hscaffold/extension/pack/python/linter/mypy/mypy.py#L33) · **Source:** K08
 
@@ -134,7 +134,7 @@
 
 **Trade-off:** conservative (TKT-8). **Revisit when:** a check is found missing.
 
-## <a id="d10"></a>D10: Line of a key
+## <a id="d10"></a>📜 D10: Line of a key
 
 **Chosen:** `KeyLines.find` returns `Optional[int]`, `line_of` is `find` or 1 · **Where:** [`source.py:51`](../../../src/hscaffold/extension/pack/python/linter/source/source.py#L51) · **Source:** K08
 
@@ -145,7 +145,7 @@
 
 **Trade-off:** one more method. **Revisit when:** the inline-table gap of the follow-ups is closed.
 
-## <a id="d11"></a>D11: Unmatched and unsupported names
+## <a id="d11"></a>📜 D11: Unmatched and unsupported names
 
 **Chosen:** `fnmatch` against `PATTERNS` first, a match with no reader raises the unsupported error · **Where:** [`typescript/linter/linter.py:68`](../../../src/hscaffold/extension/pack/typescript/linter/linter.py#L68), [`python/linter/linter.py:68`](../../../src/hscaffold/extension/pack/python/linter/linter.py#L68) · **Source:** K09, plan
 
@@ -156,7 +156,7 @@
 
 **Trade-off:** a pattern with no reader always shows as unread. **Revisit when:** a reader is added for such a file.
 
-## <a id="d12"></a>D12: Models for the outcome
+## <a id="d12"></a>📜 D12: Models for the outcome
 
 **Chosen:** `LinterOutcome` checks the container and the item type, and lets Pydantic validate the items; `UnreadFile.validate_path` strips then calls `RelativePath().is_relative(allow_root=False)` · **Where:** [`outcome.py:46`](../../../src/hscaffold/model/module/adoption/linter/outcome/outcome.py#L46), [`file.py:50`](../../../src/hscaffold/model/module/adoption/linter/file/file.py#L50) · **Source:** K07
 
@@ -168,7 +168,7 @@
 
 **Trade-off:** two exception sources. **Revisit when:** callers need a single exception for the outcome.
 
-## <a id="d13"></a>D13: Test layout
+## <a id="d13"></a>📜 D13: Test layout
 
 **Chosen:** one test file per source module, cases built under `tmp_path` from inline strings, a stand-in pack extending `GenericPack`, output checked through `TtyProbe`, plain functions in place of mocks, the token assembled in the test and checked also through `caplog` at DEBUG · **Where:** [`test_ruff.py:19`](../../../tests/extension/pack/python/linter/ruff/test_ruff.py#L19), [`stand_in_pack.py:17`](../../../tests/module/adoption/linter/extraction/stand_in_pack.py#L17) · **Source:** K02 to K05
 
@@ -182,7 +182,7 @@
 
 **Trade-off:** `_shown` and `_lines` of the base are covered only indirectly. **Revisit when:** `GenericPack` changes its defaults.
 
-## <a id="d14"></a>D14: Split of the None test
+## <a id="d14"></a>📜 D14: Split of the None test
 
 **Chosen:** `test_none_is_refused_for_a_required_field` and `test_none_becomes_the_default` · **Where:** [`tests/model/extension/pack/settings/test_setting.py`](../../../tests/model/extension/pack/settings/test_setting.py) · **Source:** K01
 
@@ -193,7 +193,7 @@
 
 **Trade-off:** a seventh test. **Revisit when:** none.
 
-## <a id="d15"></a>D15: READMEs
+## <a id="d15"></a>📜 D15: READMEs
 
 **Chosen:** edit the four READMEs in place and add a Linter section; describe the output in prose; name the Python hooks as built · **Where:** [`src/hscaffold/module/adoption/README.md:92-94`](../../../src/hscaffold/module/adoption/README.md#L92-L94) · **Source:** K11, K12, fix after review
 
@@ -207,6 +207,6 @@ The container README [`src/hscaffold/extension/pack/README.md`](../../../src/hsc
 
 **Trade-off:** a possibly stale container README. **Revisit when:** the follow-up on the interface page is done.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 None.

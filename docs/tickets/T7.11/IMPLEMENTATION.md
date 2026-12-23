@@ -1,8 +1,8 @@
-# T7.11: Implementation choices
+# 🎫 T7.11: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - A file of the source is read, never changed, and a replaced page is backed up and confirmed first (BR-F2-01, criteria 3 and 4 of [TICKET.md](TICKET.md)).
 - The same source imported twice creates no page twice (REQ-T01-03, criterion 7).
@@ -10,24 +10,24 @@
 - One class per file, one entity per folder, logging, docstrings and layer rules of [`AGENT.md`](../../../AGENT.md), checked by `tests/convention/`.
 - Nothing is invented (TKT-8): the specifications give no `--yes` option for `adopt`.
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | No terminal, no `--yes` | Print its own line, write nothing, exit 1 | Add `--yes` to `adopt` | Import cannot be approved unattended |
-| [D2](#d2) | Importer on a managed project | Run only the importer stage | Check the stage in the step loop | One more helper |
-| [D3](#d3) | Map writes | Written after creation and after replacements | Write once at the end | One extra write |
-| [D4](#d4) | Pairing IDs with created pages | By position, `zip(strict=True)` | Look up by title or path | Relies on `create_all` order |
-| [D5](#d5) | Replacing pages | One at a time through `TextFile` | `TextFile.replace_all` | No rollback of the others |
-| [D6](#d6) | Package name | `importer/` | `import/` | Differs from the roadmap row |
-| [D7](#d7) | Shared reader helpers | Private methods of the base reader | Helper class, or duplication | Larger base class |
-| [D8](#d8) | Reader loggers | Each reader makes its own | Inherit the base logger | Small repeated constructor |
-| [D9](#d9) | Path validation | Reuse `RelativePath` | New regex per model | Model depends on the pack model folder |
-| [D10](#d10) | Map read errors | One `SEImporterMapUnreadable` | Let each escape | Less specific message |
-| [D11](#d11) | Capability folder pattern | Accept zero padding | `int()` conversion | Regex a little harder to read |
-| [D12](#d12) | Test data | Python strings in `tmp_path` and real objects | Markdown fixture files, mocks | Line numbers follow constants |
+| [📜 D1](#d1) | No terminal, no `--yes` | Print its own line, write nothing, exit 1 | Add `--yes` to `adopt` | Import cannot be approved unattended |
+| [📜 D2](#d2) | Importer on a managed project | Run only the importer stage | Check the stage in the step loop | One more helper |
+| [📜 D3](#d3) | Map writes | Written after creation and after replacements | Write once at the end | One extra write |
+| [📜 D4](#d4) | Pairing IDs with created pages | By position, `zip(strict=True)` | Look up by title or path | Relies on `create_all` order |
+| [📜 D5](#d5) | Replacing pages | One at a time through `TextFile` | `TextFile.replace_all` | No rollback of the others |
+| [📜 D6](#d6) | Package name | `importer/` | `import/` | Differs from the roadmap row |
+| [📜 D7](#d7) | Shared reader helpers | Private methods of the base reader | Helper class, or duplication | Larger base class |
+| [📜 D8](#d8) | Reader loggers | Each reader makes its own | Inherit the base logger | Small repeated constructor |
+| [📜 D9](#d9) | Path validation | Reuse `RelativePath` | New regex per model | Model depends on the pack model folder |
+| [📜 D10](#d10) | Map read errors | One `SEImporterMapUnreadable` | Let each escape | Less specific message |
+| [📜 D11](#d11) | Capability folder pattern | Accept zero padding | `int()` conversion | Regex a little harder to read |
+| [📜 D12](#d12) | Test data | Python strings in `tmp_path` and real objects | Markdown fixture files, mocks | Line numbers follow constants |
 
-## <a id="d1"></a>D1: What happens with no terminal and no `--yes`
+## <a id="d1"></a>📜 D1: What happens with no terminal and no `--yes`
 
 **Chosen:** `SourceImport` prints `UNATTENDED`, logs a warning and returns `FAILURE` · **Where:** [`src/hscaffold/module/adoption/importer/importer.py:171-177`](../../../src/hscaffold/module/adoption/importer/importer.py#L171-L177) · **Source:** FIX-K10+K04, review round 2
 
@@ -41,7 +41,7 @@
 
 **Revisit when:** `adopt` gets a `--yes` option.
 
-## <a id="d2"></a>D2: How the importer runs on a managed project
+## <a id="d2"></a>📜 D2: How the importer runs on a managed project
 
 **Chosen:** the managed check moved inside the `try` of `adopt`, with `_import_managed` running only the importer stage · **Where:** [`src/hscaffold/module/adoption/flow/flow.py:144`](../../../src/hscaffold/module/adoption/flow/flow.py#L144) · **Source:** K11
 
@@ -55,7 +55,7 @@
 
 **Revisit when:** the follow-up on `--scan-only` is decided.
 
-## <a id="d3"></a>D3: When the import map is written
+## <a id="d3"></a>📜 D3: When the import map is written
 
 **Chosen:** twice, after creation and after replacements · **Where:** [`importer.py:189`](../../../src/hscaffold/module/adoption/importer/importer.py#L189) and [`importer.py:204`](../../../src/hscaffold/module/adoption/importer/importer.py#L204) · **Source:** K10
 
@@ -68,7 +68,7 @@
 
 **Revisit when:** page creation becomes transactional.
 
-## <a id="d4"></a>D4: Pairing new IDs with created pages
+## <a id="d4"></a>📜 D4: Pairing new IDs with created pages
 
 **Chosen:** by position with `zip(strict=True)` · **Where:** [`importer.py:185`](../../../src/hscaffold/module/adoption/importer/importer.py#L185) · **Source:** K10
 
@@ -81,7 +81,7 @@
 
 **Revisit when:** `create_all` stops guaranteeing order.
 
-## <a id="d5"></a>D5: How the pages are rewritten
+## <a id="d5"></a>📜 D5: How the pages are rewritten
 
 **Chosen:** each page through `TextFile` read and write, `SETextFileError` mapped to `SEImporterPageUnwritable` · **Where:** [`importer.py:96`](../../../src/hscaffold/module/adoption/importer/importer.py#L96) · **Source:** K10
 
@@ -94,7 +94,7 @@
 
 **Revisit when:** a rollback of the whole import is required.
 
-## <a id="d6"></a>D6: Name of the package
+## <a id="d6"></a>📜 D6: Name of the package
 
 **Chosen:** `importer/` · **Where:** [`src/hscaffold/module/adoption/importer/importer.py`](../../../src/hscaffold/module/adoption/importer/importer.py) · **Source:** K12, [TICKET.md](TICKET.md) assumptions
 
@@ -107,7 +107,7 @@
 
 **Revisit when:** the roadmap row is corrected.
 
-## <a id="d7"></a>D7: Where the readers' shared helpers live
+## <a id="d7"></a>📜 D7: Where the readers' shared helpers live
 
 **Chosen:** private concrete methods of the base reader, only `read` abstract · **Where:** [`src/hscaffold/module/adoption/importer/source/source.py:44`](../../../src/hscaffold/module/adoption/importer/source/source.py#L44) · **Source:** K08
 
@@ -121,7 +121,7 @@
 
 **Revisit when:** a third reader needs different helpers.
 
-## <a id="d8"></a>D8: Loggers of the readers
+## <a id="d8"></a>📜 D8: Loggers of the readers
 
 **Chosen:** each reader defines its own `__init__`, calls `super().__init__()` without a logger and stores its own · **Where:** [`src/hscaffold/module/adoption/importer/source/bmad/bmad.py:50`](../../../src/hscaffold/module/adoption/importer/source/bmad/bmad.py#L50) · **Source:** K08
 
@@ -134,7 +134,7 @@
 
 **Revisit when:** the logger rule changes.
 
-## <a id="d9"></a>D9: Validating file and page paths
+## <a id="d9"></a>📜 D9: Validating file and page paths
 
 **Chosen:** reuse `RelativePath().is_relative(value, allow_root=False)` · **Where:** [`src/hscaffold/model/module/adoption/importer/item/item.py:161`](../../../src/hscaffold/model/module/adoption/importer/item/item.py#L161) · **Source:** K06
 
@@ -147,7 +147,7 @@
 
 **Revisit when:** the path check moves to a shared place.
 
-## <a id="d10"></a>D10: Errors when reading the map
+## <a id="d10"></a>📜 D10: Errors when reading the map
 
 **Chosen:** text, JSON and model errors wrapped in one `SEImporterMapUnreadable`, cause kept with `from error` · **Where:** [`src/hscaffold/module/adoption/importer/map/map.py:62`](../../../src/hscaffold/module/adoption/importer/map/map.py#L62) · **Source:** K09
 
@@ -160,7 +160,7 @@
 
 **Revisit when:** a caller needs to tell the cases apart.
 
-## <a id="d11"></a>D11: Zero-padded capability folders
+## <a id="d11"></a>📜 D11: Zero-padded capability folders
 
 **Chosen:** `r"^f0*([1-9][0-9]*)-"` · **Where:** [`src/hscaffold/module/adoption/importer/plan/plan.py:40`](../../../src/hscaffold/module/adoption/importer/plan/plan.py#L40) · **Source:** K09
 
@@ -173,7 +173,7 @@
 
 **Revisit when:** the folder naming of specifications changes.
 
-## <a id="d12"></a>D12: How the tests build their data
+## <a id="d12"></a>📜 D12: How the tests build their data
 
 **Chosen:** samples built from Python strings in `tmp_path`, real objects (a `TtyProbe` console, an `ImportingStep` with class attributes), `asyncio.run` for the step · **Where:** [`tests/module/adoption/importer/importer/helpers.py`](../../../tests/module/adoption/importer/importer/helpers.py) · **Source:** K02, K04, K05
 
@@ -187,6 +187,6 @@
 
 **Revisit when:** a sample grows too large to keep as strings.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 - `adopt --from` keeps no `--yes` option: supports [D1](#d1).

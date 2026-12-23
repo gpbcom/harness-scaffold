@@ -1,4 +1,4 @@
-# T5.06: Open and plan a ticket
+# 🎫 T5.06: Open and plan a ticket
 
 **Plan:** 🟢 Approved
 
@@ -9,23 +9,23 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [UC-F5-01](../../specs/02-functional/f05-tickets/use-cases/uc-f5-01-open-a-ticket-from-the-roadmap.md)
-- [UC-F5-02](../../specs/02-functional/f05-tickets/use-cases/uc-f5-02-plan-a-ticket-as-a-task-graph.md)
-- [UC-F5-03](../../specs/02-functional/f05-tickets/use-cases/uc-f5-03-approve-a-plan.md)
-- [S-F5-02](../../specs/02-functional/f05-tickets/screens/s-f5-02-plan-view.md)
-- [BR-F5-06](../../specs/02-functional/f05-tickets/business-rules/br-f5-06-a-ticket-states-nothing-the-specifications-and-the-roadmap-do-not-state.md)
+- [📝 UC-F5-01](../../specs/02-functional/f05-tickets/use-cases/uc-f5-01-open-a-ticket-from-the-roadmap.md)
+- [📝 UC-F5-02](../../specs/02-functional/f05-tickets/use-cases/uc-f5-02-plan-a-ticket-as-a-task-graph.md)
+- [📝 UC-F5-03](../../specs/02-functional/f05-tickets/use-cases/uc-f5-03-approve-a-plan.md)
+- [🖥️ S-F5-02](../../specs/02-functional/f05-tickets/screens/s-f5-02-plan-view.md)
+- [📏 BR-F5-06](../../specs/02-functional/f05-tickets/business-rules/br-f5-06-a-ticket-states-nothing-the-specifications-and-the-roadmap-do-not-state.md)
 - [📏 BR-F5-01 Nothing is built before a person approves the plan](../../specs/02-functional/f05-tickets/business-rules/br-f5-01-nothing-is-built-before-a-person-approves-the-plan.md)
 - [🗃️ E-F5-01 Ticket](../../specs/02-functional/f05-tickets/data/e-f5-01-ticket.md)
 - [🗃️ E-F5-02 Plan and task](../../specs/02-functional/f05-tickets/data/e-f5-02-plan-and-task.md)
 - [🔌 I-T01-01 Command line](../../specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
+- [Platforms](../../specs/05-non-functional/platforms.md#measure)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T5.06 builds `hscaffold ticket open`, `ticket plan` and the approval gate of `ticket run` as 29 tasks in 7 waves. Wave 1 holds 13 test tasks. The implementers then go from the foundation (errors, base flow, models) to the components (roadmap reader, specification index and ticket check, progress file, agent call, PLAN.md file, facts, plan view, approval gate), then the two flows and the command. The last wave updates the READMEs. The engine writes every file: the agents run read-only and return structured answers. No file of another open ticket is touched, and `pyproject.toml` and `uv.lock` are left alone.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The roadmap row names UC-F5-01 to UC-F5-03, BR-F5-01, BR-F5-06 and S-F5-02; E-F5-01, E-F5-02, the repository layout and I-T01-01 are linked because those use cases and the layout state what the ticket reads, writes and where it lives.
 - The use cases and the plan view are Proposed, so the ticket keeps their wording until the owner confirms them.
@@ -62,7 +62,7 @@ T5.06 builds `hscaffold ticket open`, `ticket plan` and the approval gate of `ti
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -106,7 +106,7 @@ T5.06 builds `hscaffold ticket open`, `ticket plan` and the approval gate of `ti
 | 6 | [K27](#k27) Write the README of the ticket module | 📝 doc-writer | [K24](#k24), [K25](#k25) | none |
 | 7 | [K28](#k28) Update the README of the commands | 📝 doc-writer | [K26](#k26) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -204,7 +204,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Write the tests of the ticket errors, base flow and placeholder file
 
@@ -222,6 +222,7 @@ flowchart LR
 
 **Brief:**
 
+~~~~text
 Write the tests of the foundation of the ticket module, before its code, against the pinned interface only.
 
 Cover:
@@ -255,7 +256,7 @@ class TicketFlow:
     def __init__(self, root: Path, console: Optional[TerminalConsole] = None, logger: Optional[Logger] = None) -> None
     def harness(self) -> HarnessConfig   # raises SETicketConfigRefused (missing, unreadable or invalid file), SETicketModuleOff (modules.tickets is false)
     def ticket_id(self, text: str) -> str   # the stripped ID; raises SETicketIdInvalid
-    def folder(self, ticket_id: str) -> Path   # &lt;root>/docs/tickets/&lt;ID>
+    def folder(self, ticket_id: str) -> Path   # <root>/docs/tickets/<ID>
     def relative(self, path: Path) -> str   # path relative to root, written with /
 
 # src/hscaffold/module/ticket/opening/placeholder/file.py
@@ -263,6 +264,7 @@ class PlaceholderFile:
     PLACEHOLDER: ClassVar[Pattern[str]]   # {{name}}, name in kebab-case, spaces allowed inside the braces
     def __init__(self, text_file: Optional[TextFile] = None, logger: Optional[Logger] = None) -> None
     def fill(self, path: Path, values: Dict[str, str]) -> str   # one pass; raises SETicketPlaceholderMissing naming the placeholder that has no value
+~~~~
 
 ### <a id="k02"></a>K02: Write the tests of the ticket row, ticket draft and plan answer models
 
@@ -280,6 +282,7 @@ class PlaceholderFile:
 
 **Brief:**
 
+~~~~text
 Write the tests of three Pydantic models, before their code, against the pinned interface only.
 
 Each model gets one `Test<Model>` class with the six tests of `AGENT.md`: `test_defaults`, `test_full_valid_construction`, `test_none_becomes_the_default`, `test_rejects_bad_values` (parametrised, each with its specific exception), `test_rejects_unknown_keys` and `test_round_trip`. Add for `PlanAnswer`: a task with an empty `brief`, and one with no file, are refused with `SEPlanAnswerInvalidTasks` whose cause names the task ID and the field (UC-F5-02, acceptance criterion 9). Add for `TicketDraft`: the kebab-case key `out-of-scope` is read and written.
@@ -324,6 +327,7 @@ class PlanAnswer(BaseModel):
     assumptions: List[str] = []   # non-empty strings; None becomes []
 # src/hscaffold/model/plan/answer/exception/plan_answer_exceptions.py, re-exported by its package:
 # SEInvalidPlanAnswerException, SEPlanAnswerInvalidAssumptions, SEPlanAnswerInvalidTasks (its cause names the task's id, or its position, and the refusal of PlanTask)
+~~~~
 
 ### <a id="k03"></a>K03: Write the tests of the roadmap reader
 
@@ -340,6 +344,7 @@ class PlanAnswer(BaseModel):
 
 **Brief:**
 
+~~~~text
 Write the tests of the reader of the roadmap, before its code, against the pinned interface only.
 
 Build a small roadmap in `tmp_path` (the builder goes in `helpers.py`) with the shape of this repository's [P5 page](docs/specs/00-vision/roadmap/phases/06-p5-orchestrator-and-tickets.md) and [ticket graph](docs/specs/00-vision/roadmap/phases/gantt/ticket-graph.json): an H1, an epic table whose ticket cell reads `13: T1.01 to T1.05, T1.07`, a `### <a id="s01"></a>S01: ...` heading, then a four-column table `| Ticket | Delivers | Where | Done when |`.
@@ -362,7 +367,8 @@ class Roadmap:
 # Uses hscaffold.model.ticket.row.row.RoadmapTicketRow with the fields
 #   id, title, phase_title, phase_page, sprint, epic: Optional[str] ("E5.2 Tickets"), delivers, where, done_when, prerequisites: List[str]
 #   phase_page is relative to the root with /; delivers, where and done_when hold the labels of their Markdown links, never the links.
-# Uses hscaffold.module.ticket.exception.SETicketUnknown (cause "Unknown ticket &lt;ID>.") and SETicketRoadmapUnreadable, both (cause, action).
+# Uses hscaffold.module.ticket.exception.SETicketUnknown (cause "Unknown ticket <ID>.") and SETicketRoadmapUnreadable, both (cause, action).
+~~~~
 
 ### <a id="k04"></a>K04: Write the tests of the specification item index and the ticket check
 
@@ -379,6 +385,7 @@ class Roadmap:
 
 **Brief:**
 
+~~~~text
 Write the tests of two classes, before their code, against the pinned interface only: the index that finds the page of each specification ID, and the check of a `TICKET.md`.
 
 Index: every ID shape is found in a text in order of first citation and once; a range `UC-F5-01 to UC-F5-03` gives its three IDs; a ticket ID (`T5.06`), a sprint (`S15`) and an epic (`E5.2`) are no items; each ID resolves to the page whose file name starts with it in lower case, an `NFR-` ID to the page of `05-non-functional/` that holds it; pages of `_templates/` are left out; an ID with no page is in `missing`.
@@ -391,7 +398,7 @@ Specifications: [BR-F5-06](docs/specs/02-functional/f05-tickets/business-rules/b
 
 Interface (the tests and the code meet on it): # src/hscaffold/module/ticket/opening/item/index.py
 class SpecItemIndex:
-    ITEM: ClassVar[Pattern[str]]   # UC|FL|BR|E|S|REQ|I-(F&lt;n>|T&lt;nn>)-&lt;nn>, NFR-&lt;WORD>-&lt;nn>, D&lt;n>, Q&lt;n>, as whole words
+    ITEM: ClassVar[Pattern[str]]   # UC|FL|BR|E|S|REQ|I-(F<n>|T<nn>)-<nn>, NFR-<WORD>-<nn>, D<n>, Q<n>, as whole words
     TEMPLATES_FOLDER: ClassVar[str] = "_templates"
     NON_FUNCTIONAL_FOLDER: ClassVar[str] = "05-non-functional"
     specs: Path
@@ -408,6 +415,7 @@ class TicketCheck:
     index: SpecItemIndex
     def __init__(self, specs: Path, index: Optional[SpecItemIndex] = None, logger: Optional[Logger] = None) -> None
     def problems(self, text: str, folder: Path, specs: bool = True) -> List[str]   # one sentence per problem, empty when sound; links are resolved from folder, the ticket's folder; specs=False checks the sections and the links only
+~~~~
 
 ### <a id="k05"></a>K05: Write the tests of the progress file of a ticket
 
@@ -459,6 +467,7 @@ class TicketProgressFile:
 
 **Brief:**
 
+~~~~text
 Write the tests of the class that asks one agent for a structured answer, before its code, against the pinned interface only.
 
 Use the real run of T5.02 with the stand-in of `tests/orchestrator/run/agent/stand_in_ai_tool.py`: `StandInAiToolAdapter(script=...)` runs a Python script that gets the prompt on its standard input and whose printed JSON object is the structured answer. Run the coroutine with `asyncio.run`, never an async test.
@@ -481,6 +490,7 @@ class TicketAgent:
 # Uses hscaffold.module.ticket.opening.placeholder.file.PlaceholderFile.fill(path: Path, values: Dict[str, str]) -> str, whose placeholders read {{name}}.
 # Uses hscaffold.module.ticket.exception: SETicketAgentAnswerInvalid (exit 1), SETicketToolMissing (exit 2), SETicketPlaceholderMissing (exit 1), all (cause, action).
 # Uses hscaffold.module.lifecycle.toolset.toolset.Toolset, hscaffold.orchestrator.run.agent.request.AgentRunRequestBuilder and hscaffold.orchestrator.run.agent.factory.factory.AgentRunFactory.
+~~~~
 
 ### <a id="k07"></a>K07: Write the tests of opening a ticket
 
@@ -499,6 +509,7 @@ class TicketAgent:
 
 **Brief:**
 
+~~~~text
 Write the tests of `hscaffold ticket open`, at the level of its module, before its code, against the pinned interface only.
 
 `helpers.py` builds a sample project in a folder: a `harness.yaml` (the shape of `HARNESS_YAML` in `tests/command/rule/test_rule.py`, with `modules: {tickets: true, specs: true}`), a phase page `01-p1-sample.md` in `docs/specs/00-vision/roadmap/phases/` with an H1, an epic table and a `### <a id="s01"></a>S01: Sample` table `| Ticket | Delivers | Where | Done when |`, its `gantt/ticket-graph.json` (`{"tickets": {"T1.01": {"deps": [], "sprint": "S01"}}}`), and three specification pages. It also gives the script of a stand-in ticket-writer for `StandInAiToolAdapter(script=...)` of `tests/orchestrator/run/agent/stand_in_ai_tool.py`, which prints a JSON object with `delivers`, `criteria`, `sections`, `out-of-scope` and `assumptions`.
@@ -521,7 +532,7 @@ class TicketTemplate:
     def prompt_path(self) -> Path
     def render(self, row: RoadmapTicketRow, roadmap_link: str, items: Dict[str, str], draft: TicketDraft) -> str
         # items: each ID with its link relative to the ticket's folder; the sections of the page, in order:
-        # "# &lt;ID>: &lt;title>", "## Roadmap" (phase, sprint, epic, where, prerequisites or none), "## What it delivers", "## Specifications" ("- [&lt;ID>](&lt;link>)" per item, then draft.sections),
+        # "# <ID>: <title>", "## Roadmap" (phase, sprint, epic, where, prerequisites or none), "## What it delivers", "## Specifications" ("- [<ID>](<link>)" per item, then draft.sections),
         # "## Acceptance criteria" (the done-when of the roadmap, then draft.criteria), "## Out of scope" (draft.out_of_scope, or none)
 
 # src/hscaffold/module/ticket/opening/opening.py
@@ -531,15 +542,16 @@ class TicketOpening(TicketFlow):
     NO_SPECS: ClassVar[str] = "The specs module is off, so the ticket links its roadmap row only."   # the assumption recorded then
     def __init__(self, root: Path, console: Optional[TerminalConsole] = None, adapter: Optional[AiToolAdapter] = None, logger: Optional[Logger] = None) -> None
     async def open(self, ticket_id: str) -> ExitCode
-        # ExitCode.SUCCESS, after printing two lines on the console: the path of TICKET.md relative to the root, then "hscaffold ticket plan &lt;ID>"
+        # ExitCode.SUCCESS, after printing two lines on the console: the path of TICKET.md relative to the root, then "hscaffold ticket plan <ID>"
         # raises SETicketIdInvalid, SETicketConfigRefused, SETicketModuleOff, SETicketUnknown, SETicketRoadmapUnreadable, SETicketItemUnknown (names every ID with no page),
         # SETicketUnspecified (no item in the row and no specification link in draft.sections), SETicketAgentAnswerInvalid (the draft is refused), SETicketCheckFailed (its cause lists each problem)
 
-# TicketFlow (hscaffold.module.ticket.flow) gives root, console, harness(), ticket_id(text), folder(ticket_id) (&lt;root>/docs/tickets/&lt;ID>) and relative(path).
+# TicketFlow (hscaffold.module.ticket.flow) gives root, console, harness(), ticket_id(text), folder(ticket_id) (<root>/docs/tickets/<ID>) and relative(path).
 # RoadmapTicketRow (hscaffold.model.ticket.row.row): id, title, phase_title, phase_page, sprint, epic, delivers, where, done_when, prerequisites.
 # TicketDraft (hscaffold.model.ticket.draft.draft): delivers, criteria, sections = "", out_of_scope = "" (key "out-of-scope"), assumptions = [].
 # TicketCheck(specs: Path).problems(text: str, folder: Path, specs: bool = True) -> List[str] (hscaffold.module.ticket.opening.check.check).
 # The exceptions are in hscaffold.module.ticket.exception.
+~~~~
 
 ### <a id="k08"></a>K08: Write the tests of the plan file, its page and its waves
 
@@ -558,6 +570,7 @@ class TicketOpening(TicketFlow):
 
 **Brief:**
 
+~~~~text
 Write the tests of the three classes that make `PLAN.md`, before their code, against the pinned interface only. `helpers.py` gives a builder of `PlanTask`, as `tests/orchestrator/graph/helpers.py` does, and a valid three-wave plan (two test-writer tasks, two implementer tasks, one doc-writer task).
 
 Arrangement: two tasks of one wave that own one file end in two waves, the later one in plan order depending on the earlier, and the move is described; three tasks on one file end in three waves; a plan with no shared file comes back unchanged with no move; a cycle, an unknown dependency, an agent no plan may use (`planner`) and a code task with no tests raise the `SEGraphError` subclass of T5.01.
@@ -575,12 +588,12 @@ class PlanArrangement:
     def waves(self, tasks: List[PlanTask]) -> List[List[PlanTask]]   # TaskGraph(tasks, AGENT_ROLES).waves(); raises SEGraphError
     def arrange(self, tasks: List[PlanTask]) -> Tuple[List[PlanTask], List[str]]
         # the tasks in plan order, a task that shares a file with an earlier one of its wave made to depend on it, and one sentence per move
-        # ("K03 moved to a later wave: it shares &lt;file> with K02."); raises every other SEGraphError
+        # ("K03 moved to a later wave: it shares <file> with K02."); raises every other SEGraphError
 
 # src/hscaffold/module/ticket/plan/page/page.py
 class PlanPage:
     def __init__(self, logger: Optional[Logger] = None) -> None
-    def render(self, waves: List[List[PlanTask]]) -> str   # "## Waves" (table), "## Dependency graph" (one &#96;&#96;&#96;mermaid flowchart), "## Tasks" ("### &lt;ID>: &lt;title>" per task)
+    def render(self, waves: List[List[PlanTask]]) -> str   # "## Waves" (table), "## Dependency graph" (one ```mermaid flowchart), "## Tasks" ("### <ID>: <title>" per task)
 
 # src/hscaffold/module/ticket/plan/file.py
 class TicketPlanFile:
@@ -588,13 +601,13 @@ class TicketPlanFile:
     AWAITING: ClassVar[str] = "**Plan:** 🟡 Awaiting approval"
     APPROVED: ClassVar[str] = "**Plan:** 🟢 Approved"
     PUSH_PREFIX: ClassVar[str] = "**Push:**"
-    VIEW_START: ClassVar[str] = "&lt;!-- plan:view -->"
-    VIEW_END: ClassVar[str] = "&lt;!-- /plan:view -->"
+    VIEW_START: ClassVar[str] = "<!-- plan:view -->"
+    VIEW_END: ClassVar[str] = "<!-- /plan:view -->"
     folder: Path
     path: Path   # folder / FILE_NAME
     def __init__(self, folder: Path, arrangement: Optional[PlanArrangement] = None, page: Optional[PlanPage] = None, text_file: Optional[TextFile] = None, logger: Optional[Logger] = None) -> None
     def exists(self) -> bool
-    def write(self, title: str, tasks: List[PlanTask]) -> None   # AWAITING as the very first line, "# Plan of &lt;folder name>: &lt;title>", the view between its markers, then the tasks as one json array in a fenced json block inside &lt;details>; raises SEGraphError and writes nothing then
+    def write(self, title: str, tasks: List[PlanTask]) -> None   # AWAITING as the very first line, "# Plan of <folder name>: <title>", the view between its markers, then the tasks as one json array in a fenced json block inside <details>; raises SEGraphError and writes nothing then
     def tasks(self) -> List[PlanTask]   # read from the json block; raises SETicketPlanUnreadable (no file, not one json block, not JSON, a task refused, naming the task and the field)
     def waves(self) -> List[List[PlanTask]]   # of tasks(); raises SETicketPlanUnreadable, SEGraphError
     def approved(self) -> bool   # the status line is exactly APPROVED
@@ -603,6 +616,7 @@ class TicketPlanFile:
     def void(self) -> None   # writes AWAITING in place of the status line
 
 # PlanTask: hscaffold.model.plan.task.task; AgentRole: hscaffold.model.plan.enums; TaskGraph: hscaffold.orchestrator.graph.graph; SEGraphError and its subclasses: hscaffold.orchestrator.exception; SETicketPlanUnreadable: hscaffold.module.ticket.exception.
+~~~~
 
 ### <a id="k09"></a>K09: Write the tests of the held files and the planner's facts
 
@@ -619,6 +633,7 @@ class TicketPlanFile:
 
 **Brief:**
 
+~~~~text
 Write the tests of two classes, before their code, against the pinned interface only: the files the other open tickets hold, and the facts the engine gives the planner.
 
 Write the plans of the other tickets with `TicketPlanFile(folder).write(title, tasks)` in `tmp_path`, so that the tests read what the engine writes.
@@ -634,7 +649,7 @@ class TicketHolding:
     tickets: Path   # the folder of the tickets
     def __init__(self, tickets: Path, logger: Optional[Logger] = None) -> None
     def held(self, ticket_id: str) -> Dict[str, List[str]]   # each other open ticket, sorted, with the sorted files its plan lists; open: it has a PLAN.md whose push() is not "APPROVED"
-    def holders(self, ticket_id: str, files: List[str]) -> List[str]   # "T1.02 (&lt;file>, &lt;file>)" per other open ticket that holds one of the files
+    def holders(self, ticket_id: str, files: List[str]) -> List[str]   # "T1.02 (<file>, <file>)" per other open ticket that holds one of the files
 
 # src/hscaffold/module/ticket/plan/fact/facts.py
 class PlannerFacts:
@@ -642,11 +657,12 @@ class PlannerFacts:
     root: Path
     tickets: Path
     def __init__(self, root: Path, tickets: Path, holding: Optional[TicketHolding] = None, text_file: Optional[TextFile] = None, logger: Optional[Logger] = None) -> None
-    def write(self, row: RoadmapTicketRow) -> Path   # writes &lt;tickets>/&lt;ID>/tests-evidences/planner-facts.md and gives its path
+    def write(self, row: RoadmapTicketRow) -> Path   # writes <tickets>/<ID>/tests-evidences/planner-facts.md and gives its path
         # sections: "## Open tickets", "## Shared files", "## Folders", "## Prerequisites"; an empty section says "None."
 
 # Uses TicketPlanFile (hscaffold.module.ticket.plan.file): TicketPlanFile(folder: Path), exists() -> bool, write(title: str, tasks: List[PlanTask]) -> None, tasks() -> List[PlanTask] (raises SETicketPlanUnreadable), push() -> str ("-", "AWAITING CODE REVIEW" or "APPROVED").
 # Uses RoadmapTicketRow (hscaffold.model.ticket.row.row): id, title, phase_title, phase_page, sprint, epic, delivers, where (paths between backticks, separated by commas), done_when, prerequisites: List[str].
+~~~~
 
 ### <a id="k10"></a>K10: Write the tests of the plan view
 
@@ -662,6 +678,7 @@ class PlannerFacts:
 
 **Brief:**
 
+~~~~text
 Write the tests of the plan view of S-F5-02, before its code, against the pinned interface only. Write the plan with `TicketPlanFile.write` in `tmp_path` and print to a `StringIO` through `TerminalConsole(ModeProbe(plain=True, stdout=<StringIO>))`; set `COLUMNS` in the probe's `environment` for a width, and check how `src/hscaffold/terminal/mode/mode.py` reads it.
 
 One test per state of the screen page: awaiting approval; approved, with the push awaiting review and approved; stale (the json block edited after the view) prints `STALE: render again before approving`; no plan prints `No plan yet. Run: hscaffold ticket plan <ID>`; an invalid plan lets `SETicketPlanUnreadable` through. Also: each wave with its tasks in order, the agent, the title, `after K01 K02` and the files; the line of the counts (`5 tasks, 3 waves, up to 2 agents at once.`), the agents at once never above the default `max-agents` of `OrchestratorConfig`; `Held by: nothing.` and the holders; `Assumptions: none.` and the list; the last two lines name the approval line, the path of `PLAN.md` with `/` and `hscaffold ticket run <ID>`; under 80 columns each task takes two lines; the plain output holds no escape code, and the status is a word.
@@ -678,13 +695,14 @@ class PlanScreen:
     def __init__(self, console: Optional[TerminalConsole] = None, logger: Optional[Logger] = None) -> None
     def show(self, ticket_id: str, title: str, plan: TicketPlanFile, location: str, held_by: List[str], assumptions: List[str]) -> None
         # location: the path of PLAN.md relative to the project root, with /
-        # prints in order: the header "Plan of &lt;ID> &lt;title>", "Plan: AWAITING APPROVAL|APPROVED   Push: &lt;plan.push()>", STALE when plan.current() is false,
-        # the waves ("Wave 1", then per task its ID, agent, title, "after &lt;IDs>" when it has dependencies, and its files), "&lt;n> tasks, &lt;m> waves, up to &lt;k> agents at once. Held by: &lt;holders, or nothing>.",
-        # "Assumptions: none." or one line per assumption, "To approve: set the line `**Plan:** 🟢 Approved` in &lt;location>", "Then run: hscaffold ticket run &lt;ID>"
+        # prints in order: the header "Plan of <ID> <title>", "Plan: AWAITING APPROVAL|APPROVED   Push: <plan.push()>", STALE when plan.current() is false,
+        # the waves ("Wave 1", then per task its ID, agent, title, "after <IDs>" when it has dependencies, and its files), "<n> tasks, <m> waves, up to <k> agents at once. Held by: <holders, or nothing>.",
+        # "Assumptions: none." or one line per assumption, "To approve: set the line `**Plan:** 🟢 Approved` in <location>", "Then run: hscaffold ticket run <ID>"
         # the two last lines only while the plan awaits approval; raises SETicketPlanUnreadable, SEGraphError
 
 # Uses TicketPlanFile (hscaffold.module.ticket.plan.file): TicketPlanFile(folder: Path), exists() -> bool, write(title: str, tasks: List[PlanTask]) -> None, waves() -> List[List[PlanTask]], approved() -> bool, push() -> str ("-", "AWAITING CODE REVIEW" or "APPROVED"), current() -> bool; its first line is "**Plan:** 🟡 Awaiting approval" or "**Plan:** 🟢 Approved".
 # Uses OrchestratorConfig().max_agents (hscaffold.model.config.orchestrator.config).
+~~~~
 
 ### <a id="k11"></a>K11: Write the tests of the approval gate
 
@@ -700,6 +718,7 @@ class PlanScreen:
 
 **Brief:**
 
+~~~~text
 Write the tests of the gate that `hscaffold ticket run` meets first, before its code, against the pinned interface only. Build a project in `tmp_path` with a valid `harness.yaml` (the shape of `HARNESS_YAML` in `tests/command/rule/test_rule.py`, with `modules: {tickets: true}`) and write the plan with `TicketPlanFile.write`.
 
 Cover: a plan awaiting approval raises `SETicketPlanNotApproved`, whose message says the plan is not approved and how to approve it, and no file changes; no plan raises `SETicketPlanMissing`; an approved and unchanged plan passes and `PROGRESS.md` holds the event `Plan approved`, once after two checks; an approved plan whose json block changed raises `SETicketPlanStale`, its line goes back to awaiting approval and `PROGRESS.md` holds the event of the void approval; after a new approval of a plan written again, a second `Plan approved` event is added; `answer` on an approved plan returns a failure, says that nothing was built and creates no file but `PROGRESS.md`; an invalid ID raises `SETicketIdInvalid`.
@@ -716,10 +735,11 @@ class PlanApprovalGate(TicketFlow):
         # raises SETicketIdInvalid, SETicketConfigRefused, SETicketModuleOff, SETicketPlanMissing, SETicketPlanNotApproved, SETicketPlanStale (after void() and VOID_EVENT), SETicketPlanUnreadable
     def answer(self, ticket_id: str) -> ExitCode   # check(), then prints NOT_BUILT and returns ExitCode.FAILURE; builds nothing
 
-# TicketFlow (hscaffold.module.ticket.flow) gives root, console, harness(), ticket_id(text), folder(ticket_id) (&lt;root>/docs/tickets/&lt;ID>) and relative(path).
+# TicketFlow (hscaffold.module.ticket.flow) gives root, console, harness(), ticket_id(text), folder(ticket_id) (<root>/docs/tickets/<ID>) and relative(path).
 # Uses TicketPlanFile (hscaffold.module.ticket.plan.file): TicketPlanFile(folder: Path), exists() -> bool, write(title: str, tasks: List[PlanTask]) -> None, approved() -> bool, current() -> bool, void() -> None; its first line is "**Plan:** 🟡 Awaiting approval" or "**Plan:** 🟢 Approved".
 # Uses TicketProgressFile (hscaffold.module.ticket.opening.progress.file): TicketProgressFile(folder: Path), events() -> List[str], add_event(text: str, moment: Optional[datetime] = None) -> None.
 # The exceptions are in hscaffold.module.ticket.exception, all with exit code 1 for a plan that cannot run.
+~~~~
 
 ### <a id="k12"></a>K12: Write the tests of planning a ticket
 
@@ -737,6 +757,7 @@ class PlanApprovalGate(TicketFlow):
 
 **Brief:**
 
+~~~~text
 Write the tests of `hscaffold ticket plan`, at the level of its module, before its code, against the pinned interface only.
 
 `helpers.py` builds a sample project in `tmp_path`: a `harness.yaml` (the shape of `HARNESS_YAML` in `tests/command/rule/test_rule.py`, with `modules: {tickets: true, specs: true}`), a phase page `01-p1-sample.md` in `docs/specs/00-vision/roadmap/phases/` with an H1 and a `### <a id="s01"></a>S01: Sample` table `| Ticket | Delivers | Where | Done when |`, its `gantt/ticket-graph.json` (`{"tickets": {"T1.01": {"deps": [], "sprint": "S01"}}}`), one specification page, and a sound `TICKET.md` with the five sections `## Roadmap`, `## What it delivers`, `## Specifications`, `## Acceptance criteria` and `## Out of scope`. The stand-in planner is `StandInAiToolAdapter(script=...)` of `tests/orchestrator/run/agent/stand_in_ai_tool.py`: its script reads the prompt on its standard input and prints the answer. A counter file lets a script answer differently the second time. The first line of the prompt, `Agent: ticket-writer` or `Agent: planner`, tells which agent is asked.
@@ -763,10 +784,11 @@ class TicketPlanning(TicketFlow):
 # The planner answers one JSON object: {"tasks": [{"id", "title", "agent", "depends-on", "files", "brief", "done-when", "covers", "interface"}], "assumptions": [str]}.
 # The ticket-writer answers one JSON object: {"delivers", "criteria", "sections", "out-of-scope", "assumptions"}.
 
-# TicketFlow (hscaffold.module.ticket.flow) gives root, console, harness(), ticket_id(text), folder(ticket_id) (&lt;root>/docs/tickets/&lt;ID>) and relative(path).
+# TicketFlow (hscaffold.module.ticket.flow) gives root, console, harness(), ticket_id(text), folder(ticket_id) (<root>/docs/tickets/<ID>) and relative(path).
 # Uses TicketPlanFile (hscaffold.module.ticket.plan.file): TicketPlanFile(folder: Path), exists() -> bool, write(title: str, tasks: List[PlanTask]) -> None, tasks() -> List[PlanTask], waves() -> List[List[PlanTask]], approved() -> bool.
 # Uses TicketProgressFile (hscaffold.module.ticket.opening.progress.file): TicketProgressFile(folder: Path), assumptions() -> List[str], events() -> List[str].
 # The exceptions are in hscaffold.module.ticket.exception.
+~~~~
 
 ### <a id="k13"></a>K13: Write the tests of the ticket command
 
@@ -784,6 +806,7 @@ class TicketPlanning(TicketFlow):
 
 **Brief:**
 
+~~~~text
 Write the tests of the command group `hscaffold ticket`, before its code, against the pinned interface only, through `HscaffoldCommand().application()` and Typer's `CliRunner`, as `tests/command/rule/test_rule.py` does.
 
 `conftest.py` gives a sample project (a `harness.yaml` with the tool `claude-code` and `modules: {tickets: true, specs: true}`, a phase page `01-p1-sample.md` in `docs/specs/00-vision/roadmap/phases/` with an H1 and a `### <a id="s01"></a>S01: Sample` table `| Ticket | Delivers | Where | Done when |`, its `gantt/ticket-graph.json` as `{"tickets": {"T1.01": {"deps": [], "sprint": "S01"}}}`, three specification pages), the working folder set to it, and a stand-in `claude` executable put first on `PATH`: a launcher script, `.cmd` on Windows and `sh` elsewhere, written as `tests/contract/ai/headless/conftest.py` writes its own. It answers `--version`, reads the prompt on its standard input, and prints Claude Code's envelope, `{"result": "<the answer as a JSON text>", "is_error": false}`, with the ticket-writer's answer when the prompt holds `Agent: ticket-writer` and the planner's when it holds `Agent: planner`.
@@ -813,6 +836,7 @@ class TicketCommand(LifecycleCommand):
 # hscaffold.module.ticket.plan.approval.gate.PlanApprovalGate(root: Path).answer(ticket_id: str) -> ExitCode
 # Exceptions of hscaffold.module.ticket.exception: SETicketItemUnknown (exit 1), SETicketPlanNotApproved (exit 1), SETicketUnknown (exit 2), SETicketIdInvalid (exit 2).
 # The ticket-writer answers {"delivers", "criteria", "sections", "out-of-scope", "assumptions"}; the planner answers {"tasks": [{"id", "title", "agent", "depends-on", "files", "brief", "done-when", "covers", "interface"}], "assumptions"}.
+~~~~
 
 ### <a id="k14"></a>K14: Write the ticket errors, base flow and placeholder file
 
@@ -833,6 +857,7 @@ class TicketCommand(LifecycleCommand):
 
 **Brief:**
 
+~~~~text
 Write the foundation every class of the ticket module uses, so that the tests of K01 pass.
 
 - The error family, on the model of `src/hscaffold/module/rule/exception/rule_errors.py`: the base first, the others sorted by name, each with its `EXIT_CODE` in its `Attributes:`, re-exported by the package through a sorted `__all__`.
@@ -864,7 +889,7 @@ class TicketFlow:
     def __init__(self, root: Path, console: Optional[TerminalConsole] = None, logger: Optional[Logger] = None) -> None
     def harness(self) -> HarnessConfig   # raises SETicketConfigRefused (missing, unreadable or invalid file), SETicketModuleOff (modules.tickets is false)
     def ticket_id(self, text: str) -> str   # the stripped ID; raises SETicketIdInvalid
-    def folder(self, ticket_id: str) -> Path   # &lt;root>/docs/tickets/&lt;ID>
+    def folder(self, ticket_id: str) -> Path   # <root>/docs/tickets/<ID>
     def relative(self, path: Path) -> str   # path relative to root, written with /
 
 # src/hscaffold/module/ticket/opening/placeholder/file.py
@@ -872,6 +897,7 @@ class PlaceholderFile:
     PLACEHOLDER: ClassVar[Pattern[str]]   # {{name}}, name in kebab-case, spaces allowed inside the braces
     def __init__(self, text_file: Optional[TextFile] = None, logger: Optional[Logger] = None) -> None
     def fill(self, path: Path, values: Dict[str, str]) -> str   # one pass; raises SETicketPlaceholderMissing naming the placeholder that has no value
+~~~~
 
 ### <a id="k15"></a>K15: Write the ticket row, ticket draft and plan answer models
 
@@ -899,6 +925,7 @@ class PlaceholderFile:
 
 **Brief:**
 
+~~~~text
 Write the three Pydantic models of the ticket method, so that the tests of K02 pass: the row of the roadmap, what the ticket-writer answers, and what the planner answers.
 
 Follow `src/hscaffold/model/plan/task/task.py` and its exceptions for the style: one exception per field, `mode="before"` validators without `@classmethod`, `None` turned into the default, strings stripped and empty ones refused. `TicketDraft` reads and writes kebab-case keys as `PlanTask` does. `PlanAnswer.validate_tasks` validates each item as a `PlanTask` and catches `ValidationError` and `SEInvalidModelException`, so that its cause names the task and the field at fault: the planner is sent that text back.
@@ -943,6 +970,7 @@ class PlanAnswer(BaseModel):
     assumptions: List[str] = []   # non-empty strings; None becomes []
 # src/hscaffold/model/plan/answer/exception/plan_answer_exceptions.py, re-exported by its package:
 # SEInvalidPlanAnswerException, SEPlanAnswerInvalidAssumptions, SEPlanAnswerInvalidTasks (its cause names the task's id, or its position, and the refusal of PlanTask)
+~~~~
 
 ### <a id="k17"></a>K17: Write the specification item index and the ticket check
 
@@ -961,6 +989,7 @@ class PlanAnswer(BaseModel):
 
 **Brief:**
 
+~~~~text
 Write the two classes that keep a ticket to what the specifications state, so that the tests of K04 pass.
 
 `SpecItemIndex` finds the IDs a text cites and the page of each. A page's file name starts with its ID in lower case (`uc-f5-01-...`, `d41-...`); an `NFR-` ID is written inside a page of `05-non-functional/`. Read the tree once and keep it.
@@ -971,7 +1000,7 @@ Specifications: [BR-F5-06](docs/specs/02-functional/f05-tickets/business-rules/b
 
 Interface (the tests and the code meet on it): # src/hscaffold/module/ticket/opening/item/index.py
 class SpecItemIndex:
-    ITEM: ClassVar[Pattern[str]]   # UC|FL|BR|E|S|REQ|I-(F&lt;n>|T&lt;nn>)-&lt;nn>, NFR-&lt;WORD>-&lt;nn>, D&lt;n>, Q&lt;n>, as whole words
+    ITEM: ClassVar[Pattern[str]]   # UC|FL|BR|E|S|REQ|I-(F<n>|T<nn>)-<nn>, NFR-<WORD>-<nn>, D<n>, Q<n>, as whole words
     TEMPLATES_FOLDER: ClassVar[str] = "_templates"
     NON_FUNCTIONAL_FOLDER: ClassVar[str] = "05-non-functional"
     specs: Path
@@ -988,6 +1017,7 @@ class TicketCheck:
     index: SpecItemIndex
     def __init__(self, specs: Path, index: Optional[SpecItemIndex] = None, logger: Optional[Logger] = None) -> None
     def problems(self, text: str, folder: Path, specs: bool = True) -> List[str]   # one sentence per problem, empty when sound; links are resolved from folder, the ticket's folder; specs=False checks the sections and the links only
+~~~~
 
 ### <a id="k18"></a>K18: Write the progress file of a ticket
 
@@ -1040,6 +1070,7 @@ class TicketProgressFile:
 
 **Brief:**
 
+~~~~text
 Write the class that reads a ticket's row from the phase pages of the roadmap and its prerequisites from the ticket graph, so that the tests of K03 pass.
 
 - Read the pages through `TextFile`, so that line ends and the byte order mark do not count. Split a table line on the `|` that are not escaped.
@@ -1065,7 +1096,8 @@ class Roadmap:
 # Uses hscaffold.model.ticket.row.row.RoadmapTicketRow with the fields
 #   id, title, phase_title, phase_page, sprint, epic: Optional[str] ("E5.2 Tickets"), delivers, where, done_when, prerequisites: List[str]
 #   phase_page is relative to the root with /; delivers, where and done_when hold the labels of their Markdown links, never the links.
-# Uses hscaffold.module.ticket.exception.SETicketUnknown (cause "Unknown ticket &lt;ID>.") and SETicketRoadmapUnreadable, both (cause, action).
+# Uses hscaffold.module.ticket.exception.SETicketUnknown (cause "Unknown ticket <ID>.") and SETicketRoadmapUnreadable, both (cause, action).
+~~~~
 
 ### <a id="k19"></a>K19: Write the agent call of a ticket
 
@@ -1082,6 +1114,7 @@ class Roadmap:
 
 **Brief:**
 
+~~~~text
 Write the class through which the ticket module asks one agent, the ticket-writer or the planner, for a structured answer, so that the tests of K06 pass.
 
 - The run is the one of T5.02: build the request with `AgentRunRequestBuilder` (`src/hscaffold/orchestrator/run/agent/request.py`), then `AgentRunFactory(adapter, request).create()` and `await run.execute()`, and read `run.result`. Never call the constructor of `AgentRun`, and start no process here.
@@ -1105,6 +1138,7 @@ class TicketAgent:
 # Uses hscaffold.module.ticket.opening.placeholder.file.PlaceholderFile.fill(path: Path, values: Dict[str, str]) -> str, whose placeholders read {{name}}.
 # Uses hscaffold.module.ticket.exception: SETicketAgentAnswerInvalid (exit 1), SETicketToolMissing (exit 2), SETicketPlaceholderMissing (exit 1), all (cause, action).
 # Uses hscaffold.module.lifecycle.toolset.toolset.Toolset, hscaffold.orchestrator.run.agent.request.AgentRunRequestBuilder and hscaffold.orchestrator.run.agent.factory.factory.AgentRunFactory.
+~~~~
 
 ### <a id="k21"></a>K21: Write the plan file, its page and its waves
 
@@ -1125,6 +1159,7 @@ class TicketAgent:
 
 **Brief:**
 
+~~~~text
 Write the three classes that make and read `PLAN.md`, so that the tests of K08 pass.
 
 - `PlanArrangement` uses `TaskGraph` (`src/hscaffold/orchestrator/graph/graph.py`), which refuses two tasks of one wave that own one file: catch `SEGraphFileShared`, whose `task_ids` hold the tasks in plan order, make the second depend on the first with `model_copy`, log the move and try again. Two tasks of one wave have no path between them, so that no cycle can appear. Every other refusal goes through.
@@ -1140,12 +1175,12 @@ class PlanArrangement:
     def waves(self, tasks: List[PlanTask]) -> List[List[PlanTask]]   # TaskGraph(tasks, AGENT_ROLES).waves(); raises SEGraphError
     def arrange(self, tasks: List[PlanTask]) -> Tuple[List[PlanTask], List[str]]
         # the tasks in plan order, a task that shares a file with an earlier one of its wave made to depend on it, and one sentence per move
-        # ("K03 moved to a later wave: it shares &lt;file> with K02."); raises every other SEGraphError
+        # ("K03 moved to a later wave: it shares <file> with K02."); raises every other SEGraphError
 
 # src/hscaffold/module/ticket/plan/page/page.py
 class PlanPage:
     def __init__(self, logger: Optional[Logger] = None) -> None
-    def render(self, waves: List[List[PlanTask]]) -> str   # "## Waves" (table), "## Dependency graph" (one &#96;&#96;&#96;mermaid flowchart), "## Tasks" ("### &lt;ID>: &lt;title>" per task)
+    def render(self, waves: List[List[PlanTask]]) -> str   # "## Waves" (table), "## Dependency graph" (one ```mermaid flowchart), "## Tasks" ("### <ID>: <title>" per task)
 
 # src/hscaffold/module/ticket/plan/file.py
 class TicketPlanFile:
@@ -1153,13 +1188,13 @@ class TicketPlanFile:
     AWAITING: ClassVar[str] = "**Plan:** 🟡 Awaiting approval"
     APPROVED: ClassVar[str] = "**Plan:** 🟢 Approved"
     PUSH_PREFIX: ClassVar[str] = "**Push:**"
-    VIEW_START: ClassVar[str] = "&lt;!-- plan:view -->"
-    VIEW_END: ClassVar[str] = "&lt;!-- /plan:view -->"
+    VIEW_START: ClassVar[str] = "<!-- plan:view -->"
+    VIEW_END: ClassVar[str] = "<!-- /plan:view -->"
     folder: Path
     path: Path   # folder / FILE_NAME
     def __init__(self, folder: Path, arrangement: Optional[PlanArrangement] = None, page: Optional[PlanPage] = None, text_file: Optional[TextFile] = None, logger: Optional[Logger] = None) -> None
     def exists(self) -> bool
-    def write(self, title: str, tasks: List[PlanTask]) -> None   # AWAITING as the very first line, "# Plan of &lt;folder name>: &lt;title>", the view between its markers, then the tasks as one json array in a fenced json block inside &lt;details>; raises SEGraphError and writes nothing then
+    def write(self, title: str, tasks: List[PlanTask]) -> None   # AWAITING as the very first line, "# Plan of <folder name>: <title>", the view between its markers, then the tasks as one json array in a fenced json block inside <details>; raises SEGraphError and writes nothing then
     def tasks(self) -> List[PlanTask]   # read from the json block; raises SETicketPlanUnreadable (no file, not one json block, not JSON, a task refused, naming the task and the field)
     def waves(self) -> List[List[PlanTask]]   # of tasks(); raises SETicketPlanUnreadable, SEGraphError
     def approved(self) -> bool   # the status line is exactly APPROVED
@@ -1168,6 +1203,7 @@ class TicketPlanFile:
     def void(self) -> None   # writes AWAITING in place of the status line
 
 # PlanTask: hscaffold.model.plan.task.task; AgentRole: hscaffold.model.plan.enums; TaskGraph: hscaffold.orchestrator.graph.graph; SEGraphError and its subclasses: hscaffold.orchestrator.exception; SETicketPlanUnreadable: hscaffold.module.ticket.exception.
+~~~~
 
 ### <a id="k29"></a>K29: Write the README of the ticket models
 
@@ -1209,6 +1245,7 @@ Specifications: [E-F5-01](docs/specs/02-functional/f05-tickets/data/e-f5-01-tick
 
 **Brief:**
 
+~~~~text
 Write the flow of `hscaffold ticket open`, its page template and the prompt of the ticket-writer, so that the tests of K07 pass.
 
 The order of `open`: the ID, the configuration, the roadmap row, then an existing `TICKET.md` that passes its check (print the two lines, write nothing, start no agent), then the items the row's `delivers` and `done_when` cite (any with no page raises `SETicketItemUnknown`, before any agent starts and with nothing written), then the agent, the draft (`TicketDraft.model_validate`, whose refusals become `SETicketAgentAnswerInvalid`), the rendered page, its check, and last the files.
@@ -1230,7 +1267,7 @@ class TicketTemplate:
     def prompt_path(self) -> Path
     def render(self, row: RoadmapTicketRow, roadmap_link: str, items: Dict[str, str], draft: TicketDraft) -> str
         # items: each ID with its link relative to the ticket's folder; the sections of the page, in order:
-        # "# &lt;ID>: &lt;title>", "## Roadmap" (phase, sprint, epic, where, prerequisites or none), "## What it delivers", "## Specifications" ("- [&lt;ID>](&lt;link>)" per item, then draft.sections),
+        # "# <ID>: <title>", "## Roadmap" (phase, sprint, epic, where, prerequisites or none), "## What it delivers", "## Specifications" ("- [<ID>](<link>)" per item, then draft.sections),
         # "## Acceptance criteria" (the done-when of the roadmap, then draft.criteria), "## Out of scope" (draft.out_of_scope, or none)
 
 # src/hscaffold/module/ticket/opening/opening.py
@@ -1240,15 +1277,16 @@ class TicketOpening(TicketFlow):
     NO_SPECS: ClassVar[str] = "The specs module is off, so the ticket links its roadmap row only."   # the assumption recorded then
     def __init__(self, root: Path, console: Optional[TerminalConsole] = None, adapter: Optional[AiToolAdapter] = None, logger: Optional[Logger] = None) -> None
     async def open(self, ticket_id: str) -> ExitCode
-        # ExitCode.SUCCESS, after printing two lines on the console: the path of TICKET.md relative to the root, then "hscaffold ticket plan &lt;ID>"
+        # ExitCode.SUCCESS, after printing two lines on the console: the path of TICKET.md relative to the root, then "hscaffold ticket plan <ID>"
         # raises SETicketIdInvalid, SETicketConfigRefused, SETicketModuleOff, SETicketUnknown, SETicketRoadmapUnreadable, SETicketItemUnknown (names every ID with no page),
         # SETicketUnspecified (no item in the row and no specification link in draft.sections), SETicketAgentAnswerInvalid (the draft is refused), SETicketCheckFailed (its cause lists each problem)
 
-# TicketFlow (hscaffold.module.ticket.flow) gives root, console, harness(), ticket_id(text), folder(ticket_id) (&lt;root>/docs/tickets/&lt;ID>) and relative(path).
+# TicketFlow (hscaffold.module.ticket.flow) gives root, console, harness(), ticket_id(text), folder(ticket_id) (<root>/docs/tickets/<ID>) and relative(path).
 # RoadmapTicketRow (hscaffold.model.ticket.row.row): id, title, phase_title, phase_page, sprint, epic, delivers, where, done_when, prerequisites.
 # TicketDraft (hscaffold.model.ticket.draft.draft): delivers, criteria, sections = "", out_of_scope = "" (key "out-of-scope"), assumptions = [].
 # TicketCheck(specs: Path).problems(text: str, folder: Path, specs: bool = True) -> List[str] (hscaffold.module.ticket.opening.check.check).
 # The exceptions are in hscaffold.module.ticket.exception.
+~~~~
 
 ### <a id="k22"></a>K22: Write the held files and the planner's facts
 
@@ -1267,6 +1305,7 @@ class TicketOpening(TicketFlow):
 
 **Brief:**
 
+~~~~text
 Write the two classes that gather, by script and never by a model, what the planner must know before it plans, so that the tests of K09 pass.
 
 - `TicketHolding` reads the plans of the other tickets. It only informs: the start rule that holds a run is T5.11's, and nothing is refused here. A plan that cannot be read is logged at `WARNING` and skipped.
@@ -1279,7 +1318,7 @@ class TicketHolding:
     tickets: Path   # the folder of the tickets
     def __init__(self, tickets: Path, logger: Optional[Logger] = None) -> None
     def held(self, ticket_id: str) -> Dict[str, List[str]]   # each other open ticket, sorted, with the sorted files its plan lists; open: it has a PLAN.md whose push() is not "APPROVED"
-    def holders(self, ticket_id: str, files: List[str]) -> List[str]   # "T1.02 (&lt;file>, &lt;file>)" per other open ticket that holds one of the files
+    def holders(self, ticket_id: str, files: List[str]) -> List[str]   # "T1.02 (<file>, <file>)" per other open ticket that holds one of the files
 
 # src/hscaffold/module/ticket/plan/fact/facts.py
 class PlannerFacts:
@@ -1287,11 +1326,12 @@ class PlannerFacts:
     root: Path
     tickets: Path
     def __init__(self, root: Path, tickets: Path, holding: Optional[TicketHolding] = None, text_file: Optional[TextFile] = None, logger: Optional[Logger] = None) -> None
-    def write(self, row: RoadmapTicketRow) -> Path   # writes &lt;tickets>/&lt;ID>/tests-evidences/planner-facts.md and gives its path
+    def write(self, row: RoadmapTicketRow) -> Path   # writes <tickets>/<ID>/tests-evidences/planner-facts.md and gives its path
         # sections: "## Open tickets", "## Shared files", "## Folders", "## Prerequisites"; an empty section says "None."
 
 # Uses TicketPlanFile (hscaffold.module.ticket.plan.file): TicketPlanFile(folder: Path), exists() -> bool, write(title: str, tasks: List[PlanTask]) -> None, tasks() -> List[PlanTask] (raises SETicketPlanUnreadable), push() -> str ("-", "AWAITING CODE REVIEW" or "APPROVED").
 # Uses RoadmapTicketRow (hscaffold.model.ticket.row.row): id, title, phase_title, phase_page, sprint, epic, delivers, where (paths between backticks, separated by commas), done_when, prerequisites: List[str].
+~~~~
 
 ### <a id="k23"></a>K23: Write the plan view
 
@@ -1308,6 +1348,7 @@ class PlannerFacts:
 
 **Brief:**
 
+~~~~text
 Write the plan view of S-F5-02, so that the tests of K10 pass. Everything goes through `TerminalConsole`, as `src/hscaffold/module/rule/check/report_screen.py` does: pad the columns of the tasks as lines, since the console's table has two columns only, and take the width from `console.probe.width()`, `None` meaning no limit.
 
 The status is always a word. The header uses the command name `ticket`, which has its icon in the theme. The line that names the approval writes it exactly as the person must type it. The screen asks nothing and changes nothing.
@@ -1324,13 +1365,14 @@ class PlanScreen:
     def __init__(self, console: Optional[TerminalConsole] = None, logger: Optional[Logger] = None) -> None
     def show(self, ticket_id: str, title: str, plan: TicketPlanFile, location: str, held_by: List[str], assumptions: List[str]) -> None
         # location: the path of PLAN.md relative to the project root, with /
-        # prints in order: the header "Plan of &lt;ID> &lt;title>", "Plan: AWAITING APPROVAL|APPROVED   Push: &lt;plan.push()>", STALE when plan.current() is false,
-        # the waves ("Wave 1", then per task its ID, agent, title, "after &lt;IDs>" when it has dependencies, and its files), "&lt;n> tasks, &lt;m> waves, up to &lt;k> agents at once. Held by: &lt;holders, or nothing>.",
-        # "Assumptions: none." or one line per assumption, "To approve: set the line `**Plan:** 🟢 Approved` in &lt;location>", "Then run: hscaffold ticket run &lt;ID>"
+        # prints in order: the header "Plan of <ID> <title>", "Plan: AWAITING APPROVAL|APPROVED   Push: <plan.push()>", STALE when plan.current() is false,
+        # the waves ("Wave 1", then per task its ID, agent, title, "after <IDs>" when it has dependencies, and its files), "<n> tasks, <m> waves, up to <k> agents at once. Held by: <holders, or nothing>.",
+        # "Assumptions: none." or one line per assumption, "To approve: set the line `**Plan:** 🟢 Approved` in <location>", "Then run: hscaffold ticket run <ID>"
         # the two last lines only while the plan awaits approval; raises SETicketPlanUnreadable, SEGraphError
 
 # Uses TicketPlanFile (hscaffold.module.ticket.plan.file): TicketPlanFile(folder: Path), exists() -> bool, write(title: str, tasks: List[PlanTask]) -> None, waves() -> List[List[PlanTask]], approved() -> bool, push() -> str ("-", "AWAITING CODE REVIEW" or "APPROVED"), current() -> bool; its first line is "**Plan:** 🟡 Awaiting approval" or "**Plan:** 🟢 Approved".
 # Uses OrchestratorConfig().max_agents (hscaffold.model.config.orchestrator.config).
+~~~~
 
 ### <a id="k24"></a>K24: Write the approval gate
 
@@ -1347,6 +1389,7 @@ class PlanScreen:
 
 **Brief:**
 
+~~~~text
 Write the gate that `hscaffold ticket run` meets first, so that the tests of K11 pass. `check` is what the run of T5.07 will call before it builds anything; `answer` is what the command shows until then: the gate, then a plain refusal, since running a plan is not built by this ticket.
 
 The gate never writes the approval: only a person does. It writes the status line in one case, back to awaiting approval, when the json block of an approved plan no longer matches its view. The approval event holds its time and no name: who may approve and who did belong to the team tickets.
@@ -1363,10 +1406,11 @@ class PlanApprovalGate(TicketFlow):
         # raises SETicketIdInvalid, SETicketConfigRefused, SETicketModuleOff, SETicketPlanMissing, SETicketPlanNotApproved, SETicketPlanStale (after void() and VOID_EVENT), SETicketPlanUnreadable
     def answer(self, ticket_id: str) -> ExitCode   # check(), then prints NOT_BUILT and returns ExitCode.FAILURE; builds nothing
 
-# TicketFlow (hscaffold.module.ticket.flow) gives root, console, harness(), ticket_id(text), folder(ticket_id) (&lt;root>/docs/tickets/&lt;ID>) and relative(path).
+# TicketFlow (hscaffold.module.ticket.flow) gives root, console, harness(), ticket_id(text), folder(ticket_id) (<root>/docs/tickets/<ID>) and relative(path).
 # Uses TicketPlanFile (hscaffold.module.ticket.plan.file): TicketPlanFile(folder: Path), exists() -> bool, write(title: str, tasks: List[PlanTask]) -> None, approved() -> bool, current() -> bool, void() -> None; its first line is "**Plan:** 🟡 Awaiting approval" or "**Plan:** 🟢 Approved".
 # Uses TicketProgressFile (hscaffold.module.ticket.opening.progress.file): TicketProgressFile(folder: Path), events() -> List[str], add_event(text: str, moment: Optional[datetime] = None) -> None.
 # The exceptions are in hscaffold.module.ticket.exception, all with exit code 1 for a plan that cannot run.
+~~~~
 
 ### <a id="k25"></a>K25: Write the planning of a ticket
 
@@ -1383,6 +1427,7 @@ class PlanApprovalGate(TicketFlow):
 
 **Brief:**
 
+~~~~text
 Write the flow of `hscaffold ticket plan` and the prompt of the planner, so that the tests of K12 pass.
 
 The order of `plan`: the ID and the configuration; `TicketOpening.open` when there is no `TICKET.md`; its check with `TicketCheck` (`specs` from `modules.specs`); an existing plan (approved: refuse and say why, awaiting: show it and stop); the facts with `PlannerFacts.write`; the planner with `TicketAgent.ask(config, AgentKind.PLANNER, ...)`; `PlanAnswer.model_validate`, then `PlanArrangement.arrange`; `TicketPlanFile.write`; the events and the assumptions in `PROGRESS.md`; the plan view with `PlanScreen.show`, its holders from `TicketHolding.holders` and its assumptions from `TicketProgressFile.assumptions`. The title comes from `Roadmap.find`.
@@ -1410,10 +1455,11 @@ class TicketPlanning(TicketFlow):
 # The planner answers one JSON object: {"tasks": [{"id", "title", "agent", "depends-on", "files", "brief", "done-when", "covers", "interface"}], "assumptions": [str]}.
 # The ticket-writer answers one JSON object: {"delivers", "criteria", "sections", "out-of-scope", "assumptions"}.
 
-# TicketFlow (hscaffold.module.ticket.flow) gives root, console, harness(), ticket_id(text), folder(ticket_id) (&lt;root>/docs/tickets/&lt;ID>) and relative(path).
+# TicketFlow (hscaffold.module.ticket.flow) gives root, console, harness(), ticket_id(text), folder(ticket_id) (<root>/docs/tickets/<ID>) and relative(path).
 # Uses TicketPlanFile (hscaffold.module.ticket.plan.file): TicketPlanFile(folder: Path), exists() -> bool, write(title: str, tasks: List[PlanTask]) -> None, tasks() -> List[PlanTask], waves() -> List[List[PlanTask]], approved() -> bool.
 # Uses TicketProgressFile (hscaffold.module.ticket.opening.progress.file): TicketProgressFile(folder: Path), assumptions() -> List[str], events() -> List[str].
 # The exceptions are in hscaffold.module.ticket.exception.
+~~~~
 
 ### <a id="k26"></a>K26: Write the ticket command and register it
 
@@ -1431,6 +1477,7 @@ class TicketPlanning(TicketFlow):
 
 **Brief:**
 
+~~~~text
 Write the command group `hscaffold ticket` with `open`, `plan` and `run`, and register it in `HscaffoldCommand.application()`, so that the tests of K13 pass. Follow `src/hscaffold/command/rule/rule.py`: no logic, one call to a module per method, `asyncio.run` for the two coroutines, then `_leave`.
 
 The command is in a folder of its own, because the `command` folder already holds its five Python files. The methods are named `open_ticket`, `plan_ticket` and `run_ticket`, since a method named `run` belongs to a runnable; the sub-commands keep the names of the specification. Update the `Returns:` of `application()`, and change nothing else in `hscaffold.py`.
@@ -1456,6 +1503,7 @@ class TicketCommand(LifecycleCommand):
 # hscaffold.module.ticket.plan.approval.gate.PlanApprovalGate(root: Path).answer(ticket_id: str) -> ExitCode
 # Exceptions of hscaffold.module.ticket.exception: SETicketItemUnknown (exit 1), SETicketPlanNotApproved (exit 1), SETicketUnknown (exit 2), SETicketIdInvalid (exit 2).
 # The ticket-writer answers {"delivers", "criteria", "sections", "out-of-scope", "assumptions"}; the planner answers {"tasks": [{"id", "title", "agent", "depends-on", "files", "brief", "done-when", "covers", "interface"}], "assumptions"}.
+~~~~
 
 ### <a id="k27"></a>K27: Write the README of the ticket module
 
@@ -1503,7 +1551,7 @@ Specifications: [I-T01-01](docs/specs/03-technical/t01-engine-core/interfaces/i-
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

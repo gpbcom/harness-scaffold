@@ -4,15 +4,15 @@
 
 **Status:** ❓ open
 
-## Question
+## ❓ Question
 
 Which multi-language syntax-tree engine does the `structure` enforcer use to judge a rule on the code's structure?
 
-## Why it matters
+## 💭 Why it matters
 
 The `structure` kind of [D45](../06-decisions/product/d45-rules-in-any-language-and-rule-packs.md) lets a team write a rule such as "a controller never calls a SQL client" for any language the engine parses, with no code of its own ([BR-F7-07](../02-functional/f07-rules-and-enforcement/business-rules/br-f7-07-a-project-s-own-rules-come-in-any-language.md)). The engine decides which languages that covers, its licence, its install size and whether it needs a compiler. [T3.24 of P3](../00-vision/roadmap/phases/04-p3-rules-and-specifications.md) builds it, and the other four kinds work without it.
 
-## Options
+## ⚖️ Options
 
 No option is chosen. The families to compare, with what each costs (Proposed):
 
@@ -20,11 +20,11 @@ No option is chosen. The families to compare, with what each costs (Proposed):
 - **A rule engine built on a syntax-tree engine** (for example a pattern-matching scanner that already ships rules for many languages): less to write, but its rule format becomes part of ours.
 - **One parser per language pack**, through the standard library or the ecosystem's own tool: exact for its language, but no single query format and one more thing for each pack to ship.
 
-## Owner
+## 🖋️ Owner
 
 The owner of Harness-Scaffold.
 
-## Answer
+## 🔑 Answer
 
 Open.
 

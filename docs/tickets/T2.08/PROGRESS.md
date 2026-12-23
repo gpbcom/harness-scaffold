@@ -1,17 +1,17 @@
-# T2.08: Progress
+# 🎫 T2.08: Progress
 
-**Status:** 🟡 Planned
+**Status:** 📋 Planned
 
 <!-- ticket:specs -->
 ## 📚 Specifications
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [BR-F1-03 A replay asks no question](../../specs/02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md#statement)
-- [UC-F1-08 Replay a setup from `harness.yaml`](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md#main-flow)
-- [UC-F1-07 Generate the skeleton and the harness](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md)
-- [FL-F1-02 Replay a setup in CI](../../specs/02-functional/f01-project-setup/flows/fl-f1-02-replay-a-setup-in-ci.md)
-- [D39](../../specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md#choice)
+- [📏 BR-F1-03 A replay asks no question](../../specs/02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md#statement)
+- [📝 UC-F1-08 Replay a setup from `harness.yaml`](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md#main-flow)
+- [📝 UC-F1-07 Generate the skeleton and the harness](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md)
+- [🔀 FL-F1-02 Replay a setup in CI](../../specs/02-functional/f01-project-setup/flows/fl-f1-02-replay-a-setup-in-ci.md)
+- [📜 D39](../../specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md#choice)
 - [error flows of UC-F1-08](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md#error-flows)
 - [errors of FL-F1-02](../../specs/02-functional/f01-project-setup/flows/fl-f1-02-replay-a-setup-in-ci.md#errors)
 - [non-functional notes of UC-F1-08](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md#non-functional-notes)
@@ -33,10 +33,10 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📜 D39 The toolchain of each language pack is chosen in the wizard](../../specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md)
 - [🔌 I-T01-02 `harness.yaml` schema](../../specs/03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md)
 - [🔌 I-T01-01 Command line](../../specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md)
-- [🔁 Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
+- [Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
 <!-- /ticket:specs -->
 
-## 📝 Events
+## 📆 Events
 
 | Time | Event | By | Result |
 | --- | --- | --- | --- |

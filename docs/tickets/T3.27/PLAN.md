@@ -1,4 +1,4 @@
-# T3.27: Packs from a Git repository, versioned, signed and pinned
+# 🎫 T3.27: Packs from a Git repository, versioned, signed and pinned
 
 **Plan:** 🟢 Approved
 
@@ -9,23 +9,23 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T01-07](../../specs/03-technical/t01-engine-core/requirements/req-t01-07-packs-from-a-git-repository-versioned-signed-and-pinned.md)
-- [UC-F3-09](../../specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-09-install-a-pack-from-a-git-repository.md)
-- [E-F3-04](../../specs/02-functional/f03-harness-lifecycle/data/e-f3-04-pack-pin-and-lock.md)
-- [I-T01-03](../../specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md)
+- [📌 REQ-T01-07](../../specs/03-technical/t01-engine-core/requirements/req-t01-07-packs-from-a-git-repository-versioned-signed-and-pinned.md)
+- [📝 UC-F3-09](../../specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-09-install-a-pack-from-a-git-repository.md)
+- [🗃️ E-F3-04](../../specs/02-functional/f03-harness-lifecycle/data/e-f3-04-pack-pin-and-lock.md)
+- [🔌 I-T01-03](../../specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md)
 - [📏 BR-F3-08 Nothing is written without the person's approval](../../specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md)
 - [📏 BR-F3-02 An override is never overwritten](../../specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-02-an-override-is-never-overwritten.md)
 - [📏 BR-F5-13 A workflow pack names no provider, tool or model](../../specs/02-functional/f05-tickets/business-rules/br-f5-13-a-workflow-pack-names-no-provider-tool-or-model.md)
 - [📌 REQ-T08-03 No credential in a configuration file or a log](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)
 - [📌 REQ-T01-05 Packs and adapters found through a registry, third-party ones included](../../specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md)
 - [📜 D47 V2 keeps today's behaviour and asks when in doubt](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
-- [🔁 Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
-- [🔒 Security](../../specs/05-non-functional/security.md#measure)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
-- [REQ-T08-06](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-06-skills-and-hooks-scanned-before-they-are-written.md)
+- [Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
+- [Security](../../specs/05-non-functional/security.md#measure)
+- [Platforms](../../specs/05-non-functional/platforms.md#measure)
+- [📌 REQ-T08-06](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-06-skills-and-hooks-scanned-before-they-are-written.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T3.27 installs data packs (workflow, agent, rule, language, catalogue) from a Git repository. The pack is fetched into a temporary folder, its Git tag signature and its `engine` range are checked, and a workflow pack that names a provider, tool or model is refused. The person then sees a preview, and only an explicit install copies the pack into the store `.hscaffold/packs/<kind>/<name>/` and pins it in `hscaffold.lock` with its kind, name, source, version, engine, signature, hash and previous version. The registry lists the pins and can fetch beside its entry points, which work as before.
 
@@ -37,7 +37,7 @@ The graph has 11 tasks:
 
 No other ticket is open and no folder nears the limit. `pyproject.toml`, `uv.lock` and the container READMEs are left alone, since no new dependency is added.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The command names (`hscaffold pack add`, `hscaffold pack remove`), the `packs` key of `harness.yaml`, the kind names, the lock file name and place (`hscaffold.lock`), the pack store (`.hscaffold/packs/`) and the field names of the lock are Proposed in UC-F3-09 and E-F3-04; this ticket takes them as written there, to be confirmed by the owner.
 - The signature scheme is not named by the specifications (E-F3-04 shows `ed25519:...` only as an example); the most conservative option is taken, a signature checked against a key the person trusts, and the choice is flagged for the reviewer.
@@ -65,7 +65,7 @@ No other ticket is open and no folder nears the limit. `pyproject.toml`, `uv.loc
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -90,7 +90,7 @@ No other ticket is open and no folder nears the limit. `pyproject.toml`, `uv.loc
 | 5 | [K10](#k10) PackSource and the registry's pins() and fetch() | 🐍 implementer | [K04](#k04), [K08](#k08), [K09](#k09) | [K11](#k11) |
 | 6 | [K11](#k11) README of registry/ and its code graph | 📝 doc-writer | [K10](#k10) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -142,7 +142,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the pack models A: PackKind, EngineRange, PackManifest, VendorCatalog
 
@@ -380,15 +380,15 @@ It is built on the models of `hscaffold.model.registry.source`:
 Write, before the code, the tests of T3.27 that run against a local Git repository standing in for the pack source (REQ-T01-07 "Tests"), against the interface pinned below.
 
 Specifications applied:
-- [REQ-T01-07](docs/specs/03-technical/t01-engine-core/requirements/req-t01-07-packs-from-a-git-repository-versioned-signed-and-pinned.md): all nine criteria, and its tests (a good pin, a bad signature, an unsigned pack, an engine out of range, a rollback, a project with no `packs` key).
-- [UC-F3-09](docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-09-install-a-pack-from-a-git-repository.md): the main flow, A1, E1 to E5.
-- [E-F3-04](docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-04-pack-pin-and-lock.md)
-- [BR-F3-08](docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md)
-- [BR-F5-13](docs/specs/02-functional/f05-tickets/business-rules/br-f5-13-a-workflow-pack-names-no-provider-tool-or-model.md)
-- [REQ-T08-03](docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)
-- [I-T01-03](docs/specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md): `fetch`, `pins`.
-- [REQ-T01-05](docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md)
-- [D47](docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
+- [📌 REQ-T01-07](docs/specs/03-technical/t01-engine-core/requirements/req-t01-07-packs-from-a-git-repository-versioned-signed-and-pinned.md): all nine criteria, and its tests (a good pin, a bad signature, an unsigned pack, an engine out of range, a rollback, a project with no `packs` key).
+- [📝 UC-F3-09](docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-09-install-a-pack-from-a-git-repository.md): the main flow, A1, E1 to E5.
+- [🗃️ E-F3-04](docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-04-pack-pin-and-lock.md)
+- [📏 BR-F3-08](docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md)
+- [📏 BR-F5-13](docs/specs/02-functional/f05-tickets/business-rules/br-f5-13-a-workflow-pack-names-no-provider-tool-or-model.md)
+- [📌 REQ-T08-03](docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)
+- [🔌 I-T01-03](docs/specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md): `fetch`, `pins`.
+- [📌 REQ-T01-05](docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md)
+- [📜 D47](docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
 - [Platforms](docs/specs/05-non-functional/platforms.md): the tests run on Linux, macOS and Windows.
 - [Security](docs/specs/05-non-functional/security.md)
 
@@ -725,11 +725,11 @@ It is built on two models of the package, written by an earlier task:
 Write items 2 to 6 of the pinned interface in `src/hscaffold/registry/source/`: `ContentDigest`, `PackStore`, `PackLockFile`, `PackManifestFile`, `NeutralityCheck`, and the catalogue `neutral/vendor.yaml`. The tests of `tests/registry/source/digest/`, `store/`, `lock/`, `manifest/` and `neutral/`, written before, must pass. The error family (item 1) and the models already exist; do not change them.
 
 Specifications applied:
-- [E-F3-04](docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-04-pack-pin-and-lock.md): the lock `hscaffold.lock`, the store `.hscaffold/packs/`, YAML with sorted keys, UTF-8 and LF, and an invalid lock refused naming the pack and the field.
-- [REQ-T01-07](docs/specs/03-technical/t01-engine-core/requirements/req-t01-07-packs-from-a-git-repository-versioned-signed-and-pinned.md): criteria 4 (same pin, same hash) and 5 (no pack code is run or imported).
-- [UC-F3-09](docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-09-install-a-pack-from-a-git-repository.md): E4, and E5 (the failing file named, the lock never half written).
-- [BR-F5-13](docs/specs/02-functional/f05-tickets/business-rules/br-f5-13-a-workflow-pack-names-no-provider-tool-or-model.md)
-- [BR-F3-02](docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-02-an-override-is-never-overwritten.md)
+- [🗃️ E-F3-04](docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-04-pack-pin-and-lock.md): the lock `hscaffold.lock`, the store `.hscaffold/packs/`, YAML with sorted keys, UTF-8 and LF, and an invalid lock refused naming the pack and the field.
+- [📌 REQ-T01-07](docs/specs/03-technical/t01-engine-core/requirements/req-t01-07-packs-from-a-git-repository-versioned-signed-and-pinned.md): criteria 4 (same pin, same hash) and 5 (no pack code is run or imported).
+- [📝 UC-F3-09](docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-09-install-a-pack-from-a-git-repository.md): E4, and E5 (the failing file named, the lock never half written).
+- [📏 BR-F5-13](docs/specs/02-functional/f05-tickets/business-rules/br-f5-13-a-workflow-pack-names-no-provider-tool-or-model.md)
+- [📏 BR-F3-02](docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-02-an-override-is-never-overwritten.md)
 - [Reliability and repeatability](docs/specs/05-non-functional/reliability-and-repeatability.md)
 - [Platforms](docs/specs/05-non-functional/platforms.md): POSIX relative paths and bytes read as they are, so the hash is the same on Windows.
 
@@ -822,10 +822,10 @@ It is built on the models of `hscaffold.model.registry.source`:
 Write items 1 and 2 of the pinned interface: `PackRepository` (`git/repository.py`) and `TagSignature` (`git/signature.py`) in `src/hscaffold/registry/source/git/`, so that `tests/registry/source/git/`, written before against a local Git repository, passes. Items 3 and 4 (`PackSource`, `Registry`) are written by a later task; do not write them here.
 
 Specifications applied:
-- [REQ-T01-07](docs/specs/03-technical/t01-engine-core/requirements/req-t01-07-packs-from-a-git-repository-versioned-signed-and-pinned.md): criterion 2 (a signature that does not verify is refused and named), criterion 7 (the person's own Git credentials, no token in a file or a log), criterion 5 (no pack code run).
-- [UC-F3-09](docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-09-install-a-pack-from-a-git-repository.md): steps 2 to 4, A1, E1, E2.
-- [REQ-T08-03](docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)
-- [I-T01-03](docs/specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md) (`fetch`)
+- [📌 REQ-T01-07](docs/specs/03-technical/t01-engine-core/requirements/req-t01-07-packs-from-a-git-repository-versioned-signed-and-pinned.md): criterion 2 (a signature that does not verify is refused and named), criterion 7 (the person's own Git credentials, no token in a file or a log), criterion 5 (no pack code run).
+- [📝 UC-F3-09](docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-09-install-a-pack-from-a-git-repository.md): steps 2 to 4, A1, E1, E2.
+- [📌 REQ-T08-03](docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)
+- [🔌 I-T01-03](docs/specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md) (`fetch`)
 - [Security](docs/specs/05-non-functional/security.md)
 - [Platforms](docs/specs/05-non-functional/platforms.md)
 
@@ -918,16 +918,16 @@ Git runs only through the existing runnable `GitCommand`. It is built by `GitCom
 Write items 3 and 4 of the pinned interface: `PackSource` in `src/hscaffold/registry/source/source.py`, and the change to `Registry` in `src/hscaffold/registry/registry.py`, which gains the `packs` constructor argument (before `logger`), `pins()` and `async fetch()`. Every existing method of `Registry` must keep its behaviour. The tests of `tests/registry/source/test_source.py` and the added tests of `tests/registry/test_registry.py`, written before, must pass, and so must every existing test of `tests/registry/` unchanged (criterion 12, D47).
 
 Specifications applied:
-- [UC-F3-09](docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-09-install-a-pack-from-a-git-repository.md): main flow, A1, A3/A4 through `discard`, E1 to E5, postconditions.
-- [REQ-T01-07](docs/specs/03-technical/t01-engine-core/requirements/req-t01-07-packs-from-a-git-repository-versioned-signed-and-pinned.md): criteria 1 to 9.
-- [E-F3-04](docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-04-pack-pin-and-lock.md): the lifecycle Pinned, Updated, Rolled back, Removed.
-- [BR-F3-08](docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md): nothing is written before `install`.
-- [BR-F3-02](docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-02-an-override-is-never-overwritten.md): `remove` touches only what the lock lists.
-- [BR-F5-13](docs/specs/02-functional/f05-tickets/business-rules/br-f5-13-a-workflow-pack-names-no-provider-tool-or-model.md)
-- [REQ-T08-03](docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)
-- [I-T01-03](docs/specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md): `fetch`, `pins`.
-- [REQ-T01-05](docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md): entry points found as before.
-- [D47](docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
+- [📝 UC-F3-09](docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-09-install-a-pack-from-a-git-repository.md): main flow, A1, A3/A4 through `discard`, E1 to E5, postconditions.
+- [📌 REQ-T01-07](docs/specs/03-technical/t01-engine-core/requirements/req-t01-07-packs-from-a-git-repository-versioned-signed-and-pinned.md): criteria 1 to 9.
+- [🗃️ E-F3-04](docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-04-pack-pin-and-lock.md): the lifecycle Pinned, Updated, Rolled back, Removed.
+- [📏 BR-F3-08](docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md): nothing is written before `install`.
+- [📏 BR-F3-02](docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-02-an-override-is-never-overwritten.md): `remove` touches only what the lock lists.
+- [📏 BR-F5-13](docs/specs/02-functional/f05-tickets/business-rules/br-f5-13-a-workflow-pack-names-no-provider-tool-or-model.md)
+- [📌 REQ-T08-03](docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)
+- [🔌 I-T01-03](docs/specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md): `fetch`, `pins`.
+- [📌 REQ-T01-05](docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md): entry points found as before.
+- [📜 D47](docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
 - [Reliability and repeatability](docs/specs/05-non-functional/reliability-and-repeatability.md): the temporary folder removed even on failure.
 
 Rules (AGENT.md):
@@ -1028,20 +1028,20 @@ Update `src/hscaffold/registry/README.md` for the packs that come from a Git rep
 Then redraw the graph with `python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/registry`, which writes `.graphify/graph.svg` and `.graphify/GRAPH_REPORT.md`.
 
 Link, as relative paths from the README, the pages this ticket applies:
-- [REQ-T01-07](docs/specs/03-technical/t01-engine-core/requirements/req-t01-07-packs-from-a-git-repository-versioned-signed-and-pinned.md)
-- [UC-F3-09](docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-09-install-a-pack-from-a-git-repository.md)
-- [E-F3-04](docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-04-pack-pin-and-lock.md)
-- [I-T01-03](docs/specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md)
-- [BR-F3-08](docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md)
-- [BR-F5-13](docs/specs/02-functional/f05-tickets/business-rules/br-f5-13-a-workflow-pack-names-no-provider-tool-or-model.md)
-- [REQ-T08-03](docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)
-- [D47](docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
+- [📌 REQ-T01-07](docs/specs/03-technical/t01-engine-core/requirements/req-t01-07-packs-from-a-git-repository-versioned-signed-and-pinned.md)
+- [📝 UC-F3-09](docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-09-install-a-pack-from-a-git-repository.md)
+- [🗃️ E-F3-04](docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-04-pack-pin-and-lock.md)
+- [🔌 I-T01-03](docs/specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md)
+- [📏 BR-F3-08](docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md)
+- [📏 BR-F5-13](docs/specs/02-functional/f05-tickets/business-rules/br-f5-13-a-workflow-pack-names-no-provider-tool-or-model.md)
+- [📌 REQ-T08-03](docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)
+- [📜 D47](docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
 
 Do not edit `src/hscaffold/README.md` or `src/hscaffold/model/README.md`: they are container READMEs, redrawn at integration. Write British English, with no em dash. The specifications are read-only. (Plan change, approved by the person: never add pytest-asyncio or change pyproject.toml or uv.lock; the tests call coroutines through asyncio.run.)
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

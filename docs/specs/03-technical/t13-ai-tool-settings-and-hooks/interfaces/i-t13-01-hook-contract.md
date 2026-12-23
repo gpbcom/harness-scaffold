@@ -4,11 +4,11 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Purpose
+## 🧭 Purpose
 
 The hook contract lies between an AI coding tool and `hscaffold hook <name>`. The tool runs the command at one of its events and sends what happened; the engine decides and answers in the form the tool reads. The adapter of each tool ([I-T05-01](../../../03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md)) wires the hooks of the catalogue ([REQ-T13-01](../requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md)) to the tool's events and translates both ways, so that a hook's logic is written once ([REQ-T13-02](../requirements/req-t13-02-one-hook-contract-for-every-ai-coding-tool.md)).
 
-## Operations
+## 🕹️ Operations
 
 | Operation | Inputs | Output | Errors |
 | --- | --- | --- | --- |
@@ -18,7 +18,7 @@ The hook contract lies between an AI coding tool and `hscaffold hook <name>`. Th
 | `read_event(raw)` (adapter) | The bytes the tool sent | A `HookEvent` | `SEHookEventUnreadable` |
 | `write_decision(decision)` (adapter) | A `HookDecision` | The exit code, the standard output and the standard error the tool expects | None |
 
-## Data exchanged
+## 🏷️ Data exchanged
 
 - **`HookEvent` (Proposed):** the hook name; the tool's id; the kind (`before-shell`, `before-write`, `after-write`, `agent-stop`, `session-start`, `before-tool`); the command or the tool name; the file paths, relative to the project; the agent's task id when the orchestrator started it; the working folder; the mode.
 - **`HookDecision` (Proposed):** `allow`; `refuse`, with the rule broken and the allowed way; or `report`, with the failures sent back to the agent (`check-touched`).
@@ -26,7 +26,7 @@ The hook contract lies between an AI coding tool and `hscaffold hook <name>`. Th
 - **The other tools:** the adapter maps each hook to the tool's own event where it has one; a hook with no event is a `Lack`, and the orchestrator runs its formatting and checks at hand-back instead.
 - Nothing exchanged holds a credential ([REQ-T08-03](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
 
-## Errors
+## 🚨 Errors
 
 | Error | Raised when | The engine reports |
 | --- | --- | --- |
@@ -34,19 +34,19 @@ The hook contract lies between an AI coding tool and `hscaffold hook <name>`. Th
 | `SEHookEventUnreadable` | The event cannot be read | For a guard: a refusal that says the event could not be read. For the other hooks: a warning, and the action allowed |
 | `SEHookTimeout` | The hook runs past its limit (Proposed: raised by the engine just before the tool's own limit) | The same rule as an unreadable event |
 
-## Implementations
+## 🪛 Implementations
 
 - **One mapping per adapter:** Claude Code, Codex, Gemini CLI, Antigravity CLI and Cursor, each in its adapter's folder, found through the registry ([I-T01-03](../../../03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md)).
 - **The hooks:** one class per hook in the rules module (Proposed folder: `src/hscaffold/module/rule/hook/`), each reading a `HookEvent` and returning a `HookDecision`, with no knowledge of the tool.
 - **The settings:** written by the adapter as managed keys ([REQ-T13-03](../requirements/req-t13-03-the-settings-file-is-managed-key-by-key.md)), with each hook's time limit.
 
-## Versioning
+## 🔖 Versioning
 
 - The contract has a version number (Proposed: `HOOK_CONTRACT_VERSION`), declared by each adapter.
 - A new optional field of `HookEvent` or a new hook is a minor change; a removed or renamed field, kind or hook is a major change, and the engine refuses an adapter of another major version.
 - A change is announced in the changelog and the technical documentation.
 
-## Tests
+## 🧪 Tests
 
 Every adapter passes the same contract tests, in `tests/contract/` (Proposed), on Windows, macOS and Linux:
 
@@ -56,7 +56,7 @@ Every adapter passes the same contract tests, in `tests/contract/` (Proposed), o
 4. Each hook the adapter declares is wired to the event it names, and each one it lacks is reported.
 5. No output holds a credential planted in the fixture's environment.
 
-## Open questions
+## ❓ Open questions
 
 [Q10](../../../07-questions/q10-hooks-on-windows.md): how the hooks run on Windows.
 

@@ -1,10 +1,10 @@
 🏠 [Harness-Scaffold specifications](../README.md) › 📏 [Non-functional requirements](README.md) › ⏱️ Performance
 
-# ⏱️ Performance
+# 🎚️ Performance
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## <a id="statement"></a>🗣️ Statement
 
 1. **NFR-PERF-01.** Start-up must be quick: `hscaffold --version` and the welcome screen with its machine check print in under 1 second from a cold start, and the registry of the first-party packs and adapters lists in under 1 second (Proposed targets).
 2. **NFR-PERF-02.** Local reads and checks must stay interactive: the summary of a setup in under 2 seconds; the drift check in about 1 second for a few hundred files; the preview and the generation of the shipped templates in under 5 seconds on a laptop; the rule registry check of 200 rules in under 2 seconds; the budget measure in under 1 second (all Proposed).
@@ -15,11 +15,11 @@
 7. **NFR-PERF-07.** The machine must never be saturated: at most 8 agents run at once, heavy runs are limited by `orchestrator.heavy-slots`, and limits on agents, CPU and memory are shared by every running ticket; the progress report comes every 2 minutes.
 8. **NFR-PERF-08.** Collecting the efficiency report of a phase of 30 tickets must take under 5 minutes, and a QA replay of a recorded failure a few minutes and no agent call (Proposed).
 
-## Why
+## 💭 Why
 
 A command that waits is a command people skip, and a hook that is slow is a hook people switch off. The figures come from the specifications' own use cases, which state them for each step, and from SimpleERP's harness, whose gates and status line were tuned for the same reason ([UC-F1-01](../02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md), [UC-F3-04](../02-functional/f03-harness-lifecycle/use-cases/uc-f3-04-check-for-hand-edited-managed-files.md), [UC-F4-03](../02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md), [UC-F4-05](../02-functional/f04-specifications/use-cases/uc-f4-05-specify-existing-code-from-the-code.md), [UC-F7-02](../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-02-name-the-enforcers-of-a-rule.md), [UC-F7-03](../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-03-run-the-convention-tests-of-the-language-packs.md), [UC-F7-04](../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-04-format-and-check-edited-files-through-hooks.md), [UC-F7-06](../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-06-write-the-efficiency-report-of-a-phase.md), [UC-F7-07](../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-07-keep-what-every-session-loads-under-its-byte-budget.md), [UC-F6-03](../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-03-show-the-board-in-the-terminal.md), [UC-F5-09](../02-functional/f05-tickets/use-cases/uc-f5-09-plan-and-run-a-group-of-tickets.md), [REQ-T06-08](../03-technical/t06-orchestrator/requirements/req-t06-08-limits-on-agents-cpu-and-memory.md), [REQ-T06-06](../03-technical/t06-orchestrator/requirements/req-t06-06-progress-report-every-two-minutes.md)). The model calls, not the engine, are the slow part of a ticket run, so the engine's own work must stay out of the way.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. (NFR-PERF-01) Given a cold start on a CI runner of each system, when `hscaffold --version` runs, then it prints in under 1 second ([REQ-T01-01](../03-technical/t01-engine-core/requirements/req-t01-01-one-installable-package-with-one-command.md)).
 2. (NFR-PERF-01) Given the six first-party packs and adapters installed, when the registry is listed, then it takes under 1 second ([REQ-T01-05](../03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md)).
@@ -40,23 +40,23 @@ A command that waits is a command people skip, and a hook that is slow is a hook
 17. (NFR-PERF-07) Given a run, when two minutes pass, then a progress report is printed, one line per agent, with CPU and memory ([UC-F5-10](../02-functional/f05-tickets/use-cases/uc-f5-10-follow-the-progress-of-the-runs.md), [S-F5-01](../02-functional/f05-tickets/screens/s-f5-01-progress-report.md)).
 18. (NFR-PERF-08) Given a phase of 30 tickets, when the efficiency report is collected, then it ends in under 5 minutes, and the replay of a recorded failure in under a few minutes with no agent started ([UC-F7-06](../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-06-write-the-efficiency-report-of-a-phase.md), [UC-F8-06](../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-06-replay-a-reported-bug.md)).
 
-## Measure
+## <a id="measure"></a>📊 Measure
 
 Measured on a CI runner of each system and on a normal laptop (Proposed reference: 4 cores, 16 GB, an SSD). Each figure above is the target. A CI job records the time of the benchmark commands and fails on a result more than 50 percent over its target (Proposed). Model calls and network time are outside these figures, apart from the time limits.
 
-## Priority
+## 🚦 Priority
 
 Must for NFR-PERF-01, 05, 06 and 07. Should for NFR-PERF-02, 03, 04 and 08, whose figures are Proposed until the owner confirms them.
 
-## Capabilities served
+## 🔗 Capabilities served
 
 [F1](../02-functional/f01-project-setup/README.md), [F2](../02-functional/f02-project-adoption/README.md), [F3](../02-functional/f03-harness-lifecycle/README.md), [F4](../02-functional/f04-specifications/README.md), [F5](../02-functional/f05-tickets/README.md), [F6](../02-functional/f06-board-gitflow-and-release/README.md), [F7](../02-functional/f07-rules-and-enforcement/README.md), [F8](../02-functional/f08-qa-persona-fleet/README.md), [T1](../03-technical/t01-engine-core/README.md), [T6](../03-technical/t06-orchestrator/README.md).
 
-## Tests
+## 🧪 Tests
 
 `tests/benchmarks/` (Proposed) builds fixture repositories of 10,000 files, 1,000 pages and 200 rules, and times each command, on the three systems in CI. The time limits are tested with a stand-in server that does not answer. The limits on agents are tested with stand-in agent processes.
 
-## Open questions
+## ❓ Open questions
 
 [Q11](../07-questions/q11-cost-limits-of-agent-runs.md) (cost and time limits of agent runs). The figures marked Proposed wait for the owner's confirmation.
 

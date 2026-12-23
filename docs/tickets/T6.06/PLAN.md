@@ -1,4 +1,4 @@
-# T6.06: Release with its changelog and notes
+# 🎫 T6.06: Release with its changelog and notes
 
 **Plan:** 🟢 Approved
 
@@ -9,21 +9,21 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [UC-F6-06 Release a version](../../specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-06-release-a-version.md)
-- [FL-F6-02 Release a version](../../specs/02-functional/f06-board-gitflow-and-release/flows/fl-f6-02-release-a-version.md)
-- [BR-F6-03](../../specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-03-a-release-reaches-the-main-branch-by-itself.md)
-- [E-F6-03 Release](../../specs/02-functional/f06-board-gitflow-and-release/data/e-f6-03-release.md)
-- [REQ-T08-04](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)
+- [📝 UC-F6-06 Release a version](../../specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-06-release-a-version.md)
+- [🔀 FL-F6-02 Release a version](../../specs/02-functional/f06-board-gitflow-and-release/flows/fl-f6-02-release-a-version.md)
+- [📏 BR-F6-03](../../specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-03-a-release-reaches-the-main-branch-by-itself.md)
+- [🗃️ E-F6-03 Release](../../specs/02-functional/f06-board-gitflow-and-release/data/e-f6-03-release.md)
+- [📌 REQ-T08-04](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)
 - [📏 BR-F6-01 Long-lived branches change only through pull requests](../../specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-01-long-lived-branches-change-only-through-pull-requests.md)
 - [🐙 GitHub adapter](../../technical/adapters/github.md#operations-reserved-to-a-person)
 - [🦊 GitLab adapter](../../technical/adapters/gitlab.md#ci-pipeline)
-- [🔁 Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
-- [BR-F9-02](../../specs/02-functional/f09-team-collaboration/business-rules/br-f9-02-only-the-people-named-for-an-approval-may-give-it.md)
-- [REQ-T03-06](../../specs/03-technical/t03-git-host-adapters/requirements/req-t03-06-the-ci-pipeline-of-each-host.md)
+- [Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
+- [Platforms](../../specs/05-non-functional/platforms.md#measure)
+- [📏 BR-F9-02](../../specs/02-functional/f09-team-collaboration/business-rules/br-f9-02-only-the-people-named-for-an-approval-may-give-it.md)
+- [📌 REQ-T03-06](../../specs/03-technical/t03-git-host-adapters/requirements/req-t03-06-the-ci-pipeline-of-each-host.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T6.06 builds `hscaffold release [<version>] [--dry-run]` in 13 tasks. There are 6 test-writer tasks in wave 1, then 6 implementer tasks and 1 doc-writer task. K04 uses K02's sample repository through its pinned interface, so both are written in wave 1.
 
@@ -44,7 +44,7 @@ T6.06 builds `hscaffold release [<version>] [--dry-run]` in 13 tasks. There are 
 
 **Paths that differ from TICKET.md.** The templates sit in `src/hscaffold/conf/templates/adapter/git/<host>/pipeline/`, not `extension/adapter/git/<host>/templates/releases/`. The command file is `command/board/release.py`, not `command/release.py`. Both choices are recorded as assumptions.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The options `--yes`, `--follow` and the keys `release.first-version`, `release.notes-dir` and `release.groups` are Proposed in [UC-F6-06](../../specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-06-release-a-version.md); the ticket builds only `hscaffold release [<version>]` and `--dry-run`, and takes the defaults the use case gives (`0.1.0` first, `docs/releases`).
 - The roadmap row lists no prerequisite of the Git host adapters beyond the sprint before; the workflow templates follow the interface calls the adapter pages name, and no new call is added to the Git host interface.
@@ -75,7 +75,7 @@ T6.06 builds `hscaffold release [<version>] [--dry-run]` in 13 tasks. There are 
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -103,7 +103,7 @@ T6.06 builds `hscaffold release [<version>] [--dry-run]` in 13 tasks. There are 
 | 6 | [K12](#k12) The hscaffold release command | 🐍 implementer | [K06](#k06), [K10](#k10) | [K13](#k13) |
 | 7 | [K13](#k13) READMEs, graphs and adapter pages for the release | 📝 doc-writer | [K07](#k07), [K08](#k08), [K09](#k09), [K10](#k10), [K11](#k11), [K12](#k12) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -164,7 +164,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the release models (enums, change, suite result, record)
 
@@ -255,9 +255,9 @@ Its exceptions are in `record/exception/release_record_exceptions.py`, re-export
 **Brief:**
 
 Write the tests of the release errors, the version rules and the reading of the Git history, before the code. They apply:
-- [UC-F6-06 Release a version](docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-06-release-a-version.md): main flow step 3 (the next minor after the last `v*` tag, `0.1.0` first), A5 (a version at or below a tag is refused) and acceptance criteria 7 and 8;
-- [E-F6-03 Release](docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-03-release.md): the version format, and the refusal naming the tag it clashes with;
-- [BR-F6-03](docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-03-a-release-reaches-the-main-branch-by-itself.md).
+- [📝 UC-F6-06 Release a version](docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-06-release-a-version.md): main flow step 3 (the next minor after the last `v*` tag, `0.1.0` first), A5 (a version at or below a tag is refused) and acceptance criteria 7 and 8;
+- [🗃️ E-F6-03 Release](docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-03-release.md): the version format, and the refusal naming the tag it clashes with;
+- [📏 BR-F6-03](docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-03-a-release-reaches-the-main-branch-by-itself.md).
 
 Files:
 - `sample_release.py` holds one helper class `SampleRelease`, shared by the flow tests of K04 (written in the same wave against the same pinned interface). `create(self, root: Path) -> Path` makes a real Git repository with:
@@ -338,9 +338,9 @@ Test helper `tests/module/board/release/sample_release.py`: `class SampleRelease
 **Brief:**
 
 Write the tests of the local run of the suites, the reader of their reports and the writer of the changelog, the release notes and the test report, before the code. They apply:
-- [UC-F6-06](docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-06-release-a-version.md): step 7, A2, error flow 7a, "Files written", and acceptance criteria 1, 9 and 11;
-- [BR-F6-03](docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-03-a-release-reaches-the-main-branch-by-itself.md): no release without its test reports;
-- [E-F6-03](docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-03-release.md): the paths and the format;
+- [📝 UC-F6-06](docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-06-release-a-version.md): step 7, A2, error flow 7a, "Files written", and acceptance criteria 1, 9 and 11;
+- [📏 BR-F6-03](docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-03-a-release-reaches-the-main-branch-by-itself.md): no release without its test reports;
+- [🗃️ E-F6-03](docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-03-release.md): the paths and the format;
 - the budget [Platforms](docs/specs/05-non-functional/platforms.md): identical bytes, LF only.
 
 Files:
@@ -425,11 +425,11 @@ Errors come from `hscaffold.module.board.release.exception`: `SEReleaseReportMis
 **Brief:**
 
 Write the tests of `ReleaseFlow`, the flow behind `hscaffold release`, before the code. They apply:
-- [UC-F6-06](docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-06-release-a-version.md): the main flow, A1, A2, A5, error flows 2a, 2b, 4a, 5a and 6a, and acceptance criteria 1 to 9;
-- [FL-F6-02](docs/specs/02-functional/f06-board-gitflow-and-release/flows/fl-f6-02-release-a-version.md);
-- [BR-F6-03](docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-03-a-release-reaches-the-main-branch-by-itself.md);
-- [BR-F6-01](docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-01-long-lived-branches-change-only-through-pull-requests.md);
-- [REQ-T08-04](docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md): an agent never starts a release.
+- [📝 UC-F6-06](docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-06-release-a-version.md): the main flow, A1, A2, A5, error flows 2a, 2b, 4a, 5a and 6a, and acceptance criteria 1 to 9;
+- [🔀 FL-F6-02](docs/specs/02-functional/f06-board-gitflow-and-release/flows/fl-f6-02-release-a-version.md);
+- [📏 BR-F6-03](docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-03-a-release-reaches-the-main-branch-by-itself.md);
+- [📏 BR-F6-01](docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-01-long-lived-branches-change-only-through-pull-requests.md);
+- [📌 REQ-T08-04](docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md): an agent never starts a release.
 
 Build the sample with `tests/module/board/release/sample_release.py` (`SampleRelease().create(tmp_path)`). Task K02 writes that helper in the same wave, so do not create or edit it: import it by its full path (`from tests.module.board.release.sample_release import SampleRelease`) and rely on what its pinned interface says it builds: a real Git repository with `main` and `develop`, a tag `v1.1.0` on an early commit, then three merge commits on `develop` (from `feature/T1.01` as #11, from `bugfix/fix-login` as `Merge pull request #12 ...` with body `Fix the login`, and from `other-work` as #13), and `harness.yaml` with `git.host: plain`, main branch `main` and development branch `develop`. Build the packs with `StandInPackSet` and `StepPack` (see `tests/module/setup/generation/pipeline/test_render.py`) whose steps run `sys.executable -c ...`, passing or failing.
 
@@ -522,9 +522,9 @@ Test helpers: `tests/module/board/release/release/stand_in_host.py` holds `class
 **Brief:**
 
 Write the tests of the release job rendered into the pipeline file of each Git host, before the code. They apply:
-- [UC-F6-06](docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-06-release-a-version.md): A3 (GitHub a workflow dispatch, GitLab a pipeline with the version as a variable, Bitbucket a custom pipeline), "Files written" (a managed file installed by `init` and `upgrade`), and acceptance criterion 5;
-- [BR-F6-03](docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-03-a-release-reaches-the-main-branch-by-itself.md): every suite runs before the release job;
-- [REQ-T08-04](docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md).
+- [📝 UC-F6-06](docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-06-release-a-version.md): A3 (GitHub a workflow dispatch, GitLab a pipeline with the version as a variable, Bitbucket a custom pipeline), "Files written" (a managed file installed by `init` and `upgrade`), and acceptance criterion 5;
+- [📏 BR-F6-03](docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-03-a-release-reaches-the-main-branch-by-itself.md): every suite runs before the release job;
+- [📌 REQ-T08-04](docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md).
 
 Files:
 - `tests/module/setup/generation/pipeline/test_release.py` holds `TestPipelineRelease`, rendered the way `test_render.py` beside it does (`PipelineRender(AdapterLookup(), StandInPackSet(packs)).render(config)`, `StepPack`). Parametrised on github, gitlab and bitbucket, check:
@@ -569,8 +569,8 @@ Every release job runs `hscaffold release <version> --local`. Then it creates `r
 **Brief:**
 
 Write the tests of `hscaffold release`, before the code. They apply:
-- [UC-F6-06](docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-06-release-a-version.md): the trigger, A1 `--dry-run`, A2 plain Git, error flow 4a, and acceptance criteria 6 and 8 (the plain-Git run, and nothing started for an agent);
-- [REQ-T08-04](docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md).
+- [📝 UC-F6-06](docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-06-release-a-version.md): the trigger, A1 `--dry-run`, A2 plain Git, error flow 4a, and acceptance criteria 6 and 8 (the plain-Git run, and nothing started for an agent);
+- [📌 REQ-T08-04](docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md).
 
 `tests/command/board/test_release.py` holds `TestReleaseCommand`. It uses the fixtures of `tests/command/board/conftest.py` (`invoke`, `repository`, `git`) unchanged: the repository there is a plain host with `main` and `develop`. Check:
 - `hscaffold release --help` shows the version argument and `--dry-run`, and not the hidden `--local`;
@@ -706,10 +706,10 @@ Its exceptions are in `record/exception/release_record_exceptions.py`, re-export
 **Brief:**
 
 Add the release job of each Git host to its rendered pipeline file, a managed file that `init` and `upgrade` already install, so that the tests of K05 pass along with the existing `tests/module/setup/generation/pipeline/test_render.py` and `tests/extension/adapter/git/pipeline/test_syntax.py`. It applies:
-- [UC-F6-06](docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-06-release-a-version.md): A3, "Files written", and steps 5 to 10;
-- [FL-F6-02](docs/specs/02-functional/f06-board-gitflow-and-release/flows/fl-f6-02-release-a-version.md);
-- [BR-F6-03](docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-03-a-release-reaches-the-main-branch-by-itself.md): every suite passes before anything is written, then the pull request with the automerge label, the merge, the tag, the publication and the way back;
-- [BR-F6-01](docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-01-long-lived-branches-change-only-through-pull-requests.md): only `release/` goes to the main branch;
+- [📝 UC-F6-06](docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-06-release-a-version.md): A3, "Files written", and steps 5 to 10;
+- [🔀 FL-F6-02](docs/specs/02-functional/f06-board-gitflow-and-release/flows/fl-f6-02-release-a-version.md);
+- [📏 BR-F6-03](docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-03-a-release-reaches-the-main-branch-by-itself.md): every suite passes before anything is written, then the pull request with the automerge label, the merge, the tag, the publication and the way back;
+- [📏 BR-F6-01](docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-01-long-lived-branches-change-only-through-pull-requests.md): only `release/` goes to the main branch;
 - the design pages [GitHub adapter](docs/technical/adapters/github.md) and [GitLab adapter](docs/technical/adapters/gitlab.md).
 
 A host differs only by its templates, and `PipelineRender` gets no branch on a host's name. **`TemplateRenderer.fill` fills `{{ name }}` with a kebab-case name and raises for a placeholder with no value.** A GitHub expression must therefore never be a single kebab word: write `${{ inputs.version }}` and `${{ secrets.RELEASE_TOKEN }}`, which hold a dot.
@@ -758,9 +758,9 @@ Every release job runs `hscaffold release <version> --local`. Then it creates `r
 **Brief:**
 
 Create the error family of the release, the choice of the version and the reading of the Git history, so that the tests of K02 pass. They apply:
-- [UC-F6-06](docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-06-release-a-version.md): step 3 (the next minor after the last `v*` tag, `0.1.0` first), A5, 2b, and acceptance criteria 7 and 8;
-- [E-F6-03](docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-03-release.md): a version that does not match `x.y.z` or is not above the last tag is refused with the tag it clashes with, and the changes since the last tag are grouped by kind;
-- [BR-F6-03](docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-03-a-release-reaches-the-main-branch-by-itself.md).
+- [📝 UC-F6-06](docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-06-release-a-version.md): step 3 (the next minor after the last `v*` tag, `0.1.0` first), A5, 2b, and acceptance criteria 7 and 8;
+- [🗃️ E-F6-03](docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-03-release.md): a version that does not match `x.y.z` or is not above the last tag is refused with the tag it clashes with, and the changes since the last tag are grouped by kind;
+- [📏 BR-F6-03](docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-03-a-release-reaches-the-main-branch-by-itself.md).
 
 Follow AGENT.md:
 - Exceptions: the family in `exception/release_errors.py`, its base first, re-exported with a sorted `__all__`.
@@ -833,9 +833,9 @@ Test helper `tests/module/board/release/sample_release.py`: `class SampleRelease
 **Brief:**
 
 Create the local run of the suites, the reader of their JUnit reports and the writer of `CHANGELOG.md`, `docs/releases/v<version>/RELEASE_NOTES.md`, `TEST_REPORT.md` and `tests/`, so that the tests of K03 pass. They apply:
-- [UC-F6-06](docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-06-release-a-version.md): step 7, A2, 7a, "Files written", and acceptance criteria 1, 9 and 11;
-- [BR-F6-03](docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-03-a-release-reaches-the-main-branch-by-itself.md): no release without its test reports, and nothing written when a suite fails;
-- [E-F6-03](docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-03-release.md): the paths, Markdown notes and report, and JUnit XML raw reports;
+- [📝 UC-F6-06](docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-06-release-a-version.md): step 7, A2, 7a, "Files written", and acceptance criteria 1, 9 and 11;
+- [📏 BR-F6-03](docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-03-a-release-reaches-the-main-branch-by-itself.md): no release without its test reports, and nothing written when a suite fails;
+- [🗃️ E-F6-03](docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-03-release.md): the paths, Markdown notes and report, and JUnit XML raw reports;
 - the budget [Platforms](docs/specs/05-non-functional/platforms.md): UTF-8, LF only, identical bytes on the three systems.
 
 Run processes only through `FixedCommandFactory(...).create()` (the `process-runnable` and `runnable-factory` conventions). Write the Markdown texts as templates in `src/hscaffold/conf/templates/board/release/` (D38 data placement: Markdown only in `conf/templates/<owner>/`), filled by `TemplateRenderer().fill`, whose placeholders are one kebab-case name such as `{{ version }}`.
@@ -899,12 +899,12 @@ Errors come from `hscaffold.module.board.release.exception`: `SEReleaseReportMis
 **Brief:**
 
 Create `ReleaseFlow`, the flow behind `hscaffold release`, so that the tests of K04 pass. It applies:
-- [UC-F6-06](docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-06-release-a-version.md): the main flow, A1, A2, A3, A5, error flows 2a, 2b, 4a, 5a and 6a, and every acceptance criterion;
-- [FL-F6-02](docs/specs/02-functional/f06-board-gitflow-and-release/flows/fl-f6-02-release-a-version.md);
-- [BR-F6-03](docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-03-a-release-reaches-the-main-branch-by-itself.md): with plain Git the tool writes the files and lists what it did not do, and never merges, tags or publishes;
-- [BR-F6-01](docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-01-long-lived-branches-change-only-through-pull-requests.md);
-- [REQ-T08-04](docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md): an agent never starts a release, and the person confirms;
-- [E-F6-03](docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-03-release.md);
+- [📝 UC-F6-06](docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-06-release-a-version.md): the main flow, A1, A2, A3, A5, error flows 2a, 2b, 4a, 5a and 6a, and every acceptance criterion;
+- [🔀 FL-F6-02](docs/specs/02-functional/f06-board-gitflow-and-release/flows/fl-f6-02-release-a-version.md);
+- [📏 BR-F6-03](docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-03-a-release-reaches-the-main-branch-by-itself.md): with plain Git the tool writes the files and lists what it did not do, and never merges, tags or publishes;
+- [📏 BR-F6-01](docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-01-long-lived-branches-change-only-through-pull-requests.md);
+- [📌 REQ-T08-04](docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md): an agent never starts a release, and the person confirms;
+- [🗃️ E-F6-03](docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-03-release.md);
 - the budget [Reliability and repeatability](docs/specs/05-non-functional/reliability-and-repeatability.md): following the host has a time limit, and a re-run does nothing twice.
 
 Read `src/hscaffold/module/board/branch/prune/prune.py` (a `BoardFlow` with a host, the console lines, the host errors) and `src/hscaffold/module/rule/draft/addition.py` (the agent check through `console.probe.environment`, `ConfirmPrompt`), and follow them.
@@ -972,8 +972,8 @@ Test helpers: `tests/module/board/release/release/stand_in_host.py` holds `class
 **Brief:**
 
 Create the command class of `hscaffold release [<version>] [--dry-run]`, with a hidden `--local` that the host's release job uses, and register it at the top level from `BoardCommand.register`, so that the tests of K06 pass. It applies:
-- [UC-F6-06](docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-06-release-a-version.md): the trigger, the commands and A1;
-- [REQ-T08-04](docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md).
+- [📝 UC-F6-06](docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-06-release-a-version.md): the trigger, the commands and A1;
+- [📌 REQ-T08-04](docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md).
 
 The command class holds no logic (no branch, loop, `try`, `with` or comprehension: the `command-logic` convention). It calls `ReleaseFlow` and leaves with its code, as `src/hscaffold/command/board/branches.py` does. Typer is imported only in `command/`.
 
@@ -1043,7 +1043,7 @@ British English, no em dash. Every link is relative and works.
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

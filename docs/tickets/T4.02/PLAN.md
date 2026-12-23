@@ -1,4 +1,4 @@
-# Plan of T4.02
+# 🎫 Plan of T4.02
 
 **Plan:** 🟢 Approved
 
@@ -9,21 +9,21 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [I-T03-01](../../specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md)
-- [I-T01-03](../../specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md)
-- [REQ-T03-01](../../specs/03-technical/t03-git-host-adapters/requirements/req-t03-01-one-interface-for-every-git-host.md)
-- [REQ-T08-04](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)
+- [🔌 I-T03-01](../../specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md)
+- [🔌 I-T01-03](../../specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md)
+- [📌 REQ-T03-01](../../specs/03-technical/t03-git-host-adapters/requirements/req-t03-01-one-interface-for-every-git-host.md)
+- [📌 REQ-T08-04](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)
 - [📌 REQ-T01-05 Packs and adapters found through a registry, third-party ones included](../../specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md)
 - [📜 D5 Git hosts of the first release](../../specs/06-decisions/product/d5-git-hosts-of-the-first-release.md)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md)
+- [Platforms](../../specs/05-non-functional/platforms.md#measure)
+- [Platforms](../../specs/05-non-functional/platforms.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T4.02 builds the Git host adapter interface I-T03-01. It plans 12 tasks. In wave 1, six test-writers cover: the enums and the SEGitHost*Error family; three groups of four Pydantic models in src/hscaffold/models/git_adapters/ (accounts, accesses, approvals, branches; check_runs, protections, degradations, descriptions; pull_requests, issues, pipeline_files, workflow_runs); the reusable contract suite in tests/contracts/git_hosts/, with its fakes and its entry-point registration test; and the base class and the resolver in tests/adapters/git/, which import the fakes the contract suite writes in the same wave. The implementers then build the enums and errors, the three model groups in dependency order, and finally the abstract GitHostAdapter (src/hscaffold/adapters/git/git_host.py) with HostResolver (host_resolver.py). The base class carries OPERATIONS, the RESERVED_OPERATIONS kept to a person, the always-refused long-lived branch guard, CAPABILITY_OPERATIONS, degrade() and the registry CONTRACT for hscaffold.git_hosts. HostResolver takes git.host from the registry and names no host. A doc-writer updates tests/contracts/README.md and its graph. No shared file is touched: pyproject.toml and uv.lock are unchanged, and the README folders above the code (src/hscaffold, adapters, adapters/git, models, tests) are containers left to integrate.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The roadmap row names no use case or business rule; the requirement, the interface and the decision it cites are linked instead.
 - docs/technical/ holds no design page for the Git host interface; the T3 specification pages are the technical pages.
@@ -54,7 +54,7 @@ T4.02 builds the Git host adapter interface I-T03-01. It plans 12 tasks. In wave
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -80,7 +80,7 @@ T4.02 builds the Git host adapter interface I-T03-01. It plans 12 tasks. In wave
 | 5 | [K11](#k11) GitHostAdapter interface and HostResolver | 🐍 implementer | [K05](#k05), [K06](#k06), [K07](#k07), [K08](#k08), [K09](#k09), [K10](#k10) | [K12](#k12) |
 | 6 | [K12](#k12) README of tests/contracts: the Git host contract suite | 📝 doc-writer | [K05](#k05), [K11](#k11) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -136,7 +136,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the Git host enums and the SEGitHost error family
 
@@ -951,7 +951,7 @@ State only what the code of K05 and K11 does. Write in plain British English, wi
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

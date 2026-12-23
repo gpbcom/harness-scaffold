@@ -4,11 +4,11 @@
 
 **Status:** ✅ decided by the owner on 2026-12-03
 
-## Context
+## 🗺️ Context
 
 The setup must be guided for people and repeatable in CI.
 
-## Options
+## ⚖️ Options
 
 | Option | Trade-off |
 |---|---|
@@ -16,20 +16,20 @@ The setup must be guided for people and repeatable in CI.
 | Configuration file first | `harness.yaml` written by hand, then applied with no question |
 | **Both, the wizard writes the file** | The wizard saves `harness.yaml`, and `init --config harness.yaml` is an equal, documented path |
 
-## Choice
+## 🔑 Choice
 
 The wizard writes `harness.yaml`, and `hscaffold init --config harness.yaml` replays the same setup with no question.
 
-## Decided by
+## 🖋️ Decided by
 
 The owner, in the founding interview of 2026-12-03 ([record](../../../INTERVIEW.md)).
 
-## Consequences
+## 🌱 Consequences
 
 - Every wizard question has its `harness.yaml` key.
 - Non-interactive mode asks nothing ([T9](../../03-technical/t09-terminal-experience/README.md)).
 
-## Related
+## 🔗 Related
 
 [F1 Project setup](../../02-functional/f01-project-setup/README.md)
 

@@ -4,37 +4,37 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Summary
+## 📑 Summary
 
 The maintainer reviews every proposed rule, grouped by source, and confirms, edits or rejects each one before anything is installed.
 
-## Personas
+## 👤 Personas
 
 [U03](../../../01-users/personas/u03-maintainer-of-an-existing-project.md), [U01](../../../01-users/personas/u01-team-lead.md).
 
-## Goal
+## 🎯 Goal
 
 Only the rules the team agrees with enter the harness, each with its source and enforcer visible, and the unenforced ones clearly marked.
 
-## Trigger
+## ⚡ Trigger
 
 The step after the extractions ([UC-F2-02](../../../02-functional/f02-project-adoption/use-cases/uc-f2-02-extract-the-rules-of-the-ai-coding-tool-instructions.md) to [UC-F2-05](../../../02-functional/f02-project-adoption/use-cases/uc-f2-05-infer-the-code-conventions-with-an-agent.md)), in the same `hscaffold adopt` run, or `hscaffold adopt --review` to reopen a saved review (Proposed flag).
 
-## Frequency
+## ⏰ Frequency
 
 Once per adoption, and again when new rules are proposed by a later run.
 
-## Preconditions
+## 🛫 Preconditions
 
 - At least one rule was extracted or inferred. With none, the step shows that and goes to [UC-F2-07](../../../02-functional/f02-project-adoption/use-cases/uc-f2-07-install-the-harness-on-the-adopted-project.md).
 - A terminal with a TTY, or a saved review file for a non-interactive run (see Alternative flows 1).
 
-## Postconditions
+## 🛬 Postconditions
 
 - On success: every rule has a decision (`confirmed`, `edited` or `rejected`) saved in the review file `.hscaffold/adoption/review.yaml` (Proposed), so an interrupted review resumes. Rules the maintainer leaves undecided stay `proposed` and are not installed.
 - On failure: nothing is installed; the decisions already made are kept.
 
-## Main flow
+## 👣 Main flow
 
 1. The engine merges rules found by several sources into one rule with all its sources ([BR-F2-05](../../../02-functional/f02-project-adoption/business-rules/br-f2-05-the-same-rule-from-several-sources-is-one-rule-with-all-its-sources.md)) and marks each rule unenforced or enforced ([BR-F2-04](../../../02-functional/f02-project-adoption/business-rules/br-f2-04-a-rule-with-no-enforcer-is-listed-as-unenforced.md)).
 2. `hscaffold` shows [S-F2-02](../../../02-functional/f02-project-adoption/screens/s-f2-02-rule-review.md): rules grouped by source, each with its statement, citation, enforcers and its status, with "(Proposed)" on inferred ones.
@@ -45,7 +45,7 @@ Once per adoption, and again when new rules are proposed by a later run.
 7. When every rule has a decision, `hscaffold` shows the summary: counts per status, unenforced rules, and what is not read, and asks for confirmation to continue.
 8. On confirmation, the engine continues with [UC-F2-07](../../../02-functional/f02-project-adoption/use-cases/uc-f2-07-install-the-harness-on-the-adopted-project.md).
 
-## Alternative flows
+## 🛤️ Alternative flows
 
 1. **Non-interactive mode (step 2).** With no TTY, or `--non-interactive` (Proposed, [REQ-T09-02](../../../03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md)), nothing is asked. The engine reads the decisions from the review file; a rule with no decision stays `proposed` and is kept out of the installation. The run exits with a message naming how many rules wait for review ([BR-F2-03](../../../02-functional/f02-project-adoption/business-rules/br-f2-03-an-inferred-convention-stays-proposed-until-confirmed.md)).
 2. **Merge by hand (step 4).** The maintainer marks two listed rules as the same rule; they become one with all sources.
@@ -54,42 +54,42 @@ Once per adoption, and again when new rules are proposed by a later run.
 5. **Leave for later (step 4).** The maintainer skips a rule; it stays `proposed` and is asked about again at the next run.
 6. **Conflict (step 3).** Two rules with different values (line length 100 and 120) are flagged; the maintainer must pick one or reject both before continuing.
 
-## Error flows
+## 🚨 Error flows
 
 1. **Edited statement empty or too long (step 5).** The tool refuses it and says what is allowed.
 2. **Review file unreadable or invalid (step 4 or alternative 1).** The tool names the field and line, and does not overwrite the file.
 3. **Terminal closed or interrupted (step 6).** Decisions already saved remain; the next run resumes.
 4. **Confirmation refused (step 7).** Nothing is installed, the review is kept, and the run exits with a code that says it was cancelled.
 
-## Business rules
+## 📏 Business rules
 
 [BR-F2-03](../../../02-functional/f02-project-adoption/business-rules/br-f2-03-an-inferred-convention-stays-proposed-until-confirmed.md), [BR-F2-04](../../../02-functional/f02-project-adoption/business-rules/br-f2-04-a-rule-with-no-enforcer-is-listed-as-unenforced.md), [BR-F2-05](../../../02-functional/f02-project-adoption/business-rules/br-f2-05-the-same-rule-from-several-sources-is-one-rule-with-all-its-sources.md), [BR-F2-02](../../../02-functional/f02-project-adoption/business-rules/br-f2-02-every-extracted-rule-cites-its-source-file-and-line.md).
 
-## Entities
+## 🗃️ Entities
 
 Changes the `status` and `statement` of [E-F2-01](../../../02-functional/f02-project-adoption/data/e-f2-01-extracted-rule.md), and reads [E-F2-02](../../../02-functional/f02-project-adoption/data/e-f2-02-rule-source.md).
 
-## Commands and configuration
+## 🎛️ Commands and configuration
 
 `hscaffold adopt`, `hscaffold adopt --review` (Proposed), `--non-interactive` ([REQ-T09-02](../../../03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md)). File: `.hscaffold/adoption/review.yaml` (Proposed).
 
-## Files written
+## 📁 Files written
 
 `.hscaffold/adoption/review.yaml` (Proposed): the decisions, one entry per rule. It holds no secret and is not a managed file until [UC-F2-07](../../../02-functional/f02-project-adoption/use-cases/uc-f2-07-install-the-harness-on-the-adopted-project.md) lists it.
 
-## Adapters involved
+## 🪛 Adapters involved
 
 None: the review is done by the engine and the terminal kit ([REQ-T09-01](../../../03-technical/t09-terminal-experience/requirements/req-t09-01-rich-prompts-summaries-and-progress-bars.md)).
 
-## AI involvement
+## 🤖 AI involvement
 
 None. An agent never confirms or rejects a rule, and never edits one.
 
-## Terminal screens
+## 🖥️ Terminal screens
 
 [S-F2-02](../../../02-functional/f02-project-adoption/screens/s-f2-02-rule-review.md) Rule review, then the summary of [S-F2-03](../../../02-functional/f02-project-adoption/screens/s-f2-03-adoption-report.md) before installation.
 
-## Flowchart
+## 🔀 Flowchart
 
 ```mermaid
 flowchart TD
@@ -128,7 +128,7 @@ flowchart TD
     T -- "Yes" --> Z
 ```
 
-## Sequence diagram
+## 🎬 Sequence diagram
 
 ```mermaid
 sequenceDiagram
@@ -149,7 +149,7 @@ sequenceDiagram
     H->>E: continue to installation
 ```
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given a rule found by two sources, when the review opens, then it is shown once with both sources.
 2. Given a rejected rule, when the installation ends, then the rule is in no installed file.
@@ -158,17 +158,17 @@ sequenceDiagram
 5. Given an edited rule, when the report is written, then it shows the edited statement and the original text.
 6. Given an unenforced rule, when it is shown, then it carries the word "unenforced", not only a colour.
 
-## Non-functional notes
+## 🎚️ Non-functional notes
 
 - Review of 200 rules stays usable: groups collapse, bulk actions exist, and the screen paginates (Proposed).
 - Keyboard only, on every terminal of Windows, macOS and Linux ([REQ-T09-04](../../../03-technical/t09-terminal-experience/requirements/req-t09-04-every-terminal-of-windows-macos-and-linux.md)).
 - The review file is plain YAML with `\n` line endings, readable in a pull request.
 
-## Related use cases
+## 📝 Related use cases
 
 Before: [UC-F2-02](../../../02-functional/f02-project-adoption/use-cases/uc-f2-02-extract-the-rules-of-the-ai-coding-tool-instructions.md), [UC-F2-03](../../../02-functional/f02-project-adoption/use-cases/uc-f2-03-extract-the-rules-of-the-linter-and-formatter-configuration.md), [UC-F2-04](../../../02-functional/f02-project-adoption/use-cases/uc-f2-04-extract-what-ci-hooks-codeowners-and-branch-protection-enforce.md), [UC-F2-05](../../../02-functional/f02-project-adoption/use-cases/uc-f2-05-infer-the-code-conventions-with-an-agent.md). Next: [UC-F2-07](../../../02-functional/f02-project-adoption/use-cases/uc-f2-07-install-the-harness-on-the-adopted-project.md). Rules written afterwards: [UC-F7-01](../../../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-01-write-a-rule-with-its-page-and-index-entry.md).
 
-## Open questions
+## ❓ Open questions
 
 None.
 

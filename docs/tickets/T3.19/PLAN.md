@@ -1,4 +1,4 @@
-# PLAN: T3.19 Board moves update the tickets that waited on them
+# 🎫 PLAN: T3.19 Board moves update the tickets that waited on them
 
 **Plan:** 🟢 Approved
 
@@ -9,8 +9,8 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [BR-F6-07](../../specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-07-a-card-move-updates-the-tickets-that-waited-on-it.md)
-- [D47](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
+- [📏 BR-F6-07](../../specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-07-a-card-move-updates-the-tickets-that-waited-on-it.md)
+- [📜 D47](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
 - [📝 UC-F6-02 Move a card as its ticket progresses](../../specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-02-move-a-card-as-its-ticket-progresses.md)
 - [🗃️ E-F6-01 Board item](../../specs/02-functional/f06-board-gitflow-and-release/data/e-f6-01-board-item.md)
 - [📏 BR-F6-02 Moving a card never changes a tracked file](../../specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-02-moving-a-card-never-changes-a-tracked-file.md)
@@ -18,7 +18,7 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📌 REQ-T04-02 GitHub Projects](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-02-github-projects.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T3.19 makes the bootstrap harness's `board.py move` also move the tickets the moved one blocked. When a ticket moves to Done, each ticket that waited on it and is now Ready, and is cached in Backlog, moves to Ready in the same command. The epic and phase of each of those tickets follow. Every write is spaced by the existing pause (`HS_BOARD_PAUSE_S`) and goes through the client's own throttle wait. A refused write is reported once and kept in the local cache `.git/erp/board-items.json`, and the next move or `board.py sync` replays it. A move that blocks nothing behaves exactly as before.
 
@@ -30,7 +30,7 @@ Seven tasks in three waves:
 
 No other ticket holds any of these files. No `pyproject.toml` or `uv.lock` change is needed. The board folders have no README, so no TKT-29 README task applies.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The roadmap row names only BR-F6-07; UC-F6-02, E-F6-01 and BR-F6-02 are linked because BR-F6-07 lists them under 'Applies to'.
 - The rate limit is not given as a number; pacing follows the tracker's own limit, as BR-F6-07 says it is not configurable.
@@ -56,7 +56,7 @@ No other ticket holds any of these files. No `pyproject.toml` or `uv.lock` chang
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -75,7 +75,7 @@ No other ticket holds any of these files. No `pyproject.toml` or `uv.lock` chang
 | 3 | [K06](#k06) Board.move follows a Done move to the tickets that waited on it, paced and kept pending | 🐍 implementer | [K03](#k03), [K04](#k04), [K05](#k05) | [K07](#k07) |
 | 4 | [K07](#k07) TKT-17 rule page: a Done move also moves the tickets it unblocked | 📝 doc-writer | [K06](#k06) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -109,7 +109,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests: DependentMoves picks the tickets a Done move unblocks
 
@@ -740,7 +740,7 @@ Spec pages it follows:
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

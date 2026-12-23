@@ -4,15 +4,15 @@
 
 **Status:** ✅ specified
 
-## Statement
+## 🗣️ Statement
 
 Every specification page, ticket document and rule page the engine writes must carry an icon on its title, its section headings, its states and the items it lists, and must take each one from [a single list](#icon-list) in which an icon has one meaning and a meaning has one icon.
 
-## Why
+## 💭 Why
 
 [D53](../../../06-decisions/product/d53-one-rich-icon-list-for-every-specification-and-ticket-document.md): a reader finds a section or a state at a glance, and learns the icons once for every document. Icons chosen template by template drift apart, which is what happened in SimpleERP, where one icon marks use cases, events and assumptions.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given any specification page, specification index, ticket document or rule page the engine writes, when it is rendered, then its title and each of its section headings start with the icon the list gives them, followed by their words.
 2. Given a document that names a state, when it is rendered, then the state's icon comes before its word, and the same state has the same icon and the same word in every document.
@@ -104,26 +104,26 @@ The owner confirmed every icon below on 2026-12-17. The words beside an icon are
 
 **Navigation**, in the breadcrumb and the footer: 🏠 home, ⬅️ previous, ⬆️ up, ➡️ next.
 
-## Measure
+## 📊 Measure
 
 Headings without an icon in the documents the engine writes: 0. Icons with two meanings: 0. Icons written in a template or in Python outside the terminal: 0. Icons without their word: 0.
 
-## Priority
+## 🚦 Priority
 
 Must: the owner decided it in [D53](../../../06-decisions/product/d53-one-rich-icon-list-for-every-specification-and-ticket-document.md). The owner confirmed the icons themselves on 2026-12-17.
 
-## Capabilities served
+## 🔗 Capabilities served
 
 [T7 Templates and managed files](../../../03-technical/t07-templates-and-managed-files/README.md), [F4 Specifications](../../../02-functional/f04-specifications/README.md), [F5 Tickets](../../../02-functional/f05-tickets/README.md), [F7 Rules and enforcement](../../../02-functional/f07-rules-and-enforcement/README.md), [F11 Requirements interview](../../../02-functional/f11-requirements-interview/README.md).
 
-## Tests
+## 🧪 Tests
 
 - Unit tests of the list: each refusal of criterion 4, and the state icons compared with the terminal's theme.
 - A test that renders every template of the engine and fails on a heading, a state or a listed item without its icon, and one that fails on an icon written in a template or in Python.
 - A test that renders the files an AI coding tool loads and fails on an icon of the list.
 - `hscaffold spec check` run on the same sample project with and without icons, with the same result ([P5](../../../00-vision/roadmap/phases/06-p5-orchestrator-and-tickets.md), ticket T5.30).
 
-## Open questions
+## ❓ Open questions
 
 None: the owner confirmed the icons, criterion 13 and the second half of criterion 9 on 2026-12-17.
 

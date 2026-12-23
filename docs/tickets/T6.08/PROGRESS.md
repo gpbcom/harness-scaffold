@@ -1,19 +1,19 @@
-# T6.08: Progress
+# 🎫 T6.08: Progress
 
-**Status:** 🟡 Planned
+**Status:** 📋 Planned
 
 <!-- ticket:specs -->
 ## 📚 Specifications
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [E-F9-01](../../specs/02-functional/f09-team-collaboration/data/e-f9-01-person.md)
-- [E-F9-02](../../specs/02-functional/f09-team-collaboration/data/e-f9-02-role.md)
-- [REQ-T03-07](../../specs/03-technical/t03-git-host-adapters/requirements/req-t03-07-the-person-behind-each-account.md)
-- [FL-F9-02](../../specs/02-functional/f09-team-collaboration/flows/fl-f9-02-a-newcomer-joins-the-project.md)
-- [UC-F9-02](../../specs/02-functional/f09-team-collaboration/use-cases/uc-f9-02-join-a-project-already-on-the-harness.md)
-- [UC-F9-08](../../specs/02-functional/f09-team-collaboration/use-cases/uc-f9-08-change-the-shared-configuration-through-a-pull-request.md)
-- [D44](../../specs/06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md)
+- [🗃️ E-F9-01](../../specs/02-functional/f09-team-collaboration/data/e-f9-01-person.md)
+- [🗃️ E-F9-02](../../specs/02-functional/f09-team-collaboration/data/e-f9-02-role.md)
+- [📌 REQ-T03-07](../../specs/03-technical/t03-git-host-adapters/requirements/req-t03-07-the-person-behind-each-account.md)
+- [🔀 FL-F9-02](../../specs/02-functional/f09-team-collaboration/flows/fl-f9-02-a-newcomer-joins-the-project.md)
+- [📝 UC-F9-02](../../specs/02-functional/f09-team-collaboration/use-cases/uc-f9-02-join-a-project-already-on-the-harness.md)
+- [📝 UC-F9-08](../../specs/02-functional/f09-team-collaboration/use-cases/uc-f9-08-change-the-shared-configuration-through-a-pull-request.md)
+- [📜 D44](../../specs/06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md)
 - [📝 UC-F9-01 Name the people of the project and their roles](../../specs/02-functional/f09-team-collaboration/use-cases/uc-f9-01-name-the-people-of-the-project-and-their-roles.md)
 - [🗃️ E-F9-05 Personal settings](../../specs/02-functional/f09-team-collaboration/data/e-f9-05-personal-settings.md)
 - [📏 BR-F9-05 The shared configuration changes only through a pull request](../../specs/02-functional/f09-team-collaboration/business-rules/br-f9-05-the-shared-configuration-changes-only-through-a-pull-request.md)
@@ -25,7 +25,7 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [🔐 Security](../../specs/05-non-functional/security.md#measure)
 <!-- /ticket:specs -->
 
-## 📝 Events
+## 📆 Events
 
 | Time | Event | By | Result |
 | --- | --- | --- | --- |

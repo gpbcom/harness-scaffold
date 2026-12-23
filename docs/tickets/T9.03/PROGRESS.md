@@ -1,6 +1,6 @@
-# T9.03: Homebrew tap, progress
+# 🎫 T9.03: Homebrew tap, progress
 
-**Status:** 🟡 Planned
+**Status:** 📋 Planned
 
 <!-- ticket:specs -->
 ## 📚 Specifications
@@ -12,12 +12,12 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📌 REQ-T10-01 Frozen binaries for every platform](../../specs/03-technical/t10-distribution/requirements/req-t10-01-frozen-binaries-for-every-platform.md)
 - [📌 REQ-T10-06 Checksums and signatures](../../specs/03-technical/t10-distribution/requirements/req-t10-06-checksums-and-signatures.md)
 - [📌 REQ-T10-07 One release pipeline for every channel](../../specs/03-technical/t10-distribution/requirements/req-t10-07-one-release-pipeline-for-every-channel.md)
-- [📦 T10 Distribution](../../specs/03-technical/t10-distribution/README.md)
+- [⚙️ T10 Distribution](../../specs/03-technical/t10-distribution/README.md)
 - [🏗️ Repository layout](../../technical/layout.md)
 - [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
 <!-- /ticket:specs -->
 
-## 📝 Events
+## 📆 Events
 
 | Time | Event | By | Result |
 | --- | --- | --- | --- |

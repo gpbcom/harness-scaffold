@@ -1,4 +1,4 @@
-# T6.06: Release with its changelog and notes
+# 🎫 T6.06: Release with its changelog and notes
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - With no host workflows (or with the hidden `--local` option, which the job itself uses), the command writes the documents on this machine and prints what it did not do, with the Git commands the person types.
 - An agent never starts a release, a declined confirmation starts nothing, a failing suite or a missing report writes nothing, and a version at or below a tag is refused.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Registration:** `BoardCommand` builds a `ReleaseCommand` and adds it to the root application, in [`src/hscaffold/command/board/board.py:59`](../../../src/hscaffold/command/board/board.py#L59). The command holds no logic and runs `ReleaseFlow(...).release()` through `asyncio.run`, in [`src/hscaffold/command/board/release.py:81`](../../../src/hscaffold/command/board/release.py#L81).
 2. **Guards:** the flow reads `harness.yaml`, then refuses a process started for an agent (variable `HSCAFFOLD_AGENT`), in [`src/hscaffold/module/board/release/release.py:401`](../../../src/hscaffold/module/board/release/release.py#L401) and [`release.py:152-163`](../../../src/hscaffold/module/board/release/release.py#L152-L163).
@@ -36,7 +36,7 @@ flowchart LR
     F --> I[pull request, merge, tag, publish, back-merge]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -137,7 +137,7 @@ uv run pytest tests/convention -n 2
 
 Each shows, in turn: the flow against a sample repository and a stand-in host, the models and the command, the rendered workflow of each host, and the layout rules.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 26635 passed, 30 skipped.
 - [mypy](tests-evidences/mypy.txt): no issues in 3976 source files.
@@ -145,7 +145,7 @@ Each shows, in turn: the flow against a sample repository and a stand-in host, t
 - [Merged onto develop](tests-evidences/onto-develop.txt): the checks ran on the ticket's changes merged onto `origin/develop`.
 - [Ticket references](tests-evidences/ticket-refs.txt), [verdict](tests-evidences/verdict.json) and [review findings](tests-evidences/review-findings.json).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - The release job installs the Node.js `lts` release from nodesource when a step uses pnpm but names no Node version. The specifications name no version, and `lts` is the safest default. The real TypeScript pack always names `node: 22`, so the default applies only to stand-in packs.
 

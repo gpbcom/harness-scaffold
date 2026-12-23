@@ -1,4 +1,4 @@
-# T5.04: Run journal and resume
+# 🎫 T5.04: Run journal and resume
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - Lets a run started again skip the integrated tasks and find the first wave with work left.
 - Refuses a plan that changed since the journal was written, and names the changed tasks, until the plan is approved again.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **The task state and the task model:** the six states are an enum, [`src/hscaffold/models/run_journals/enums.py:8`](../../../src/hscaffold/models/run_journals/enums.py#L8). A task keeps its id, a `sha256:` digest of its plan entry, its state, its times and its hand-off, and checks that the times and the hand-off agree with the state, in [`src/hscaffold/models/run_journals/tasks/task.py:25`](../../../src/hscaffold/models/run_journals/tasks/task.py#L25) and [`src/hscaffold/models/run_journals/tasks/task.py:195`](../../../src/hscaffold/models/run_journals/tasks/task.py#L195).
 2. **The run journal model:** a journal holds the ticket, the plan digest, the owned files and the tasks, refuses two tasks with one id ([`src/hscaffold/models/run_journals/journals/journal.py:139`](../../../src/hscaffold/models/run_journals/journals/journal.py#L139)) and can replace a task, list the integrated ids and tell when it is finished ([`src/hscaffold/models/run_journals/journals/journal.py:175`](../../../src/hscaffold/models/run_journals/journals/journal.py#L175), [`src/hscaffold/models/run_journals/journals/journal.py:194`](../../../src/hscaffold/models/run_journals/journals/journal.py#L194), [`src/hscaffold/models/run_journals/journals/journal.py:202`](../../../src/hscaffold/models/run_journals/journals/journal.py#L202)).
@@ -21,7 +21,7 @@
 8. **The refusal of a changed plan:** [`src/hscaffold/orchestrator/journals/journal_resume_planner.py:69`](../../../src/hscaffold/orchestrator/journals/journal_resume_planner.py#L69) lists the tasks whose digest differs, then added and removed ids; [`src/hscaffold/orchestrator/journals/journal_resume_planner.py:93`](../../../src/hscaffold/orchestrator/journals/journal_resume_planner.py#L93) raises `SEJournalPlanChanged` naming them ([`src/hscaffold/orchestrator/journals/exceptions/journal_errors.py:18`](../../../src/hscaffold/orchestrator/journals/exceptions/journal_errors.py#L18)).
 9. **The resume:** [`src/hscaffold/orchestrator/journals/journal_resume_planner.py:117`](../../../src/hscaffold/orchestrator/journals/journal_resume_planner.py#L117) returns the waves without their integrated tasks, [`src/hscaffold/orchestrator/journals/journal_resume_planner.py:138`](../../../src/hscaffold/orchestrator/journals/journal_resume_planner.py#L138) the index of the first wave with a task left, or `None` when all are integrated (a second run does nothing), and [`src/hscaffold/orchestrator/journals/journal_resume_planner.py:160`](../../../src/hscaffold/orchestrator/journals/journal_resume_planner.py#L160) lists the saved patches of handed-off tasks. Integrating them is left to the run command (T5.07).
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -74,7 +74,7 @@ uv run ruff check src/hscaffold/orchestrator/journals src/hscaffold/models/run_j
 uv run mypy src/hscaffold/orchestrator/journals src/hscaffold/models/run_journals
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 8022 passed, 13 skipped.
 - [ruff check](tests-evidences/ruff-check.txt) and [ruff format](tests-evidences/ruff-format.txt): pass on the ticket's files.
@@ -82,7 +82,7 @@ uv run mypy src/hscaffold/orchestrator/journals src/hscaffold/models/run_journal
 - [onto develop](tests-evidences/onto-develop.txt): the ticket's changes merged onto `origin/develop`.
 - [verdict](tests-evidences/verdict.json): `passed: true`.
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 None.
 

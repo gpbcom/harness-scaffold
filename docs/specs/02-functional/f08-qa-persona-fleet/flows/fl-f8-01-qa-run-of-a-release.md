@@ -4,16 +4,16 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Summary
+## 📑 Summary
 
 The QA run of a release, end to end: personas and scenarios from the specifications, an isolation check, the run against the product, the verdicts, the report with the filed bugs, and the replay of a bug once it is fixed.
 
-## Personas
+## 👤 Personas
 
-- [U06 QA lead](../../../01-users/personas/u06-qa-lead.md)
-- [U05 Product owner](../../../01-users/personas/u05-product-owner.md)
+- [👤 U06 QA lead](../../../01-users/personas/u06-qa-lead.md)
+- [👤 U05 Product owner](../../../01-users/personas/u05-product-owner.md)
 
-## Flowchart
+## 🔀 Flowchart
 
 ```mermaid
 flowchart TD
@@ -44,7 +44,7 @@ flowchart TD
     S -->|no| U["Item stays open with one more occurrence"]
 ```
 
-## Sequence diagram
+## 🎬 Sequence diagram
 
 ```mermaid
 sequenceDiagram
@@ -75,7 +75,7 @@ sequenceDiagram
     P-->>QA: fails or passes
 ```
 
-## Steps
+## 👣 Steps
 
 1. The QA lead draws the personas from the specifications: [UC-F8-01](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-01-draw-the-personas-from-the-specifications.md).
 2. The engine compiles the scenarios of the release's delta from its manifest and the previous one: [UC-F8-02](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-02-plan-the-scenarios-of-a-release.md).
@@ -86,7 +86,7 @@ sequenceDiagram
 7. Once a developer fixes a bug, anyone replays it from its fingerprint: [UC-F8-06](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-06-replay-a-reported-bug.md).
 8. The next run of the release reports the replayed bug as passing and proposes to close its item.
 
-## Errors
+## 🚨 Errors
 
 - A persona or a scenario that cites no existing specification is refused at its step. The records that are valid are kept, so a fix is a small re-run.
 - A failed isolation check stops the flow before any agent starts. The check names the control that failed.
@@ -95,9 +95,9 @@ sequenceDiagram
 - The product has no test-environment contract: the run completes degraded and cannot pass.
 - The spend reaches a configured hard limit ([Q11](../../../07-questions/q11-cost-limits-of-agent-runs.md)): agent steps stop, and the judging and report finish from what exists.
 
-## Open questions
+## ❓ Open questions
 
-- [Q9](../../../07-questions/q9-cursor-headless-runs.md) (a fleet run on Cursor) and [Q11](../../../07-questions/q11-cost-limits-of-agent-runs.md) (limits on tokens and money).
+- [❓ Q9](../../../07-questions/q9-cursor-headless-runs.md) (a fleet run on Cursor) and [Q11](../../../07-questions/q11-cost-limits-of-agent-runs.md) (limits on tokens and money).
 
 ---
 

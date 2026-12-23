@@ -1,4 +1,4 @@
-# T5.01: Plan
+# 🎫 T5.01: Plan
 
 **Plan:** 🟢 Approved
 
@@ -9,17 +9,17 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [E-F5-02](../../specs/02-functional/f05-tickets/data/e-f5-02-plan-and-task.md)
-- [REQ-T06-01](../../specs/03-technical/t06-orchestrator/requirements/req-t06-01-task-graph-run-in-waves-with-file-ownership.md)
-- [BR-F5-03](../../specs/02-functional/f05-tickets/business-rules/br-f5-03-a-file-is-owned-by-one-task-per-wave.md)
-- [BR-F5-02](../../specs/02-functional/f05-tickets/business-rules/br-f5-02-tests-come-first.md)
-- [REQ-T06-03](../../specs/03-technical/t06-orchestrator/requirements/req-t06-03-fixed-commands-run-by-the-engine-their-exit-code-deciding.md)
+- [🗃️ E-F5-02](../../specs/02-functional/f05-tickets/data/e-f5-02-plan-and-task.md)
+- [📌 REQ-T06-01](../../specs/03-technical/t06-orchestrator/requirements/req-t06-01-task-graph-run-in-waves-with-file-ownership.md)
+- [📏 BR-F5-03](../../specs/02-functional/f05-tickets/business-rules/br-f5-03-a-file-is-owned-by-one-task-per-wave.md)
+- [📏 BR-F5-02](../../specs/02-functional/f05-tickets/business-rules/br-f5-02-tests-come-first.md)
+- [📌 REQ-T06-03](../../specs/03-technical/t06-orchestrator/requirements/req-t06-03-fixed-commands-run-by-the-engine-their-exit-code-deciding.md)
 - [📝 UC-F5-02 Plan a ticket as a task graph](../../specs/02-functional/f05-tickets/use-cases/uc-f5-02-plan-a-ticket-as-a-task-graph.md)
 - [📝 UC-F5-04 Run a ticket in waves](../../specs/02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
+- [Platforms](../../specs/05-non-functional/platforms.md#measure)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T5.01 builds the task graph model, its validation and wave split, and the fixed-command runner. The plan has 11 tasks in 4 waves.
 
@@ -35,7 +35,7 @@ T5.01 builds the task graph model, its validation and wave split, and the fixed-
 
 Each test-writer and its implementer share the same interface text, written in full in both. No pyproject.toml or uv.lock change is needed. The container READMEs are left to the run.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The roadmap row names E-F5-02, BR-F5-03, BR-F5-02 and REQ-T06-03 only; UC-F5-02 and UC-F5-04 are linked because the business rule pages list them under Applies to.
 - The list of agent kinds of a project is taken as an input of the validation, as the specifications fix none here.
@@ -60,7 +60,7 @@ Each test-writer and its implementer share the same interface text, written in f
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -83,7 +83,7 @@ Each test-writer and its implementer share the same interface text, written in f
 | 3 | [K10](#k10) Implement FixedCommand and FixedCommandFactory | 🐍 implementer | [K05](#k05), [K07](#k07), [K08](#k08) | [K11](#k11) |
 | 4 | [K11](#k11) Update the README of src/hscaffold/orchestrator/: task graph, waves and fixed commands | 📝 doc-writer | [K09](#k09), [K10](#k10) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -126,7 +126,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Write the tests of the plan models: AgentRole and PlanTask
 
@@ -549,7 +549,7 @@ Draw its graph with `python3 .claude/scripts/docs/readmes.py graph --folder src/
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

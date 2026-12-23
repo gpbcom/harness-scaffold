@@ -1,4 +1,4 @@
-# T1.10: `upgrade`, `uninstall` and `doctor`
+# 🎫 T1.10: `upgrade`, `uninstall` and `doctor`
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - `hscaffold doctor` reports what is installed and healthy, drift included, and exits with a code that says whether anything is wrong.
 - Without a terminal, no command asks a question, and a second run changes nothing.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Registration:** the root application adds the three commands, each built from its command class, in [`src/hscaffold/commands/hscaffold_command.py:96-98`](../../../src/hscaffold/commands/hscaffold_command.py#L96-L98).
 2. **Command classes:** each holds no logic. It builds the scope roots from the working folder and the home folder, calls its module, then exits with the code it returns: [`src/hscaffold/commands/upgrade_command.py:62-81`](../../../src/hscaffold/commands/upgrade_command.py#L62-L81), [`src/hscaffold/commands/uninstall_command.py:49-72`](../../../src/hscaffold/commands/uninstall_command.py#L49-L72) and [`src/hscaffold/commands/doctor_command.py:58`](../../../src/hscaffold/commands/doctor_command.py#L58).
@@ -35,7 +35,7 @@ flowchart LR
     Q -->|no or no terminal| X[Nothing written]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -152,14 +152,14 @@ uv run ruff check src tests
 uv run mypy src
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [Tests](tests-evidences/pytest.txt): 2815 passed, 10 skipped.
 - [Lint](tests-evidences/ruff-check.txt), [format](tests-evidences/ruff-format.txt) and [types](tests-evidences/mypy.txt).
 - [Checks on the ticket merged onto develop](tests-evidences/onto-develop.txt).
 - [Ticket references](tests-evidences/ticket-refs.txt), [plan view](tests-evidences/plan-view.txt), [start rule](tests-evidences/structure-with-open-tickets.txt), [planner facts](tests-evidences/planner-facts.md) and [review findings](tests-evidences/review-findings.json).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 None.
 

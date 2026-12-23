@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Summary
+## 📑 Summary
 
 The life of one ticket's card from Backlog to Done: it waits while a prerequisite is open, becomes Ready, is planned, runs, waits in review with its pull request, and is Done and closed when the host merges it. Each move is made by the ticket commands, and the epic and phase follow.
 
-## Personas
+## 👤 Personas
 
 [U01 Team lead](../../../01-users/personas/u01-team-lead.md), [U02 Developer](../../../01-users/personas/u02-developer.md), [U05 Product owner](../../../01-users/personas/u05-product-owner.md).
 
-## Flowchart
+## 🔀 Flowchart
 
 ```mermaid
 flowchart TD
@@ -33,7 +33,7 @@ flowchart TD
     I --> B
 ```
 
-## Sequence diagram
+## 🎬 Sequence diagram
 
 ```mermaid
 sequenceDiagram
@@ -58,7 +58,7 @@ sequenceDiagram
     E->>A: move the epic and phase, and Ready for dependants
 ```
 
-## Steps
+## 👣 Steps
 
 1. **Backlog.** The card is created by [UC-F6-01](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-01-create-the-board-from-the-roadmap.md) with a prerequisite open ([BR-F6-05](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-05-one-board-item-per-phase-epic-and-ticket.md)).
 2. **Ready.** Every prerequisite of the ticket graph is Done. The start rule still decides whether it may start now ([BR-F5-08](../../../02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md), [BR-F9-04](../../../02-functional/f09-team-collaboration/business-rules/br-f9-04-the-start-rule-holds-across-every-person-s-open-tickets.md)).
@@ -69,7 +69,7 @@ sequenceDiagram
 7. **Every move** goes through [UC-F6-02](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-02-move-a-card-as-its-ticket-progresses.md), maps the state to the tool's own column ([BR-F6-06](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-06-columns-map-to-each-tool-s-own-states.md)), and changes no tracked file ([BR-F6-02](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-02-moving-a-card-never-changes-a-tracked-file.md)).
 8. **The person sees it** with [UC-F6-03](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-03-show-the-board-in-the-terminal.md), and several people see everyone's through [UC-F9-07](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-07-see-everyone-s-work-in-progress.md).
 
-## Errors
+## 🚨 Errors
 
 - **The tool is down at a move.** The run continues, the move is reported and kept pending, and the next move or `hscaffold board sync` makes it. No state is lost, because the columns are recomputed from the repository.
 - **A column named in `harness.yaml` does not exist on the tool.** The move is not made, and `hscaffold doctor` names the state and column.
@@ -78,7 +78,7 @@ sequenceDiagram
 - **A ticket is merged but a prerequisite was not** (a graph changed). The card is Done, and `sync` reports the inconsistency without reopening it (Proposed).
 - **Plain Git or no tool.** No card exists. The states are still computed from the files and shown by [UC-F6-03](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-03-show-the-board-in-the-terminal.md).
 
-## Open questions
+## ❓ Open questions
 
 None.
 

@@ -1,4 +1,4 @@
-# T4.16 plan
+# 🎫 T4.16 plan
 
 **Plan:** 🟢 Approved
 
@@ -9,16 +9,16 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T08-06](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-06-skills-and-hooks-scanned-before-they-are-written.md)
-- [D47](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
-- [BR-F3-08](../../specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md)
+- [📌 REQ-T08-06](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-06-skills-and-hooks-scanned-before-they-are-written.md)
+- [📜 D47](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
+- [📏 BR-F3-08](../../specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md)
 - [📜 D46 The scope of V2 and the head-to-head](../../specs/06-decisions/vision/d46-scope-of-v2-and-the-head-to-head.md)
 - [📜 D49 Nothing is written without the person's approval, nor into the engine's own repository](../../specs/06-decisions/product/d49-nothing-written-without-the-person-s-approval.md)
 - [🔐 Security](../../specs/05-non-functional/security.md#measure)
-- [REQ-T08-07](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-07-an-agent-never-confirms-a-write-for-the-person.md)
+- [📌 REQ-T08-07](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-07-an-agent-never-confirms-a-write-for-the-person.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T4.16 scans each skill and hook file in a generated batch before `Generation` writes it. It looks for risky commands, network access and secrets, using a pinned catalogue of 17 line patterns. Each finding becomes a clarification question that names the file and line and lists the recommended option first. With no terminal, each finding is one warning line, and the batch and exit code stay unchanged. A file is left out of the write only when the person chooses that and then confirms it, and the confirmation defaults to No.
 
@@ -32,7 +32,7 @@ The plan has 16 tasks:
 
 No other ticket is open, so no file is held by another ticket. `pyproject.toml` and `uv.lock` are not touched.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The roadmap row names no use case or business rule; BR-F3-08 and D47, cited by REQ-T08-06, are linked.
 - `docs/technical/` holds no design page for the scan; the repository layout and REQ-T08-06 are the technical pages.
@@ -59,7 +59,7 @@ No other ticket is open, so no file is held by another ticket. `pyproject.toml` 
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -90,7 +90,7 @@ No other ticket is open, so no file is held by another ticket. `pyproject.toml` 
 | 6 | [K14](#k14) Generation scans every skill and hook of a batch before writing it | 🐍 implementer | [K08](#k08), [K13](#k13) | [K15](#k15) |
 | 7 | [K15](#k15) README of src/hscaffold/managed: the scan of skills and hooks | 📝 doc-writer | [K10](#k10), [K11](#k11), [K12](#k12), [K13](#k13), [K14](#k14) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -157,7 +157,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the safety scan enums and of SafetyScanFinding
 
@@ -1461,7 +1461,7 @@ Then redraw the graph with `python3 .claude/scripts/docs/readmes.py graph --fold
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

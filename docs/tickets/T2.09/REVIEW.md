@@ -1,8 +1,8 @@
-# T2.09: Review note
+# 🎫 T2.09: Review note
 
 **Verdict:** ✅ Approved · **Branch:** `ticket/T2.09`
 
-## What changed
+## 🆕 What changed
 
 - The setup state `.hscaffold/setup.json` (E-F1-02) is a frozen, kebab-case Pydantic pair, `SetupState` and `SetupStep`. The state's hash is checked as `sha256:` plus 64 lowercase hex characters, and step ids and orders must be unique.
 - `SetupSequence` saves a step as `running` before its runner starts, and as `done` or `skipped` only after `perform` returns. A step that raises an SE error is saved as `failed`; any other exception (a kill) leaves it `running`. A rerun removes the leftover temporary files of `running` and `failed` steps before running them again. The state is removed once every step has finished.
@@ -10,7 +10,7 @@
 - `SetupResume` follows UC-F1-09: it refuses a damaged state, a finished setup (a manifest but no state) and a missing or changed `harness.yaml`, each before any write and each naming the file. It then shows the steps and asks "Resume the setup?" only in a terminal without `--config`, and plays the steps that are not done.
 - No command calls the resume yet: `SetupStepRunner` is the interface the generation (T2.07) implements, and T2.13 wires `hscaffold init`.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 | Criterion | Evidence | Result |
 | --- | --- | --- |
@@ -24,14 +24,14 @@
 
 The static checks also pass: tests-evidences/ruff-check.txt, ruff-format.txt and mypy.txt, and tests-evidences/pytest.txt (6218 passed, conventions included).
 
-## Look at first
+## 🔦 Look at first
 
 - **The order of recording around `perform`:** `src/hscaffold/modules/setup/sequences/sequence.py`, `_play_step` and `play`. Check that a kill leaves `running`, that only an SE error becomes `failed`, and that `remove` runs only once every step has finished.
 - **No refusal writes before its checks:** `src/hscaffold/modules/setup/resumes/resume.py`, `resume()` (find, then the manifest, then the hash, then show, then confirm, then play). Also look at `confirm()`, where input that ends in a terminal resumes (follow-up).
 - **The paths come from the state file:** `src/hscaffold/models/setup/steps/step.py`, `validate_files`, which refuses absolute paths, drive letters, backslashes and `.` or `..` parts, and `AtomicWrite.remove_leftovers`, which only removes `<file>.hscaffold-tmp`. A tampered `setup.json` therefore cannot reach outside the project.
 - **What is logged:** `src/hscaffold/modules/setup/states/state_file.py` logs only paths and exception type names. No values and no JSON text from the file reach the logs. There is no company data or identity concern in this engine.
 
-## Assumptions accepted
+## 🧐 Assumptions accepted
 
 - Construction by alias only (kebab-case, D38), `files` required (E-F1-02), and `engine_version` free-form: all accepted, as they match the entity page.
 - The Proposed items of E-F1-02 and UC-F1-09 (the state file, the engine version, the refusals, no resume option) are built as written.
@@ -40,7 +40,7 @@ The static checks also pass: tests-evidences/ruff-check.txt, ruff-format.txt and
 - No command calls the resume yet: accepted, because T2.13 wires `init` with the resume, as the roadmap says.
 - The example `setup.json` in the README uses placeholder values: accepted.
 
-## Follow-ups
+## 🔜 Follow-ups
 
 - `resume.py` `confirm()`: treat input that ends in a terminal as a no (UC-F1-09 4a), or let the error propagate as SummaryConfirmation does, and test it.
 - `models/setup/README.md`: sort the keys of the example JSON as `to_json` writes them, and say that `reason` is absent when it is not set, rather than when it is empty.

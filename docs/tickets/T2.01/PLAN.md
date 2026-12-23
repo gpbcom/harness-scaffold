@@ -1,4 +1,4 @@
-# T2.01: Language pack interface plan
+# 🎫 T2.01: Language pack interface plan
 
 **Plan:** 🟢 Approved
 
@@ -9,9 +9,9 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [I-T02-01 Language pack interface](../../specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md#operations)
-- [I-T01-03 Registry of packs and adapters](../../specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md#operations)
-- [REQ-T02-01](../../specs/03-technical/t02-language-packs/requirements/req-t02-01-a-language-is-added-by-a-pack-never-by-changing-the-engine.md#tests)
+- [🔌 I-T02-01 Language pack interface](../../specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md#operations)
+- [🔌 I-T01-03 Registry of packs and adapters](../../specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md#operations)
+- [📌 REQ-T02-01](../../specs/03-technical/t02-language-packs/requirements/req-t02-01-a-language-is-added-by-a-pack-never-by-changing-the-engine.md#tests)
 - [📌 REQ-T02-01 A language is added by a pack, never by changing the engine](../../specs/03-technical/t02-language-packs/requirements/req-t02-01-a-language-is-added-by-a-pack-never-by-changing-the-engine.md)
 - [🔌 I-T02-01 Language pack interface](../../specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md)
 - [🔌 I-T01-03 Registry of packs and adapters](../../specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md)
@@ -20,11 +20,11 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📜 D3 Language packs](../../specs/06-decisions/product/d3-language-packs.md)
 - [🔌 I-T02-01 Language pack interface](../../specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md#tests)
 - [🧹 Maintainability](../../specs/05-non-functional/maintainability.md#measure)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
-- [REQ-T02-05](../../specs/03-technical/t02-language-packs/requirements/req-t02-05-variants-of-a-pack-for-other-tools.md)
+- [Platforms](../../specs/05-non-functional/platforms.md#measure)
+- [📌 REQ-T02-05](../../specs/03-technical/t02-language-packs/requirements/req-t02-05-variants-of-a-pack-for-other-tools.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T2.01 builds the language pack interface of I-T02-01 as an abstract base class, `LanguagePack`, in `src/hscaffold/packs/language_pack.py`. It sits beside the packs as the engine's interface, the same way `adapters/ai/ai_tool.py` sits beside the AI adapters. The class has its twelve operations as abstract methods, `INTERFACE_VERSION = "1"`, and a `CONTRACT` (a `RegistryContract` of kind `language-pack` that lists the operations). A caller passes that contract to the existing `Registry`.
 
@@ -38,7 +38,7 @@ No pyproject or lock change is needed, because no first-party pack exists yet.
 
 The relayed request (`/issue-plan P2`) went to the coordinator and asks nothing of this planner. Nothing was changed for it.
 
-## Assumptions
+## 🧐 Assumptions
 
 - Model names (PackDescription, ToolchainCommand, SkeletonFile, PackSetting, CodeItem) and SELanguagePackError are Proposed in I-T02-01; the ticket follows them.
 - The roadmap row names no use case or business rule, so the criteria cite requirements and interfaces instead.
@@ -67,7 +67,7 @@ The relayed request (`/issue-plan P2`) went to the coordinator and asks nothing 
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -97,7 +97,7 @@ The relayed request (`/issue-plan P2`) went to the coordinator and asks nothing 
 | 4 | [K14](#k14) LanguagePack interface class | 🐍 implementer | [K06](#k06), [K07](#k07), [K09](#k09), [K10](#k10), [K11](#k11), [K12](#k12), [K13](#k13) | [K16](#k16) |
 | 5 | [K16](#k16) README of tests/contracts: the language pack contract suite | 📝 doc-writer | [K07](#k07), [K14](#k14) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -158,7 +158,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the language pack enums, error family and RelativePath
 
@@ -874,7 +874,7 @@ Link the specifications: docs/specs/03-technical/t02-language-packs/interfaces/i
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

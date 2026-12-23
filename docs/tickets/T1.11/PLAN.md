@@ -1,4 +1,4 @@
-# T1.11 plan
+# 🎫 T1.11 plan
 
 **Plan:** 🟢 Approved
 
@@ -9,13 +9,13 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [D33](../../specs/06-decisions/product/d33-as-many-tickets-at-once-as-allowed.md)
-- [REQ-T13-03](../../specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-03-the-settings-file-is-managed-key-by-key.md)
-- [REQ-T13-04](../../specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-04-personal-settings-are-never-written-into-the-project.md)
-- [REQ-T13-05](../../specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-05-settings-of-the-agents-in-ci.md)
-- [REQ-T13-07](../../specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-07-settings-and-hooks-are-checked.md)
-- [REQ-T13-08](../../specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-08-the-whole-ai-tool-folder-is-set-up-by-the-engine.md)
-- [REQ-T13-09](../../specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-09-every-chosen-ai-coding-tool-is-configured-fully.md)
+- [📜 D33](../../specs/06-decisions/product/d33-as-many-tickets-at-once-as-allowed.md)
+- [📌 REQ-T13-03](../../specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-03-the-settings-file-is-managed-key-by-key.md)
+- [📌 REQ-T13-04](../../specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-04-personal-settings-are-never-written-into-the-project.md)
+- [📌 REQ-T13-05](../../specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-05-settings-of-the-agents-in-ci.md)
+- [📌 REQ-T13-07](../../specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-07-settings-and-hooks-are-checked.md)
+- [📌 REQ-T13-08](../../specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-08-the-whole-ai-tool-folder-is-set-up-by-the-engine.md)
+- [📌 REQ-T13-09](../../specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-09-every-chosen-ai-coding-tool-is-configured-fully.md)
 - [🔌 I-T01-03 Registry of packs and adapters](../../specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md)
 - [📜 D35 AI tool settings and hooks are managed files, specified as T13](../../specs/06-decisions/technical/d35-ai-tool-settings-and-hooks-are-managed-files.md)
 - [📌 REQ-T07-02](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-02-manifest-of-managed-files.md)
@@ -27,12 +27,12 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📏 BR-F3-05](../../specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-05-what-belongs-to-one-repository-never-goes-to-the-global-scope.md)
 - [📏 BR-F3-06](../../specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-06-uninstall-removes-only-the-files-of-the-manifest.md)
 - [📝 UC-F3-04](../../specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-04-check-for-hand-edited-managed-files.md)
-- [🪝 T13 AI tool settings and hooks](../../specs/03-technical/t13-ai-tool-settings-and-hooks/README.md)
-- [🔁 Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
+- [⚙️ T13 AI tool settings and hooks](../../specs/03-technical/t13-ai-tool-settings-and-hooks/README.md)
+- [Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
 - [🔌 I-T05-01](../../specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T1.11 is planned as 22 tasks in four layers.
 
@@ -55,7 +55,7 @@ Folder limits:
 - managed/exceptions/ grows to exactly 5 files.
 - No model file under src/hscaffold/models/ changes.
 
-## Assumptions
+## 🧐 Assumptions
 
 - TICKET.md and PROGRESS.md already existed and were complete, so they were kept unchanged.
 - The roadmap row lists five tools in its done condition while E1.2 lists four adapters plus T1.12; the adapters of the five tools are taken as available, and a missing one is reported by the plan as a blocker.
@@ -86,7 +86,7 @@ Folder limits:
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -122,7 +122,7 @@ Folder limits:
 | 5 | [K21](#k21) Update the READMEs of src/hscaffold/adapters/ai/ and claude_code/ | 📝 doc-writer | [K13](#k13), [K14](#k14), [K15](#k15) | none |
 | 4 | [K23](#k23) Tests and descriptions of DriftReport's one-state-per-path rule | 🐍 implementer | [K10](#k10) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -202,7 +202,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of SettingsMerge, the key-by-key merge of a settings document
 
@@ -1657,7 +1657,7 @@ Interface (the tests and the code meet on it): Module `hscaffold.models.managed.
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

@@ -1,10 +1,10 @@
 🏠 [Harness-Scaffold specifications](../README.md) › 📏 [Non-functional requirements](README.md) › 🕶️ Privacy
 
-# 🕶️ Privacy
+# 🎚️ Privacy
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 1. **NFR-PRIV-01.** `hscaffold` must send no telemetry and no usage data of any kind (Proposed, [Q5](../07-questions/q5-telemetry.md)). It makes only the network calls that a command exists to make: to the project's Git host, its project-management tool, the AI coding tool the project chose, and the install channels.
 2. **NFR-PRIV-02.** Source code and instruction text must leave the machine only through the AI coding tool that the maintainer chose, and the screen that starts such a step must say so and name the tool.
@@ -14,11 +14,11 @@
 6. **NFR-PRIV-06.** A generated file must hold no timestamp, user name or absolute path of the machine that wrote it (Proposed).
 7. **NFR-PRIV-07.** A personal preference (a colour, a CPU limit) and a credential must live in the person's own account, never in the shared `harness.yaml`; a global install names no repository.
 
-## Why
+## 💭 Why
 
 A developer tool that phones home loses trust ([Q5](../07-questions/q5-telemetry.md)), and the tool reads the most sensitive thing a team has, its source code. Teams need to know exactly where code goes: nowhere but to the AI tool they picked ([UC-F2-05](../02-functional/f02-project-adoption/use-cases/uc-f2-05-infer-the-code-conventions-with-an-agent.md), [UC-F4-04](../02-functional/f04-specifications/use-cases/uc-f4-04-generate-the-specifications-from-the-interview-record.md)). Shared files that carry a personal name, a path or a timestamp would leak the author's machine and break repeatable output ([BR-F9-06](../02-functional/f09-team-collaboration/business-rules/br-f9-06-each-person-keeps-their-own-credentials-and-personal-settings.md), [UC-F1-07](../02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md)).
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. (NFR-PRIV-01) Given the engine run with the network traced, when every command that needs no host or tool runs, then no connection is opened ([UC-F3-04](../02-functional/f03-harness-lifecycle/use-cases/uc-f3-04-check-for-hand-edited-managed-files.md), [UC-F4-03](../02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md), [UC-F7-02](../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-02-name-the-enforcers-of-a-rule.md)).
 2. (NFR-PRIV-01) Given a release, when its source and dependencies are searched, then no telemetry call or analytics library is found (Proposed, [Q5](../07-questions/q5-telemetry.md)).
@@ -31,23 +31,23 @@ A developer tool that phones home loses trust ([Q5](../07-questions/q5-telemetry
 9. (NFR-PRIV-06) Given two runs of the same generation by two people on two machines, when the files are compared, then no user name, absolute path or timestamp differs, because none is written (Proposed, [UC-F1-07](../02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md)).
 10. (NFR-PRIV-07) Given a shared `harness.yaml`, when a personal setting is written, then it goes to the personal file and not to the shared one ([BR-F9-06](../02-functional/f09-team-collaboration/business-rules/br-f9-06-each-person-keeps-their-own-credentials-and-personal-settings.md), [BR-F3-05](../02-functional/f03-harness-lifecycle/business-rules/br-f3-05-what-belongs-to-one-repository-never-goes-to-the-global-scope.md)).
 
-## Measure
+## <a id="measure"></a>📊 Measure
 
 Network connections opened by a command that needs none: 0. Telemetry calls (Proposed): 0. Generated files that hold a user name, an absolute path or a timestamp (Proposed): 0. Personal data fields in the forms and screens: 0.
 
-## Priority
+## 🚦 Priority
 
 Must for NFR-PRIV-02 to NFR-PRIV-05 and NFR-PRIV-07. Must for NFR-PRIV-01 once [Q5](../07-questions/q5-telemetry.md) is answered as proposed. Should for NFR-PRIV-06.
 
-## Capabilities served
+## 🔗 Capabilities served
 
 [F1](../02-functional/f01-project-setup/README.md), [F2](../02-functional/f02-project-adoption/README.md), [F3](../02-functional/f03-harness-lifecycle/README.md), [F4](../02-functional/f04-specifications/README.md), [F6](../02-functional/f06-board-gitflow-and-release/README.md), [F8](../02-functional/f08-qa-persona-fleet/README.md), [F9](../02-functional/f09-team-collaboration/README.md), [T8](../03-technical/t08-credentials-and-safety/README.md).
 
-## Tests
+## 🧪 Tests
 
 A test runs each offline command in a network-denied environment on the three systems. A scan of the source and the lock file looks for telemetry libraries (Proposed). Golden-file tests compare generated folders made under different user names and paths. A redaction test files a finding with a planted token on a stand-in tool.
 
-## Open questions
+## ❓ Open questions
 
 [Q5](../07-questions/q5-telemetry.md) (telemetry: the proposal is none).
 

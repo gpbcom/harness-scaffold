@@ -1,8 +1,8 @@
-# T1.04: Implementation choices
+# 🎫 T1.04: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - The check writes nothing, needs no network and no credential, and ignores CRLF and a byte order mark (acceptance criteria of [TICKET.md](TICKET.md)).
 - A drifted or missing file gives a non-zero exit, and a clean run prints only `No drift.` ([TICKET.md](TICKET.md)).
@@ -10,25 +10,25 @@
 - Models raise their own `SE` exceptions, not Pydantic's `ValidationError`, as [`RegistryEntry`](../../../src/hscaffold/models/managed/drift/findings/drift_finding.py) siblings do.
 - The existing [`ContentDigest`](../../../src/hscaffold/managed/digests/digest.py) of T1.02 had to keep its behaviour.
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | Hashing a file | Chunked read with a carried CR | `read_bytes()` then `of()` | More code |
-| [D2](#d2) | Missing against unreadable | `exists()` first, then `except` | `try/except OSError` only | Unreadable parent reads as missing |
-| [D3](#d3) | File opening call | builtin `open(path, "rb")` | `path.open("rb")` | Scanner workaround |
-| [D4](#d4) | Byte order mark | Removed from the first chunk only | Strip from every chunk | Assumes a first read of 3 bytes or more |
-| [D5](#d5) | Exit code | Reuse `ExitCode` | Plain int or new enum | Models import `hscaffold.exceptions` |
-| [D6](#d6) | Report validation | One `validate_findings` pass | `model_validator(mode="after")` | One message for all failures |
-| [D7](#d7) | Validator helper and state | Copy `_stripped`, own `state` check | Inline strip, Pydantic coercion | `type: ignore` |
-| [D8](#d8) | Per-file helper | `_finding` returning `Optional` | Inline loop or counters | One more method |
-| [D9](#d9) | Printer texts | `ClassVar` mappings, one log | `match/case`, a log per finding | KeyError on a new state |
-| [D10](#d10) | Printer tests | `str.index` and line scanning | Exact lines | Looser layout check |
-| [D11](#d11) | Test helpers | Fixtures and NamedTuple in conftest | Module functions, `helpers.py` | `DriftScope` imported from conftest |
-| [D12](#d12) | Test cases | Parametrise, build content in test | One test per case, module constants | Typing workarounds |
-| [D13](#d13) | READMEs | Edit in place | Rewrite or one per folder | Longer files |
+| [📜 D1](#d1) | Hashing a file | Chunked read with a carried CR | `read_bytes()` then `of()` | More code |
+| [📜 D2](#d2) | Missing against unreadable | `exists()` first, then `except` | `try/except OSError` only | Unreadable parent reads as missing |
+| [📜 D3](#d3) | File opening call | builtin `open(path, "rb")` | `path.open("rb")` | Scanner workaround |
+| [📜 D4](#d4) | Byte order mark | Removed from the first chunk only | Strip from every chunk | Assumes a first read of 3 bytes or more |
+| [📜 D5](#d5) | Exit code | Reuse `ExitCode` | Plain int or new enum | Models import `hscaffold.exceptions` |
+| [📜 D6](#d6) | Report validation | One `validate_findings` pass | `model_validator(mode="after")` | One message for all failures |
+| [📜 D7](#d7) | Validator helper and state | Copy `_stripped`, own `state` check | Inline strip, Pydantic coercion | `type: ignore` |
+| [📜 D8](#d8) | Per-file helper | `_finding` returning `Optional` | Inline loop or counters | One more method |
+| [📜 D9](#d9) | Printer texts | `ClassVar` mappings, one log | `match/case`, a log per finding | KeyError on a new state |
+| [📜 D10](#d10) | Printer tests | `str.index` and line scanning | Exact lines | Looser layout check |
+| [📜 D11](#d11) | Test helpers | Fixtures and NamedTuple in conftest | Module functions, `helpers.py` | `DriftScope` imported from conftest |
+| [📜 D12](#d12) | Test cases | Parametrise, build content in test | One test per case, module constants | Typing workarounds |
+| [📜 D13](#d13) | READMEs | Edit in place | Rewrite or one per folder | Longer files |
 
-## <a id="d1"></a>D1: Hashing a file
+## <a id="d1"></a>📜 D1: Hashing a file
 
 **Chosen:** stream with a carried trailing CR · **Where:** [`src/hscaffold/managed/digests/digest.py:67-98`](../../../src/hscaffold/managed/digests/digest.py#L67-L98) · **Source:** K08
 
@@ -42,7 +42,7 @@
 
 **Revisit when:** the budget is measured and files stay small enough for `read_bytes()`.
 
-## <a id="d2"></a>D2: Missing against unreadable
+## <a id="d2"></a>📜 D2: Missing against unreadable
 
 **Chosen:** `exists()`, then catch `FileNotFoundError` and `OSError` · **Where:** [`src/hscaffold/managed/drift/drift_check.py:65-73`](../../../src/hscaffold/managed/drift/drift_check.py#L65-L73) · **Source:** K09
 
@@ -55,7 +55,7 @@
 
 **Revisit when:** the follow-up is done.
 
-## <a id="d3"></a>D3: File opening call
+## <a id="d3"></a>📜 D3: File opening call
 
 **Chosen:** builtin `open(path, "rb")` · **Where:** [`src/hscaffold/managed/digests/digest.py:84`](../../../src/hscaffold/managed/digests/digest.py#L84) · **Source:** K08
 
@@ -68,7 +68,7 @@
 
 **Revisit when:** [`encoding_scanner.py`](../../../tests/conventions/scanners/style/encoding_scanner.py) reads `Path.open`.
 
-## <a id="d4"></a>D4: Byte order mark
+## <a id="d4"></a>📜 D4: Byte order mark
 
 **Chosen:** remove it from the first chunk only · **Where:** [`digest.py:88-90`](../../../src/hscaffold/managed/digests/digest.py#L88-L90) · **Source:** K08
 
@@ -81,7 +81,7 @@
 
 **Revisit when:** files that return short reads (pipes) are hashed.
 
-## <a id="d5"></a>D5: Exit code
+## <a id="d5"></a>📜 D5: Exit code
 
 **Chosen:** reuse `ExitCode` · **Where:** [`drift_report.py:77-84`](../../../src/hscaffold/models/managed/drift/reports/drift_report.py#L77-L84) · **Source:** K12
 
@@ -95,7 +95,7 @@
 
 **Revisit when:** UC-F3-04 fixes its exit codes.
 
-## <a id="d6"></a>D6: Report validation
+## <a id="d6"></a>📜 D6: Report validation
 
 **Chosen:** one `validate_findings` pass that checks types, uniqueness and sorts · **Where:** [`drift_report.py:32-66`](../../../src/hscaffold/models/managed/drift/reports/drift_report.py#L32-L66) · **Source:** K07
 
@@ -108,7 +108,7 @@
 
 **Revisit when:** callers need to tell the failures apart.
 
-## <a id="d7"></a>D7: Finding validators
+## <a id="d7"></a>📜 D7: Finding validators
 
 **Chosen:** copy the `_stripped` helper and build the `state` check from the enum · **Where:** [`drift_finding.py:37-48`](../../../src/hscaffold/models/managed/drift/findings/drift_finding.py#L37-L48), [`:72-90`](../../../src/hscaffold/models/managed/drift/findings/drift_finding.py#L72-L90) · **Source:** K06
 
@@ -122,7 +122,7 @@
 
 **Revisit when:** a shared base for strip helpers exists.
 
-## <a id="d8"></a>D8: Per-file helper
+## <a id="d8"></a>📜 D8: Per-file helper
 
 **Chosen:** `_finding` returns `Optional[DriftFinding]`, counts derived from the findings · **Where:** [`drift_check.py:54`](../../../src/hscaffold/managed/drift/drift_check.py#L54), [`:93`](../../../src/hscaffold/managed/drift/drift_check.py#L93) · **Source:** K09
 
@@ -136,7 +136,7 @@
 
 **Revisit when:** never needed.
 
-## <a id="d9"></a>D9: Printer texts and logs
+## <a id="d9"></a>📜 D9: Printer texts and logs
 
 **Chosen:** `REASONS` and `FIXES` mappings, detail appended in brackets, one INFO log per call · **Where:** [`drift_report_printer.py:26-35`](../../../src/hscaffold/managed/drift/drift_report_printer.py#L26-L35), [`:62-72`](../../../src/hscaffold/managed/drift/drift_report_printer.py#L62-L72) · **Source:** K10
 
@@ -150,7 +150,7 @@
 
 **Revisit when:** a fourth state is added.
 
-## <a id="d10"></a>D10: Printer tests
+## <a id="d10"></a>📜 D10: Printer tests
 
 **Chosen:** assert order with `str.index` and line scanning · **Where:** [`test_drift_report_printer.py`](../../../tests/managed/drift/test_drift_report_printer.py) · **Source:** K05
 
@@ -163,7 +163,7 @@
 
 **Revisit when:** the S-F3-02 layout must be locked.
 
-## <a id="d11"></a>D11: Test helpers
+## <a id="d11"></a>📜 D11: Test helpers
 
 **Chosen:** fixtures and a `DriftScope` NamedTuple in conftest · **Where:** [`tests/managed/drift/conftest.py`](../../../tests/managed/drift/conftest.py) · **Source:** K04
 
@@ -179,7 +179,7 @@ The `refuse` stub is typed `*args: str, **kwargs: str` because `Any` and `object
 
 **Revisit when:** the follow-up moves `DriftScope`.
 
-## <a id="d12"></a>D12: Test cases
+## <a id="d12"></a>📜 D12: Test cases
 
 **Chosen:** parametrised tests, content built inside the test · **Where:** [`tests/managed/digests/test_digest.py`](../../../tests/managed/digests/test_digest.py), [`test_drift_finding.py`](../../../tests/models/managed/drift/findings/test_drift_finding.py) · **Source:** K01, K03
 
@@ -195,7 +195,7 @@ The folder test uses `pytest.raises(OSError, match=r".")` because ruff PT011 for
 
 **Revisit when:** the case list grows.
 
-## <a id="d13"></a>D13: READMEs
+## <a id="d13"></a>📜 D13: READMEs
 
 **Chosen:** edit in place, add a Mermaid flowchart of the check · **Where:** [`src/hscaffold/managed/README.md`](../../../src/hscaffold/managed/README.md), [`src/hscaffold/models/managed/README.md`](../../../src/hscaffold/models/managed/README.md) · **Source:** K11, K12
 
@@ -210,7 +210,7 @@ The folder test uses `pytest.raises(OSError, match=r".")` because ruff PT011 for
 
 **Revisit when:** a README outgrows one page.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 - A broken symlink or a file vanishing during the read is reported as missing: supports [D2](#d2).
 - Non-list input, wrong item types and duplicates raise one exception with one message: supports [D6](#d6).

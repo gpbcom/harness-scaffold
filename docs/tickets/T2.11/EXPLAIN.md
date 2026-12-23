@@ -1,4 +1,4 @@
-# T2.11: Interview skill rendered for each AI coding tool, writing `INTERVIEW.md`
+# 🎫 T2.11: Interview skill rendered for each AI coding tool, writing `INTERVIEW.md`
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - The interview models and the answer recorder keep the rules of the interview: a topic is answered, left open or not applicable with a reason, and a proposal stays a proposal until the person chooses it.
 - The record is written as one section per topic, ready for T2.10's catalogue and T2.12's checks.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Command:** `hscaffold interview` is registered with the other lifecycle commands in [`src/hscaffold/commands/hscaffold.py:100`](../../../src/hscaffold/commands/hscaffold.py#L100). [`InterviewCommand.interview`](../../../src/hscaffold/commands/interviews/interview.py#L68) holds no logic: it builds `Interview` with the optional `--tool` and passes its exit code on.
 2. **Terminal check:** [`Interview.interview`](../../../src/hscaffold/modules/setup/interviews/interview.py#L193) raises `SETerminalNonInteractiveError` (exit code 2) when there is no terminal, before it reads or writes anything.
@@ -36,7 +36,7 @@ flowchart LR
   I -.later.-> Q[QuestionScreen and AnswerRecorder]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -168,7 +168,7 @@ uv run ruff check src tests && uv run mypy src
 
 The first shows the flow, the recorder, the record, the skill contract over the four tools and the doctor check; the second the style and types.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 4704 passed, 10 skipped, 0 failed.
 - [ruff check](tests-evidences/ruff-check.txt): passes.
@@ -176,7 +176,7 @@ The first shows the flow, the recorder, the record, the skill contract over the 
 - [mypy](tests-evidences/mypy.txt): no issues found in 732 source files.
 - [Merged onto develop](tests-evidences/onto-develop.txt), [plan view](tests-evidences/plan-view.txt), [planner facts](tests-evidences/planner-facts.md), [structure with open tickets](tests-evidences/structure-with-open-tickets.txt) and [ticket references](tests-evidences/ticket-refs.txt).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 None.
 

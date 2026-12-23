@@ -1,8 +1,8 @@
-# T2.07: Implementation choices
+# 🎫 T2.07: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - The generation follows the step order of UC-F1-07 and the toolchain `harness.yaml` selects (REQ-T02-05, D39), as [TICKET.md](TICKET.md) states.
 - The `runnable-lifecycle` convention: a class whose `run` is a lifecycle method subclasses `Runnable`, and `run` returns nothing ([`AGENT.md`](../../../AGENT.md)).
@@ -11,25 +11,25 @@
 - A pack never imports another pack or adapter ([`AGENT.md`](../../../AGENT.md)), and a worker never works around a file it does not own (TKT-19).
 - A rerun does nothing twice (REQ-T01-03, BR-F1-05).
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | Name of the entry point | `generate() -> ExitCode` | `SetupGeneration` as a `Runnable` | Not a Runnable, so no lifecycle |
-| [D2](#d2) | Files of a skeleton step in the plan | `SetupPlan._pack_files` mirrors the render | One shared `PackSet` method | Two copies that can drift |
-| [D3](#d3) | Reaching the toolchain's skeleton | `getattr` on `toolchain_skeleton` | Declare it in `LanguagePack` | Interface does not state it |
-| [D4](#d4) | All-or-nothing write | Check the batch first, roll back created paths | Check each file before its write | A second manifest read |
-| [D5](#d5) | Failure handling in `perform` | Catch `SEException` only, re-raise | Catch `Exception` | An unexpected error leaves a step `running` |
-| [D6](#d6) | Shape of `perform` | Private helpers with the dispatch in `_dispatch` | One long method | More small methods |
-| [D7](#d7) | Building the plan's rows | Rows with a placeholder order, numbered in one loop | A running counter | Placeholder `order` |
-| [D8](#d8) | Packs from the registry | Check type and subclass before use | Trust the registry contract | A little redundancy |
-| [D9](#d9) | Git failures | One exception, two paths | A separate class for a missing Git | Causes differ only in the message |
-| [D10](#d10) | Done screen layout | Numbered lines, table for files | A table for the next steps | A badge on every line |
-| [D11](#d11) | Key files of the done screen | Public `Toolset.adapters(...)` | Private `Toolset._load` | Adapters loaded once per entry |
-| [D12](#d12) | Render helpers | Private `_merge` and `_adapter_known` in the render | Reuse `ScopeRender` | About 20 duplicated lines |
-| [D13](#d13) | Test stack | Real packs and adapter, YAML through the real loader | Fakes | Tests depend on shipped templates |
+| [📜 D1](#d1) | Name of the entry point | `generate() -> ExitCode` | `SetupGeneration` as a `Runnable` | Not a Runnable, so no lifecycle |
+| [📜 D2](#d2) | Files of a skeleton step in the plan | `SetupPlan._pack_files` mirrors the render | One shared `PackSet` method | Two copies that can drift |
+| [📜 D3](#d3) | Reaching the toolchain's skeleton | `getattr` on `toolchain_skeleton` | Declare it in `LanguagePack` | Interface does not state it |
+| [📜 D4](#d4) | All-or-nothing write | Check the batch first, roll back created paths | Check each file before its write | A second manifest read |
+| [📜 D5](#d5) | Failure handling in `perform` | Catch `SEException` only, re-raise | Catch `Exception` | An unexpected error leaves a step `running` |
+| [📜 D6](#d6) | Shape of `perform` | Private helpers with the dispatch in `_dispatch` | One long method | More small methods |
+| [📜 D7](#d7) | Building the plan's rows | Rows with a placeholder order, numbered in one loop | A running counter | Placeholder `order` |
+| [📜 D8](#d8) | Packs from the registry | Check type and subclass before use | Trust the registry contract | A little redundancy |
+| [📜 D9](#d9) | Git failures | One exception, two paths | A separate class for a missing Git | Causes differ only in the message |
+| [📜 D10](#d10) | Done screen layout | Numbered lines, table for files | A table for the next steps | A badge on every line |
+| [📜 D11](#d11) | Key files of the done screen | Public `Toolset.adapters(...)` | Private `Toolset._load` | Adapters loaded once per entry |
+| [📜 D12](#d12) | Render helpers | Private `_merge` and `_adapter_known` in the render | Reuse `ScopeRender` | About 20 duplicated lines |
+| [📜 D13](#d13) | Test stack | Real packs and adapter, YAML through the real loader | Fakes | Tests depend on shipped templates |
 
-## <a id="d1"></a>D1: Name of the entry point
+## <a id="d1"></a>📜 D1: Name of the entry point
 
 **Chosen:** `generate() -> ExitCode` · **Where:** [`generation.py:124`](../../../src/hscaffold/modules/setup/generations/generation.py#L124) · **Source:** K19, then fix of the review (round 1)
 
@@ -43,7 +43,7 @@
 
 **Revisit when:** a ticket gives the engine's commands a shared lifecycle. T2.08 and T2.13 call `generate()` from the init command.
 
-## <a id="d2"></a>D2: Files of a skeleton step in the plan
+## <a id="d2"></a>📜 D2: Files of a skeleton step in the plan
 
 **Chosen:** a private `_pack_files` in the plan · **Where:** [`plan.py:74`](../../../src/hscaffold/modules/setup/plans/plan.py#L74) · **Source:** fix of the review, round 1
 
@@ -57,7 +57,7 @@
 
 **Revisit when:** first follow-up of [EXPLAIN.md](EXPLAIN.md): add `PackSet.skeleton_files(config, pack)`.
 
-## <a id="d3"></a>D3: Reaching the toolchain's skeleton
+## <a id="d3"></a>📜 D3: Reaching the toolchain's skeleton
 
 **Chosen:** `getattr` duck typing · **Where:** [`render.py:87`](../../../src/hscaffold/modules/setup/renders/render.py#L87) · **Source:** K12
 
@@ -72,7 +72,7 @@
 
 **Revisit when:** the pack interface is next changed.
 
-## <a id="d4"></a>D4: All-or-nothing write
+## <a id="d4"></a>📜 D4: All-or-nothing write
 
 **Chosen:** check the unmanaged files of the whole batch, record the folders created one by one, remove with `rmdir` · **Where:** [`writer.py:113`](../../../src/hscaffold/modules/setup/writers/writer.py#L113) · **Source:** K13
 
@@ -87,7 +87,7 @@
 
 **Revisit when:** the atomic write itself creates parents.
 
-## <a id="d5"></a>D5: Failure handling in `perform`
+## <a id="d5"></a>📜 D5: Failure handling in `perform`
 
 **Chosen:** catch `SEException`, end the bar failed with the cause, log at ERROR, bare `raise` · **Where:** [`performer.py:172`](../../../src/hscaffold/modules/setup/performers/performer.py#L172) · **Source:** K17
 
@@ -101,7 +101,7 @@
 
 **Revisit when:** the `next(...)` follow-up is fixed with an `SE` error.
 
-## <a id="d6"></a>D6: Shape of `perform`
+## <a id="d6"></a>📜 D6: Shape of `perform`
 
 **Chosen:** private `_dispatch`, `_skeleton`, `_harness`, `_verify`, `_on_file` · **Where:** [`performer.py:96-171`](../../../src/hscaffold/modules/setup/performers/performer.py#L96-L171) · **Source:** K17
 
@@ -115,7 +115,7 @@
 
 **Revisit when:** a step kind is added.
 
-## <a id="d7"></a>D7: Building the plan's rows
+## <a id="d7"></a>📜 D7: Building the plan's rows
 
 **Chosen:** rows with `order` 0, numbered in one loop and validated with `SetupStep.model_validate` · **Where:** [`plan.py:152`](../../../src/hscaffold/modules/setup/plans/plan.py#L152) · **Source:** K16
 
@@ -131,7 +131,7 @@ Module switches are read with `getattr(config.modules, name)` over `MODULE_NAMES
 
 **Revisit when:** modules stop being flat fields.
 
-## <a id="d8"></a>D8: Packs from the registry
+## <a id="d8"></a>📜 D8: Packs from the registry
 
 **Chosen:** check `isinstance(type)` and `issubclass(LanguagePack)` before instantiating · **Where:** [`pack_set.py:56`](../../../src/hscaffold/modules/setup/pack_sets/pack_set.py#L56) · **Source:** K11
 
@@ -144,7 +144,7 @@ Module switches are read with `getattr(config.modules, name)` over `MODULE_NAMES
 
 **Revisit when:** the registry returns typed classes.
 
-## <a id="d9"></a>D9: Git failures
+## <a id="d9"></a>📜 D9: Git failures
 
 **Chosen:** `SERepositoryInitGitFailed` for both paths, cause chained only for the `OSError` path, first non-empty stderr line quoted · **Where:** [`repository_init.py:59`](../../../src/hscaffold/modules/setup/repositories/repository_init.py#L59) · **Source:** K14
 
@@ -159,7 +159,7 @@ Module switches are read with `getattr(config.modules, name)` over `MODULE_NAMES
 
 **Revisit when:** a caller needs to tell the cases apart.
 
-## <a id="d10"></a>D10: Done screen layout
+## <a id="d10"></a>📜 D10: Done screen layout
 
 **Chosen:** numbered lines with `console.write`, a table for files, typed lines for skipped steps and problems · **Where:** [`completion_screen.py:97`](../../../src/hscaffold/modules/setup/completions/completion_screen.py#L97) · **Source:** K18
 
@@ -173,7 +173,7 @@ Module switches are read with `getattr(config.modules, name)` over `MODULE_NAMES
 
 **Revisit when:** the console gets a numbered list.
 
-## <a id="d11"></a>D11: Key files of the done screen
+## <a id="d11"></a>📜 D11: Key files of the done screen
 
 **Chosen:** `toolset.adapters(config, scope, None)` by ID · **Where:** [`generation.py:104`](../../../src/hscaffold/modules/setup/generations/generation.py#L104) · **Source:** K19
 
@@ -186,7 +186,7 @@ Module switches are read with `getattr(config.modules, name)` over `MODULE_NAMES
 
 **Revisit when:** `Toolset` exposes one adapter by ID.
 
-## <a id="d12"></a>D12: Render helpers
+## <a id="d12"></a>📜 D12: Render helpers
 
 **Chosen:** a private `_merge` and an `_adapter_known` that repeats the template lookup · **Where:** [`render.py:58`](../../../src/hscaffold/modules/setup/renders/render.py#L58) and [`render.py:109`](../../../src/hscaffold/modules/setup/renders/render.py#L109) · **Source:** K12
 
@@ -200,7 +200,7 @@ Module switches are read with `getattr(config.modules, name)` over `MODULE_NAMES
 
 **Revisit when:** `ScopeRender` is next changed.
 
-## <a id="d13"></a>D13: Test stack
+## <a id="d13"></a>📜 D13: Test stack
 
 **Chosen:** the real `Toolset`, claude-code adapter and `PythonPack`, `harness.yaml` read through `HarnessConfigFile`, a fake pack only for error flows · **Where:** [`test_render.py`](../../../tests/setup/renders/test_render.py), [`test_verification.py`](../../../tests/setup/verifications/test_verification.py), [`helpers.py`](../../../tests/e2e/generations/helpers.py) · **Source:** K01, K02, K05, K06, K09, K10
 
@@ -216,6 +216,6 @@ Other test choices: each test file defines its own helpers rather than importing
 
 **Revisit when:** the adapters' templates change often.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 None.

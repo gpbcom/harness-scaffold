@@ -1,21 +1,21 @@
-# T9.14: Progress
+# 🎫 T9.14: Progress
 
-**Status:** 🟡 Planned
+**Status:** 📋 Planned
 
 <!-- ticket:specs -->
 ## 📚 Specifications
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T01-08](../../specs/03-technical/t01-engine-core/requirements/req-t01-08-telemetry-opt-in-and-off-by-default.md)
-- [D50](../../specs/06-decisions/product/d50-telemetry-opt-in-and-off-by-default.md)
+- [📌 REQ-T01-08](../../specs/03-technical/t01-engine-core/requirements/req-t01-08-telemetry-opt-in-and-off-by-default.md)
+- [📜 D50](../../specs/06-decisions/product/d50-telemetry-opt-in-and-off-by-default.md)
 - [🔌 I-T01-02: `harness.yaml` schema](../../specs/03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md)
 - [⚙️ T1 Engine core](../../specs/03-technical/t01-engine-core/README.md)
 - [🕶️ Privacy](../../specs/05-non-functional/privacy.md#measure)
 - [Privacy](../../specs/05-non-functional/privacy.md)
 <!-- /ticket:specs -->
 
-## 📝 Events
+## 📆 Events
 
 | Time | Event | By | Result |
 | --- | --- | --- | --- |

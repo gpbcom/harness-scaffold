@@ -1,8 +1,8 @@
-# T3.24: Review note
+# 🎫 T3.24: Review note
 
 **Verdict:** ✅ Approved · **Branch:** `feature/T3.24`
 
-## What changed
+## 🆕 What changed
 
 - There is a new enforcer kind, `structure`: its `path` is a query file. A match on the syntax tree of the judged file fails that file and names it, and no match passes it. The kind is provable, so `RuleEnforcer.prove`, `rule check`, `rule add` and the backlog run it on the examples.
 - The engine sits behind one interface, `SyntaxTreeEngine`. Its only implementation is `TreeSitterEngine`, the one module that imports `tree_sitter`. This choice is the Q15 assumption.
@@ -10,7 +10,7 @@
 - Anything that cannot be judged raises `SERuleEnforcerRunError` and becomes the finding `enforcer-unrunnable`, never a pass. That covers no query file, an unknown suffix, a file that cannot be read, an empty query, a query that does not compile and a query with no capture. A source with a syntax error is still judged, with a WARNING.
 - The cx_Freeze set-up also freezes the grammar modules the shipped packs name (`FreezeSetup.PACKS`, `frozen_packages()`). The grammars are loaded by name, so without this the freezer would leave them out. Three dependencies were added: `tree-sitter` (0.25.x), `tree-sitter-python` and `tree-sitter-typescript`, all MIT.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 | Criterion | Evidence | Result |
 | --- | --- | --- |
@@ -18,7 +18,7 @@
 | 2. Q15 unanswered: the engine is reached only through one interface, and the choice is recorded as an assumption | `tests/module/rule/structure/engine/test_engine.py::test_only_the_sitter_module_imports_tree_sitter`, `test_the_interface_cannot_be_instantiated`. The assumption is in `PLAN.md` (Assumptions) and in `src/hscaffold/module/rule/README.md` (The structural rules) | ✅ Pass |
 | 3. The other enforcer kinds and the T3.01/T3.23 rules: existing tests pass unchanged | `tests-evidences/pytest.txt` (19183 passed, 21 skipped), `tests-evidences/pytest-harness.txt`, `tests-evidences/verdict.json` (all checks passed). `test_proof.py::test_a_pattern_and_a_structure_enforcer_both_run_and_only_the_failing_one_is_reported` | ✅ Pass |
 
-## Look at first
+## 🔦 Look at first
 
 - How a match is judged, and how failures are refused: `src/hscaffold/module/rule/structure/engine/sitter/sitter.py` (the capture-count guard, the line taken as the lowest captured row, the WARNING on a syntax error, a broad `except` around grammar loading) and `src/hscaffold/module/rule/structure/structure.py` (`language()` takes the first pack's language whose suffixes hold the file's suffix).
 - How the language is found: `src/hscaffold/module/rule/structure/language/language.py`. It instantiates every registered pack on every call, which is fine today but scales with the size of the backlog (follow-up).
@@ -26,7 +26,7 @@
 - `packaging/freeze/freeze_setup.py` (`frozen_packages()`) and its stand-in-cx_Freeze test `tests/packaging/freeze/grammar/test_frozen.py`.
 - Safety: no identity, permission or company data is involved. Neither the source text nor the query is ever logged. `test_no_log_record_holds_the_text_of_a_file` and `test_no_log_record_holds_the_source_or_the_query` check this. All three new dependencies are MIT.
 
-## Assumptions accepted
+## 🧐 Assumptions accepted
 
 - Q15 is answered with tree-sitter behind `SyntaxTreeEngine`: accepted. It is the first family Q15 lists, swapping it means replacing one class, and the owner still has to confirm it.
 - The two languages are Python and TypeScript, plus TSX: accepted. These are the shipped packs, as TICKET.md assumes.
@@ -36,7 +36,7 @@
 - K18, the plan change is approved: accepted. The person's relayed message approves it, and PLAN.md records it. That message was addressed to the coordinator and asked nothing of the reviewer.
 - K18, the packaging graph already matched: accepted. The README text matches `frozen_packages()`.
 
-## Follow-ups
+## 🔜 Follow-ups
 
 - `src/hscaffold/module/rule/README.md`: the section "Adding a rule from a draft" appears twice, word for word (lines 509 and 537). Remove one copy.
 - Cache the pack languages once per `StructureEnforcer`, and the grammars and compiled queries per (language, query) in `TreeSitterEngine`. Today the backlog re-scans the registry and recompiles for every file.

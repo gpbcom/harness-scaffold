@@ -1,4 +1,4 @@
-# T5.11: Groups of tickets and the start rule
+# 🎫 T5.11: Groups of tickets and the start rule
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - Done tickets are left out of the group, and the same references run again write no plan and start no ticket twice.
 - Each language pack can declare its mergeable files, and the Python and TypeScript packs do, as data of `app.yaml`.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **The command takes references:** `plan`, `approve` and `run` read a list of `REFS` and hand it to the group classes, in [`src/hscaffold/command/ticket/ticket.py:71-74`](../../../src/hscaffold/command/ticket/ticket.py#L71-L74) (registration) and [`src/hscaffold/command/ticket/ticket.py:108`](../../../src/hscaffold/command/ticket/ticket.py#L108) (`approve_tickets`).
 2. **References become tickets:** `TicketGroup.is_single` tells whether the references are one ticket ([`src/hscaffold/module/ticket/group/group.py:145`](../../../src/hscaffold/module/ticket/group/group.py#L145)), `members` names the tickets of tickets, epics and phases and refuses an unknown reference ([`src/hscaffold/module/ticket/group/group.py:156`](../../../src/hscaffold/module/ticket/group/group.py#L156)), and `resolve` drops the done ones into `left_out` ([`src/hscaffold/module/ticket/group/group.py:191`](../../../src/hscaffold/module/ticket/group/group.py#L191)). The rows, with their prerequisites, come from the new `Roadmap.rows` ([`src/hscaffold/module/ticket/opening/roadmap/roadmap.py:329`](../../../src/hscaffold/module/ticket/opening/roadmap/roadmap.py#L329)).
@@ -36,7 +36,7 @@ flowchart LR
     S -->|done or review| L[left out]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -144,7 +144,7 @@ uv run pytest tests/convention -n 2
 
 The first runs the start rule, the group flows, the command and the pack contract; the second the two models; the third the convention rules.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 24009 passed, 30 skipped.
 - [mypy](tests-evidences/mypy.txt): no issues in 3506 source files.
@@ -153,7 +153,7 @@ The first runs the start rule, the group flows, the command and the pack contrac
 - [onto develop](tests-evidences/onto-develop.txt): the checks ran on a commit that holds `origin/develop`.
 - [verdict](tests-evidences/verdict.json), [ticket references](tests-evidences/ticket-refs.txt), [plan view](tests-evidences/plan-view.txt) and [structure with open tickets](tests-evidences/structure-with-open-tickets.txt): the gate result and the planner's facts ([planner facts](tests-evidences/planner-facts.md), [review findings](tests-evidences/review-findings.json)).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 None.
 

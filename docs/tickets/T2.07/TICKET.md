@@ -1,15 +1,15 @@
-# T2.07: Generation of the skeleton and the harness with progress bars
+# 🎫 T2.07: Generation of the skeleton and the harness with progress bars
 
 **Status:** ✅ Done
 
-## Roadmap
+## 🛣️ Roadmap
 
 - **Ticket:** [T2.07](../../specs/00-vision/roadmap/phases/03-p2-language-packs-and-init.md#s07) in [🛣️ P2: Language packs and project setup](../../specs/00-vision/roadmap/phases/03-p2-language-packs-and-init.md)
 - **Phase:** [🛣️ P2: Language packs and project setup](../../specs/00-vision/roadmap/phases/03-p2-language-packs-and-init.md)
 - **Sprint:** [S07](../../specs/00-vision/roadmap/phases/03-p2-language-packs-and-init.md#s07), no fixed dates (sprints are ordering groups): the setup, end to end, and the interview's answers feeding it
 - **Epic:** [E2.2 Setup wizard](../../specs/00-vision/roadmap/phases/03-p2-language-packs-and-init.md#epics): the wizard, the summary and `harness.yaml`, the generation with progress bars, the replay and the resume
 
-## What it delivers
+## 🔭 What it delivers
 
 - The generation, step by step, once the summary is confirmed, in the order [UC-F1-07 Generate the skeleton and the harness](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md#main-flow) lists: `git-init`, `skeleton:<pack>` for each language, `module:<name>`, `harness:<tool>:<scope>` for each AI coding tool, `ci:<host>` and `verify`.
 - Each pack's skeleton, for the toolchain `harness.yaml` selects for it (the pack's default when the entry is a bare id), as [REQ-T02-05 Variants of a pack for other tools](../../specs/03-technical/t02-language-packs/requirements/req-t02-05-variants-of-a-pack-for-other-tools.md) and [D39](../../specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md#choice) state, through the interface of [I-T02-01 Language pack interface](../../specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md#operations).
@@ -19,7 +19,7 @@
 - A step recorded `done` only after its files are written, `failed` with its cause on an error, and `skipped` with its reason for an adapter not built yet, as [UC-F1-07](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md#error-flows) and [E-F1-02 Setup step](../../specs/02-functional/f01-project-setup/data/e-f1-02-setup-step.md) state.
 - The code in `src/hscaffold/modules/setup/` and `src/hscaffold/packs/`, its tests in `tests/setup/` and `tests/e2e/`, laid out as [Repository layout](../../specs/03-technical/repository-layout.md#rules-of-the-layout) says.
 
-## Features, use cases and business rules
+## 📚 Features, use cases and business rules
 
 - [📝 UC-F1-07 Generate the skeleton and the harness](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md)
 - [🔀 FL-F1-01 Set up an empty project](../../specs/02-functional/f01-project-setup/flows/fl-f1-01-set-up-an-empty-project.md)
@@ -44,22 +44,22 @@
 - [📜 D10 `init` creates the harness and the project skeleton](../../specs/06-decisions/product/d10-init-creates-the-harness-and-the-skeleton.md)
 - [📜 D39 The toolchain of each language pack is chosen in the wizard](../../specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md)
 
-## Technical pages it builds on
+## 🏗️ Technical pages it builds on
 
 - [🗂️ Repository layout](../../specs/03-technical/repository-layout.md#rules-of-the-layout): `modules/setup/` holds the generation of `init`, `packs/` the skeletons, and `commands/` holds no logic.
 - [🔌 I-T02-01 Language pack interface](../../specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md#operations): the skeleton and the toolchain commands a pack declares by name, which the generation reads for the toolchain `harness.yaml` selects.
 
-## Screens touched
+## 🖥️ Screens touched
 
 - ➖ No screen: S-F1-04 and S-F1-05 are terminal screens whose page file names, s-f1-04-generation-progress.md and s-f1-05-done-and-next-steps.md, do not match the screen page pattern, so they cannot be linked.
 
-## Budgets touched
+## 📊 Budgets touched
 
 - [⏱️ Performance](../../specs/05-non-functional/performance.md#measure): the generation of the shipped templates takes under 5 seconds on a laptop (NFR-PERF-02, Proposed).
 - [💻 Platforms](../../specs/05-non-functional/platforms.md#measure): the generation is the same on Windows, macOS and Linux, as UC-F1-07 (linked above) says.
 - [🔁 Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure): a step runs again and does nothing twice, and two runs give the same bytes.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. **Given** a confirmed summary for the Python pack with its `default` toolchain and Claude Code, **when** the generation ends in a temporary folder, **then** the project passes the commands of that toolchain (`uv sync`, `uv run ruff check`, `uv run mypy` and `uv run pytest`) and holds `CLAUDE.md` and a manifest. ([📏 BR-F3-01](../../specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-01-a-managed-file-belongs-to-the-tool.md), [📝 UC-F1-07](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md))
 2. **Given** a `harness.yaml` whose `languages` entry for a pack is `{id, toolchain}` with a non-default toolchain, **when** the generation ends, **then** the skeleton is the one of that toolchain and the project passes that toolchain's commands. ([📌 REQ-T02-05](../../specs/03-technical/t02-language-packs/requirements/req-t02-05-variants-of-a-pack-for-other-tools.md), [📝 UC-F1-07](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md))
@@ -72,7 +72,7 @@
 9. **Given** a summary that is not confirmed, **when** `init` ends, **then** the generation did not start and the folder is as it was. ([📏 BR-F1-01](../../specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md), [📝 UC-F1-07](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md))
 10. **Given** the generation of any setup, **when** the files are listed, **then** no key of `harness.yaml` and no generated file holds a credential. ([📏 BR-F1-06](../../specs/02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md), [📝 UC-F1-07](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md))
 
-## Out of scope
+## 🚫 Out of scope
 
 - The wizard steps and their prompts, see [T2.05](../../specs/00-vision/roadmap/phases/03-p2-language-packs-and-init.md#s07).
 - The summary, its confirmation and the writing of `harness.yaml`, see [T2.06](../../specs/00-vision/roadmap/phases/03-p2-language-packs-and-init.md#s07).
@@ -81,7 +81,7 @@
 - The rules, convention tests and hooks a pack brings and the specifications folder, see [P3](../../specs/00-vision/roadmap/phases/04-p3-rules-and-specifications.md).
 - The Git host, project-management and credential adapters and the CI file, see [P4](../../specs/00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md).
 
-## Assumptions
+## 🧐 Assumptions
 
 - The interface of T2.01 to T2.04, T2.10 and T2.11 is not committed on `origin/develop` yet (planner facts), so the calls to the registry, the packs and the adapters are read from I-T02-01 and the pages of T07, and checked at planning.
 - The step order, the exit code 130 on Ctrl+C, the refusal to overwrite an unmanaged file, the `git-init` that never commits and never adds a remote, and the files of each skeleton are "(Proposed)" in UC-F1-07 and S-F1-04, and are taken as written for the reviewer to check.

@@ -1,4 +1,4 @@
-# T3.24: Structural rules through a multi-language syntax-tree engine
+# 🎫 T3.24: Structural rules through a multi-language syntax-tree engine
 
 **Plan:** 🟢 Approved
 
@@ -9,15 +9,15 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [BR-F7-07](../../specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-07-a-project-s-own-rules-come-in-any-language.md)
-- [BR-F7-06](../../specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-06-every-rule-proves-itself-on-its-examples.md)
+- [📏 BR-F7-07](../../specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-07-a-project-s-own-rules-come-in-any-language.md)
+- [📏 BR-F7-06](../../specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-06-every-rule-proves-itself-on-its-examples.md)
 - [🗃️ E-F7-02: Enforcer](../../specs/02-functional/f07-rules-and-enforcement/data/e-f7-02-enforcer.md)
 - [🗃️ E-F7-01: Rule](../../specs/02-functional/f07-rules-and-enforcement/data/e-f7-01-rule.md)
 - [📜 D45: Rules in any language, and rule packs](../../specs/06-decisions/product/d45-rules-in-any-language-and-rule-packs.md)
 - [🔌 I-T02-01: Language pack interface](../../specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T3.24 adds the enforcer kind `structure`: a query file run on the syntax tree of a file, in Python and TypeScript (TSX included).
 
@@ -44,9 +44,9 @@ T3.24 adds the enforcer kind `structure`: a query file run on the syntax tree of
 - A match of the query means the rule is broken.
 - One existing assertion must gain an entry: the exact list of enforcer kinds in `tests/model/module/rule/test_enums.py`.
 
-## Assumptions
+## 🧐 Assumptions
 
-- [Q15](../../specs/07-questions/q15-syntax-tree-engine-of-structural-rules.md) is open: no engine is chosen by the specifications. The ticket puts the engine behind one interface and records the engine it picks as an assumption for the owner to confirm.
+- [❓ Q15](../../specs/07-questions/q15-syntax-tree-engine-of-structural-rules.md) is open: no engine is chosen by the specifications. The ticket puts the engine behind one interface and records the engine it picks as an assumption for the owner to confirm.
 - The "two languages" of the broken and clean examples are not named by the roadmap. The most conservative choice is the two languages of the first packs, Python and TypeScript.
 - The `structure` rule's query file format is not specified beyond "the query file" in E-F7-02. It is taken as defined by the chosen engine behind the interface, and recorded as Proposed.
 - Prerequisite from the ticket graph: T3.23, which delivers the other enforcer kinds.
@@ -71,7 +71,7 @@ T3.24 adds the enforcer kind `structure`: a query file run on the syntax tree of
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -104,7 +104,7 @@ T3.24 adds the enforcer kind `structure`: a query file run on the syntax tree of
 | 7 | [K17](#k17) READMEs and graphs of the packs and of the rule models and modules | 📝 doc-writer | [K16](#k16) | none |
 | 3 | [K18](#k18) README and graph of packaging/: the grammar modules the frozen build carries | 📝 doc-writer | [K05](#k05) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -173,7 +173,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests: the structure enforcer kind and the TreeLanguage enum
 
@@ -1037,7 +1037,7 @@ Module `packaging.freeze.freeze_setup` (packaging/freeze/freeze_setup.py), class
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

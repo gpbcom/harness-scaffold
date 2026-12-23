@@ -1,4 +1,4 @@
-# T3.09: Graphical interfaces declared and GUI screen specifications
+# 🎫 T3.09: Graphical interfaces declared and GUI screen specifications
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - `spec new s` makes a screen page from them, with `--variant list` for the list view, and is refused (exit 2, no file) when no interface is declared.
 - `spec check` accepts a screen page that follows the screen, the list or the terminal template.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **The `gui` key is read:** `HarnessConfig` holds an optional `gui` field, left to `GuiConfig` to validate, in [`src/hscaffold/model/core/config/harness/config/config.py:60`](../../../src/hscaffold/model/core/config/harness/config/config.py#L60) and [`src/hscaffold/model/core/config/harness/config/config.py:137`](../../../src/hscaffold/model/core/config/harness/config/config.py#L137).
 2. **The section is validated:** `GuiConfig` checks the interfaces (each name once), the states and the default language, in [`src/hscaffold/model/core/config/interface/gui/config.py:22`](../../../src/hscaffold/model/core/config/interface/gui/config.py#L22); `is_declared` is true when one interface is listed ([`gui/config.py:143`](../../../src/hscaffold/model/core/config/interface/gui/config.py#L143)).
@@ -30,7 +30,7 @@ flowchart LR
     S -->|alternatives| C[spec check]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -124,7 +124,7 @@ uv run pytest tests/model/module/spec/page tests/module/spec/check/structure/pag
 uv run pytest tests/convention -n 2
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [Verdict](tests-evidences/verdict.json): passed.
 - [pytest](tests-evidences/pytest.txt): 22241 passed, 21 skipped.
@@ -132,7 +132,7 @@ uv run pytest tests/convention -n 2
 - [ruff check](tests-evidences/ruff-check.txt) and [ruff format](tests-evidences/ruff-format.txt): clean.
 - [Onto develop](tests-evidences/onto-develop.txt), [ticket refs](tests-evidences/ticket-refs.txt), [plan view](tests-evidences/plan-view.txt), [planner facts](tests-evidences/planner-facts.md) and [structure with open tickets](tests-evidences/structure-with-open-tickets.txt).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 None.
 

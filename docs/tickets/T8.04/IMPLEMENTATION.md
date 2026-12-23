@@ -1,27 +1,27 @@
-# T8.04: Implementation choices
+# 🎫 T8.04: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - The container is ephemeral and non-root, sees the specifications only as a read-only checked export and never the code, and has no way out but the allowlist ([BR-F8-01](../../specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-01-the-fleet-never-sees-the-code.md), [BR-F8-04](../../specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-04-the-fleet-runs-isolated.md)).
 - A failed run is marked aborted with its reason ([UC-F8-03](../../specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-03-run-the-fleet-against-a-test-environment.md)), and one event delivered twice gives one run ([reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)).
 - A class that runs subclasses `AsyncRunnable` and is built by its factory, one class per file, at most five Python files per folder, and a command class holds no logic ([`AGENT.md`](../../../AGENT.md)).
 - Tests prefer real processes to mocks ([`AGENT.md`](../../../AGENT.md)).
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | Where the egress proxy runs | On the host, bound to the gateway of a per-run internal network | A sidecar container | Relies on the host reaching the bridge gateway |
-| [D2](#d2) | Who manages the network | A new `RunnerNetwork` runnable with its factory | Runtime commands inside `IsolatedRun` or `RunnerContainer` | Two more files and a constructor argument |
-| [D3](#d3) | Which network the container uses | A per-run name passed to `RunnerContainer` | The fixed `settings.network` | Container needs one more argument |
-| [D4](#d4) | How failures are recorded | `close` aborts a record still running, `run` records a non-zero exit | A broad `except`, or a new status | One generic reason for an interruption |
-| [D5](#d5) | What the doctor probes through | An internal network when a runtime exists, loopback otherwise | Always loopback, or fail without a runtime | Fixed doctor network name can clash |
-| [D6](#d6) | How the container runtime is faked in tests | A real stand-in process that logs its calls | `unittest.mock` | A script to maintain |
-| [D7](#d7) | Where the new run tests live | Sub-folders `run/network/` and `run/failure/` | Files in `run/` | Deeper test tree |
+| [📜 D1](#d1) | Where the egress proxy runs | On the host, bound to the gateway of a per-run internal network | A sidecar container | Relies on the host reaching the bridge gateway |
+| [📜 D2](#d2) | Who manages the network | A new `RunnerNetwork` runnable with its factory | Runtime commands inside `IsolatedRun` or `RunnerContainer` | Two more files and a constructor argument |
+| [📜 D3](#d3) | Which network the container uses | A per-run name passed to `RunnerContainer` | The fixed `settings.network` | Container needs one more argument |
+| [📜 D4](#d4) | How failures are recorded | `close` aborts a record still running, `run` records a non-zero exit | A broad `except`, or a new status | One generic reason for an interruption |
+| [📜 D5](#d5) | What the doctor probes through | An internal network when a runtime exists, loopback otherwise | Always loopback, or fail without a runtime | Fixed doctor network name can clash |
+| [📜 D6](#d6) | How the container runtime is faked in tests | A real stand-in process that logs its calls | `unittest.mock` | A script to maintain |
+| [📜 D7](#d7) | Where the new run tests live | Sub-folders `run/network/` and `run/failure/` | Files in `run/` | Deeper test tree |
 
-## <a id="d1"></a>D1: Where the egress proxy runs
+## <a id="d1"></a>📜 D1: Where the egress proxy runs
 
 **Chosen:** the proxy stays on the host and binds to the gateway of the run's internal network (`network create --internal`) · **Where:** [`src/hscaffold/module/qa/runner/run/run.py:246-251`](../../../src/hscaffold/module/qa/runner/run/run.py#L246-L251) · **Source:** FIX task of the review
 
@@ -35,7 +35,7 @@
 
 **Revisit when:** Docker Desktop or rootless Podman must be supported.
 
-## <a id="d2"></a>D2: Who manages the network
+## <a id="d2"></a>📜 D2: Who manages the network
 
 **Chosen:** `RunnerNetwork`, an `AsyncRunnable` with its factory, creates the network, reads the gateway and removes it in `close` · **Where:** [`src/hscaffold/module/qa/runner/container/network/network.py:126`](../../../src/hscaffold/module/qa/runner/container/network/network.py#L126) · **Source:** FIX task
 
@@ -49,7 +49,7 @@
 
 **Revisit when:** a second thing needs per-run runtime resources, which would suggest a shared resource base.
 
-## <a id="d3"></a>D3: Which network the container uses
+## <a id="d3"></a>📜 D3: Which network the container uses
 
 **Chosen:** `RunnerContainer` takes the network name as an argument and `command_line` no longer reads `settings.network` · **Where:** [`src/hscaffold/module/qa/runner/container/container.py:107`](../../../src/hscaffold/module/qa/runner/container/container.py#L107) · **Source:** FIX task
 
@@ -62,7 +62,7 @@
 
 **Revisit when:** the release pattern is restricted (see the follow-ups).
 
-## <a id="d4"></a>D4: How failures are recorded
+## <a id="d4"></a>📜 D4: How failures are recorded
 
 **Chosen:** `close` marks a record still `running` as `aborted-env`, and `run` records a non-zero exit explicitly · **Where:** [`src/hscaffold/module/qa/runner/run/run.py:183`](../../../src/hscaffold/module/qa/runner/run/run.py#L183) and [`run.py:286`](../../../src/hscaffold/module/qa/runner/run/run.py#L286) · **Source:** FIX task
 
@@ -76,7 +76,7 @@
 
 **Revisit when:** the specifications name a status for a failed container.
 
-## <a id="d5"></a>D5: What the doctor probes through
+## <a id="d5"></a>📜 D5: What the doctor probes through
 
 **Chosen:** with a runtime it creates an internal network and probes through its gateway, otherwise it probes on loopback and warns · **Where:** [`src/hscaffold/module/qa/runner/doctor/doctor.py:267`](../../../src/hscaffold/module/qa/runner/doctor/doctor.py#L267) · **Source:** FIX task
 
@@ -90,7 +90,7 @@
 
 **Revisit when:** doctors run in parallel, for example in CI.
 
-## <a id="d6"></a>D6: How the container runtime is faked in tests
+## <a id="d6"></a>📜 D6: How the container runtime is faked in tests
 
 **Chosen:** a stand-in runtime process logs each call to `HSCAFFOLD_STAND_IN_LOG` and answers `network create`, `inspect` and `rm`, with switches for the gateway and a failing create · **Where:** [`tests/e2e/qa/runner/stand_in_runtime.py`](../../../tests/e2e/qa/runner/stand_in_runtime.py) · **Source:** FIX task
 
@@ -103,7 +103,7 @@
 
 **Revisit when:** a real-runtime test, skipped when none is present, is added.
 
-## <a id="d7"></a>D7: Where the new run tests live
+## <a id="d7"></a>📜 D7: Where the new run tests live
 
 **Chosen:** [`tests/e2e/qa/runner/run/network/`](../../../tests/e2e/qa/runner/run/network/) and [`run/failure/`](../../../tests/e2e/qa/runner/run/failure/) · **Source:** FIX task
 
@@ -114,7 +114,7 @@
 
 **Trade-off:** none beyond depth. **Revisit when:** the rule changes.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 - A failure after the claim is stored as `aborted-env` with a `failure` sentence: supports [D4](#d4).
 - The proxy runs on the host, on the network gateway, and a run fails closed where the gateway cannot be bound: supports [D1](#d1).

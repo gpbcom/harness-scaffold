@@ -1,15 +1,15 @@
-# T3.30: Every write approved by the person, never into the engine's own repository
+# 🎫 T3.30: Every write approved by the person, never into the engine's own repository
 
 **Status:** ✅ Done
 
-## Roadmap
+## 🛣️ Roadmap
 
 - **Ticket:** [T3.30](../../specs/00-vision/roadmap/phases/04-p3-rules-and-specifications.md#s10) in [🛣️ P3: Rules and specifications](../../specs/00-vision/roadmap/phases/04-p3-rules-and-specifications.md)
 - **Phase:** [🛣️ P3: Rules and specifications](../../specs/00-vision/roadmap/phases/04-p3-rules-and-specifications.md)
 - **Sprint:** [S10](../../specs/00-vision/roadmap/phases/04-p3-rules-and-specifications.md#s10), no fixed dates (sprints are ordering groups): Checks, retro-specs, mock-ups, screenshots, the hook catalogue, rules in any language, the semantic checks and approvals
 - **Epic:** [E3.6 Packs, upgrades and approvals](../../specs/00-vision/roadmap/phases/04-p3-rules-and-specifications.md#epics): packs from a Git repository, the generic language pack, the three-way merge of an overridden managed file, and every write approved by the person
 
-## What it delivers
+## 🔭 What it delivers
 
 - With `--yes` a write is made without a question, and with no terminal and no `--yes` the preview is printed, nothing is written and the exit code is 1, in `src/hscaffold/module/lifecycle/approval/`, as [BR-F3-08](../../specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md) states and [REQ-T07-06](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-06-preview-of-every-change.md) previews.
 - A hook that refuses an agent's `--yes`, in `src/hscaffold/module/rule/hook/guard/`, as [REQ-T08-07](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-07-an-agent-never-confirms-a-write-for-the-person.md) requires, listed in the catalogue of [REQ-T13-01](../../specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md).
@@ -17,7 +17,7 @@
 - What a project's requirements call for coming as one previewed change set, as [REQ-T07-08](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-08-changes-a-project-needs-come-as-one-previewed-change-set.md) requires.
 - The tests in `tests/module/lifecycle/approval/`.
 
-## Features, use cases and business rules
+## 📚 Features, use cases and business rules
 
 - [📜 D49 Nothing is written without the person's approval, nor into the engine's own repository](../../specs/06-decisions/product/d49-nothing-written-without-the-person-s-approval.md)
 - [📏 BR-F3-08 Nothing is written without the person's approval](../../specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md)
@@ -28,21 +28,21 @@
 - [📌 REQ-T08-07 An agent never confirms a write for the person](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-07-an-agent-never-confirms-a-write-for-the-person.md)
 - [📌 REQ-T13-01 One catalogue of hooks, run through hscaffold](../../specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md)
 
-## Technical pages it builds on
+## 🏗️ Technical pages it builds on
 
 - [🗂️ Repository layout](../../specs/03-technical/repository-layout.md): places `module/lifecycle/` (upgrade, scopes, doctor, uninstall) where the approval code goes.
 - [📌 REQ-T08-07 An agent never confirms a write for the person](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-07-an-agent-never-confirms-a-write-for-the-person.md): the hook `guard-confirm` (Proposed) and its tests, naming this ticket.
 - [📌 REQ-T07-08 Changes a project needs come as one previewed change set](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-08-changes-a-project-needs-come-as-one-previewed-change-set.md): its tests are `tests/module/lifecycle/approval/`, naming this ticket.
 
-## Screens touched
+## 🖥️ Screens touched
 
 - ➖ No screen: the ticket builds modules and a hook, and the roadmap row names no screen.
 
-## Budgets touched
+## 📊 Budgets touched
 
 - The ticket touches no budget: neither the roadmap row nor the specifications give it a measure.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. **Given** an agent runs `hscaffold upgrade --yes`, **when** the hook sees the command, **then** it is refused naming the rule, the refusal is logged and nothing is written. ([📏 BR-F3-08](../../specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md), [📝 UC-F3-01](../../specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-01-upgrade-the-engine-and-the-managed-files.md))
 2. **Given** the person runs `hscaffold upgrade --yes` in their own terminal, **when** it runs, **then** the preview is printed and the write is made without a question. ([📏 BR-F3-08](../../specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md), [📝 UC-F3-01](../../specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-01-upgrade-the-engine-and-the-managed-files.md))
@@ -52,13 +52,13 @@
 6. **Given** a new rule or a new pack that needs a hook or a CI job, **when** the engine finds it, **then** one change set lists each file and what calls for it, shown as one preview, and the files written are the files listed once confirmed. ([📏 BR-F3-08](../../specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md), [📝 UC-F3-01](../../specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-01-upgrade-the-engine-and-the-managed-files.md))
 7. **Given** a project that sets none of the new keys, **when** it runs, **then** it behaves as today and its existing tests pass as they are. ([📏 BR-F3-08](../../specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md), [📝 UC-F3-01](../../specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-01-upgrade-the-engine-and-the-managed-files.md))
 
-## Out of scope
+## 🚫 Out of scope
 
 - The hook catalogue itself and its Git and ownership guards, see [T3.13](../../specs/00-vision/roadmap/phases/04-p3-rules-and-specifications.md#s10).
 - The three-way merge of an overridden managed file, see [T3.29](../../specs/00-vision/roadmap/phases/04-p3-rules-and-specifications.md#s09).
 - Packs from a Git repository, see [T3.27](../../specs/00-vision/roadmap/phases/04-p3-rules-and-specifications.md#s09).
 
-## Assumptions
+## 🧐 Assumptions
 
 - The ticket graph names T1.10 and T3.13 as prerequisites, so the hook catalogue and the existing `upgrade` are used as those tickets deliver them, not rebuilt here.
 - The key `dogfooding`, the hook name `guard-confirm` and the way the engine recognises its own repository (the project name in `pyproject.toml` and the `origin` remote) are Proposed in the specifications, taken as written.

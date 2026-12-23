@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 A mock-up, a screenshot or a drawn page never shows real personal data: mock-ups use fictional data only, and captures of a running application use test accounts and test data only, refusing to start with an account marked as real.
 
-## Why
+## 💭 Why
 
 Screenshots are committed, shared and published with the documentation. Real names, e-mail addresses, phone numbers or customer records in a picture are a privacy breach that git history keeps for ever. Refusing at the start is cheaper than finding it in a review ([D28](../../../06-decisions/product/d28-gui-mock-ups-and-screenshots.md), [REQ-T08-03](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
 
-## Examples
+## 🔎 Examples
 
 | Case | Result |
 | --- | --- |
@@ -23,19 +23,19 @@ Screenshots are committed, shared and published with the documentation. Real nam
 | A captured page holds an e-mail address on a real domain | The capture stops before saving, names the page and the text, and keeps no image of it |
 | The run's output files | Hold no password or token: credentials come from the keyring or the environment |
 
-## Applies to
+## 📍 Applies to
 
 [UC-F10-03](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-03-generate-the-mock-up-of-every-screen-state.md), [UC-F10-04](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-04-take-the-screenshots-of-the-mock-ups.md), [UC-F10-07](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-07-take-the-screenshots-of-an-existing-application.md), [UC-F10-08](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-08-draw-the-screen-specifications-from-the-code-and-the-screenshots.md), [E-F10-03](../../../02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-03-mock-up.md), [E-F10-04](../../../02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-04-screenshot.md).
 
-## Exceptions
+## 🚧 Exceptions
 
 None. The scan of the visible text is a safety net, not a proof: it finds the patterns it knows (e-mail addresses, phone numbers, card numbers), and the accounts and data the project declares as test ones remain the project's responsibility (Proposed).
 
-## Configurable
+## 🎛️ Configurable
 
 A project may add patterns the scan refuses, and may list its own reserved test domains, in `gui.privacy` (Proposed). It cannot allow real data.
 
-## Open questions
+## ❓ Open questions
 
 None.
 

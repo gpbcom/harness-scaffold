@@ -1,4 +1,4 @@
-# T1.04: Drift check of hand-edited files
+# 🎫 T1.04: Drift check of hand-edited files
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - Gives a report whose exit code is non-zero when anything drifted, and prints only `No drift.` when nothing did.
 - Writes nothing, opens no network connection and reads no credential. The overrides folder is never read.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Hash a file in chunks:** `ContentDigest.of_file` reads 64 KiB at a time, removes the byte order mark from the first chunk only, carries a trailing CR to the next chunk so a split CRLF is one line ending, and gives the same digest as `of`, in [`src/hscaffold/managed/digests/digest.py:67`](../../../src/hscaffold/managed/digests/digest.py#L67). `normalise` ([`digest.py:43`](../../../src/hscaffold/managed/digests/digest.py#L43)) is the rule `of` applies to whole bytes.
 2. **Walk the manifest's paths:** `DriftCheck.check` goes through the expected paths in sorted order and asks `_finding` about each, in [`src/hscaffold/managed/drift/drift_check.py:82`](../../../src/hscaffold/managed/drift/drift_check.py#L82). Only listed files are read.
@@ -29,7 +29,7 @@ flowchart LR
     R --> E[exit_code]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -75,13 +75,13 @@ uv run pytest tests/conventions -n 2
 uv run ruff check src tests && uv run mypy src
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 2335 passed, 10 skipped.
 - [ruff check](tests-evidences/ruff-check.txt), [ruff format](tests-evidences/ruff-format.txt) and [mypy](tests-evidences/mypy.txt): clean.
 - [Merged onto develop](tests-evidences/onto-develop.txt), [ticket references](tests-evidences/ticket-refs.txt), [plan view](tests-evidences/plan-view.txt) and [planner facts](tests-evidences/planner-facts.md).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - Exit codes are Proposed in UC-F3-04: only non-zero on drift is required, and exit code 2 for a missing manifest is out of scope.
 - NFR-PERF-02 and the platforms page do not gate the ticket: files are read in chunks and paths are split on `/`.

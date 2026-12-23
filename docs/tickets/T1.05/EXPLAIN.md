@@ -1,4 +1,4 @@
-# T1.05: AI coding tool adapter interface
+# 🎫 T1.05: AI coding tool adapter interface
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - Reports what a tool lacks, with its replacement, and fails when a capability is neither implemented nor reported.
 - Ships a contract suite that the adapters of T1.06 to T1.09 will run unchanged, proved by a fake adapter and two broken fakes.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Declare the data:** an adapter returns `ScopeSpec` objects. A global one that holds a repository-only kind (rule, hook, ci, skeleton) is refused when the model is built, in [`src/hscaffold/models/ai_adapters/scope_specs/scope_spec.py:116`](../../../src/hscaffold/models/ai_adapters/scope_specs/scope_spec.py#L116), from the set at [`scope_spec.py:33`](../../../src/hscaffold/models/ai_adapters/scope_specs/scope_spec.py#L33).
 2. **Resolve a scope:** [`ai_tool_adapter.py:160`](../../../src/hscaffold/adapters/ai/ai_tool_adapter.py#L160) looks the scope up in `scopes()` and otherwise raises `SEAdapterScopeUnsupported` naming the supported scopes.
@@ -21,7 +21,7 @@
 8. **Run the contract:** [`tests/contracts/ai_adapters/conftest.py:22`](../../../tests/contracts/ai_adapters/conftest.py#L22) parametrises the suite over the fake and every adapter the registry finds under `ai-tool`; [`ai_adapter_contract.py:25`](../../../tests/contracts/ai_adapters/ai_adapter_contract.py#L25) holds the checks (scopes, [undeclared scope](../../../tests/contracts/ai_adapters/ai_adapter_contract.py#L80), [capabilities](../../../tests/contracts/ai_adapters/ai_adapter_contract.py#L127), [headless commands](../../../tests/contracts/ai_adapters/ai_adapter_contract.py#L145) against `sys.executable`).
 9. **Prove it fails by name:** [`silent_ai_tool_adapter.py:11`](../../../tests/contracts/ai_adapters/fakes/silent_ai_tool_adapter.py#L11) hides a lack and [`project_only_ai_tool_adapter.py:12`](../../../tests/contracts/ai_adapters/fakes/project_only_ai_tool_adapter.py#L12) declares no global scope, over the fake at [`fake_ai_tool_adapter.py:24`](../../../tests/contracts/ai_adapters/fakes/fake_ai_tool_adapter.py#L24).
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -110,14 +110,14 @@ uv run pytest tests/conventions -n 2
 uv run mypy src tests
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 1728 passed, 10 skipped.
 - [mypy](tests-evidences/mypy.txt), [ruff check](tests-evidences/ruff-check.txt), [ruff format](tests-evidences/ruff-format.txt): clean.
 - [Onto develop](tests-evidences/onto-develop.txt): checks ran on the ticket's changes merged onto origin/develop.
 - [Ticket references](tests-evidences/ticket-refs.txt), [plan view](tests-evidences/plan-view.txt), [planner facts](tests-evidences/planner-facts.md), [structure with open tickets](tests-evidences/structure-with-open-tickets.txt).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - K03: SEAdapterError and its subclasses take (adapter_id, cause, action); the catalogue test passes an adapter id first. I-T05-01 requires the id on every error and the person approved keeping it required.
 - K03: the `_build` helper inspects the constructor signature for `adapter_id`; the test stays generic for later families, at the cost of one `type: ignore[call-arg]`.

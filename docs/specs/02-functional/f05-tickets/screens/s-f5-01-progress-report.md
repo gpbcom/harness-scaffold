@@ -4,21 +4,21 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Personas
+## 👤 Personas
 
-- [U02 Developer](../../../01-users/personas/u02-developer.md)
-- [U01 Team lead](../../../01-users/personas/u01-team-lead.md)
+- [👤 U02 Developer](../../../01-users/personas/u02-developer.md)
+- [👤 U01 Team lead](../../../01-users/personas/u01-team-lead.md)
 
-## Purpose
+## 🧭 Purpose
 
 Lets the person see, every two minutes, what each agent does and what it costs, and whether the machine is healthy, without opening anything.
 
-## Entry points
+## 📍 Entry points
 
 - Printed every `orchestrator.report-interval-s` seconds during `hscaffold ticket run`.
 - `hscaffold ticket status [<refs>]` prints it once ([UC-F5-10](../../../02-functional/f05-tickets/use-cases/uc-f5-10-follow-the-progress-of-the-runs.md)).
 
-## Mock-up
+## 🖼️ Mock-up
 
 ```text
 🎫 T1.01 Open and plan a ticket      wave 2 of 3      run 00:14:32      report 7
@@ -35,7 +35,7 @@ Lets the person see, every two minutes, what each agent does and what it costs, 
  Agents 3 of 8   CPU 62% of 85%   RAM 9.1 of 16 GB (limit 80%)   Integrated 4 of 9 tasks
 ```
 
-## Prompts and fields
+## 🏷️ Prompts and fields
 
 | Field | Kind | Default | Rule |
 |---|---|---|---|
@@ -47,11 +47,11 @@ Lets the person see, every two minutes, what each agent does and what it costs, 
 | Tokens | number | `0` | Each API call counted once, `not known` if the tool gives none |
 | Machine line | text |  | Agents at once against `orchestrator.max-agents`, CPU and RAM against their limits |
 
-## Actions
+## 🕹️ Actions
 
 None: the screen is output only. `Ctrl+C` stops the run, which the next run resumes ([UC-F5-11](../../../02-functional/f05-tickets/use-cases/uc-f5-11-resume-a-stopped-run.md)).
 
-## States
+## ♻️ States
 
 - Loading: `Reading the journal...` before the first report.
 - Empty: `No agent is running.` when a wave is being integrated.
@@ -64,27 +64,27 @@ None: the screen is output only. `Ctrl+C` stops the run, which the next run resu
 - Capped: an agent that used its turn limit shows `capped`, with its turns against the limit. One agent's failure marks that agent and never the run.
 - Done: a final line, `Ticket T1.01: 9 of 9 tasks integrated in 00:41:07`.
 
-## Non-interactive mode
+## ⌨️ Non-interactive mode
 
 The same report prints without colour at the same interval, one block per report, so that a CI log is readable. `--quiet` prints only the machine line and the stops (Proposed).
 
-## Narrow terminals and plain output
+## 📟 Narrow terminals and plain output
 
 Under 80 columns the table drops the `Tier` and `Tokens` columns and cuts `Doing now`. With `NO_COLOR` or without a TTY there is no colour code and no cursor movement ([REQ-T09-03](../../../03-technical/t09-terminal-experience/requirements/req-t09-03-plain-output-without-a-tty-or-with-no-color.md), [REQ-T09-05](../../../03-technical/t09-terminal-experience/requirements/req-t09-05-narrow-terminals.md)). In plain output every icon becomes its ASCII marker ([REQ-T09-07](../../../03-technical/t09-terminal-experience/requirements/req-t09-07-colours-and-icons-in-every-output.md)).
 
-## Accessibility
+## ♿ Accessibility
 
 Meaning is never carried by colour alone: a stopped task prints `STOPPED`, a waiting one `waiting`. Symbols come with their text. A screen reader gets one line per agent in a fixed order.
 
-## Shown in
+## 🔗 Shown in
 
-- [UC-F5-04](../../../02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md)
-- [UC-F5-05](../../../02-functional/f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md)
-- [UC-F5-09](../../../02-functional/f05-tickets/use-cases/uc-f5-09-plan-and-run-a-group-of-tickets.md)
-- [UC-F5-10](../../../02-functional/f05-tickets/use-cases/uc-f5-10-follow-the-progress-of-the-runs.md)
-- [UC-F5-11](../../../02-functional/f05-tickets/use-cases/uc-f5-11-resume-a-stopped-run.md)
+- [📝 UC-F5-04](../../../02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md)
+- [📝 UC-F5-05](../../../02-functional/f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md)
+- [📝 UC-F5-09](../../../02-functional/f05-tickets/use-cases/uc-f5-09-plan-and-run-a-group-of-tickets.md)
+- [📝 UC-F5-10](../../../02-functional/f05-tickets/use-cases/uc-f5-10-follow-the-progress-of-the-runs.md)
+- [📝 UC-F5-11](../../../02-functional/f05-tickets/use-cases/uc-f5-11-resume-a-stopped-run.md)
 
-## Open questions
+## ❓ Open questions
 
 None.
 

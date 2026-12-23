@@ -1,4 +1,4 @@
-# T5.13: Specifications generated from `INTERVIEW.md` by writer and reviewer agents
+# 🎫 T5.13: Specifications generated from `INTERVIEW.md` by writer and reviewer agents
 
 **Plan:** 🟢 Approved
 
@@ -9,9 +9,9 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [UC-F4-04](../../specs/02-functional/f04-specifications/use-cases/uc-f4-04-generate-the-specifications-from-the-interview-record.md)
-- [UC-F11-05](../../specs/02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md)
-- [BR-F11-06](../../specs/02-functional/f11-requirements-interview/business-rules/br-f11-06-the-interview-record-is-the-only-input-of-the-generated-specifications.md)
+- [📝 UC-F4-04](../../specs/02-functional/f04-specifications/use-cases/uc-f4-04-generate-the-specifications-from-the-interview-record.md)
+- [📝 UC-F11-05](../../specs/02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md)
+- [📏 BR-F11-06](../../specs/02-functional/f11-requirements-interview/business-rules/br-f11-06-the-interview-record-is-the-only-input-of-the-generated-specifications.md)
 - [🔀 FL-F11-01 From the interview to the specifications](../../specs/02-functional/f11-requirements-interview/flows/fl-f11-01-from-the-interview-to-the-specifications.md)
 - [📏 BR-F4-04 Nothing is invented](../../specs/02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md)
 - [🗃️ E-F11-01 Interview record](../../specs/02-functional/f11-requirements-interview/data/e-f11-01-interview-record.md)
@@ -20,7 +20,7 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [🏗️ Architecture](../../technical/architecture.md#managed-files-and-the-orchestrator)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T5.13 adds `hscaffold spec generate --from <record>`. The command reads a confirmed interview record and plans one decision page per answered answer and one question page per open topic, each with a digest. It creates the pages with the next free IDs and keeps a ledger in `<specs>/.generation.json`, so a second run changes nothing and a changed answer is rewritten. It runs one spec-writer agent per topic, in its own worktree, and integrates only the specification files of the writer's uncommitted hand-off. A read-only spec-reviewer agent then refuses any statement the record does not hold. The specification check runs at the end of each try, with up to three tries per topic. The run never writes the record and never commits. The work is split by layer:
 - the models in `model/module/spec/generation/`;
@@ -31,7 +31,7 @@ T5.13 adds `hscaffold spec generate --from <record>`. The command reads a confir
 - the READMEs of `command` and `conf`.
 The five test-writer tasks all come first, in wave 1. The acceptance tests (K04) no longer wait for K03: they meet K03's test helpers and stand-in tool on a test-helper contract written the same way in both briefs.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The command name `hscaffold spec generate --from` and its exit code 2 for an unconfirmed record are Proposed in the specifications. The ticket builds them as named and treats the exit code as non-zero only, as the roadmap row says.
 - Rewriting only the new or changed answers of a revisited topic is Proposed, and is built as the conservative option of keeping existing pages and updating them from the record.
@@ -53,7 +53,7 @@ The five test-writer tasks all come first, in wave 1. The acceptance tests (K04)
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -79,7 +79,7 @@ The five test-writer tasks all come first, in wave 1. The acceptance tests (K04)
 | 6 | [K10](#k10) The spec generate command and its registration | 🐍 implementer | [K05](#k05), [K09](#k09) | [K11](#k11) |
 | 7 | [K11](#k11) READMEs of command and conf for spec generate | 📝 doc-writer | [K08](#k08), [K10](#k10) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -133,7 +133,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the generation models
 
@@ -156,10 +156,10 @@ flowchart LR
 Write the tests of the Pydantic models that the specification generation uses (T5.13), before the code exists. They cover: the item a record asks for (GenerationItem and its enum GenerationPageKind), the ledger of generated pages (GenerationEntry, GenerationLedger) and a reviewer's verdict (GenerationVerdict). Pin them exactly on the interface of this task.
 
 Apply:
-- [UC-F4-04](docs/specs/02-functional/f04-specifications/use-cases/uc-f4-04-generate-the-specifications-from-the-interview-record.md): one page per answer or open topic, never two for one item.
-- [BR-F11-06](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-06-the-interview-record-is-the-only-input-of-the-generated-specifications.md).
-- [BR-F4-04](docs/specs/02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md): the verdict lists unsourced statements.
-- [E-F11-01](docs/specs/02-functional/f11-requirements-interview/data/e-f11-01-interview-record.md).
+- [📝 UC-F4-04](docs/specs/02-functional/f04-specifications/use-cases/uc-f4-04-generate-the-specifications-from-the-interview-record.md): one page per answer or open topic, never two for one item.
+- [📏 BR-F11-06](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-06-the-interview-record-is-the-only-input-of-the-generated-specifications.md).
+- [📏 BR-F4-04](docs/specs/02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md): the verdict lists unsourced statements.
+- [🗃️ E-F11-01](docs/specs/02-functional/f11-requirements-interview/data/e-f11-01-interview-record.md).
 - The layout of [the repository layout](docs/specs/03-technical/repository-layout.md).
 
 AGENT.md, Tests:
@@ -236,10 +236,10 @@ Write the tests of four module parts of `hscaffold spec generate` (T5.13), befor
 - GenerationLedgerFile, which reads and writes `<specs>/.generation.json`.
 
 Apply:
-- [BR-F11-06](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-06-the-interview-record-is-the-only-input-of-the-generated-specifications.md): only a confirmed record, the record never written, the same record giving the same items.
-- [UC-F11-05](docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md): the confirmation step is named.
-- [UC-F4-04](docs/specs/02-functional/f04-specifications/use-cases/uc-f4-04-generate-the-specifications-from-the-interview-record.md): one decision per answer and one question per open topic; not-applicable topics give nothing; a changed answer is pending again, an unchanged one is not.
-- [E-F11-01](docs/specs/02-functional/f11-requirements-interview/data/e-f11-01-interview-record.md).
+- [📏 BR-F11-06](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-06-the-interview-record-is-the-only-input-of-the-generated-specifications.md): only a confirmed record, the record never written, the same record giving the same items.
+- [📝 UC-F11-05](docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md): the confirmation step is named.
+- [📝 UC-F4-04](docs/specs/02-functional/f04-specifications/use-cases/uc-f4-04-generate-the-specifications-from-the-interview-record.md): one decision per answer and one question per open topic; not-applicable topics give nothing; a changed answer is pending again, an unchanged one is not.
+- [🗃️ E-F11-01](docs/specs/02-functional/f11-requirements-interview/data/e-f11-01-interview-record.md).
 
 Write real records with `hscaffold.module.setup.interview.record.record.InterviewRecordFile().write(path, record)` in `tmp_path`, building InterviewRecord, InterviewTopic and InterviewAnswer as their models require. A confirmed record needs confirmed-by and confirmed-on, and holds no proposal. Look at the existing tests in `tests/module/setup/interview/` for valid values.
 
@@ -338,11 +338,11 @@ Write the tests of GenerationAgents (T5.13), before the code. GenerationAgents s
 - the read-only spec-reviewer agents, which answer a verdict.
 
 Apply:
-- [UC-F4-04](docs/specs/02-functional/f04-specifications/use-cases/uc-f4-04-generate-the-specifications-from-the-interview-record.md), steps 3 to 6 and error flow 5a.
-- [REQ-T06-02](docs/specs/03-technical/t06-orchestrator/requirements/req-t06-02-agents-started-through-the-ai-coding-tool-adapter.md): agents only through the AI tool adapter.
-- [BR-F4-04](docs/specs/02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md): an unsourced statement makes the reviewer refuse the page.
-- [BR-F11-06](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-06-the-interview-record-is-the-only-input-of-the-generated-specifications.md): the record is never changed.
-- [D30](docs/specs/06-decisions/product/d30-requirements-interview-skill.md).
+- [📝 UC-F4-04](docs/specs/02-functional/f04-specifications/use-cases/uc-f4-04-generate-the-specifications-from-the-interview-record.md), steps 3 to 6 and error flow 5a.
+- [📌 REQ-T06-02](docs/specs/03-technical/t06-orchestrator/requirements/req-t06-02-agents-started-through-the-ai-coding-tool-adapter.md): agents only through the AI tool adapter.
+- [📏 BR-F4-04](docs/specs/02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md): an unsourced statement makes the reviewer refuse the page.
+- [📏 BR-F11-06](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-06-the-interview-record-is-the-only-input-of-the-generated-specifications.md): the record is never changed.
+- [📜 D30](docs/specs/06-decisions/product/d30-requirements-interview-skill.md).
 
 Write the stand-ins after the mock-up ones (`tests/module/spec/mockup/generation/stand_in_tool.py` and `stand_in_agent.py`): `StandInGenerationTool(FakeAiToolAdapter)` (from `tests.contract.ai.fake.tool`) runs `StandInGenerationAgent` in a real child process, in the request's worktree, with its behaviour passed through environment variables. Each stand-in class sits in its own file.
 
@@ -445,11 +445,11 @@ Templates src/hscaffold/conf/templates/spec/generation/writer.md and reviewer.md
 Write the acceptance tests of SpecGeneration.generate() (T5.13), one test per acceptance criterion of `docs/tickets/T5.13/TICKET.md`. Pin them on the interface of this task.
 
 Apply:
-- [UC-F4-04](docs/specs/02-functional/f04-specifications/use-cases/uc-f4-04-generate-the-specifications-from-the-interview-record.md), main flow, error flows 2b, 3a and 5a, and acceptance criteria 1 and 4 to 7.
-- [BR-F11-06](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-06-the-interview-record-is-the-only-input-of-the-generated-specifications.md).
-- [BR-F4-04](docs/specs/02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md).
-- [UC-F11-05](docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md).
-- [FL-F11-01](docs/specs/02-functional/f11-requirements-interview/flows/fl-f11-01-from-the-interview-to-the-specifications.md).
+- [📝 UC-F4-04](docs/specs/02-functional/f04-specifications/use-cases/uc-f4-04-generate-the-specifications-from-the-interview-record.md), main flow, error flows 2b, 3a and 5a, and acceptance criteria 1 and 4 to 7.
+- [📏 BR-F11-06](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-06-the-interview-record-is-the-only-input-of-the-generated-specifications.md).
+- [📏 BR-F4-04](docs/specs/02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md).
+- [📝 UC-F11-05](docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md).
+- [🔀 FL-F11-01](docs/specs/02-functional/f11-requirements-interview/flows/fl-f11-01-from-the-interview-to-the-specifications.md).
 
 **Test-helper contract.** Task K03 is writing these helpers at the same time, so you cannot read them. Import exactly these names, by full path, and do not write these files yourself:
 - `tests/module/spec/generation/agent/stand_in_tool.py`: `class StandInGenerationTool(FakeAiToolAdapter)`, built as `StandInGenerationTool(calls: Path, invent: Optional[str] = None, refuse: Optional[str] = None, touch_record: bool = False, commit: bool = False, fail: Optional[str] = None)`:
@@ -553,9 +553,9 @@ hscaffold.module.spec.generation.report.report
 Write the tests of the Typer command `hscaffold spec generate --from <record> [--folder <path>]` (T5.13), before the code. Pin them on the interface of this task.
 
 Apply:
-- [UC-F4-04](docs/specs/02-functional/f04-specifications/use-cases/uc-f4-04-generate-the-specifications-from-the-interview-record.md), Commands and configuration, and error flow 2b.
-- [UC-F11-05](docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md).
-- [BR-F11-06](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-06-the-interview-record-is-the-only-input-of-the-generated-specifications.md).
+- [📝 UC-F4-04](docs/specs/02-functional/f04-specifications/use-cases/uc-f4-04-generate-the-specifications-from-the-interview-record.md), Commands and configuration, and error flow 2b.
+- [📝 UC-F11-05](docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md).
+- [📏 BR-F11-06](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-06-the-interview-record-is-the-only-input-of-the-generated-specifications.md).
 - The AGENT.md rule that a command class holds no logic and calls a module.
 
 Follow the existing command tests, `tests/command/spec/mockup/test_command.py` and `tests/command/spec/test_spec.py`, for how they invoke the root Typer application and build a project in `tmp_path`.
@@ -629,10 +629,10 @@ They hold:
 - a reviewer's verdict.
 
 Apply:
-- [UC-F4-04](docs/specs/02-functional/f04-specifications/use-cases/uc-f4-04-generate-the-specifications-from-the-interview-record.md).
-- [BR-F11-06](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-06-the-interview-record-is-the-only-input-of-the-generated-specifications.md).
-- [BR-F4-04](docs/specs/02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md).
-- [E-F11-01](docs/specs/02-functional/f11-requirements-interview/data/e-f11-01-interview-record.md).
+- [📝 UC-F4-04](docs/specs/02-functional/f04-specifications/use-cases/uc-f4-04-generate-the-specifications-from-the-interview-record.md).
+- [📏 BR-F11-06](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-06-the-interview-record-is-the-only-input-of-the-generated-specifications.md).
+- [📏 BR-F4-04](docs/specs/02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md).
+- [🗃️ E-F11-01](docs/specs/02-functional/f11-requirements-interview/data/e-f11-01-interview-record.md).
 - [The repository layout](docs/specs/03-technical/repository-layout.md).
 
 Follow the model rules of AGENT.md (D37, D38):
@@ -715,10 +715,10 @@ Write the first module parts of `hscaffold spec generate` (T5.13) exactly as the
 - GenerationLedgerFile, the one class that reads and writes `<specs>/.generation.json`.
 
 Apply:
-- [BR-F11-06](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-06-the-interview-record-is-the-only-input-of-the-generated-specifications.md): only the confirmed record is read, and it is never written.
-- [UC-F11-05](docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md).
-- [UC-F4-04](docs/specs/02-functional/f04-specifications/use-cases/uc-f4-04-generate-the-specifications-from-the-interview-record.md): steps 2 and 4, alternative flows 2a and 4a, error flow 2b.
-- [E-F11-01](docs/specs/02-functional/f11-requirements-interview/data/e-f11-01-interview-record.md).
+- [📏 BR-F11-06](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-06-the-interview-record-is-the-only-input-of-the-generated-specifications.md): only the confirmed record is read, and it is never written.
+- [📝 UC-F11-05](docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md).
+- [📝 UC-F4-04](docs/specs/02-functional/f04-specifications/use-cases/uc-f4-04-generate-the-specifications-from-the-interview-record.md): steps 2 and 4, alternative flows 2a and 4a, error flow 2b.
+- [🗃️ E-F11-01](docs/specs/02-functional/f11-requirements-interview/data/e-f11-01-interview-record.md).
 
 Follow AGENT.md:
 - one class per file, ClassVar constants, banners, Google docstrings;
@@ -812,11 +812,11 @@ GenerationAgents does two things:
 - It starts the read-only spec-reviewer agent and turns its structured answer into a GenerationVerdict.
 
 Apply:
-- [UC-F4-04](docs/specs/02-functional/f04-specifications/use-cases/uc-f4-04-generate-the-specifications-from-the-interview-record.md), steps 3 to 6, error flow 5a, and AI involvement.
-- [REQ-T06-02](docs/specs/03-technical/t06-orchestrator/requirements/req-t06-02-agents-started-through-the-ai-coding-tool-adapter.md).
-- [BR-F4-04](docs/specs/02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md).
-- [BR-F11-06](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-06-the-interview-record-is-the-only-input-of-the-generated-specifications.md).
-- [D30](docs/specs/06-decisions/product/d30-requirements-interview-skill.md).
+- [📝 UC-F4-04](docs/specs/02-functional/f04-specifications/use-cases/uc-f4-04-generate-the-specifications-from-the-interview-record.md), steps 3 to 6, error flow 5a, and AI involvement.
+- [📌 REQ-T06-02](docs/specs/03-technical/t06-orchestrator/requirements/req-t06-02-agents-started-through-the-ai-coding-tool-adapter.md).
+- [📏 BR-F4-04](docs/specs/02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md).
+- [📏 BR-F11-06](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-06-the-interview-record-is-the-only-input-of-the-generated-specifications.md).
+- [📜 D30](docs/specs/06-decisions/product/d30-requirements-interview-skill.md).
 - [The architecture](docs/technical/architecture.md#managed-files-and-the-orchestrator): agents are runnables built through their factory.
 
 Model the class on `src/hscaffold/module/spec/mockup/generation/generation.py`.
@@ -908,12 +908,12 @@ Templates src/hscaffold/conf/templates/spec/generation/writer.md and reviewer.md
 Write SpecGeneration (a SpecFlow) and GenerationReport exactly as the interface of this task pins them, until the acceptance tests of K04 (`tests/module/spec/generation/test_generation.py`) pass. The flow only orchestrates GenerationSource, GenerationItems, GenerationLedgerFile, GenerationAgents, SpecPageCreation and SpecCheck. Every rule lives in those classes.
 
 Apply:
-- [UC-F4-04](docs/specs/02-functional/f04-specifications/use-cases/uc-f4-04-generate-the-specifications-from-the-interview-record.md): main flow steps 1 to 8, alternative flows 2a, 4a and 7a, error flows 2b, 3a and 5a, and acceptance criteria 1 and 4 to 7.
-- [BR-F11-06](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-06-the-interview-record-is-the-only-input-of-the-generated-specifications.md).
-- [BR-F4-04](docs/specs/02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md).
-- [UC-F11-05](docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md).
-- [FL-F11-01](docs/specs/02-functional/f11-requirements-interview/flows/fl-f11-01-from-the-interview-to-the-specifications.md).
-- [REQ-T06-02](docs/specs/03-technical/t06-orchestrator/requirements/req-t06-02-agents-started-through-the-ai-coding-tool-adapter.md).
+- [📝 UC-F4-04](docs/specs/02-functional/f04-specifications/use-cases/uc-f4-04-generate-the-specifications-from-the-interview-record.md): main flow steps 1 to 8, alternative flows 2a, 4a and 7a, error flows 2b, 3a and 5a, and acceptance criteria 1 and 4 to 7.
+- [📏 BR-F11-06](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-06-the-interview-record-is-the-only-input-of-the-generated-specifications.md).
+- [📏 BR-F4-04](docs/specs/02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md).
+- [📝 UC-F11-05](docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md).
+- [🔀 FL-F11-01](docs/specs/02-functional/f11-requirements-interview/flows/fl-f11-01-from-the-interview-to-the-specifications.md).
+- [📌 REQ-T06-02](docs/specs/03-technical/t06-orchestrator/requirements/req-t06-02-agents-started-through-the-ai-coding-tool-adapter.md).
 - [The architecture](docs/technical/architecture.md#managed-files-and-the-orchestrator).
 
 Model the error handling and the console output on `src/hscaffold/module/spec/mockup/mockup.py` (SpecMockups): how it catches SEError, prints and returns EXIT_CODE, and how it runs coroutines with asyncio.run.
@@ -993,8 +993,8 @@ Write SpecGenerateCommand exactly as the interface of this task pins it, and reg
 `src/hscaffold/command/spec/` already holds five Python files (change, impact, mockups, retro, spec), the AGENT.md folder limit. So the command goes into the new sub-folder `command/spec/generation/`, rather than into `command/spec/generate.py` as the ticket names it.
 
 Apply:
-- [UC-F4-04](docs/specs/02-functional/f04-specifications/use-cases/uc-f4-04-generate-the-specifications-from-the-interview-record.md), Commands and configuration: `hscaffold spec generate --from <record>`.
-- [BR-F11-06](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-06-the-interview-record-is-the-only-input-of-the-generated-specifications.md).
+- [📝 UC-F4-04](docs/specs/02-functional/f04-specifications/use-cases/uc-f4-04-generate-the-specifications-from-the-interview-record.md), Commands and configuration: `hscaffold spec generate --from <record>`.
+- [📏 BR-F11-06](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-06-the-interview-record-is-the-only-input-of-the-generated-specifications.md).
 - [The repository layout](docs/specs/03-technical/repository-layout.md).
 
 The AGENT.md command rules apply:
@@ -1046,10 +1046,10 @@ Update the READMEs of the two non-container folders whose code this ticket chang
 - **`src/hscaffold/conf/README.md`:** add the two AI briefs `templates/spec/generation/writer.md` and `reviewer.md`, what each asks of its agent, and that they hold no icon, like `spec/mockup/brief.md`.
 
 State only what the code and these pages say:
-- [UC-F4-04](docs/specs/02-functional/f04-specifications/use-cases/uc-f4-04-generate-the-specifications-from-the-interview-record.md);
-- [BR-F11-06](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-06-the-interview-record-is-the-only-input-of-the-generated-specifications.md);
-- [BR-F4-04](docs/specs/02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md);
-- [D30](docs/specs/06-decisions/product/d30-requirements-interview-skill.md).
+- [📝 UC-F4-04](docs/specs/02-functional/f04-specifications/use-cases/uc-f4-04-generate-the-specifications-from-the-interview-record.md);
+- [📏 BR-F11-06](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-06-the-interview-record-is-the-only-input-of-the-generated-specifications.md);
+- [📏 BR-F4-04](docs/specs/02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md);
+- [📜 D30](docs/specs/06-decisions/product/d30-requirements-interview-skill.md).
 
 Write in British English, with no em dash.
 
@@ -1057,7 +1057,7 @@ Write in British English, with no em dash.
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

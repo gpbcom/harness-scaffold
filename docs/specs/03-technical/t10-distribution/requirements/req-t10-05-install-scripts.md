@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 Harness-Scaffold must provide an install script for shells (`install.sh`) and one for PowerShell (`install.ps1`) that detect the platform, download the right release binary, check its checksum, install it, and say what they did, without asking a question and without writing a credential.
 
-## Why
+## 💭 Why
 
 The one-line install is the shortest path for [U04](../../../01-users/personas/u04-platform-engineer.md) on a new machine or in a CI image ([D17](../../../06-decisions/distribution/d17-install-channels.md): `curl ... | sh` and a PowerShell one-liner). A script run from the network must be small, readable and strict, because the person runs it without reading it.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given a Linux or macOS machine, when `install.sh` runs, then it detects the system and the architecture, downloads the matching archive of the latest release (or the version of `HSCAFFOLD_VERSION`, Proposed) from the GitHub release over HTTPS, and installs the binary in `$HOME/.local/bin` or in the folder of `HSCAFFOLD_INSTALL_DIR` (Proposed).
 2. Given a Windows machine, when `install.ps1` runs in PowerShell, then it does the same for Windows and installs in `%LOCALAPPDATA%\Programs\hscaffold` or in `HSCAFFOLD_INSTALL_DIR` (Proposed), and offers no change of the machine-wide path without an option.
@@ -24,25 +24,25 @@ The one-line install is the shortest path for [U04](../../../01-users/personas/u
 8. Given the script, when it runs, then it needs no Python, writes nothing but the binary, and writes and reads no credential.
 9. Given the end of the script, when it succeeded, then it prints the installed path and `hscaffold --version`.
 
-## Measure
+## 📊 Measure
 
 Install by script works on 3 systems of 3 from a test release, and a tampered archive is refused 100 % of the time. A script is no longer than 200 lines (Proposed) so that a person can read it.
 
-## Priority
+## 🚦 Priority
 
 Must.
 
-## Capabilities served
+## 🔗 Capabilities served
 
 [T10 Distribution](../../../03-technical/t10-distribution/README.md) is the capability. It serves [F1 Project setup](../../../02-functional/f01-project-setup/README.md) (first install) and [U04](../../../01-users/personas/u04-platform-engineer.md)'s CI images.
 
-## Tests
+## 🧪 Tests
 
 - End-to-end tests on a Linux, a macOS and a Windows runner against a test release served locally, in `tests/e2e/`.
 - A tampered-archive test on each system that expects the refusal and an unchanged install folder.
 - A `shellcheck` run on `install.sh` and a PSScriptAnalyzer run on `install.ps1` (Proposed).
 
-## Open questions
+## ❓ Open questions
 
 None.
 

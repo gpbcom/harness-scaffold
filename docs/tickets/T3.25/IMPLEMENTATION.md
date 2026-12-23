@@ -1,8 +1,8 @@
-# T3.25: Implementation choices
+# 🎫 T3.25: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - Nothing is written before the person has approved the preview, and an agent never confirms for them (UC-F7-08, BR-F3-08, REQ-T08-07, [`addition.py:432`](../../../src/hscaffold/module/rule/draft/addition.py#L432)).
 - A rule is saved only if it proves itself on a broken and a clean example (BR-F7-06), and a failed save leaves the project as it was (UC-F7-08 postcondition "Failed: nothing is written").
@@ -11,21 +11,21 @@
 - Existing tests pass as they are (acceptance criterion 6 of [TICKET.md](TICKET.md)).
 - AGENT.md: a command class holds no logic, one class per file, models never log, layers `command` to `model`.
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | Where the proof runs | A temporary stage that links to the project | Write the examples in the project, prove, then remove | A backlog scan still runs in the real project (follow-up) |
-| [D2](#d2) | How the files are saved | Write all, check, undo byte for byte on failure | Check first, write once | The byte budget is not checked before the save (follow-up) |
-| [D3](#d3) | How an agent is recognised | Environment variable `HSCAFFOLD_AGENT` | A hook only | Nothing sets the variable yet |
-| [D4](#d4) | Who passes `--yes` | The skill never does | The chat approval counts as the person's | One more command for the person to type |
-| [D5](#d5) | When a rule starts as a warning | Whenever its scope covers an existing file | Only when a file breaks it | A clean project's rule may be a warning |
-| [D6](#d6) | Where the backlog is kept | An optional `backlog` field of the rule file | A separate file | The rule file format grows |
-| [D7](#d7) | How a scope picks files | Path globs only, matched by segment | Also filter by language | `languages` does not choose files |
-| [D8](#d8) | How the rule reaches the command | One YAML draft file | Flags, as `rule new` has | The agent writes a file outside the project |
-| [D9](#d9) | Existing tests that pin file counts | Their counts and lists were raised | Leave them failing | AC6 is met in spirit, not byte for byte |
+| [📜 D1](#d1) | Where the proof runs | A temporary stage that links to the project | Write the examples in the project, prove, then remove | A backlog scan still runs in the real project (follow-up) |
+| [📜 D2](#d2) | How the files are saved | Write all, check, undo byte for byte on failure | Check first, write once | The byte budget is not checked before the save (follow-up) |
+| [📜 D3](#d3) | How an agent is recognised | Environment variable `HSCAFFOLD_AGENT` | A hook only | Nothing sets the variable yet |
+| [📜 D4](#d4) | Who passes `--yes` | The skill never does | The chat approval counts as the person's | One more command for the person to type |
+| [📜 D5](#d5) | When a rule starts as a warning | Whenever its scope covers an existing file | Only when a file breaks it | A clean project's rule may be a warning |
+| [📜 D6](#d6) | Where the backlog is kept | An optional `backlog` field of the rule file | A separate file | The rule file format grows |
+| [📜 D7](#d7) | How a scope picks files | Path globs only, matched by segment | Also filter by language | `languages` does not choose files |
+| [📜 D8](#d8) | How the rule reaches the command | One YAML draft file | Flags, as `rule new` has | The agent writes a file outside the project |
+| [📜 D9](#d9) | Existing tests that pin file counts | Their counts and lists were raised | Leave them failing | AC6 is met in spirit, not byte for byte |
 
-## <a id="d1"></a>D1: Where the proof runs
+## <a id="d1"></a>📜 D1: Where the proof runs
 
 **Chosen:** a [`RuleDraftStage`](../../../src/hscaffold/module/rule/draft/stage/stage.py#L146), a temporary folder outside the project whose entries link to the project's, holding the examples at their final paths · **Source:** plan (K05, K16)
 
@@ -38,7 +38,7 @@
 
 **Revisit when:** the backlog scan moves into the stage, or enforcers can no longer be trusted not to write.
 
-## <a id="d2"></a>D2: How the files are saved
+## <a id="d2"></a>📜 D2: How the files are saved
 
 **Chosen:** [`RuleDraftWrite.apply`](../../../src/hscaffold/module/rule/draft/write/write.py#L63) writes the six files, [`_verify`](../../../src/hscaffold/module/rule/draft/addition.py#L386) checks and proves the saved rule, and [`undo`](../../../src/hscaffold/module/rule/draft/write/write.py#L87) gives the exact bytes back on a failed write or finding · **Source:** plan (K06, K19)
 
@@ -51,7 +51,7 @@
 
 **Revisit when:** the byte budget (T3.04) is checked on the rendered index before the preview.
 
-## <a id="d3"></a>D3: How an agent is recognised
+## <a id="d3"></a>📜 D3: How an agent is recognised
 
 **Chosen:** the environment variable `HSCAFFOLD_AGENT`, read by [`_by_agent`](../../../src/hscaffold/module/rule/draft/addition.py#L114) · **Source:** plan decision, accepted by the reviewer
 
@@ -64,7 +64,7 @@
 
 **Revisit when:** T3.30 lands. It must reuse this name.
 
-## <a id="d4"></a>D4: Who passes `--yes`
+## <a id="d4"></a>📜 D4: Who passes `--yes`
 
 **Chosen:** the skill never passes `--yes` and gives the person the command to type ([line 23](../../../src/hscaffold/conf/templates/adapter/ai/claude/skills/rule-add.md#L23)) · **Source:** plan assumption
 
@@ -77,7 +77,7 @@
 
 **Revisit when:** the owner confirms that a chat approval is the person's.
 
-## <a id="d5"></a>D5: When a rule starts as a warning
+## <a id="d5"></a>📜 D5: When a rule starts as a warning
 
 **Chosen:** whenever the scope covers a file the project has, harness files left out ([`addition.py:458`](../../../src/hscaffold/module/rule/draft/addition.py#L458)) · **Source:** plan decision, accepted by the reviewer
 
@@ -88,7 +88,7 @@
 
 **Trade-off:** the person raises the severity later. **Revisit when:** T3.26 shrinks the backlog and handles new breaks.
 
-## <a id="d6"></a>D6: Where the backlog is kept
+## <a id="d6"></a>📜 D6: Where the backlog is kept
 
 **Chosen:** an optional [`backlog`](../../../src/hscaffold/model/module/rule/definition/definition.py#L46) field of the rule file · **Source:** plan assumption
 
@@ -99,7 +99,7 @@
 
 **Trade-off:** shrinking it and failing on new breaks belong to T3.26. **Revisit when:** T3.26 is planned.
 
-## <a id="d7"></a>D7: How a scope picks files
+## <a id="d7"></a>📜 D7: How a scope picks files
 
 **Chosen:** [`RuleScope.covers`](../../../src/hscaffold/model/module/rule/scope/scope.py#L123) matches the path globs by segment with `fnmatch`; `languages` is not read · **Source:** plan (K13)
 
@@ -110,7 +110,7 @@
 
 **Trade-off:** a draft with `languages` but a bare `**` path covers every file. **Revisit when:** the engine gets a language to extension table.
 
-## <a id="d8"></a>D8: How the rule reaches the command
+## <a id="d8"></a>📜 D8: How the rule reaches the command
 
 **Chosen:** one YAML draft file, read by [`RuleDraftFile`](../../../src/hscaffold/module/rule/draft/file.py#L20), written by the agent in the system's temporary folder · **Source:** plan assumption
 
@@ -121,7 +121,7 @@
 
 **Trade-off:** the agent writes a file outside the project; three redraft attempts are counted by the skill, not the engine. **Revisit when:** the owner fixes the format.
 
-## <a id="d9"></a>D9: Existing tests that pin file counts
+## <a id="d9"></a>📜 D9: Existing tests that pin file counts
 
 **Chosen:** 13 existing adapter and contract test files had their pinned counts and lists raised (15 to 17, 10 to 11 and so on) · **Source:** plan K11 and K25, review note
 
@@ -132,7 +132,7 @@
 
 **Trade-off:** [`tests/contract/ai/headless/test_unavailable.py`](../../../tests/contract/ai/headless/test_unavailable.py) was added to the plan after a first failed round (`CURSOR_FILES` 15 to 17). **Revisit when:** those tests count the catalogue rather than pin a number.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 - `HSCAFFOLD_AGENT` as the marker: supports [D3](#d3).
 - Warning as soon as the scope covers an existing file: supports [D5](#d5).

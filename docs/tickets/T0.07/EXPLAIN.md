@@ -1,4 +1,4 @@
-# T0.07: Registry of language packs and adapters
+# 🎫 T0.07: Registry of language packs and adapters
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - Refuses a pack or adapter whose interface version, or whose operations, the engine does not support, with the versions it needs and the ones the engine speaks.
 - Refuses two packages that declare one name for one kind, and reports a target that cannot be imported.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Kinds and groups:** four kinds exist, with kebab-case values (D38) in [`src/hscaffold/models/registry/enums.py:8-18`](../../../src/hscaffold/models/registry/enums.py#L8-L18). The entry-point group is derived from the value, `hscaffold.<value>s`, in [`src/hscaffold/models/registry/enums.py:30`](../../../src/hscaffold/models/registry/enums.py#L30), so no table of groups is written in Python.
 2. **Registry created, nothing read:** each kind gets a default `RegistryContract` (defined in [`src/hscaffold/models/registry/contracts/contract.py:18`](../../../src/hscaffold/models/registry/contracts/contract.py#L18)), and the contracts passed in replace them, in [`src/hscaffold/registry/registry.py:37-64`](../../../src/hscaffold/registry/registry.py#L37-L64).
@@ -31,7 +31,7 @@ flowchart LR
   R -. loads on demand .-> P[pack or adapter class]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -84,14 +84,14 @@ uv run ruff check src tests
 uv run mypy src
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 570 passed.
 - [mypy](tests-evidences/mypy.txt): no issues in 155 files.
 - [ruff check](tests-evidences/ruff-check.txt): clean.
 - [ruff format](tests-evidences/ruff-format.txt), [onto develop](tests-evidences/onto-develop.txt), [ticket references](tests-evidences/ticket-refs.txt), [review findings](tests-evidences/review-findings.json).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - The parent README's registry text is in T0.06's uncommitted diff, written by hand at the owner's request, because T0.06 and T0.07 finish back to back into one pull request (PROGRESS.md, 12:33). This meets TKT-19, since the edit was made through the owner and not on top of T0.06's work.
 - Entry-point groups and RegistryKind values are now kebab-case (`hscaffold.language-packs`, `language-pack`), as D38 and I-T01-03 line 22 state. The tests and both READMEs were updated to match.

@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 The Linear adapter must implement [I-T04-01](../../../03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md) on Linear's API: items for phases, epics and tickets with their links, moved between the states of the project's workflow, with a move the workflow does not allow reported and never a crash.
 
-## Why
+## 💭 Why
 
 The owner's request of 2026-12-11 asks for the trackers that BMAD reaches and OpenSpec does not ([D46](../../../06-decisions/vision/d46-scope-of-v2-and-the-head-to-head.md)). Linear is a tool that the interface [I-T04-01](../../../03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md) takes in without a change, and a team on Linear should not have to leave it for the harness.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given a recorded Linear API, when the contract suite runs, then the adapter passes it on Windows, macOS and Linux.
 2. Given `project-management.tool: linear` and `project-management.project` (the team key, Proposed), when the board is created, then one item exists per phase, epic and ticket, titled with its roadmap ID, and an item whose title starts with the same ID is returned and not created again.
@@ -25,23 +25,23 @@ The owner's request of 2026-12-11 asks for the trackers that BMAD reaches and Op
 9. Given a call the tool refuses or rate-limits, when it is made, then the adapter waits and retries within its limit and raises the errors of [I-T04-01](../../../03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md), and a token never appears in an answer, a log line or an error.
 10. Given a project that does not set `project-management.tool` to `linear`, when it runs, then it behaves as today and its existing tests pass unchanged ([D47](../../../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
 
-## Measure
+## 📊 Measure
 
 Contract tests passed: all. Moves that crash on a disallowed transition: 0 (each is reported). Items duplicated by two runs: 0.
 
-## Priority
+## 🚦 Priority
 
 Should.
 
-## Capabilities served
+## 🔗 Capabilities served
 
 [F6 (the board)](../../../02-functional/f06-board-gitflow-and-release/README.md), [F8 (the bugs the QA fleet files)](../../../02-functional/f08-qa-persona-fleet/README.md), [F9 (claims)](../../../02-functional/f09-team-collaboration/README.md), [F5 (the card moves as the ticket does)](../../../02-functional/f05-tickets/README.md).
 
-## Tests
+## 🧪 Tests
 
 `tests/contract/pm/linear/` against a recorded Linear API, including a workflow that forbids a move ([P4](../../../00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md), ticket T4.12). Run on the three systems.
 
-## Open questions
+## ❓ Open questions
 
 None.
 

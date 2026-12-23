@@ -5,7 +5,7 @@
 <!-- [`path/file.py:42`](../../../path/file.py#L42), [`path/file.py:42-50`](../../../path/file.py#L42-L50), -->
 <!-- [`path/file.py`](../../../path/file.py). Check: python3 .claude/scripts/tickets/ticket_tree.py docs --ticket {{ID}} -->
 
-# {{ID}}: {{Title}}
+# 🎫 {{ID}}: {{Title}}
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -16,7 +16,7 @@
 
 - {{What it does, in one line}}.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 <!-- The mechanism, in the order things happen at run time (or at build time for tooling): one numbered step per -->
 <!-- moving part, each with a link to the file and the first line of the code that does it. -->
@@ -26,7 +26,7 @@
 
 <!-- Add a Mermaid flowchart or sequenceDiagram when more than three parts talk to each other. -->
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- The table between the markers is generated: python3 .claude/scripts/tickets/ticket_tree.py changes --ticket {{ID}} --write -->
 <!-- Never edit it by hand. Lines are those of the new version of each file. The ticket's own folder is left out. -->
@@ -47,13 +47,13 @@
 {{command}}
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 <!-- Links to tests-evidences/, with the result of each check. -->
 
 - [{{Check}}](tests-evidences/{{file}}.txt): {{result}}.
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 <!-- The assumptions the reviewer accepted (TKT-8), one line each. Write "None." when there are none. -->
 

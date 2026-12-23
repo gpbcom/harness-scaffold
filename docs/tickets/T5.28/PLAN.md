@@ -1,4 +1,4 @@
-# T5.28: Interview facilitation: panel, elicitation, PRFAQ and three bands
+# 🎫 T5.28: Interview facilitation: panel, elicitation, PRFAQ and three bands
 
 **Plan:** 🟢 Approved
 
@@ -9,9 +9,9 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [UC-F11-08](../../specs/02-functional/f11-requirements-interview/use-cases/uc-f11-08-facilitate-the-interview.md)
-- [BR-F11-08](../../specs/02-functional/f11-requirements-interview/business-rules/br-f11-08-objectives-are-stated-in-three-bands.md)
-- [BR-F11-03](../../specs/02-functional/f11-requirements-interview/business-rules/br-f11-03-only-the-person-answers-a-proposal-stays-a-proposal-until-chosen.md)
+- [📝 UC-F11-08](../../specs/02-functional/f11-requirements-interview/use-cases/uc-f11-08-facilitate-the-interview.md)
+- [📏 BR-F11-08](../../specs/02-functional/f11-requirements-interview/business-rules/br-f11-08-objectives-are-stated-in-three-bands.md)
+- [📏 BR-F11-03](../../specs/02-functional/f11-requirements-interview/business-rules/br-f11-03-only-the-person-answers-a-proposal-stays-a-proposal-until-chosen.md)
 - [📏 BR-F11-04 One question at a time, with its options and the recommended one first](../../specs/02-functional/f11-requirements-interview/business-rules/br-f11-04-one-question-at-a-time-with-its-options-and-the-recommended-one-first.md)
 - [🗃️ E-F11-04 Answer](../../specs/02-functional/f11-requirements-interview/data/e-f11-04-answer.md)
 - [📜 D47 V2 keeps today's behaviour and asks when in doubt](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
@@ -19,11 +19,11 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [🖥️ S-F11-01 Interview question](../../specs/02-functional/f11-requirements-interview/screens/s-f11-01-interview-question.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T5.28 adds opt-in facilitation to the requirements interview (UC-F11-08, BR-F11-08, BR-F11-03, BR-F11-04, D47). It has five parts. A panel of five role agents, each reading the record alone. Techniques on request: advanced elicitation, brainstorming, PRFAQ and probes. A choice screen that records only what the person keeps, as the person's answer. Objectives asked in three bands, never refused. Errors that leave the record and every file unchanged. The models (PanelRole, FacilitationTechnique, PanelProposal, PanelAsk, PanelBriefs, ObjectiveBand, InterviewObjective) go in src/hscaffold/model/module/setup/interview/{panel,objective}/ as D37 requires. The module goes in src/hscaffold/module/setup/interview/facilitation/: exceptions, the ProposalAgent interface with its headless implementation on AgentRunFactory (REQ-T06-02), InterviewPanel, ProposalChoice, ObjectiveBandAsk and the InterviewFacilitation entry. Tests go in tests/model/module/setup/interview/... and tests/module/setup/interview/facilitation/. The second part, asked by the person, puts the engine's data in one place: every YAML file of src/hscaffold/ becomes a section of src/hscaffold/conf/app.yaml, read by AppConfigFile; the logging is set from conf/logger.yaml in SimpleERP's format; every template moves to conf/templates/<owner>/; and the rule data-placement refuses any other YAML file, and any other Markdown file but README.md. What hscaffold writes into a project does not change. K01 to K17 build the facilitation and K18 to K34 the move. Wave 1 is the tests. Wave 2 is the models, the exceptions, app.yaml with its reader, and the logging. Waves 3 and 4 are the module classes, the readers that change and the files that move, with the specification pages. Wave 5 is the rule, once every file has moved, and the last READMEs.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The roadmap row names UC-F11-08, BR-F11-08 and BR-F11-03; BR-F11-04, E-F11-04 and D47 are linked because UC-F11-08 and the row's "Done when" state them for this ticket.
 - UC-F11-08 and BR-F11-08 are Proposed, so the ticket keeps their wording as it stands until the owner confirms them, including `hscaffold interview --facilitate`, `interview.facilitation` and `interview.panel`, which it does not build beyond what the row says.
@@ -56,7 +56,7 @@ T5.28 adds opt-in facilitation to the requirements interview (UC-F11-08, BR-F11-
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -103,7 +103,7 @@ T5.28 adds opt-in facilitation to the requirements interview (UC-F11-08, BR-F11-
 | 5 | [K33](#k33) READMEs of the Git adapters and of the language packs | 📝 doc-writer | [K22](#k22), [K25](#k25), [K26](#k26) | none |
 | 5 | [K34](#k34) READMEs of extension/catalog, extension/registry, module/rule and module/ticket | 📝 doc-writer | [K25](#k25), [K26](#k26), [K31](#k31) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -237,7 +237,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the panel models: PanelRole, FacilitationTechnique, PanelProposal, PanelAsk, PanelBriefs
 
@@ -1831,7 +1831,7 @@ Keep the README's existing shape (the readme skill, .claude/skills/readme/), in 
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

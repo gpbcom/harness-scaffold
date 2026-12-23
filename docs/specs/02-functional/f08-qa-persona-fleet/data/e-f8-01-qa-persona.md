@@ -4,11 +4,11 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Purpose
+## 🧭 Purpose
 
 A QA persona is one kind of user of the product under test, drawn from its specifications. It tells the fleet who to play, with which skill, vocabulary and device, and which specification items its work uses. It is the product's persona, never one of Harness-Scaffold's.
 
-## Fields
+## 🏷️ Fields
 
 | Field | Type | Required | Rule | Example |
 | --- | --- | --- | --- | --- |
@@ -26,30 +26,30 @@ A QA persona is one kind of user of the product under test, drawn from its speci
 | `priority` | `pilot`, `wave2` or `later` | no | The order of the personas (Proposed) | `pilot` |
 | `status` | `draft` or `approved` | yes | `draft` makes the persona's verdicts provisional (Proposed) | `approved` |
 
-## Relations
+## 🧬 Relations
 
 - Cites the specification items it uses, from [F4](../../../02-functional/f04-specifications/README.md).
 - Acts in many [E-F8-02](../../../02-functional/f08-qa-persona-fleet/data/e-f8-02-scenario.md) scenarios, each naming it.
 - Owns the verdict of [E-F8-03](../../../02-functional/f08-qa-persona-fleet/data/e-f8-03-verdict.md) for the persona.
 - Is the persona of the bug reports of [E-F8-04](../../../02-functional/f08-qa-persona-fleet/data/e-f8-04-bug-report.md).
 
-## Lifecycle
+## ♻️ Lifecycle
 
 `draft` after the agent draws it ([UC-F8-01](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-01-draw-the-personas-from-the-specifications.md)), `approved` when the QA lead accepts it (Proposed), and `retired` when its specification disappears (Proposed). The `id` is never reused.
 
-## Where it is stored
+## 📍 Where it is stored
 
 In the project, versioned with it: `<qa.personas-dir>/<id>.yaml` and `index.yaml` (Proposed). There is no user-scope copy, because a persona belongs to one product.
 
-## Format and validation
+## 🛂 Format and validation
 
 YAML, UTF-8. A model validates it: every field has a rule, an unknown key is refused, an empty string is refused, and `spec-refs` must name existing IDs, so a persona with no specification reference, or one that cites a missing ID, is refused with the field named. A JSON Schema file and an example ship with the module (T8.01).
 
-## Used by
+## 🔗 Used by
 
-- [UC-F8-01](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-01-draw-the-personas-from-the-specifications.md) (created), [UC-F8-02](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-02-plan-the-scenarios-of-a-release.md), [UC-F8-03](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-03-run-the-fleet-against-a-test-environment.md), [UC-F8-04](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-04-judge-the-results-deterministically.md) (read).
+- [📝 UC-F8-01](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-01-draw-the-personas-from-the-specifications.md) (created), [UC-F8-02](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-02-plan-the-scenarios-of-a-release.md), [UC-F8-03](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-03-run-the-fleet-against-a-test-environment.md), [UC-F8-04](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-04-judge-the-results-deterministically.md) (read).
 
-## Open questions
+## ❓ Open questions
 
 None.
 

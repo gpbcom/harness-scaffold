@@ -1,4 +1,4 @@
-# T2.04: Several packs in one repository
+# 🎫 T2.04: Several packs in one repository
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -10,7 +10,7 @@
 - The TypeScript pack now also writes `pnpm-workspace.yaml`, so a generated project installs with recent pnpm (plan change K12).
 - Nothing calls the check yet: reading the languages from `harness.yaml` is left to later tickets.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Folders of a pack:** `PackOwnership` holds a pack name and its folders, relative, with forward slashes, distinct once case-folded, default `.` (the whole root), in [`src/hscaffold/models/managed/pack_ownerships/pack_ownership.py:17`](../../../src/hscaffold/models/managed/pack_ownerships/pack_ownership.py#L17). The folders are cleaned by [`pack_ownership.py:44`](../../../src/hscaffold/models/managed/pack_ownerships/pack_ownership.py#L44) and checked by the validator at [`pack_ownership.py:111`](../../../src/hscaffold/models/managed/pack_ownerships/pack_ownership.py#L111).
 2. **Questions on a pack:** `owns(path)` says whether a path is inside a folder ([`pack_ownership.py:144`](../../../src/hscaffold/models/managed/pack_ownerships/pack_ownership.py#L144)); `overlaps(other)` returns the first overlapping folder ([`pack_ownership.py:161`](../../../src/hscaffold/models/managed/pack_ownerships/pack_ownership.py#L161)).
@@ -35,7 +35,7 @@ flowchart TD
     F --> G[files and one manifest]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -81,7 +81,7 @@ uv run pytest tests/models/managed/pack_ownerships tests/managed/pack_claims tes
 
 Runs the model, the check, the clash cases, the mixed project and the pack import scan.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 5024 passed, 13 skipped, on the ticket's files merged onto origin/develop.
 - [mypy](tests-evidences/mypy.txt): clean.
@@ -89,7 +89,7 @@ Runs the model, the check, the clash cases, the mixed project and the pack impor
 - [onto-develop](tests-evidences/onto-develop.txt): the checks ran on the merge with origin/develop.
 - [ticket-refs](tests-evidences/ticket-refs.txt), [plan-view](tests-evidences/plan-view.txt) and [planner-facts](tests-evidences/planner-facts.md): the ticket and plan checks.
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - K12: the template writes both `allowBuilds` and `onlyBuiltDependencies`, assuming pnpm 10 reads the second and ignores the first. Accepted as safer; pnpm 12 accepted both in a real install.
 - K12: the npm toolchain failure (npm's optional-dependencies bug with rollup native binaries) is outside this ticket; criterion 1 runs each pack's `default` toolchain.

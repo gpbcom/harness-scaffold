@@ -16,7 +16,7 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📌 REQ-T10-06 Checksums and signatures](../../specs/03-technical/t10-distribution/requirements/req-t10-06-checksums-and-signatures.md)
 - [📌 REQ-T09-02 Non-interactive mode asks nothing](../../specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md)
 - [📌 REQ-T09-03 Plain output without a TTY or with `NO_COLOR`](../../specs/03-technical/t09-terminal-experience/requirements/req-t09-03-plain-output-without-a-tty-or-with-no-color.md)
-- [📦 T10 Distribution](../../specs/03-technical/t10-distribution/README.md)
+- [⚙️ T10 Distribution](../../specs/03-technical/t10-distribution/README.md)
 - [📌 REQ-T10-01 Frozen binaries for every platform](../../specs/03-technical/t10-distribution/requirements/req-t10-01-frozen-binaries-for-every-platform.md)
 - [🏗️ Repository layout](../../technical/layout.md)
 - [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
@@ -61,7 +61,7 @@ One contract is pinned, word for word, in K01 to K04, K06 and K07: settings, rel
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -81,7 +81,7 @@ One contract is pinned, word for word, in K01 to K04, K06 and K07: settings, rel
 | 2 | [K08](#k08) Run the install e2e tests in the package-binaries workflow on the three systems | 🐍 implementer | [K05](#k05) | [K09](#k09) |
 | 3 | [K09](#k09) README of packaging/install and the e2e README | 📝 doc-writer | [K06](#k06), [K07](#k07), [K08](#k08) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -118,7 +118,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Test harness of the install scripts: helpers, stand-in release server and fixtures
 

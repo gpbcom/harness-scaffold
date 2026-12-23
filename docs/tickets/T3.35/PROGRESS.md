@@ -1,19 +1,19 @@
-# T3.35: What a change touches: `spec impact`
+# 🎫 T3.35: What a change touches: `spec impact`
 
-**Status:** 🟡 Planned
+**Status:** 📋 Planned
 
 <!-- ticket:specs -->
 ## 📚 Specifications
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [UC-F4-10](../../specs/02-functional/f04-specifications/use-cases/uc-f4-10-list-what-a-change-touches.md)
+- [📝 UC-F4-10](../../specs/02-functional/f04-specifications/use-cases/uc-f4-10-list-what-a-change-touches.md)
 - [📏 BR-F4-01 One page per item, with its ID](../../specs/02-functional/f04-specifications/business-rules/br-f4-01-one-page-per-item-with-its-id.md)
 - [📏 BR-F4-02 IDs never change and are never reused](../../specs/02-functional/f04-specifications/business-rules/br-f4-02-ids-never-change-and-are-never-reused.md)
 - [🗃️ E-F4-01 Specification page](../../specs/02-functional/f04-specifications/data/e-f4-01-specification-page.md)
 - [🗃️ E-F4-02 Specification ID](../../specs/02-functional/f04-specifications/data/e-f4-02-specification-id.md)
-- [⏱️ Performance](../../specs/05-non-functional/performance.md)
-- [UC-F2-08](../../specs/02-functional/f02-project-adoption/use-cases/uc-f2-08-import-a-bmad-or-openspec-project.md)
+- [Performance](../../specs/05-non-functional/performance.md)
+- [📝 UC-F2-08](../../specs/02-functional/f02-project-adoption/use-cases/uc-f2-08-import-a-bmad-or-openspec-project.md)
 <!-- /ticket:specs -->
 
 ## 🔜 Follow-ups
@@ -26,7 +26,7 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 | src/hscaffold/module/spec/impact/project/project.py | A project file whose name holds a backslash, or a segment that `SpecCitation.validate_path` refuses (legal on Linux), raises `SESpecCitationInvalidPath` from inside the walk and ends the whole run. Catch that file in `_of_file` and record it as a warning ("Cannot read <path>...") so the rest is still listed. Add a test in tests/module/spec/impact/project/test_warning.py. Owner: K13. |
 | src/hscaffold/module/spec/impact/plan/plan.py | When a PLAN.md's json block parses, only its tasks are listed: an ID cited in the plan's prose outside the block (questions, notes) is not listed at all. Decide whether such prose lines should be listed as `ticket` lines, and say so in the module README step 5. Owner: K12. |
 
-## 📝 Events
+## 📆 Events
 
 | Time | Event | By | Result |
 | --- | --- | --- | --- |

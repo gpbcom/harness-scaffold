@@ -1,10 +1,10 @@
-# T4.10: Review note
+# 🎫 T4.10: Review note
 
 **Verdict:** ✅ Approved (round 2, confirm fixes) · **Branch:** `feature/tickets`
 
 The four blocking findings of round 1 are resolved, and the fixes introduce no blocking defect. The full checks ran again after the last code change: 13,061 project tests passed with 16 skipped, and 3,386 harness tests passed. I read that evidence and the diff, and did not run the tests myself.
 
-## What changed
+## 🆕 What changed
 
 - The Jira adapter creates, links, moves, assigns and files issues through the REST API v3, with no new dependency.
 - A move takes the direct transition when there is one. Otherwise it walks the mapped columns, and a blocked move names the current status, the target and the transitions allowed.
@@ -12,7 +12,7 @@ The four blocking findings of round 1 are resolved, and the fixes introduce no b
 - **Fixed in this round:** the declared permissions are complete, nine in all, so `check_access` no longer misses the ones `create_item` and `find_account` need.
 - **Fixed in this round:** a Jira status is matched to its column without regard to case, when an item is read and when it is moved.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 | Criterion | Evidence | Result |
 | --- | --- | --- |
@@ -25,13 +25,13 @@ The four blocking findings of round 1 are resolved, and the fixes introduce no b
 | 7. The epic is the parent and a prerequisite is "blocked by" | `test_linking_a_parent_reads_back_the_roadmap_id_of_the_epic`, `test_linking_blocked_by_posts_a_blocks_link_and_reads_back_the_blocker` | ✅ Pass |
 | 8. Credentials come from the store and never leak; permissions are documented and checked | `test_a_full_run_leaks_neither_the_email_nor_the_token`, `test_a_refused_call_names_the_operation_and_the_permissions_it_needs`, `test_the_permissions_of_create_item_and_find_account_are_pinned` | ✅ Pass |
 
-## Look at first
+## 🔦 Look at first
 
 - **Credentials, line by line:** how the credential is read and split, and what the errors quote: `_connect` in `src/hscaffold/adapter/pm/jira/jira.py`, `_failure` and `_once` in `src/hscaffold/adapter/pm/jira/client/client.py`.
 - **Permissions, line by line:** `PERMISSIONS` and `NEEDED` in `src/hscaffold/adapter/pm/jira/jira.py`, against the table of `src/hscaffold/adapter/pm/jira/README.md`. Compare `USER_PICKER` and `RESOLVE_ISSUES` with Atlassian's pages.
 - **The walk through the workflow:** `_walk_to` in `src/hscaffold/adapter/pm/jira/jira.py` and `src/hscaffold/adapter/pm/jira/transition/walk.py`.
 
-## Assumptions accepted
+## 🧐 Assumptions accepted
 
 - One `jira` credential holds `<email>:<api-token>`: accepted, REQ-T04-03 proposes the pair and T4.01 stays untouched.
 - `USER_PICKER` and `RESOLVE_ISSUES` are the right Jira Cloud permissions: accepted from knowledge of Jira Cloud, not from a file of the repository.
@@ -40,7 +40,7 @@ The four blocking findings of round 1 are resolved, and the fixes introduce no b
 - The `docs/technical/` permission page is not delivered: accepted, its path is Proposed and the README holds the table.
 - Only Jira Cloud is tested, on a local stand-in: accepted, as REQ-T04-03 proposes.
 
-## Follow-ups
+## 🔜 Follow-ups
 
 - Correct the README's edge count of `IssueFields`: 24, not 23.
 - Run the case-difference test on the linear workflow too, so that it covers the walk.

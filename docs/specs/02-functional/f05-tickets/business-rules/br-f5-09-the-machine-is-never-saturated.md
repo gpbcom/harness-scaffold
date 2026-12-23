@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 The machine is never saturated: the engine limits the agents at once, the CPU and the memory in use, and the heavy runs, and starts no new agent over a limit.
 
-## Why
+## 💭 Why
 
 A laptop that freezes fails the checks on load and costs the person's time. SimpleERP's owner asked that it never be saturated, and a run of several tickets multiplies the agents.
 
-## Examples
+## 🔎 Examples
 
 | Case | Result |
 |---|---|
@@ -21,22 +21,22 @@ A laptop that freezes fails the checks on load and costs the person's time. Simp
 | Two tickets running the code checks, `heavy-slots` 2 | Both run, a third waits |
 | A running agent when a limit is passed | Never killed, only no new start |
 
-## Applies to
+## 📍 Applies to
 
-- [UC-F5-04](../../../02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md)
-- [UC-F5-05](../../../02-functional/f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md)
-- [UC-F5-09](../../../02-functional/f05-tickets/use-cases/uc-f5-09-plan-and-run-a-group-of-tickets.md)
-- [UC-F5-10](../../../02-functional/f05-tickets/use-cases/uc-f5-10-follow-the-progress-of-the-runs.md)
+- [📝 UC-F5-04](../../../02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md)
+- [📝 UC-F5-05](../../../02-functional/f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md)
+- [📝 UC-F5-09](../../../02-functional/f05-tickets/use-cases/uc-f5-09-plan-and-run-a-group-of-tickets.md)
+- [📝 UC-F5-10](../../../02-functional/f05-tickets/use-cases/uc-f5-10-follow-the-progress-of-the-runs.md)
 
-## Exceptions
+## 🚧 Exceptions
 
 None.
 
-## Configurable
+## 🎛️ Configurable
 
 Yes: `orchestrator.max-agents` (default 8, Proposed), `orchestrator.max-cpu-percent`, `orchestrator.max-memory-percent`, `orchestrator.heavy-slots` (default 2). See [REQ-T06-08](../../../03-technical/t06-orchestrator/requirements/req-t06-08-limits-on-agents-cpu-and-memory.md).
 
-## Open questions
+## ❓ Open questions
 
 - Cost limits: [Q11](../../../07-questions/q11-cost-limits-of-agent-runs.md).
 

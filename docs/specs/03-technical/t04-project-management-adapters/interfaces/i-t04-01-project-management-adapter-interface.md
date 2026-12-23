@@ -4,11 +4,11 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Purpose
+## 🧭 Purpose
 
 What a project-management tool gives the engine: a board with columns, and items for phases, epics and tickets that are created, linked, moved, assigned, closed and read. The board, the ticket commands, the QA fleet's reports and the claims of several people call it ([F6](../../../02-functional/f06-board-gitflow-and-release/README.md), [F5](../../../02-functional/f05-tickets/README.md), [F8](../../../02-functional/f08-qa-persona-fleet/README.md), [F9](../../../02-functional/f09-team-collaboration/README.md)). One adapter implements it per tool: GitHub Projects, Jira and GitLab issues and boards ([D6](../../../06-decisions/product/d6-project-management-tools-of-the-first-release.md)), then Linear, Trello, Notion and Shortcut ([REQ-T04-08](../../../03-technical/t04-project-management-adapters/requirements/req-t04-08-linear.md), [REQ-T04-09](../../../03-technical/t04-project-management-adapters/requirements/req-t04-09-trello.md), [REQ-T04-10](../../../03-technical/t04-project-management-adapters/requirements/req-t04-10-notion.md), [REQ-T04-11](../../../03-technical/t04-project-management-adapters/requirements/req-t04-11-shortcut.md)), and a "no tool" adapter leaves the roadmap in files ([REQ-T04-06](../../../03-technical/t04-project-management-adapters/requirements/req-t04-06-no-tool-the-roadmap-in-files-only.md)). Every move is made by the engine from the ticket's state; an agent never calls a move.
 
-## Operations
+## 🕹️ Operations
 
 | Operation | Inputs | Output | Errors |
 | --- | --- | --- | --- |
@@ -35,7 +35,7 @@ What a project-management tool gives the engine: a board with columns, and items
 
 The no-tool adapter answers every operation as a no-op that says so once per run, and returns the files' own state for `list_items` (Proposed). An operation a tool cannot do returns a `Degradation` value (Proposed), as in [I-T03-01](../../../03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md). The calls that read and write a pull request or a branch are the Git host's, not this one's.
 
-## Data exchanged
+## 🏷️ Data exchanged
 
 | Model | Holds |
 | --- | --- |
@@ -47,7 +47,7 @@ The no-tool adapter answers every operation as a no-op that says so once per run
 
 The ticket states are Backlog, Ready, Planned, Running, In review and Done ([BR-F6-06](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-06-columns-map-to-each-tool-s-own-states.md)). The configuration is [I-T01-02](../../../03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md): `project-management.tool`, `.site`, `.project`, `.columns`, and `board.*`. The identifiers the tool gave are recorded by the engine in the tracked board file, and the columns in its local cache ([BR-F6-02](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-02-moving-a-card-never-changes-a-tracked-file.md)); an adapter writes neither.
 
-## Errors
+## <a id="errors"></a>🚨 Errors
 
 | Error (Proposed names) | Raised when | The engine reports |
 | --- | --- | --- |
@@ -61,19 +61,19 @@ The ticket states are Backlog, Ready, Planned, Running, In review and Done ([BR-
 
 An error names the adapter, the operation and the cause, and logs before it is raised. A tool that lacks a feature is a `Degradation`, not an error.
 
-## Implementations
+## 🪛 Implementations
 
 First release: `github-projects` ([REQ-T04-02](../../../03-technical/t04-project-management-adapters/requirements/req-t04-02-github-projects.md)), `jira` ([REQ-T04-03](../../../03-technical/t04-project-management-adapters/requirements/req-t04-03-jira.md)), `gitlab` ([REQ-T04-04](../../../03-technical/t04-project-management-adapters/requirements/req-t04-04-gitlab-issues-and-boards.md)), `linear` ([REQ-T04-08](../../../03-technical/t04-project-management-adapters/requirements/req-t04-08-linear.md)), `trello` ([REQ-T04-09](../../../03-technical/t04-project-management-adapters/requirements/req-t04-09-trello.md)), `notion` ([REQ-T04-10](../../../03-technical/t04-project-management-adapters/requirements/req-t04-10-notion.md)), `shortcut` ([REQ-T04-11](../../../03-technical/t04-project-management-adapters/requirements/req-t04-11-shortcut.md)) and `none` ([REQ-T04-06](../../../03-technical/t04-project-management-adapters/requirements/req-t04-06-no-tool-the-roadmap-in-files-only.md)), in `src/hscaffold/extension/adapter/pm/<tool>/`. A new tool (Azure DevOps boards) is its own package with an entry point in the group `hscaffold.pm_tools` ([I-T01-03](../../../03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md)); its name is the value of `project-management.tool`. It passes the contract suite and documents its permissions ([REQ-T08-05](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md)). The guide is [REQ-T11-05](../../../03-technical/t11-documentation/requirements/req-t11-05-guides-to-write-a-language-pack-or-an-adapter.md).
 
-## Versioning
+## 🔖 Versioning
 
 The interface has a version that an adapter declares in `describe()`. A new optional operation with a default (a degradation) keeps the version. Removing or changing an operation raises it, and the engine supports the current version and the one before ([I-T01-03](../../../03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md)). The capability list lets the engine ask what a tool has instead of testing its name.
 
-## Tests
+## <a id="tests"></a>🧪 Tests
 
 One contract suite in `tests/contract/pm/` runs on every registered adapter: each operation exists; `create_item` twice gives one item; `move_item` uses only the mapping; a forbidden transition returns `SEProjectToolTransitionError` and no crash; an assignee survives a move; `file_issue` with one fingerprint twice gives one issue; a token never appears in an answer, a log line or an error. The seven tools run it against a recorded API, the no-tool adapter on a folder. All run on Windows, macOS and Linux.
 
-## Open questions
+## ❓ Open questions
 
 None.
 

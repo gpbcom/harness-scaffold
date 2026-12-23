@@ -4,28 +4,28 @@
 
 **Status:** ✅ decided by the owner on 2026-12-03
 
-## Context
+## 🗺️ Context
 
 SimpleERP's harness has many parts; the first release could hold some of them and leave the rest for later.
 
-## Options
+## ⚖️ Options
 
 The owner could pick tickets (plan and run), specifications and retro-specs, board with GitFlow and release, and rules and enforcement, and added the QA persona fleet.
 
-## Choice
+## 🔑 Choice
 
 The first release holds five modules: tickets, specifications and retro-specs, board with GitFlow and release, rules and enforcement, and the QA persona fleet.
 
-## Decided by
+## 🖋️ Decided by
 
 The owner, in the founding interview of 2026-12-03 ([record](../../../INTERVIEW.md)).
 
-## Consequences
+## 🌱 Consequences
 
 - Each module is a functional capability: F4 to F8.
 - A project switches modules on or off in `harness.yaml`.
 
-## Related
+## 🔗 Related
 
 [F4](../../02-functional/f04-specifications/README.md), [F5](../../02-functional/f05-tickets/README.md), [F6](../../02-functional/f06-board-gitflow-and-release/README.md), [F7](../../02-functional/f07-rules-and-enforcement/README.md), [F8](../../02-functional/f08-qa-persona-fleet/README.md)
 

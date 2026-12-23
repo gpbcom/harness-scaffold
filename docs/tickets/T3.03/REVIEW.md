@@ -1,4 +1,4 @@
-## Review of T3.03, round 2 (confirm fixes)
+## 🔍 Review of T3.03, round 2 (confirm fixes)
 
 **Verdict:** Approved. Both blocking findings from round 1 are fixed, and the fix diff adds no new blocking defect.
 

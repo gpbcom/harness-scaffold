@@ -1,10 +1,10 @@
-# Review of T3.04: Byte budget of what every session loads
+# 🎫 Review of T3.04: Byte budget of what every session loads
 
 **Verdict:** 🟢 Approve (full review, round 1). No blocking finding, five follow-ups.
 
 Note: the relayed user request ("Merge the PR(s) and approve all plans. Start them simultaneously.") was addressed to the coordinator, not to the reviewer. Nothing was done for it here (TKT-19).
 
-## What changed
+## 🆕 What changed
 
 - A new flow, `RuleBudget`, asks the adapters which files every session loads: the rule index, each project-scope tool's instruction and rule files, and its rendered rule index. It counts each file's UTF-8 bytes after CRLF and BOM are normalised, and holds the sum and the index against two limits.
 - `harness.yaml` gets a new section, `rules.budget` (`session-bytes`, `index-bytes`, `reason`), modelled by `RuleBudgetConfig`. The defaults are 48,500 and 12,000, recorded as an assumption for the owner to confirm.
@@ -12,7 +12,7 @@ Note: the relayed user request ("Merge the PR(s) and approve all plans. Start th
 - A new sub-command, `hscaffold rule budget`, prints the budget part alone.
 - `RuleReport.passed` now also needs the budget to pass, and `FindingKind` gains five `budget-*` kinds.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 | # | Criterion | Evidence | Result |
 | --- | --- | --- | --- |
@@ -28,14 +28,14 @@ Note: the relayed user request ("Merge the PR(s) and approve all plans. Start th
 
 The checks are recorded in `tests-evidences/verdict.json` (passed), along with `pytest.txt` (15,761 passed), `mypy.txt`, `ruff-check.txt` and `ruff-format.txt`. They ran on the ticket's changes merged onto `origin/develop` (`onto-develop.txt`).
 
-## What to look at first
+## 🔦 What to look at first
 
 1. **`src/hscaffold/module/rule/budget/budget.py`, `session_files` and `measure`.** This decides which files count. Only the adapters name files, and pages are never listed. The source index `.harness/rules/index.md` and Claude Code's rendered `.claude/rules/index.md` both count, so the index weighs twice in the total. That is conservative, but the owner should confirm it.
 2. **`src/hscaffold/model/core/config/rule/budget/config.py:46-58`.** A custom `__init__` with Pydantic's internal flag `__pydantic_base_init__` lets keyword construction take snake_case names while files must use kebab-case keys. It works and is tested, but depends on a Pydantic internal.
 3. **`src/hscaffold/module/rule/check/check.py`, `check` and `show`.** The budget is measured only without `--only`, shown before the last line, and counted in the failed line and the exit code.
 4. **Identity, permissions, data isolation.** Nothing to check here: the code works on one local project only, writes no file, sends nothing over the network, and logs paths, sizes, counts and exception type names, never file text or secrets.
 
-## Assumptions accepted
+## 🧐 Assumptions accepted
 
 - **Defaults of 48,500 and 12,000 bytes.** These are SimpleERP's figures, the only ones in UC-F7-07 and BR-F7-02, and are recorded for the owner to confirm (TKT-8).
 - **The Proposed keys and the `rule budget` command, taken as written.** They are kebab-case per D38.
@@ -45,7 +45,7 @@ The checks are recorded in `tests-evidences/verdict.json` (passed), along with `
 - **Exit code 1 for a breach; the budget is measured only without `--only`.** This is consistent with S-F7-01.
 - **The CRLF and timing tests prove NFR-PLAT-04 and NFR-PERF-02** on small real projects.
 
-## Follow-ups
+## 🔜 Follow-ups
 
 - `model/module/rule/README.md:34` says the measure "comes with its ticket" (meaning a later one). It should name `RuleBudget` in `module/rule/budget/` instead.
 - `RuleBudget.TITLE` is never used and contains a double space. Use it in `show()` or remove it.

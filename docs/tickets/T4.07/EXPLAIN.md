@@ -1,4 +1,4 @@
-# T4.07: CI pipeline per Git host
+# 🎫 T4.07: CI pipeline per Git host
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - The pipeline is a managed file: the manifest lists it with its hash, and the drift check flags a hand edit.
 - The setup summary lists the pipeline before it is written, and an upgrade refreshes a pipeline the manifest already lists.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **The Python pack gives CI steps:** the install, lint, typecheck and test commands of the selected toolchain become `CiStep`s, with the tool versions of that toolchain, in [`src/hscaffold/extension/pack/python/python.py:298`](../../../src/hscaffold/extension/pack/python/python.py#L298). The toolchain is found by [`src/hscaffold/extension/pack/python/python.py:120`](../../../src/hscaffold/extension/pack/python/python.py#L120) and the versions are in [`src/hscaffold/extension/pack/python/python.py:87`](../../../src/hscaffold/extension/pack/python/python.py#L87).
 2. **Each host adapter names its pipeline file:** GitHub in [`src/hscaffold/extension/adapter/git/github/github.py:742`](../../../src/hscaffold/extension/adapter/git/github/github.py#L742) (path at [`github.py:86`](../../../src/hscaffold/extension/adapter/git/github/github.py#L86)), GitLab in [`src/hscaffold/extension/adapter/git/gitlab/gitlab.py:707`](../../../src/hscaffold/extension/adapter/git/gitlab/gitlab.py#L707) (path at [`gitlab.py:77`](../../../src/hscaffold/extension/adapter/git/gitlab/gitlab.py#L77)) and Bitbucket in [`src/hscaffold/extension/adapter/git/bitbucket/bitbucket.py:406`](../../../src/hscaffold/extension/adapter/git/bitbucket/bitbucket.py#L406) (path at [`bitbucket.py:49`](../../../src/hscaffold/extension/adapter/git/bitbucket/bitbucket.py#L49)). Plain Git still returns a degradation ([`src/hscaffold/extension/adapter/git/plain/plain.py:523`](../../../src/hscaffold/extension/adapter/git/plain/plain.py#L523)).
@@ -21,7 +21,7 @@
 8. **Upgrade:** the project scope renders the pipeline only if the manifest already lists a `ci` entry for a Git host ([`src/hscaffold/module/lifecycle/upgrade/render/render.py:120`](../../../src/hscaffold/module/lifecycle/upgrade/render/render.py#L120), applied at [`render.py:185`](../../../src/hscaffold/module/lifecycle/upgrade/render/render.py#L185)).
 9. **Tests check each host's schema:** the rendered pipeline is validated against a copy of the host's published schema, offline ([`tests/extension/adapter/git/pipeline/test_syntax.py:48`](../../../tests/extension/adapter/git/pipeline/test_syntax.py#L48), validator in [`tests/extension/adapter/git/pipeline/host_schema.py`](../../../tests/extension/adapter/git/pipeline/host_schema.py)). The manifest hash and the drift check are in [`tests/extension/adapter/git/pipeline/test_manifest.py:31`](../../../tests/extension/adapter/git/pipeline/test_manifest.py#L31).
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -140,13 +140,13 @@ uv run pytest tests/module/setup tests/e2e/generation -q
 uv run ruff check src tests && uv run mypy src
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [Full test run](tests-evidences/pytest.txt): 20260 passed, 21 skipped.
 - [Harness tests](tests-evidences/pytest-harness.txt), [ruff check](tests-evidences/ruff-check.txt), [ruff format](tests-evidences/ruff-format.txt) and [mypy](tests-evidences/mypy.txt).
 - [Checks onto develop](tests-evidences/onto-develop.txt), [ticket references](tests-evidences/ticket-refs.txt), [verdict](tests-evidences/verdict.json) and [review findings](tests-evidences/review-findings.json).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 None.
 

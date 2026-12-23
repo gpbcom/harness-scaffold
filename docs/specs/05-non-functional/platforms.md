@@ -1,10 +1,10 @@
 🏠 [Harness-Scaffold specifications](../README.md) › 📏 [Non-functional requirements](README.md) › 💻 Platforms
 
-# 💻 Platforms
+# 🎚️ Platforms
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## <a id="statement"></a>🗣️ Statement
 
 1. **NFR-PLAT-01.** Every command of `hscaffold` must behave the same on Windows, macOS and Linux: same files, same bytes, same output, same exit code, apart from path separators.
 2. **NFR-PLAT-02.** The frozen binaries must need no Python, and the PyPI package must run on the Python versions that [Q1](../07-questions/q1-minimum-python-version.md) fixes (Proposed: 3.11 and later). The processor architectures of the binaries are x86-64 and arm64 on macOS and Linux and x86-64 on Windows (Proposed).
@@ -16,11 +16,11 @@
 8. **NFR-PLAT-08.** The tool must work with plain Git, with no Git host, no project-management tool and, where the AI coding tool is local, no network.
 9. **NFR-PLAT-09.** Continuous integration must run the tests on Windows, macOS and Linux, and a job that fails on one system must block the merge.
 
-## Why
+## 💭 Why
 
 Harness-Scaffold exists so that any team can use it, whatever its machines ([D17](../06-decisions/distribution/d17-install-channels.md)): the install channels are Windows, macOS and Linux, and a team mixes them. A setup that writes different bytes on two systems would show a drift on every checkout ([REQ-T07-04](../03-technical/t07-templates-and-managed-files/requirements/req-t07-04-drift-check.md)), and a hook that needs a shell would not run on Windows. The behaviours come from the line endings and encodings page [REQ-T07-05](../03-technical/t07-templates-and-managed-files/requirements/req-t07-05-line-endings-and-encodings-right-on-every-platform.md), the terminal page [REQ-T09-04](../03-technical/t09-terminal-experience/requirements/req-t09-04-every-terminal-of-windows-macos-and-linux.md) and the use cases that name them ([UC-F1-04](../02-functional/f01-project-setup/use-cases/uc-f1-04-choose-the-ai-coding-tools-and-their-scope.md), [UC-F2-02](../02-functional/f02-project-adoption/use-cases/uc-f2-02-extract-the-rules-of-the-ai-coding-tool-instructions.md), [UC-F3-03](../02-functional/f03-harness-lifecycle/use-cases/uc-f3-03-install-the-ai-coding-tool-files-at-project-or-global-scope.md), [UC-F6-05](../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-05-give-each-branch-its-verdict-and-prune.md), [UC-F5-11](../02-functional/f05-tickets/use-cases/uc-f5-11-resume-a-stopped-run.md)).
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. (NFR-PLAT-01) Given the same `harness.yaml` and the same engine version, when `hscaffold init --config harness.yaml` runs on Windows, macOS and Linux, then the generated files are byte-for-byte equal and the exit code is 0 on each ([UC-F1-08](../02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md), [UC-F1-07](../02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md)).
 2. (NFR-PLAT-01) Given a command that prints a report, when it runs on the three systems, then its stdout is equal apart from path separators ([UC-F3-05](../02-functional/f03-harness-lifecycle/use-cases/uc-f3-05-diagnose-an-installation.md)).
@@ -38,23 +38,23 @@ Harness-Scaffold exists so that any team can use it, whatever its machines ([D17
 14. (NFR-PLAT-08) Given a repository with `git.host: plain` and no network, when `hscaffold init`, `check`, `doctor` and `spec check` run, then they succeed, and a command that needs a host says so and exits 1 ([REQ-T03-05](../03-technical/t03-git-host-adapters/requirements/req-t03-05-plain-git-with-the-hosting-features-off.md), [UC-F5-04](../02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md)).
 15. (NFR-PLAT-09) Given a pull request, when CI runs, then `ruff check`, `ruff format --check`, `mypy` and `pytest` run on the three systems, and a red job blocks the merge ([REQ-T01-06](../03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md)).
 
-## Measure
+## <a id="measure"></a>📊 Measure
 
 Systems in the CI matrix: 3 (Windows, macOS, Linux). Bytes that differ between two systems for the same generated files: 0. Commands with a test that ran on all three systems: all. Channels whose install is tested on its own system: all of [D17](../06-decisions/distribution/d17-install-channels.md).
 
-## Priority
+## 🚦 Priority
 
 Must for NFR-PLAT-01, 03, 04, 05, 07, 08 and 09. Must for NFR-PLAT-02. Should for NFR-PLAT-06 until [Q10](../07-questions/q10-hooks-on-windows.md) is answered.
 
-## Capabilities served
+## 🔗 Capabilities served
 
 [F1](../02-functional/f01-project-setup/README.md), [F2](../02-functional/f02-project-adoption/README.md), [F3](../02-functional/f03-harness-lifecycle/README.md), [F4](../02-functional/f04-specifications/README.md), [F5](../02-functional/f05-tickets/README.md), [F6](../02-functional/f06-board-gitflow-and-release/README.md), [F7](../02-functional/f07-rules-and-enforcement/README.md), [F8](../02-functional/f08-qa-persona-fleet/README.md), [F9](../02-functional/f09-team-collaboration/README.md), [F10](../02-functional/f10-ui-mock-ups-and-screenshots/README.md), [T1](../03-technical/t01-engine-core/README.md), [T7](../03-technical/t07-templates-and-managed-files/README.md), [T9](../03-technical/t09-terminal-experience/README.md), [T10](../03-technical/t10-distribution/README.md).
 
-## Tests
+## 🧪 Tests
 
 `tests/` runs on the three systems of the CI matrix ([P0](../00-vision/roadmap/phases/01-p0-foundations.md), ticket T0.03). Generation tests compare the bytes of a golden folder. A terminal test runs the kit with and without a TTY. The binaries and the install scripts are run on their own system by the job of [P9](../00-vision/roadmap/phases/10-p9-distribution-and-documentation.md). Hooks are run from PowerShell, `cmd` and `bash` in the CI jobs.
 
-## Open questions
+## ❓ Open questions
 
 [Q1](../07-questions/q1-minimum-python-version.md) (the minimum Python version), [Q10](../07-questions/q10-hooks-on-windows.md) (hooks on Windows).
 

@@ -1,8 +1,8 @@
-# T1.07: Review note
+# 🎫 T1.07: Review note
 
 **Verdict:** ✅ Approved, no blocking finding · **Branch:** `feature/tickets`
 
-## What changed
+## 🆕 What changed
 
 - A Codex adapter, `CodexAdapter`, is registered as `codex` under `hscaffold.ai_tools`. It declares the project scope only, refuses `global` by name, and lists 20 files: `AGENTS.md`, 13 agents in `.codex/agents/*.toml`, 3 skills in `.agents/skills/`, `.codex/config.toml` (approval policy, sandbox and an empty `[mcp_servers]` table), `.codex/hooks.json` and `.codex/rules/hscaffold.rules`.
 - The headless command is `codex exec --model <tier model> --sandbox read-only|workspace-write --json -`, with the prompt on stdin. The sandbox is the only tool limit Codex offers: an edit or write tool turns on `workspace-write`.
@@ -10,7 +10,7 @@
 - Codex reports three lacks, each with what replaces it: commands (replaced by skills), structured output (the last message) and tool limits (the sandbox, the checks at hand-back and the Git hooks).
 - Decision added at the owner's code review: `_version`, `_tier_models` and `forbidden_actions` move into `AiToolAdapter`, so an adapter only sets `TIER_MODELS`, `FORBIDDEN_ACTIONS`, `VERSION_OPTION` and `VERSION_TIMEOUT_S`. Claude Code's version reading is now stricter: a non-zero exit gives no version, and stderr is read when stdout is empty.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 | Criterion | Evidence | Result |
 | --- | --- | --- |
@@ -22,7 +22,7 @@
 | 6. The contract tests pass, and no capability is neither implemented nor listed as lacking | `tests/contracts/ai_adapters/` (parametrised from the registry), `test_codex_adapter_registration.py`, `tests-evidences/pytest.txt` (2941 passed, written after the last source change) | ✅ Pass |
 | 7. The registry finds `codex`, and the contract suite runs on its class | `test_codex_adapter_registration.py::test_the_registry_gives_the_codex_adapter_class`, `pyproject.toml` entry point, `tests/contracts/ai_adapters/conftest.py` | ✅ Pass |
 
-## Look at first
+## 🔦 Look at first
 
 - `src/hscaffold/adapters/ai/ai_tool_adapter.py`, `_version`: this code now runs for every adapter. It runs a subprocess with a timeout. `check_available` catches `OSError` and `SubprocessError`, so a hung or broken tool cannot crash it.
 - `src/hscaffold/adapters/ai/codex/codex_adapter.py`, `_headless_command`: this is where the sandbox is chosen, which is Codex's only permission boundary. A run with no edit or write tool is `read-only`.
@@ -30,12 +30,12 @@
 - `src/hscaffold/adapters/ai/codex/templates/rules/hscaffold.rules` and `config.toml`: the git verbs are forbidden, and the policy is `on-request` with a `workspace-write` sandbox.
 - Identity, permissions and data isolation: this ticket touches no identity or tenant data, and writes no secret in code or logs.
 
-## Assumptions accepted
+## 🧐 Assumptions accepted
 
 - K12 and K13: the version is stripped, the stand-ins are real scripts, and Claude Code now uses the base's stricter version reading, as the approved brief asks.
 - K14: the ai README was rewritten in the root shape. The Claude Code timeout stays 30 s. The other adapters' READMEs belong to their own tickets. The `.graphify` files are derived files that `ticket_tree.py finish` redraws and commits from its clean tree.
 
-## Follow-ups
+## 🔜 Follow-ups
 
 - `CodexOutputReader.ADAPTER_ID` repeats `CodexAdapter.ID`.
 - In the ai README, the forbidden-actions example names "a release", which neither list holds, and "nothing enforces it yet" ignores the Codex rules file. The private methods are marked `+` in its diagram.

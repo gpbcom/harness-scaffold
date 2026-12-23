@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 `INTERVIEW.md` is the only input from which the specifications are generated. The generation reads the confirmed record and the templates, and nothing from the conversation, the agent's memory or any other file.
 
-## Why
+## 💭 Why
 
 A specification that depends on a chat that nobody can read again cannot be checked or regenerated. With one input, two runs give the same pages, a reviewer reads the record and each page has a decision behind it ([D30](../../../06-decisions/product/d30-requirements-interview-skill.md), [BR-F4-04](../../../02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md)).
 
-## Examples
+## 🔎 Examples
 
 | Case | Passes | Result |
 | --- | --- | --- |
@@ -23,19 +23,19 @@ A specification that depends on a chat that nobody can read again cannot be chec
 | A `draft` record given to the generation | No | Refused: confirm it first ([UC-F11-05](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md)) |
 | The same confirmed record generated twice | Yes | The same pages |
 
-## Applies to
+## 📍 Applies to
 
 [UC-F11-05](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md), [UC-F4-04](../../../02-functional/f04-specifications/use-cases/uc-f4-04-generate-the-specifications-from-the-interview-record.md), [FL-F11-01](../../../02-functional/f11-requirements-interview/flows/fl-f11-01-from-the-interview-to-the-specifications.md), [E-F11-01](../../../02-functional/f11-requirements-interview/data/e-f11-01-interview-record.md).
 
-## Exceptions
+## 🚧 Exceptions
 
 None. The adoption scan feeds the interview only as proposals in the record ([UC-F11-07](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-07-interview-the-team-of-an-existing-project.md)), never the generation directly.
 
-## Configurable
+## 🎛️ Configurable
 
 No. The path of the record is configurable (`specs.interview.record`, Proposed), the rule is not.
 
-## Open questions
+## ❓ Open questions
 
 None: no choice of this page is waiting for an answer, apart from its "(Proposed)" items.
 

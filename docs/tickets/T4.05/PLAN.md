@@ -1,4 +1,4 @@
-# T4.05: Bitbucket adapter
+# 🎫 T4.05: Bitbucket adapter
 
 **Plan:** 🟢 Approved
 
@@ -9,16 +9,16 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T03-04 Bitbucket](../../specs/03-technical/t03-git-host-adapters/requirements/req-t03-04-bitbucket.md)
-- [I-T03-01 Git host adapter interface](../../specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md#operations)
-- [I-T03-01 Git host adapter interface](../../specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md#tests)
+- [📌 REQ-T03-04 Bitbucket](../../specs/03-technical/t03-git-host-adapters/requirements/req-t03-04-bitbucket.md)
+- [🔌 I-T03-01 Git host adapter interface](../../specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md#operations)
+- [🔌 I-T03-01 Git host adapter interface](../../specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md#tests)
 - [🔌 I-T03-01 Git host adapter interface](../../specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md)
 - [📜 D5 Git hosts of the first release](../../specs/06-decisions/product/d5-git-hosts-of-the-first-release.md)
 - [📌 REQ-T08-05 Least-privilege tokens documented per adapter](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md)
 - [📌 REQ-T05-07 What a tool lacks is degraded and reported, never silently dropped](../../specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T4.05 builds the Bitbucket Git host adapter in src/hscaffold/adapter/git/bitbucket/. It follows I-T03-01 and REQ-T03-04, and the plan has 16 tasks.
 
@@ -34,7 +34,7 @@ T4.05 builds the Bitbucket Git host adapter in src/hscaffold/adapter/git/bitbuck
 - No new dependency is added: the client uses the standard library's urllib.
 - One shared file outside the ticket's areas changes, and no other ticket holds it: pyproject.toml (K15). The shared contract conftest, the GitConfig keys and the enums come from the groundwork (#311), already on develop.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The roadmap row names no documentation page for this adapter (T4.03 and T4.04 list `docs/technical/adapters/<host>.md`); none is delivered here, though REQ-T03-04's measure says the operations the adapter cannot do are named in its documentation.
 - The roadmap cites REQ-T05-07 as the model for reporting a degradation, marked Proposed; the degradation of automerge (criterion 3) and the `notes` field (criterion 6) are Proposed in REQ-T03-04, taken as written, to be confirmed by the owner.
@@ -69,7 +69,7 @@ T4.05 builds the Bitbucket Git host adapter in src/hscaffold/adapter/git/bitbuck
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -98,7 +98,7 @@ T4.05 builds the Bitbucket Git host adapter in src/hscaffold/adapter/git/bitbuck
 | 4 | [K15](#k15) BitbucketAdapter and its hscaffold.git_hosts entry point | 🐍 implementer | [K01](#k01), [K02](#k02), [K09](#k09), [K10](#k10), [K11](#k11), [K12](#k12), [K13](#k13), [K14](#k14) | [K16](#k16) |
 | 5 | [K16](#k16) READMEs of the Bitbucket adapter and of the contract suites | 📝 doc-writer | [K15](#k15) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -160,7 +160,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Recorded Bitbucket API stand-in, contract run and registration tests
 
@@ -2177,7 +2177,7 @@ The groundwork (#311) already wrote the AdapterSuite paragraph of tests/contract
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

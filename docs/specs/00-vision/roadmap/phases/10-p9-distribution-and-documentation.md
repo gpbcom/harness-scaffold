@@ -62,9 +62,9 @@ A sprint groups tickets for reading, with no fixed length or dates. A ticket sta
 
 | Sprint | Tickets | Sprint goal | What can be shown |
 | --- | --- | --- | --- |
-| [S23](#s23) | T9.01 Binaries for every platform · T9.02 PyPI package · T9.03 Homebrew tap · T9.04 winget and Scoop · T9.14 Telemetry, opt-in and off by default | The four package channels and the opt-in telemetry | `hscaffold --version` after an install by each of the four channels, on clean machines |
-| [S24](#s24) | T9.05 Install scripts · T9.06 Checksums and signing · T9.07 One release pipeline for every channel · T9.09 Technical documentation and guides to write a pack or an adapter · T9.13 A plugin in the AI coding tools' marketplaces · T9.15 The head-to-head against BMAD and OpenSpec | The scripts, the trust checks and the one pipeline, with the technical documentation, the marketplace plugin and the head-to-head | One tag on a test repository produces every channel, with checksums |
-| [S25](#s25) | T9.08 User manual · T9.10 Documentation site published at each release · T9.11 README with the owner's logo · T9.12 Release 1.0 | Documentation published and 1.0 released | The [demo](#demo) of this page |
+| [🗓️ S23](#s23) | T9.01 Binaries for every platform · T9.02 PyPI package · T9.03 Homebrew tap · T9.04 winget and Scoop · T9.14 Telemetry, opt-in and off by default | The four package channels and the opt-in telemetry | `hscaffold --version` after an install by each of the four channels, on clean machines |
+| [🗓️ S24](#s24) | T9.05 Install scripts · T9.06 Checksums and signing · T9.07 One release pipeline for every channel · T9.09 Technical documentation and guides to write a pack or an adapter · T9.13 A plugin in the AI coding tools' marketplaces · T9.15 The head-to-head against BMAD and OpenSpec | The scripts, the trust checks and the one pipeline, with the technical documentation, the marketplace plugin and the head-to-head | One tag on a test repository produces every channel, with checksums |
+| [🗓️ S25](#s25) | T9.08 User manual · T9.10 Documentation site published at each release · T9.11 README with the owner's logo · T9.12 Release 1.0 | Documentation published and 1.0 released | The [demo](#demo) of this page |
 
 **Total: 15 tickets** (S23 5, S24 6, S25 4).
 
@@ -98,7 +98,7 @@ A sprint groups tickets for reading, with no fixed length or dates. A ticket sta
 | T9.11 README with the owner's logo | The README in the shape of SimpleERP's root one, with the logo the owner provides in place of the placeholder, a Mermaid diagram, the install commands of every channel and a link to the site ([REQ-T11-01](../../../03-technical/t11-documentation/README.md), [D23](../../../06-decisions/distribution/d23-logo-provided-by-the-owner.md)). | `README.md`, `assets/` | The logo file the owner gave is in `assets/` and shown by the README and the site. The README check prints nothing. If the owner has not given the logo, the ticket is not done and the placeholder stays. |
 | T9.12 Release 1.0 | The 1.0 release made by the release flow of [F6](../../../02-functional/f06-board-gitflow-and-release/README.md): the changelog and notes, the tag, every channel, and the site. The install on clean machines of the three systems by each channel, with the demo's commands, is its acceptance. The head-to-head of [T9.15](#s24) has passed first, as the exit test of 1.0 ([D46](../../../06-decisions/vision/d46-scope-of-v2-and-the-head-to-head.md)). | `CHANGELOG.md`, `docs/releases/` | The `1.0.0` tag exists, its GitHub release holds the binaries and `SHA256SUMS`, the five channels install it on clean machines, and the published site shows 1.0. The scored head-to-head of T9.15 is published with the release. |
 
-## <a id="demo"></a>🎤 Demo
+## <a id="demo"></a>📽️ Demo
 
 A [platform engineer](../../../01-users/personas/u04-platform-engineer.md) shows, on clean virtual machines of Windows, macOS and Linux:
 

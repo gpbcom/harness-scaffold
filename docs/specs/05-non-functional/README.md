@@ -1,12 +1,12 @@
 🏠 [Harness-Scaffold specifications](../README.md) › 📏 Non-functional requirements
 
-# 📏 Non-functional requirements
+# 🎚️ Non-functional requirements
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
 The qualities every capability must have. One page per topic, each with its numbered requirements.
 
-## Contents
+## 🗂️ Contents
 
 | | ID | Page | Status |
 |---|---|---|---|

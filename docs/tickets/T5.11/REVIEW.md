@@ -1,4 +1,4 @@
-## Review of T5.11 (confirm fixes, round 1, continued)
+## 🔍 Review of T5.11 (confirm fixes, round 1, continued)
 
 **Verdict:** Approved. Both previous blocking findings are fixed, and the fix diff adds no blocking defect.
 

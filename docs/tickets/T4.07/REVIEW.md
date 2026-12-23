@@ -1,4 +1,4 @@
-## Review of T4.07: confirming the fixes (round 1, continued)
+## 🔍 Review of T4.07: confirming the fixes (round 1, continued)
 
 **Verdict:** 🟢 Approved. The one blocking finding is fixed and the fix adds no new blocking defect.
 

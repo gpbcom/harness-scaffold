@@ -1,10 +1,10 @@
 🏠 [Harness-Scaffold specifications](../../README.md) › 🧩 [Functional capabilities](../README.md) › 🎤 [F11 Requirements interview](README.md) › 📋 Question catalogue
 
-# 📋 Question catalogue
+# 🎤 Question catalogue
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Summary
+## 📑 Summary
 
 The question catalogue is every topic the requirements interview asks about, in two parts: the functional part
 (`FT-nn`), which defines what the product does for whom, and the technical part (`TT-nn`), which defines how the
@@ -24,7 +24,7 @@ Everything on this page is (Proposed): the topic IDs, the topics, the questions,
 keys, until the owner confirms them. The catalogue's data model is
 [E-F11-02](../../02-functional/f11-requirements-interview/data/e-f11-02-question-catalogue.md).
 
-## How the catalogue is organised (Proposed)
+## 🗂️ How the catalogue is organised (Proposed)
 
 - **Two parts.** The functional part, `FT-01` to `FT-29`, holds what a product's specifications hold in SimpleERP's
   format, for any product. The technical part, `TT-01` to `TT-76`, is grouped by area: languages and conventions, the
@@ -78,7 +78,7 @@ keys, until the owner confirms them. The catalogue's data model is
   any other topic not applicable, and must then give the reason in one sentence, which the record keeps and the
   specifications write under the capability's out of scope.
 
-## How a language pack adds options (Proposed)
+## ⚖️ How a language pack adds options (Proposed)
 
 - A language pack ([I-T02-01](../../03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md))
   ships a catalogue fragment, `interview.yaml` in its folder, that adds questions and options to topics of the
@@ -93,7 +93,7 @@ keys, until the owner confirms them. The catalogue's data model is
 - A fragment that names a topic the catalogue does not hold is refused when the pack is loaded, with the pack, the
   file and the unknown ID.
 
-## Functional part (Proposed)
+## 🧩 Functional part (Proposed)
 
 ### <a id="ft-01"></a>FT-01 Product and vision
 
@@ -413,7 +413,7 @@ keys, until the owner confirms them. The catalogue's data model is
 | Are the capabilities found in the code the right list? | Confirm the list; correct it |
 | Is all of the existing code to be specified, or only what changes from now? | Everything, by retro-specs; only new and changed code |
 
-## Technical part: languages, repository and conventions (Proposed)
+## ⚙️ Technical part: languages, repository and conventions (Proposed)
 
 ### <a id="tt-01"></a>TT-01 Languages, toolchains and commands
 
@@ -532,7 +532,7 @@ keys, until the owner confirms them. The catalogue's data model is
 | Is there a fixed set of tests for every model? | Yes: defaults, full construction, none becomes the default, bad values, unknown keys, round trip; no |
 | How are tests run? | One file or one folder at a time, with a set number of workers; the whole suite |
 
-## Technical part: the harness and delivery (Proposed)
+## ⚙️ Technical part: the harness and delivery (Proposed)
 
 ### <a id="tt-10"></a>TT-10 Git host
 
@@ -753,7 +753,7 @@ keys, until the owner confirms them. The catalogue's data model is
 | Are the rules found in the AI tool instructions, linters, CI, hooks, code owners and branch protection right? | Confirm each; correct it; drop it |
 | Are the conventions an agent inferred from the code rules of the project? | Confirm each proposal; refuse it |
 
-## Technical part: architecture (Proposed)
+## ⚙️ Technical part: architecture (Proposed)
 
 ### <a id="tt-27"></a>TT-27 Architecture style and services
 
@@ -839,7 +839,7 @@ keys, until the owner confirms them. The catalogue's data model is
 | Where do jobs beside a service run? | Started by the application at startup and closed at shutdown; separate processes |
 | Does the product plan or compute with an optimiser or a calculation engine? | No; yes, in workers of their own |
 
-## Technical part: data (Proposed)
+## ⚙️ Technical part: data (Proposed)
 
 ### <a id="tt-34"></a>TT-34 Data storage
 
@@ -951,7 +951,7 @@ keys, until the owner confirms them. The catalogue's data model is
 | May users simulate changes on a copy of their data? | No; yes, on an isolated copy or overlay, through the product's own rules |
 | Are reproductions of customer problems made on masked copies? | Yes, inside the customer's own space; never on customer data |
 
-## Technical part: interfaces (Proposed)
+## ⚙️ Technical part: interfaces (Proposed)
 
 ### <a id="tt-44"></a>TT-44 API style, versioning and contracts
 
@@ -989,7 +989,7 @@ keys, until the owner confirms them. The catalogue's data model is
 | Is collecting data from outside sources lawful and recorded? | Checked per source, with evidence kept; not applicable |
 | How many steps may connecting a system take? | As few as possible, the steps counted per connector; free |
 
-## Technical part: security and privacy (Proposed)
+## ⚙️ Technical part: security and privacy (Proposed)
 
 ### <a id="tt-47"></a>TT-47 Identity and sign-in
 
@@ -1063,7 +1063,7 @@ keys, until the owner confirms them. The catalogue's data model is
 | Is personal data masked before it leaves for an outside service, an AI model included? | Yes; no |
 | Are people told and asked when they are recorded or processed by AI? | Yes, with a clear notice and a way to stop; not applicable |
 
-## Technical part: AI (Proposed)
+## ⚙️ Technical part: AI (Proposed)
 
 ### <a id="tt-53"></a>TT-53 AI providers, models and gateway
 
@@ -1114,7 +1114,7 @@ keys, until the owner confirms them. The catalogue's data model is
 | May code written by an AI run in production? | No; yes, as a plugin with its tests, checked, reviewed and signed |
 | How does a maintainer steer an agent's pull request? | By a comment turned into an approval, a refusal or a revision run; by hand |
 
-## Technical part: operations (Proposed)
+## ⚙️ Technical part: operations (Proposed)
 
 ### <a id="tt-57"></a>TT-57 Installation and deployment profiles
 
@@ -1205,7 +1205,7 @@ keys, until the owner confirms them. The catalogue's data model is
 | Is every paid call metered where it is made, and checked against a budget before? | Yes, stopping on a budget; recorded only |
 | Do customers see their usage and costs? | Yes; no |
 
-## Technical part: quality attributes (Proposed)
+## ⚙️ Technical part: quality attributes (Proposed)
 
 ### <a id="tt-65"></a>TT-65 Performance and resource profiles
 
@@ -1298,7 +1298,7 @@ keys, until the owner confirms them. The catalogue's data model is
 | Must a ticket that changes screens list them and test them in a browser? | Yes; no |
 | Which reports are kept? | The HTML report on failure, and every report of a stage; none |
 
-## Technical part: the front end (Proposed)
+## ⚙️ Technical part: the front end (Proposed)
 
 ### <a id="tt-73"></a>TT-73 Front-end stack and structure
 

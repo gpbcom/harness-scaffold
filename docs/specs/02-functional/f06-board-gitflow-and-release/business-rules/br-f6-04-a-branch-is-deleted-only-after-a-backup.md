@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 A branch is deleted only after a backup bundle of it is written, and only when its verdict allows it. The main branch and the development branch are never rebased, reset, force-pushed or deleted.
 
-## Why
+## 💭 Why
 
 After weeks of parallel tickets, a repository holds many branches and worktrees, most with no work of their own. Some hold first attempts that later rounds replaced, and worktrees hold uncommitted copies. Deleting them by hand loses work with no way back, and rebasing them puts replaced code back on top of the development branch. It generalises SimpleERP's TKT-25.
 
-## Examples
+## 🔎 Examples
 
 | Branch | Verdict | What happens |
 | --- | --- | --- |
@@ -25,19 +25,19 @@ After weeks of parallel tickets, a repository holds many branches and worktrees,
 | `prune --force` on the development branch | to keep | Refused |
 | A bundle that cannot be written | any | Nothing is deleted |
 
-## Applies to
+## 📍 Applies to
 
 [UC-F6-05](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-05-give-each-branch-its-verdict-and-prune.md), [E-F6-02](../../../02-functional/f06-board-gitflow-and-release/data/e-f6-02-branch-verdict.md), [BR-F6-01](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-01-long-lived-branches-change-only-through-pull-requests.md), [BR-F5-04](../../../02-functional/f05-tickets/business-rules/br-f5-04-workers-hand-off-uncommitted-patches-from-their-own-worktrees.md).
 
-## Exceptions
+## 🚧 Exceptions
 
 None for the protected branches. A person may restore any deleted branch from the bundle. A branch a person marks as to keep (Proposed: a list `git.keep-branches`) is never deleted.
 
-## Configurable
+## 🎛️ Configurable
 
 The backup folder (`board.backup-dir`) and the list of branches to keep (`git.keep-branches`), both Proposed. The order is not: the bundle is written first.
 
-## Open questions
+## ❓ Open questions
 
 None.
 

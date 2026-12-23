@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 Adoption changes no existing file of the project without first copying it to a backup, and without the maintainer's confirmation.
 
-## Why
+## 💭 Why
 
 An existing project holds the team's work: its own `CLAUDE.md`, CI and hooks. Losing one silently breaks trust in the tool, and is the first risk of the adoption phase (P7). Generated files are managed by the tool ([D15](../../../06-decisions/product/d15-managed-files-plus-overrides.md)), so a replaced file must be recoverable.
 
-## Examples
+## 🔎 Examples
 
 | Case | Result |
 | --- | --- |
@@ -24,19 +24,19 @@ An existing project holds the team's work: its own `CLAUDE.md`, CI and hooks. Lo
 | No TTY and no `--yes` (Proposed flag) | The preview is printed and nothing is written |
 | A scan, an extraction or a review | They write only under `.hscaffold/adoption/` (Proposed), never an existing project file |
 
-## Applies to
+## 📍 Applies to
 
 [UC-F2-07](../../../02-functional/f02-project-adoption/use-cases/uc-f2-07-install-the-harness-on-the-adopted-project.md) (installation), [UC-F2-01](../../../02-functional/f02-project-adoption/use-cases/uc-f2-01-scan-an-existing-project.md) (the scan writes nothing), [FL-F2-01](../../../02-functional/f02-project-adoption/flows/fl-f2-01-adopt-an-existing-project.md), [E-F2-03](../../../02-functional/f02-project-adoption/data/e-f2-03-adoption-report.md) (the report lists every backup).
 
-## Exceptions
+## 🚧 Exceptions
 
 None for the backup. The confirmation may be given non-interactively with `--yes` (Proposed) by a person who wrote the command, never by an agent ([REQ-T08-04](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)).
 
-## Configurable
+## 🎛️ Configurable
 
 The backup folder may be moved with a key under `rules.adoption` (Proposed). The backup and the confirmation cannot be switched off.
 
-## Open questions
+## ❓ Open questions
 
 None.
 

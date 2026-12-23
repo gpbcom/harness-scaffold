@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## <a id="statement"></a>🗣️ Statement
 
 The engine must merge, at upgrade, an overridden managed file in three ways, from the engine's previous render, the engine's new render and the team's override, so that a team's change and the engine's change both survive when they do not overlap, and must ask about an overlap.
 
-## Why
+## 💭 Why
 
 [BR-F3-10](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-10-an-overridden-managed-file-is-merged-three-ways.md): an override that replaces a file loses the engine's later improvements to it, and a team that edits the new render by hand loses its own. [BR-F3-02](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-02-an-override-is-never-overwritten.md) still holds: an override is never overwritten silently, so an overlap is asked about.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given an override that opts in to the merge (`merge: three-way`, Proposed), when `hscaffold upgrade` runs, then the file is rendered from the previous template, the new template and the override, and the result holds both changes where they do not overlap.
 2. Given a change of the engine and a change of the team on the same lines, when the merge runs, then it is not resolved: the overlap is shown with both sides and the recommended one first as a clarification question, and the file is left as it was until the person answers ([D47](../../../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
@@ -21,23 +21,23 @@ The engine must merge, at upgrade, an overridden managed file in three ways, fro
 5. Given the override file, when the merge is done, then the override file is byte-identical ([REQ-T07-03](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-03-overrides-merged-at-every-generation.md)).
 6. Given an override that does not opt in, when `upgrade` runs, then it behaves as today and its existing tests pass unchanged ([D47](../../../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
 
-## Measure
+## 📊 Measure
 
 Overrides changed by a merge: 0. Overlaps resolved without the person's answer: 0.
 
-## Priority
+## 🚦 Priority
 
 Should.
 
-## Capabilities served
+## 🔗 Capabilities served
 
 [F3 Harness lifecycle](../../../02-functional/f03-harness-lifecycle/README.md), [T7 Templates and managed files](../../../03-technical/t07-templates-and-managed-files/README.md).
 
-## Tests
+## 🧪 Tests
 
 `tests/engine/managed/merge/` merges a sample template with a team's override, with and without an overlap, in preview, `--yes` and interactive modes, on the three systems ([P3](../../../00-vision/roadmap/phases/04-p3-rules-and-specifications.md), ticket T3.29).
 
-## Open questions
+## ❓ Open questions
 
 None.
 

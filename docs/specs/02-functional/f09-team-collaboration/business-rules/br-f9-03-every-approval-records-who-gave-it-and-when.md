@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 Every approval is recorded with the person who gave it and the time, in the ticket's own files, and the record is never rewritten.
 
-## Why
+## 💭 Why
 
 In a team, "who approved this plan" is a question people ask in a review or after a failure. SimpleERP records the approval as an event in `PROGRESS.md` without an author, since the author is always the one person. Here the author is part of the proof that [BR-F9-02](../../../02-functional/f09-team-collaboration/business-rules/br-f9-02-only-the-people-named-for-an-approval-may-give-it.md) held ([D27](../../../06-decisions/product/d27-several-people-work-with-the-tool.md)).
 
-## Examples
+## 🔎 Examples
 
 | Case | Result |
 |---|---|
@@ -23,23 +23,23 @@ In a team, "who approved this plan" is a question people ask in a review or afte
 | The plan changes after approval | The approval no longer covers it: the plan's hash differs, so it must be approved again |
 | Someone edits a past record by hand | The ticket check reports it, because the record's hash no longer matches (Proposed) |
 
-## Applies to
+## 📍 Applies to
 
-- [UC-F9-05](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-05-approve-as-the-person-named-for-it.md)
-- [E-F9-04](../../../02-functional/f09-team-collaboration/data/e-f9-04-approval.md)
-- [E-F5-01](../../../02-functional/f05-tickets/data/e-f5-01-ticket.md)
-- [UC-F5-03](../../../02-functional/f05-tickets/use-cases/uc-f5-03-approve-a-plan.md)
-- [UC-F5-07](../../../02-functional/f05-tickets/use-cases/uc-f5-07-review-the-code-and-approve-the-push.md)
+- [📝 UC-F9-05](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-05-approve-as-the-person-named-for-it.md)
+- [🗃️ E-F9-04](../../../02-functional/f09-team-collaboration/data/e-f9-04-approval.md)
+- [🗃️ E-F5-01](../../../02-functional/f05-tickets/data/e-f5-01-ticket.md)
+- [📝 UC-F5-03](../../../02-functional/f05-tickets/use-cases/uc-f5-03-approve-a-plan.md)
+- [📝 UC-F5-07](../../../02-functional/f05-tickets/use-cases/uc-f5-07-review-the-code-and-approve-the-push.md)
 
-## Exceptions
+## 🚧 Exceptions
 
 None: even the lead's approval is recorded. A tool with no way to find an account (plain Git) records the Git user name and email, and says so.
 
-## Configurable
+## 🎛️ Configurable
 
 No. Where the record is kept is set by the ticket folder (`tickets.folder`).
 
-## Open questions
+## ❓ Open questions
 
 None.
 

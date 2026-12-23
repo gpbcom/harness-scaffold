@@ -1,4 +1,4 @@
-# T3.34: Glossary and terminology drift
+# 🎫 T3.34: Glossary and terminology drift
 
 **Plan:** 🟢 Approved
 
@@ -9,16 +9,16 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [UC-F4-08](../../specs/02-functional/f04-specifications/use-cases/uc-f4-08-check-the-wording-and-terminology-of-a-change.md)
-- [BR-F4-10](../../specs/02-functional/f04-specifications/business-rules/br-f4-10-one-term-one-word.md)
-- [E-F4-04](../../specs/02-functional/f04-specifications/data/e-f4-04-glossary-term.md)
-- [E-F4-06](../../specs/02-functional/f04-specifications/data/e-f4-06-clarification-question.md)
-- [BR-F4-08](../../specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)
-- [D47](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
-- [⏱️ Performance](../../specs/05-non-functional/performance.md#statement)
+- [📝 UC-F4-08](../../specs/02-functional/f04-specifications/use-cases/uc-f4-08-check-the-wording-and-terminology-of-a-change.md)
+- [📏 BR-F4-10](../../specs/02-functional/f04-specifications/business-rules/br-f4-10-one-term-one-word.md)
+- [🗃️ E-F4-04](../../specs/02-functional/f04-specifications/data/e-f4-04-glossary-term.md)
+- [🗃️ E-F4-06](../../specs/02-functional/f04-specifications/data/e-f4-06-clarification-question.md)
+- [📏 BR-F4-08](../../specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)
+- [📜 D47](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
+- [Performance](../../specs/05-non-functional/performance.md#statement)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T3.34 adds the glossary and drift checks of UC-F4-08 and BR-F4-10. Both are deterministic SemanticCheck subclasses in src/hscaffold/module/spec/glossary/ (check/, drift/, page/, variant/, exception/). The ticket also adds the GlossaryTerm model of E-F4-04 in src/hscaffold/model/module/spec/glossary/term/, and a small change to the base from T3.32: SemanticCheck gets a public `notices` list, and SpecClarification shows each text once. Through that list the unreadable-glossary warning (AC6) is shown once and alias hints (AC3) reach the person. Every finding is a ClarificationFinding. None refuses, edits a page or changes the exit code (BR-F4-08, D47).
 
@@ -34,7 +34,7 @@ The implementers follow: K07 (the model) and K08 (notices), then K09 (the glossa
 
 Three interface texts are pinned, each copied in full into every task that shares it: one for the model, one for notices, and one for the glossary module. The checks are not wired into `hscaffold spec check`, and the `specs.glossary` and `specs.checks` keys are not added. The files they need are held by T3.37 and T7.01 (see the assumptions).
 
-## Assumptions
+## 🧐 Assumptions
 
 - The keys `specs.glossary`, `specs.checks`, the glossary table columns and the field names of E-F4-04 are Proposed in the specifications; the ticket takes them as written, to be confirmed by the owner.
 - The roadmap row lists no use of an AI coding tool for this check; the detection is deterministic, the most conservative option, as UC-F4-08 states.
@@ -59,7 +59,7 @@ Three interface texts are pinned, each copied in full into every task that share
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -85,7 +85,7 @@ Three interface texts are pinned, each copied in full into every task that share
 | 5 | [K11](#k11) DriftCheck: other spellings and other senses across the corpus | 🐍 implementer | [K05](#k05), [K06](#k06), [K08](#k08), [K09](#k09), [K10](#k10) | [K12](#k12) |
 | 6 | [K12](#k12) READMEs and graphs of the specifications module and its models | 📝 doc-writer | [K07](#k07), [K08](#k08), [K09](#k09), [K10](#k10), [K11](#k11) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -142,7 +142,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the GlossaryTerm model
 
@@ -1044,7 +1044,7 @@ Redraw each graph with `python3 .claude/scripts/docs/readmes.py graph --folder <
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

@@ -1,4 +1,4 @@
-# T4.10: Jira adapter
+# 🎫 T4.10: Jira adapter
 
 **Plan:** 🟢 Approved
 
@@ -9,9 +9,9 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T04-03](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-03-jira.md)
-- [I-T04-01](../../specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md#errors)
-- [I-T04-01](../../specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md#tests)
+- [📌 REQ-T04-03](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-03-jira.md)
+- [🔌 I-T04-01](../../specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md#errors)
+- [🔌 I-T04-01](../../specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md#tests)
 - [📌 REQ-T04-01 One interface for every project-management tool](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-01-one-interface-for-every-project-management-tool.md)
 - [🔌 I-T04-01 Project-management adapter interface](../../specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md)
 - [📌 REQ-T04-07 Assignees of the board items](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-07-assignees-of-the-board-items.md)
@@ -22,15 +22,15 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📏 BR-F6-06 Columns map to each tool's own states](../../specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-06-columns-map-to-each-tool-s-own-states.md)
 - [🗃️ E-F6-01 Board item](../../specs/02-functional/f06-board-gitflow-and-release/data/e-f6-01-board-item.md)
 - [📜 D6 Project-management tools of the first release](../../specs/06-decisions/product/d6-project-management-tools-of-the-first-release.md)
-- [🗂️ T4 Project-management adapters](../../specs/03-technical/t04-project-management-adapters/README.md)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
+- [⚙️ T4 Project-management adapters](../../specs/03-technical/t04-project-management-adapters/README.md)
+- [Platforms](../../specs/05-non-functional/platforms.md#measure)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T4.10 builds the Jira adapter, `JiraAdapter`, in `src/hscaffold/adapter/pm/jira/`. It implements every operation of I-T04-01 on the Jira Cloud REST API v3 and uses three helper classes that make no network calls except the client: `JiraClient` (HTTP through urllib, Basic auth, mapping HTTP errors to the SEProjectTool* family, retrying on 429), `IssueFields` (issue JSON to BoardItem, and the request bodies) and `TransitionWalk` (choosing the permitted transitions, passing through the mapped columns). The adapter is registered as `jira` in `hscaffold.pm_tools`. Its tests run against a recorded Jira API. That is a stateful local stand-in HTTP server in `tests/contract/pm/jira/api/`, seeded from `recording/project.json`, with two workflows: an open one, and a forward-only one that forbids transitions. Wave 1 writes every test: the stand-in, the unit tests of the two pure helpers, the client tests and four Jira-specific acceptance suites (the contract, board, workflow and credentials), each written against the pinned interface of the stand-in. Wave 2 implements the two helpers and the client. Wave 3 implements the adapter and its entry point. The generic `tests/contract/pm/conftest.py` is not changed: the groundwork (#311, on develop) made it skip a registered adapter that has its own suite (`AdapterSuite`), and `tests/contract/pm/jira/conftest.py`, which K01 writes, makes that folder the Jira suite. Wave 4 writes the Jira README and updates the READMEs of `tests/contract` and the pm container.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The roadmap row names no use case or business rule; those of the board (F6) that REQ-T04-03 cites are linked.
 - [`docs/technical/`](../../technical/README.md) holds no Jira design page; the specification pages of T4 are the technical pages.
@@ -70,7 +70,7 @@ T4.10 builds the Jira adapter, `JiraAdapter`, in `src/hscaffold/adapter/pm/jira/
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -95,7 +95,7 @@ T4.10 builds the Jira adapter, `JiraAdapter`, in `src/hscaffold/adapter/pm/jira/
 | 3 | [K12](#k12) JiraAdapter and its entry point jira | 🐍 implementer | [K01](#k01), [K05](#k05), [K06](#k06), [K07](#k07), [K08](#k08), [K09](#k09), [K10](#k10), [K11](#k11) | [K13](#k13) |
 | 4 | [K13](#k13) READMEs of the Jira adapter and the contract suite | 📝 doc-writer | [K12](#k12) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -142,7 +142,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Recorded Jira API stand-in, its fixtures and its self-test
 
@@ -1318,7 +1318,7 @@ The specifications are read-only. Write in British English, with no em dash.
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

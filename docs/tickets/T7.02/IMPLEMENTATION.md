@@ -1,8 +1,8 @@
-# T7.02: Implementation choices
+# 🎫 T7.02: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - Every rule cites its file and line, and a password never reaches an output, rule or log (acceptance criteria 1 and 5 of [TICKET.md](TICKET.md)).
 - An unreadable file never stops the run and is listed as not read (criterion 6 of [TICKET.md](TICKET.md)).
@@ -11,25 +11,25 @@
 - The adapter interface already lists `instruction_files(root)` ([`docs/technical/interfaces/ai-tool.md`](../../../docs/technical/interfaces/ai-tool.md)).
 - Every README of a changed folder is updated (TKT-29).
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | Where the reading of a tool's files lives | A base reader in `core/instruction/`, a thin subclass per adapter | One reader in the module | Four small subclasses, nothing per-tool beyond three constants |
-| [D2](#d2) | How the reader moved to `core` | Moved unchanged, no shim | Rewrite it, or leave a re-export | Every import changed |
-| [D3](#d3) | How an adapter gives its reader | `instruction_reader()` builds a new one each call | Cache it on the adapter | A small allocation per call |
-| [D4](#d4) | How per-tool differences are expressed | Three `ClassVar`s | Override `split` or `includes` | No per-tool parsing quirks |
-| [D5](#d5) | Typing of the adapter in the extractor | `Optional[AiToolAdapter[AgentOutputReader]]` via `_adapter` | `object` with type-ignore, inline try | One more helper |
-| [D6](#d6) | A file read by two adapters | One shared `seen` set | One set per tool | The second adapter's claim is not shown |
-| [D7](#d7) | A file resolving outside the root | `UNREADABLE` gap under `path.name` | `OUTSIDE_PROJECT` reason | The reason says less |
-| [D8](#d8) | Several outside-root gaps | Dedupe by whole-gap equality | One per adapter | A near-duplicate remains |
-| [D9](#d9) | Documenting the mechanism | In the module README | A separate chapter | A longer README |
-| [D10](#d10) | Documenting the new folders | README plus a core diagram node and tree line | Table row only | More to keep current |
-| [D11](#d11) | The adapter READMEs | A dedicated section per adapter, with a flowchart | Prose only | Longer READMEs |
-| [D12](#d12) | The model README | One class diagram for all models | A second diagram | A denser diagram |
-| [D13](#d13) | A test helper fix | Fix `cited` in the test | Set `line_end` in the source | None for behaviour |
+| [📜 D1](#d1) | Where the reading of a tool's files lives | A base reader in `core/instruction/`, a thin subclass per adapter | One reader in the module | Four small subclasses, nothing per-tool beyond three constants |
+| [📜 D2](#d2) | How the reader moved to `core` | Moved unchanged, no shim | Rewrite it, or leave a re-export | Every import changed |
+| [📜 D3](#d3) | How an adapter gives its reader | `instruction_reader()` builds a new one each call | Cache it on the adapter | A small allocation per call |
+| [📜 D4](#d4) | How per-tool differences are expressed | Three `ClassVar`s | Override `split` or `includes` | No per-tool parsing quirks |
+| [📜 D5](#d5) | Typing of the adapter in the extractor | `Optional[AiToolAdapter[AgentOutputReader]]` via `_adapter` | `object` with type-ignore, inline try | One more helper |
+| [📜 D6](#d6) | A file read by two adapters | One shared `seen` set | One set per tool | The second adapter's claim is not shown |
+| [📜 D7](#d7) | A file resolving outside the root | `UNREADABLE` gap under `path.name` | `OUTSIDE_PROJECT` reason | The reason says less |
+| [📜 D8](#d8) | Several outside-root gaps | Dedupe by whole-gap equality | One per adapter | A near-duplicate remains |
+| [📜 D9](#d9) | Documenting the mechanism | In the module README | A separate chapter | A longer README |
+| [📜 D10](#d10) | Documenting the new folders | README plus a core diagram node and tree line | Table row only | More to keep current |
+| [📜 D11](#d11) | The adapter READMEs | A dedicated section per adapter, with a flowchart | Prose only | Longer READMEs |
+| [📜 D12](#d12) | The model README | One class diagram for all models | A second diagram | A denser diagram |
+| [📜 D13](#d13) | A test helper fix | Fix `cited` in the test | Set `line_end` in the source | None for behaviour |
 
-## <a id="d1"></a>D1: Where the reading of a tool's files lives
+## <a id="d1"></a>📜 D1: Where the reading of a tool's files lives
 
 **Chosen:** a base `InstructionReader` in core, subclassed by each adapter · **Where:** [`src/hscaffold/core/instruction/reader.py:16`](../../../src/hscaffold/core/instruction/reader.py#L16) · **Source:** PLAN.md, K19 and K11 (read from the diff for the layer)
 
@@ -42,7 +42,7 @@
 
 **Revisit when:** a tool needs parsing that the base cannot express (see [D4](#d4)).
 
-## <a id="d2"></a>D2: How the reader moved to core
+## <a id="d2"></a>📜 D2: How the reader moved to core
 
 **Chosen:** `reader.py` moved unchanged and the old `__init__.py` copied · **Where:** [`src/hscaffold/core/instruction/reader.py`](../../../src/hscaffold/core/instruction/reader.py) · **Source:** K19
 
@@ -56,7 +56,7 @@
 
 **Revisit when:** never expected.
 
-## <a id="d3"></a>D3: How an adapter gives its reader
+## <a id="d3"></a>📜 D3: How an adapter gives its reader
 
 **Chosen:** `instruction_reader()` returns a new reader per call, like `rule_layout()` · **Where:** [`src/hscaffold/extension/adapter/ai/claude/claude.py:318`](../../../src/hscaffold/extension/adapter/ai/claude/claude.py#L318) · **Source:** K11
 
@@ -69,7 +69,7 @@
 
 **Revisit when:** a reader gains costly set-up.
 
-## <a id="d4"></a>D4: How per-tool differences are expressed
+## <a id="d4"></a>📜 D4: How per-tool differences are expressed
 
 **Chosen:** each reader sets `TOOL_ID`, `FILE_SUFFIXES` and `INCLUDE_PATTERN` only · **Where:** [`src/hscaffold/extension/adapter/ai/claude/instruction/reader.py:19-21`](../../../src/hscaffold/extension/adapter/ai/claude/instruction/reader.py#L19-L21) · **Source:** K11
 
@@ -82,7 +82,7 @@
 
 **Revisit when:** a tool's format needs its own splitting.
 
-## <a id="d5"></a>D5: Typing of the adapter in the extractor
+## <a id="d5"></a>📜 D5: Typing of the adapter in the extractor
 
 **Chosen:** `_adapter` returns `Optional[AiToolAdapter[AgentOutputReader]]` and catches `SEException` · **Where:** [`src/hscaffold/module/adoption/instruction/extraction/extraction.py:68-81`](../../../src/hscaffold/module/adoption/instruction/extraction/extraction.py#L68-L81) · **Source:** K14
 
@@ -96,7 +96,7 @@
 
 **Revisit when:** the registry gets a typed lookup.
 
-## <a id="d6"></a>D6: A file read by two adapters
+## <a id="d6"></a>📜 D6: A file read by two adapters
 
 **Chosen:** one `seen` set across all tools, so the first adapter reads it · **Where:** [`src/hscaffold/module/adoption/instruction/extraction/extraction.py:100`](../../../src/hscaffold/module/adoption/instruction/extraction/extraction.py#L100) · **Source:** K14 (as its brief states)
 
@@ -109,7 +109,7 @@
 
 **Revisit when:** T7.06 merges rules across sources.
 
-## <a id="d7"></a>D7: A file resolving outside the root
+## <a id="d7"></a>📜 D7: A file resolving outside the root
 
 **Chosen:** an `UNREADABLE` gap with `path = path.name` · **Where:** [`src/hscaffold/module/adoption/instruction/extraction/extraction.py:117-124`](../../../src/hscaffold/module/adoption/instruction/extraction/extraction.py#L117-L124), [`src/hscaffold/module/adoption/instruction/document/document.py:110-115`](../../../src/hscaffold/module/adoption/instruction/document/document.py#L110-L115) · **Source:** FIX round, reviewer
 
@@ -124,7 +124,7 @@ Both reasons were accepted in round 1; the reviewer asked for this record.
 
 **Revisit when:** the gap model lets a file-level gap use `OUTSIDE_PROJECT`.
 
-## <a id="d8"></a>D8: Several outside-root gaps
+## <a id="d8"></a>📜 D8: Several outside-root gaps
 
 **Chosen:** dedupe by equality of the whole gap · **Where:** [`src/hscaffold/module/adoption/instruction/extraction/extraction.py:121`](../../../src/hscaffold/module/adoption/instruction/extraction/extraction.py#L121) · **Source:** FIX round
 
@@ -137,7 +137,7 @@ Both reasons were accepted in round 1; the reviewer asked for this record.
 
 **Revisit when:** T7.06's screen merges gaps, or dedupe on (path, reason).
 
-## <a id="d9"></a>D9: Documenting the mechanism
+## <a id="d9"></a>📜 D9: Documenting the mechanism
 
 **Chosen:** a numbered mechanism in the module README · **Where:** [`src/hscaffold/module/adoption/README.md`](../../../src/hscaffold/module/adoption/README.md) · **Source:** K16
 
@@ -151,7 +151,7 @@ Both reasons were accepted in round 1; the reviewer asked for this record.
 
 **Revisit when:** the page becomes hard to read.
 
-## <a id="d10"></a>D10: Documenting the new folders
+## <a id="d10"></a>📜 D10: Documenting the new folders
 
 **Chosen:** a README for the reader, a row, a diagram node and a tree line in core, links to the four adapters' readers · **Where:** [`src/hscaffold/core/instruction/README.md`](../../../src/hscaffold/core/instruction/README.md), [`src/hscaffold/core/README.md`](../../../src/hscaffold/core/README.md) · **Source:** K20, FIX round
 
@@ -166,7 +166,7 @@ The README states its rules from the docstrings and links UC-F2-02 and I-T05-01 
 
 **Revisit when:** the tree order is fixed (follow-up).
 
-## <a id="d11"></a>D11: The adapter READMEs
+## <a id="d11"></a>📜 D11: The adapter READMEs
 
 **Chosen:** a "Reading the instruction files" section with its flowchart and a tree entry per adapter · **Where:** [`src/hscaffold/extension/adapter/ai/claude/README.md`](../../../src/hscaffold/extension/adapter/ai/claude/README.md) · **Source:** K15
 
@@ -179,7 +179,7 @@ The README states its rules from the docstrings and links UC-F2-02 and I-T05-01 
 
 **Revisit when:** the four READMEs drift apart.
 
-## <a id="d12"></a>D12: The model README
+## <a id="d12"></a>📜 D12: The model README
 
 **Chosen:** `InstructionGap` and `InstructionExtraction` in the same class diagram · **Where:** [`src/hscaffold/model/module/adoption/README.md`](../../../src/hscaffold/model/module/adoption/README.md) · **Source:** K16
 
@@ -192,7 +192,7 @@ The README states its rules from the docstrings and links UC-F2-02 and I-T05-01 
 
 **Revisit when:** T7.03 adds models.
 
-## <a id="d13"></a>D13: A test helper fix
+## <a id="d13"></a>📜 D13: A test helper fix
 
 **Chosen:** the `cited` helper uses `source.line_end or source.line_start or 0` · **Where:** [`tests/module/adoption/instruction/step/test_step.py:51`](../../../tests/module/adoption/instruction/step/test_step.py#L51) · **Source:** K07
 
@@ -205,7 +205,7 @@ The README states its rules from the docstrings and links UC-F2-02 and I-T05-01 
 
 **Revisit when:** never expected.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 - A file outside the project is a gap under its file name with reason `UNREADABLE`: supports [D7](#d7) and [D8](#d8).
 - The 1 MiB limit, the context listing as written in UC-F2-02 (Proposed), T7.01 treated as merged, Antigravity not read and the BR-F2-05 merge left to T7.06: support [D6](#d6).

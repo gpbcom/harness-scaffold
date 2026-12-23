@@ -1,8 +1,8 @@
-# T4.17: Implementation choices
+# 🎫 T4.17: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - With no `git.pipeline` section, or an empty one, every pipeline is byte for byte today's (REQ-T03-08 criterion 8, D47), checked by [`test_bare.py`](../../../tests/extension/adapter/git/pipeline/project/test_bare.py).
 - The tests run on Linux, macOS and Windows, so they read the text and run no Docker or shell ([`test_tag.py`](../../../tests/extension/adapter/git/pipeline/project/image/test_tag.py)).
@@ -11,21 +11,21 @@
 - Code has no branch on a host's name: a host differs by its templates ([`project.py`](../../../src/hscaffold/module/setup/generation/pipeline/project/project.py)).
 - The Proposed values of REQ-T03-08 (tag, three signing attempts, `PYTHONHASHSEED`) are used as written until the owner confirms them.
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | How a project turns the safeguards on | An optional `git.pipeline` section, filled by the project | Detect them from the project's files | The project writes its commands |
-| [D2](#d2) | Where the job scripts are written | In Python, in `ProjectJobRender` | In the host templates | A host cannot change them without a code change |
-| [D3](#d3) | Where the project jobs are added | After the pack jobs, in `PipelineRender.render` | Change the adapters' `pipeline_files` | The jobs are lost when no pack gives a CI step |
-| [D4](#d4) | How GitHub gates Playwright | A `changes` job and `needs` | A workflow `paths` filter | A fixed job id, and a silent skip on a failed diff |
-| [D5](#d5) | Bitbucket id in image, scan and playwright | A comment line | No id line, or the id in the step name | One extra comment line |
-| [D6](#d6) | GitLab `document.yml` | A copy of `job.yml` | A comment line before the job key | Two files kept in step |
-| [D7](#d7) | The test types for `JsonValue` chains | A typed helper and annotations | `cast`, `type: ignore`, `Any` | A few more lines of test |
-| [D8](#d8) | How the READMEs were updated | New sub-sections | Rewrite from the template | The older prose is kept |
-| [D9](#d9) | The false README sentence | Rewrite it to the real behaviour | Change the code, or drop the sentence | A host must carry all four parts |
+| [📜 D1](#d1) | How a project turns the safeguards on | An optional `git.pipeline` section, filled by the project | Detect them from the project's files | The project writes its commands |
+| [📜 D2](#d2) | Where the job scripts are written | In Python, in `ProjectJobRender` | In the host templates | A host cannot change them without a code change |
+| [📜 D3](#d3) | Where the project jobs are added | After the pack jobs, in `PipelineRender.render` | Change the adapters' `pipeline_files` | The jobs are lost when no pack gives a CI step |
+| [📜 D4](#d4) | How GitHub gates Playwright | A `changes` job and `needs` | A workflow `paths` filter | A fixed job id, and a silent skip on a failed diff |
+| [📜 D5](#d5) | Bitbucket id in image, scan and playwright | A comment line | No id line, or the id in the step name | One extra comment line |
+| [📜 D6](#d6) | GitLab `document.yml` | A copy of `job.yml` | A comment line before the job key | Two files kept in step |
+| [📜 D7](#d7) | The test types for `JsonValue` chains | A typed helper and annotations | `cast`, `type: ignore`, `Any` | A few more lines of test |
+| [📜 D8](#d8) | How the READMEs were updated | New sub-sections | Rewrite from the template | The older prose is kept |
+| [📜 D9](#d9) | The false README sentence | Rewrite it to the real behaviour | Change the code, or drop the sentence | A host must carry all four parts |
 
-## <a id="d1"></a>D1: How a project turns the safeguards on
+## <a id="d1"></a>📜 D1: How a project turns the safeguards on
 
 **Chosen:** an optional `git.pipeline` section · **Where:** [`config.py:65-67`](../../../src/hscaffold/model/core/config/git/config.py#L65-L67) · **Source:** PLAN.md assumptions
 
@@ -38,7 +38,7 @@
 
 **Revisit when:** the owner states the new keys of REQ-T03-08.
 
-## <a id="d2"></a>D2: Where the job scripts are written
+## <a id="d2"></a>📜 D2: Where the job scripts are written
 
 **Chosen:** in Python · **Where:** [`project.py:112-202`](../../../src/hscaffold/module/setup/generation/pipeline/project/project.py#L112-L202) · **Source:** read from the diff
 
@@ -51,7 +51,7 @@
 
 **Revisit when:** a host needs a different script, or a catalogue of steps exists. The open reason for choosing Python over templates was not recorded by a worker.
 
-## <a id="d3"></a>D3: Where the project jobs are added
+## <a id="d3"></a>📜 D3: Where the project jobs are added
 
 **Chosen:** after the pack jobs in `PipelineRender.render` · **Where:** [`render.py:306`](../../../src/hscaffold/module/setup/generation/pipeline/render.py#L306) · **Source:** PLAN.md
 
@@ -64,7 +64,7 @@
 
 **Revisit when:** T7.01 is merged, or such projects exist.
 
-## <a id="d4"></a>D4: How GitHub gates Playwright
+## <a id="d4"></a>📜 D4: How GitHub gates Playwright
 
 **Chosen:** a `changes` job compared with `git diff`, and `needs` · **Where:** [`playwright.yml:1-31`](../../../src/hscaffold/conf/templates/adapter/git/github/pipeline/project/playwright.yml#L1-L31) · **Source:** PLAN.md
 
@@ -77,7 +77,7 @@
 
 **Revisit when:** the follow-up defaults `run` to true on an unknown base.
 
-## <a id="d5"></a>D5: The id of a Bitbucket step
+## <a id="d5"></a>📜 D5: The id of a Bitbucket step
 
 **Chosen:** start the image, scan and playwright templates of Bitbucket with an id comment · **Where:** [`image.yml:1`](../../../src/hscaffold/conf/templates/adapter/git/bitbucket/pipeline/project/image.yml#L1) · **Source:** K11
 
@@ -91,7 +91,7 @@
 
 **Revisit when:** Bitbucket gets a step id.
 
-## <a id="d6"></a>D6: GitLab's `document.yml`
+## <a id="d6"></a>📜 D6: GitLab's `document.yml`
 
 **Chosen:** a copy of `gitlab/pipeline/job.yml` · **Where:** [`document.yml:1`](../../../src/hscaffold/conf/templates/adapter/git/gitlab/pipeline/project/document.yml#L1) · **Source:** K11
 
@@ -102,7 +102,7 @@
 
 **Trade-off:** duplication of a small file. **Revisit when:** a part can be shared between files.
 
-## <a id="d7"></a>D7: Typing of the tests
+## <a id="d7"></a>📜 D7: Typing of the tests
 
 **Chosen:** an `include_paths` helper that narrows with `isinstance` ([`test_playwright.py:62`](../../../tests/extension/adapter/git/pipeline/project/test_playwright.py#L62)) and a typed list in [`test_bare.py:73-78`](../../../tests/extension/adapter/git/pipeline/project/test_bare.py#L73-L78) · **Source:** K04, K06
 
@@ -113,7 +113,7 @@
 
 **Trade-off:** longer tests for clean `mypy`. **Revisit when:** a shared typed YAML reader exists.
 
-## <a id="d8"></a>D8: How the READMEs were updated
+## <a id="d8"></a>📜 D8: How the READMEs were updated
 
 **Chosen:** new sub-sections in [`conf/README.md`](../../../src/hscaffold/conf/README.md#L195), [`module/setup/README.md`](../../../src/hscaffold/module/setup/README.md#L619) and [`model/core/config/README.md`](../../../src/hscaffold/model/core/config/README.md#L477) · **Source:** K12
 
@@ -127,7 +127,7 @@ Two sub-choices of K12: the tag is given as each host's own expression, and the 
 
 **Trade-off:** longer READMEs. **Revisit when:** the pages get a rewrite.
 
-## <a id="d9"></a>D9: The false README sentence
+## <a id="d9"></a>📜 D9: The false README sentence
 
 **Chosen:** state the real behaviour · **Where:** [`README.md:216-218`](../../../src/hscaffold/conf/README.md#L216-L218) · **Source:** K12, review round 1
 
@@ -139,6 +139,6 @@ Two sub-choices of K12: the tag is given as each host's own expression, and the 
 
 **Trade-off:** the two missing `document.yml` files were added instead. **Revisit when:** a host really has no way to run a safeguard.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 None accepted by the reviewer. The plan's own assumptions (the optional section, the Proposed values) support [D1](#d1).

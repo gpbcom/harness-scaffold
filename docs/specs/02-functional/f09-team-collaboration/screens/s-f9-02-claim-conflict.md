@@ -4,19 +4,19 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Personas
+## 👤 Personas
 
 [U02 Developer](../../../01-users/personas/u02-developer.md), [U01 Team lead](../../../01-users/personas/u01-team-lead.md).
 
-## Purpose
+## 🧭 Purpose
 
 Tell the person that the ticket is already claimed, by whom and since when, and what they can do: take another ticket, ask for a hand-over, or, for a lead, take it over.
 
-## Entry points
+## 📍 Entry points
 
 `hscaffold ticket claim <ID>`, `hscaffold ticket plan <ID>` and `hscaffold ticket run <ID>` when another person holds the ticket ([UC-F9-03](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-03-claim-a-ticket.md), [UC-F9-06](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-06-hand-a-ticket-over-to-another-person.md)).
 
-## Mock-up
+## 🖼️ Mock-up
 
 ```text
 👥 Claim refused  T6.09 Claim a ticket
@@ -35,7 +35,7 @@ T6.09 is claimed by ana (Ana Martin), since 2 days ago.
 🔒 Refused: exit code non-zero, claim conflict. Nothing was changed.
 ```
 
-## Prompts and fields
+## 🏷️ Prompts and fields
 
 | Prompt or field | Kind | Default | Rule |
 | --- | --- | --- | --- |
@@ -44,11 +44,11 @@ T6.09 is claimed by ana (Ana Martin), since 2 days ago.
 | Release | Text | The idle time left | From `team.claim-idle-days` |
 | Options | List | 1 to 3 | Option 3 only for a role with `take-over` |
 
-## Actions
+## 🕹️ Actions
 
 The screen takes no key. It ends with a non-zero exit code. The commands it prints are run by the person, never by the screen.
 
-## States
+## ♻️ States
 
 - **Loading.** None: the item is already read when it prints.
 - **Empty.** Not applicable: the screen shows only for a claimed ticket.
@@ -56,23 +56,23 @@ The screen takes no key. It ends with a non-zero exit code. The commands it prin
 - **Error.** The holder is outside the team: `claimed by octo-cat, who is in no person of team.people`.
 - **Done.** The screen above, a non-zero exit code.
 
-## Non-interactive mode
+## ⌨️ Non-interactive mode
 
 The same text, with no colour. In CI, nothing is asked. `--json` prints `{"ticket", "holder", "since", "state"}` (Proposed).
 
-## Narrow terminals and plain output
+## 📟 Narrow terminals and plain output
 
 Under 80 columns each detail goes on its own line, and long titles are cut with an ellipsis. With `NO_COLOR` or no TTY no box drawing is printed. In plain output every icon becomes its ASCII marker ([REQ-T09-07](../../../03-technical/t09-terminal-experience/requirements/req-t09-07-colours-and-icons-in-every-output.md)).
 
-## Accessibility
+## ♿ Accessibility
 
 The word `refused` opens the screen, so the meaning is not in colour. The numbered options are readable in order by a screen reader. No emoji is the only text on a line.
 
-## Shown in
+## 🔗 Shown in
 
 [UC-F9-03](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-03-claim-a-ticket.md), [UC-F9-06](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-06-hand-a-ticket-over-to-another-person.md), [FL-F9-01](../../../02-functional/f09-team-collaboration/flows/fl-f9-01-two-people-work-the-same-phase.md).
 
-## Open questions
+## ❓ Open questions
 
 None.
 

@@ -7,13 +7,13 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [S-F1-01 Welcome and machine check](../../specs/02-functional/f01-project-setup/screens/s-f1-01-welcome-and-machine-check.md#mock-up)
-- [UC-F1-01 Start the setup wizard](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md#main-flow)
-- [UC-F1-02 Choose the languages](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-02-choose-the-languages.md#main-flow)
-- [D39](../../specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md#choice)
-- [S-F1-02 Wizard step](../../specs/02-functional/f01-project-setup/screens/s-f1-02-wizard-step.md#prompts-and-fields)
-- [BR-F11-07](../../specs/02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md#statement)
-- [BR-F1-04](../../specs/02-functional/f01-project-setup/business-rules/br-f1-04-init-refuses-a-folder-that-holds-a-project.md#statement)
+- [🖥️ S-F1-01 Welcome and machine check](../../specs/02-functional/f01-project-setup/screens/s-f1-01-welcome-and-machine-check.md#mock-up)
+- [📝 UC-F1-01 Start the setup wizard](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md#main-flow)
+- [📝 UC-F1-02 Choose the languages](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-02-choose-the-languages.md#main-flow)
+- [📜 D39](../../specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md#choice)
+- [🖥️ S-F1-02 Wizard step](../../specs/02-functional/f01-project-setup/screens/s-f1-02-wizard-step.md#prompts-and-fields)
+- [📏 BR-F11-07](../../specs/02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md#statement)
+- [📏 BR-F1-04](../../specs/02-functional/f01-project-setup/business-rules/br-f1-04-init-refuses-a-folder-that-holds-a-project.md#statement)
 - [📝 UC-F1-01 Start the setup wizard](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md)
 - [📝 UC-F1-02 Choose the languages](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-02-choose-the-languages.md)
 - [📝 UC-F1-03 Choose the Git host and the project-management tool](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-03-choose-the-git-host-and-the-project-management-tool.md)
@@ -33,12 +33,12 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [🔌 I-T01-03 Registry of packs and adapters](../../specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md#operations)
 - [🔌 I-T02-01 Language pack interface](../../specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md#operations)
 - [🔌 I-T01-02 `harness.yaml` schema](../../specs/03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md)
-- [⏱️ Performance](../../specs/05-non-functional/performance.md#measure)
-- [♿ Accessibility](../../specs/05-non-functional/accessibility.md#measure)
+- [Performance](../../specs/05-non-functional/performance.md#measure)
+- [Accessibility](../../specs/05-non-functional/accessibility.md#measure)
 - [🧹 Maintainability](../../specs/05-non-functional/maintainability.md#measure)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T2.05 plan: the `hscaffold init` wizard up to the end of the modules step. It covers the welcome screen with the machine check and the folder check (S-F1-01, BR-F1-04), then the five steps: project, languages with one toolchain question per pack that declares several (D39), Git host and project management, AI coding tools with their scope, and modules (S-F1-02, UC-F1-01 to UC-F1-05). Answers the interview already wrote to `harness.yaml` are reused instead of asked again (BR-F11-07). No terminal means exit 2 (REQ-T09-02), and no file is written (BR-F1-01).
 
@@ -59,7 +59,7 @@ The plan has 22 tasks:
 
 Each test-writer task and its implementer task carry the same full interface. The engine holds no pack name: the steps list what the registry and `describe()` give. Two prerequisites matter here: T2.02 and T2.03 must be merged for the end-to-end wizard tests, which use the real Python and TypeScript packs.
 
-## Assumptions
+## 🧐 Assumptions
 
 - TICKET.md was absent (set aside after D39 replaced D22) and was written again from the roadmap row and the specifications. PROGRESS.md and tests-evidences/ already existed and were kept unchanged, so its specs block may need `ticket_refs.py sync`.
 - check_ticket.py was not run, because no shell was available in this session. Links and anchors were taken from the page headings and from T2.01's TICKET.md.
@@ -93,7 +93,7 @@ Each test-writer task and its implementer task carry the same full interface. Th
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -131,7 +131,7 @@ Each test-writer task and its implementer task carry the same full interface. Th
 | 7 | [K20](#k20) README of src/hscaffold/modules/setup with its graph | 📝 doc-writer | [K18](#k18) | none |
 | 8 | [K21](#k21) README of src/hscaffold/commands with its graph | 📝 doc-writer | [K19](#k19) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -215,7 +215,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the setup models: CheckResult, CheckStatus, LanguageChoice, WizardAnswers
 
@@ -351,11 +351,11 @@ Interface (the tests and the code meet on it): hscaffold.exceptions.enums.ExitCo
 Write the tests of the first screen of `hscaffold init` and its checks, pinned on the interface below.
 
 Applies:
-- [S-F1-01 Welcome and machine check](docs/specs/02-functional/f01-project-setup/screens/s-f1-01-welcome-and-machine-check.md): the mock-up, the states, and the words ok, warn and fail.
-- [UC-F1-01](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md#main-flow): the OS, the terminal, git and write access; "Git was not found. Install Git, then run `hscaffold init` again."
-- [BR-F1-04](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-04-init-refuses-a-folder-that-holds-a-project.md#examples): every row of its Examples table but `--config` and the unfinished setup state, which come with T2.08 and T2.09.
-- [BR-F1-06](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md): a value that is a token.
-- [BR-F1-01](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md): the checks write nothing; assert the folder is unchanged.
+- [🖥️ S-F1-01 Welcome and machine check](docs/specs/02-functional/f01-project-setup/screens/s-f1-01-welcome-and-machine-check.md): the mock-up, the states, and the words ok, warn and fail.
+- [📝 UC-F1-01](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md#main-flow): the OS, the terminal, git and write access; "Git was not found. Install Git, then run `hscaffold init` again."
+- [📏 BR-F1-04](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-04-init-refuses-a-folder-that-holds-a-project.md#examples): every row of its Examples table but `--config` and the unfinished setup state, which come with T2.08 and T2.09.
+- [📏 BR-F1-06](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md): a value that is a token.
+- [📏 BR-F1-01](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md): the checks write nothing; assert the folder is unchanged.
 - [Accessibility](docs/specs/05-non-functional/accessibility.md#measure): a result is a word, and no escape code is printed under NO_COLOR.
 
 How to test:
@@ -446,11 +446,11 @@ The other names used: CheckResult from hscaffold.models.setup.check_results.chec
 Write the tests of two pieces: the reader of the answers the requirements interview already wrote to `harness.yaml`, and the base class every wizard step shares (header, the "from the interview" mark with "Keep it? [Y/n]", the done line). Pin them on the interface below.
 
 Applies:
-- [BR-F11-07](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md#examples): a key present is not asked, an absent key is asked, and an invalid value exits with code 2 naming the field.
-- [UC-F1-01](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md#alternative-flows), alternative flow 6b.
-- [S-F1-02](docs/specs/02-functional/f01-project-setup/screens/s-f1-02-wizard-step.md#mock-up): "Step n of 5" first, the `[from the interview]` mock-up, and the Done state "Step 2 of 5 Languages: Python".
-- [E-F1-01](docs/specs/02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md): the keys.
-- [BR-F1-01](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md): nothing is written.
+- [📏 BR-F11-07](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md#examples): a key present is not asked, an absent key is asked, and an invalid value exits with code 2 naming the field.
+- [📝 UC-F1-01](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md#alternative-flows), alternative flow 6b.
+- [🖥️ S-F1-02](docs/specs/02-functional/f01-project-setup/screens/s-f1-02-wizard-step.md#mock-up): "Step n of 5" first, the `[from the interview]` mock-up, and the Done state "Step 2 of 5 Languages: Python".
+- [🗃️ E-F1-01](docs/specs/02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md): the keys.
+- [📏 BR-F1-01](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md): nothing is written.
 
 How to test:
 - `fixed_step.py` holds one stand-in class, `FixedStep(WizardStep)`, with NUMBER 2, TITLE "Languages" and KEY "languages". Its `_ask` sets fixed languages and counts its calls, and its `_shown` joins the ids.
@@ -518,11 +518,11 @@ The other names used: WizardAnswers from hscaffold.models.setup.wizard_answers.w
 Write the tests of the languages step and of the toolchain question asked right after it, pinned on the interface below.
 
 Applies:
-- [UC-F1-02](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-02-choose-the-languages.md): main flow, alternative flows 2a, 2b, 2c and 3a, error flow 2 (no pack), and acceptance criteria 1, 2, 4, 5, 6 and 7.
-- [D39](docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md#choice) and [REQ-T02-05](docs/specs/03-technical/t02-language-packs/requirements/req-t02-05-variants-of-a-pack-for-other-tools.md): `default` preselected; a pack with one toolchain is not asked about and its entry is its id.
-- [REQ-T01-05](docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md): a pack registered by a test package through an entry point is listed with no change to the engine.
-- [I-T01-03](docs/specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md#operations) and [I-T02-01](docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md#operations).
-- [S-F1-02](docs/specs/02-functional/f01-project-setup/screens/s-f1-02-wizard-step.md#mock-up): `[x]`, `(o)` and `( )` marks, the Loading and Empty states, and the warning line for a missing tool.
+- [📝 UC-F1-02](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-02-choose-the-languages.md): main flow, alternative flows 2a, 2b, 2c and 3a, error flow 2 (no pack), and acceptance criteria 1, 2, 4, 5, 6 and 7.
+- [📜 D39](docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md#choice) and [REQ-T02-05](docs/specs/03-technical/t02-language-packs/requirements/req-t02-05-variants-of-a-pack-for-other-tools.md): `default` preselected; a pack with one toolchain is not asked about and its entry is its id.
+- [📌 REQ-T01-05](docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md): a pack registered by a test package through an entry point is listed with no change to the engine.
+- [🔌 I-T01-03](docs/specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md#operations) and [I-T02-01](docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md#operations).
+- [🖥️ S-F1-02](docs/specs/02-functional/f01-project-setup/screens/s-f1-02-wizard-step.md#mock-up): `[x]`, `(o)` and `( )` marks, the Loading and Empty states, and the warning line for a missing tool.
 - [Maintainability](docs/specs/05-non-functional/maintainability.md#measure): no pack name in the engine.
 
 Fakes:
@@ -607,12 +607,12 @@ The other names used: LanguagePack from hscaffold.packs.language_pack (describe(
 Write the tests of three single-question wizard steps, pinned on the interface below.
 
 Applies:
-- [UC-F1-01](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md#main-flow), step 6: the project name defaults to the folder's name, plus a one-line description.
-- [UC-F1-03](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-03-choose-the-git-host-and-the-project-management-tool.md): the default host GitHub, the branches `main` and `develop`, the project-management default following the host, plain Git offering only Jira and none, site and project for Jira, never a token, and the adapter not built yet (the choice is kept and the step says it arrives later).
-- [S-F1-02](docs/specs/02-functional/f01-project-setup/screens/s-f1-02-wizard-step.md#prompts-and-fields): name 1 to 100 characters, description at most 200, the Error state line under the field.
-- [BR-F1-06](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md): a token typed into the site or project field is refused (acceptance criterion 8 of TICKET.md).
-- [BR-F11-07](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md): a `git` answer kept from the interview is not asked.
-- [BR-F1-02](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-02-every-answer-is-saved-in-harness-yaml.md): each answer under its key.
+- [📝 UC-F1-01](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md#main-flow), step 6: the project name defaults to the folder's name, plus a one-line description.
+- [📝 UC-F1-03](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-03-choose-the-git-host-and-the-project-management-tool.md): the default host GitHub, the branches `main` and `develop`, the project-management default following the host, plain Git offering only Jira and none, site and project for Jira, never a token, and the adapter not built yet (the choice is kept and the step says it arrives later).
+- [🖥️ S-F1-02](docs/specs/02-functional/f01-project-setup/screens/s-f1-02-wizard-step.md#prompts-and-fields): name 1 to 100 characters, description at most 200, the Error state line under the field.
+- [📏 BR-F1-06](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md): a token typed into the site or project field is refused (acceptance criterion 8 of TICKET.md).
+- [📏 BR-F11-07](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md): a `git` answer kept from the interview is not asked.
+- [📏 BR-F1-02](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-02-every-answer-is-saved-in-harness-yaml.md): each answer under its key.
 
 How to test:
 - Use the real `TerminalConsole` over `tests.lifecycle.tty.TtyProbe` (full-path import) with scripted answers, and a real `Registry()`: it holds no Git host or project-management adapter until P4, so every host shows `(adapter arrives in a later release)`.
@@ -683,10 +683,10 @@ The other names used: WizardAnswers from hscaffold.models.setup.wizard_answers.w
 Write the tests of the AI coding tools step and the modules step, pinned on the interface below.
 
 Applies:
-- [UC-F1-04](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-04-choose-the-ai-coding-tools-and-their-scope.md): each adapter listed with its scopes; the tools found preselected; a scope question only for a tool that supports both; the global target folder and what stays in the project; what a tool lacks; no tool only after a confirmation; error flow 2 when no adapter is registered.
-- [UC-F1-05](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-05-choose-the-modules.md): the defaults tickets, specs, board and rules on and QA off; a module not built shown as not available and kept false; the dependencies applied and reported; the board with no project-management tool.
-- [S-F1-02](docs/specs/02-functional/f01-project-setup/screens/s-f1-02-wizard-step.md#states): the Not available state with the words `(not available yet)`.
-- [BR-F1-02](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-02-every-answer-is-saved-in-harness-yaml.md) and [BR-F11-07](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md): `ai-tools` and `modules` kept from the interview are not asked.
+- [📝 UC-F1-04](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-04-choose-the-ai-coding-tools-and-their-scope.md): each adapter listed with its scopes; the tools found preselected; a scope question only for a tool that supports both; the global target folder and what stays in the project; what a tool lacks; no tool only after a confirmation; error flow 2 when no adapter is registered.
+- [📝 UC-F1-05](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-05-choose-the-modules.md): the defaults tickets, specs, board and rules on and QA off; a module not built shown as not available and kept false; the dependencies applied and reported; the board with no project-management tool.
+- [🖥️ S-F1-02](docs/specs/02-functional/f01-project-setup/screens/s-f1-02-wizard-step.md#states): the Not available state with the words `(not available yet)`.
+- [📏 BR-F1-02](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-02-every-answer-is-saved-in-harness-yaml.md) and [BR-F11-07](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md): `ai-tools` and `modules` kept from the interview are not asked.
 
 How to test:
 - Use the real `Registry()`. It holds the installed AI coding tool adapters: Claude Code, Codex, Gemini CLI, Cursor and Antigravity.
@@ -758,13 +758,13 @@ The other names used: AiToolAdapter from hscaffold.adapters.ai.ai_tool (ID, DISP
 Write the end-to-end tests of the wizard up to the end of the modules step, and of the `hscaffold init` command, pinned on the interface below. The wizard file has several test classes, so they go in `tests/setup/wizards/wizard/` with a shared `conftest.py`.
 
 Applies:
-- [UC-F1-01](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md#acceptance-criteria), acceptance criteria 1 to 5.
-- [S-F1-01](docs/specs/02-functional/f01-project-setup/screens/s-f1-01-welcome-and-machine-check.md) and [S-F1-02](docs/specs/02-functional/f01-project-setup/screens/s-f1-02-wizard-step.md): the step order project, languages, Git host, project management, AI coding tools, modules; "Step n of 5".
-- [BR-F1-01](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md): no file written.
-- [BR-F1-04](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-04-init-refuses-a-folder-that-holds-a-project.md): exits non-zero before any question and names the folder.
-- [BR-F11-07](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md): a key from the interview is shown "from the interview" and not asked.
-- [REQ-T09-02](docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md): no terminal and no `--config` exits non-zero and asks nothing.
-- [REQ-T01-05](docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md), [D39](docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md), [D12](docs/specs/06-decisions/product/d12-wizard-and-configuration-file.md).
+- [📝 UC-F1-01](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md#acceptance-criteria), acceptance criteria 1 to 5.
+- [🖥️ S-F1-01](docs/specs/02-functional/f01-project-setup/screens/s-f1-01-welcome-and-machine-check.md) and [S-F1-02](docs/specs/02-functional/f01-project-setup/screens/s-f1-02-wizard-step.md): the step order project, languages, Git host, project management, AI coding tools, modules; "Step n of 5".
+- [📏 BR-F1-01](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md): no file written.
+- [📏 BR-F1-04](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-04-init-refuses-a-folder-that-holds-a-project.md): exits non-zero before any question and names the folder.
+- [📏 BR-F11-07](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md): a key from the interview is shown "from the interview" and not asked.
+- [📌 REQ-T09-02](docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md): no terminal and no `--config` exits non-zero and asks nothing.
+- [📌 REQ-T01-05](docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md), [D39](docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md), [D12](docs/specs/06-decisions/product/d12-wizard-and-configuration-file.md).
 - [Repository layout](docs/specs/03-technical/repository-layout.md#rules-of-the-layout).
 - TICKET.md acceptance criteria 1, 2, 3, 4, 9 and 10.
 
@@ -960,11 +960,11 @@ Interface (the tests and the code meet on it): hscaffold.exceptions.enums.ExitCo
 Implement, in `src/hscaffold/modules/setup/`, the error family of the setup and the four pieces of the first screen of `hscaffold init`, exactly as the interface below pins them.
 
 Applies:
-- [S-F1-01](docs/specs/02-functional/f01-project-setup/screens/s-f1-01-welcome-and-machine-check.md): the mock-up and the states.
-- [UC-F1-01](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md): the main flow, steps 2 to 4, and the error flows.
-- [BR-F1-04](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-04-init-refuses-a-folder-that-holds-a-project.md#examples): the ignored operating-system files are fixed in the engine.
-- [BR-F1-06](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md).
-- [BR-F1-01](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md): read only.
+- [🖥️ S-F1-01](docs/specs/02-functional/f01-project-setup/screens/s-f1-01-welcome-and-machine-check.md): the mock-up and the states.
+- [📝 UC-F1-01](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md): the main flow, steps 2 to 4, and the error flows.
+- [📏 BR-F1-04](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-04-init-refuses-a-folder-that-holds-a-project.md#examples): the ignored operating-system files are fixed in the engine.
+- [📏 BR-F1-06](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md).
+- [📏 BR-F1-01](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md): read only.
 - [Accessibility](docs/specs/05-non-functional/accessibility.md#measure) and [Performance](docs/specs/05-non-functional/performance.md#measure): the checks run in under one second, with no network.
 - [Repository layout](docs/specs/03-technical/repository-layout.md#rules-of-the-layout).
 
@@ -1081,12 +1081,12 @@ Keep the root README's shape (the `readme` skill, TKT-29). Redraw both graphs wi
 Implement `InterviewAnswers`, which turns the keys the requirements interview wrote to `harness.yaml` into prefilled `WizardAnswers`, and the abstract `WizardStep`, which every wizard step subclasses (header, `[from the interview]` with "Keep it? [Y/n]", done line). Follow the interface below exactly.
 
 Applies:
-- [BR-F11-07](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md#examples): a key present is used, an absent key is asked, and an invalid value exits with code 2 naming the field.
-- [UC-F1-01](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md#alternative-flows), alternative flow 6b, and the 2c, 2d and 3b alternative flows of UC-F1-02 to UC-F1-05.
-- [S-F1-02](docs/specs/02-functional/f01-project-setup/screens/s-f1-02-wizard-step.md#actions): the pre-filled step, the Done state and the accessibility notes.
-- [E-F1-01](docs/specs/02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md).
-- [BR-F1-01](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md): nothing written.
-- [D12](docs/specs/06-decisions/product/d12-wizard-and-configuration-file.md).
+- [📏 BR-F11-07](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md#examples): a key present is used, an absent key is asked, and an invalid value exits with code 2 naming the field.
+- [📝 UC-F1-01](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md#alternative-flows), alternative flow 6b, and the 2c, 2d and 3b alternative flows of UC-F1-02 to UC-F1-05.
+- [🖥️ S-F1-02](docs/specs/02-functional/f01-project-setup/screens/s-f1-02-wizard-step.md#actions): the pre-filled step, the Done state and the accessibility notes.
+- [🗃️ E-F1-01](docs/specs/02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md).
+- [📏 BR-F1-01](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md): nothing written.
+- [📜 D12](docs/specs/06-decisions/product/d12-wizard-and-configuration-file.md).
 
 Rules (AGENT.md):
 - Catch specific exceptions and keep the cause (`raise ... from error`). Log at ERROR before raising, never a value of the file.
@@ -1152,10 +1152,10 @@ The other names used: WizardAnswers from hscaffold.models.setup.wizard_answers.w
 Implement the languages step and the toolchain question exactly as the interface below pins them. The packs come from the registry at run time, and the engine holds no pack name.
 
 Applies:
-- [UC-F1-02](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-02-choose-the-languages.md): main flow steps 1 to 4, alternative flows 2a, 2b, 2c and 3a, and error flow 2.
-- [D39](docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md#choice) and [REQ-T02-05](docs/specs/03-technical/t02-language-packs/requirements/req-t02-05-variants-of-a-pack-for-other-tools.md).
-- [REQ-T01-05](docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md), [I-T01-03](docs/specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md#operations) and [I-T02-01](docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md#operations): toolchains by name, default first; `commands(toolchain)`.
-- [S-F1-02](docs/specs/02-functional/f01-project-setup/screens/s-f1-02-wizard-step.md#mock-up): the two languages mock-ups, the Loading and Empty states, and `[x]` and `(o)` rather than colour.
+- [📝 UC-F1-02](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-02-choose-the-languages.md): main flow steps 1 to 4, alternative flows 2a, 2b, 2c and 3a, and error flow 2.
+- [📜 D39](docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md#choice) and [REQ-T02-05](docs/specs/03-technical/t02-language-packs/requirements/req-t02-05-variants-of-a-pack-for-other-tools.md).
+- [📌 REQ-T01-05](docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md), [I-T01-03](docs/specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md#operations) and [I-T02-01](docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md#operations): toolchains by name, default first; `commands(toolchain)`.
+- [🖥️ S-F1-02](docs/specs/02-functional/f01-project-setup/screens/s-f1-02-wizard-step.md#mock-up): the two languages mock-ups, the Loading and Empty states, and `[x]` and `(o)` rather than colour.
 - [Maintainability](docs/specs/05-non-functional/maintainability.md#measure).
 
 Rules (AGENT.md):
@@ -1227,12 +1227,12 @@ The other names used: LanguagePack from hscaffold.packs.language_pack (describe(
 Implement the project step, the Git host step and the project-management step exactly as the interface below pins them. Their validation reuses the models of P0 (`ProjectConfig`, `GitConfig`, `ProjectManagementConfig`): catch their `SEInvalid...Exception`, print the cause in a WARNING line under the field, and ask again.
 
 Applies:
-- [UC-F1-01](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md#main-flow), step 6.
-- [UC-F1-03](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-03-choose-the-git-host-and-the-project-management-tool.md): main flow, alternative flows 2a, 4a and "Adapter not built yet", and error flows.
-- [S-F1-02](docs/specs/02-functional/f01-project-setup/screens/s-f1-02-wizard-step.md#prompts-and-fields).
-- [BR-F1-06](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md): never ask for a token, and refuse a value that looks like one.
-- [BR-F1-02](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-02-every-answer-is-saved-in-harness-yaml.md) and [E-F1-01](docs/specs/02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md).
-- [I-T01-03](docs/specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md#operations).
+- [📝 UC-F1-01](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md#main-flow), step 6.
+- [📝 UC-F1-03](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-03-choose-the-git-host-and-the-project-management-tool.md): main flow, alternative flows 2a, 4a and "Adapter not built yet", and error flows.
+- [🖥️ S-F1-02](docs/specs/02-functional/f01-project-setup/screens/s-f1-02-wizard-step.md#prompts-and-fields).
+- [📏 BR-F1-06](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md): never ask for a token, and refuse a value that looks like one.
+- [📏 BR-F1-02](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-02-every-answer-is-saved-in-harness-yaml.md) and [E-F1-01](docs/specs/02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md).
+- [🔌 I-T01-03](docs/specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md#operations).
 
 The Git hosts and project-management tools offered are the values of the P0 models' enums. Each is marked when the registry holds no adapter for it, and still selectable: their adapters come in P4, an assumption of the plan.
 
@@ -1302,11 +1302,11 @@ The other names used: WizardAnswers from hscaffold.models.setup.wizard_answers.w
 Implement the AI coding tools step and the modules step exactly as the interface below pins them. The AI coding tools listed are the adapters the registry holds, first-party and third-party alike.
 
 Applies:
-- [UC-F1-04](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-04-choose-the-ai-coding-tools-and-their-scope.md): main flow steps 1 to 5, alternative flows 2a, 2b, 2c and 3a, and error flow 2.
-- [UC-F1-05](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-05-choose-the-modules.md): main flow steps 1 to 5 and alternative flows 1a, 3a and 3b.
-- [S-F1-02](docs/specs/02-functional/f01-project-setup/screens/s-f1-02-wizard-step.md): the AI coding tools mock-up and the Not available state.
-- [BR-F1-02](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-02-every-answer-is-saved-in-harness-yaml.md) and [E-F1-01](docs/specs/02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md): `ai-tools` and `modules`.
-- [I-T01-03](docs/specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md#operations).
+- [📝 UC-F1-04](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-04-choose-the-ai-coding-tools-and-their-scope.md): main flow steps 1 to 5, alternative flows 2a, 2b, 2c and 3a, and error flow 2.
+- [📝 UC-F1-05](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-05-choose-the-modules.md): main flow steps 1 to 5 and alternative flows 1a, 3a and 3b.
+- [🖥️ S-F1-02](docs/specs/02-functional/f01-project-setup/screens/s-f1-02-wizard-step.md): the AI coding tools mock-up and the Not available state.
+- [📏 BR-F1-02](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-02-every-answer-is-saved-in-harness-yaml.md) and [E-F1-01](docs/specs/02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md): `ai-tools` and `modules`.
+- [🔌 I-T01-03](docs/specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md#operations).
 - [Maintainability](docs/specs/05-non-functional/maintainability.md#measure).
 
 Notes:
@@ -1379,13 +1379,13 @@ Implement `SetupWizard`, the flow of `hscaffold init` that `InitCommand` calls, 
 What it does: the terminal check, then the welcome screen with the machine check, then the folder check before any question, then the interview answers, then the six steps in order, holding the answers in memory. It writes no file, and Ctrl+C gives exit code 130.
 
 Applies:
-- [UC-F1-01](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md): the flowchart order and the error flows.
-- [S-F1-01](docs/specs/02-functional/f01-project-setup/screens/s-f1-01-welcome-and-machine-check.md) and [S-F1-02](docs/specs/02-functional/f01-project-setup/screens/s-f1-02-wizard-step.md).
-- [BR-F1-01](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md) and [BR-F1-04](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-04-init-refuses-a-folder-that-holds-a-project.md).
-- [BR-F11-07](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md).
-- [REQ-T09-02](docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md).
-- [D12](docs/specs/06-decisions/product/d12-wizard-and-configuration-file.md) and [D39](docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md).
-- [UC-F1-02](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-02-choose-the-languages.md) to [UC-F1-05](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-05-choose-the-modules.md).
+- [📝 UC-F1-01](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md): the flowchart order and the error flows.
+- [🖥️ S-F1-01](docs/specs/02-functional/f01-project-setup/screens/s-f1-01-welcome-and-machine-check.md) and [S-F1-02](docs/specs/02-functional/f01-project-setup/screens/s-f1-02-wizard-step.md).
+- [📏 BR-F1-01](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md) and [BR-F1-04](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-04-init-refuses-a-folder-that-holds-a-project.md).
+- [📏 BR-F11-07](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md).
+- [📌 REQ-T09-02](docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md).
+- [📜 D12](docs/specs/06-decisions/product/d12-wizard-and-configuration-file.md) and [D39](docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md).
+- [📝 UC-F1-02](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-02-choose-the-languages.md) to [UC-F1-05](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-05-choose-the-modules.md).
 - [Repository layout](docs/specs/03-technical/repository-layout.md#rules-of-the-layout): `modules/setup/` holds the wizard.
 
 Rules (AGENT.md):
@@ -1443,10 +1443,10 @@ Create the `hscaffold init [FOLDER]` command class and register it, exactly as t
 
 Applies:
 - [Repository layout](docs/specs/03-technical/repository-layout.md#rules-of-the-layout): `commands/` holds no logic, and each command class calls a module.
-- [UC-F1-01](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md#commands-and-configuration): `hscaffold init [FOLDER]`, the current folder by default.
-- [REQ-T09-02](docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md).
-- [BR-F1-04](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-04-init-refuses-a-folder-that-holds-a-project.md).
-- [D12](docs/specs/06-decisions/product/d12-wizard-and-configuration-file.md).
+- [📝 UC-F1-01](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md#commands-and-configuration): `hscaffold init [FOLDER]`, the current folder by default.
+- [📌 REQ-T09-02](docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md).
+- [📏 BR-F1-04](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-04-init-refuses-a-folder-that-holds-a-project.md).
+- [📜 D12](docs/specs/06-decisions/product/d12-wizard-and-configuration-file.md).
 
 The `--config` option is T2.08's. Typer is imported only in `commands/`. Keep `HscaffoldCommand` free of logic, adding only the registration line.
 
@@ -1537,7 +1537,7 @@ Write in British English, with no em dash.
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

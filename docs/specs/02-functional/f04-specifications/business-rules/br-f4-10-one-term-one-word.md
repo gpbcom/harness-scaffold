@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 Every term the specifications use is in the glossary, with one word for it. A term the glossary does not hold, or a second word for a term it holds, is asked about: add it, use the glossary's word, or record the new word as an alias.
 
-## Why
+## 💭 Why
 
 The owner's request of 2026-12-11, from the benchmark of BMAD and OpenSpec (2026-12-03): two words for one thing are how two pages come to contradict each other, and a reader cannot tell whether "scope" and "installation scope" are one thing. The check asks and never refuses ([BR-F4-08](br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)).
 
-## Examples
+## 🔎 Examples
 
 | Case | Result |
 | --- | --- |
@@ -22,19 +22,19 @@ The owner's request of 2026-12-11, from the benchmark of BMAD and OpenSpec (2026
 | A word the glossary lists as an alias | Passes, and a hint suggests the main word |
 | No terminal | The question is a warning, and the exit code is unchanged |
 
-## Applies to
+## 📍 Applies to
 
 [UC-F4-08](../use-cases/uc-f4-08-check-the-wording-and-terminology-of-a-change.md), [E-F4-04](../data/e-f4-04-glossary-term.md), [BR-F4-08](br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md), [E-F4-06](../data/e-f4-06-clarification-question.md).
 
-## Exceptions
+## 🚧 Exceptions
 
 Words of ordinary English are not terms. The glossary page lists the exceptions (Proposed).
 
-## Configurable
+## 🎛️ Configurable
 
 The glossary page is `specs.glossary` (Proposed). The check can be switched off in `specs.checks`.
 
-## Open questions
+## ❓ Open questions
 
 None.
 

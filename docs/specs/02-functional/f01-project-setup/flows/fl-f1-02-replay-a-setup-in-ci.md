@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Summary
+## 📑 Summary
 
 A CI job, or a person on a machine with no terminal, creates a project from a saved `harness.yaml` with `hscaffold init --config harness.yaml`. The job installs the tool, runs the command, asks nothing, and gets the same project each time.
 
-## Personas
+## 👤 Personas
 
 [U04](../../../01-users/personas/u04-platform-engineer.md), [U01](../../../01-users/personas/u01-team-lead.md).
 
-## Flowchart
+## 🔀 Flowchart
 
 ```mermaid
 flowchart TD
@@ -35,7 +35,7 @@ flowchart TD
     K -- "No" --> L["Exit 0: later steps of the job use the project"]
 ```
 
-## Sequence diagram
+## 🎬 Sequence diagram
 
 ```mermaid
 sequenceDiagram
@@ -56,7 +56,7 @@ sequenceDiagram
     H-->>J: exit code 0 or not
 ```
 
-## Steps
+## 👣 Steps
 
 1. The job installs `hscaffold` by the install script, PyPI or the binary of the release.
 2. The job checks out or creates an empty folder, and puts `harness.yaml` in the repository or on the runner.
@@ -70,7 +70,7 @@ A `harness.yaml` that the requirements interview of [UC-F11-03](../../../02-func
 
 The rules that hold: [BR-F1-03](../../../02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md), [BR-F1-01](../../../02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md), [BR-F1-05](../../../02-functional/f01-project-setup/business-rules/br-f1-05-each-step-can-run-again-and-skips-what-is-done.md).
 
-## Errors
+## <a id="errors"></a>🚨 Errors
 
 - **The file is invalid.** Exit code 2, with the field, the value and what is expected. The job fails without a prompt that would hang it.
 - **The folder holds a project.** Exit code 1. A job that regenerates a project starts from an empty folder (Proposed).
@@ -78,7 +78,7 @@ The rules that hold: [BR-F1-03](../../../02-functional/f01-project-setup/busines
 - **A credential is missing.** `init` does not need one. A later command that needs it says which variable to set ([REQ-T08-02](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-02-environment-variables-override-the-keyring-in-ci.md)).
 - **A job asked a question by mistake.** It cannot: with `--config` the tool never prompts, so a missing key is an exit with code 2 ([BR-F1-03](../../../02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md)).
 
-## Open questions
+## ❓ Open questions
 
 None.
 

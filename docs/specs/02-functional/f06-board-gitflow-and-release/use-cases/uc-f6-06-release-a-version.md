@@ -4,38 +4,38 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Summary
+## 📑 Summary
 
 A person starts a release on the development branch. The host's release workflow runs every suite, writes the changelog, the release notes and the test reports on a release branch, and automerge merges it into the main branch, tags it, publishes it and brings it back to the development branch, with no commit or merge by hand.
 
-## Personas
+## 👤 Personas
 
 [U01 Team lead](../../../01-users/personas/u01-team-lead.md), [U05 Product owner](../../../01-users/personas/u05-product-owner.md).
 
-## Goal
+## 🎯 Goal
 
 The main branch is brought up to date with a tagged, documented, tested release, and the person typed one command.
 
-## Trigger
+## ⚡ Trigger
 
 The person types `hscaffold release [<version>]`, or the `release` skill of the AI coding tool starts it after the person asked. Starting a release is always the person's decision ([REQ-T08-04](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)).
 
-## Frequency
+## ⏰ Frequency
 
 Per release: once per sprint or per milestone, as the team decides.
 
-## Preconditions
+## 🛫 Preconditions
 
 - The release workflow of the host is installed (a managed file of the Git host adapter) and the development branch is pushed.
 - The release credential exists on the host (a token able to open pull requests that start CI, and to merge into the main branch), as the adapter's documentation says ([REQ-T08-05](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md)). Without it, the command stops at once and says so.
 - The person holds the role that may release ([BR-F9-02](../../../02-functional/f09-team-collaboration/business-rules/br-f9-02-only-the-people-named-for-an-approval-may-give-it.md)).
 
-## Postconditions
+## 🛬 Postconditions
 
 - **Succeeded:** `CHANGELOG.md` has a new section; `docs/releases/v<version>/` holds the release notes, the test report and the raw reports; the main branch has the merge; the tag `v<version>` exists; the host's release is published with the notes; the development branch has the release back; `release/<version>` is deleted ([E-F6-03](../../../02-functional/f06-board-gitflow-and-release/data/e-f6-03-release.md)).
 - **Failed:** a failing suite creates no tag and no merge, and the release branch is not written. A failure after the merge is finished by running the command again.
 
-## Main flow
+## 👣 Main flow
 
 1. The person types `hscaffold release 1.2.0`, or no version.
 2. The engine checks that the release credential exists on the host and that the development branch is pushed.
@@ -49,7 +49,7 @@ Per release: once per sprint or per milestone, as the team decides.
 10. It opens the way back to the development branch, merges it the same way, and deletes the release branch.
 11. The command follows the run, then reports each job as passed or failed, and prints the address of the published release, the changelog section and the test report's verdict ([FL-F6-02](../../../02-functional/f06-board-gitflow-and-release/flows/fl-f6-02-release-a-version.md)).
 
-## Alternative flows
+## 🛤️ Alternative flows
 
 - **A1. `--dry-run`.** Steps 2 and 3 are printed, nothing is started.
 - **A2. No host** (`git.host: plain`). The command cannot start a workflow. It writes the changelog, the release notes and a test report from a local run of the suites to `release/<version>`, says that the pull request, the merge, the tag and the publication are not done, and prints the Git commands a person types ([REQ-T03-05](../../../03-technical/t03-git-host-adapters/requirements/req-t03-05-plain-git-with-the-hosting-features-off.md)). Nothing is merged or tagged by the tool.
@@ -58,7 +58,7 @@ Per release: once per sprint or per milestone, as the team decides.
 - **A5. The person gives a version below the last tag or an existing tag.** The command refuses it at step 3.
 - **A6. A release is already running.** The command says so and does not start a second one.
 
-## Error flows
+## 🚨 Error flows
 
 - **2a. The release credential is missing.** The command stops, says the credential is the person's to create, and points to the adapter's documentation.
 - **2b. The development branch is not pushed or is behind its remote.** The command stops and says what to do.
@@ -70,15 +70,15 @@ Per release: once per sprint or per milestone, as the team decides.
 - **10a. The way back conflicts.** The pull request is left open for a person.
 - **11a. Following the run is interrupted** (network). The release continues on the host. `hscaffold release --follow <version>` follows it again (Proposed).
 
-## Business rules
+## 📏 Business rules
 
 [BR-F6-03](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-03-a-release-reaches-the-main-branch-by-itself.md), [BR-F6-01](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-01-long-lived-branches-change-only-through-pull-requests.md), [BR-F9-02](../../../02-functional/f09-team-collaboration/business-rules/br-f9-02-only-the-people-named-for-an-approval-may-give-it.md), [BR-F9-03](../../../02-functional/f09-team-collaboration/business-rules/br-f9-03-every-approval-records-who-gave-it-and-when.md).
 
-## Entities
+## 🗃️ Entities
 
 [E-F6-03](../../../02-functional/f06-board-gitflow-and-release/data/e-f6-03-release.md), [E-F6-02](../../../02-functional/f06-board-gitflow-and-release/data/e-f6-02-branch-verdict.md), [E-F9-04 Approval](../../../02-functional/f09-team-collaboration/data/e-f9-04-approval.md).
 
-## Commands and configuration
+## 🎛️ Commands and configuration
 
 - `hscaffold release [<version>] [--dry-run] [--yes] [--follow <version>]` (the options after `--dry-run` Proposed).
 - `release.first-version`: `0.1.0` by default (Proposed).
@@ -86,25 +86,25 @@ Per release: once per sprint or per milestone, as the team decides.
 - `release.groups`: the kinds that group the changelog lines (Proposed).
 - `git.host`, `git.main-branch`, `git.development-branch`.
 
-## Files written
+## 📁 Files written
 
 - On the release branch: `CHANGELOG.md`, `docs/releases/v<version>/RELEASE_NOTES.md`, `docs/releases/v<version>/TEST_REPORT.md` and `docs/releases/v<version>/tests/` (the paths are those of SimpleERP, the folder is configurable).
 - The release workflow of each host, rendered from the adapter's templates as a managed file ([UC-F3-01](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-01-upgrade-the-engine-and-the-managed-files.md)), installed by `init` and `upgrade`, not by `release`.
 - Nothing in the user's scope.
 
-## Adapters involved
+## 🪛 Adapters involved
 
 The Git host adapter: start a workflow, follow a run, read pull requests, and the host's own merge, tag and release steps ([T3](../../../03-technical/t03-git-host-adapters/README.md)). The language packs give the suites and the format of their reports ([T2](../../../03-technical/t02-language-packs/README.md)). The project-management adapter closes the delivered items and milestones ([UC-F6-02](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-02-move-a-card-as-its-ticket-progresses.md)).
 
-## AI involvement
+## 🤖 AI involvement
 
 An agent may explain what a release would contain and, when the person asks, run this command, which then asks the person to confirm. An agent never commits, merges, tags or pushes for a release, never sets a bypass, and never creates the release credential. When a step fails, it reports the failing job with its log and stops.
 
-## Terminal screens
+## 🖥️ Terminal screens
 
 None: the command prints the confirmation prompt and one line per job. Its progress uses the terminal kit's progress bar ([T9](../../../03-technical/t09-terminal-experience/README.md)).
 
-## Flowchart
+## 🔀 Flowchart
 
 ```mermaid
 flowchart TD
@@ -133,7 +133,7 @@ flowchart TD
     M --> N["Report each job and the release address"]
 ```
 
-## Sequence diagram
+## 🎬 Sequence diagram
 
 ```mermaid
 sequenceDiagram
@@ -162,7 +162,7 @@ sequenceDiagram
     H-->>P: report
 ```
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given a sample repository with merged pull requests since the last tag, when the release completes on a stand-in host, then the changelog groups them, and the notes and a test report file exist.
 2. Given a failing suite, then no tag exists, no release branch was written and nothing was merged.
@@ -176,17 +176,17 @@ sequenceDiagram
 10. Given the release succeeded, then the development branch holds the changelog and the notes, and the release branch is deleted.
 11. Given the same sample on Windows, macOS and Linux, then the files written are identical but for line endings set by Git.
 
-## Non-functional notes
+## 🎚️ Non-functional notes
 
 - The command can run again after a failure: each step checks what exists, and the workflow does its steps in an order that a re-run can finish.
 - The credential is read from the host's secrets by the workflow, never from the person's keyring, and is never printed ([REQ-T08-03](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
 - The command keeps no state of its own: the host's run is the source of truth.
 
-## Related use cases
+## 📝 Related use cases
 
 [UC-F6-04](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-04-publish-a-branch-with-its-automerge-pull-request.md), [UC-F6-05](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-05-give-each-branch-its-verdict-and-prune.md), [UC-F9-05](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-05-approve-as-the-person-named-for-it.md).
 
-## Open questions
+## ❓ Open questions
 
 None.
 

@@ -1,4 +1,4 @@
-# T5.14: One credit check shared by every session
+# 🎫 T5.14: One credit check shared by every session
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -10,7 +10,7 @@
 - The lock of a process that dies is released by the system, so its share is dropped.
 - The whole folder layout moved to one singular word per folder, added by the person, with a new `folder-names` rule.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Budgets:** `CreditPolicy` maps each provider id to a `CreditBudget` and gives the back-off, in [`src/hscaffold/model/credit/policy/policy.py:18`](../../../src/hscaffold/model/credit/policy/policy.py#L18) and [`budget.py:17`](../../../src/hscaffold/model/credit/budget/budget.py#L17). `backoff_s` is at [`policy.py:84`](../../../src/hscaffold/model/credit/policy/policy.py#L84).
 2. **State models:** a share, a grant, a hold and a wait are Pydantic models, in [`share.py:16`](../../../src/hscaffold/model/credit/share/share.py#L16), [`grant.py:22`](../../../src/hscaffold/model/credit/grant/grant.py#L22), [`hold.py:18`](../../../src/hscaffold/model/credit/hold/hold.py#L18) and [`wait.py:22`](../../../src/hscaffold/model/credit/wait/wait.py#L22). `CreditHold.active` is at [`hold.py:128`](../../../src/hscaffold/model/credit/hold/hold.py#L128).
@@ -35,7 +35,7 @@ sequenceDiagram
   C->>L: write hold, seen by every session
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -2222,7 +2222,7 @@ uv run pytest tests/convention -n 2
 python3 .claude/scripts/tickets/ticket_tree.py docs --ticket T5.14
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 9959 passed, 15 skipped.
 - [pytest-harness](tests-evidences/pytest-harness.txt): 3347 passed.
@@ -2230,7 +2230,7 @@ python3 .claude/scripts/tickets/ticket_tree.py docs --ticket T5.14
 - [onto-develop](tests-evidences/onto-develop.txt): the checks ran on the shared branch's commit, which holds `origin/develop`.
 - [ticket-refs](tests-evidences/ticket-refs.txt), [plan-view](tests-evidences/plan-view.txt), [planner-facts](tests-evidences/planner-facts.md) and [verdict](tests-evidences/verdict.json).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - BR-F5-09, UC-F5-04 and REQ-T06-08 are linked although the roadmap row names only REQ-T06-09, D41 and S-F5-01.
 - The keys of `orchestrator.credit`, their defaults and the 30 s to 10 min back-off are kept as Proposed.

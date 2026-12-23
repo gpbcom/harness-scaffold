@@ -4,37 +4,37 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Summary
+## 📑 Summary
 
 The engine runs the checks of the project's language packs on the ticket's own changes merged onto the development branch, keeps their outputs as evidence, and sends each failure back to the task that owns the file.
 
-## Personas
+## 👤 Personas
 
-- [U02 Developer](../../../01-users/personas/u02-developer.md)
+- [👤 U02 Developer](../../../01-users/personas/u02-developer.md)
 
-## Goal
+## 🎯 Goal
 
 The ticket is done only when the checks CI will run pass, decided by exit codes and not by a model's opinion.
 
-## Trigger
+## ⚡ Trigger
 
 The last wave is integrated ([UC-F5-04](../../../02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md)), or the developer runs `hscaffold ticket check <ID>` (Proposed).
 
-## Frequency
+## ⏰ Frequency
 
 At least once per run, and once more after each fix round and after the person's push approval.
 
-## Preconditions
+## 🛫 Preconditions
 
 - Every task of the plan is integrated.
 - The language packs of `languages` declare their checks ([T2](../../../03-technical/t02-language-packs/README.md)).
 
-## Postconditions
+## 🛬 Postconditions
 
 - Pass: the evidence files are in `tests-evidences/` and the ticket goes to the review ([UC-F5-06](../../../02-functional/f05-tickets/use-cases/uc-f5-06-review-a-ticket.md)).
 - Fail after the fix rounds: the run stops and the person is told with the first failures.
 
-## Main flow
+## 👣 Main flow
 
 1. The engine fetches the development branch and builds a clean tree beside the main checkout: the work branch's commit holding only the ticket's own changes, merged onto the current development branch, its mergeable files included ([BR-F5-08](../../../02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md)).
 2. It lists the checks that apply to the changed paths, from each language pack: for a Python project the linter, formatter check, type check and tests; for TypeScript the lint, type check and tests of the changed packages.
@@ -43,14 +43,14 @@ At least once per run, and once more after each fix round and after the person's
 5. It checks the ticket's documents: `TICKET.md`, `PLAN.md`, `PROGRESS.md` and, once written, `EXPLAIN.md`, `IMPLEMENTATION.md` and `REVIEW.md`.
 6. It removes the clean tree and prints the verdict of each check.
 
-## Alternative flows
+## 🛤️ Alternative flows
 
 1. At step 1, the clean tree cannot merge onto the development branch: the check `onto the development branch` fails on each conflicting file, and no code check runs on the old base.
 2. At step 1, there is no remote or no merge base: the checks run on the shared branch and say that the merge check is not applicable, with the reason.
 3. At step 3, the code is unchanged since the last passing run: the engine reuses that verdict and checks only the documents. One changed byte runs every check.
 4. A ticket with a front end lists its screens and runs their Playwright tests (Proposed, see [F10](../../../02-functional/f10-ui-mock-ups-and-screenshots/README.md)).
 
-## Error flows
+## 🚨 Error flows
 
 1. A check fails (step 3): the failure names the file the tool reports it in. The engine sends it to the task that owns the file, in the same round for every offender, at most twice per ticket ([BR-F5-04](../../../02-functional/f05-tickets/business-rules/br-f5-04-workers-hand-off-uncommitted-patches-from-their-own-worktrees.md)).
 2. A check fails because the environment lacks a tool (step 3): no agent is called, the run stops at once and says what to install.
@@ -58,43 +58,43 @@ At least once per run, and once more after each fix round and after the person's
 4. A file no task owns fails (step 3): the stop names it for the person.
 5. The run is killed (step 6): the next run removes the clean tree whose process is gone ([UC-F5-11](../../../02-functional/f05-tickets/use-cases/uc-f5-11-resume-a-stopped-run.md)).
 
-## Business rules
+## 📏 Business rules
 
-- [BR-F5-04](../../../02-functional/f05-tickets/business-rules/br-f5-04-workers-hand-off-uncommitted-patches-from-their-own-worktrees.md)
-- [BR-F5-05](../../../02-functional/f05-tickets/business-rules/br-f5-05-one-commit-per-ticket-with-only-its-own-files.md)
-- [BR-F5-09](../../../02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md)
+- [📏 BR-F5-04](../../../02-functional/f05-tickets/business-rules/br-f5-04-workers-hand-off-uncommitted-patches-from-their-own-worktrees.md)
+- [📏 BR-F5-05](../../../02-functional/f05-tickets/business-rules/br-f5-05-one-commit-per-ticket-with-only-its-own-files.md)
+- [📏 BR-F5-09](../../../02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md)
 
-## Entities
+## 🗃️ Entities
 
-- [E-F5-01](../../../02-functional/f05-tickets/data/e-f5-01-ticket.md)
-- [E-F5-03](../../../02-functional/f05-tickets/data/e-f5-03-run-journal.md)
+- [🗃️ E-F5-01](../../../02-functional/f05-tickets/data/e-f5-01-ticket.md)
+- [🗃️ E-F5-03](../../../02-functional/f05-tickets/data/e-f5-03-run-journal.md)
 
-## Commands and configuration
+## 🎛️ Commands and configuration
 
 - `hscaffold ticket run <ID>` (the step is part of the run), `hscaffold ticket check <ID>` (Proposed).
 - `harness.yaml`: `languages` and their packs, `orchestrator.heavy-slots` (heavy runs at once, default 2, Proposed), `git.development-branch`.
 
-## Files written
+## 📁 Files written
 
 - `docs/tickets/<ID>/tests-evidences/*.txt`, one per check.
 - `docs/tickets/<ID>/PROGRESS.md`: one event per verify round.
 - A clean tree beside the main checkout, removed at the end.
 
-## Adapters involved
+## 🪛 Adapters involved
 
 - Language packs ([T2](../../../03-technical/t02-language-packs/README.md)): the commands of each check.
 - Git host adapter: the fetch of the development branch only.
 
-## AI involvement
+## 🤖 AI involvement
 
 - The `verifier` agent may run the one batch and report. It never edits code and never judges: each verdict is the exit code of its command.
 - `implementer` and `test-writer` agents fix what failed, in the files they own.
 
-## Terminal screens
+## 🖥️ Terminal screens
 
-- [S-F5-01](../../../02-functional/f05-tickets/screens/s-f5-01-progress-report.md)
+- [🖥️ S-F5-01](../../../02-functional/f05-tickets/screens/s-f5-01-progress-report.md)
 
-## Flowchart
+## 🔀 Flowchart
 
 ```mermaid
 flowchart TD
@@ -116,7 +116,7 @@ flowchart TD
     K -->|"no"| E4["Fail: document named"]
 ```
 
-## Sequence diagram
+## 🎬 Sequence diagram
 
 ```mermaid
 sequenceDiagram
@@ -138,7 +138,7 @@ sequenceDiagram
     end
 ```
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given a Python project and a TypeScript project each with a valid ticket, when the done check runs, then the pack's linter, type check and tests run and pass, and their outputs are in `tests-evidences/`.
 2. Given a planted lint error, when the check runs, then it fails with the file and line, and the failure goes to the owner of that file.
@@ -148,19 +148,19 @@ sequenceDiagram
 6. Given any end of the run, when it passes, fails or is killed, then the clean tree is removed, or the next run removes it.
 7. Given Windows, macOS and Linux, when the check runs, then the same checks pass on each.
 
-## Non-functional notes
+## 🎚️ Non-functional notes
 
 - Heavy runs are limited by `orchestrator.heavy-slots` so that two tickets never saturate the machine.
 - The clean tree is on disk beside the main checkout, never in a memory file system.
 - Every output is plain text and holds no secret.
 
-## Related use cases
+## 📝 Related use cases
 
 - Before: [UC-F5-04](../../../02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md)
 - After: [UC-F5-06](../../../02-functional/f05-tickets/use-cases/uc-f5-06-review-a-ticket.md)
 - After the approval: [UC-F5-08](../../../02-functional/f05-tickets/use-cases/uc-f5-08-finish-a-ticket-with-one-commit-and-its-pull-request.md)
 
-## Open questions
+## ❓ Open questions
 
 None.
 

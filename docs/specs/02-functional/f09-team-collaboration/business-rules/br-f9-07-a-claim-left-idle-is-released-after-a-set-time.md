@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 A claim on a ticket that shows no activity for a set time is released, so that another person can take the ticket.
 
-## Why
+## 💭 Why
 
 A person falls ill, changes project or forgets a ticket, and the claim holds it for ever, with a start rule that keeps everyone else off its areas. SimpleERP needs no such rule with one person. The default time is an assumption: nobody has set it ([D27](../../../06-decisions/product/d27-several-people-work-with-the-tool.md)).
 
-## Examples
+## 🔎 Examples
 
 | Case | Result |
 |---|---|
@@ -22,22 +22,22 @@ A person falls ill, changes project or forgets a ticket, and the claim holds it 
 | A ticket In review with an open pull request | Never released: the review is the activity |
 | The released claimant comes back | Claims it again, if nobody took it |
 
-## Applies to
+## 📍 Applies to
 
-- [UC-F9-03](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-03-claim-a-ticket.md)
-- [UC-F9-06](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-06-hand-a-ticket-over-to-another-person.md)
-- [UC-F9-07](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-07-see-everyone-s-work-in-progress.md)
-- [E-F9-03](../../../02-functional/f09-team-collaboration/data/e-f9-03-claim.md)
+- [📝 UC-F9-03](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-03-claim-a-ticket.md)
+- [📝 UC-F9-06](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-06-hand-a-ticket-over-to-another-person.md)
+- [📝 UC-F9-07](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-07-see-everyone-s-work-in-progress.md)
+- [🗃️ E-F9-03](../../../02-functional/f09-team-collaboration/data/e-f9-03-claim.md)
 
-## Exceptions
+## 🚧 Exceptions
 
 A ticket Done is never claimed. Releasing a claim never deletes the claimant's worktree or uncommitted work: they stay on their machine.
 
-## Configurable
+## 🎛️ Configurable
 
 Yes, `team.claim-idle-days` in `harness.yaml` (Proposed, default 7, an assumption nobody has confirmed).
 
-## Open questions
+## ❓ Open questions
 
 None.
 

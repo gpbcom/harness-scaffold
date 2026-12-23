@@ -1,4 +1,4 @@
-# T3.06: Page creation with its next free ID
+# 🎫 T3.06: Page creation with its next free ID
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -10,7 +10,7 @@
 - Two runs at once never get the same ID, because a lock file serialises them. A failed write puts every file back and takes no ID.
 - `--batch <file>` creates several pages from a JSON file, and an unknown kind, owner or owner folder is refused before anything is written.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **The command:** Typer registers `spec new` in [`src/hscaffold/command/spec/spec.py:51`](../../../src/hscaffold/command/spec/spec.py#L51). [`SpecNewCommand.new`](../../../src/hscaffold/command/spec/new.py#L66) holds no logic: it builds `SpecPageCreation` and calls `new`, at [`src/hscaffold/command/spec/new.py:86`](../../../src/hscaffold/command/spec/new.py#L86).
 2. **The requests:** [`SpecPageCreation.new`](../../../src/hscaffold/module/spec/page/creation.py#L394) turns the arguments (or the `--batch` file, read by [`PageBatchFile.read`](../../../src/hscaffold/module/spec/page/batch.py#L77)) into `SpecPageRequest` models ([`request.py`](../../../src/hscaffold/model/spec/page/request.py#L17)), then calls [`create_all`](../../../src/hscaffold/module/spec/page/creation.py#L347).
@@ -33,7 +33,7 @@ flowchart TD
     H --> I[Release the lock]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -115,7 +115,7 @@ uv run ruff check src tests && uv run mypy src/hscaffold
 
 The first runs every test of the ticket, including the two-thread race. The second checks the repository's conventions on the new files.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [Verdict](tests-evidences/verdict.json): every check passed on the ticket's files merged onto `origin/develop`.
 - [Merged onto develop](tests-evidences/onto-develop.txt): the merge the checks ran on.
@@ -123,7 +123,7 @@ The first runs every test of the ticket, including the two-thread race. The seco
 - [ruff check](tests-evidences/ruff-check.txt), [ruff format](tests-evidences/ruff-format.txt) and [mypy](tests-evidences/mypy.txt): clean.
 - [Ticket references](tests-evidences/ticket-refs.txt), [plan view](tests-evidences/plan-view.txt), [planner facts](tests-evidences/planner-facts.md) and [structure with open tickets](tests-evidences/structure-with-open-tickets.txt): the planning checks.
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - The command name, options, kinds list, exit code 2 and `specs.lock-timeout-s` are taken as Proposed in UC-F4-02.
 - The record of given IDs is `ids.md` in the owner folder, beside its README (UC-F4-02, E-F4-02).

@@ -1,15 +1,15 @@
-# T3.34: Glossary and terminology drift
+# 🎫 T3.34: Glossary and terminology drift
 
 **Status:** ✅ Done
 
-## Roadmap
+## 🛣️ Roadmap
 
 - **Ticket:** [T3.34](../../specs/00-vision/roadmap/phases/04-p3-rules-and-specifications.md#s10) in [🛣️ P3: Rules and specifications](../../specs/00-vision/roadmap/phases/04-p3-rules-and-specifications.md)
 - **Phase:** [🛣️ P3: Rules and specifications](../../specs/00-vision/roadmap/phases/04-p3-rules-and-specifications.md)
 - **Sprint:** [S10](../../specs/00-vision/roadmap/phases/04-p3-rules-and-specifications.md#s10), no fixed dates (sprints are ordering groups): Checks, retro-specs, mock-ups, screenshots, the hook catalogue, rules in any language, the semantic checks and approvals
 - **Epic:** [E3.5 Specification safety checks](../../specs/00-vision/roadmap/phases/04-p3-rules-and-specifications.md#epics): the clarification question, the wording, glossary, drift, contradiction and measurability checks, `spec impact` and change proposals as deltas, all asking and never refusing
 
-## What it delivers
+## 🔭 What it delivers
 
 - The terminology check of [UC-F4-08](../../specs/02-functional/f04-specifications/use-cases/uc-f4-08-check-the-wording-and-terminology-of-a-change.md): a term the changed pages use that is absent from the glossary, and a second word for a term the glossary defines, each reported as a question with the recommended word first, in `src/hscaffold/module/spec/glossary/`.
 - The drift check over the whole corpus: a word the corpus uses in another sense, or another spelling of a term, reported as a question, as [BR-F4-10](../../specs/02-functional/f04-specifications/business-rules/br-f4-10-one-term-one-word.md) states.
@@ -17,7 +17,7 @@
 - Each finding is a clarification question ([E-F4-06](../../specs/02-functional/f04-specifications/data/e-f4-06-clarification-question.md)), never a refusal and never a change of the exit code, as [BR-F4-08](../../specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md) and [D47](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md) state.
 - The tests in `tests/module/spec/glossary/`.
 
-## Features, use cases and business rules
+## 📚 Features, use cases and business rules
 
 - [📝 UC-F4-08 Check the wording and terminology of a change](../../specs/02-functional/f04-specifications/use-cases/uc-f4-08-check-the-wording-and-terminology-of-a-change.md)
 - [📏 BR-F4-10 One term, one word](../../specs/02-functional/f04-specifications/business-rules/br-f4-10-one-term-one-word.md)
@@ -26,19 +26,19 @@
 - [🗃️ E-F4-06 Clarification question](../../specs/02-functional/f04-specifications/data/e-f4-06-clarification-question.md)
 - [📜 D47 V2 keeps today's behaviour and asks when in doubt](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
 
-## Technical pages it builds on
+## 🏗️ Technical pages it builds on
 
 - [🗂️ Repository layout](../../specs/03-technical/repository-layout.md): `src/hscaffold/module/spec/` holds the specifications (F4), and `command/` holds no logic, each command class calling a module.
 
-## Screens touched
+## 🖥️ Screens touched
 
 - The ticket touches no screen: it builds no front end, and the questions are shown by the clarification questions screen (S-F4-02), which T3.32 builds.
 
-## Budgets touched
+## 📊 Budgets touched
 
 - [⏱️ Performance](../../specs/05-non-functional/performance.md#statement): NFR-PERF-03, the check of 1,000 specification pages in under 10 seconds (Proposed), which the glossary and drift checks, reading the whole corpus, must keep.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. **Given** a page that uses a term absent from the glossary, **when** the glossary check runs, **then** one question lists the options, with adding it to the glossary or the nearest term first as the recommended one. ([📏 BR-F4-10](../../specs/02-functional/f04-specifications/business-rules/br-f4-10-one-term-one-word.md), [📝 UC-F4-08](../../specs/02-functional/f04-specifications/use-cases/uc-f4-08-check-the-wording-and-terminology-of-a-change.md))
 2. **Given** two words for one glossary term, **when** the check runs, **then** one question names both pages and offers the glossary's word first, an alias, or a new term. ([📏 BR-F4-10](../../specs/02-functional/f04-specifications/business-rules/br-f4-10-one-term-one-word.md), [📝 UC-F4-08](../../specs/02-functional/f04-specifications/use-cases/uc-f4-08-check-the-wording-and-terminology-of-a-change.md))
@@ -50,14 +50,14 @@
 8. **Given** a tree with only terminology findings, **when** the check runs, **then** the exit code is `0` and no page changes. ([📏 BR-F4-08](../../specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md), [📝 UC-F4-08](../../specs/02-functional/f04-specifications/use-cases/uc-f4-08-check-the-wording-and-terminology-of-a-change.md))
 9. **Given** the answer "keep as it is", **when** the check runs again on the same text, **then** the question is not asked again. ([📏 BR-F4-08](../../specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md), [📝 UC-F4-08](../../specs/02-functional/f04-specifications/use-cases/uc-f4-08-check-the-wording-and-terminology-of-a-change.md))
 
-## Out of scope
+## 🚫 Out of scope
 
 - The wording rules and measurable quality words, see [T3.33](../../specs/00-vision/roadmap/phases/04-p3-rules-and-specifications.md#s10).
 - The clarification question, its screen and its flow, see [T3.32](../../specs/00-vision/roadmap/phases/04-p3-rules-and-specifications.md#s10).
 - The contradictions across the specifications, see [T3.36](../../specs/00-vision/roadmap/phases/04-p3-rules-and-specifications.md#s10).
 - `spec impact`, see [T3.35](../../specs/00-vision/roadmap/phases/04-p3-rules-and-specifications.md#s10).
 
-## Assumptions
+## 🧐 Assumptions
 
 - The keys `specs.glossary`, `specs.checks`, the glossary table columns and the field names of E-F4-04 are Proposed in the specifications; the ticket takes them as written, to be confirmed by the owner.
 - The roadmap row lists no use of an AI coding tool for this check; the detection is deterministic, the most conservative option, as UC-F4-08 states.

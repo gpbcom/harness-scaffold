@@ -4,28 +4,28 @@
 
 **Status:** ✅ decided by the owner on 2026-12-03
 
-## Context
+## 🗺️ Context
 
 SimpleERP's harness runs every ticket in one shared checkout on one machine, with one person approving. Harness-Scaffold serves teams.
 
-## Options
+## ⚖️ Options
 
 The owner asked, on 2026-12-03, that it be possible to work with multiple people with the tool.
 
-## Choice
+## 🔑 Choice
 
 Several people work on one project at the same time, each from their own machine: people and their approval roles are named in the shared configuration, a ticket is claimed by one person through the board, the start rule holds across every person's open tickets, every approval records who gave it, and each person keeps their own credentials and personal settings.
 
-## Decided by
+## 🖋️ Decided by
 
 The owner, on 2026-12-03, after reading the first specifications.
 
-## Consequences
+## 🌱 Consequences
 
 - A new capability, [F9 Team collaboration](../../02-functional/f09-team-collaboration/README.md), and an epic of P6.
 - The Git host and project-management adapters know the person behind each account and the assignee of each item ([REQ-T03-07](../../03-technical/t03-git-host-adapters/README.md), [REQ-T04-07](../../03-technical/t04-project-management-adapters/README.md)).
 
-## Related
+## 🔗 Related
 
 [F9 Team collaboration](../../02-functional/f09-team-collaboration/README.md)
 

@@ -1,33 +1,33 @@
 🏠 [Harness-Scaffold specifications](../README.md) › 🧱 [Templates](README.md) › 📜 Decision template
 
-# 📜 Decision template
+# 🧱 Decision template
 
 **Status:** ✅ specified
 
 Copy this file for a new page of this kind. Keep every section, in this order; write "None" or link a question in
 `07-questions/` rather than leave one blank.
 
-## Context
+## 🗺️ Context
 
 _The situation that needed a decision._
 
-## Options
+## ⚖️ Options
 
 _The options considered, with their trade-offs._
 
-## Choice
+## 🔑 Choice
 
 _The option chosen, in one sentence._
 
-## Decided by
+## 🖋️ Decided by
 
 _Who decided, and when._
 
-## Consequences
+## 🌱 Consequences
 
 _What it changes, and what it rules out._
 
-## Related
+## 🔗 Related
 
 _Links to the questions, decisions and pages concerned._
 

@@ -4,11 +4,11 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Purpose
+## 🧭 Purpose
 
 An override is a team's change to one managed file, kept in the overrides folder and merged into the render at every generation, so that an upgrade never loses it ([D15](../../../06-decisions/product/d15-managed-files-plus-overrides.md)).
 
-## Fields
+## 🏷️ Fields
 
 | Field | Type | Required | Rule | Example |
 | --- | --- | --- | --- | --- |
@@ -19,12 +19,12 @@ An override is a team's change to one managed file, kept in the overrides folder
 
 The mode and its header are Proposed. How an override is merged, and its layout, are in [I-T07-01](../../../03-technical/t07-templates-and-managed-files/interfaces/i-t07-01-template-and-override-layout.md).
 
-## Relations
+## 🧬 Relations
 
 - Targets one managed file of [E-F3-01](../../../02-functional/f03-harness-lifecycle/data/e-f3-01-manifest-of-managed-files.md), which records it in `files[].override`.
 - Belongs to one scope ([E-F3-03](../../../02-functional/f03-harness-lifecycle/data/e-f3-03-installation-scope.md)).
 
-## Lifecycle
+## ♻️ Lifecycle
 
 | State | Meaning | Moved by |
 | --- | --- | --- |
@@ -36,20 +36,20 @@ The mode and its header are Proposed. How an override is merged, and its layout,
 
 No generation changes an override file ([BR-F3-02](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-02-an-override-is-never-overwritten.md)).
 
-## Where it is stored
+## 📍 Where it is stored
 
 - Project scope: the overrides folder in the repository, versioned with the code (Proposed: `.hscaffold/overrides/`, the folder is `project.overrides-dir` in `harness.yaml`).
 - Global scope: the user's own overrides folder (Proposed: `~/.hscaffold/overrides/`).
 
-## Format and validation
+## 🛂 Format and validation
 
 A plain file of the same type as its target (Markdown, JSON, YAML), UTF-8. The engine checks that the path stays inside the overrides folder, that the target exists in the manifest or the templates, that the encoding is valid and that, for a structured target, the merged result is still valid. An error names the file and the problem, and that file's render is skipped ([UC-F3-02](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-02-customise-a-managed-file-through-an-override.md) E2).
 
-## Used by
+## 🔗 Used by
 
 [UC-F3-01](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-01-upgrade-the-engine-and-the-managed-files.md), [UC-F3-02](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-02-customise-a-managed-file-through-an-override.md), [UC-F3-04](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-04-check-for-hand-edited-managed-files.md), [UC-F3-05](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-05-diagnose-an-installation.md), [UC-F3-06](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-06-uninstall-the-harness-from-a-scope.md), [UC-F3-07](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-07-add-or-remove-a-language-an-adapter-or-a-module.md).
 
-## Open questions
+## ❓ Open questions
 
 None.
 

@@ -1,4 +1,4 @@
-# T3.18: The plan written from the planner's answer, and approvals never silent
+# 🎫 T3.18: The plan written from the planner's answer, and approvals never silent
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - `tickets-approve` approves the changed plan of a stopped ticket, and prints one line per ticket and exits 1 when a plan is missing or failing.
 - A subagent can neither run the approve command nor write the approval line through Edit, Write or MultiEdit.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **The planner answers:** the workflow asks the planner for a structured answer labelled `planner <ID>`, in [`.claude/workflows/ticket-plan.js:244`](../../../.claude/workflows/ticket-plan.js#L244).
 2. **The workflow calls the engine:** `writePlan` runs `plan.py write --ticket <ID>` as a runner step and parses its last line (`tasks`, `waves`, `widest`), in [`.claude/workflows/ticket-plan.js:254`](../../../.claude/workflows/ticket-plan.js#L254). When the engine refuses, the planner is asked once more with the problems.
@@ -21,7 +21,7 @@
 8. **Approval of a group:** `approve_group` matches each ticket's state and prints one line each, returning exit code 1 on any missing or failing plan, in [`plan_approvals.py:157`](../../../.claude/scripts/bootstrap_harness/tickets/group/plan_approvals.py#L157). A stopped ticket whose plan is `planned` is approved with `resumed` ([`plan_approvals.py:176`](../../../.claude/scripts/bootstrap_harness/tickets/group/plan_approvals.py#L176), [`plan_approvals.py:118`](../../../.claude/scripts/bootstrap_harness/tickets/group/plan_approvals.py#L118)).
 9. **The guard refuses agents:** `ApprovalGuard.decide` denies a subagent's approve command and any Edit, Write or MultiEdit that adds the approval line, in [`approval_guard.py:156`](../../../.claude/scripts/bootstrap_harness/hooks/approval_guard/approval_guard.py#L156). The git and ownership guard commands ask it first, at [`guard_git_command.py:44`](../../../.claude/scripts/bootstrap_harness/hooks/commands/guard_git_command.py#L44) and [`guard_ownership_command.py:41`](../../../.claude/scripts/bootstrap_harness/hooks/commands/guard_ownership_command.py#L41).
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -78,7 +78,7 @@ uv run pytest tests/conventions -n 2
 
 The first runs the new tests, the second the whole bootstrap harness, the third the conventions.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [Harness tests](tests-evidences/pytest-harness.txt): 3292 passed.
 - [Conventions](tests-evidences/pytest-conventions.txt): 221 passed.
@@ -86,7 +86,7 @@ The first runs the new tests, the second the whole bootstrap harness, the third 
 - [Merged onto develop](tests-evidences/onto-develop.txt), [verdict](tests-evidences/verdict.json): passed.
 - [Plan view](tests-evidences/plan-view.txt), [planner facts](tests-evidences/planner-facts.md), [ticket refs](tests-evidences/ticket-refs.txt), [structure with open tickets](tests-evidences/structure-with-open-tickets.txt).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 None.
 

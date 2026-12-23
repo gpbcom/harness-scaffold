@@ -1,4 +1,4 @@
-## Review of T7.01 (round 3, confirm fixes)
+## 🔍 Review of T7.01 (round 3, confirm fixes)
 
 **Verdict: approve.** The last blocking finding is fixed, and the fix adds no blocking defect.
 

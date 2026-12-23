@@ -1,4 +1,4 @@
-# T3.32: Clarification questions in place of refusals
+# 🎫 T3.32: Clarification questions in place of refusals
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - `--format json` prints one object with `findings` and `questions`, and asks nothing.
 - A question never changes the exit code and a project with no semantic check gets exactly today's output. No semantic check ships here: T3.33 to T3.36 bring them.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Option on the command:** `--format text|json` is typed as the enum, so Typer refuses other values with exit code 2, in [`src/hscaffold/command/spec/spec.py:145`](../../../src/hscaffold/command/spec/spec.py#L145).
 2. **Check starts:** `SpecCheck.check` reads the tree and computes the structural findings and the exit code before any question, in [`src/hscaffold/module/spec/check/check.py:276`](../../../src/hscaffold/module/spec/check/check.py#L276).
@@ -22,7 +22,7 @@
 9. **Record:** [`ClarificationRecord.write`](../../../src/hscaffold/module/spec/clarification/record/record.py#L117) writes `.hscaffold/clarifications/<run>.json` and [`closed`](../../../src/hscaffold/module/spec/clarification/record/record.py#L93) reads the earlier ones, skipping unusable files.
 10. **Summary:** [`write_summary`](../../../src/hscaffold/module/spec/clarification/report/report.py#L208) counts applied, closed and skipped questions. `check` returns the code of step 2.
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -108,14 +108,14 @@ uv run pytest tests/model/module/spec tests/module/spec tests/command/spec -n 2
 uv run pytest tests/convention -n 2
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [Verdict](tests-evidences/verdict.json): passed.
 - [pytest](tests-evidences/pytest.txt): 19403 passed, 21 skipped.
 - [mypy](tests-evidences/mypy.txt), [ruff check](tests-evidences/ruff-check.txt), [ruff format](tests-evidences/ruff-format.txt): clean.
 - [Onto develop](tests-evidences/onto-develop.txt), [structure](tests-evidences/structure-with-open-tickets.txt), [ticket refs](tests-evidences/ticket-refs.txt), [plan view](tests-evidences/plan-view.txt): pass.
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 None.
 

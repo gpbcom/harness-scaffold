@@ -6,11 +6,15 @@ from datetime import datetime
 from logging import Logger, getLogger
 from typing import Dict, List, Optional
 
+# First-party imports
+from bootstrap_harness.markdown.markdown_heading_words import MarkdownHeadingWords
+
 
 class ProgressText:
     """The small readings of a ``PROGRESS.md``: durations, token figures, table rows and dates.
 
     Attributes:
+        words (MarkdownHeadingWords): Reads a heading by its words, without its icon.
         logger (Logger): Logger instance.
     """
 
@@ -21,6 +25,7 @@ class ProgressText:
             logger (Optional[Logger]): Logger instance.
         """
         self.logger = logger if logger else getLogger(__name__)
+        self.words = MarkdownHeadingWords()
 
     ############################
     # Publicly Exposed Methods #
@@ -72,22 +77,32 @@ class ProgressText:
         return [cell.strip() for cell in line.strip().strip("|").split("|")]
 
     def section(self, text: str, heading: str) -> str:
-        """Return the body of the ``## `` or ``### `` section whose heading starts with ``heading``.
+        """Return the body of the first ``## `` or ``### `` section whose heading words start with ``heading``.
 
         Args:
             text (str): The text.
-            heading (str): The heading.
+            heading (str): The words wanted, with or without a leading icon.
 
         Returns:
-            str: Body of the ``## `` or ``### `` section whose heading starts with ``heading``.
+            str: The body of the section, or an empty string when there is none.
+
+        Notes:
+            - The words of both sides come from ``MarkdownHeadingWords``, without icons and ``<a id>`` tags.
         """
-        self.logger.debug(
-            "Returning the body of the ``## `` or ``### `` section whose heading starts with ``heading``."
-        )
-        match = re.search(
-            rf"^(#{{2,3}}) {re.escape(heading)}[^\n]*\n(.*?)(?=^#{{2,3}} |\Z)", text, re.DOTALL | re.MULTILINE
-        )
-        return match.group(2) if match else ""
+        self.logger.debug("Returning the body of the section whose heading words start with ``%s``.", heading)
+        wanted = self.words.words(heading)
+        body: List[str] = []
+        inside = False
+        for line in text.splitlines(keepends=True):
+            level = self.words.level(line.rstrip("\n"))
+            if inside and level in (2, 3):
+                break
+            if not inside and level in (2, 3) and self.words.words(line.rstrip("\n")).startswith(wanted):
+                inside = True
+                continue
+            if inside:
+                body.append(line)
+        return "".join(body)
 
     def table_rows(self, body: str) -> List[List[str]]:
         """Return the data rows of the Markdown tables of ``body``, without their header and separator rows.

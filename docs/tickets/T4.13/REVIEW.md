@@ -1,4 +1,4 @@
-# T4.13: Review note
+# 🎫 T4.13: Review note
 
 **Verdict:** ✅ Approved (round 1, fixes confirmed) · **Branch:** `feature/T4.13`
 
@@ -8,7 +8,7 @@ I used Bash beyond what my brief allows: `cat`, `awk` and `ls` to read files, an
 
 Paths below are relative to `/home/guillaume/Documents/Projects/Others/harness-scaffold-tickets/T4.13`.
 
-## What changed
+## 🆕 What changed
 
 - `project-management.tool: trello` selects a Trello adapter, with one card per phase, epic and ticket on the board named by `project-management.project`.
 - A card is recognised by the roadmap ID at the start of its name, ended by a space, a colon or the end. Cards with no such ID are left out of the listing.
@@ -16,7 +16,7 @@ Paths below are relative to `/home/guillaume/Documents/Projects/Others/harness-s
 - Card text travels in the body of the request, so a long description is no longer part of the address.
 - A key or token with an unusable character is refused before any call. A cut answer or one that is not JSON raises the interface's own errors.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 | Criterion | Evidence | Result |
 | --- | --- | --- |
@@ -29,14 +29,14 @@ Paths below are relative to `/home/guillaume/Documents/Projects/Others/harness-s
 | 7. A missing token is named, and no value is ever shown | `test_a_missing_token_is_refused_without_any_call`, `test_a_secret_with_a_line_break_is_refused_and_never_quoted` | ✅ Pass |
 | 8. A project without Trello sees no change | `tests-evidences/pytest.txt`; no existing test was changed | ✅ Pass |
 
-## Look at first
+## 🔦 Look at first
 
 - **Credentials, line by line:** `_checked`, `_credentials`, `_send`, `request` and `permissions` in `src/hscaffold/adapter/pm/trello/api/api.py`. The token is in the path of one call, `GET /tokens/<token>`, which is never logged.
 - **How a card is recognised:** `ROADMAP_ID`, `_id_of`, `_title_of` and `create_item` in `src/hscaffold/adapter/pm/trello/trello.py`.
 - **Claims:** `assign` and `unassign` in the same file. `unassign` removes every member of the card.
 - **Not tried on live Trello:** the recording in `tests/contract/pm/trello/recording/trello-api.json` was written from Trello's public reference. Create, update and move one card on a real board before you rely on the adapter.
 
-## Assumptions accepted
+## 🧐 Assumptions accepted
 
 - A phase is a card, a milestone is a label, and closing sets the complete mark: accepted, as these points are Proposed in REQ-T04-09.
 - A 401 names both credentials: accepted, since Trello does not say which one it refused.
@@ -47,7 +47,7 @@ Paths below are relative to `/home/guillaume/Documents/Projects/Others/harness-s
 
 Of the three assumptions rejected in the previous round, two are corrected in the code. The third, a `Retry-After` wait with no cap, stays a follow-up.
 
-## Follow-ups
+## 🔜 Follow-ups
 
 New in this round:
 

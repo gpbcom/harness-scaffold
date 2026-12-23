@@ -1,4 +1,4 @@
-# T5.02: Plan
+# 🎫 T5.02: Plan
 
 **Plan:** 🟢 Approved
 
@@ -9,24 +9,24 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T06-02](../../specs/03-technical/t06-orchestrator/requirements/req-t06-02-agents-started-through-the-ai-coding-tool-adapter.md)
-- [I-T06-01](../../specs/03-technical/t06-orchestrator/interfaces/i-t06-01-agent-run-contract.md)
-- [REQ-T05-02](../../specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-02-claude-code.md)
-- [REQ-T05-03](../../specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-03-codex.md)
-- [REQ-T05-04](../../specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-04-gemini-cli.md)
-- [I-T05-01](../../specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md)
-- [BR-F5-10](../../specs/02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md)
-- [REQ-T05-05](../../specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-05-cursor.md)
-- [REQ-T05-07](../../specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)
+- [📌 REQ-T06-02](../../specs/03-technical/t06-orchestrator/requirements/req-t06-02-agents-started-through-the-ai-coding-tool-adapter.md)
+- [🔌 I-T06-01](../../specs/03-technical/t06-orchestrator/interfaces/i-t06-01-agent-run-contract.md)
+- [📌 REQ-T05-02](../../specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-02-claude-code.md)
+- [📌 REQ-T05-03](../../specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-03-codex.md)
+- [📌 REQ-T05-04](../../specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-04-gemini-cli.md)
+- [🔌 I-T05-01](../../specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md)
+- [📏 BR-F5-10](../../specs/02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md)
+- [📌 REQ-T05-05](../../specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-05-cursor.md)
+- [📌 REQ-T05-07](../../specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)
 - [📝 UC-F5-04 Run a ticket in waves](../../specs/02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
+- [Platforms](../../specs/05-non-functional/platforms.md#measure)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T5.02 is planned as 12 tasks in 5 waves. Most of the adapter side already exists: AiToolAdapter.headless_command, model_for_tier, check_available and read_output, and the `claude -p`, `codex exec` and `gemini -p` command lines with their tool limits. The ticket adds the orchestrator's half of the agent run contract. That is a tool-neutral AgentRunRequestBuilder (agent kind to tier per BR-F5-10; read-only kinds get read and search only) and an AgentRunner.run_agent, which checks availability, reports the run's lacks, asks the adapter for the command, runs it in its own process group with the timeout and reads the output back. It raises SEAgentUnavailable, SEAgentTimeout or SEAgentOutputUnreadable, each naming the tool and the fix. Under D37 the models side gets the AgentKind and AgentStatus enums and an AgentResult model. The Cursor adapter now builds `grok -p`, still Proposed under Q9. Wave 1 is five test-writer tasks: the models, the request builder with a tool-neutrality scan of the orchestrator, the runner against a stand-in adapter, the Cursor command, and a headless contract suite in tests/contracts/ai_adapters/headless/. That suite runs real stand-in executables for Claude Code, Codex, Gemini CLI and Cursor on the three systems. Wave 2 is the models and Cursor implementers, wave 3 the builder, wave 4 the runner and its errors. Wave 5 is three doc-writer tasks for the READMEs that are not containers: src/hscaffold/orchestrator, src/hscaffold/adapters/ai/cursor and tests/contracts. No shared file is changed: pyproject.toml, uv.lock and the container READMEs are left alone, and no other ticket is open.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The roadmap row names I-T06-01, REQ-T06-02, REQ-T05-07 and Q9 but no business rule or use case; BR-F5-10 and UC-F5-04 are linked because REQ-T06-02 cites BR-F5-10 and the run of a ticket in waves is the use case agent runs serve.
 - REQ-T05-02 to REQ-T05-05 and I-T05-01 are linked because they state each tool's command line, tier mapping and headless_command.
@@ -54,7 +54,7 @@ T5.02 is planned as 12 tasks in 5 waves. Most of the adapter side already exists
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -79,7 +79,7 @@ T5.02 is planned as 12 tasks in 5 waves. Most of the adapter side already exists
 | 5 | [K10](#k10) README of src/hscaffold/orchestrator/ with its graph | 📝 doc-writer | [K08](#k08), [K09](#k09) | none |
 | 5 | [K12](#k12) README of tests/contracts/: the headless contract suite | 📝 doc-writer | [K04](#k04), [K09](#k09) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -129,7 +129,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests: AgentKind, AgentStatus and the AgentResult model
 
@@ -727,7 +727,7 @@ Write in plain British English, with no em dash. Do not touch tests/README.md, a
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

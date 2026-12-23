@@ -4,25 +4,25 @@
 
 **Status:** ❓ open
 
-## Question
+## ❓ Question
 
 Does Harness-Scaffold name bounded contexts (domains) in the specifications, and run one programme across several repositories, each with its own `harness.yaml`, and if so when?
 
-## Why it matters
+## 💭 Why it matters
 
 A large product is often several repositories and several teams. BMAD is rated as serving several teams and polyrepos, and Harness-Scaffold is not ([D46](../06-decisions/vision/d46-scope-of-v2-and-the-head-to-head.md), addition 20). The feature is large: a roadmap, a ticket graph and a board that span repositories change the start rule and the board. Nothing before 1.0 depends on the answer.
 
-## Options
+## ⚖️ Options
 
 - **After 1.0 (Proposed):** the head-to-head does not need it, and the single-repository engine is proved first.
 - **Never:** one harness per repository, with the teams coordinating outside it.
 - **Before 1.0:** a programme layer in V2, which delays 1.0.
 
-## Owner
+## 🖋️ Owner
 
 The owner of Harness-Scaffold.
 
-## Answer
+## 🔑 Answer
 
 Open.
 

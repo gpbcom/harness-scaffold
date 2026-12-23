@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 The progress report must tell apart every state of an agent and of a run: live, working, stopped, deadlocked, silent, capped and failed, each from its own evidence, and one agent's failure must mark that agent and never the run.
 
-## Why
+## 💭 Why
 
 The report is how the person sees a run move ([REQ-T06-06](../../../03-technical/t06-orchestrator/requirements/req-t06-06-progress-report-every-two-minutes.md), [UC-F5-10](../../../02-functional/f05-tickets/use-cases/uc-f5-10-follow-the-progress-of-the-runs.md)). A run waiting on one long tool call looked dead, one agent's failure marked the whole run, and a stopped run looked live. Each state needs its own evidence.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given a run that waits on one long tool call, when a report is printed, then it is live as long as the call is within its timeout.
 2. Given one agent that fails, when the report is printed, then that agent is marked failed and the run is not.
@@ -24,23 +24,23 @@ The report is how the person sees a run move ([REQ-T06-06](../../../03-technical
 8. Given agents that block each other or that have not written for longer than a set time (Proposed: `orchestrator.silent-after-s`), when the report is printed, then they are shown as deadlocked or silent ([REQ-T06-10](../../../03-technical/t06-orchestrator/requirements/req-t06-10-blocking-findings-reach-the-owners-of-their-files.md)).
 9. Given a run that shows none of these states, when the report is printed, then it is the report of [REQ-T06-06](../../../03-technical/t06-orchestrator/requirements/req-t06-06-progress-report-every-two-minutes.md), unchanged ([D47](../../../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
 
-## Measure
+## 📊 Measure
 
 Reports that mark a run failed for one agent's failure: 0. Open tickets with no live run shown as live: 0.
 
-## Priority
+## 🚦 Priority
 
 Must.
 
-## Capabilities served
+## 🔗 Capabilities served
 
 [F5 Tickets](../../../02-functional/f05-tickets/README.md).
 
-## Tests
+## 🧪 Tests
 
 A report built from journals of each state, with an injected clock and a stand-in runner, on the three systems ([P5](../../../00-vision/roadmap/phases/06-p5-orchestrator-and-tickets.md), ticket T5.25).
 
-## Open questions
+## ❓ Open questions
 
 None.
 

@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 Nothing is invented: a page states only what the owner, a decision, the specifications or the code of the project state, and everything else is written "(Proposed)" or is a question. The code is evidence of what exists, never a decision.
 
-## Why
+## 💭 Why
 
 Agents write fluently, and a plausible invented fact is the worst defect in a specification, because a ticket is then built from it. SimpleERP's rule is that a question the specifications do not answer gets the most conservative option, recorded as an assumption, and checked by a reviewer. A page drawn from the code stays unconfirmed until the owner confirms it.
 
-## Examples
+## 🔎 Examples
 
 | Case | Result |
 | --- | --- |
@@ -23,19 +23,19 @@ Agents write fluently, and a plausible invented fact is the worst defect in a sp
 | A choice nobody made, linked to its open question | Passes |
 | A code line quoted in a page | Fails: the code's evidence is in the coverage file, the page cites IDs |
 
-## Applies to
+## 📍 Applies to
 
 [UC-F4-04](../../../02-functional/f04-specifications/use-cases/uc-f4-04-generate-the-specifications-from-the-interview-record.md), [UC-F4-05](../../../02-functional/f04-specifications/use-cases/uc-f4-05-specify-existing-code-from-the-code.md), [UC-F4-07](../../../02-functional/f04-specifications/use-cases/uc-f4-07-collect-the-findings-of-a-retro-spec-run.md), [FL-F4-02](../../../02-functional/f04-specifications/flows/fl-f4-02-specify-code-from-the-code.md), [E-F4-01](../../../02-functional/f04-specifications/data/e-f4-01-specification-page.md).
 
-## Exceptions
+## 🚧 Exceptions
 
 None. The owner may confirm a "(Proposed)" item, and the mark is then removed with the page's new status.
 
-## Configurable
+## 🎛️ Configurable
 
 No. The check can only find the marks and the statuses, so a reviewer agent or a person judges whether a statement has a source (Proposed: the reviewer's brief lists the statements without a source).
 
-## Open questions
+## ❓ Open questions
 
 None.
 

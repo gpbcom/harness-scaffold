@@ -1,4 +1,4 @@
-## Review of T1.02, round 2 (confirm fixes)
+## 🔍 Review of T1.02, round 2 (confirm fixes)
 
 **Verdict:** Approved. The one blocking finding is fixed, and the fix adds no blocking defect.
 

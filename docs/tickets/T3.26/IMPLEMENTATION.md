@@ -1,8 +1,8 @@
-# T3.26: Implementation choices
+# 🎫 T3.26: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - A pack is added only after each rule proves itself on its examples, and refused with nothing written otherwise (AC-2, [BR-F7-06](../../specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-06-every-rule-proves-itself-on-its-examples.md)).
 - A rule turned off loses its page, entry and enforcer together and keeps its reason (AC-3 and AC-4, [E-F7-04](../../specs/02-functional/f07-rules-and-enforcement/data/e-f7-04-rule-pack.md)).
@@ -12,20 +12,20 @@
 - Fetching, signing and pinning stay in T3.27's `PackSource`, and running an enforcer stays in T3.23's `RuleEnforcer` (out of scope in [TICKET.md](TICKET.md)).
 - The layers and file rules of [`AGENT.md`](../../../AGENT.md): no logic in a command class, one class per file, async methods after sync ones.
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | What `rule pack off` does to a Git pack's stored copy and lock pin | Remove only the project's copies, leave the stored copy and pin | Also delete the stored copy and re-pin | Stored copy keeps files of a rule that is off |
-| [D2](#d2) | Backlog of a new `warning` rule that breaks no file | Always write one, empty | Write one only when a file breaks the rule | One more small file per rule |
-| [D3](#d3) | Where a new rule's severity comes from | `rules.start-severity`, an error when its scope holds no file | Always a warning | A project with no code starts strict |
-| [D4](#d4) | Which rules have their backlog judged by `rule check` | Only the rules that have a backlog file | Judge every rule against every project file | A rule with no backlog is not judged on project files |
-| [D5](#d5) | A pack rule that cannot run on its examples | Refuse the pack | Accept it unproved | A review-only rule cannot ship in a pack |
-| [D6](#d6) | A rule of a language pack turned off | Recorded in a `rules.packs` entry named after the language | Refuse it | A pack entry that is not a Git pack |
-| [D7](#d7) | A failed write | Save the files first and give them back | Write in place | Extra reads before each change |
-| [D8](#d8) | Name confirmation of an unsigned pack | Typed even with `--yes` | `--yes` replaces it | One more step in scripts |
+| [📜 D1](#d1) | What `rule pack off` does to a Git pack's stored copy and lock pin | Remove only the project's copies, leave the stored copy and pin | Also delete the stored copy and re-pin | Stored copy keeps files of a rule that is off |
+| [📜 D2](#d2) | Backlog of a new `warning` rule that breaks no file | Always write one, empty | Write one only when a file breaks the rule | One more small file per rule |
+| [📜 D3](#d3) | Where a new rule's severity comes from | `rules.start-severity`, an error when its scope holds no file | Always a warning | A project with no code starts strict |
+| [📜 D4](#d4) | Which rules have their backlog judged by `rule check` | Only the rules that have a backlog file | Judge every rule against every project file | A rule with no backlog is not judged on project files |
+| [📜 D5](#d5) | A pack rule that cannot run on its examples | Refuse the pack | Accept it unproved | A review-only rule cannot ship in a pack |
+| [📜 D6](#d6) | A rule of a language pack turned off | Recorded in a `rules.packs` entry named after the language | Refuse it | A pack entry that is not a Git pack |
+| [📜 D7](#d7) | A failed write | Save the files first and give them back | Write in place | Extra reads before each change |
+| [📜 D8](#d8) | Name confirmation of an unsigned pack | Typed even with `--yes` | `--yes` replaces it | One more step in scripts |
 
-## <a id="d1"></a>D1: What `rule pack off` does to a Git pack's stored copy and lock pin
+## <a id="d1"></a>📜 D1: What `rule pack off` does to a Git pack's stored copy and lock pin
 
 **Chosen:** remove only the project's copies of the rule and record it in `off` · **Where:** [`src/hscaffold/module/rule/pack/removal/removal.py:175-203`](../../../src/hscaffold/module/rule/pack/removal/removal.py#L175-L203) · **Source:** reviewer, fixed in the last round
 
@@ -38,7 +38,7 @@
 
 **Revisit when:** a spec lets a pin name a subset of a pack's rules.
 
-## <a id="d2"></a>D2: Backlog of a new `warning` rule that breaks no file
+## <a id="d2"></a>📜 D2: Backlog of a new `warning` rule that breaks no file
 
 **Chosen:** write an empty backlog · **Where:** [`src/hscaffold/module/rule/pack/install/install.py:384`](../../../src/hscaffold/module/rule/pack/install/install.py#L384) · **Source:** reviewer, fixed in the last round
 
@@ -53,7 +53,7 @@ An `error` rule gets none, since it already fails on every break.
 
 **Revisit when:** `rule check` judges every in-scope rule without a backlog file.
 
-## <a id="d3"></a>D3: Where a new rule's severity comes from
+## <a id="d3"></a>📜 D3: Where a new rule's severity comes from
 
 **Chosen:** `rules.start-severity`, and an error when no file of the project is in scope · **Where:** [`src/hscaffold/module/rule/pack/install/install.py:381`](../../../src/hscaffold/module/rule/pack/install/install.py#L381) · **Source:** PLAN.md
 
@@ -66,7 +66,7 @@ An `error` rule gets none, since it already fails on every break.
 
 **Revisit when:** the owner confirms or changes the Proposed items of the pages.
 
-## <a id="d4"></a>D4: Which rules have their backlog judged by `rule check`
+## <a id="d4"></a>📜 D4: Which rules have their backlog judged by `rule check`
 
 **Chosen:** only the rules with a backlog file · **Where:** [`src/hscaffold/module/rule/pack/backlog/backlog.py:348`](../../../src/hscaffold/module/rule/pack/backlog/backlog.py#L348) · **Source:** PLAN.md
 
@@ -79,7 +79,7 @@ An `error` rule gets none, since it already fails on every break.
 
 **Revisit when:** the check's cost on project files is measured and acceptable.
 
-## <a id="d5"></a>D5: A pack rule that cannot run on its examples
+## <a id="d5"></a>📜 D5: A pack rule that cannot run on its examples
 
 **Chosen:** refuse the pack with the rules named · **Where:** [`src/hscaffold/module/rule/pack/install/install.py:336`](../../../src/hscaffold/module/rule/pack/install/install.py#L336) · **Source:** PLAN.md
 
@@ -92,7 +92,7 @@ An `error` rule gets none, since it already fails on every break.
 
 **Revisit when:** a spec says how a review-only rule proves itself.
 
-## <a id="d6"></a>D6: A rule of a language pack turned off
+## <a id="d6"></a>📜 D6: A rule of a language pack turned off
 
 **Chosen:** a `rules.packs` entry named after the language, with the registry as source · **Where:** [`src/hscaffold/module/rule/pack/removal/removal.py:205`](../../../src/hscaffold/module/rule/pack/removal/removal.py#L205) · **Source:** PLAN.md
 
@@ -105,7 +105,7 @@ An `error` rule gets none, since it already fails on every break.
 
 **Revisit when:** language packs become Git packs with their own pins.
 
-## <a id="d7"></a>D7: A failed write
+## <a id="d7"></a>📜 D7: A failed write
 
 **Chosen:** save the files a step will touch, and give them back on an error · **Where:** [`src/hscaffold/module/rule/pack/file/file.py:225-259`](../../../src/hscaffold/module/rule/pack/file/file.py#L225-L259) · **Source:** read from the diff
 
@@ -118,7 +118,7 @@ An `error` rule gets none, since it already fails on every break.
 
 **Revisit when:** the engine gets a shared transaction for file changes. The reason is not recorded in the plan.
 
-## <a id="d8"></a>D8: Name confirmation of an unsigned pack
+## <a id="d8"></a>📜 D8: Name confirmation of an unsigned pack
 
 **Chosen:** the person types the name, and `--yes` does not replace it · **Where:** [`src/hscaffold/module/rule/pack/install/install.py:108`](../../../src/hscaffold/module/rule/pack/install/install.py#L108) · **Source:** PLAN.md
 
@@ -131,7 +131,7 @@ An `error` rule gets none, since it already fails on every break.
 
 **Revisit when:** a spec defines a non-interactive way to trust a pack.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 - The specifications do not give the layout of a rule pack's repository, so `hscaffold-pack.yaml`, `index.md`, `pages/<ID>.md`, `pages/<ID>.yaml` and other files are taken from the plan: supports [D5](#d5) and [D7](#d7).
 - The command names and the keys `rules.packs`, `rules.dir` and `rules.start-severity` are Proposed and taken as written: supports [D3](#d3).

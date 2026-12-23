@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 No ticket is planned or run without an assignee, and the assignee is the verified account of the person who starts it, shown to them, confirmed by them and written to the tracker before any agent starts. It is never inferred from `git config`.
 
-## Why
+## 💭 Why
 
 A guessed name makes a claim that no one can trust, and two people could start one ticket. The owner asked for this rule on 2026-12-11 ([D44](../../../06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md)). It is the one deliberate exception to [D47](../../../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md): even here the engine asks first, and it stops only when nobody can be asked or confirmed.
 
-## Examples
+## 🔎 Examples
 
 | Case | What happens |
 |---|---|
@@ -26,24 +26,24 @@ A guessed name makes a claim that no one can trust, and two people could start o
 | A one-person team | The same confirmation once, at the first ticket. Later tickets are assigned to that person without a question, since there is no one else to choose between |
 | A claim left idle | Released after the set time ([BR-F9-07](../../../02-functional/f09-team-collaboration/business-rules/br-f9-07-a-claim-left-idle-is-released-after-a-set-time.md)), which also stops its run from being resumed by another person |
 
-## Applies to
+## 📍 Applies to
 
-- [UC-F5-02](../use-cases/uc-f5-02-plan-a-ticket-as-a-task-graph.md)
-- [UC-F5-04](../use-cases/uc-f5-04-run-a-ticket-in-waves.md)
-- [UC-F5-09](../use-cases/uc-f5-09-plan-and-run-a-group-of-tickets.md)
-- [UC-F9-03](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-03-claim-a-ticket.md)
-- [E-F5-01](../data/e-f5-01-ticket.md)
-- [E-F9-03](../../../02-functional/f09-team-collaboration/data/e-f9-03-claim.md)
+- [📝 UC-F5-02](../use-cases/uc-f5-02-plan-a-ticket-as-a-task-graph.md)
+- [📝 UC-F5-04](../use-cases/uc-f5-04-run-a-ticket-in-waves.md)
+- [📝 UC-F5-09](../use-cases/uc-f5-09-plan-and-run-a-group-of-tickets.md)
+- [📝 UC-F9-03](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-03-claim-a-ticket.md)
+- [🗃️ E-F5-01](../data/e-f5-01-ticket.md)
+- [🗃️ E-F9-03](../../../02-functional/f09-team-collaboration/data/e-f9-03-claim.md)
 
-## Exceptions
+## 🚧 Exceptions
 
 None for a person who starts a ticket. `--force` of [BR-F5-08](br-f5-08-the-start-rule.md) never skips it. A tool with no assignee field uses `TICKET.md`, as the table says.
 
-## Configurable
+## 🎛️ Configurable
 
 The people come from `team.people` ([F9](../../../02-functional/f09-team-collaboration/README.md)). The rule is not configurable: no workflow pack can remove it ([BR-F5-12](br-f5-12-no-workflow-pack-removes-the-person-s-controls.md)).
 
-## Open questions
+## ❓ Open questions
 
 None.
 

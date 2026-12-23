@@ -4,37 +4,37 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Summary
+## 📑 Summary
 
 A [U05](../../../01-users/personas/u05-product-owner.md), a [U02](../../../01-users/personas/u02-developer.md) or the CI changes the specifications, and `hscaffold spec check` also reads the wording and the terminology of what changed: requirement words, vague words, terms missing from the glossary, two words for one term, drift across the whole corpus and quality words with no measure. Every finding is a clarification question to the person. None refuses the change, rewrites a page or changes the exit code ([BR-F4-08](../business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)).
 
-## Personas
+## 👤 Personas
 
 [U05](../../../01-users/personas/u05-product-owner.md), [U02](../../../01-users/personas/u02-developer.md), [U03](../../../01-users/personas/u03-maintainer-of-an-existing-project.md).
 
-## Goal
+## 🎯 Goal
 
 The person is asked about every ambiguous or inconsistent word of a change before it is merged, with the options and the recommended one first, and the behaviour of the check is otherwise exactly what it was ([D47](../../../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
 
-## Trigger
+## ⚡ Trigger
 
 Every run of `hscaffold spec check` ([UC-F4-03](uc-f4-03-check-the-specifications.md)), so on every change of the specifications: by hand, by a hook, by CI and by the done check of a ticket ([UC-F5-05](../../f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md)). Phase P3 (T3.33, T3.34).
 
-## Frequency
+## ⏰ Frequency
 
 After every page edit and in every pull request that touches `docs/specs/`.
 
-## Preconditions
+## 🛫 Preconditions
 
 - The specifications folder exists and its pages follow their templates ([UC-F4-01](uc-f4-01-create-the-specifications-folder.md)).
 - Optional: a glossary page (`specs.glossary`, Proposed) and a list of vague words (`specs.wording`, Proposed). Without them, the glossary check has no term to compare and the wording check uses the default list (Proposed).
 
-## Postconditions
+## 🛬 Postconditions
 
 - **Always:** the exit code is the one the structural checks give, and no page changed ([BR-F4-08](../business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)).
 - **With findings:** each one is a clarification question ([E-F4-06](../data/e-f4-06-clarification-question.md)) shown to the person, or a warning in the report when there is no terminal.
 
-## Main flow
+## 👣 Main flow
 
 1. The person runs `hscaffold spec check`, or a hook or CI does.
 2. The structural checks run as before ([UC-F4-03](uc-f4-03-check-the-specifications.md)).
@@ -46,7 +46,7 @@ After every page edit and in every pull request that touches `docs/specs/`.
 8. In a terminal, the questions are asked one at a time after the report ([S-F4-02](../screens/s-f4-02-clarification-questions.md)). With no terminal, each becomes a warning line of the report.
 9. An answer is applied only with the person's approval, as a proposed edit shown in a preview ([BR-F3-08](../../f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md)). The command exits with the structural result.
 
-## Alternative flows
+## 🛤️ Alternative flows
 
 - **A1, from step 1: JSON.** `--format json` prints the findings and, apart, the questions, as lists of objects. The exit code is the same.
 - **A2, from step 3: switched off.** A project may list the checks it runs in `specs.checks`. A check not listed does not run and asks nothing.
@@ -54,43 +54,43 @@ After every page edit and in every pull request that touches `docs/specs/`.
 - **A4, from step 8: the person answers "keep as it is".** The answer is recorded, and the same finding on the same text is not asked again ([E-F4-06](../data/e-f4-06-clarification-question.md)).
 - **A5, from step 8: the person skips.** The question stays open and is raised again at the next run.
 
-## Error flows
+## 🚨 Error flows
 
 - **E1, step 3: the glossary page is unreadable.** The glossary and drift checks are skipped, one warning names the page, and the other checks run.
 - **E2, step 3: the vague-word list names a word twice or is not a list.** `harness.yaml` is refused as for any invalid key, with exit `2` ([REQ-T01-02](../../../03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md)).
 - **E3, step 9: the approved edit cannot be applied** (the line moved). The edit is not applied, the question stays open, and nothing is written.
 - **E4, step 8: the terminal is closed during the questions.** The unanswered ones become warnings, and the exit code is unchanged.
 
-## Business rules
+## 📏 Business rules
 
 [BR-F4-08](../business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md), [BR-F4-09](../business-rules/br-f4-09-a-quality-requirement-gives-its-measure-and-its-target.md), [BR-F4-10](../business-rules/br-f4-10-one-term-one-word.md), [BR-F4-03](../business-rules/br-f4-03-a-page-keeps-its-template-s-sections-in-order-none-blank.md), [BR-F4-04](../business-rules/br-f4-04-nothing-is-invented.md), [BR-F11-04](../../f11-requirements-interview/business-rules/br-f11-04-one-question-at-a-time-with-its-options-and-the-recommended-one-first.md) (the way a question is asked).
 
-## Entities
+## 🗃️ Entities
 
 [E-F4-04](../data/e-f4-04-glossary-term.md), read. [E-F4-06](../data/e-f4-06-clarification-question.md), written. [E-F4-01](../data/e-f4-01-specification-page.md), read.
 
-## Commands and configuration
+## 🎛️ Commands and configuration
 
 - `hscaffold spec check [--format text|json]` (Proposed, as in [UC-F4-03](uc-f4-03-check-the-specifications.md)).
 - `harness.yaml`: `specs.wording` (the vague words, the length limit), `specs.glossary` (the glossary page), `specs.checks` (the checks switched on, all by default). All optional (Proposed names).
 
-## Files written
+## 📁 Files written
 
 None by the check. An approved edit of a page is written by the person's confirmation, as a proposed change shown first. The record of the questions: `.hscaffold/clarifications/` (Proposed).
 
-## Adapters involved
+## 🪛 Adapters involved
 
 None. The checks are deterministic. An AI coding tool adapter is used only to word the options when one is set up.
 
-## AI involvement
+## 🤖 AI involvement
 
 The detection is deterministic. An agent, when one is set up, may word the options of a question and propose the recommended one. It never answers the question, never edits a page without the person's approval and never changes the exit code ([BR-F4-08](../business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md), [BR-F11-03](../../f11-requirements-interview/business-rules/br-f11-03-only-the-person-answers-a-proposal-stays-a-proposal-until-chosen.md)).
 
-## Terminal screens
+## 🖥️ Terminal screens
 
 [S-F4-01](../screens/s-f4-01-specification-check-report.md) (the report), [S-F4-02](../screens/s-f4-02-clarification-questions.md) (the questions).
 
-## Flowchart
+## 🔀 Flowchart
 
 ```mermaid
 flowchart TD
@@ -118,7 +118,7 @@ flowchart TD
     H --> Q["Exit with the structural exit code"]
 ```
 
-## Sequence diagram
+## 🎬 Sequence diagram
 
 ```mermaid
 sequenceDiagram
@@ -141,7 +141,7 @@ sequenceDiagram
     H-->>P: exit code of the structural checks
 ```
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given a requirement that says "SHOULD respond quickly" with no scenario, when `hscaffold spec check` runs, then it raises questions for the missing SHALL or MUST, the missing scenario and the word "quickly", and the exit code is the one the structural checks give.
 2. Given a page with `TBD`, when the check runs, then a question is raised and no page changes.
@@ -153,17 +153,17 @@ sequenceDiagram
 8. Given the answer "keep as it is", when the check runs again on the same text, then the question is not asked again.
 9. Given a check not listed in `specs.checks`, when `hscaffold spec check` runs, then it does not run.
 
-## Non-functional notes
+## 🎚️ Non-functional notes
 
 - The checks read only: about 1 000 pages in under 20 seconds (Proposed).
 - The vague-word list and the length limit are data, never code ([D47](../../../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
 - Questions are sorted by page then line, so two runs print the same text.
 
-## Related use cases
+## 📝 Related use cases
 
 [UC-F4-03](uc-f4-03-check-the-specifications.md), [UC-F4-09](uc-f4-09-find-contradictions-across-the-specifications.md), [UC-F4-10](uc-f4-10-list-what-a-change-touches.md), [UC-F5-05](../../f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md).
 
-## Open questions
+## ❓ Open questions
 
 None.
 

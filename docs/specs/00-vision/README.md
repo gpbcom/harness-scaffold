@@ -4,7 +4,7 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## What Harness-Scaffold is
+## 🎯 What Harness-Scaffold is
 
 Harness-Scaffold is an open-source **engine** and its command line, **`hscaffold`**, that give a software team the
 AI-agent harness SimpleERP is built with ([D1](../06-decisions/vision/d1-engine-plus-generated-configuration.md),
@@ -37,14 +37,14 @@ skills, rules, hooks and CI of its AI coding tools, languages and hosts
 ([D1](../06-decisions/vision/d1-engine-plus-generated-configuration.md),
 [D15](../06-decisions/product/d15-managed-files-plus-overrides.md)).
 
-## The problem
+## 🩹 The problem
 
 SimpleERP's harness works, but it is welded to SimpleERP: its Python lives in the repository (`erp_harness`), its
 agents and workflows are Claude Code's, its board is GitHub Projects, its checks know uv and pnpm. Another team, or
 another project of the same owner, cannot reuse it without copying and rewriting it, and every copy then drifts on its
 own. The Arrow specifications project showed the same need on Bitbucket, with other languages.
 
-## Objectives
+## 🎯 Objectives
 
 1. **Any language:** Python and JavaScript/TypeScript first, Go and Rust by adding a language pack, never by changing
    the engine ([D3](../06-decisions/product/d3-language-packs.md)).
@@ -70,14 +70,14 @@ own. The Arrow specifications project showed the same need on Bitbucket, with ot
 10. **SimpleERP uses it:** SimpleERP's own harness is replaced by the engine once it is finished
    ([D26](../06-decisions/vision/d26-simpleerp-moves-onto-the-engine.md)).
 
-## Who it is for
+## 👤 Who it is for
 
 The [personas](../01-users/personas/README.md): the team lead who sets a project up, the developer who works its
 tickets with agents, the maintainer who adopts an existing codebase, the platform engineer who installs it on every
 machine and in CI, the product owner who writes the specifications and approves the plans, the QA lead, and the
 contributor who writes a new language pack or adapter.
 
-## Positioning (Proposed)
+## 🎯 Positioning (Proposed)
 
 Harness-Scaffold is not an AI coding tool: it drives the ones a team already uses. It is not a project template
 either: the files it generates stay managed and upgradable ([D15](../06-decisions/product/d15-managed-files-plus-overrides.md)).
@@ -87,21 +87,21 @@ approval of plans and code, and black-box QA.
 How it compares with the other spec-driven and agent-orchestration tools (BMAD Method, GitHub Spec Kit and others), and
 when to use which, is in the project's benchmark.
 
-## V2
+## 🔖 V2
 
 V2 adds twenty-one things to the engine so that it can be rated at least as well as BMAD and OpenSpec on every criterion that can be built, proven by a scripted head-to-head, the exit test of 1.0 ([D46](../06-decisions/vision/d46-scope-of-v2-and-the-head-to-head.md)). It follows one rule, the owner's: its checks add safety and never change the overall behaviour. Every new key is optional and defaults to today's behaviour, and when a check finds something fishy, its only effect is a clarification question to the person, with the recommended option first, applied only with their approval. The one exception is a verified assignee before a ticket is planned or run ([D47](../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md), [D44](../06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md)). The workflows themselves become provider-neutral data ([D43](../06-decisions/technical/d43-workflows-as-provider-neutral-data.md)).
 
-## Licence
+## 📜 Licence
 
 Apache-2.0 ([D8](../06-decisions/vision/d8-apache-2-licence.md)). SimpleERP stays under AGPL-3.0.
 
-## First version and roadmap
+## 🛣️ First version and roadmap
 
 The first version holds the five modules of [D9](../06-decisions/product/d9-modules-of-the-first-release.md) and the
 adapters of D5 to D7, delivered in eleven phases, P0 to P10, the last one moving SimpleERP onto the engine: see the
 [roadmap](roadmap/README.md).
 
-## Contents
+## 🗂️ Contents
 
 | | ID | Page | Status |
 |---|---|---|---|

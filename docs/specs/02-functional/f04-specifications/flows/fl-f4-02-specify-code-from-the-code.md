@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Summary
+## 📑 Summary
 
 Code written before its specification is specified from the code: each owner's items are inventoried by the language packs, mapped in a coverage file, the missing pages are drawn from the code and reviewed, the findings of the agents are collected, and from then on the gate refuses any change that adds an unspecified item.
 
-## Personas
+## 👤 Personas
 
 [U03](../../../01-users/personas/u03-maintainer-of-an-existing-project.md), [U05](../../../01-users/personas/u05-product-owner.md), [U02](../../../01-users/personas/u02-developer.md).
 
-## Flowchart
+## 🔀 Flowchart
 
 ```mermaid
 flowchart TD
@@ -39,7 +39,7 @@ flowchart TD
     Q --> R["The gate refuses unspecified items from now on"]
 ```
 
-## Sequence diagram
+## 🎬 Sequence diagram
 
 ```mermaid
 sequenceDiagram
@@ -63,7 +63,7 @@ sequenceDiagram
     Person->>F: confirm the pages
 ```
 
-## Steps
+## 👣 Steps
 
 1. **Name the owners.** A person maps each code folder to the capability that owns it (`specs.owners`, Proposed), as no agent guesses an owner.
 2. **Inventory.** `hscaffold spec retro inventory --owner <owner>` lists the items ([UC-F4-05](../../../02-functional/f04-specifications/use-cases/uc-f4-05-specify-existing-code-from-the-code.md)).
@@ -74,7 +74,7 @@ sequenceDiagram
 7. **Confirm.** The person reads the pages and the findings, answers the questions and confirms the "(Proposed)" items.
 8. **Gate.** From then on `hscaffold spec retro gate` refuses a change that adds an item no page covers ([UC-F4-06](../../../02-functional/f04-specifications/use-cases/uc-f4-06-gate-the-code-a-change-adds.md), [BR-F4-05](../../../02-functional/f04-specifications/business-rules/br-f4-05-every-item-the-code-adds-is-specified.md)).
 
-## Errors
+## 🚨 Errors
 
 - **An owner names no folder:** the command refuses and lists the known folders; the person decides whether a folder is created.
 - **A source file cannot be parsed:** its item is reported "unreadable" and the others are scanned.
@@ -83,7 +83,7 @@ sequenceDiagram
 - **The agents invent a fact:** the reviewer rewrites it "(Proposed)" or removes it, and the findings list it as unsourced.
 - **The gate cannot read its base:** it stops with exit code 2 and never passes.
 
-## Open questions
+## ❓ Open questions
 
 [Q7](../../../07-questions/q7-several-language-packs-in-one-project.md): whether one project combines several language packs, each scanning its own folders.
 

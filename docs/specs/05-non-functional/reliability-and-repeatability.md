@@ -1,10 +1,10 @@
 🏠 [Harness-Scaffold specifications](../README.md) › 📏 [Non-functional requirements](README.md) › 🔁 Reliability and repeatability
 
-# 🔁 Reliability and repeatability
+# 🎚️ Reliability and repeatability
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 1. **NFR-REL-01.** Every command must be able to run again on the same input and do nothing twice: the second run changes no file, creates no second item and gives the same output.
 2. **NFR-REL-02.** The output of the tool must be repeatable: the same input and the same engine version give the same bytes, in files and on stdout, with no timestamp, user name or absolute path in a generated file (Proposed) and every list sorted.
@@ -16,11 +16,11 @@
 8. **NFR-REL-08.** The tool must remove the temporary files, folders and worktrees that it makes, even when it fails, and a later run removes what a killed one left (Proposed, generalised from the rule of SimpleERP's harness on cleaning up).
 9. **NFR-REL-09.** A shared board or host state is eventually consistent, and `sync` makes it exact and is safe to run again at any time.
 
-## Why
+## 💭 Why
 
 A team starts a command twice, a CI job is retried, a laptop sleeps in the middle of `init`, a person presses `Ctrl+C`. The tool writes the files that the whole team's agents read, so a half-written file or a duplicated item would cost more than the run saved. SimpleERP's harness states these rules as TKT-23 and the engine keeps them ([REQ-T01-03](../03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md), [REQ-T01-04](../03-technical/t01-engine-core/requirements/req-t01-04-logs-on-stderr-a-stable-stdout-for-scripts.md), [BR-F1-05](../02-functional/f01-project-setup/business-rules/br-f1-05-each-step-can-run-again-and-skips-what-is-done.md), [BR-F5-07](../02-functional/f05-tickets/business-rules/br-f5-07-a-person-reviews-the-code-before-the-push.md), [BR-F6-05](../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-05-one-board-item-per-phase-epic-and-ticket.md)). Repeatable output is also what makes the drift check and the golden tests possible ([REQ-T07-02](../03-technical/t07-templates-and-managed-files/requirements/req-t07-02-manifest-of-managed-files.md), [REQ-T07-04](../03-technical/t07-templates-and-managed-files/requirements/req-t07-04-drift-check.md)).
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. (NFR-REL-01) Given a command that has finished, when it runs again with the same input, then no file of the project changes (same bytes, same modification time where nothing was rewritten) and the exit code is the same ([REQ-T01-03](../03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)).
 2. (NFR-REL-01) Given `hscaffold board create` run twice, when the second run ends, then no item is created twice on the tool ([UC-F6-01](../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-01-create-the-board-from-the-roadmap.md), [BR-F6-05](../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-05-one-board-item-per-phase-epic-and-ticket.md)).
@@ -41,23 +41,23 @@ A team starts a command twice, a CI job is retried, a laptop sleeps in the middl
 17. (NFR-REL-08) Given a ticket run that fails, when it ends, then its worktrees and temporary files are removed, and the next run removes what a killed one left (Proposed, [UC-F5-04](../02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md), [UC-F5-05](../02-functional/f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md)).
 18. (NFR-REL-09) Given a board that was edited by hand, when `hscaffold board sync` runs twice, then the first run corrects it and the second changes nothing ([UC-F6-02](../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-02-move-a-card-as-its-ticket-progresses.md)).
 
-## Measure
+## <a id="measure"></a>📊 Measure
 
 Commands with a second-run test: all of them. Files changed by a second run: 0. Differences between two runs of the same input: 0 bytes. Differences between the stdout of two log levels: 0 bytes. Half-written managed files after an interrupted run: 0. Network calls without a time limit: 0. Silent degradations of an adapter: 0.
 
-## Priority
+## 🚦 Priority
 
 Must for every requirement of this page but NFR-REL-08, which is Should.
 
-## Capabilities served
+## 🔗 Capabilities served
 
 [F1](../02-functional/f01-project-setup/README.md), [F3](../02-functional/f03-harness-lifecycle/README.md), [F5](../02-functional/f05-tickets/README.md), [F6](../02-functional/f06-board-gitflow-and-release/README.md), [F7](../02-functional/f07-rules-and-enforcement/README.md), [F8](../02-functional/f08-qa-persona-fleet/README.md), [T1](../03-technical/t01-engine-core/README.md), [T6](../03-technical/t06-orchestrator/README.md), [T7](../03-technical/t07-templates-and-managed-files/README.md).
 
-## Tests
+## 🧪 Tests
 
 `tests/command/` runs each command twice in a temporary folder and compares the folder, the output and the exit code, on Windows, macOS and Linux ([REQ-T01-03](../03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)). A fault test kills a write between the temporary file and the rename, and a run between two tasks. Adapter tests use a stand-in server that times out, rate-limits and fails, with no network, so the three systems run the same suite.
 
-## Open questions
+## ❓ Open questions
 
 [Q11](../07-questions/q11-cost-limits-of-agent-runs.md) (cost and time limits of agent runs, which bound a run's duration). Otherwise none.
 

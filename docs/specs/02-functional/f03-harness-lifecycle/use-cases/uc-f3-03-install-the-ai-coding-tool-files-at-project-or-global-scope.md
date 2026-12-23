@@ -4,40 +4,40 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Summary
+## 📑 Summary
 
 A [U04 Platform engineer](../../../01-users/personas/u04-platform-engineer.md) or a [U01 Team lead](../../../01-users/personas/u01-team-lead.md) installs the files of an AI coding tool at project scope, in the repository, or at global scope, in the user's own configuration, by choosing the scope in the wizard or in `harness.yaml` ([D24](../../../06-decisions/product/d24-project-or-global-scope.md)).
 
-## Personas
+## 👤 Personas
 
-- [U04 Platform engineer](../../../01-users/personas/u04-platform-engineer.md), who sets up developer machines.
-- [U01 Team lead](../../../01-users/personas/u01-team-lead.md), who chooses what the team shares.
-- [U02 Developer](../../../01-users/personas/u02-developer.md), who installs the harness for themself at global scope.
+- [👤 U04 Platform engineer](../../../01-users/personas/u04-platform-engineer.md), who sets up developer machines.
+- [👤 U01 Team lead](../../../01-users/personas/u01-team-lead.md), who chooses what the team shares.
+- [👤 U02 Developer](../../../01-users/personas/u02-developer.md), who installs the harness for themself at global scope.
 
-## Goal
+## 🎯 Goal
 
 The agents, skills and rules of the harness are where the AI coding tool reads them: shared with the team in the repository, or serving every project of one user.
 
-## Trigger
+## ⚡ Trigger
 
 The person runs `hscaffold upgrade` (or, from P2, `init`) with an `ai-tools` entry whose scope is `project` or `global`.
 
-## Frequency
+## ⏰ Frequency
 
 Once per tool per scope, then again at each upgrade.
 
-## Preconditions
+## 🛫 Preconditions
 
 - `harness.yaml` lists the AI coding tool ([UC-F1-04](../../../02-functional/f01-project-setup/use-cases/uc-f1-04-choose-the-ai-coding-tools-and-their-scope.md)).
 - The tool's adapter declares the scope ([REQ-T05-06](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-06-project-and-global-scopes.md)): Claude Code and Gemini CLI support both; Codex supports the scopes its configuration supports; Cursor installs rules at project scope (P1 page).
 - For global scope: the user's home folder is writable.
 
-## Postconditions
+## 🛬 Postconditions
 
 - **Succeeded:** each file is under the root of its scope, listed in that scope's manifest; what only makes sense in one repository is in the project, never in the global scope.
 - **Failed:** no file is written for the adapter that refused, and the message names the scope.
 
-## Main flow
+## 👣 Main flow
 
 1. The person sets `ai-tools[].scope` to `project` or `global` in `harness.yaml`, or answers the wizard ([UC-F1-04](../../../02-functional/f01-project-setup/use-cases/uc-f1-04-choose-the-ai-coding-tools-and-their-scope.md)).
 2. The person runs `hscaffold upgrade`.
@@ -47,37 +47,37 @@ Once per tool per scope, then again at each upgrade.
 6. After confirmation it writes each file under its root and each scope's manifest.
 7. `hscaffold` prints the roots written and the files kept in the project.
 
-## Alternative flows
+## 🛤️ Alternative flows
 
 - **A1: both scopes for one tool.** The tool's entry lists the generic agents and skills at global scope and the repository-only files at project scope. A project file wins over the global one of the same name ([BR-F3-04](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-04-a-project-file-wins-over-the-global-file-of-the-same-name.md)).
 - **A2: a tool lacks a feature.** The adapter reports it, the feature is degraded or left out, and the preview and the doctor report say so ([REQ-T05-07](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)).
 - **A3: different tools, different scopes.** Claude Code at global scope and Codex at project scope in one `harness.yaml`.
 - **A4: change of scope.** The person moves a tool from `project` to `global`. The next upgrade previews the removal of its generic files from the project manifest and their addition to the global one.
 
-## Error flows
+## 🚨 Error flows
 
 - **E1, step 3: the adapter does not support the scope.** The upgrade is refused for that tool with a message that names the scope and the scopes it supports ([REQ-T05-06](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-06-project-and-global-scopes.md)).
 - **E2, step 4: a file that must stay in the project was requested at global scope.** It is written to the project and reported, never to the global folder.
 - **E3, step 6: the home folder is not writable.** The file is named, the global manifest is not changed and the exit code is `1`.
 - **E4, step 6: a global file of another source has the same name.** The file is not in the global manifest, so it is not managed: the engine does not overwrite it and reports a conflict ([BR-F3-01](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-01-a-managed-file-belongs-to-the-tool.md)).
 
-## Business rules
+## 📏 Business rules
 
-- [BR-F3-01](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-01-a-managed-file-belongs-to-the-tool.md)
-- [BR-F3-04](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-04-a-project-file-wins-over-the-global-file-of-the-same-name.md)
-- [BR-F3-05](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-05-what-belongs-to-one-repository-never-goes-to-the-global-scope.md)
+- [📏 BR-F3-01](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-01-a-managed-file-belongs-to-the-tool.md)
+- [📏 BR-F3-04](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-04-a-project-file-wins-over-the-global-file-of-the-same-name.md)
+- [📏 BR-F3-05](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-05-what-belongs-to-one-repository-never-goes-to-the-global-scope.md)
 
-## Entities
+## 🗃️ Entities
 
-- [E-F3-03](../../../02-functional/f03-harness-lifecycle/data/e-f3-03-installation-scope.md), chosen and recorded.
-- [E-F3-01](../../../02-functional/f03-harness-lifecycle/data/e-f3-01-manifest-of-managed-files.md), one manifest per scope.
+- [🗃️ E-F3-03](../../../02-functional/f03-harness-lifecycle/data/e-f3-03-installation-scope.md), chosen and recorded.
+- [🗃️ E-F3-01](../../../02-functional/f03-harness-lifecycle/data/e-f3-01-manifest-of-managed-files.md), one manifest per scope.
 
-## Commands and configuration
+## 🎛️ Commands and configuration
 
 - `hscaffold upgrade --scope project|global`.
 - `harness.yaml`: `ai-tools` as a list whose entries hold `name` and `scope` (`project` or `global`, `project` by default, Proposed spelling).
 
-## Files written
+## 📁 Files written
 
 | Tool | Project scope | Global scope |
 | --- | --- | --- |
@@ -88,19 +88,19 @@ Once per tool per scope, then again at each upgrade.
 
 The manifest of each scope sits beside its files (Proposed: `.hscaffold/manifest.json` and `~/.hscaffold/manifest.json`).
 
-## Adapters involved
+## 🪛 Adapters involved
 
 The adapters of Claude Code, Codex, Gemini CLI and Cursor, through [I-T05-01](../../../03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md): they declare their scopes, the folder of each kind of file in each scope, and what they lack.
 
-## AI involvement
+## 🤖 AI involvement
 
 None during the install. Once installed, the agents read the files from either scope as the tool decides; they never move a file between scopes.
 
-## Terminal screens
+## 🖥️ Terminal screens
 
 1. [S-F3-01](../../../02-functional/f03-harness-lifecycle/screens/s-f3-01-upgrade-preview.md).
 
-## Flowchart
+## 🔀 Flowchart
 
 ```mermaid
 flowchart TD
@@ -121,7 +121,7 @@ flowchart TD
     D -->|"repository-only file requested globally"| E2["Error: written to the project, reported"]
 ```
 
-## Sequence diagram
+## 🎬 Sequence diagram
 
 ```mermaid
 sequenceDiagram
@@ -143,7 +143,7 @@ sequenceDiagram
     H-->>P: summary
 ```
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given Claude Code at project scope, when `hscaffold upgrade` runs, then `.claude/` and `CLAUDE.md` are in the repository and listed in `.hscaffold/manifest.json` (Proposed path).
 2. Given Gemini CLI at global scope and a temporary home folder, when the upgrade runs, then the files are under `~/.gemini/` of that folder, and the repository holds only its repository-only files.
@@ -153,19 +153,19 @@ sequenceDiagram
 6. Given a tool lacks a feature, when the upgrade runs, then the preview and the doctor report name the feature.
 7. Given the same `harness.yaml` on Windows, macOS and Linux, when the upgrade runs, then each file lands in the folder of its scope, with `~` resolved to the user's home folder of that system.
 
-## Non-functional notes
+## 🎚️ Non-functional notes
 
 - A global install touches only the user's own folder and needs no administrator right.
 - A global install on a shared or networked home folder is allowed, and nothing in it names one repository.
 - No path is hard-coded: the roots come from the adapters.
 
-## Related use cases
+## 📝 Related use cases
 
 - Before: [UC-F1-04](../../../02-functional/f01-project-setup/use-cases/uc-f1-04-choose-the-ai-coding-tools-and-their-scope.md) (choose the AI coding tools and their scope), [UC-F1-07](../../../02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md) (generate the harness).
 - After: [UC-F3-01](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-01-upgrade-the-engine-and-the-managed-files.md), [UC-F3-05](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-05-diagnose-an-installation.md), [UC-F3-06](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-06-uninstall-the-harness-from-a-scope.md).
 - Flow: [FL-F3-02](../../../02-functional/f03-harness-lifecycle/flows/fl-f3-02-install-the-harness-at-global-scope.md).
 
-## Open questions
+## ❓ Open questions
 
 None.
 

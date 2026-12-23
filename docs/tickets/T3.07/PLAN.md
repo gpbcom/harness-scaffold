@@ -1,4 +1,4 @@
-# T3.07: Specification checks: sections, IDs, links, navigation
+# 🎫 T3.07: Specification checks: sections, IDs, links, navigation
 
 **Plan:** 🟢 Approved
 
@@ -9,19 +9,19 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [UC-F4-03](../../specs/02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md)
-- [BR-F4-07](../../specs/02-functional/f04-specifications/business-rules/br-f4-07-every-use-case-and-every-flow-has-its-flowchart.md)
-- [D29](../../specs/06-decisions/product/d29-flowcharts-are-mandatory.md)
-- [S-F4-01](../../specs/02-functional/f04-specifications/screens/s-f4-01-specification-check-report.md)
+- [📝 UC-F4-03](../../specs/02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md)
+- [📏 BR-F4-07](../../specs/02-functional/f04-specifications/business-rules/br-f4-07-every-use-case-and-every-flow-has-its-flowchart.md)
+- [📜 D29](../../specs/06-decisions/product/d29-flowcharts-are-mandatory.md)
+- [🖥️ S-F4-01](../../specs/02-functional/f04-specifications/screens/s-f4-01-specification-check-report.md)
 - [📏 BR-F4-01 One page per item, with its ID](../../specs/02-functional/f04-specifications/business-rules/br-f4-01-one-page-per-item-with-its-id.md)
 - [📏 BR-F4-02 IDs never change and are never reused](../../specs/02-functional/f04-specifications/business-rules/br-f4-02-ids-never-change-and-are-never-reused.md)
 - [📏 BR-F4-03 A page keeps its template's sections, in order, none blank](../../specs/02-functional/f04-specifications/business-rules/br-f4-03-a-page-keeps-its-template-s-sections-in-order-none-blank.md)
 - [🗃️ E-F4-01 Specification page](../../specs/02-functional/f04-specifications/data/e-f4-01-specification-page.md)
 - [🗃️ E-F4-02 Specification ID](../../specs/02-functional/f04-specifications/data/e-f4-02-specification-id.md)
-- [⏱️ Performance](../../specs/05-non-functional/performance.md#measure)
+- [Performance](../../specs/05-non-functional/performance.md#measure)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T3.07 delivers `hscaffold spec check [--folder <path>]`, the structural checks of UC-F4-03: sections, IDs, links, navigation and flowcharts. It prints the report of S-F4-01 and exits 0, 1 or 2. The command only reads, and makes no network call.
 
@@ -41,7 +41,7 @@ Then come:
 
 No task touches a file another open ticket holds. `structure/` holds exactly five Python files, the limit, and its base class is one folder up for that reason.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The command name `hscaffold spec check` and its exit codes (0, 1, 2) are Proposed in UC-F4-03 and the roadmap row; the ticket takes them as written there, to be confirmed by the owner.
 - The options `--path`, `--changed --base`, `--format json` and `--summary`, and `specs.checks`, are Proposed alternatives in UC-F4-03 and not in the roadmap row; the most conservative option is taken: they are not delivered unless the plan flags them for the reviewer.
@@ -74,7 +74,7 @@ No task touches a file another open ticket holds. `structure/` holds exactly fiv
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -109,7 +109,7 @@ No task touches a file another open ticket holds. `structure/` holds exactly fiv
 | 6 | [K19](#k19) First run on this repository's own specifications, every finding listed | 🐍 implementer | [K17](#k17) | [K20](#k20) |
 | 7 | [K20](#k20) READMEs of the spec module, the spec models and the command folder | 📝 doc-writer | [K09](#k09), [K10](#k10), [K11](#k11), [K12](#k12), [K13](#k13), [K14](#k14), [K15](#k15), [K16](#k16), [K17](#k17), [K18](#k18), [K19](#k19) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -196,7 +196,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the specification finding model and the check names
 
@@ -1144,7 +1144,7 @@ Redraw each graph with `python3 .claude/scripts/docs/readmes.py graph --folder <
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

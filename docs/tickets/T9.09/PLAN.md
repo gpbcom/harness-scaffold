@@ -1,4 +1,4 @@
-# T9.09: Technical documentation and guides to write a pack or an adapter
+# 🎫 T9.09: Technical documentation and guides to write a pack or an adapter
 
 **Plan:** 🟢 Approved
 
@@ -19,11 +19,11 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [🔌 I-T05-01 AI coding tool adapter interface](../../specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md)
 - [📌 REQ-T05-07 What a tool lacks is degraded and reported, never silently dropped](../../specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)
 - [📌 REQ-T08-01 Credentials in the operating system's keyring](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-01-credentials-in-the-operating-system-s-keyring.md)
-- [📖 T11 Documentation](../../specs/03-technical/t11-documentation/README.md)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
+- [⚙️ T11 Documentation](../../specs/03-technical/t11-documentation/README.md)
+- [Platforms](../../specs/05-non-functional/platforms.md#measure)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T9.09 writes the technical documentation in docs/technical/: architecture, layout, configuration, coding rules, the four interface pages (I-T02-01, I-T03-01, I-T04-01, I-T05-01) and the two guides. It also adds tests that check the pages against the code and run each guide's sample. No source module changes.
 
@@ -43,7 +43,7 @@ No file of an open ticket is changed. host.py (held by T7.01) and HarnessConfig 
 
 The relayed message ("Yes, claim and plan all 15") was addressed to the coordinator. It asks nothing of this planner, and nothing was changed for it (TKT-19).
 
-## Assumptions
+## 🧐 Assumptions
 
 - The roadmap row names the interfaces I-T02-01, I-T03-01, I-T04-01 and I-T05-01 only, so the pages of I-T06-01, I-T07-01 and I-T12-01 that REQ-T11-04 also lists are left out of this ticket.
 - The test that compares the signatures of the pages with the abstract classes is Proposed in REQ-T11-04 (criterion 3), and is built as proposed.
@@ -74,7 +74,7 @@ The relayed message ("Yes, claim and plan all 15") was addressed to the coordina
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -100,7 +100,7 @@ The relayed message ("Yes, claim and plan all 15") was addressed to the coordina
 | 2 | [K15](#k15) Docs: the READMEs of tests/contract and tests/layout for the new test folders | 📝 doc-writer | [K01](#k01), [K02](#k02), [K03](#k03), [K04](#k04), [K05](#k05), [K06](#k06), [K07](#k07) | none |
 | 3 | [K14](#k14) Docs: the technical entry page, its README and the site navigation | 📝 doc-writer | [K04](#k04), [K08](#k08), [K09](#k09), [K10](#k10), [K11](#k11), [K12](#k12), [K13](#k13) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -158,7 +158,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests: the technical overview pages and every link of docs/technical
 
@@ -186,9 +186,9 @@ What you build:
 4. `tests/layout/documentation/technical/test_link.py` (`TestTechnicalLinks`). It is parametrised over every `*.md` under `docs/technical/`, `README.md` and sub-folders included, with the path relative to `docs/technical/` as its id (`interfaces/ai-tool.md`). Check that `missing_targets()` is empty, that each backticked repository path exists and that each backticked dotted `hscaffold` name imports, by the rules of the interface.
 
 Specifications:
-- [REQ-T11-04](docs/specs/03-technical/t11-documentation/requirements/req-t11-04-technical-documentation.md), criteria 1 and 4.
-- [REQ-T01-06](docs/specs/03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md), the coding rules page.
-- [T11 Documentation](docs/specs/03-technical/t11-documentation/README.md).
+- [📌 REQ-T11-04](docs/specs/03-technical/t11-documentation/requirements/req-t11-04-technical-documentation.md), criteria 1 and 4.
+- [📌 REQ-T01-06](docs/specs/03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md), the coding rules page.
+- [⚙️ T11 Documentation](docs/specs/03-technical/t11-documentation/README.md).
 
 Follow AGENT.md's Tests section and the convention rules: one `Test<Subject>` class per file, test names as sentences, `typing` generics, no `|` unions, no `Any`, and no `__init__.py`.
 
@@ -338,8 +338,8 @@ Tests: tests/contract/guide/test_script.py, class TestGuideScript.
 Change `TestDocumentationSite` in `tests/layout/documentation/test_site.py` so that the planned navigation of the "Technical documentation" section lists the new pages of this ticket. Add `TECHNICAL_PAGES` and change `test_the_navigation_is_exactly_the_planned_one` exactly as the interface pins. Keep every other test as it is. `test_every_navigation_page_exists_and_starts_with_a_title` and the strict build test then cover the new pages too.
 
 Specifications:
-- [REQ-T11-04](docs/specs/03-technical/t11-documentation/requirements/req-t11-04-technical-documentation.md): criterion 6 (the documentation is part of the site) and criterion 4 (links resolve).
-- [T11 Documentation](docs/specs/03-technical/t11-documentation/README.md).
+- [📌 REQ-T11-04](docs/specs/03-technical/t11-documentation/requirements/req-t11-04-technical-documentation.md): criterion 6 (the documentation is part of the site) and criterion 4 (links resolve).
+- [⚙️ T11 Documentation](docs/specs/03-technical/t11-documentation/README.md).
 
 The pages and `mkdocs.yml` are written later by other tasks, so the navigation test and the page-title test fail until then, which is expected. Follow AGENT.md's Tests section and the convention rules (`ClassVar` constant above the methods, `typing` generics). Change no file outside your list.
 
@@ -393,9 +393,9 @@ Use `TechnicalPage` (tests/layout/documentation/technical/page/page.py) and `Int
 Also add one test showing that a signature change fails (TICKET.md criterion 8). Copy the real page's Signatures block, change one annotation in the copy, and assert that `differences` is not empty for it.
 
 Specifications:
-- [REQ-T11-04](docs/specs/03-technical/t11-documentation/requirements/req-t11-04-technical-documentation.md), criteria 2, 3 and 5.
-- [REQ-T01-05](docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md).
-- [I-T02-01](docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md), [I-T03-01](docs/specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md), [I-T04-01](docs/specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md), [I-T05-01](docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md).
+- [📌 REQ-T11-04](docs/specs/03-technical/t11-documentation/requirements/req-t11-04-technical-documentation.md), criteria 2, 3 and 5.
+- [📌 REQ-T01-05](docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md).
+- [🔌 I-T02-01](docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md), [I-T03-01](docs/specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md), [I-T04-01](docs/specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md), [I-T05-01](docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md).
 
 Read, and never change, `src/hscaffold/extension/adapter/git/host.py`: T7.01 holds it. The pages are not written yet, so the tests fail on them; that is expected. Follow AGENT.md's Tests section and the convention rules. Change no file outside your list.
 
@@ -465,10 +465,10 @@ It checks:
 A signature change of `LanguagePack` then breaks the sample of the guide, and this test fails until the guide is updated ([REQ-T11-05](docs/specs/03-technical/t11-documentation/requirements/req-t11-05-guides-to-write-a-language-pack-or-an-adapter.md), criterion 6).
 
 Specifications:
-- [REQ-T11-05](docs/specs/03-technical/t11-documentation/requirements/req-t11-05-guides-to-write-a-language-pack-or-an-adapter.md), criteria 1, 3, 5 and 6.
-- [I-T02-01](docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md).
-- [REQ-T01-05](docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md).
-- [REQ-T02-02](docs/specs/03-technical/t02-language-packs/requirements/req-t02-02-python-pack-uv-ruff-mypy-pytest.md) (toolchain defaults).
+- [📌 REQ-T11-05](docs/specs/03-technical/t11-documentation/requirements/req-t11-05-guides-to-write-a-language-pack-or-an-adapter.md), criteria 1, 3, 5 and 6.
+- [🔌 I-T02-01](docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md).
+- [📌 REQ-T01-05](docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md).
+- [📌 REQ-T02-02](docs/specs/03-technical/t02-language-packs/requirements/req-t02-02-python-pack-uv-ruff-mypy-pytest.md) (toolchain defaults).
 - [Platforms](docs/specs/05-non-functional/platforms.md): no shell, `pathlib` paths, `os.pathsep`.
 
 The guide is written later, so the tests fail on its absence; that is expected. Follow AGENT.md's Tests section and the convention rules. Change no file outside your list.
@@ -526,11 +526,11 @@ It checks:
 A signature change of `AiToolAdapter` then breaks the guide's sample, and this test fails until the guide is updated.
 
 Specifications:
-- [REQ-T11-05](docs/specs/03-technical/t11-documentation/requirements/req-t11-05-guides-to-write-a-language-pack-or-an-adapter.md), criteria 2, 3, 5 and 6.
-- [I-T05-01](docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md), [I-T03-01](docs/specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md), [I-T04-01](docs/specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md).
-- [REQ-T05-07](docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md).
-- [REQ-T08-01](docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-01-credentials-in-the-operating-system-s-keyring.md).
-- [REQ-T01-05](docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md).
+- [📌 REQ-T11-05](docs/specs/03-technical/t11-documentation/requirements/req-t11-05-guides-to-write-a-language-pack-or-an-adapter.md), criteria 2, 3, 5 and 6.
+- [🔌 I-T05-01](docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md), [I-T03-01](docs/specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md), [I-T04-01](docs/specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md).
+- [📌 REQ-T05-07](docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md).
+- [📌 REQ-T08-01](docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-01-credentials-in-the-operating-system-s-keyring.md).
+- [📌 REQ-T01-05](docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md).
 - [Platforms](docs/specs/05-non-functional/platforms.md).
 
 The guide is written later, so the tests fail on its absence; that is expected. Follow AGENT.md's Tests section and the convention rules. Change no file outside your list.
@@ -584,11 +584,11 @@ Write two pages of the technical documentation.
 `docs/technical/layout.md` describes the repository's layout as `docs/specs/03-technical/repository-layout.md` and AGENT.md give it: a `text` tree, then what each folder holds.
 
 Specifications:
-- [REQ-T11-04](docs/specs/03-technical/t11-documentation/requirements/req-t11-04-technical-documentation.md), criterion 1.
-- [REQ-T01-05](docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md).
-- [REQ-T01-06](docs/specs/03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md).
+- [📌 REQ-T11-04](docs/specs/03-technical/t11-documentation/requirements/req-t11-04-technical-documentation.md), criterion 1.
+- [📌 REQ-T01-05](docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md).
+- [📌 REQ-T01-06](docs/specs/03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md).
 - [docs/specs/03-technical/repository-layout.md](docs/specs/03-technical/repository-layout.md).
-- [T11 Documentation](docs/specs/03-technical/t11-documentation/README.md).
+- [⚙️ T11 Documentation](docs/specs/03-technical/t11-documentation/README.md).
 
 Write only what the specifications and the code state (TKT-8), in plain British English with no em dash, and name only files and classes that exist. Follow the page and link rules of the interface: absolute develop URLs for code, relative links for technical pages and specs. Change no other file.
 
@@ -647,9 +647,9 @@ Write two pages of the technical documentation.
 Link AGENT.md at its absolute develop URL rather than copying it.
 
 Specifications:
-- [REQ-T11-04](docs/specs/03-technical/t11-documentation/requirements/req-t11-04-technical-documentation.md), criterion 1.
-- [REQ-T01-06](docs/specs/03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md).
-- [T11 Documentation](docs/specs/03-technical/t11-documentation/README.md).
+- [📌 REQ-T11-04](docs/specs/03-technical/t11-documentation/requirements/req-t11-04-technical-documentation.md), criterion 1.
+- [📌 REQ-T01-06](docs/specs/03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md).
+- [⚙️ T11 Documentation](docs/specs/03-technical/t11-documentation/README.md).
 
 Write only what the specifications and the code state (TKT-8), in plain British English with no em dash. Follow the page and link rules of the interface. Change no other file.
 
@@ -706,10 +706,10 @@ Write the interface pages of `LanguagePack` and `GitHostAdapter`, each with the 
 The Git host page also states the reserved operations and the degradations of a missing capability. Read the code as it is when you run: `src/hscaffold/extension/pack/pack.py` and `src/hscaffold/extension/adapter/git/host.py`. Read host.py without changing it: T7.01 holds it.
 
 Specifications:
-- [I-T02-01](docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md), [I-T03-01](docs/specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md).
-- [REQ-T11-04](docs/specs/03-technical/t11-documentation/requirements/req-t11-04-technical-documentation.md), criteria 2 to 5.
-- [REQ-T01-05](docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md).
-- [REQ-T05-07](docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md) (degradations applied to hosts).
+- [🔌 I-T02-01](docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md), [I-T03-01](docs/specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md).
+- [📌 REQ-T11-04](docs/specs/03-technical/t11-documentation/requirements/req-t11-04-technical-documentation.md), criteria 2 to 5.
+- [📌 REQ-T01-05](docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md).
+- [📌 REQ-T05-07](docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md) (degradations applied to hosts).
 
 Write only what the specifications and the code state (TKT-8), in plain British English with no em dash. Link the code with absolute develop URLs, and the specifications and other technical pages relatively. Change no other file.
 
@@ -778,10 +778,10 @@ Write the interface pages of `ProjectToolAdapter` and `AiToolAdapter`, each with
 The AI coding tool page also states the project and global scopes and the lacks that replace a missing capability (REQ-T05-07). The project-management page states the degradations and the claimed-item and transition errors. Read the code as it is when you run: `src/hscaffold/extension/adapter/pm/tool.py` and `src/hscaffold/extension/adapter/ai/tool.py`.
 
 Specifications:
-- [I-T04-01](docs/specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md), [I-T05-01](docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md).
-- [REQ-T05-07](docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md).
-- [REQ-T11-04](docs/specs/03-technical/t11-documentation/requirements/req-t11-04-technical-documentation.md), criteria 2 to 5.
-- [REQ-T01-05](docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md).
+- [🔌 I-T04-01](docs/specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md), [I-T05-01](docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md).
+- [📌 REQ-T05-07](docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md).
+- [📌 REQ-T11-04](docs/specs/03-technical/t11-documentation/requirements/req-t11-04-technical-documentation.md), criteria 2 to 5.
+- [📌 REQ-T01-05](docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md).
 
 Write only what the specifications and the code state (TKT-8), in plain British English with no em dash. Link the code with absolute develop URLs, and the specifications and other technical pages relatively. Change no other file.
 
@@ -851,10 +851,10 @@ Write `docs/technical/guides/pack.md`. It walks a pack author from an empty pack
 The sample pack is written in the guide itself, one fenced block per file, each preceded by its file marker. A test extracts those files, installs them and runs the contract on them, so the code must be complete and correct: `SamplePack` must pass every check of `tests/contract/language/pack/contract.py`. Study `tests/contract/language/pack/fake/pack.py` (`FakeLanguagePack`) and `src/hscaffold/extension/pack/pack.py` to see what the contract requires: comment styles for each extension, `SELanguagePackToolchainUnknownError` for an unknown toolchain, nothing written to disk, and equal answers on repeated calls. Do not copy the fake: write a small pack for a made-up language.
 
 Specifications:
-- [REQ-T11-05](docs/specs/03-technical/t11-documentation/requirements/req-t11-05-guides-to-write-a-language-pack-or-an-adapter.md), criteria 1, 3, 5 and 6.
-- [I-T02-01](docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md).
-- [REQ-T02-02](docs/specs/03-technical/t02-language-packs/requirements/req-t02-02-python-pack-uv-ruff-mypy-pytest.md).
-- [REQ-T01-05](docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md).
+- [📌 REQ-T11-05](docs/specs/03-technical/t11-documentation/requirements/req-t11-05-guides-to-write-a-language-pack-or-an-adapter.md), criteria 1, 3, 5 and 6.
+- [🔌 I-T02-01](docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md).
+- [📌 REQ-T02-02](docs/specs/03-technical/t02-language-packs/requirements/req-t02-02-python-pack-uv-ruff-mypy-pytest.md).
+- [📌 REQ-T01-05](docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md).
 - [Platforms](docs/specs/05-non-functional/platforms.md).
 
 Plain British English, no em dash, no invented facts (TKT-8). Change no other file.
@@ -908,11 +908,11 @@ Write `docs/technical/guides/adapter.md`. It walks an adapter author from an emp
 The worked sample is an AI coding tool adapter, `SampleToolAdapter`, written in the guide's file blocks. A test extracts the files, installs them and runs `AiAdapterContract` and `tests/contract/ai/test_contract.py` on it, so the code must be complete and correct. Study `tests/contract/ai/fake/tool.py` (`FakeAiToolAdapter`), `tests/contract/ai/contract.py` and `src/hscaffold/extension/adapter/ai/tool.py`; do not copy the fake. For the Git host and project-management kinds, show what differs (base class, group, contract folder, degradations, reserved operations) in prose and short excerpts with no file marker.
 
 Specifications:
-- [REQ-T11-05](docs/specs/03-technical/t11-documentation/requirements/req-t11-05-guides-to-write-a-language-pack-or-an-adapter.md), criteria 2, 3, 5 and 6.
-- [I-T03-01](docs/specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md), [I-T04-01](docs/specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md), [I-T05-01](docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md).
-- [REQ-T05-07](docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md).
-- [REQ-T08-01](docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-01-credentials-in-the-operating-system-s-keyring.md).
-- [REQ-T01-05](docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md).
+- [📌 REQ-T11-05](docs/specs/03-technical/t11-documentation/requirements/req-t11-05-guides-to-write-a-language-pack-or-an-adapter.md), criteria 2, 3, 5 and 6.
+- [🔌 I-T03-01](docs/specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md), [I-T04-01](docs/specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md), [I-T05-01](docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md).
+- [📌 REQ-T05-07](docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md).
+- [📌 REQ-T08-01](docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-01-credentials-in-the-operating-system-s-keyring.md).
+- [📌 REQ-T01-05](docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md).
 - [Platforms](docs/specs/05-non-functional/platforms.md).
 
 Plain British English, no em dash, no invented facts (TKT-8). Change no other file.
@@ -1002,9 +1002,9 @@ Finish the technical documentation once every page exists.
 4. Run the link test on the four adapter pages. Change them only to fix what `tests/layout/documentation/technical/test_link.py` reports.
 
 Specifications:
-- [REQ-T11-04](docs/specs/03-technical/t11-documentation/requirements/req-t11-04-technical-documentation.md), criteria 1, 4 and 6.
-- [REQ-T11-05](docs/specs/03-technical/t11-documentation/requirements/req-t11-05-guides-to-write-a-language-pack-or-an-adapter.md).
-- [T11 Documentation](docs/specs/03-technical/t11-documentation/README.md).
+- [📌 REQ-T11-04](docs/specs/03-technical/t11-documentation/requirements/req-t11-04-technical-documentation.md), criteria 1, 4 and 6.
+- [📌 REQ-T11-05](docs/specs/03-technical/t11-documentation/requirements/req-t11-05-guides-to-write-a-language-pack-or-an-adapter.md).
+- [⚙️ T11 Documentation](docs/specs/03-technical/t11-documentation/README.md).
 - TKT-29 (`docs/harness/rules/tkt-29.md`).
 
 If a page another task wrote fails a test, report it in `blocked_by`: never change it (TKT-19). Plain British English, no em dash. Change no other file.
@@ -1040,7 +1040,7 @@ The link rules of the technical pages are checked by tests/layout/documentation/
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

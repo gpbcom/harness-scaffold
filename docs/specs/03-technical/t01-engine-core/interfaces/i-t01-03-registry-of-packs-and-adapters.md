@@ -4,11 +4,11 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Purpose
+## 🧭 Purpose
 
 The registry of language packs and adapters: how the engine finds what is installed beside it, whether first-party or third-party ([REQ-T01-05](../../../03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md), [D3](../../../06-decisions/product/d3-language-packs.md)). It is the one way a new language, Git host, project-management tool or AI coding tool reaches the engine, so that none changes it ([U07](../../../01-users/personas/u07-adapter-contributor.md)).
 
-## Operations
+## <a id="operations"></a>🕹️ Operations
 
 | Operation | Inputs | Output | Errors |
 | --- | --- | --- | --- |
@@ -23,27 +23,27 @@ The registry of language packs and adapters: how the engine finds what is instal
 
 The registry reads Python entry points. The groups are `hscaffold.language_packs`, `hscaffold.git_hosts`, `hscaffold.pm_tools` and `hscaffold.ai_tools` (Proposed, but `hscaffold.ai_tools`, confirmed by the owner on 2026-12-06). An entry point's name is the id used in `harness.yaml` (`python`, `github`, `jira`, `claude-code`) and its value is the class that implements the interface of its kind ([I-T02-01](../../../03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md), [I-T03-01](../../../03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md), [I-T04-01](../../../03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md), [I-T05-01](../../../03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md)).
 
-## Data exchanged
+## 🏷️ Data exchanged
 
 The registry takes entry points and returns classes; it holds no model. It describes each class as a name, a package, a package version and an interface version (a string such as `1`, Proposed). It never imports a pack or an adapter before one is asked for, so that a broken third-party package does not slow down or break the others (Proposed).
 
-## Errors
+## <a id="errors"></a>🚨 Errors
 
 `SERegistryUnknownNameError`, `SERegistryDuplicateNameError`, `SERegistryContractError` and `SERegistryImportError` (Proposed names, one family in `registry_errors.py`). The command that asks reports the message of [REQ-T09-06](../../../03-technical/t09-terminal-experience/requirements/req-t09-06-errors-that-say-what-to-do.md) and exits 2 for an unknown name in `harness.yaml`, and 1 for a package that fails to import. A package that fails is listed by `hscaffold doctor` and does not stop the listing of the others.
 
-## Implementations
+## 🪛 Implementations
 
 The first-party packs (`python`, `typescript`) and adapters (`github`, `gitlab`, `bitbucket`, `plain`, `github-projects`, `jira`, `gitlab`, `claude-code`, `codex`, `gemini`, `cursor`) are declared in the engine's own `pyproject.toml` under the same groups a third-party package uses (the repository layout page). A third-party package declares its entry point in its `pyproject.toml`, is installed with `pip`, `uv` or `pipx` beside the engine, and is found by the next command. No other registration step exists. A frozen binary holds the first-party ones only (Proposed, [D17](../../../06-decisions/distribution/d17-install-channels.md)). The workflow, agent, rule and language packs that come from a Git repository are data, not Python packages: they are fetched, pinned and checked by `fetch` and `pins`, and no code of them is imported ([REQ-T01-07](../../../03-technical/t01-engine-core/requirements/req-t01-07-packs-from-a-git-repository-versioned-signed-and-pinned.md)). A project that pins none is served by the entry points alone, as today ([D47](../../../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
 
-## Versioning
+## 🔖 Versioning
 
 Each kind's interface has a version, and an implementation declares the version it speaks. The engine supports the current interface version and the one before it. A change that adds an optional operation with a default keeps the version; a change that removes or changes an operation raises it and is a major version of the engine. A pack or an adapter on an unsupported version is refused with the versions it needs, never half loaded.
 
-## Tests
+## 🧪 Tests
 
 `tests/extension/registry/` installs a throw-away package that declares one entry point per kind and finds each, fetches a pack from a local Git repository and checks its pin, asks for an unknown name, installs two packages with the same name, and installs one that fails to import. `tests/contract/` runs the contract suite of the kind on every registered implementation. Run on the three systems.
 
-## Open questions
+## ❓ Open questions
 
 None.
 

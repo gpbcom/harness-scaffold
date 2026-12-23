@@ -4,37 +4,37 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Summary
+## 📑 Summary
 
 A [U05](../../../01-users/personas/u05-product-owner.md), a [U02](../../../01-users/personas/u02-developer.md) or an agent asks what cites one ID: `hscaffold spec impact <ID>` lists every page, ticket, task, test and file that cites it, from the ID graph. It only reads.
 
-## Personas
+## 👤 Personas
 
 [U05](../../../01-users/personas/u05-product-owner.md), [U02](../../../01-users/personas/u02-developer.md), [U03](../../../01-users/personas/u03-maintainer-of-an-existing-project.md).
 
-## Goal
+## 🎯 Goal
 
 Before changing an item, the person knows everything that depends on it.
 
-## Trigger
+## ⚡ Trigger
 
 The command `hscaffold spec impact <ID>` (Proposed name). Phase P3 (T3.35).
 
-## Frequency
+## ⏰ Frequency
 
 Before each change of an existing item, and by the contradiction search ([UC-F4-09](uc-f4-09-find-contradictions-across-the-specifications.md)).
 
-## Preconditions
+## 🛫 Preconditions
 
 - The specifications folder exists.
 - The ID is allocated ([E-F4-02](../data/e-f4-02-specification-id.md)).
 
-## Postconditions
+## 🛬 Postconditions
 
 - **Success:** the list is printed and nothing changed.
 - **Failure:** an unknown ID is named with the closest IDs.
 
-## Main flow
+## 👣 Main flow
 
 1. The person runs `hscaffold spec impact BR-F4-08`.
 2. `hscaffold` builds the ID graph from the pages, the ticket folders, the plans, the tests and the code comments.
@@ -42,47 +42,47 @@ Before each change of an existing item, and by the contradiction search ([UC-F4-
 4. `hscaffold` prints the citing items, grouped by kind: pages, tickets, plan tasks, tests, files, with the line of each citation.
 5. It exits with `0`.
 
-## Alternative flows
+## 🛤️ Alternative flows
 
 - **A1, from step 1: JSON.** `--format json` prints the same items as a list of objects.
 - **A2, from step 4: nothing cites it.** `hscaffold` prints "Nothing cites BR-F4-08." and exits with `0`.
 - **A3, from step 1: several IDs.** The ID may be repeated, and the union is printed.
 
-## Error flows
+## 🚨 Error flows
 
 - **E1, step 3: the ID is not allocated.** The command names it, lists the closest IDs and exits with `2`.
 - **E2, step 2: a ticket folder is unreadable.** It is named in a warning and the rest is listed.
 
-## Business rules
+## 📏 Business rules
 
 [BR-F4-02](../business-rules/br-f4-02-ids-never-change-and-are-never-reused.md), [BR-F4-01](../business-rules/br-f4-01-one-page-per-item-with-its-id.md).
 
-## Entities
+## 🗃️ Entities
 
 [E-F4-02](../data/e-f4-02-specification-id.md), [E-F4-01](../data/e-f4-01-specification-page.md).
 
-## Commands and configuration
+## 🎛️ Commands and configuration
 
 - `hscaffold spec impact <ID>... [--format text|json]` (Proposed).
 - `harness.yaml`: `specs.folder`, `specs.owners` (Proposed).
 
-## Files written
+## 📁 Files written
 
 None.
 
-## Adapters involved
+## 🪛 Adapters involved
 
 None. No network call is made.
 
-## AI involvement
+## 🤖 AI involvement
 
 None.
 
-## Terminal screens
+## 🖥️ Terminal screens
 
 The list prints as plain lines, page then line then kind, with the layout of [S-F4-01](../screens/s-f4-01-specification-check-report.md) (Proposed).
 
-## Flowchart
+## 🔀 Flowchart
 
 ```mermaid
 flowchart TD
@@ -97,7 +97,7 @@ flowchart TD
     F -->|yes| H["Print the items by kind with their lines, exit 0"]
 ```
 
-## Sequence diagram
+## 🎬 Sequence diagram
 
 ```mermaid
 sequenceDiagram
@@ -113,7 +113,7 @@ sequenceDiagram
     H-->>P: the list, exit 0
 ```
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given an ID cited by two pages, one ticket and one test, when the command runs, then the four items are listed with their lines.
 2. Given an ID nothing cites, when the command runs, then it prints "Nothing cites <ID>." and exits `0`.
@@ -121,16 +121,16 @@ sequenceDiagram
 4. Given `--format json`, when the command runs, then the output is valid JSON with the same items.
 5. Given any run, when it ends, then no file changed.
 
-## Non-functional notes
+## 🎚️ Non-functional notes
 
 - About 1 000 pages and 500 tickets in under 10 seconds (Proposed).
 - Items are sorted by kind, path and line, so two runs print the same text.
 
-## Related use cases
+## 📝 Related use cases
 
 [UC-F4-03](uc-f4-03-check-the-specifications.md), [UC-F4-08](uc-f4-08-check-the-wording-and-terminology-of-a-change.md), [UC-F4-09](uc-f4-09-find-contradictions-across-the-specifications.md), [UC-F4-11](uc-f4-11-propose-a-change-as-a-delta.md).
 
-## Open questions
+## ❓ Open questions
 
 None.
 

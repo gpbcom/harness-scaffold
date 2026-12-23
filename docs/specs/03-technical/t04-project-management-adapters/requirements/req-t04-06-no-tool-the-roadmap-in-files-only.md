@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 The engine must work with no project-management tool: a "no tool" adapter, chosen by `project-management.tool: none`, must leave the roadmap in files only, answer every call as a no-op that says so, and let the QA fleet's filed issues go to a file sink.
 
-## Why
+## 💭 Why
 
 [D6](../../../06-decisions/product/d6-project-management-tools-of-the-first-release.md): a project with no tool keeps its roadmap in files. A small team, a project on plain Git and a trial of the tool all need the tickets to work without a board ([UC-F6-01](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-01-create-the-board-from-the-roadmap.md), [UC-F8-05](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-05-report-bugs-and-usability-issues.md)).
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given `project-management.tool: none`, when `hscaffold board create` runs, then it creates nothing, says the roadmap stays in files only, and exits 0.
 2. Given the no-tool adapter, when the contract suite runs, then it passes it with every operation a no-op that says so, reported once per run.
@@ -21,23 +21,23 @@ The engine must work with no project-management tool: a "no tool" adapter, chose
 5. Given no tool, when the QA fleet files a bug, then it is written to the file sink, a folder of Markdown and JSON files in the run folder, once per fingerprint, and the report says so ([UC-F8-05](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-05-report-bugs-and-usability-issues.md)).
 6. Given a person who later picks a tool, when the configuration changes, then `board create` builds the board from the roadmap's files ([UC-F3-07](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-07-add-or-remove-a-language-an-adapter-or-a-module.md)).
 
-## Measure
+## 📊 Measure
 
 Commands that fail because no tool is set: 0. Operations of the no-tool adapter that print an error: 0.
 
-## Priority
+## 🚦 Priority
 
 Must.
 
-## Capabilities served
+## 🔗 Capabilities served
 
 [F6](../../../02-functional/f06-board-gitflow-and-release/README.md), [F8](../../../02-functional/f08-qa-persona-fleet/README.md), [F5](../../../02-functional/f05-tickets/README.md), [F1](../../../02-functional/f01-project-setup/README.md) (the wizard offers "none").
 
-## Tests
+## 🧪 Tests
 
 `tests/contract/` runs the suite on the no-tool adapter; `tests/module/board/` runs the board commands with it. Run on the three systems ([P4](../../../00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md), ticket T4.08).
 
-## Open questions
+## ❓ Open questions
 
 None.
 

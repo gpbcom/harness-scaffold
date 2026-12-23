@@ -1,4 +1,4 @@
-# T9.04: winget and Scoop
+# 🎫 T9.04: winget and Scoop
 
 **Plan:** 🟢 Approved
 
@@ -12,11 +12,11 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📌 REQ-T10-04 winget and Scoop](../../specs/03-technical/t10-distribution/requirements/req-t10-04-winget-and-scoop.md)
 - [📜 D17 Install channels](../../specs/06-decisions/distribution/d17-install-channels.md)
 - [📌 REQ-T10-06 Checksums and signatures](../../specs/03-technical/t10-distribution/requirements/req-t10-06-checksums-and-signatures.md)
-- [📦 T10 Distribution](../../specs/03-technical/t10-distribution/README.md)
+- [⚙️ T10 Distribution](../../specs/03-technical/t10-distribution/README.md)
 - [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T9.04 adds the winget and Scoop channels for Windows (REQ-T10-04, REQ-T10-06 and D17). It works the same way as the existing `packaging/pypi/` and `packaging/freeze/` scripts.
 
@@ -45,7 +45,7 @@ T9.04 adds the winget and Scoop channels for Windows (REQ-T10-04, REQ-T10-06 and
 
 **The relayed request.** It asked to "claim all the tickets" and to plan only those that will run at the same time first. It was addressed to the coordinator, so I took no action on it and planned only T9.04.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The exact bucket name and the winget package identifier are decided with this ticket (Proposed): the manifests are tested from local paths, so the names are not needed to verify them.
 - Until the binaries of T9.01 and the checksums of T9.06 exist, the tests use a test release's archive and hash.
@@ -68,7 +68,7 @@ T9.04 adds the winget and Scoop channels for Windows (REQ-T10-04, REQ-T10-06 and
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -87,7 +87,7 @@ T9.04 adds the winget and Scoop channels for Windows (REQ-T10-04, REQ-T10-06 and
 | 3 | [K07](#k07) README of packaging/: the winget and Scoop manifests | 📝 doc-writer | [K04](#k04), [K05](#k05), [K06](#k06) | none |
 | 3 | [K08](#k08) README of .github/workflows/: the package-winget-scoop workflow | 📝 doc-writer | [K06](#k06) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -120,7 +120,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests: the winget manifest generator
 
@@ -685,7 +685,7 @@ Do not touch `.graphify/` (TKT-29). British English, no em dash, every link rela
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

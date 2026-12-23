@@ -1,4 +1,4 @@
-## Review: T1.10, confirm fixes (round 1, continuing the previous run)
+## 🔍 Review: T1.10, confirm fixes (round 1, continuing the previous run)
 
 **Verdict:** approve. No blocking finding is left.
 

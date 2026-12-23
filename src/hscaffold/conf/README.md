@@ -151,6 +151,9 @@ The `document-icons` section holds the one list of icons that every generated do
 2. **`group`**, which one of `state`, `kind`, `section` or `navigation` the legend lists the entry under;
 3. **`icon`**, the emoji written in the document, and **`words`**, the meanings the legend gives it.
 
+The `section` entries name the sections of a document, and the `review` entry is one of them: the 🔍 icon, with the word
+`Review`, for the code review of a ticket.
+
 A placeholder of a template is replaced when the document is written. A placeholder that names an unknown entry, or a
 badge word the entry does not have, is refused with `SEDocumentIconUnknown` or `SEDocumentIconWordUnknown` rather than
 written as text:

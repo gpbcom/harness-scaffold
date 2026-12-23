@@ -1,33 +1,33 @@
-# T1.03: Implementation choices
+# 🎫 T1.03: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - An override replaces or extends the generated text, is skipped with a named error when invalid, is kept when orphan, and is never rewritten (acceptance criteria 1 to 5 of [TICKET.md](TICKET.md)).
 - One class per file, one entity per folder, Pydantic models that never log, async after sync, a log before each `raise` and a docstring on everything ([AGENT.md](../../../AGENT.md)).
 - `match`/`case` branches on enums, and the same input gives the same bytes ([AGENT.md](../../../AGENT.md), [reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)).
 - The names `.hscaffold/overrides/`, the extend header and `SEOverrideInvalid` are those of I-T07-01, still Proposed ([TICKET.md](TICKET.md)).
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | Where the BOM is removed | In `OverrideMerge.parse` | `utf-8-sig` in `OverrideFolder.read` | A literal invisible character in the code |
-| [D2](#d2) | How an override is read | Strict UTF-8 on raw bytes, errors to `SEOverrideInvalid` | Reuse `TextFile.read` | A second read path beside `TextFile` |
-| [D3](#d3) | Path containment | Lexical check, then `resolve().is_relative_to` | Resolved check only, or reject symlinks | The colon clause does not do what it claims |
-| [D4](#d4) | Dispatch of the merge | Nested `match` on mode then format | Dict dispatch or `if` chains | More verbose |
-| [D5](#d5) | Deep merge | Recursive helper building new values | `copy.deepcopy` then in-place update | A helper to maintain |
-| [D6](#d6) | Raise helpers | Helpers build the error, the log sits beside each `raise` | The helper logs and returns | Some repetition |
-| [D7](#d7) | Model validators | Written inline | A shared `_stripped` helper | Repetition in `OverrideReport` |
-| [D8](#d8) | `after` validator signature | Keep `self` with `# noqa: N804` | Rename to `cls` | One noqa comment |
-| [D9](#d9) | Mutable defaults | `default_factory` | Literal `{}` and `[]` | None |
-| [D10](#d10) | README work | Extend both READMEs in place, state what the code does | Rewrite from the template | Longer pages |
-| [D11](#d11) | Model class diagram | `OverrideFormat` as a node, no edge to `Override` | Keep the `o--` edge | The diagram shows no link, the prose explains it |
-| [D12](#d12) | Test layout | Exception tests inside the model tests, parametrised bad values | Separate files, one test per case | Longer files, failing case only in the id |
-| [D13](#d13) | Test fixtures and assertions | Fresh fixtures, parsed JSON, real filesystem snapshot | Shared fixtures, exact bytes, mocks | Tests rely on `tmp_path` timestamps |
+| [📜 D1](#d1) | Where the BOM is removed | In `OverrideMerge.parse` | `utf-8-sig` in `OverrideFolder.read` | A literal invisible character in the code |
+| [📜 D2](#d2) | How an override is read | Strict UTF-8 on raw bytes, errors to `SEOverrideInvalid` | Reuse `TextFile.read` | A second read path beside `TextFile` |
+| [📜 D3](#d3) | Path containment | Lexical check, then `resolve().is_relative_to` | Resolved check only, or reject symlinks | The colon clause does not do what it claims |
+| [📜 D4](#d4) | Dispatch of the merge | Nested `match` on mode then format | Dict dispatch or `if` chains | More verbose |
+| [📜 D5](#d5) | Deep merge | Recursive helper building new values | `copy.deepcopy` then in-place update | A helper to maintain |
+| [📜 D6](#d6) | Raise helpers | Helpers build the error, the log sits beside each `raise` | The helper logs and returns | Some repetition |
+| [📜 D7](#d7) | Model validators | Written inline | A shared `_stripped` helper | Repetition in `OverrideReport` |
+| [📜 D8](#d8) | `after` validator signature | Keep `self` with `# noqa: N804` | Rename to `cls` | One noqa comment |
+| [📜 D9](#d9) | Mutable defaults | `default_factory` | Literal `{}` and `[]` | None |
+| [📜 D10](#d10) | README work | Extend both READMEs in place, state what the code does | Rewrite from the template | Longer pages |
+| [📜 D11](#d11) | Model class diagram | `OverrideFormat` as a node, no edge to `Override` | Keep the `o--` edge | The diagram shows no link, the prose explains it |
+| [📜 D12](#d12) | Test layout | Exception tests inside the model tests, parametrised bad values | Separate files, one test per case | Longer files, failing case only in the id |
+| [📜 D13](#d13) | Test fixtures and assertions | Fresh fixtures, parsed JSON, real filesystem snapshot | Shared fixtures, exact bytes, mocks | Tests rely on `tmp_path` timestamps |
 
-## <a id="d1"></a>D1: Where the BOM is removed
+## <a id="d1"></a>📜 D1: Where the BOM is removed
 
 **Chosen:** strip one leading U+FEFF in `parse` · **Where:** [`override_merge.py:278`](../../../src/hscaffold/managed/overrides/merges/override_merge.py#L278) · **Source:** fix after review round 1 (K05, K02, K03, K06)
 
@@ -40,7 +40,7 @@
 
 **Revisit when:** a second reader of override text appears that is not `parse`.
 
-## <a id="d2"></a>D2: How an override is read
+## <a id="d2"></a>📜 D2: How an override is read
 
 **Chosen:** `read_bytes().decode("utf-8")` · **Where:** [`override_folder.py:129`](../../../src/hscaffold/managed/overrides/override_folder.py#L129) · **Source:** K06
 
@@ -53,7 +53,7 @@
 
 **Revisit when:** `TextFile` can raise the caller's exception.
 
-## <a id="d3"></a>D3: Path containment
+## <a id="d3"></a>📜 D3: Path containment
 
 **Chosen:** reject `..` segments and absolute paths, then `resolve().is_relative_to(path.resolve())` · **Where:** [`override_folder.py:81`](../../../src/hscaffold/managed/overrides/override_folder.py#L81) · **Source:** K06
 
@@ -67,7 +67,7 @@
 
 **Revisit when:** the follow-up on the drive-letter test is done.
 
-## <a id="d4"></a>D4: Dispatch of the merge
+## <a id="d4"></a>📜 D4: Dispatch of the merge
 
 **Chosen:** nested `match` with `_merge_json`, `_merge_yaml`, `_merge_text`, `_replace` · **Where:** [`override_merge.py:293`](../../../src/hscaffold/managed/overrides/merges/override_merge.py#L293) · **Source:** K05
 
@@ -81,7 +81,7 @@
 
 **Revisit when:** a new format makes the nesting deeper.
 
-## <a id="d5"></a>D5: Deep merge
+## <a id="d5"></a>📜 D5: Deep merge
 
 **Chosen:** a recursive helper building new dicts and lists · **Where:** [`override_merge.py:139`](../../../src/hscaffold/managed/overrides/merges/override_merge.py#L139) · **Source:** K05
 
@@ -94,7 +94,7 @@
 
 **Revisit when:** lists need a merge rule other than the one written.
 
-## <a id="d6"></a>D6: Raise helpers
+## <a id="d6"></a>📜 D6: Raise helpers
 
 **Chosen:** `_invalid` and `_escapes` only build the error, and each raise site logs first · **Where:** [`override_merge.py:54`](../../../src/hscaffold/managed/overrides/merges/override_merge.py#L54), [`override_folder.py:67`](../../../src/hscaffold/managed/overrides/override_folder.py#L67) · **Source:** K05, K06
 
@@ -107,7 +107,7 @@
 
 **Revisit when:** the scanner learns to follow a helper.
 
-## <a id="d7"></a>D7: Model validators
+## <a id="d7"></a>📜 D7: Model validators
 
 **Chosen:** inline validators · **Where:** [`override_report.py`](../../../src/hscaffold/models/managed/overrides/override_report.py) · **Source:** K04
 
@@ -120,7 +120,7 @@
 
 **Revisit when:** a third model needs the same checks.
 
-## <a id="d8"></a>D8: Signature of the `after` validator
+## <a id="d8"></a>📜 D8: Signature of the `after` validator
 
 **Chosen:** keep `self` with `# noqa: N804` · **Where:** [`override_report.py:135`](../../../src/hscaffold/models/managed/overrides/override_report.py#L135) · **Source:** K04
 
@@ -133,7 +133,7 @@
 
 **Revisit when:** ruff stops flagging it.
 
-## <a id="d9"></a>D9: Mutable defaults
+## <a id="d9"></a>📜 D9: Mutable defaults
 
 **Chosen:** `default_factory` for dict and list fields · **Where:** [`override_report.py:19`](../../../src/hscaffold/models/managed/overrides/override_report.py#L19) · **Source:** K04
 
@@ -146,7 +146,7 @@
 
 **Revisit when:** not expected.
 
-## <a id="d10"></a>D10: README work
+## <a id="d10"></a>📜 D10: README work
 
 **Chosen:** extend both READMEs in place and describe the read as the code does it · **Where:** [`managed/README.md`](../../../src/hscaffold/managed/README.md) · **Source:** K07
 
@@ -160,7 +160,7 @@
 
 **Revisit when:** a later ticket wires `merge_all` into plan and apply.
 
-## <a id="d11"></a>D11: Model class diagram
+## <a id="d11"></a>📜 D11: Model class diagram
 
 **Chosen:** `OverrideFormat` as its own node, the `OverrideReport o-- Override` edge removed, a note that the report holds paths and texts · **Where:** [`models/managed/README.md`](../../../src/hscaffold/models/managed/README.md) · **Source:** K07, review round 1
 
@@ -174,7 +174,7 @@
 
 **Revisit when:** the report holds `Override` models.
 
-## <a id="d12"></a>D12: Test layout
+## <a id="d12"></a>📜 D12: Test layout
 
 **Chosen:** exception contract tests inside the model test files, and one parametrised `test_rejects_bad_values` per model · **Where:** [`test_override.py`](../../../tests/models/managed/overrides/test_override.py), [`test_override_report.py`](../../../tests/models/managed/overrides/test_override_report.py) · **Source:** K01
 
@@ -188,7 +188,7 @@
 
 **Revisit when:** the folder is split by entity.
 
-## <a id="d13"></a>D13: Test fixtures and assertions
+## <a id="d13"></a>📜 D13: Test fixtures and assertions
 
 **Chosen:** fresh fixtures per test, parsed values for merge semantics and exact bytes only for the JSON format and YAML, the real filesystem with a (bytes, mtime ns) snapshot and no sleeping · **Where:** [`conftest.py`](../../../tests/managed/overrides/merges/override_merge/conftest.py), [`helpers.py`](../../../tests/managed/overrides/override_folder/helpers.py), [`test_override_folder_generation.py`](../../../tests/managed/overrides/override_folder/test_override_folder_generation.py) · **Source:** K02, K03
 
@@ -202,6 +202,6 @@
 
 **Revisit when:** a flaky mtime failure appears.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 - K06, strict UTF-8 on raw bytes rather than `TextFile`, accepted because `parse` removes the BOM (REQ-T07-05): supports [D1](#d1) and [D2](#d2).

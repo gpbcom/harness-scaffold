@@ -1,4 +1,4 @@
-# T4.17: Pipelines of projects with images, an API or front ends
+# 🎫 T4.17: Pipelines of projects with images, an API or front ends
 
 **Plan:** 🟢 Approved
 
@@ -9,15 +9,15 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T03-08](../../specs/03-technical/t03-git-host-adapters/requirements/req-t03-08-pipelines-of-projects-with-images-an-api-or-front-ends.md)
+- [📌 REQ-T03-08](../../specs/03-technical/t03-git-host-adapters/requirements/req-t03-08-pipelines-of-projects-with-images-an-api-or-front-ends.md)
 - [📌 REQ-T03-06: The CI pipeline of each host](../../specs/03-technical/t03-git-host-adapters/requirements/req-t03-06-the-ci-pipeline-of-each-host.md)
 - [📌 REQ-T07-03: Overrides merged at every generation](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-03-overrides-merged-at-every-generation.md)
 - [📜 D42: CI minutes spent where they find faults](../../specs/06-decisions/technical/d42-ci-minutes-spent-where-they-find-faults.md)
 - [📜 D47: V2 keeps today's behaviour and asks when in doubt](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
+- [Platforms](../../specs/05-non-functional/platforms.md#measure)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T4.17 adds four safeguards to the CI pipelines that the engine renders for GitHub, GitLab and Bitbucket. They are one image tag per run with signing retried, Playwright gated on changed paths, each openapi.json exported under two hash seeds and compared, and an image scan on a fresh build without cache. A project turns them on with a new, optional `git.pipeline` section of harness.yaml. When the section is absent or sets nothing, the rendered pipeline is byte for byte the one from T4.07 (REQ-T03-08 criteria 5 and 8, D47).
 
@@ -39,7 +39,7 @@ T4.17 adds four safeguards to the CI pipelines that the engine renders for GitHu
 - The adapters' Python (`github.py`, `gitlab.py`, `bitbucket.py`, `host.py`), which T7.01 holds: their `pipeline_files` stays as it is.
 - Files that T3.37 holds, with one exception, `model/core/config/README.md` and its `.graphify/` folder. The README check requires one task of this ticket to own them, so the ticket waits for T3.37 to finish (see the assumptions).
 
-## Assumptions
+## 🧐 Assumptions
 
 - The roadmap row cites REQ-T03-08 but no use case or business rule, so the acceptance criteria name the requirement's own criteria.
 - REQ-T03-08 is still proposed: the tag made of the commit identifier and the run number, up to three signing retries and `PYTHONHASHSEED` for Python projects are "(Proposed)" values, taken as written until the owner confirms them.
@@ -64,7 +64,7 @@ T4.17 adds four safeguards to the CI pipelines that the engine renders for GitHu
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -89,7 +89,7 @@ T4.17 adds four safeguards to the CI pipelines that the engine renders for GitHu
 | 4 | [K11](#k11) Bitbucket's templates of the image, scan and Playwright steps | 🐍 implementer | [K09](#k09) | [K12](#k12) |
 | 5 | [K12](#k12) READMEs of module/setup, conf and model/core/config | 📝 doc-writer | [K08](#k08), [K09](#k09), [K10](#k10), [K11](#k11) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -139,7 +139,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the git.pipeline models and the GitConfig.pipeline field
 
@@ -1218,7 +1218,7 @@ Write in plain British English, with no em dashes. Leave the container READMEs (
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

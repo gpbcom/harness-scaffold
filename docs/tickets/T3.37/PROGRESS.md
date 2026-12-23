@@ -1,22 +1,22 @@
-# T3.37: Change proposals as deltas, opt-in, progress
+# 🎫 T3.37: Change proposals as deltas, opt-in, progress
 
-**Status:** 🟡 Planned
+**Status:** 📋 Planned
 
 <!-- ticket:specs -->
 ## 📚 Specifications
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [E-F4-05](../../specs/02-functional/f04-specifications/data/e-f4-05-change-proposal.md)
-- [UC-F4-11](../../specs/02-functional/f04-specifications/use-cases/uc-f4-11-propose-a-change-as-a-delta.md)
-- [BR-F4-11](../../specs/02-functional/f04-specifications/business-rules/br-f4-11-in-place-editing-stays-the-default.md)
+- [🗃️ E-F4-05](../../specs/02-functional/f04-specifications/data/e-f4-05-change-proposal.md)
+- [📝 UC-F4-11](../../specs/02-functional/f04-specifications/use-cases/uc-f4-11-propose-a-change-as-a-delta.md)
+- [📏 BR-F4-11](../../specs/02-functional/f04-specifications/business-rules/br-f4-11-in-place-editing-stays-the-default.md)
 - [📏 BR-F4-02 IDs never change and are never reused](../../specs/02-functional/f04-specifications/business-rules/br-f4-02-ids-never-change-and-are-never-reused.md)
 - [📏 BR-F3-08 Nothing is written without the person's approval](../../specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md)
 - [📏 BR-F4-08 The semantic checks ask, and never change the behaviour](../../specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)
 - [📜 D47 V2 keeps today's behaviour and asks when in doubt](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
 <!-- /ticket:specs -->
 
-## 📝 Events
+## 📆 Events
 
 | Time | Event | By | Result |
 | --- | --- | --- | --- |

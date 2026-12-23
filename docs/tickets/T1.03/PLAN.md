@@ -1,4 +1,4 @@
-# T1.03 Plan: Overrides folder merged at generation
+# 🎫 T1.03 Plan: Overrides folder merged at generation
 
 **Plan:** 🟢 Approved
 
@@ -9,17 +9,17 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [I-T07-01 Template and override layout](../../specs/03-technical/t07-templates-and-managed-files/interfaces/i-t07-01-template-and-override-layout.md)
-- [REQ-T07-03](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-03-overrides-merged-at-every-generation.md)
-- [BR-F3-02](../../specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-02-an-override-is-never-overwritten.md)
+- [🔌 I-T07-01 Template and override layout](../../specs/03-technical/t07-templates-and-managed-files/interfaces/i-t07-01-template-and-override-layout.md)
+- [📌 REQ-T07-03](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-03-overrides-merged-at-every-generation.md)
+- [📏 BR-F3-02](../../specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-02-an-override-is-never-overwritten.md)
 - [📝 UC-F3-02 Customise a managed file through an override](../../specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-02-customise-a-managed-file-through-an-override.md)
 - [🗃️ E-F3-02 Override](../../specs/02-functional/f03-harness-lifecycle/data/e-f3-02-override.md)
 - [📜 D15 Managed files plus overrides](../../specs/06-decisions/product/d15-managed-files-plus-overrides.md)
 - [⚙️ T7 Templates and managed files](../../specs/03-technical/t07-templates-and-managed-files/README.md)
-- [🔁 Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
+- [Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T1.03 adds the overrides of E-F3-02 to the engine in a new entity folder, `src/hscaffold/managed/overrides/`. The work is split into 7 tasks across 5 waves: 3 test-writer tasks first, then 3 implementer tasks, then 1 doc-writer task.
 
@@ -30,7 +30,7 @@ T1.03 adds the overrides of E-F3-02 to the engine in a new entity folder, `src/h
 
 The planner facts show no other open ticket, no folder near the five-file limit, and no change needed to `pyproject.toml` or `uv.lock` (PyYAML is already used).
 
-## Assumptions
+## 🧐 Assumptions
 
 - Names and syntax marked Proposed (`.hscaffold/overrides/`, the extend mode and header, `project.overrides-dir`, `hscaffold override add`) are taken as written in I-T07-01 and E-F3-02 and are not final until the owner confirms them.
 - Global-scope overrides folder and the "needs review" state for a missing extend anchor are Proposed, so they are left out of the acceptance criteria.
@@ -56,7 +56,7 @@ The planner facts show no other open ticket, no folder near the five-file limit,
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -76,7 +76,7 @@ The planner facts show no other open ticket, no folder near the five-file limit,
 | 4 | [K06](#k06) OverrideFolder: read the overrides folder, list orphans and merge a generation | 🐍 implementer | [K03](#k03), [K04](#k04), [K05](#k05) | [K07](#k07) |
 | 5 | [K07](#k07) README of src/hscaffold/managed/ with its graph | 📝 doc-writer | [K04](#k04), [K05](#k05), [K06](#k06) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -116,7 +116,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the override models: OverrideFormat, OverrideMode, Override and OverrideReport
 
@@ -419,7 +419,7 @@ Rewrite src/hscaffold/managed/README.md, today a placeholder, into the shape the
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

@@ -1,4 +1,4 @@
-# T3.30: Every write approved by the person, never into the engine's own repository
+# 🎫 T3.30: Every write approved by the person, never into the engine's own repository
 
 **Plan:** 🟢 Approved
 
@@ -9,17 +9,17 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [BR-F3-08](../../specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md)
-- [REQ-T07-06](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-06-preview-of-every-change.md)
-- [REQ-T08-07](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-07-an-agent-never-confirms-a-write-for-the-person.md)
-- [REQ-T13-01](../../specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md)
-- [BR-F3-09](../../specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-09-the-engine-never-manages-its-own-repository-unless-told-to.md)
-- [REQ-T07-08](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-08-changes-a-project-needs-come-as-one-previewed-change-set.md)
+- [📏 BR-F3-08](../../specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md)
+- [📌 REQ-T07-06](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-06-preview-of-every-change.md)
+- [📌 REQ-T08-07](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-07-an-agent-never-confirms-a-write-for-the-person.md)
+- [📌 REQ-T13-01](../../specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md)
+- [📏 BR-F3-09](../../specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-09-the-engine-never-manages-its-own-repository-unless-told-to.md)
+- [📌 REQ-T07-08](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-08-changes-a-project-needs-come-as-one-previewed-change-set.md)
 - [📜 D49 Nothing is written without the person's approval, nor into the engine's own repository](../../specs/06-decisions/product/d49-nothing-written-without-the-person-s-approval.md)
 - [📝 UC-F3-01 Upgrade the engine and the managed files](../../specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-01-upgrade-the-engine-and-the-managed-files.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T3.30 in 19 tasks across 3 waves. Wave 1 has 8 test-writer tasks, one per behaviour. Wave 2 builds the code:
 - the change-set models in model/module/lifecycle/approval/change/
@@ -36,7 +36,7 @@ No task touches a file held by T3.37, T5.26 or T7.01. Because of that, the `dogf
 
 The relayed user request ("Yes, claim and plan all 15") was addressed to the coordinator. This plan does nothing for it beyond planning T3.30.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The ticket graph names T1.10 and T3.13 as prerequisites, so the hook catalogue and the existing `upgrade` are used as those tickets deliver them, not rebuilt here.
 - The key `dogfooding`, the hook name `guard-confirm` and the way the engine recognises its own repository (the project name in `pyproject.toml` and the `origin` remote) are Proposed in the specifications, taken as written.
@@ -62,7 +62,7 @@ The relayed user request ("Yes, claim and plan all 15") was addressed to the coo
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -93,7 +93,7 @@ The relayed user request ("Yes, claim and plan all 15") was addressed to the coo
 | 4 | [K18](#k18) READMEs of module/rule and model/module/rule | 📝 doc-writer | [K13](#k13), [K14](#k14) | none |
 | 4 | [K19](#k19) READMEs of the four AI tool adapters and of conf/ | 📝 doc-writer | [K15](#k15), [K16](#k16) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -157,7 +157,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the change-set models (RequiredChange, RequiredChangeSet, ChangeCaller)
 
@@ -1148,7 +1148,7 @@ Link REQ-T08-07 (docs/specs/03-technical/t08-credentials-and-safety/requirements
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

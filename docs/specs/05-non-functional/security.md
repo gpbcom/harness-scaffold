@@ -1,10 +1,10 @@
 🏠 [Harness-Scaffold specifications](../README.md) › 📏 [Non-functional requirements](README.md) › 🔐 Security
 
-# 🔐 Security
+# 🎚️ Security
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## <a id="statement"></a>🗣️ Statement
 
 1. **NFR-SEC-01.** Credentials for Jira, GitLab, Bitbucket and the GitHub API must be stored in the operating system's keyring (Keychain, Windows Credential Manager, Secret Service), may be overridden by environment variables in CI, and must never be written to a configuration file, a generated file or a log.
 2. **NFR-SEC-02.** No output may hold a secret or a typed value: logs, reports, `PROGRESS.md`, briefs to agents, findings and run files. A log that could quote one holds the exception type name only. No token is typed in the terminal, so none is echoed or kept in the shell history.
@@ -17,11 +17,11 @@
 9. **NFR-SEC-09.** What the tool downloads must be verified: the install scripts and package manifests check the checksum of every binary and refuse a mismatch; the artefacts are signed as far as [Q4](../07-questions/q4-code-signing-of-the-binaries.md) allows (Proposed: checksums and Sigstore signatures first).
 10. **NFR-SEC-10.** YAML and other data files must be parsed with safe loaders only (Proposed), and the dependencies are pinned in a lock file and scanned for known vulnerabilities in CI (Proposed).
 
-## Why
+## 💭 Why
 
 `harness.yaml` is committed and shared, so a secret in it would be published ([BR-F1-06](../02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md), [BR-F9-06](../02-functional/f09-team-collaboration/business-rules/br-f9-06-each-person-keeps-their-own-credentials-and-personal-settings.md)). An agent with a merge or release right could ship unreviewed code, so those actions stay a person's ([REQ-T08-04](../03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md), [UC-F6-07](../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-07-report-a-customer-issue.md)). A tool that installs files in many places, removes them on `uninstall` and downloads binaries is a target for path tricks and tampering ([UC-F3-06](../02-functional/f03-harness-lifecycle/use-cases/uc-f3-06-uninstall-the-harness-from-a-scope.md), [UC-F3-02](../02-functional/f03-harness-lifecycle/use-cases/uc-f3-02-customise-a-managed-file-through-an-override.md), [UC-F5-05](../02-functional/f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md)). The behaviours come from [D19](../06-decisions/technical/d19-os-keyring-and-environment-variables.md) and the pages of [T8](../03-technical/t08-credentials-and-safety/README.md) ([REQ-T08-01](../03-technical/t08-credentials-and-safety/requirements/req-t08-01-credentials-in-the-operating-system-s-keyring.md), [REQ-T08-02](../03-technical/t08-credentials-and-safety/requirements/req-t08-02-environment-variables-override-the-keyring-in-ci.md), [REQ-T08-03](../03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md), [REQ-T08-05](../03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md)).
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. (NFR-SEC-01) Given a token stored with the credentials command, when it is read, then it comes from the system keyring of the platform, and no file of the project or of the user's folder holds it ([REQ-T08-01](../03-technical/t08-credentials-and-safety/requirements/req-t08-01-credentials-in-the-operating-system-s-keyring.md), [BR-F9-06](../02-functional/f09-team-collaboration/business-rules/br-f9-06-each-person-keeps-their-own-credentials-and-personal-settings.md)).
 2. (NFR-SEC-01) Given a token in the keyring and the same one in an environment variable, when a command runs in CI, then the variable wins ([REQ-T08-02](../03-technical/t08-credentials-and-safety/requirements/req-t08-02-environment-variables-override-the-keyring-in-ci.md)).
@@ -41,23 +41,23 @@
 16. (NFR-SEC-09) Given a binary whose checksum does not match, when an install script runs, then it stops and says so, and installs nothing ([REQ-T10-05](../03-technical/t10-distribution/requirements/req-t10-05-install-scripts.md), [REQ-T10-06](../03-technical/t10-distribution/requirements/req-t10-06-checksums-and-signatures.md)).
 17. (NFR-SEC-10) Given a dependency with a known vulnerability, when CI runs, then the job fails and names the package (Proposed).
 
-## Measure
+## <a id="measure"></a>📊 Measure
 
 Secrets found in the output, the logs and the files of a DEBUG run of every command: 0. Actions reserved to a person that an agent credential can take: 0. Files written or removed outside the given root: 0. Artefacts of a release without a checksum: 0. Known high or critical vulnerabilities in the locked dependencies at release (Proposed): 0.
 
-## Priority
+## 🚦 Priority
 
 Must for NFR-SEC-01 to NFR-SEC-06 and NFR-SEC-09. Must for NFR-SEC-07 in the QA module. Should for NFR-SEC-08 and NFR-SEC-10 (Proposed).
 
-## Capabilities served
+## 🔗 Capabilities served
 
 [F1](../02-functional/f01-project-setup/README.md), [F2](../02-functional/f02-project-adoption/README.md), [F3](../02-functional/f03-harness-lifecycle/README.md), [F5](../02-functional/f05-tickets/README.md), [F6](../02-functional/f06-board-gitflow-and-release/README.md), [F8](../02-functional/f08-qa-persona-fleet/README.md), [F9](../02-functional/f09-team-collaboration/README.md), [T8](../03-technical/t08-credentials-and-safety/README.md), [T10](../03-technical/t10-distribution/README.md).
 
-## Tests
+## 🧪 Tests
 
 `tests/core/credential/` runs every command at DEBUG with a known token and searches every output and file for it, on the three systems, with each OS keyring or its test backend ([REQ-T08-03](../03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)). Adapter tests try each reserved action with an agent credential on a stand-in host. File tests use traversal paths and symbolic links (symbolic links need a privilege on Windows, so that test uses a junction there). The install scripts are tested with a tampered binary ([P9](../00-vision/roadmap/phases/10-p9-distribution-and-documentation.md)).
 
-## Open questions
+## ❓ Open questions
 
 [Q4](../07-questions/q4-code-signing-of-the-binaries.md) (code signing of the binaries), [Q11](../07-questions/q11-cost-limits-of-agent-runs.md) (cost limits of agent runs).
 

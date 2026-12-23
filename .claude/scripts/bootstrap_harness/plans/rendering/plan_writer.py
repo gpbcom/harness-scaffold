@@ -30,8 +30,12 @@ class PlanWriter:
     """
 
     PLAN_AWAITING: ClassVar[str] = "**Plan:** 🟡 Awaiting approval"
-    TITLE: ClassVar[re.Pattern[str]] = re.compile(r"^# T\d+\.\d{2}: (.+)$", re.MULTILINE)
-    ASSUMPTIONS: ClassVar[re.Pattern[str]] = re.compile(r"^## Assumptions\n(.*?)(?=^## |\Z)", re.MULTILINE | re.DOTALL)
+    TITLE: ClassVar[re.Pattern[str]] = re.compile(
+        r'^# (?:<a id="[^"]*"></a>)?(?:\S+ )?T\d+\.\d{2}: (.+)$', re.MULTILINE
+    )
+    ASSUMPTIONS: ClassVar[re.Pattern[str]] = re.compile(
+        r"^## (?:\S+ )?Assumptions\n(.*?)(?=^## |\Z)", re.MULTILINE | re.DOTALL
+    )
 
     def __init__(
         self, page: Optional[PlanPage] = None, waves: Optional[AnswerWaves] = None, logger: Optional[Logger] = None
@@ -96,8 +100,8 @@ class PlanWriter:
         bullets = "\n".join(f"- {item}" for item in assumptions) if assumptions else "None."
         block = json.dumps(graph, indent=2, ensure_ascii=False)
         page = (
-            f"# {ticket}: {title}\n\n{self.PLAN_AWAITING}\n\n## Summary\n\n{answer['summary']}\n\n"
-            f"## Assumptions\n\n{bullets}\n\n## Task graph\n\n```json\n{block}\n```\n"
+            f"# 🎫 {ticket}: {title}\n\n{self.PLAN_AWAITING}\n\n## 📑 Summary\n\n{answer['summary']}\n\n"
+            f"## 🧐 Assumptions\n\n{bullets}\n\n## 🕸️ Task graph\n\n```json\n{block}\n```\n"
         )
         self.logger.debug("Built the page of %s with %d tasks.", ticket, len(graph))
         return self.page.render(page)

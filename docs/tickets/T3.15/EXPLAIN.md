@@ -1,4 +1,4 @@
-# T3.15: The done check's verdict file, and the last worktree of a task kept
+# 🎫 T3.15: The done check's verdict file, and the last worktree of a task kept
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - A skipped or timed-out check appears with that status and never as a pass.
 - The cleanup keeps the last worktree of each task that was not integrated, and lists it.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Each check becomes an entry:** `judge` runs the old decision (now `_decide`), then appends a `CheckEntry` with the status (passed, failed, timed-out) and the failures added by that call, in [`ticket_checks.py:169`](../../../.claude/scripts/bootstrap_harness/checks/ticket_checks.py#L169). The entry and its statuses are in [`check_entry.py:13`](../../../.claude/scripts/bootstrap_harness/checks/models/check_entry.py#L13) and [`check_status.py:8`](../../../.claude/scripts/bootstrap_harness/checks/models/check_status.py#L8). A skipped check is recorded by [`ticket_checks.py:243`](../../../.claude/scripts/bootstrap_harness/checks/ticket_checks.py#L243).
 2. **A run clears the old file:** the command clears the ticket's `verdict.json` right after the ticket is validated, before any check, in [`checks_command.py:273`](../../../.claude/scripts/bootstrap_harness/checks/commands/checks_command.py#L273); the work is `VerdictFile.clear` at [`verdict_file.py:62`](../../../.claude/scripts/bootstrap_harness/checks/verdicts/verdict_file.py#L62).
@@ -19,7 +19,7 @@
 6. **The workflow decides from the file:** `verify` runs the verifier agent first and returns at once when it gives no report ([`ticket-run.js:322-324`](../../../.claude/workflows/ticket-run.js#L322-L324)), so an old file cannot pass the ticket. Otherwise `verdictFromFile` follows `next_offset` page by page ([`ticket-run.js:300`](../../../.claude/workflows/ticket-run.js#L300)), up to `VERDICT_PAGES_MAX` pages ([line 299](../../../.claude/workflows/ticket-run.js#L299)), and returns null on any unreadable page or a non-increasing offset; then the verifier's report is used.
 7. **The cleanup keeps task worktrees:** `BranchVerdicts.verdicts` reads the open tickets once and passes the verdicts through `keep` ([`branch_verdicts.py:65`](../../../.claude/scripts/bootstrap_harness/tickets/cleanup/branch_verdicts.py#L65)). `TaskWorktrees.keep` groups the worktrees by ticket and task, picks the latest by marker time and turns its verdict to open when it was deletable ([`task_worktrees.py:164`](../../../.claude/scripts/bootstrap_harness/tickets/cleanup/task_worktrees.py#L164)). `clean` lists the kept ones before deleting the rest ([`branch_verdicts.py:94`](../../../.claude/scripts/bootstrap_harness/tickets/cleanup/branch_verdicts.py#L94)).
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -61,7 +61,7 @@ uv run pytest tests/conventions -n 2
 python3 .claude/scripts/tickets/checks.py --ticket T3.15 --page 0
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [Verdict](tests-evidences/verdict.json): passed.
 - [Harness tests](tests-evidences/pytest-harness.txt): 2883 passed.
@@ -69,7 +69,7 @@ python3 .claude/scripts/tickets/checks.py --ticket T3.15 --page 0
 - [Ruff check](tests-evidences/ruff-check.txt) and [ruff format](tests-evidences/ruff-format.txt): clean.
 - [Onto develop](tests-evidences/onto-develop.txt), [ticket references](tests-evidences/ticket-refs.txt), [plan view](tests-evidences/plan-view.txt), [start rule](tests-evidences/structure-with-open-tickets.txt) and [planner facts](tests-evidences/planner-facts.md).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 None.
 

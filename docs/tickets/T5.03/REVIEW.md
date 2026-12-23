@@ -1,8 +1,8 @@
-# T5.03: Review note
+# 🎫 T5.03: Review note
 
 **Verdict:** ✅ Approved · **Branch:** `ticket/T5.03`
 
-## What changed
+## 🆕 What changed
 
 - Each worker gets its own detached worktree in `.<repo>-hscaffold/<ticket>-<task>`, beside the main checkout and never in the system temp folder. The checkout's uncommitted work (tracked and untracked, not ignored) is copied in and staged, and that staged state is recorded as the worker's base tree.
 - A hand-off is saved as a binary patch from the base tree to the worker's tree, plus a kebab-case JSON record, both in `.git/hscaffold/<ticket>/pending/`. The save is refused if the worktree's HEAD has moved.
@@ -10,7 +10,7 @@
 - `GitGuard` refuses commit, merge, rebase, stash, reset and push in an agent's command line. It sees through `;`, `&&`, `|`, newlines, wrappers, git's global options and `sh -c "..."`. Each refusal is recorded as a `GitRefusal` holding the task, the action and the time in UTC, never the command line.
 - `remove_all()` removes every worktree of the ticket: the ones Git still registers and the folders a killed run left behind. Calling it twice is safe.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 | Criterion | Evidence | Result |
 | --- | --- | --- |
@@ -25,7 +25,7 @@
 
 All checks pass in tests-evidences/verdict.json: ruff, format, mypy, pytest (7184 passed), structure, ticket refs and plan view.
 
-## Look at first
+## 🔦 Look at first
 
 - **Safety of the Git guard.** It works on the words of the command line, so it can be bypassed. It misses `git -c alias.x=commit x`, `eval git push`, and backtick substitution. The backstop is the HEAD check in `HandoffFile.save`, which catches commit, merge, rebase and reset only, after they happen. Nothing calls the guard yet (that comes in T5.07). Files: src/hscaffold/orchestrator/worktrees/guards/worktree_guard.py, src/hscaffold/orchestrator/handoffs/handoff.py.
 - **The integration loop.** Check the order of the steps: ownership, then appended files, then refusal, then `--check`, then apply, then the stop. Also note that a hand-off's `status` is never read. File: src/hscaffold/orchestrator/handoffs/integrations/handoff_integration.py.
@@ -33,7 +33,7 @@ All checks pass in tests-evidences/verdict.json: ruff, format, mypy, pytest (718
 - **Secrets.** The guard's errors, logs and `GitRefusal` records never include the command line (`test_the_error_and_the_record_never_hold_the_command_line`). A `GitProcess` error quotes only the first stderr line of local commands. Files: src/hscaffold/orchestrator/worktrees/processes/worktree_process.py, src/hscaffold/models/orchestrator/git_refusals/git_refusal.py.
 - Company data isolation, permissions and identity do not apply: this is a local engine with no tenant data.
 
-## Assumptions accepted
+## 🧐 Assumptions accepted
 
 - Worktree folder and patch location kept as the Proposed values of REQ-T06-04 and E-F5-04: accepted, as the specifications state them.
 - BR-F5-03 and UC-F5-04 linked because the hand-off and business-rule pages cite them: accepted.
@@ -43,7 +43,7 @@ All checks pass in tests-evidences/verdict.json: ruff, format, mypy, pytest (718
 - Platforms budget linked because the roadmap row mentions paths with spaces on Windows: accepted.
 - A `GitRefusal` held in memory counts as the recorded event until the journal of T5.04 stores it: accepted, as the journal is out of scope.
 
-## Follow-ups
+## 🔜 Follow-ups
 
 - Close the guard bypasses: `-c alias.*`, `eval`, and backticks (worktree_guard.py and its test).
 - Decide whether `integrate` applies only `done` hand-offs, or document that its caller filters them.

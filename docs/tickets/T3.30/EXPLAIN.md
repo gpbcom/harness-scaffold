@@ -1,4 +1,4 @@
-# T3.30: Every write approved by the person, never into the engine's own repository
+# 🎫 T3.30: Every write approved by the person, never into the engine's own repository
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - The engine's own repository is recognised and refused by `upgrade`, `uninstall --scope project` and every change set, unless `harness.yaml` sets `dogfooding: true`.
 - What a rule or pack needs comes as one previewed change set, and only the previewed files are written once the person confirms.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **The hook is registered:** `guard-confirm` is a member of the hook names ([`src/hscaffold/model/module/rule/hook/enums.py:57`](../../../src/hscaffold/model/module/rule/hook/enums.py#L57)), has the same kind as `guard-git`, before a shell command ([`src/hscaffold/model/module/rule/hook/event/event.py:223`](../../../src/hscaffold/model/module/rule/hook/event/event.py#L223)), and is one of the default hooks of the flow ([`src/hscaffold/module/rule/hook/flow.py:88`](../../../src/hscaffold/module/rule/hook/flow.py#L88)).
 2. **Each AI tool wires it beside `guard-git`:** Claude on `PreToolUse` for `Bash` ([`src/hscaffold/extension/adapter/ai/claude/hook/mapping.py:30`](../../../src/hscaffold/extension/adapter/ai/claude/hook/mapping.py#L30)), Codex ([`src/hscaffold/extension/adapter/ai/codex/hook/mapping.py:30`](../../../src/hscaffold/extension/adapter/ai/codex/hook/mapping.py#L30)), Cursor ([`src/hscaffold/extension/adapter/ai/cursor/hook/mapping.py:34`](../../../src/hscaffold/extension/adapter/ai/cursor/hook/mapping.py#L34)) and Gemini ([`src/hscaffold/extension/adapter/ai/gemini/hook/mapping.py:29`](../../../src/hscaffold/extension/adapter/ai/gemini/hook/mapping.py#L29)). A shell guard event with no command is refused ([`src/hscaffold/extension/adapter/ai/hook.py:240`](../../../src/hscaffold/extension/adapter/ai/hook.py#L240)), and the Claude settings check flags `guard-git` without `guard-confirm` ([`src/hscaffold/extension/adapter/ai/claude/claude.py:377`](../../../src/hscaffold/extension/adapter/ai/claude/claude.py#L377)).
@@ -31,7 +31,7 @@ flowchart LR
     ask -- NO / no terminal --> none[Nothing written]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -144,14 +144,14 @@ uv run pytest tests/convention -n 2
 uv run mypy src/hscaffold
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 22472 passed, 30 skipped.
 - [mypy](tests-evidences/mypy.txt), [ruff check](tests-evidences/ruff-check.txt) and [ruff format](tests-evidences/ruff-format.txt): clean.
 - [onto develop](tests-evidences/onto-develop.txt): the merge onto `origin/develop` passes.
 - [verdict](tests-evidences/verdict.json), [review findings](tests-evidences/review-findings.json), [ticket refs](tests-evidences/ticket-refs.txt), [plan view](tests-evidences/plan-view.txt), [planner facts](tests-evidences/planner-facts.md), [structure with open tickets](tests-evidences/structure-with-open-tickets.txt).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - `dogfooding` is read from the raw YAML because `HarnessConfig` is held by T3.37; dogfooding stays refused here until P5 (BR-F3-09).
 - REQ-T08-07's event recording, skill confirmation and environment marker are left out as Proposed and not in the roadmap row (TKT-8).

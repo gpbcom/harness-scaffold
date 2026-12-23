@@ -1,4 +1,4 @@
-# T3.29: Three-way merge of an overridden managed file at upgrade
+# 🎫 T3.29: Three-way merge of an overridden managed file at upgrade
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - The preview lists each merged file with its merged and overlapping hunks.
 - A file with no override, or an override that does not opt in, upgrades as before. The override file itself is never written.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Opt in:** an override whose first line is the three-way header gets the new mode `THREE_WAY`, defined in [`src/hscaffold/model/managed/override/enums.py:34`](../../../src/hscaffold/model/managed/override/enums.py#L34). `OverrideMerge` writes the header with [`three_way_header`](../../../src/hscaffold/managed/override/merge/merge.py#L279) and recognises it at [`merge.py:310-312`](../../../src/hscaffold/managed/override/merge/merge.py#L310-L312). At generation such an override still wins whole, like a replace one ([`merge.py:337`](../../../src/hscaffold/managed/override/merge/merge.py#L337)).
 2. **Render the raw files:** [`ScopeRender._raw`](../../../src/hscaffold/module/lifecycle/upgrade/scope_render.py#L100) renders the scope before any override is merged. [`render_raw`](../../../src/hscaffold/module/lifecycle/upgrade/scope_render.py#L137) returns those texts and [`render`](../../../src/hscaffold/module/lifecycle/upgrade/scope_render.py#L154) keeps its output.
@@ -31,7 +31,7 @@ flowchart TD
     ask -->|no or no terminal| none[nothing written, unmerged listed]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -93,14 +93,14 @@ uv run ruff check src/hscaffold tests
 uv run mypy src/hscaffold
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 11857 passed, 16 skipped.
 - [mypy](tests-evidences/mypy.txt), [ruff check](tests-evidences/ruff-check.txt) and [ruff format](tests-evidences/ruff-format.txt): clean.
 - [Verdict](tests-evidences/verdict.json): passed, on the ticket's changes merged onto `origin/develop` ([onto-develop](tests-evidences/onto-develop.txt)).
 - [ticket-refs](tests-evidences/ticket-refs.txt) and [plan-view](tests-evidences/plan-view.txt): print nothing.
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 None.
 

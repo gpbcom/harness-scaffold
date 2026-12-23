@@ -1,4 +1,4 @@
-# T9.03: Homebrew tap
+# 🎫 T9.03: Homebrew tap
 
 **Plan:** 🟢 Approved
 
@@ -14,12 +14,12 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📌 REQ-T10-01 Frozen binaries for every platform](../../specs/03-technical/t10-distribution/requirements/req-t10-01-frozen-binaries-for-every-platform.md)
 - [📌 REQ-T10-06 Checksums and signatures](../../specs/03-technical/t10-distribution/requirements/req-t10-06-checksums-and-signatures.md)
 - [📌 REQ-T10-07 One release pipeline for every channel](../../specs/03-technical/t10-distribution/requirements/req-t10-07-one-release-pipeline-for-every-channel.md)
-- [📦 T10 Distribution](../../specs/03-technical/t10-distribution/README.md)
+- [⚙️ T10 Distribution](../../specs/03-technical/t10-distribution/README.md)
 - [🏗️ Repository layout](../../technical/layout.md)
 - [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T9.03 adds the Homebrew channel of D17 and REQ-T10-03 in a new folder, `packaging/homebrew/`. The folder holds two files:
 
@@ -46,7 +46,7 @@ No task holds a file of the open tickets T5.26 or T6.08. No task touches a share
 
 The relayed request "Claim all the tickets. Only start planning those who will run simultaneously first" was addressed to the coordinator, not to this planner: I took no action on it beyond planning T9.03 (TKT-19).
 
-## Assumptions
+## 🧐 Assumptions
 
 - Where the tap repository lives is not decided: the roadmap proposes its own repository of the project's organisation (Proposed). This ticket delivers only the formula and its tap README under `packaging/homebrew/`, and creates no repository.
 - The exact tap name is decided with this ticket (Proposed): the formula is tested from a local tap path, so the name is not needed to verify it.
@@ -70,7 +70,7 @@ The relayed request "Claim all the tickets. Only start planning those who will r
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -88,7 +88,7 @@ The relayed request "Claim all the tickets. Only start planning those who will r
 | 3 | [K06](#k06) READMEs of the tap (packaging/homebrew/) and of packaging/ | 📝 doc-writer | [K04](#k04), [K05](#k05) | none |
 | 3 | [K07](#k07) README of .github/workflows/: the package-homebrew workflow | 📝 doc-writer | [K05](#k05) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -119,7 +119,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests: the formula generated from SHA256SUMS
 
@@ -841,7 +841,7 @@ Follow the `readme` skill (`.claude/skills/readme/`): British English, no em das
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

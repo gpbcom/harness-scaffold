@@ -1,4 +1,4 @@
-# T4.13: Trello adapter
+# 🎫 T4.13: Trello adapter
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -10,7 +10,7 @@
 - The key and the token are read from the credential store, checked, and never shown in an answer, a log line or an error.
 - A recorded Trello API and a stand-in server run the contract suite of the interface.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Registration:** the `trello` entry point maps to the adapter class, in [`pyproject.toml:35`](../../../pyproject.toml#L35).
 2. **Credentials:** `TrelloApi` reads the key and the token once, through [`_credentials`](../../../src/hscaffold/adapter/pm/trello/api/api.py#L179), and refuses a secret with a line break, control or non-ASCII character in [`_checked`](../../../src/hscaffold/adapter/pm/trello/api/api.py#L155), before any call.
@@ -25,7 +25,7 @@
 11. **Closing and claiming:** [`close_item`](../../../src/hscaffold/adapter/pm/trello/trello.py#L631) sets Trello's complete mark. [`assign`](../../../src/hscaffold/adapter/pm/trello/trello.py#L697) refuses a card another member holds, and [`unassign`](../../../src/hscaffold/adapter/pm/trello/trello.py#L739) removes every member.
 12. **Access check:** [`check_access`](../../../src/hscaffold/adapter/pm/trello/trello.py#L395) reads the account and, through [`permissions`](../../../src/hscaffold/adapter/pm/trello/api/api.py#L439), the rights the token grants.
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -92,7 +92,7 @@ uv run pytest tests -q -n 2 --ignore=tests/harness --ignore=tests/ci
 
 The first two run the adapter and the contract suite against the stand-in. The third shows that nothing else changed.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [Project tests](tests-evidences/pytest.txt): 13,402 passed, 16 skipped.
 - [Harness tests](tests-evidences/pytest-harness.txt): 3,386 passed.
@@ -100,7 +100,7 @@ The first two run the adapter and the contract suite against the stand-in. The t
 - [Merged onto develop](tests-evidences/onto-develop.txt), [ticket references](tests-evidences/ticket-refs.txt) and [structure with open tickets](tests-evidences/structure-with-open-tickets.txt).
 - [Review findings](tests-evidences/review-findings.json), [verdict](tests-evidences/verdict.json), [plan view](tests-evidences/plan-view.txt) and [planner facts](tests-evidences/planner-facts.md).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - A phase is a card, a milestone is a label, and closing a card sets Trello's complete mark: these points are Proposed in REQ-T04-09.
 - A 401 names both credentials, since Trello does not say which one it refused.

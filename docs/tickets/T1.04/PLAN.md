@@ -1,4 +1,4 @@
-# Plan T1.04: Drift check of hand-edited files
+# 🎫 Plan T1.04: Drift check of hand-edited files
 
 **Plan:** 🟢 Approved
 
@@ -9,20 +9,20 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T07-04](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-04-drift-check.md)
-- [UC-F3-04](../../specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-04-check-for-hand-edited-managed-files.md)
-- [REQ-T07-05](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-05-line-endings-and-encodings-right-on-every-platform.md)
+- [📌 REQ-T07-04](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-04-drift-check.md)
+- [📝 UC-F3-04](../../specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-04-check-for-hand-edited-managed-files.md)
+- [📌 REQ-T07-05](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-05-line-endings-and-encodings-right-on-every-platform.md)
 - [📌 REQ-T07-02: Manifest of managed files](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-02-manifest-of-managed-files.md)
 - [📏 BR-F3-03: A hand-edited managed file fails the drift check and is never overwritten silently](../../specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-03-a-hand-edited-managed-file-fails-the-drift-check-and-is-never-overwritten-silently.md)
 - [📏 BR-F3-02: An override is never overwritten](../../specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-02-an-override-is-never-overwritten.md)
 - [🗃️ E-F3-01: Manifest of managed files](../../specs/02-functional/f03-harness-lifecycle/data/e-f3-01-manifest-of-managed-files.md)
 - [📜 D15: Managed files plus overrides](../../specs/06-decisions/product/d15-managed-files-plus-overrides.md)
 - [⚙️ T7 Templates and managed files](../../specs/03-technical/t07-templates-and-managed-files/README.md)
-- [⏱️ Performance](../../specs/05-non-functional/performance.md#measure)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md)
+- [Performance](../../specs/05-non-functional/performance.md#measure)
+- [Platforms](../../specs/05-non-functional/platforms.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T1.04 builds the drift check of managed files in 12 tasks over four waves. Wave 1 has five test-writer tasks, one per behaviour. Wave 2 builds the DriftFinding model and the content hash. Wave 3 builds the DriftReport model. Wave 4 builds the DriftCheck and the DriftReportPrinter. Two doc-writer tasks come last, one per README.
 
@@ -32,7 +32,7 @@ The manifest belongs to T1.02, which is in the same sprint and so is not a prere
 
 A printer writes only "No drift." for a clean report, or one line per finding with its fix, as in the drift block of S-F3-02. The report models go in src/hscaffold/models/managed/ under D37. The logic goes in src/hscaffold/managed/digests/, drift/ and drift/. No shared file is changed: pyproject.toml and uv.lock stay as they are, and the container READMEs are left to the run.
 
-## Assumptions
+## 🧐 Assumptions
 
 - Exit codes (0 clean, 1 drift or missing, 2 not installed or manifest error) are Proposed in UC-F3-04; the ticket requires only non-zero on drift, as the roadmap row says.
 - The roadmap row names no budget; NFR-PERF-02 and the platforms page are listed because REQ-T07-04 and UC-F3-04 give the measures, not as a gate of the done-when.
@@ -59,7 +59,7 @@ A printer writes only "No drift." for a clean report, or one line per finding wi
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -84,7 +84,7 @@ A printer writes only "No drift." for a clean report, or one line per finding wi
 | 4 | [K12](#k12) README and code graph of src/hscaffold/models/managed | 📝 doc-writer | [K06](#k06), [K07](#k07) | none |
 | 5 | [K11](#k11) README and code graph of src/hscaffold/managed | 📝 doc-writer | [K08](#k08), [K09](#k09), [K10](#k10) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -134,7 +134,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of DriftState and the DriftFinding model
 
@@ -596,7 +596,7 @@ Draw the graph with `python3 .claude/scripts/docs/readmes.py graph --folder src/
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

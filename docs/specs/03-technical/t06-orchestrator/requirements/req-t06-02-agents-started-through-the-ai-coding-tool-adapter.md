@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 The orchestrator must start every agent through the adapter of the project's AI coding tool, in its headless mode, with the agent kind's tier, the tool limits of its task and the output it must return, and must read the answer back.
 
-## Why
+## 💭 Why
 
 [D13](../../../06-decisions/technical/d13-engine-orchestrator.md): Codex, Gemini CLI and Cursor have no workflow engine, so the engine starts each agent itself (`claude -p`, `codex exec`, `gemini -p`), with each tool's model and tool limits. The behaviour is the same for every tool, and it is tested once ([REQ-T05-01](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-01-one-interface-for-every-ai-coding-tool.md)).
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given a task of agent kind `implementer`, when it starts, then the orchestrator builds an `AgentRequest` ([I-T06-01](../../../03-technical/t06-orchestrator/interfaces/i-t06-01-agent-run-contract.md)) and asks the adapter for the command line, and no orchestrator code names a tool.
 2. Given the planner and the reviewer, when their requests are built, then their tier is the strongest, and the workers' is the mid tier ([BR-F5-10](../../../02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md)).
@@ -21,23 +21,23 @@ The orchestrator must start every agent through the adapter of the project's AI 
 5. Given an agent returns no result, or output the adapter cannot read, when the run reads it, then the task is retried once, and if it is silent again it is `failed`, never read as a pass (Proposed, as the retry of SimpleERP's runner).
 6. Given an agent runs longer than `orchestrator.agent-timeout-s` (Proposed), when the time passes, then its process group is stopped and the task is `failed` with the reason.
 
-## Measure
+## 📊 Measure
 
 Agents started without going through an adapter: 0. Runs that report a lack of the tool before starting: 100 % of the cases of the contract suite.
 
-## Priority
+## 🚦 Priority
 
 Must.
 
-## Capabilities served
+## 🔗 Capabilities served
 
 [F5 Tickets](../../../02-functional/f05-tickets/README.md), [F2 Project adoption](../../../02-functional/f02-project-adoption/README.md), [F4 Specifications](../../../02-functional/f04-specifications/README.md), [F8 QA persona fleet](../../../02-functional/f08-qa-persona-fleet/README.md).
 
-## Tests
+## 🧪 Tests
 
 The run contract is tested against a stand-in executable per tool that records its arguments and prints a canned answer, on Windows, macOS and Linux. The stand-in is also run without answer, with a malformed answer and with a delay, to test the retry and the timeout.
 
-## Open questions
+## ❓ Open questions
 
 [Q9](../../../07-questions/q9-cursor-headless-runs.md): how an agent is started with Cursor.
 

@@ -1,4 +1,4 @@
-# T3.06: Page creation with its next free ID
+# 🎫 T3.06: Page creation with its next free ID
 
 **Plan:** 🟢 Approved
 
@@ -9,20 +9,20 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [UC-F4-02](../../specs/02-functional/f04-specifications/use-cases/uc-f4-02-create-a-page-with-its-next-free-id.md)
-- [E-F4-02](../../specs/02-functional/f04-specifications/data/e-f4-02-specification-id.md)
-- [BR-F4-02](../../specs/02-functional/f04-specifications/business-rules/br-f4-02-ids-never-change-and-are-never-reused.md)
-- [E-F4-01](../../specs/02-functional/f04-specifications/data/e-f4-01-specification-page.md)
+- [📝 UC-F4-02](../../specs/02-functional/f04-specifications/use-cases/uc-f4-02-create-a-page-with-its-next-free-id.md)
+- [🗃️ E-F4-02](../../specs/02-functional/f04-specifications/data/e-f4-02-specification-id.md)
+- [📏 BR-F4-02](../../specs/02-functional/f04-specifications/business-rules/br-f4-02-ids-never-change-and-are-never-reused.md)
+- [🗃️ E-F4-01](../../specs/02-functional/f04-specifications/data/e-f4-01-specification-page.md)
 - [📏 BR-F4-01 One page per item, with its ID](../../specs/02-functional/f04-specifications/business-rules/br-f4-01-one-page-per-item-with-its-id.md)
 - [📏 BR-F4-03 A page keeps its template's sections, in order, none blank](../../specs/02-functional/f04-specifications/business-rules/br-f4-03-a-page-keeps-its-template-s-sections-in-order-none-blank.md)
 - [📏 BR-F4-06 A project may override the templates](../../specs/02-functional/f04-specifications/business-rules/br-f4-06-a-project-may-override-the-templates.md)
 - [📜 D25 Specification templates adapted to a developer tool](../../specs/06-decisions/product/d25-spec-templates-adapted-to-a-developer-tool.md)
 - [📌 REQ-T01-03 Every command can run again and does nothing twice](../../specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)
-- [🔁 Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
+- [Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
+- [Platforms](../../specs/05-non-functional/platforms.md#measure)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T3.06 delivers `hscaffold spec new <kind> --owner <owner> --title "<title>" [--batch <file.json>] [--folder <path>]` (UC-F4-02). The command creates a specification page from its template, using the project's override if there is one, else the shipped one (BR-F4-06). The page gets the next free ID of its kind and owner, chosen under a lock and never reused (E-F4-02, BR-F4-02). The page also gets its breadcrumb, its footer, the next link from its previous page and its `⬜` row in the Contents of its folder README (E-F4-01). All of its files are written or none are, so a failed run takes no ID (REQ-T01-03).
 
@@ -45,7 +45,7 @@ Then come:
 
 No other ticket is open. No folder is at the limit, and no class stem clashes with another in its folder. `module/spec/page/` holds exactly 5 Python files, with the sub-folders `kind/` and `navigation/`.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The command name `hscaffold spec new`, its options (`--owner`, `--title`, `--batch`), the list of kinds, `specs.folder` and exit code 2 are Proposed in UC-F4-02 and the roadmap row; this ticket takes them as written there, to be confirmed by the owner.
 - How a deleted ID is remembered (the file system alone, or a record of retired IDs) is left to this ticket by UC-F4-02 and BR-F4-02; the Proposed option, a record kept beside the folder README, is taken.
@@ -73,7 +73,7 @@ No other ticket is open. No folder is at the limit, and no class stem clashes wi
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -101,7 +101,7 @@ No other ticket is open. No folder is at the limit, and no class stem clashes wi
 | 5 | [K13](#k13) The command class of hscaffold spec new, registered in the spec group | 🐍 implementer | [K06](#k06), [K12](#k12) | [K14](#k14) |
 | 6 | [K14](#k14) READMEs of the spec module, the spec models and the command folder | 📝 doc-writer | [K07](#k07), [K08](#k08), [K09](#k09), [K10](#k10), [K11](#k11), [K12](#k12), [K13](#k13) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -169,7 +169,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the specification kind, ID and page request models
 
@@ -1413,7 +1413,7 @@ Write plain British English with no em dash. State only what the code and the sp
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

@@ -4,7 +4,7 @@
 
 **Status:** ✅ decided by the owner on 2026-12-08
 
-## Context
+## 🗺️ Context
 
 The repository is private, on GitHub Free: $12 of runner time a month (2,000 Linux minutes), with a macOS minute at ten
 times and a Windows minute at about twice the price of a Linux one, each job rounded up to a whole minute, and 500 MB
@@ -13,7 +13,7 @@ of artifact storage. P0 asked that "every pull request runs lint, format, type c
 month's minutes were used: rebuilt job by job, the six first days of December cost $12.91, 60 % of it on macOS and 39 %
 on the rounding of jobs that ran for seconds, and the frozen binaries uploaded by every run held 1.8 GB.
 
-## Options
+## ⚖️ Options
 
 | Option | Trade-off |
 |---|---|
@@ -21,7 +21,7 @@ on the rounding of jobs that ran for seconds, and the frozen binaries uploaded b
 | The three systems on each pull request, and pay the overage or GitHub Pro | Nothing found later, but about $65 a month at December's pace, and Pro's allowance spent in ten days |
 | A public repository | Standard runners are free, but when to open the code is a separate choice |
 
-## Choice
+## 🔑 Choice
 
 `ci.yml` starts with a job, `scope`, that decides what a run tests:
 
@@ -35,18 +35,18 @@ on the rounding of jobs that ran for seconds, and the frozen binaries uploaded b
 - **`gitflow` and `automerge`** run on the 1-core runner, `ubuntu-slim`, at a third of the price. `automerge` still
   waits for both workflows, since the last one to end may merge.
 
-## Decided by
+## 🖋️ Decided by
 
 The owner, on 2026-12-08, answering "Go ahead" to a study of the GitHub Actions minutes and storage the repository used in December 2026.
 
-## Consequences
+## 🌱 Consequences
 
 - The three systems of P0 are tested every night and at each release, not on each pull request.
 - `tests/ci/workflows/test_ci_workflow.py` runs the job `scope` on each kind of change and checks the triggers, the
   conditions, the runners, the time limits and the upload.
 - A change to `.github/workflows/` is still merged by a person (TKT-15).
 
-## Related
+## 🔗 Related
 
 [D34 A bootstrap harness copied from SimpleERP's](d34-bootstrap-harness-copied-from-simpleerp.md), [D8 Apache-2.0 licence](../vision/d8-apache-2-licence.md)
 

@@ -1,4 +1,4 @@
-# PLAN: T1.06 Claude Code adapter
+# 🎫 PLAN: T1.06 Claude Code adapter
 
 **Plan:** 🟢 Approved
 
@@ -20,10 +20,10 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [🗃️ E-F3-01 Manifest of managed files](../../specs/02-functional/f03-harness-lifecycle/data/e-f3-01-manifest-of-managed-files.md)
 - [📜 D7 AI coding tools of the first release](../../specs/06-decisions/product/d7-ai-coding-tools-of-the-first-release.md)
 - [📜 D24 Project or global scope for the AI coding tool](../../specs/06-decisions/product/d24-project-or-global-scope.md)
-- [🤖 T5 AI coding tool adapters](../../specs/03-technical/t05-ai-coding-tool-adapters/README.md)
+- [⚙️ T5 AI coding tool adapters](../../specs/03-technical/t05-ai-coding-tool-adapters/README.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T1.06 builds the Claude Code adapter as `ClaudeCodeAdapter(AiToolAdapter)` in `src/hscaffold/adapters/ai/claude_code/claude_code_adapter.py`, with its templates in `src/hscaffold/adapters/ai/claude_code/templates/`. The adapter is registered under the `hscaffold.ai-tools` entry-point group, so the existing contract suite in `tests/contracts/ai_adapters/` runs against it unchanged (criterion 1).
 
@@ -41,7 +41,7 @@ There are 9 tasks in 4 waves:
 
 The six tasks that create or test the module pin one identical interface, written out in full in each of them. No other ticket is open and no folder is near the five-file limit.
 
-## Assumptions
+## 🧐 Assumptions
 
 - Q10 is still open: the `hscaffold hook <name>` form of the hooks is Proposed, and the hooks stay at project scope until the owner decides.
 - The adapter id is `claude-code` and its package folder `claude_code` (snake_case Python, kebab-case data, D38).
@@ -73,7 +73,7 @@ The six tasks that create or test the module pin one identical interface, writte
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -95,7 +95,7 @@ The six tasks that create or test the module pin one identical interface, writte
 | 4 | [K08](#k08) Register the Claude Code adapter under the hscaffold.ai-tools entry points, built with hatchling | 🐍 implementer | [K05](#k05), [K07](#k07) | [K09](#k09) |
 | 5 | [K09](#k09) README of the Claude Code adapter folder | 📝 doc-writer | [K06](#k06), [K07](#k07), [K08](#k08) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -141,7 +141,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests: Claude Code scopes, target paths, file in force and an undeclared scope
 
@@ -696,21 +696,21 @@ Use no placeholder except `{{ project.name }}` in `instructions.md`. File names 
 Implement `ClaudeCodeAdapter`, the Claude Code adapter on the interface of T1.05, exactly as the interface below says. Write one file, `src/hscaffold/adapters/ai/claude_code/claude_code_adapter.py`. The package `__init__.py` already exists and stays as it is.
 
 Specifications:
-- [REQ-T05-02](docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-02-claude-code.md)
-- [REQ-T05-01](docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-01-one-interface-for-every-ai-coding-tool.md)
-- [REQ-T05-06](docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-06-project-and-global-scopes.md)
-- [I-T05-01](docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md)
-- [UC-F3-03](docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-03-install-the-ai-coding-tool-files-at-project-or-global-scope.md)
-- [BR-F3-04](docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-04-a-project-file-wins-over-the-global-file-of-the-same-name.md)
-- [BR-F3-05](docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-05-what-belongs-to-one-repository-never-goes-to-the-global-scope.md)
-- [E-F3-01](docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-01-manifest-of-managed-files.md)
-- [E-F3-03](docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-03-installation-scope.md)
-- [D7](docs/specs/06-decisions/product/d7-ai-coding-tools-of-the-first-release.md)
-- [D24](docs/specs/06-decisions/product/d24-project-or-global-scope.md)
-- [BR-F5-10](docs/specs/02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md) (agents and tiers)
-- [REQ-T13-01](docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md) (hooks)
-- [REQ-T08-04](docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md) (forbidden actions)
-- [Q10](docs/specs/07-questions/q10-hooks-on-windows.md)
+- [📌 REQ-T05-02](docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-02-claude-code.md)
+- [📌 REQ-T05-01](docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-01-one-interface-for-every-ai-coding-tool.md)
+- [📌 REQ-T05-06](docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-06-project-and-global-scopes.md)
+- [🔌 I-T05-01](docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md)
+- [📝 UC-F3-03](docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-03-install-the-ai-coding-tool-files-at-project-or-global-scope.md)
+- [📏 BR-F3-04](docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-04-a-project-file-wins-over-the-global-file-of-the-same-name.md)
+- [📏 BR-F3-05](docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-05-what-belongs-to-one-repository-never-goes-to-the-global-scope.md)
+- [🗃️ E-F3-01](docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-01-manifest-of-managed-files.md)
+- [🗃️ E-F3-03](docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-03-installation-scope.md)
+- [📜 D7](docs/specs/06-decisions/product/d7-ai-coding-tools-of-the-first-release.md)
+- [📜 D24](docs/specs/06-decisions/product/d24-project-or-global-scope.md)
+- [📏 BR-F5-10](docs/specs/02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md) (agents and tiers)
+- [📌 REQ-T13-01](docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md) (hooks)
+- [📌 REQ-T08-04](docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md) (forbidden actions)
+- [❓ Q10](docs/specs/07-questions/q10-hooks-on-windows.md)
 
 Read `src/hscaffold/adapters/ai/ai_tool_adapter.py` (the base, not to be changed) and `tests/contracts/ai_adapters/fakes/fake_ai_tool_adapter.py` (the reference adapter) first. The tests to pass are in `tests/adapters/ai/claude_code/claude_code_adapter/` and `tests/adapters/ai/claude_code/claude_code_project_only_adapter.py`. The templates are in `src/hscaffold/adapters/ai/claude_code/templates/`.
 
@@ -865,7 +865,7 @@ K07 also changed `src/hscaffold/managed/generations/generation.py`: it creates a
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

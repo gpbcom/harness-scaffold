@@ -1,8 +1,8 @@
-# T6.07: Implementation choices
+# 🎫 T6.07: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - Forms for each host, listed in the manifest, with a degradation for a host that offers less ([REQ-T03-04](../../specs/03-technical/t03-git-host-adapters/README.md) and [TICKET.md](TICKET.md)).
 - An agent never removes the approval label ([REQ-T08-04](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)).
@@ -10,25 +10,25 @@
 - Data in YAML catalogues and the convention tests of [`AGENT.md`](../../../AGENT.md): one class per file, no `object` annotation, no two sibling classes differing in the last word.
 - The Proposed keys and values of [UC-F6-07](../../specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-07-report-a-customer-issue.md).
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | Where upgrade renders the issue forms | Inside `ScopeRender._pipeline`, under the pipeline gate | A sibling helper with its own manifest gate, or a gate on a manifest entry of the forms | A sibling helper or own gate: forms could be refreshed apart from the pipeline, but a second manifest read and gate for files that are listed as `ci` |
-| [D2](#d2) | Where the approval label guard lives | A stand-alone `ApprovalLabelGuard` that holds the adapter | A method on `GitHostAdapter`, or a subclass of the adapter | A method on `GitHostAdapter`: forbidden here, host.py belonged to T6.08 |
-| [D3](#d3) | What the guard compares and who it refuses | The stripped label against the stored label, refusing only `GitCaller.AGENT` | Refusing every caller but a person listed by name, or comparing exactly | Listing persons by name needs data the engine does not hold here; an exact compare would let ` label ` slip through |
-| [D4](#d4) | How a board failure is reported when filing | `_board` returns a problem string and never raises | Letting the exception propagate, or returning a tuple | Propagating the error hides a created issue |
-| [D5](#d5) | What the filing error carries | `SEIssueFilingFailed` has a fixed cause and action and keeps the host error through `raise from` | Copying the host error's cause into the message | Copying the cause gives detail but may leak content |
-| [D6](#d6) | How extra form files such as `config.yml` are found | List the folder of each listed template, one level deep, sorted | Change the GitHub adapter's `issue_form_files` (held by T6.08), or hard-code `config.yml` | Changing the adapter was another ticket's file; hard-coding adds a host branch |
-| [D7](#d7) | What a skipped form reports and what is caught | Only `SETemplateVariableMissing` is caught and its `error.cause` is kept | `str(error)`, or a broad `SEException` | `str(error)` adds the action sentence; a broad catch hides real faults |
-| [D8](#d8) | The site and repository defaults | Default the site to the first `REMOTE_HOSTS` entry of the adapter; leave an unset repository as a skip | Default the repository to the project name, or change the template to need no placeholder | A repository default was rejected for the reason above; the template is data outside the task's files |
-| [D9](#d9) | One `_collect` behind `render` and `report` | One private pass; both public methods call it | Two passes, or caching on the instance | Two passes could diverge; a cache adds state to a runnable-free class |
-| [D10](#d10) | How labels and flags are validated in the models | Shared `validate_label` and `validate_colour` (reading the field default through `ValidationInfo`) and a shared `validate_flag`, with explicit kebab-case aliases and `populate_by_name` | Six separate validators, a `ClassVar` default per field, or an `alias_generator` | Separate validators repeat the body; the AI instruction model uses `alias_generator` but the brief named the aliases |
-| [D11](#d11) | Where the issue forms go in setup | A separate `_issue_forms` helper after `_pipeline` in the CI case, and `render_issue_forms` mirroring `render_pipeline` | Folding forms into `_pipeline`, merging them into the pipeline texts, or a new `SetupStepKind` | A new step kind would change the setup plan |
-| [D12](#d12) | Which ticket's catalogue holds the board keys | An engine catalogue section `board-issue` in `app.yaml`, forms always on | Project keys in `harness.yaml`, as UC-F6-07 names them | `harness.yaml` keys would need a model change outside this ticket (the reason is not recorded: open point) |
-| [D13](#d13) | Test seams | Real `PlainGitAdapter` with the caller and `tmp_path`, and stand-ins named `HostStandIn` and `ToolStandIn` that subclass it | A stand-in implementing every abstract method, or names `StandInHost` and `StandInTool` | A full stand-in is longer; the first names fail the scanner |
+| [📜 D1](#d1) | Where upgrade renders the issue forms | Inside `ScopeRender._pipeline`, under the pipeline gate | A sibling helper with its own manifest gate, or a gate on a manifest entry of the forms | A sibling helper or own gate: forms could be refreshed apart from the pipeline, but a second manifest read and gate for files that are listed as `ci` |
+| [📜 D2](#d2) | Where the approval label guard lives | A stand-alone `ApprovalLabelGuard` that holds the adapter | A method on `GitHostAdapter`, or a subclass of the adapter | A method on `GitHostAdapter`: forbidden here, host.py belonged to T6.08 |
+| [📜 D3](#d3) | What the guard compares and who it refuses | The stripped label against the stored label, refusing only `GitCaller.AGENT` | Refusing every caller but a person listed by name, or comparing exactly | Listing persons by name needs data the engine does not hold here; an exact compare would let ` label ` slip through |
+| [📜 D4](#d4) | How a board failure is reported when filing | `_board` returns a problem string and never raises | Letting the exception propagate, or returning a tuple | Propagating the error hides a created issue |
+| [📜 D5](#d5) | What the filing error carries | `SEIssueFilingFailed` has a fixed cause and action and keeps the host error through `raise from` | Copying the host error's cause into the message | Copying the cause gives detail but may leak content |
+| [📜 D6](#d6) | How extra form files such as `config.yml` are found | List the folder of each listed template, one level deep, sorted | Change the GitHub adapter's `issue_form_files` (held by T6.08), or hard-code `config.yml` | Changing the adapter was another ticket's file; hard-coding adds a host branch |
+| [📜 D7](#d7) | What a skipped form reports and what is caught | Only `SETemplateVariableMissing` is caught and its `error.cause` is kept | `str(error)`, or a broad `SEException` | `str(error)` adds the action sentence; a broad catch hides real faults |
+| [📜 D8](#d8) | The site and repository defaults | Default the site to the first `REMOTE_HOSTS` entry of the adapter; leave an unset repository as a skip | Default the repository to the project name, or change the template to need no placeholder | A repository default was rejected for the reason above; the template is data outside the task's files |
+| [📜 D9](#d9) | One `_collect` behind `render` and `report` | One private pass; both public methods call it | Two passes, or caching on the instance | Two passes could diverge; a cache adds state to a runnable-free class |
+| [📜 D10](#d10) | How labels and flags are validated in the models | Shared `validate_label` and `validate_colour` (reading the field default through `ValidationInfo`) and a shared `validate_flag`, with explicit kebab-case aliases and `populate_by_name` | Six separate validators, a `ClassVar` default per field, or an `alias_generator` | Separate validators repeat the body; the AI instruction model uses `alias_generator` but the brief named the aliases |
+| [📜 D11](#d11) | Where the issue forms go in setup | A separate `_issue_forms` helper after `_pipeline` in the CI case, and `render_issue_forms` mirroring `render_pipeline` | Folding forms into `_pipeline`, merging them into the pipeline texts, or a new `SetupStepKind` | A new step kind would change the setup plan |
+| [📜 D12](#d12) | Which ticket's catalogue holds the board keys | An engine catalogue section `board-issue` in `app.yaml`, forms always on | Project keys in `harness.yaml`, as UC-F6-07 names them | `harness.yaml` keys would need a model change outside this ticket (the reason is not recorded: open point) |
+| [📜 D13](#d13) | Test seams | Real `PlainGitAdapter` with the caller and `tmp_path`, and stand-ins named `HostStandIn` and `ToolStandIn` that subclass it | A stand-in implementing every abstract method, or names `StandInHost` and `StandInTool` | A full stand-in is longer; the first names fail the scanner |
 
-## <a id="d1"></a>D1: Where upgrade renders the issue forms
+## <a id="d1"></a>📜 D1: Where upgrade renders the issue forms
 
 **Chosen:** Inside `ScopeRender._pipeline`, under the pipeline gate · **Where:** [`src/hscaffold/module/lifecycle/upgrade/render/render.py:139-162`](../../../src/hscaffold/module/lifecycle/upgrade/render/render.py#L139-L162) · **Source:** FIX-K15+K14 (review round 1)
 
@@ -41,7 +41,7 @@
 
 **Revisit when:** the person wants forms refreshed without a pipeline, or a project must keep its old pipeline-only state (the open point of the review).
 
-## <a id="d2"></a>D2: Where the approval label guard lives
+## <a id="d2"></a>📜 D2: Where the approval label guard lives
 
 **Chosen:** A stand-alone `ApprovalLabelGuard` that holds the adapter · **Where:** [`src/hscaffold/extension/adapter/git/label/label.py:13-60`](../../../src/hscaffold/extension/adapter/git/label/label.py#L13-L60) · **Source:** K09
 
@@ -54,7 +54,7 @@
 
 **Revisit when:** T6.08 has merged host.py: move it into a reserved operation of the adapter or a caller on the PM adapter.
 
-## <a id="d3"></a>D3: What the guard compares and who it refuses
+## <a id="d3"></a>📜 D3: What the guard compares and who it refuses
 
 **Chosen:** The stripped label against the stored label, refusing only `GitCaller.AGENT` · **Where:** [`src/hscaffold/extension/adapter/git/label/label.py:53`](../../../src/hscaffold/extension/adapter/git/label/label.py#L53) · **Source:** K09
 
@@ -67,7 +67,7 @@
 
 **Revisit when:** a non-agent kind of caller needs refusing.
 
-## <a id="d4"></a>D4: How a board failure is reported when filing
+## <a id="d4"></a>📜 D4: How a board failure is reported when filing
 
 **Chosen:** `_board` returns a problem string and never raises · **Where:** [`src/hscaffold/module/board/issue/filing/filing.py:75-100`](../../../src/hscaffold/module/board/issue/filing/filing.py#L75-L100) · **Source:** K12
 
@@ -80,7 +80,7 @@
 
 **Revisit when:** a ticket builds `board sync`.
 
-## <a id="d5"></a>D5: What the filing error carries
+## <a id="d5"></a>📜 D5: What the filing error carries
 
 **Chosen:** `SEIssueFilingFailed` has a fixed cause and action and keeps the host error through `raise from` · **Where:** [`src/hscaffold/module/board/issue/filing/filing.py:124-130`](../../../src/hscaffold/module/board/issue/filing/filing.py#L124-L130) · **Source:** K12
 
@@ -93,7 +93,7 @@
 
 **Revisit when:** the host's messages are known to be safe.
 
-## <a id="d6"></a>D6: How extra form files such as `config.yml` are found
+## <a id="d6"></a>📜 D6: How extra form files such as `config.yml` are found
 
 **Chosen:** List the folder of each listed template, one level deep, sorted · **Where:** [`src/hscaffold/module/board/issue/form/form.py:87-112`](../../../src/hscaffold/module/board/issue/form/form.py#L87-L112) · **Source:** K11
 
@@ -106,7 +106,7 @@
 
 **Revisit when:** the adapter lists its extra templates itself.
 
-## <a id="d7"></a>D7: What a skipped form reports and what is caught
+## <a id="d7"></a>📜 D7: What a skipped form reports and what is caught
 
 **Chosen:** Only `SETemplateVariableMissing` is caught and its `error.cause` is kept · **Where:** [`src/hscaffold/module/board/issue/form/form.py:139-143`](../../../src/hscaffold/module/board/issue/form/form.py#L139-L143) · **Source:** K11
 
@@ -119,7 +119,7 @@
 
 **Revisit when:** `doctor` or the init summary shows the report.
 
-## <a id="d8"></a>D8: The site and repository defaults
+## <a id="d8"></a>📜 D8: The site and repository defaults
 
 **Chosen:** Default the site to the first `REMOTE_HOSTS` entry of the adapter; leave an unset repository as a skip · **Where:** [`src/hscaffold/module/board/issue/form/form.py:57-86`](../../../src/hscaffold/module/board/issue/form/form.py#L57-L86) · **Source:** K11
 
@@ -132,7 +132,7 @@
 
 **Revisit when:** the project name is known to match the repository.
 
-## <a id="d9"></a>D9: One `_collect` behind `render` and `report`
+## <a id="d9"></a>📜 D9: One `_collect` behind `render` and `report`
 
 **Chosen:** One private pass; both public methods call it · **Where:** [`src/hscaffold/module/board/issue/form/form.py:114-153`](../../../src/hscaffold/module/board/issue/form/form.py#L114-L153) · **Source:** K11
 
@@ -145,7 +145,7 @@
 
 **Revisit when:** rendering becomes costly.
 
-## <a id="d10"></a>D10: How labels and flags are validated in the models
+## <a id="d10"></a>📜 D10: How labels and flags are validated in the models
 
 **Chosen:** Shared `validate_label` and `validate_colour` (reading the field default through `ValidationInfo`) and a shared `validate_flag`, with explicit kebab-case aliases and `populate_by_name` · **Where:** [`src/hscaffold/model/module/board/issue/label/label.py:34-110`](../../../src/hscaffold/model/module/board/issue/label/label.py#L34-L110) · **Source:** K08
 
@@ -158,7 +158,7 @@
 
 **Revisit when:** a field needs its own rule.
 
-## <a id="d11"></a>D11: Where the issue forms go in setup
+## <a id="d11"></a>📜 D11: Where the issue forms go in setup
 
 **Chosen:** A separate `_issue_forms` helper after `_pipeline` in the CI case, and `render_issue_forms` mirroring `render_pipeline` · **Where:** [`src/hscaffold/module/setup/generation/step/performer/performer.py:150-189`](../../../src/hscaffold/module/setup/generation/step/performer/performer.py#L150-L189) · **Source:** K14
 
@@ -171,7 +171,7 @@
 
 **Revisit when:** the setup plan lists the forms as a step.
 
-## <a id="d12"></a>D12: Which ticket's catalogue holds the board keys
+## <a id="d12"></a>📜 D12: Which ticket's catalogue holds the board keys
 
 **Chosen:** An engine catalogue section `board-issue` in `app.yaml`, forms always on · **Where:** [`src/hscaffold/conf/app.yaml:7988-7996`](../../../src/hscaffold/conf/app.yaml#L7988-L7996) · **Source:** read from the diff
 
@@ -184,7 +184,7 @@
 
 **Revisit when:** UC-F6-07 is confirmed.
 
-## <a id="d13"></a>D13: Test seams
+## <a id="d13"></a>📜 D13: Test seams
 
 **Chosen:** Real `PlainGitAdapter` with the caller and `tmp_path`, and stand-ins named `HostStandIn` and `ToolStandIn` that subclass it · **Where:** [`tests/module/board/issue/filing/stand_in_host.py:20`](../../../tests/module/board/issue/filing/stand_in_host.py#L20) · **Source:** K02, K04, K05
 
@@ -197,7 +197,7 @@
 
 **Revisit when:** the plain adapter's constructor changes.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 - The Proposed keys and values of UC-F6-07 are followed: supports [D12](#d12).
 - Per-host rendering with a degradation for Bitbucket: supports [D6](#d6).

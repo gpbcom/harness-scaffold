@@ -4,7 +4,7 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 The engine must set up the whole folder of each AI coding tool, `.claude/` for Claude Code, and keep it up to date: after `hscaffold init`, or `hscaffold adopt` then `hscaffold upgrade`, every file in it is a managed file of the manifest, with the team's overrides merged in, or one of the exceptions listed below, and nothing in it is written by hand. The same holds for `.codex/`, `.gemini/` and `.cursor/` where their tool is chosen.
 
@@ -21,11 +21,11 @@ The engine must set up the whole folder of each AI coding tool, `.claude/` for C
 | `settings.local.json` | Exception: the person's own, never written, ignored by Git ([REQ-T13-04](req-t13-04-personal-settings-are-never-written-into-the-project.md)) |
 | `worktrees/` | Exception: the orchestrator's working copies while a run lasts, ignored by Git |
 
-## Why
+## 💭 Why
 
 The owner asked that, in the end, Harness-Scaffold sets up `.claude/` entirely. A folder that is only partly generated leaves files that nobody upgrades and that drift from the engine, which is the state SimpleERP's harness is in today: 1,316 files written by hand or by its own scripts.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given a new Python and TypeScript project with every module on, when `hscaffold init` runs with Claude Code at project scope, then every file under `.claude/` is in the manifest or is an exception of the table above.
 2. Given SimpleERP at the end of P10, when `hscaffold doctor` runs, then it lists no file of `.claude/` that is neither managed nor an exception, and the harness works with nothing else in the folder.
@@ -33,23 +33,23 @@ The owner asked that, in the end, Harness-Scaffold sets up `.claude/` entirely. 
 4. Given `hscaffold uninstall`, when it runs, then `.claude/` holds only the exceptions and the team's own keys of the settings file ([BR-F3-06](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-06-uninstall-removes-only-the-files-of-the-manifest.md)).
 5. Given Codex, Gemini CLI, Antigravity CLI or Cursor chosen, when the harness is installed, then the same holds for its folder, and what the tool has no place for is a reported lack ([REQ-T05-07](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)).
 
-## Measure
+## 📊 Measure
 
 Files of `.claude/` that are neither managed nor an exception, on a new project and on SimpleERP after P10: 0.
 
-## Priority
+## 🚦 Priority
 
 Must.
 
-## Capabilities served
+## 🔗 Capabilities served
 
 [F3 Harness lifecycle](../../../02-functional/f03-harness-lifecycle/README.md), [T5 AI coding tool adapters](../../../03-technical/t05-ai-coding-tool-adapters/README.md), [T7 Templates and managed files](../../../03-technical/t07-templates-and-managed-files/README.md).
 
-## Tests
+## 🧪 Tests
 
 A generated sample project checked file by file against its manifest; a planted unmanaged file caught by the drift check; SimpleERP's `.claude/` checked by `hscaffold doctor` in P10.
 
-## Open questions
+## ❓ Open questions
 
 None.
 

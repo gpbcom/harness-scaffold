@@ -1,4 +1,4 @@
-# T3.04: Byte budget of what every session loads
+# 🎫 T3.04: Byte budget of what every session loads
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - `hscaffold rule check` prints the budget as the last part of its report and exits with code 1 when a limit is exceeded, a file is missing or unreadable, or a limit is raised without a reason.
 - `hscaffold rule budget` prints that part alone.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Configuration:** `rules.budget` is read by `RuleBudgetConfig`, with the two limits, their defaults and the reason, in [`src/hscaffold/model/core/config/rule/budget/config.py:18`](../../../src/hscaffold/model/core/config/rule/budget/config.py#L18). It hangs off `RulesConfig` in [`src/hscaffold/model/core/config/rule/config.py:56`](../../../src/hscaffold/model/core/config/rule/config.py#L56).
 2. **Which files count:** `RuleBudget.session_files` lists the rule index when it exists, then the files each project-scope adapter reports and its rule layout path, each once, in [`src/hscaffold/module/rule/budget/budget.py:161`](../../../src/hscaffold/module/rule/budget/budget.py#L161). Pages are never listed.
@@ -31,7 +31,7 @@ flowchart LR
     F --> G[exit code]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -108,7 +108,7 @@ hscaffold rule budget
 
 The first two run the unit and convention tests. The last prints the budget of the current project.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [Onto develop](tests-evidences/onto-develop.txt): the ticket's changes merged onto `origin/develop`.
 - [pytest](tests-evidences/pytest.txt): 15,761 passed, convention tests included.
@@ -116,7 +116,7 @@ The first two run the unit and convention tests. The last prints the budget of t
 - [Verdict](tests-evidences/verdict.json): passed.
 - [Ticket references](tests-evidences/ticket-refs.txt), [plan view](tests-evidences/plan-view.txt), [planner facts](tests-evidences/planner-facts.md), [structure with open tickets](tests-evidences/structure-with-open-tickets.txt).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - Defaults of 48,500 session bytes and 12,000 index bytes, taken from SimpleERP, left for the owner to confirm.
 - The keys `rules.budget.session-bytes`, `index-bytes` and `reason`, and the command `rule budget`, are taken as written (Proposed), in kebab-case per D38.

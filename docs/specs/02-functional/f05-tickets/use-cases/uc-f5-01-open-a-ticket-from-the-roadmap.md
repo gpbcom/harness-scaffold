@@ -4,39 +4,39 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Summary
+## 📑 Summary
 
 A developer opens a ticket of the roadmap: the engine writes `docs/tickets/<ID>/TICKET.md` from its template, from the roadmap and the specifications only, each item linked by its ID, and checks it.
 
-## Personas
+## 👤 Personas
 
-- [U02 Developer](../../../01-users/personas/u02-developer.md)
-- [U01 Team lead](../../../01-users/personas/u01-team-lead.md)
+- [👤 U02 Developer](../../../01-users/personas/u02-developer.md)
+- [👤 U01 Team lead](../../../01-users/personas/u01-team-lead.md)
 
-## Goal
+## 🎯 Goal
 
 A `TICKET.md` that states what to deliver and how it is accepted, and nothing the specifications and the roadmap do not state ([BR-F5-06](../../../02-functional/f05-tickets/business-rules/br-f5-06-a-ticket-states-nothing-the-specifications-and-the-roadmap-do-not-state.md)), so that the plan and the review start from a sound ticket.
 
-## Trigger
+## ⚡ Trigger
 
 `hscaffold ticket open <ID>`, for example `hscaffold ticket open T1.01`. `hscaffold ticket plan <ID>` ([UC-F5-02](../../../02-functional/f05-tickets/use-cases/uc-f5-02-plan-a-ticket-as-a-task-graph.md)) opens the ticket first when it has no `TICKET.md`.
 
-## Frequency
+## ⏰ Frequency
 
 Once per ticket, by the developer who takes it. Running it again on an opened ticket changes nothing.
 
-## Preconditions
+## 🛫 Preconditions
 
 - `harness.yaml` has the `tickets` module on, and the project holds a roadmap with phase pages and a ticket graph.
 - The ticket `<ID>` is in the roadmap and is not done or finished ([BR-F5-08](../../../02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md)).
 - The AI coding tool of `ai-tools` is installed and signed in, for the `ticket-writer` agent.
 
-## Postconditions
+## 🛬 Postconditions
 
 - Success: `docs/tickets/<ID>/TICKET.md` and an empty `PROGRESS.md` exist, and the ticket check prints nothing.
 - Failure: no `TICKET.md` is left half written. The error says which reference or section is missing.
 
-## Main flow
+## 👣 Main flow
 
 1. The developer types `hscaffold ticket open T1.01`.
 2. The engine reads the ticket's row in its phase page and in the ticket graph: sprint, epic, prerequisites, what it delivers and where.
@@ -46,13 +46,13 @@ Once per ticket, by the developer who takes it. Running it again on an opened ti
 6. The engine writes `TICKET.md` and an empty `PROGRESS.md`, then runs the ticket check: every link resolves and at least one specification page is linked.
 7. It prints the path of `TICKET.md` and the next command, `hscaffold ticket plan T1.01`.
 
-## Alternative flows
+## 🛤️ Alternative flows
 
 1. At step 1, `TICKET.md` already exists and passes the check: the engine prints it and writes nothing.
 2. At step 4, the project has no specifications folder (the `specs` module is off): the ticket links the roadmap row only, and the engine reports it as an assumption in `PROGRESS.md` ([BR-F5-06](../../../02-functional/f05-tickets/business-rules/br-f5-06-a-ticket-states-nothing-the-specifications-and-the-roadmap-do-not-state.md)).
 3. At step 5, the ticket changes a screen of a project with a graphical interface: the template adds a `Screens touched` list of screen pages (Proposed, from TKT-21; see [F10](../../../02-functional/f10-ui-mock-ups-and-screenshots/README.md)).
 
-## Error flows
+## 🚨 Error flows
 
 1. The ID is not in the roadmap (step 2): the engine exits non-zero with `Unknown ticket <ID>` and the nearest IDs.
 2. The ticket is done or finished (step 2): the engine refuses with the reason, even with `--force`.
@@ -61,41 +61,41 @@ Once per ticket, by the developer who takes it. Running it again on an opened ti
 5. The check fails (step 6): the engine keeps the draft as `TICKET.md.rejected` beside the folder, prints each failing link, and exits non-zero (Proposed).
 6. The AI tool call fails (step 5): the error of the adapter is printed, and a second run starts again from step 2 ([REQ-T05-07](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)).
 
-## Business rules
+## 📏 Business rules
 
-- [BR-F5-06](../../../02-functional/f05-tickets/business-rules/br-f5-06-a-ticket-states-nothing-the-specifications-and-the-roadmap-do-not-state.md)
-- [BR-F5-08](../../../02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md)
+- [📏 BR-F5-06](../../../02-functional/f05-tickets/business-rules/br-f5-06-a-ticket-states-nothing-the-specifications-and-the-roadmap-do-not-state.md)
+- [📏 BR-F5-08](../../../02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md)
 
-## Entities
+## 🗃️ Entities
 
-- [E-F5-01](../../../02-functional/f05-tickets/data/e-f5-01-ticket.md)
+- [🗃️ E-F5-01](../../../02-functional/f05-tickets/data/e-f5-01-ticket.md)
 
-## Commands and configuration
+## 🎛️ Commands and configuration
 
 - `hscaffold ticket open <ID>`.
 - `harness.yaml`: `tickets.folder` (default `docs/tickets`, Proposed), `modules.tickets`, `ai-tools` for the agent's tool and tier.
 
-## Files written
+## 📁 Files written
 
 - `docs/tickets/<ID>/TICKET.md`.
 - `docs/tickets/<ID>/PROGRESS.md`, empty but for its header.
 
-## Adapters involved
+## 🪛 Adapters involved
 
 - AI coding tool adapter ([T5](../../../03-technical/t05-ai-coding-tool-adapters/README.md)): runs the `ticket-writer` agent in headless mode, on the mid tier ([BR-F5-10](../../../02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md)).
 - No Git host or project-management call.
 
-## AI involvement
+## 🤖 AI involvement
 
 - The `ticket-writer` agent drafts `TICKET.md` from the roadmap and the specifications. It may read them and write only the ticket's folder.
 - It never invents a fact: what the specifications do not answer is the most conservative option, recorded as an assumption ([BR-F5-06](../../../02-functional/f05-tickets/business-rules/br-f5-06-a-ticket-states-nothing-the-specifications-and-the-roadmap-do-not-state.md)).
 - The engine's check decides whether the ticket is valid, never the agent.
 
-## Terminal screens
+## 🖥️ Terminal screens
 
 None: the command prints two lines, the path written and the next command.
 
-## Flowchart
+## 🔀 Flowchart
 
 ```mermaid
 flowchart TD
@@ -121,7 +121,7 @@ flowchart TD
     M --> Z["Print the next command"]
 ```
 
-## Sequence diagram
+## 🎬 Sequence diagram
 
 ```mermaid
 sequenceDiagram
@@ -139,7 +139,7 @@ sequenceDiagram
     HS-->>Dev: next command, or the error
 ```
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given a roadmap ticket whose row names three specification items, when `hscaffold ticket open <ID>` runs, then `TICKET.md` links those three items by their IDs and the ticket check prints nothing.
 2. Given a ticket row that cites an item no specification page holds, when the command runs, then it exits non-zero, names the item and writes no `TICKET.md`.
@@ -148,18 +148,18 @@ sequenceDiagram
 5. Given a `TICKET.md` that passes the check, when the command runs again, then no file changes.
 6. Given Windows, macOS and Linux, when the command runs on a sample project, then the files and the output are the same, with `/` in the links.
 
-## Non-functional notes
+## 🎚️ Non-functional notes
 
 - The engine reads files only, so the time is that of one agent call. The check runs in under a second.
 - The ticket is Markdown with relative links, so it renders on any Git host.
 - No credential is read.
 
-## Related use cases
+## 📝 Related use cases
 
 - Next: [UC-F5-02](../../../02-functional/f05-tickets/use-cases/uc-f5-02-plan-a-ticket-as-a-task-graph.md)
 - Specifications that the ticket cites: [UC-F4-01](../../../02-functional/f04-specifications/use-cases/uc-f4-01-create-the-specifications-folder.md)
 
-## Open questions
+## ❓ Open questions
 
 None.
 

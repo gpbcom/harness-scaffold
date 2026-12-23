@@ -1,10 +1,10 @@
-# T4.11: Review note
+# 🎫 T4.11: Review note
 
 **Verdict:** ✅ Approved · **Branch:** `feature/T4.11`
 
 Round 2 only confirmed the fixes: the three blocking findings of round 1 are resolved, and the fixes introduce no blocking defect. I ran no test myself. The results below come from `tests-evidences/`, written after the last code change, on the ticket's changes merged onto `origin/develop` (cb163433038e): 15668 tests passed and 21 skipped, 3431 harness tests passed, and ruff and mypy are clean.
 
-## What changed
+## 🆕 What changed
 
 - GitLab issues and boards can now be the project-management tool, selected by `project-management.tool: gitlab`.
 - `ensure_project` finds or creates one list per mapped column, so a run stopped half-way is completed by the next one (fixed in this round).
@@ -12,7 +12,7 @@ Round 2 only confirmed the fixes: the three blocking findings of round 1 are res
 - A move swaps the column label in one request. Done closes the issue, any other state reopens it, and the assignee is never sent.
 - A parent link is a group epic when GitLab has one, otherwise `relates_to`, reported as not exact.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 | Criterion | Evidence | Result |
 | --- | --- | --- |
@@ -24,14 +24,14 @@ Round 2 only confirmed the fixes: the three blocking findings of round 1 are res
 | 6. Both GitLab adapters read the same credential, and their scopes are documented | `test_both_gitlab_adapters_read_the_same_entry_of_the_store`, `test_the_section_names_every_scope_of_both_adapters` | ✅ Pass |
 | 7. A missing label is created once, and two runs duplicate nothing | `test_a_missing_label_is_created_once_for_two_items`, `test_the_same_run_again_with_a_new_adapter_creates_nothing` | ✅ Pass |
 
-## Look at first
+## 🔦 Look at first
 
 - **Completing the board:** `ensure` in `src/hscaffold/extension/adapter/pm/gitlab/board/board.py` (lines 258 to 293). It reads the board again before it lists what is missing. It now also adds the missing mapped lists to an existing board named `Roadmap`, even one a person set up. Nothing is ever deleted, and boards of another name are left alone.
 - **Refusing before writing:** `_read` and `update_item` in `src/hscaffold/extension/adapter/pm/gitlab/gitlab.py` (lines 190 to 213 and 508 to 529).
 - **Credential, read line by line:** `src/hscaffold/extension/adapter/pm/gitlab/client/client.py`, with `tests/contract/pm/gitlab/test_token.py`, which checks that the token is in no log, answer or error.
 - **Claims:** `assign` and `unassign` in `gitlab.py`, the only two operations that send `assignee_ids`.
 
-## Assumptions accepted
+## 🧐 Assumptions accepted
 
 - The criteria are the seven of REQ-T04-04, with the use case and rule it cites: accepted, the roadmap names no others.
 - The recorded GitLab API is a stand-in written from GitLab's documentation: accepted, like the other adapters' suites. No live GitLab has been tried, so its paid-tier behaviour is unverified.
@@ -40,7 +40,7 @@ Round 2 only confirmed the fixes: the three blocking findings of round 1 are res
 - One line is added to `pyproject.toml` while T5.28 is open on it: accepted, the adapter can only be registered there.
 - The interface and setting names are still Proposed: accepted, the code follows them as they are now.
 
-## Follow-ups
+## 🔜 Follow-ups
 
 - `gitlab.py`: remove the condition in `update_item` that can never be true, and document its refusal.
 - `test_item.py`: give the filed issue of the new test a title with a roadmap ID, so that only its marker causes the refusal.

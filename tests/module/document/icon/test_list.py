@@ -127,6 +127,7 @@ SHIPPED_NAMES = [
     "rework",
     "levers",
     "enforcement",
+    "review",
     "previous",
     "up",
     "next",

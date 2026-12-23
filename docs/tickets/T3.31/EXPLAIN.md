@@ -1,4 +1,4 @@
-# T3.31: The common layer for any AI coding tool: `AGENTS.md` and Agent Skills
+# 🎫 T3.31: The common layer for any AI coding tool: `AGENTS.md` and Agent Skills
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -10,7 +10,7 @@
 - The layer cannot give hooks, permissions, headless runs and seven other capabilities. Each is a lack with what replaces it, and `hscaffold doctor` warns about each one.
 - When a full adapter of the project writes the same file, that file stays the full adapter's, byte for byte. A project that sets none of the new keys behaves as before.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **The id is accepted:** `AiToolId` gains `AGENTS_MD = "agents-md"` in [`enums.py:25`](../../../src/hscaffold/model/core/config/ai/tool/enums.py#L25), and the refusal of an unknown id now tells the person to use it, in [`config.py:51`](../../../src/hscaffold/model/core/config/ai/tool/config.py#L51).
 2. **The lookup builds the layer without the registry:** `AdapterLookup` returns an `AgentsMdAdapter` for that id before it asks the registry, in [`lookup.py:69`](../../../src/hscaffold/extension/adapter/lookup/lookup.py#L69). The layer is not registered, so the wizard of `init` is unchanged.
@@ -32,7 +32,7 @@ flowchart LR
     A --> D[Doctor: lacks as warnings]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -103,7 +103,7 @@ uv run pytest tests -n 2 --ignore=tests/harness --ignore=tests/ci
 
 The first line runs the tests of the layer, the lookup, the doctor and the id. The second is the guard test that forced the folder name to `common`. The third is the whole suite.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 17987 passed, 21 skipped.
 - [mypy](tests-evidences/mypy.txt): no issues in 2666 source files.
@@ -112,7 +112,7 @@ The first line runs the tests of the layer, the lookup, the doctor and the id. T
 - [Ticket references](tests-evidences/ticket-refs.txt): no output, so the references resolve.
 - [Plan view](tests-evidences/plan-view.txt), [planner facts](tests-evidences/planner-facts.md), [open tickets](tests-evidences/structure-with-open-tickets.txt) and [verdict](tests-evidences/verdict.json).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 None.
 

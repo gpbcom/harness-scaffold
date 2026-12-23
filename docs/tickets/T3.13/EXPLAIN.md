@@ -1,4 +1,4 @@
-# T3.13: Hook catalogue: Git and ownership guards, session sync, CI role guard and status line
+# 🎫 T3.13: Hook catalogue: Git and ownership guards, session sync, CI role guard and status line
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -10,7 +10,7 @@
 - `hscaffold status-line` draws the branch, the tickets running and the board's counts from local state only.
 - Claude Code, Codex, Gemini CLI and Cursor each get a hook mapping that wires every hook to the tool's own event, or reports it as a lack.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **The command:** `hscaffold hook <name> --tool <id>` defaults the tool to `claude-code` in [`src/hscaffold/command/rule/hook.py:62`](../../../src/hscaffold/command/rule/hook.py#L62) and calls the flow. It holds no logic.
 2. **The flow:** `HookFlow.answer` rejects an unknown name, finds the tool's mapping, reads the event, skips a hook whose module is off, runs the hook and writes the answer, in [`src/hscaffold/module/rule/hook/flow.py:290`](../../../src/hscaffold/module/rule/hook/flow.py#L290).
@@ -34,7 +34,7 @@ flowchart LR
     Map --> Exit[exit code and stderr]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -205,14 +205,14 @@ uv run hscaffold status-line
 
 The `git push` line exits with 2 and prints the rule. `--list` shows each hook per tool, with its lacks.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 20712 passed, 21 skipped.
 - [ruff check](tests-evidences/ruff-check.txt), [ruff format](tests-evidences/ruff-format.txt) and [mypy](tests-evidences/mypy.txt): the ticket's files pass.
 - [verdict](tests-evidences/verdict.json): passes. [onto develop](tests-evidences/onto-develop.txt): the work merges onto `develop`.
 - [Review findings](tests-evidences/review-findings.json), [ticket references](tests-evidences/ticket-refs.txt), [plan view](tests-evidences/plan-view.txt) and [planner facts](tests-evidences/planner-facts.md).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 None.
 

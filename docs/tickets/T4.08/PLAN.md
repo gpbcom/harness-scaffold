@@ -1,4 +1,4 @@
-# T4.08 plan: Project-management adapter interface
+# 🎫 T4.08 plan: Project-management adapter interface
 
 **Plan:** 🟢 Approved
 
@@ -9,19 +9,19 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [I-T04-01](../../specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md)
-- [REQ-T04-07](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-07-assignees-of-the-board-items.md)
-- [D44](../../specs/06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md)
-- [REQ-T04-01](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-01-one-interface-for-every-project-management-tool.md)
-- [REQ-T04-06](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-06-no-tool-the-roadmap-in-files-only.md)
+- [🔌 I-T04-01](../../specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md)
+- [📌 REQ-T04-07](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-07-assignees-of-the-board-items.md)
+- [📜 D44](../../specs/06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md)
+- [📌 REQ-T04-01](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-01-one-interface-for-every-project-management-tool.md)
+- [📌 REQ-T04-06](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-06-no-tool-the-roadmap-in-files-only.md)
 - [📌 REQ-T01-05 Packs and adapters found through a registry, third-party ones included](../../specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md)
 - [📜 D6 Project-management tools of the first release](../../specs/06-decisions/product/d6-project-management-tools-of-the-first-release.md)
 - [🔌 I-T01-03 Registry of packs and adapters](../../specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md)
+- [Platforms](../../specs/05-non-functional/platforms.md#measure)
+- [Platforms](../../specs/05-non-functional/platforms.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T4.08 is planned as 15 tasks in 7 waves. The relayed user request ("fix both, then rerun /ticket-plan T4.08. Run the ticket that can run now") was addressed to the coordinator. The harness fixes and the run are not this planner's work, so nothing was changed for that request (TKT-19).
 
@@ -44,7 +44,7 @@ Two doc-writer tasks (K14 and K15) write the READMEs of adapters/pm, adapters/pm
 
 Each test-writer task and the implementer its tests are for carry the same interface text, written out in full. The interface shared by the contract suite and the adapters is used by K04, K05, K06, K07, K11, K12 and K13. It is built on the T0.06 and T0.07 interfaces in the planner facts: Registry, RegistryContract, RegistryKind.PM_TOOL, ProjectManagementConfig, HarnessConfig and SEError. No open ticket holds a file, and no planned folder goes past five Python files.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The roadmap row names no use case or business rule; the requirements, the interface and the decisions it cites are linked instead.
 - docs/technical/ holds no design page for the project-management interface; the specification pages of T4 are the technical pages.
@@ -78,7 +78,7 @@ Each test-writer task and the implementer its tests are for carry the same inter
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -108,7 +108,7 @@ Each test-writer task and the implementer its tests are for carry the same inter
 | 6 | [K15](#k15) README of tests/contracts: the project-management contract suite | 📝 doc-writer | [K04](#k04), [K11](#k11), [K12](#k12) | none |
 | 7 | [K14](#k14) READMEs of adapters/pm, adapters/pm/none and models/pm_adapters | 📝 doc-writer | [K08](#k08), [K09](#k09), [K10](#k10), [K11](#k11), [K12](#k12), [K13](#k13) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -177,7 +177,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the pm_adapters enums and the SEProjectTool error family
 
@@ -1651,7 +1651,7 @@ Write in British English with no em dash. Leave the container READMEs (src/hscaf
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

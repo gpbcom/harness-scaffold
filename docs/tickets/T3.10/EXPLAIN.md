@@ -1,4 +1,4 @@
-# T3.10: HTML mock-ups of every screen state from the screen, entity and persona specifications
+# 🎫 T3.10: HTML mock-ups of every screen state from the screen, entity and persona specifications
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - Each file carries the fingerprint of its sources and the generating command in `<meta>` tags, and is written whole or not at all, so a second run changes no file.
 - A project with no declared graphical interface gets a message that the capability is off, exit 0 and no file.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **The command:** `SpecMockupsCommand` registers the `gui` group with its options and calls the module, with no logic, in [`src/hscaffold/command/spec/mockups.py:80`](../../../src/hscaffold/command/spec/mockups.py#L80). [`src/hscaffold/command/spec/spec.py:93`](../../../src/hscaffold/command/spec/spec.py#L93) registers it under `spec`.
 2. **The flow:** `SpecMockups.mockups` is the entry point, in [`src/hscaffold/module/spec/mockup/mockup.py:596`](../../../src/hscaffold/module/spec/mockup/mockup.py#L596). It writes the off message and returns 0 when no interface is declared, then checks that a browser can be launched.
@@ -34,7 +34,7 @@ flowchart LR
     M --> R[MockupReport]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -148,14 +148,14 @@ uv run pytest tests/convention -n 2
 
 The first needs Chromium (`uv run playwright install chromium`); the browser tests skip without it. The second shows the new folders obey the layout rules.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [ruff check](tests-evidences/ruff-check.txt), [ruff format](tests-evidences/ruff-format.txt), [mypy](tests-evidences/mypy.txt): passed.
 - [pytest](tests-evidences/pytest.txt): 24160 passed, 30 skipped. [Harness and CI pytest](tests-evidences/pytest-harness.txt): 3624 passed.
 - [Ticket references](tests-evidences/ticket-refs.txt), [plan view](tests-evidences/plan-view.txt), [onto develop](tests-evidences/onto-develop.txt), [structure with open tickets](tests-evidences/structure-with-open-tickets.txt): passed. [Verdict](tests-evidences/verdict.json): every check passed.
 - [Planner facts](tests-evidences/planner-facts.md): what the planner read.
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 None.
 

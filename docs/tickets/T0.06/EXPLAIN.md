@@ -1,4 +1,4 @@
-# T0.06: `harness.yaml` model and its validation
+# 🎫 T0.06: `harness.yaml` model and its validation
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - Refuses any key that would hold a credential, without ever quoting its value, and lets a key ending `-key` through, since it only names a keyring entry.
 - Writes a valid configuration back as the same bytes: keys in the model's order, UTF-8, `\n` line ends.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **The base model:** every section subclasses `HarnessSection`. Its `model_config` forbids extra keys, freezes the model, and reads and writes the keys as kebab-case aliases only (D38), in [`harness_section.py:29-36`](../../../src/hscaffold/models/config/harness_section.py#L29-L36).
 2. **The key check:** a `mode="before"` validator runs ahead of the fields. It refuses a non-mapping, then a credential key, then an unknown key (naming the keys allowed), then a missing required key, in [`harness_section.py:44-93`](../../../src/hscaffold/models/config/harness_section.py#L44-L93).
@@ -29,7 +29,7 @@ flowchart LR
   W --> F
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -111,7 +111,7 @@ uv run mypy src/hscaffold
 uv run ruff check src tests
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 706 passed.
 - [mypy](tests-evidences/mypy.txt): no issues found in 178 source files.
@@ -119,7 +119,7 @@ uv run ruff check src tests
 - [ruff check](tests-evidences/ruff-check.txt) and [ruff format](tests-evidences/ruff-format.txt): clean.
 - [Rebased onto develop](tests-evidences/onto-develop.txt), [ticket references](tests-evidences/ticket-refs.txt), [start rule](tests-evidences/structure-with-open-tickets.txt), [plan view](tests-evidences/plan-view.txt), [planner facts](tests-evidences/planner-facts.md) and [review findings](tests-evidences/review-findings.json).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - The shared [`src/hscaffold/README.md`](../../../src/hscaffold/README.md) and its graph describe both `config/` (T0.06) and `registry/` (T0.07), on the condition, recorded in PROGRESS.md at 12:33 as the owner's decision, that the two tickets finish back to back into one pull request.
 - D38 is applied to T0.06 as hand fixes on the owner's request: `harness.yaml` keys, enum values and messages in kebab-case, through an alias generator on `HarnessSection` that validates by alias only and serialises by alias. AC6 now reads `-key`, as D38 (merged in #176) states.

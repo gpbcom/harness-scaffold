@@ -1,4 +1,4 @@
-# T5.02: Agent runs through each AI coding tool's headless mode
+# 🎫 T5.02: Agent runs through each AI coding tool's headless mode
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - A tool that is missing, has no headless mode or gives an unreadable answer raises a named error that says the tool and the fix, never a crash.
 - Cursor's agent now runs as `grok -p` with the prompt on standard input (Proposed until Q9 is answered).
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Build the request:** [`AgentRunRequestBuilder.build`](../../../src/hscaffold/orchestrator/agent_runs/agent_run_request.py#L88) asks the tier of the kind in [`tier_for`](../../../src/hscaffold/orchestrator/agent_runs/agent_run_request.py#L60) (table [`KIND_TIERS`](../../../src/hscaffold/orchestrator/agent_runs/agent_run_request.py#L23-L37)) and its tools in [`tools_for`](../../../src/hscaffold/orchestrator/agent_runs/agent_run_request.py#L73): the planner and the reviewer ([`READ_ONLY_KINDS`](../../../src/hscaffold/orchestrator/agent_runs/agent_run_request.py#L38)) get read and search only.
 2. **Check the tool:** [`AgentRunner.run_agent`](../../../src/hscaffold/orchestrator/agent_runs/agent_run.py#L281) first calls [`_check_available`](../../../src/hscaffold/orchestrator/agent_runs/agent_run.py#L76), which refuses a missing executable or a tool with no headless mode with `SEAgentUnavailable` through [`_unsupported`](../../../src/hscaffold/orchestrator/agent_runs/agent_run.py#L62).
@@ -31,7 +31,7 @@ flowchart LR
   R --> X[AgentResult]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -92,14 +92,14 @@ uv run pytest tests/contracts/ai_adapters/headless tests/adapters/ai/cursor -n 2
 
 The first shows the runner, the builder, the timeout and the model; the second the command line of each tool against its stand-in.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 9280 passed, 13 skipped (Linux only).
 - [verdict](tests-evidences/verdict.json): every check passed.
 - [ruff check](tests-evidences/ruff-check.txt), [ruff format](tests-evidences/ruff-format.txt), [mypy](tests-evidences/mypy.txt).
 - [onto develop](tests-evidences/onto-develop.txt), [ticket refs](tests-evidences/ticket-refs.txt), [plan view](tests-evidences/plan-view.txt), [planner facts](tests-evidences/planner-facts.md).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 None.
 

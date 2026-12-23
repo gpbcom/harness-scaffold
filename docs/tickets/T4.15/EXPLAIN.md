@@ -1,4 +1,4 @@
-# T4.15: Shortcut adapter
+# 🎫 T4.15: Shortcut adapter
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -10,7 +10,7 @@
 - The token comes from the credential store, never appears in a log, an answer or an error, and rate limits are retried within a limit.
 - A project that does not choose Shortcut sees no change.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Registration:** the adapter is an entry point of the `hscaffold.pm_tools` group, in [`pyproject.toml`](../../../pyproject.toml), so the lookup finds it by its tool name.
 2. **The adapter is built:** [`shortcut.py:83`](../../../src/hscaffold/adapter/pm/shortcut/shortcut.py#L83) takes the project, the client and the story reader.
@@ -26,7 +26,7 @@
 12. **Assignees:** [`shortcut.py:987`](../../../src/hscaffold/adapter/pm/shortcut/shortcut.py#L987) finds the member by mention name, email or email local part; [`shortcut.py:942`](../../../src/hscaffold/adapter/pm/shortcut/shortcut.py#L942) refuses a story held by another account.
 13. **Filing an issue:** [`shortcut.py:1030`](../../../src/hscaffold/adapter/pm/shortcut/shortcut.py#L1030) searches with descriptions ([`shortcut.py:364`](../../../src/hscaffold/adapter/pm/shortcut/shortcut.py#L364)) and compares the fingerprint with whole lines, so one fingerprint gives one story.
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -81,14 +81,14 @@ uv run pytest tests/contract/pm/shortcut tests/adapter/pm/shortcut -n 2
 uv run mypy src/hscaffold/adapter/pm/shortcut
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 12966 passed, 16 skipped.
 - [pytest-harness](tests-evidences/pytest-harness.txt): the harness tests pass.
 - [ruff check](tests-evidences/ruff-check.txt), [ruff format](tests-evidences/ruff-format.txt) and [mypy](tests-evidences/mypy.txt): pass.
 - [onto-develop](tests-evidences/onto-develop.txt), [verdict](tests-evidences/verdict.json), [ticket-refs](tests-evidences/ticket-refs.txt), [structure-with-open-tickets](tests-evidences/structure-with-open-tickets.txt) (skipped, no other ticket open) and [plan-view](tests-evidences/plan-view.txt).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - `project-management.project` is the name or mention name of a Shortcut team: Proposed in REQ-T04-11, and an unknown team is refused by name.
 - The credential is an API token of the person, read from the credential store or `HSCAFFOLD_SHORTCUT_TOKEN`: Proposed in REQ-T04-11 and consistent with REQ-T08-05.

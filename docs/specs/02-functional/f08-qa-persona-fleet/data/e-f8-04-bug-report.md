@@ -4,11 +4,11 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Purpose
+## 🧭 Purpose
 
 A bug report is one finding of a run, once classified: a bug, a usability issue, an ambiguity, a test defect or an item not yet delivered. It carries what a developer needs to act, and a stable fingerprint to deduplicate.
 
-## Fields
+## 🏷️ Fields
 
 | Field | Type | Required | Rule | Example |
 | --- | --- | --- | --- | --- |
@@ -39,29 +39,29 @@ The surface of a fingerprint is `ui:<screen>#<role>:<name>`, `api:<METHOD> <path
 | S3 | A feature works with an easy workaround |
 | S4 | A visual or wording issue with no effect on the outcome |
 
-## Relations
+## 🧬 Relations
 
 - Comes from a failed result of [E-F8-02](../../../02-functional/f08-qa-persona-fleet/data/e-f8-02-scenario.md) and is counted in [E-F8-03](../../../02-functional/f08-qa-persona-fleet/data/e-f8-03-verdict.md).
 - Belongs to a persona of [E-F8-01](../../../02-functional/f08-qa-persona-fleet/data/e-f8-01-qa-persona.md).
 - Is mirrored by one item of the project-management tool ([BR-F8-05](../../../02-functional/f08-qa-persona-fleet/business-rules/br-f8-05-bugs-are-filed-through-the-project-management-adapter.md)).
 
-## Lifecycle
+## ♻️ Lifecycle
 
 `new`, `reported` (item created, and again on each sighting), `passing-once` (passes on a build), `close-proposed` (passes on two consecutive builds), `closed` (the team closed the item), `reopened` (fails again after a close), `wont-fix` and `duplicate` (read from the tool). The team's decisions in the tool win: the ledger follows them at each report.
 
-## Where it is stored
+## 📍 Where it is stored
 
 The ledger: `<qa.ledger-dir>/<fingerprint>.json` in the project, written only by the engine and committed with the project (Proposed path). The item's text in the tool is a rendering of it.
 
-## Format and validation
+## 🛂 Format and validation
 
 JSON, UTF-8. A model refuses a bug without `spec-refs`, `quote` or `script`, a quote of more than 25 words, a fingerprint that does not match its parts, and any value that looks like a token, a cookie or an authorisation header. A JSON Schema and an example ship with the module (T8.01).
 
-## Used by
+## 🔗 Used by
 
-- [UC-F8-04](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-04-judge-the-results-deterministically.md) (created), [UC-F8-05](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-05-report-bugs-and-usability-issues.md) (filed, updated), [UC-F8-06](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-06-replay-a-reported-bug.md) (read, a replay added), [S-F8-01](../../../02-functional/f08-qa-persona-fleet/screens/s-f8-01-qa-run-report.md).
+- [📝 UC-F8-04](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-04-judge-the-results-deterministically.md) (created), [UC-F8-05](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-05-report-bugs-and-usability-issues.md) (filed, updated), [UC-F8-06](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-06-replay-a-reported-bug.md) (read, a replay added), [S-F8-01](../../../02-functional/f08-qa-persona-fleet/screens/s-f8-01-qa-run-report.md).
 
-## Open questions
+## ❓ Open questions
 
 None.
 

@@ -1,4 +1,4 @@
-# T5.28: Interview facilitation: panel, elicitation, PRFAQ and three bands
+# 🎫 T5.28: Interview facilitation: panel, elicitation, PRFAQ and three bands
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -10,7 +10,7 @@
 - A failed agent call prints its cause and changes no file.
 - The engine's YAML data moves to one `app.yaml`, its logging to `logger.yaml` and its templates to `conf/templates/` (D56), and a convention rule refuses any other YAML or Markdown file in the code.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Entry:** `InterviewFacilitation` is built with `enabled=False` by default. [`offered()`](../../../src/hscaffold/module/setup/interview/facilitation/facilitation.py#L110) is true only when it is enabled and an agent is set, and warns when it is on without an AI tool. Nothing wires it to the command yet.
 2. **Panel:** [`facilitate()`](../../../src/hscaffold/module/setup/interview/facilitation/facilitation.py#L122) returns the record unchanged when not offered, checks the topic, then asks [`InterviewPanel.read`](../../../src/hscaffold/module/setup/interview/facilitation/panel/panel.py#L93). It sends one `PanelAsk` per role, each with only the record text and the topic, and runs them together with `asyncio.gather`. One failing role fails the whole panel.
@@ -35,7 +35,7 @@ flowchart LR
     B[ObjectiveBandAsk] --> R
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -449,7 +449,7 @@ uv run pytest tests/core/config tests/core/terminal tests/convention -n 2
 
 The first shows facilitation off by default, one choice at a time, bands and failures. The second shows the reader, the logging and the data-placement rule.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 15,733 passed, 21 skipped.
 - [pytest of the harness](tests-evidences/pytest-harness.txt): the harness tests pass.
@@ -457,7 +457,7 @@ The first shows facilitation off by default, one choice at a time, bands and fai
 - [onto develop](tests-evidences/onto-develop.txt) and [verdict](tests-evidences/verdict.json): checks on the changes merged onto `origin/develop`.
 - [ticket refs](tests-evidences/ticket-refs.txt), [plan view](tests-evidences/plan-view.txt) and [planner facts](tests-evidences/planner-facts.md).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - Facilitation is not wired into the Interview class, the command or harness.yaml: UC-F11-08 marks those names as Proposed, so `InterviewFacilitation(enabled=...)` is the entry and is off by default.
 - A proposal the person does not choose is dropped, never recorded as proposed: criterion 3 says nothing enters unchosen.

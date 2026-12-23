@@ -4,11 +4,11 @@
 
 **Status:** ✅ decided by the owner on 2026-12-17
 
-## Context
+## 🗺️ Context
 
 `src/hscaffold/` had grown to 15 folders side by side, from the command line to the Git calls, and nothing in its tree said which one uses which. Two dependencies went the wrong way: the AI adapters used a class of the rules module, and the Git adapters and the registry ran Git through the orchestrator. Many entities were spread over several small classes, a reader in one file and a writer in another. The owner asked, on 2026-12-17, for a deeper tree for the whole project, and for the files that touch one entity or one action to become one class in one file.
 
-## Options
+## ⚖️ Options
 
 | Option | Trade-off |
 |---|---|
@@ -16,7 +16,7 @@
 | Keep the folders side by side, and only merge the small classes | Nothing moves, but the tree stays flat and a dependency can still go the wrong way |
 | One folder per feature, each with its own models, adapters and commands | Each feature stands alone, but what the features share has no place, and D37's single models package is given up |
 
-## Choice
+## 🔑 Choice
 
 **The layers.** `src/hscaffold/` holds `command/`, `module/`, `engine/`, `extension/`, `core/` and `model/`, then `conf/` for the engine's own data:
 
@@ -30,11 +30,11 @@
 
 **One class per entity or action.** The files that read, check or write the same thing become one class in one file. These stay apart: a factory and its runnable, a base class and the classes built on it, and an adapter and its client. A merged class that becomes hard to read is left split.
 
-## Decided by
+## 🖋️ Decided by
 
 The owner, on 2026-12-17, approving the layout, its merges and its order of work.
 
-## Consequences
+## 🌱 Consequences
 
 - The work is done in five steps, one pull request each: the move alone, the merges in `core/` and `engine/`, the ones in `extension/` with one HTTP client under the adapters, the ones in `module/` and `command/`, then the convention test of the layers.
 - **A test holds the layers**, the `layer-imports` rule of `tests/convention/`: it refuses an import from a layer to one above it, in any form and inside a function too, and a Python file beside the layers.
@@ -44,7 +44,7 @@ The owner, on 2026-12-17, approving the layout, its merges and its order of work
 - The [repository layout](../../03-technical/repository-layout.md) shows the new tree. The pages of the finished tickets keep the paths of their time.
 - It rules out an import from a layer to one above it, and a new folder at the top of `src/hscaffold/`.
 
-## Related
+## 🔗 Related
 
 [D21 Own rules are SimpleERP's AGENT.md](../vision/d21-own-rules-are-simpleerp-s-agent-md.md), [D36 SimpleERP's runnables, generic base classes and boxed banners in the engine](d36-runnables-and-generic-base-classes.md), [D37 Pydantic models in one models package, in layers, with no class methods](d37-pydantic-models-layers-and-no-classmethods.md), [the repository layout](../../03-technical/repository-layout.md)
 

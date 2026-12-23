@@ -1,4 +1,4 @@
-## Review of T3.10, round 2 (confirm fixes)
+## 🔍 Review of T3.10, round 2 (confirm fixes)
 
 **Verdict:** Approved. The one blocking finding from round 1 is fixed, and the fix adds no new blocking defect.
 

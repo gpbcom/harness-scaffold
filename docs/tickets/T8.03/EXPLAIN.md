@@ -1,4 +1,4 @@
-# T8.03: Scenarios of a release
+# 🎫 T8.03: Scenarios of a release
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - Every scenario is checked (it must cite its specification, and a `then` with no citation is refused), retried up to three times, then written as a YAML file, byte for byte the same on a second run.
 - An ambiguous item gives an ambiguity finding and its scenarios stay draft. An item the manifest does not list gets no call, no file and no finding.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Factory:** [`ScenarioCompileRunFactory.create`](../../../src/hscaffold/module/qa/scenario/run/factory/factory.py#L74) builds the one run, as [`ScenarioCompileRun`](../../../src/hscaffold/module/qa/scenario/run/run.py#L40) is an `AsyncRunnable`.
 2. **Read the inputs:** [`initialize`](../../../src/hscaffold/module/qa/scenario/run/run.py#L254) reads the specification IDs with [`SpecSource`](../../../src/hscaffold/module/qa/scenario/source/source.py#L14), the manifests with [`_manifest`](../../../src/hscaffold/module/qa/scenario/run/run.py#L128), and the personas with [`ScenarioPersonas.read`](../../../src/hscaffold/module/qa/scenario/persona/persona.py#L64).
@@ -20,7 +20,7 @@
 7. **Write:** after all items finish, the valid scenarios are sorted by ID and written by [`ScenarioStore.write`](../../../src/hscaffold/module/qa/scenario/store/store.py#L83), which leaves a file unchanged when its bytes are equal.
 8. **Report:** [`ScenarioCompilation`](../../../src/hscaffold/model/module/qa/scenario/compilation/compilation.py#L25) records written, kept ([`_kept`](../../../src/hscaffold/module/qa/scenario/run/run.py#L204)), failed, not-yet-delivered and findings; if [`failure_pct`](../../../src/hscaffold/model/module/qa/scenario/compilation/compilation.py#L87) passes the limit, [`SEScenarioCompileFailed`](../../../src/hscaffold/module/qa/scenario/exception/scenario_errors.py#L34) is raised.
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -107,13 +107,13 @@ uv run pytest tests/module/qa/scenario tests/model/module/qa -n 2
 uv run pytest tests/convention -n 2
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 23327 passed, 30 skipped.
 - [ruff check](tests-evidences/ruff-check.txt), [ruff format](tests-evidences/ruff-format.txt) and [mypy](tests-evidences/mypy.txt): clean.
 - [verdict](tests-evidences/verdict.json): passed. [onto develop](tests-evidences/onto-develop.txt), [ticket refs](tests-evidences/ticket-refs.txt) and [plan view](tests-evidences/plan-view.txt) also pass.
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - The command name `hscaffold qa scenarios --release <id>`, the `qa.*` configuration keys and the file paths are marked Proposed in UC-F8-02. Accepted as proposed, not settled (TKT-8).
 

@@ -1,4 +1,4 @@
-# T3.19: Board moves update the tickets that waited on them
+# 🎫 T3.19: Board moves update the tickets that waited on them
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - A pending move is made by the next move or by `sync`, and `sync` still repairs any missed or hand-moved card.
 - A move that blocks nothing makes the calls it made before, and no tracked file changes.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **The board builds the picker:** `Board` creates a `DependentMoves` from the ticket graph and the roadmap rows, in [`.claude/scripts/bootstrap_harness/github/board/board.py:115`](../../../.claude/scripts/bootstrap_harness/github/board/board.py#L115).
 2. **Own move first:** `Board.move` reads the cached columns, then makes the ticket's own move. If GitHub refuses it, the move is stored in `pending`, saved, logged at ERROR and the `SystemExit` is re-raised unchanged, in [`board.py:582-589`](../../../.claude/scripts/bootstrap_harness/github/board/board.py#L582-L589).
@@ -28,7 +28,7 @@ flowchart LR
   K --> R
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -66,14 +66,14 @@ uv run pytest tests/conventions -n 2
 
 The first runs the picker, the state and the full-flow tests. The second checks the conventions.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [Harness tests](tests-evidences/pytest-harness.txt): 2816 passed, the existing tests unchanged.
 - [Convention tests](tests-evidences/pytest-conventions.txt): 221 passed.
 - [Ruff check](tests-evidences/ruff-check.txt) and [ruff format](tests-evidences/ruff-format.txt): clean.
 - [Ticket references](tests-evidences/ticket-refs.txt), [merge onto develop](tests-evidences/onto-develop.txt), [structure with open tickets](tests-evidences/structure-with-open-tickets.txt), [plan view](tests-evidences/plan-view.txt), [planner facts](tests-evidences/planner-facts.md) and [verdict](tests-evidences/verdict.json): all checks pass.
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - K01: the moved ticket's own phase is P0 in the fixture, so the exclusion of the own phase is tested separately.
 - K01: T1.04 has an empty epic and statuses holds a `''` key, which shows an empty parent is ignored.

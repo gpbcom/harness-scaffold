@@ -1,4 +1,4 @@
-# T3.21: Credit check shared by the repositories of the machine
+# 🎫 T3.21: Credit check shared by the repositories of the machine
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - Each repository publishes its own throttle settings, and where they differ the stricter value applies.
 - One repository alone throttles as before, and `HS_THROTTLE_DIR` still names another folder.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Folder:** `machine_folder()` returns `$XDG_STATE_HOME/hscaffold/throttle` when the variable is absolute, else `~/.local/state/hscaffold/throttle`, in [`.claude/scripts/bootstrap_harness/throttle/throttle_state_file.py:113-121`](../../../.claude/scripts/bootstrap_harness/throttle/throttle_state_file.py#L113-L121).
 2. **Location:** `location()` returns the constructor's folder, `HS_THROTTLE_DIR`, or the machine folder, and `None` outside a git repository. It no longer caches the folder, in [`.claude/scripts/bootstrap_harness/throttle/throttle_state_file.py:136-154`](../../../.claude/scripts/bootstrap_harness/throttle/throttle_state_file.py#L136-L154).
@@ -29,7 +29,7 @@ flowchart LR
   S -->|strictest| M
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -67,13 +67,13 @@ uv run pytest tests/harness/progress -n 2
 uv run pytest tests/conventions -n 2
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [Harness tests](tests-evidences/pytest-harness.txt): 3347 passed.
 - [Conventions](tests-evidences/pytest-conventions.txt), [ruff check](tests-evidences/ruff-check.txt), [ruff format](tests-evidences/ruff-format.txt): passing on the ticket's files.
 - [Onto develop](tests-evidences/onto-develop.txt), [ticket refs](tests-evidences/ticket-refs.txt), [verdict](tests-evidences/verdict.json).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - The shared state lives in a folder of the user's account outside any repository, which matches REQ-T06-09 and shares nothing across accounts.
 - Settings stay in each repository's [`.claude/harness.json`](../../../.claude/harness.json), and the stricter value wins.

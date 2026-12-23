@@ -1,22 +1,22 @@
-# T5.30: Progress
+# 🎫 T5.30: Progress
 
-**Status:** 🟡 Planned
+**Status:** 📋 Planned
 
 <!-- ticket:specs -->
 ## 📚 Specifications
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T07-09](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-09-every-generated-document-takes-its-icons-from-one-list.md#icon-list)
-- [D53](../../specs/06-decisions/product/d53-one-rich-icon-list-for-every-specification-and-ticket-document.md)
-- [BR-F7-02](../../specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-02-what-every-session-loads-stays-under-its-byte-budget.md)
+- [📌 REQ-T07-09](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-09-every-generated-document-takes-its-icons-from-one-list.md#icon-list)
+- [📜 D53](../../specs/06-decisions/product/d53-one-rich-icon-list-for-every-specification-and-ticket-document.md)
+- [📏 BR-F7-02](../../specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-02-what-every-session-loads-stays-under-its-byte-budget.md)
 - [📌 REQ-T07-09 Every generated document takes its icons from one list](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-09-every-generated-document-takes-its-icons-from-one-list.md)
 - [📌 REQ-T09-07 Colours and icons in every output](../../specs/03-technical/t09-terminal-experience/requirements/req-t09-07-colours-and-icons-in-every-output.md)
 - [📌 REQ-T07-03 Overrides merged at every generation](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-03-overrides-merged-at-every-generation.md)
 - [📜 D47 V2 keeps today's behaviour and asks when in doubt](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
 - [📜 D32 A colourised terminal with icons](../../specs/06-decisions/product/d32-colourised-terminal-with-icons.md)
-- [📄 T7 Templates and managed files](../../specs/03-technical/t07-templates-and-managed-files/README.md)
-- [♿ Accessibility](../../specs/05-non-functional/accessibility.md#measure)
+- [⚙️ T7 Templates and managed files](../../specs/03-technical/t07-templates-and-managed-files/README.md)
+- [Accessibility](../../specs/05-non-functional/accessibility.md#measure)
 <!-- /ticket:specs -->
 
 ## 🔜 Follow-ups
@@ -30,7 +30,7 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 | src/hscaffold/module/README.md | The new `document/` row of the module table (line 49) has four cells where the header has five. The "Commands that call it" cell is missing, so "Built, called by the document writers" lands under Commands, the REQ-T07-09 link under Status, and Specification is empty. Add the missing cell, for example `| [document/](document/README.md) | ... | none (called by the document writers) | Built | [REQ-T07-09](...) |`. |
 | src/hscaffold/.graphify/graph.svg src/hscaffold/model/.graphify/graph.svg src/hscaffold/module/.graphify/graph.svg src/hscaffold/module/spec/.graphify/graph.svg | `readmes.py check` reports these four graphs as stale in the worktree. Under TKT-29 the refresh at `checks.py`/`finish` redraws them, so this does not hold the merge. Confirm that `finish` commits them redrawn. |
 
-## 📝 Events
+## 📆 Events
 
 | Time | Event | By | Result |
 | --- | --- | --- | --- |

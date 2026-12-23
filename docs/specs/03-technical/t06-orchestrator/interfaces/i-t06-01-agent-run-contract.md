@@ -4,11 +4,11 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Purpose
+## 🧭 Purpose
 
 The agent run contract is what the orchestrator needs to run one task of a plan: prepare a worktree, start an agent in it through the AI coding tool adapter, take its hand-off, run a fixed command, and integrate. The orchestrator implements it once; the adapters supply the tool-specific part through [I-T05-01](../../../03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md). The names below are Proposed. Every operation that starts a process (an agent, a fixed command, Git) is an `AsyncRunnable`, one per run, built by its factory.
 
-## Operations
+## 🕹️ Operations
 
 | Operation | Inputs | Output | Errors |
 | --- | --- | --- | --- |
@@ -22,7 +22,7 @@ The agent run contract is what the orchestrator needs to run one task of a plan:
 | `report()` | none | The progress report of [S-F5-01](../../../02-functional/f05-tickets/screens/s-f5-01-progress-report.md) as data | none |
 | `cleanup(run)` | A run | Nothing: every worktree and process of the run is removed | none |
 
-## Data exchanged
+## 🏷️ Data exchanged
 
 - **AgentRequest**: `task_id`, `agent_kind`, `tier` (`strong`, `mid`, `light`, [BR-F5-10](../../../02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md)), `prompt` (the task's brief, its interface and the links it names, [E-F5-02](../../../02-functional/f05-tickets/data/e-f5-02-plan-and-task.md)), `tools` (generic names: `read`, `search`, `edit`, `write`, `shell`), `worktree` (the folder it works in), `files` (the files the task owns), `reasoning` (`low`, `medium` or `high`, optional, turned into the provider's own setting by [I-T05-01](../../../03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md)), `max_turns` (optional), `timeout_s`, and the shape of the expected result.
 - **AgentResult**: `status` (`done`, `blocked`, `failed`), `blocked-by` (each file of another task and what to change), `assumptions`, `handoff`, `tokens` per model or `not known`, `turns` used and whether the limit was reached, `started` and `ended` in UTC, the path of the raw log, and the lacks reported by the adapter ([REQ-T05-07](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)). The first four fields are those of [E-F5-04](../../../02-functional/f05-tickets/data/e-f5-04-hand-off.md).
@@ -30,7 +30,7 @@ The agent run contract is what the orchestrator needs to run one task of a plan:
 
 A request without `reasoning` or `max_turns` is run as today ([D47](../../../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)), and an adapter that lacks either reports it ([REQ-T05-07](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)). An `AgentRequest` holds no credential and the environment of the agent holds none of the engine's tokens ([REQ-T08-03](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
 
-## Errors
+## 🚨 Errors
 
 | Error | Raised when | The engine reports it |
 | --- | --- | --- |
@@ -43,19 +43,19 @@ A request without `reasoning` or `max_turns` is run as today ([D47](../../../06-
 | `SEWorktreeCreateFailed` | A worktree cannot be made | Nothing is left behind ([REQ-T06-04](../../../03-technical/t06-orchestrator/requirements/req-t06-04-worktrees-and-hand-offs.md)) |
 | `SEJournalUnwritable` | The journal cannot be written | The run stops; the next run resumes |
 
-## Implementations
+## 🪛 Implementations
 
 One: the orchestrator of `src/hscaffold/engine/orchestrator/`, used by the ticket commands ([F5](../../../02-functional/f05-tickets/README.md)), the adoption agent ([F2](../../../02-functional/f02-project-adoption/README.md)), the retro-specs ([F4](../../../02-functional/f04-specifications/README.md)) and the QA fleet ([F8](../../../02-functional/f08-qa-persona-fleet/README.md)). A test uses a stand-in runner that implements the same operations without a process. There is no registration: a module asks for the orchestrator, and a different tool is a different adapter, not a different orchestrator ([D13](../../../06-decisions/technical/d13-engine-orchestrator.md)).
 
-## Versioning
+## 🔖 Versioning
 
 The contract is internal to the engine and versioned with it. A field added to a request or a result has a default, so a stand-in written earlier keeps working. The journal and the hand-off records carry a schema version (Proposed) so that a run started by an older engine can be resumed or refused with both versions named.
 
-## Tests
+## 🧪 Tests
 
 Contract tests of the orchestrator against the stand-in executable of each adapter ([I-T05-01](../../../03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md)): a task is run, handed off and integrated; a blocked task names the file; an unreadable answer is retried once; a timeout stops the group; a fixed command's exit code decides; `cleanup` leaves no worktree and no process. On Windows, macOS and Linux.
 
-## Open questions
+## ❓ Open questions
 
 [Q9](../../../07-questions/q9-cursor-headless-runs.md): Cursor's headless runs. [Q11](../../../07-questions/q11-cost-limits-of-agent-runs.md): the limits on tokens or cost that a request or a run may carry.
 

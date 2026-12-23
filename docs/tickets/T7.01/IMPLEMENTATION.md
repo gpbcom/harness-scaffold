@@ -1,8 +1,8 @@
-# T7.01: Implementation choices
+# 🎫 T7.01: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - The scan changes nothing, shows each unreadable file as "not read" and never prints or logs a secret (acceptance criteria 2, 4 and 6 of [TICKET.md](TICKET.md)).
 - A pack or adapter is asked through the registry, with no name of one in the scan's code, and a failing one is "not scanned" (criteria 7 and 8, REQ-T01-05).
@@ -12,27 +12,27 @@
 - Python models are Pydantic, in `model/`, and never log (D37); layers go `command` to `module` to `engine` to `extension` (D54).
 - The roadmap row names the folders `module/adoption/scan/` and `model/adoption/scan/`, which the plan placed under `model/module/adoption/` to follow the layout.
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | How the scan asks packs and adapters | One generic `PluginRoll` that turns any failure into a gap | Each finder catches its own errors | A broad `except Exception` |
-| [D2](#d2) | How an adapter says which remote it claims | Constants and two methods on the base adapter | Per-adapter overrides or abstract methods | An adapter cannot customise matching without overriding |
-| [D3](#d3) | How the registry of steps is built | A dict by stage, sorted at read time, fed by `STEPS` | A list sorted on register | Rebuilt on each `steps()` call |
-| [D4](#d4) | Where the post-scan decisions live | In the flow loop, triggered by the `SCAN` stage | Scan first, then loop over the others | Flow coupled to `AdoptStage.SCAN` |
-| [D5](#d5) | How the flow runs a step | `step.execute()` through a factory | `initialize`, `run`, `close` by hand | None of note |
-| [D6](#d6) | How a secret is detected | Token prefixes plus a mixed letters-and-digits run | One regex per prefix, or entropy | False positives on long mixed names |
-| [D7](#d7) | What a refusal says about a secret | Never quotes the value | A masked value | Less specific messages |
-| [D8](#d8) | How the Git remote is read | Local Git commands and a parser | Ask the network, or a regex only | No `insteadOf` forms |
-| [D9](#d9) | How the project tree is walked | One lazy `os.walk`, links checked, reads only on demand | Open every file in the walk | Public cache attributes |
-| [D10](#d10) | How findings models are configured | Each repeats its `ConfigDict` | Subclass `HarnessSection` | Five copies of the config |
-| [D11](#d11) | How the Python pack recognises a folder | A `PythonRecogniser` called by `recognise` | Logic inside `PythonPack` | An extra folder |
-| [D12](#d12) | How `AdoptCommand` runs the flow | One `asyncio.run`, like `InitCommand` | An `AsyncRunnable` factory in the command | Duplicated Ctrl+C handling |
-| [D13](#d13) | How the scan is displayed | Plain label and value tables | `LineKind` badges as the mock-up | No ok or skip marks |
-| [D14](#d14) | Gaps of the scan | De-duplicated by JSON dump after all finders ran | De-duplicate in each finder | One small helper |
-| [D15](#d15) | How tests build secrets and fixtures | Joined fake tokens, real files in `tmp_path`, no mocks | Literal tokens, fake file systems | Skips when run as root |
+| [📜 D1](#d1) | How the scan asks packs and adapters | One generic `PluginRoll` that turns any failure into a gap | Each finder catches its own errors | A broad `except Exception` |
+| [📜 D2](#d2) | How an adapter says which remote it claims | Constants and two methods on the base adapter | Per-adapter overrides or abstract methods | An adapter cannot customise matching without overriding |
+| [📜 D3](#d3) | How the registry of steps is built | A dict by stage, sorted at read time, fed by `STEPS` | A list sorted on register | Rebuilt on each `steps()` call |
+| [📜 D4](#d4) | Where the post-scan decisions live | In the flow loop, triggered by the `SCAN` stage | Scan first, then loop over the others | Flow coupled to `AdoptStage.SCAN` |
+| [📜 D5](#d5) | How the flow runs a step | `step.execute()` through a factory | `initialize`, `run`, `close` by hand | None of note |
+| [📜 D6](#d6) | How a secret is detected | Token prefixes plus a mixed letters-and-digits run | One regex per prefix, or entropy | False positives on long mixed names |
+| [📜 D7](#d7) | What a refusal says about a secret | Never quotes the value | A masked value | Less specific messages |
+| [📜 D8](#d8) | How the Git remote is read | Local Git commands and a parser | Ask the network, or a regex only | No `insteadOf` forms |
+| [📜 D9](#d9) | How the project tree is walked | One lazy `os.walk`, links checked, reads only on demand | Open every file in the walk | Public cache attributes |
+| [📜 D10](#d10) | How findings models are configured | Each repeats its `ConfigDict` | Subclass `HarnessSection` | Five copies of the config |
+| [📜 D11](#d11) | How the Python pack recognises a folder | A `PythonRecogniser` called by `recognise` | Logic inside `PythonPack` | An extra folder |
+| [📜 D12](#d12) | How `AdoptCommand` runs the flow | One `asyncio.run`, like `InitCommand` | An `AsyncRunnable` factory in the command | Duplicated Ctrl+C handling |
+| [📜 D13](#d13) | How the scan is displayed | Plain label and value tables | `LineKind` badges as the mock-up | No ok or skip marks |
+| [📜 D14](#d14) | Gaps of the scan | De-duplicated by JSON dump after all finders ran | De-duplicate in each finder | One small helper |
+| [📜 D15](#d15) | How tests build secrets and fixtures | Joined fake tokens, real files in `tmp_path`, no mocks | Literal tokens, fake file systems | Skips when run as root |
 
-## <a id="d1"></a>D1: How the scan asks packs and adapters
+## <a id="d1"></a>📜 D1: How the scan asks packs and adapters
 
 **Chosen:** one generic `PluginRoll` · **Where:** [`src/hscaffold/module/adoption/scan/plugin/plugin.py:116`](../../../src/hscaffold/module/adoption/scan/plugin/plugin.py#L116) · **Source:** K24, K26
 
@@ -45,7 +45,7 @@
 
 **Revisit when:** the plugin interfaces fix the errors a plugin may raise.
 
-## <a id="d2"></a>D2: How an adapter says which remote it claims
+## <a id="d2"></a>📜 D2: How an adapter says which remote it claims
 
 **Chosen:** `DISPLAY_NAME`, `REMOTE_HOSTS`, `CI_PATHS`, `claims_remote` and `ci_files` once on the base · **Where:** [`src/hscaffold/extension/adapter/git/host.py:129`](../../../src/hscaffold/extension/adapter/git/host.py#L129) · **Source:** K22
 
@@ -59,7 +59,7 @@
 
 **Revisit when:** a host needs a claim that a host name cannot express.
 
-## <a id="d3"></a>D3: How the registry of steps is built
+## <a id="d3"></a>📜 D3: How the registry of steps is built
 
 **Chosen:** a dict by stage, sorted by `AdoptStage` at read time, filled from `STEPS` through `register` · **Where:** [`src/hscaffold/module/adoption/step/registry/registry.py:28`](../../../src/hscaffold/module/adoption/step/registry/registry.py#L28) · **Source:** K32, plan
 
@@ -73,7 +73,7 @@
 
 **Revisit when:** a stage needs several steps.
 
-## <a id="d4"></a>D4: Where the post-scan decisions live
+## <a id="d4"></a>📜 D4: Where the post-scan decisions live
 
 **Chosen:** in `_adopt`, on the `SCAN` stage · **Where:** [`src/hscaffold/module/adoption/flow/flow.py:139`](../../../src/hscaffold/module/adoption/flow/flow.py#L139) · **Source:** K33
 
@@ -86,7 +86,7 @@
 
 **Revisit when:** a second stage needs a decision after it.
 
-## <a id="d5"></a>D5: How the flow runs a step
+## <a id="d5"></a>📜 D5: How the flow runs a step
 
 **Chosen:** `step.execute()` through `AdoptStepFactory` · **Where:** [`src/hscaffold/module/adoption/flow/flow.py:124`](../../../src/hscaffold/module/adoption/flow/flow.py#L124) · **Source:** K31, K33
 
@@ -101,7 +101,7 @@
 
 **Revisit when:** a step must outlive the flow.
 
-## <a id="d6"></a>D6: How a secret is detected
+## <a id="d6"></a>📜 D6: How a secret is detected
 
 **Chosen:** token prefixes on separated words, plus a mixed letters-and-digits run of `WORD_LENGTH_MIN` · **Where:** [`src/hscaffold/model/module/adoption/rule/secret/secret.py:36`](../../../src/hscaffold/model/module/adoption/rule/secret/secret.py#L36) · **Source:** K18
 
@@ -115,7 +115,7 @@
 
 **Revisit when:** an extractor hits a hashed path, or the lists move to `conf/app.yaml` (follow-up).
 
-## <a id="d7"></a>D7: What a refusal says about a secret
+## <a id="d7"></a>📜 D7: What a refusal says about a secret
 
 **Chosen:** the message says only that the field holds a secret · **Where:** [`src/hscaffold/model/module/adoption/rule/rule.py:97`](../../../src/hscaffold/model/module/adoption/rule/rule.py#L97) · **Source:** K18, K19, K20
 
@@ -128,7 +128,7 @@
 
 **Revisit when:** a user needs the position of the secret.
 
-## <a id="d8"></a>D8: How the Git remote is read
+## <a id="d8"></a>📜 D8: How the Git remote is read
 
 **Chosen:** `rev-parse --git-dir`, `remote`, `config --get`, and `urlsplit` plus one regex for scp-like addresses · **Where:** [`src/hscaffold/module/adoption/scan/host/remote/remote.py:115`](../../../src/hscaffold/module/adoption/scan/host/remote/remote.py#L115) · **Source:** K28
 
@@ -144,7 +144,7 @@ One roll question returns the claim and the display name so each adapter is aske
 
 **Revisit when:** the parent-repository follow-up is fixed.
 
-## <a id="d9"></a>D9: How the project tree is walked
+## <a id="d9"></a>📜 D9: How the project tree is walked
 
 **Chosen:** one lazy `os.walk`, links resolved with `resolve(strict=True)`, `os.access` per file and one byte read only for a finding · **Where:** [`src/hscaffold/module/adoption/scan/tree/tree.py:107`](../../../src/hscaffold/module/adoption/scan/tree/tree.py#L107) · **Source:** K25
 
@@ -160,7 +160,7 @@ The Git hooks are read with `os.listdir` in `PlaceFinder` because the tree skips
 
 **Revisit when:** the scan has to handle very large trees.
 
-## <a id="d10"></a>D10: How the findings models are configured
+## <a id="d10"></a>📜 D10: How the findings models are configured
 
 **Chosen:** each model repeats its `ConfigDict` · **Where:** [`src/hscaffold/model/module/adoption/scan/file/file.py:19`](../../../src/hscaffold/model/module/adoption/scan/file/file.py#L19) · **Source:** K20
 
@@ -174,7 +174,7 @@ The Git hooks are read with `os.listdir` in `PlaceFinder` because the tree skips
 
 **Revisit when:** a shared base for adoption models is wanted.
 
-## <a id="d11"></a>D11: How the Python pack recognises a folder
+## <a id="d11"></a>📜 D11: How the Python pack recognises a folder
 
 **Chosen:** `PythonRecogniser` in its own folder, called by `PythonPack.recognise` · **Where:** [`src/hscaffold/extension/pack/python/recognition/recogniser.py:136`](../../../src/hscaffold/extension/pack/python/recognition/recogniser.py#L136) · **Source:** K23, plan
 
@@ -189,7 +189,7 @@ The plan noted that this wiring needed `python.py`, held then by T5.28 (TKT-19);
 
 **Revisit when:** the data move to `conf/app.yaml`.
 
-## <a id="d12"></a>D12: How `AdoptCommand` runs the flow
+## <a id="d12"></a>📜 D12: How `AdoptCommand` runs the flow
 
 **Chosen:** a `LifecycleCommand` with one `asyncio.run` and `_leave` with the exit code, no `version` argument · **Where:** [`src/hscaffold/command/adoption/adopt.py:69`](../../../src/hscaffold/command/adoption/adopt.py#L69) · **Source:** K34, K33
 
@@ -202,7 +202,7 @@ The plan noted that this wiring needed `python.py`, held then by T5.28 (TKT-19);
 
 **Revisit when:** T7.02 adds the next step.
 
-## <a id="d13"></a>D13: How the scan is displayed
+## <a id="d13"></a>📜 D13: How the scan is displayed
 
 **Chosen:** `(label, value)` tables with `TerminalConsole.table` · **Where:** [`src/hscaffold/module/adoption/scan/view/view.py:233`](../../../src/hscaffold/module/adoption/scan/view/view.py#L233) · **Source:** K30
 
@@ -215,7 +215,7 @@ The plan noted that this wiring needed `python.py`, held then by T5.28 (TKT-19);
 
 **Revisit when:** the follow-up on badges is taken.
 
-## <a id="d14"></a>D14: Gaps of the scan
+## <a id="d14"></a>📜 D14: Gaps of the scan
 
 **Chosen:** de-duplicated by `model_dump_json` after all finders ran, finders run in order, only `host()` awaited · **Where:** [`src/hscaffold/module/adoption/scan/scan.py:61`](../../../src/hscaffold/module/adoption/scan/scan.py#L61) · **Source:** K29
 
@@ -229,7 +229,7 @@ The plan noted that this wiring needed `python.py`, held then by T5.28 (TKT-19);
 
 **Revisit when:** a finder becomes slow or asynchronous.
 
-## <a id="d15"></a>D15: How tests build secrets and fixtures
+## <a id="d15"></a>📜 D15: How tests build secrets and fixtures
 
 **Chosen:** fake tokens joined from two strings, real files in `tmp_path`, `chmod(0)` with a skip, no mocks; helpers repeated per file · **Where:** [`tests/module/adoption/scan/tree/test_tree.py`](../../../tests/module/adoption/scan/tree/test_tree.py) · **Source:** K01, K08, K09, K15, K17
 
@@ -244,6 +244,6 @@ Tests of the scan are red first and land with the code (TKT-4). The neutrality t
 
 **Revisit when:** a shared `conftest.py` is allowed for these folders.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 None.

@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 Harness-Scaffold must take stable screenshots: with the fonts, the animations, the clock and the data fixed, a screenshot taken twice on the same system with the same browser is byte-identical, so that a screenshot changes only when its screen does.
 
-## Why
+## 💭 Why
 
 [BR-F10-04](../../../02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-04-a-screenshot-is-redrawn-when-a-specification-it-comes-from-changes.md) redraws a screenshot when a specification it comes from changes, and [UC-F10-05](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-05-check-that-every-screen-state-has-a-fresh-mock-up-and-screenshot.md) checks that each screenshot is fresh. If a screenshot changed on every run, every pull request would hold noise, and a person could not see a real change. The P3 phase page names the risk and the test: take each screenshot twice and compare the bytes.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given a capture, when it runs, then web fonts are not fetched, the fonts are the ones of the pinned set the project declares or the tool's fallback (Proposed: a bundled open font), and font smoothing and the hinting setting are fixed.
 2. Given a capture, when it runs, then CSS animations and transitions are turned off, the browser is set to `prefers-reduced-motion: reduce`, the text caret is hidden and videos and carousels are paused at their first frame.
@@ -24,25 +24,25 @@ Harness-Scaffold must take stable screenshots: with the fonts, the animations, t
 8. Given an image, when it is written, then it holds no metadata that changes between runs (no date, no host name).
 9. Given real-looking personal data in a source, when a capture runs, then it is refused as [BR-F10-06](../../../02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-06-screenshots-never-show-real-personal-data.md) says.
 
-## Measure
+## 📊 Measure
 
 Pairs of captures that differ in a byte: 0 out of all states of the sample project, on each of the 3 systems. Screenshots marked stale when nothing changed: 0.
 
-## Priority
+## 🚦 Priority
 
 Must.
 
-## Capabilities served
+## 🔗 Capabilities served
 
 [T12 Rendering and capture](../../../03-technical/t12-rendering-and-capture/README.md) is the capability. It is used by [F10 UI mock-ups and screenshots](../../../02-functional/f10-ui-mock-ups-and-screenshots/README.md) ([BR-F10-04](../../../02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-04-a-screenshot-is-redrawn-when-a-specification-it-comes-from-changes.md), [UC-F10-05](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-05-check-that-every-screen-state-has-a-fresh-mock-up-and-screenshot.md)) and by the capture of an existing application ([UC-F10-07](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-07-take-the-screenshots-of-an-existing-application.md)).
 
-## Tests
+## 🧪 Tests
 
 - A test that captures every state of the sample project twice and compares the bytes, on each system (T3.11).
 - A test with a sample page that has an animation, a web font and a displayed clock, which expects the fixed look.
 - A test that changes a specification and expects only its screenshots to be redrawn.
 
-## Open questions
+## ❓ Open questions
 
 None. Identity across different systems is not promised, as criterion 7 explains.
 

@@ -1,4 +1,4 @@
-# T2.03: TypeScript pack: pnpm, Vite, ESLint, Prettier, Vitest, Playwright
+# 🎫 T2.03: TypeScript pack: pnpm, Vite, ESLint, Prettier, Vitest, Playwright
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - Turns ESLint, Prettier and `tsconfig` settings into rules with their file and line, and lists the declarations of `.ts`, `.tsx` and `.vue` files.
 - Registers the pack as an entry point and adds a CI job that installs, lints, tests, builds and runs Playwright on each generated project.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Registration:** the pack is an entry point of the `hscaffold.language_packs` group, in [`pyproject.toml:23`](../../../pyproject.toml#L23), so the contract suite picks it up.
 2. **The facade:** `TypeScriptPack` builds one toolchain helper, one skeleton builder, three setting readers and one scanner, in [`src/hscaffold/packs/typescript/typescript_pack.py:111-125`](../../../src/hscaffold/packs/typescript/typescript_pack.py#L111-L125). Each operation delegates to one of them.
@@ -22,7 +22,7 @@
 9. **CI:** the `typescript-pack` job follows the scope job, then runs the pack tests on two workers and the generated projects in one process ([`.github/workflows/ci.yml:187-219`](../../../.github/workflows/ci.yml#L187-L219)).
 10. **Generated-project test:** it checks the Node tools once, then runs each command in order, and the Playwright test ([`tests/packs/typescript/generated_projects/test_generated_project.py:49`](../../../tests/packs/typescript/generated_projects/test_generated_project.py#L49)).
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -96,14 +96,14 @@ HSCAFFOLD_NODE_PROJECTS=1 uv run pytest tests/packs/typescript/generated_project
 
 The first two run the unit and workflow tests. The third runs the full flow for each toolchain and needs Node and pnpm.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): the pack tests pass, the generated-project test is skipped locally.
 - [pytest-harness](tests-evidences/pytest-harness.txt): the harness tests.
 - [mypy](tests-evidences/mypy.txt), [ruff check](tests-evidences/ruff-check.txt), [ruff format](tests-evidences/ruff-format.txt): static checks.
 - [Merge onto develop](tests-evidences/onto-develop.txt), [ticket references](tests-evidences/ticket-refs.txt), [plan view](tests-evidences/plan-view.txt), [structure with open tickets](tests-evidences/structure-with-open-tickets.txt), [planner facts](tests-evidences/planner-facts.md).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - Because the job follows the D42 scope, AC 2's "on Windows, macOS and Linux" is judged by the nightly, release and `full-matrix` runs, and a pull request runs on Linux only. NFR-PLAT-09 is still met, and D42 (the CI-minutes budget) requires this.
 

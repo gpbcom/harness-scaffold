@@ -1,4 +1,4 @@
-# T4.17: Pipelines of projects with images, an API or front ends
+# 🎫 T4.17: Pipelines of projects with images, an API or front ends
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -8,7 +8,7 @@
 - With the section, the rendered CI pipeline of GitHub, GitLab and Bitbucket gets up to four more jobs: images tagged once per run and signed with retries, a scan on a fresh build without cache, each `openapi.json` exported under two hash seeds and compared, and Playwright run only when a watched path changes.
 - Without the section, or with one that sets no image, API document or front end, the pipeline is byte for byte the one of T4.07 (REQ-T03-08 criterion 8, D47).
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **The section is read:** `GitConfig` gains a `pipeline` field, turned into a `PipelineConfig` or refused with `SEGitConfigInvalidPipeline`, in [`config.py:205-227`](../../../src/hscaffold/model/core/config/git/config.py#L205-L227). A dump leaves the key out when it is absent, so `harness.yaml` is written back unchanged, in [`config.py:246-261`](../../../src/hscaffold/model/core/config/git/config.py#L246-L261).
 2. **The section is validated:** [`PipelineConfig`](../../../src/hscaffold/model/core/config/git/pipeline/config.py#L26) checks each field, then [`validate_dependencies`](../../../src/hscaffold/model/core/config/git/pipeline/config.py#L212) refuses a sign or scan command with no image and front ends without a Playwright command (or the reverse). [`is_empty`](../../../src/hscaffold/model/core/config/git/pipeline/config.py#L238) says when nothing is to be rendered. Images and API documents are the models [`PipelineImage`](../../../src/hscaffold/model/core/config/git/pipeline/image/image.py#L18) and [`ApiDocument`](../../../src/hscaffold/model/core/config/git/pipeline/document/document.py#L20).
@@ -33,7 +33,7 @@ flowchart LR
   F --> G
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -104,13 +104,13 @@ uv run pytest tests/convention -n 2
 
 The tests read the rendered text and check it against each host's offline schema. They run neither Docker nor a shell.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 23633 passed, 30 skipped.
 - [mypy](tests-evidences/mypy.txt), [ruff check](tests-evidences/ruff-check.txt) and [ruff format](tests-evidences/ruff-format.txt): clean after round 2.
 - [verdict.json](tests-evidences/verdict.json): `passed: true`; [onto-develop](tests-evidences/onto-develop.txt), [ticket-refs](tests-evidences/ticket-refs.txt), [plan-view](tests-evidences/plan-view.txt).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 None.
 

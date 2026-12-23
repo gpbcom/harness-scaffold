@@ -1,4 +1,4 @@
-# T3.28: A generic language pack
+# 🎫 T3.28: A generic language pack
 
 **Plan:** 🟢 Approved
 
@@ -9,20 +9,20 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T02-06](../../specs/03-technical/t02-language-packs/requirements/req-t02-06-a-generic-language-pack.md)
-- [I-T02-01](../../specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md#implementations)
-- [UC-F2-01](../../specs/02-functional/f02-project-adoption/use-cases/uc-f2-01-scan-an-existing-project.md)
-- [BR-F7-07](../../specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-07-a-project-s-own-rules-come-in-any-language.md)
+- [📌 REQ-T02-06](../../specs/03-technical/t02-language-packs/requirements/req-t02-06-a-generic-language-pack.md)
+- [🔌 I-T02-01](../../specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md#implementations)
+- [📝 UC-F2-01](../../specs/02-functional/f02-project-adoption/use-cases/uc-f2-01-scan-an-existing-project.md)
+- [📏 BR-F7-07](../../specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-07-a-project-s-own-rules-come-in-any-language.md)
 - [📏 BR-F7-05 Language rules come from the language packs](../../specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-05-language-rules-come-from-the-language-packs.md)
 - [📌 REQ-T05-07 What a tool lacks is degraded and reported, never silently dropped](../../specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)
 - [📜 D3 Language packs](../../specs/06-decisions/product/d3-language-packs.md)
 - [📜 D45 Rules in any language, and rule packs](../../specs/06-decisions/product/d45-rules-in-any-language-and-rule-packs.md)
 - [📜 D47 V2 keeps today's behaviour and asks when in doubt](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
 - [🔌 I-T02-01 Language pack interface](../../specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
+- [Platforms](../../specs/05-non-functional/platforms.md#measure)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 The generic pack takes its five commands from a new optional `commands` key of a `languages` entry. Three optional operations with defaults on `LanguagePack` (`configured`, `lacks`, `propose_commands`) connect it to the engine, so the interface version stays 1 and the Python and TypeScript packs do not change. `PackSet` gives each pack its entry, and the done screen of `init` and the doctor report each undeclared command with what replaces it. Command proposals (package file scripts, CI steps, marker files) are read-only and become a `languages` entry only from the confirmed ones.
 
@@ -35,7 +35,7 @@ Shared files: `pyproject.toml`, the READMEs and the `.graphify/` graphs are held
 
 **Changed on 2026-12-18, approved by the person:** the run stopped in wave 6 because `tests/extension/pack/generic/test_unchanged.py` looked for the word `generic` in every skeleton path, and the Python pack's own `builtin-generics` templates hold it. K07's test now checks that no skeleton file comes from the generic pack, and K14 rewords the `tools` description of `request.py`, which named the generic pack.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The key `commands` of a `languages` entry and the skeleton returning no file are Proposed in REQ-T02-06; this ticket takes them as written there, to be confirmed by the owner.
 - The roadmap row names four commands and REQ-T02-06 five (`install`, `format`, `lint`, `typecheck`, `test`); the five of the requirement are taken, each optional.
@@ -64,7 +64,7 @@ Shared files: `pyproject.toml`, the READMEs and the `.graphify/` graphs are held
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -100,7 +100,7 @@ Shared files: `pyproject.toml`, the READMEs and the `.graphify/` graphs are held
 | 7 | [K18](#k18) README of the setup module | 📝 doc-writer | [K14](#k14) | none |
 | 8 | [K19](#k19) README of the lifecycle module | 📝 doc-writer | [K15](#k15) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -176,7 +176,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the commands key of a languages entry
 
@@ -975,7 +975,7 @@ Say where the lines come from, that a lack is a warning that keeps the exit code
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

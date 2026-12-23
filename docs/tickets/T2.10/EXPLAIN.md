@@ -1,4 +1,4 @@
-# T2.10: Question catalogue of the requirements interview, functional and technical, and its coverage of SimpleERP
+# 🎫 T2.10: Question catalogue of the requirements interview, functional and technical, and its coverage of SimpleERP
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - Ships the mapping of SimpleERP's technical topics to catalogue topics (572 rows) and a check that names any technical topic with no catalogue topic.
 - Decides which topics and questions are asked, from the condition of each (graphical interface, existing project, module, language, earlier answer).
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Models:** every interview model derives from [`InterviewModel`](../../../src/hscaffold/models/interview/interview_model.py), which reads kebab-case keys and refuses unknown ones.
 2. **Conditions:** [`TopicCondition`](../../../src/hscaffold/models/interview/topics/conditions/topic_condition.py) parses an expression. `alternatives` splits on whole-word `or`, then `and` ([`topic_condition.py:72`](../../../src/hscaffold/models/interview/topics/conditions/topic_condition.py#L72)), with the patterns at [`topic_condition.py:36-37`](../../../src/hscaffold/models/interview/topics/conditions/topic_condition.py#L36-L37). `is_valid` is at [`topic_condition.py:87`](../../../src/hscaffold/models/interview/topics/conditions/topic_condition.py#L87).
@@ -30,7 +30,7 @@ flowchart LR
     C --> V
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -140,14 +140,14 @@ uv run ruff check src tests
 uv run mypy src
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 5485 passed, 13 skipped.
 - [ruff check](tests-evidences/ruff-check.txt) and [ruff format](tests-evidences/ruff-format.txt): pass.
 - [mypy](tests-evidences/mypy.txt): passes.
 - [Run onto develop](tests-evidences/onto-develop.txt), [plan view](tests-evidences/plan-view.txt), [ticket references](tests-evidences/ticket-refs.txt) and [planner facts](tests-evidences/planner-facts.md).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 None.
 

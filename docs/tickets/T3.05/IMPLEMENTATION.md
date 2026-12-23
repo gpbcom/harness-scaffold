@@ -1,8 +1,8 @@
-# T3.05: Implementation choices
+# 🎫 T3.05: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - The folder is written through the managed files of P1 and each file is recorded in the manifest, so the flow reuses `Generation`, `UpgradeDiff`, `PreviewScreen` and `BackupFolder` and may not change them ([TICKET.md](TICKET.md), REQ-T07-02).
 - A command class holds no logic and calls a module ([`AGENT.md`](../../../AGENT.md), section "The rule that is reversed").
@@ -10,23 +10,23 @@
 - Nothing in the code states a command-line option the specifications do not state (TKT-8).
 - Test files hold no `object` or `Any` annotation and pass mypy ([`AGENT.md`](../../../AGENT.md), "Typing").
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | How the diff ignores other managed files | Restrict the manifest to rendered paths, then compare | Filter the preview after the compare | `model_copy` skips validation |
-| [D2](#d2) | How overrides are marked in the preview | Rebuild `FileChange` and `ChangePreview` with `model_copy` | Change `UpgradeDiff` | A second pass over the preview |
-| [D3](#d3) | The default folder test | `folder is not None` | `folder or DEFAULT_FOLDER` | Differs from the brief's interface text |
-| [D4](#d4) | Structure of `init` | Private helpers and `match` on `ConfirmAnswer` | One long method, or `if`/`elif` | One more log line |
-| [D5](#d5) | How `SpecCommand` registers | A plain class with `add_to` | A `LifecycleCommand` with `register` | Name differs from `RuleCommand` |
-| [D6](#d6) | Type of the `--folder` option | `Optional[str]` | `Optional[Path]` | The flow validates the string |
-| [D7](#d7) | How the command tests run | Typer app called directly under `ErrorReport().guard` | `CliRunner`, or a subprocess | Cannot prove no question beyond `[y/N]` absent |
-| [D8](#d8) | Test layout of the folder | One folder with three test classes | Helper function for construction | Repeated constructor calls |
-| [D9](#d9) | Test typing | Explicit `folder` parameter, a typed dict literal, a bare `check()` call | `**options`, `object` kwargs, `type: ignore` | Less generic helpers |
-| [D10](#d10) | README of the module | Flowchart of the `SpecFolder` steps, targeted corrections | Sequence or class diagram, full rewrite | Refusals shown, call order less precise |
-| [D11](#d11) | Command options in the READMEs | Document `--folder` and `--yes` as the code has them, the spec group as its own item | Merge into the lifecycle list | A longer section |
+| [📜 D1](#d1) | How the diff ignores other managed files | Restrict the manifest to rendered paths, then compare | Filter the preview after the compare | `model_copy` skips validation |
+| [📜 D2](#d2) | How overrides are marked in the preview | Rebuild `FileChange` and `ChangePreview` with `model_copy` | Change `UpgradeDiff` | A second pass over the preview |
+| [📜 D3](#d3) | The default folder test | `folder is not None` | `folder or DEFAULT_FOLDER` | Differs from the brief's interface text |
+| [📜 D4](#d4) | Structure of `init` | Private helpers and `match` on `ConfirmAnswer` | One long method, or `if`/`elif` | One more log line |
+| [📜 D5](#d5) | How `SpecCommand` registers | A plain class with `add_to` | A `LifecycleCommand` with `register` | Name differs from `RuleCommand` |
+| [📜 D6](#d6) | Type of the `--folder` option | `Optional[str]` | `Optional[Path]` | The flow validates the string |
+| [📜 D7](#d7) | How the command tests run | Typer app called directly under `ErrorReport().guard` | `CliRunner`, or a subprocess | Cannot prove no question beyond `[y/N]` absent |
+| [📜 D8](#d8) | Test layout of the folder | One folder with three test classes | Helper function for construction | Repeated constructor calls |
+| [📜 D9](#d9) | Test typing | Explicit `folder` parameter, a typed dict literal, a bare `check()` call | `**options`, `object` kwargs, `type: ignore` | Less generic helpers |
+| [📜 D10](#d10) | README of the module | Flowchart of the `SpecFolder` steps, targeted corrections | Sequence or class diagram, full rewrite | Refusals shown, call order less precise |
+| [📜 D11](#d11) | Command options in the READMEs | Document `--folder` and `--yes` as the code has them, the spec group as its own item | Merge into the lifecycle list | A longer section |
 
-## <a id="d1"></a>D1: How the diff ignores other managed files
+## <a id="d1"></a>📜 D1: How the diff ignores other managed files
 
 **Chosen:** restrict the manifest to the rendered paths before `UpgradeDiff.compare` · **Where:** [`src/hscaffold/modules/specs/folders/folder.py:163-178`](../../../src/hscaffold/modules/specs/folders/folder.py#L163-L178), used at [`folder.py:327-328`](../../../src/hscaffold/modules/specs/folders/folder.py#L327-L328) · **Source:** K15
 
@@ -39,7 +39,7 @@
 
 **Revisit when:** `UpgradeDiff` takes a scope of paths itself.
 
-## <a id="d2"></a>D2: How overrides are marked in the preview
+## <a id="d2"></a>📜 D2: How overrides are marked in the preview
 
 **Chosen:** rebuild each added or changed `FileChange` with the reason "override", then the preview, with `model_copy` · **Where:** [`folder.py:144-161`](../../../src/hscaffold/modules/specs/folders/folder.py#L144-L161) · **Source:** K15
 
@@ -52,7 +52,7 @@
 
 **Revisit when:** `UpgradeDiff` learns about overrides.
 
-## <a id="d3"></a>D3: The default folder test
+## <a id="d3"></a>📜 D3: The default folder test
 
 **Chosen:** `folder if folder is not None else DEFAULT_FOLDER` · **Where:** [`folder.py:104`](../../../src/hscaffold/modules/specs/folders/folder.py#L104) · **Source:** K15
 
@@ -65,7 +65,7 @@
 
 **Revisit when:** the brief and tests are changed together.
 
-## <a id="d4"></a>D4: Structure of `init`
+## <a id="d4"></a>📜 D4: Structure of `init`
 
 **Chosen:** private helpers `_normalised_folder`, `_replaced`, `_confirmed`, and `match` on `ConfirmAnswer` · **Where:** [`folder.py:113-210`](../../../src/hscaffold/modules/specs/folders/folder.py#L113-L210), match at [`folder.py:335-340`](../../../src/hscaffold/modules/specs/folders/folder.py#L335-L340) · **Source:** K15
 
@@ -79,7 +79,7 @@
 
 **Revisit when:** a fourth answer kind is added to `ConfirmAnswer`.
 
-## <a id="d5"></a>D5: How `SpecCommand` registers
+## <a id="d5"></a>📜 D5: How `SpecCommand` registers
 
 **Chosen:** a plain class with `add_to(app)` · **Where:** [`src/hscaffold/commands/specs/spec.py:42`](../../../src/hscaffold/commands/specs/spec.py#L42) · **Source:** K16
 
@@ -92,7 +92,7 @@
 
 **Revisit when:** a second group with no callback is added and the names are made one.
 
-## <a id="d6"></a>D6: Type of the `--folder` option
+## <a id="d6"></a>📜 D6: Type of the `--folder` option
 
 **Chosen:** `Optional[str]`, passed through · **Where:** [`src/hscaffold/commands/specs/spec_init.py:66`](../../../src/hscaffold/commands/specs/spec_init.py#L66) · **Source:** K16
 
@@ -105,7 +105,7 @@
 
 **Revisit when:** `SpecFolder` takes a `Path`.
 
-## <a id="d7"></a>D7: How the command tests run
+## <a id="d7"></a>📜 D7: How the command tests run
 
 **Chosen:** call the Typer app under `ErrorReport().guard`, catch `SystemExit`, read output with `capsys` · **Where:** [`tests/commands/specs/test_spec_init.py:47`](../../../tests/commands/specs/test_spec_init.py#L47) · **Source:** K07
 
@@ -120,7 +120,7 @@
 
 **Revisit when:** `SpecFolder.init` is run under a recorded stdin.
 
-## <a id="d8"></a>D8: Test layout of the folder
+## <a id="d8"></a>📜 D8: Test layout of the folder
 
 **Chosen:** `tests/modules/specs/folders/folder/` with `TestFolderScan`, `TestFolderRender`, `TestFolderInit`, building `SpecFolder` inline · **Where:** [`test_folder_init.py`](../../../tests/modules/specs/folders/folder/test_folder_init.py), [`test_folder_render.py`](../../../tests/modules/specs/folders/folder/test_folder_render.py), [`test_folder_scan.py`](../../../tests/modules/specs/folders/folder/test_folder_scan.py) · **Source:** K15
 
@@ -135,7 +135,7 @@ The folder named after the source file follows the rule "when a source file need
 
 **Revisit when:** a fourth test file repeats the same call.
 
-## <a id="d9"></a>D9: Test typing
+## <a id="d9"></a>📜 D9: Test typing
 
 **Chosen:** an explicit `folder: Optional[str] = None` parameter in `_run` ([`test_folder_init.py:82`](../../../tests/modules/specs/folders/folder/test_folder_init.py#L82)); a typed dict literal for the aliased payload ([`test_spec_template.py:42-45`](../../../tests/models/specs/spec_templates/test_spec_template.py#L42-L45)); a bare `check()` call ([`test_template_section_check.py:46`](../../../tests/modules/specs/templates/sections/test_template_section_check.py#L46)) · **Source:** K15, K01, K03
 
@@ -150,7 +150,7 @@ The folder named after the source file follows the rule "when a source file need
 
 **Revisit when:** `check` returns something.
 
-## <a id="d10"></a>D10: README of the module
+## <a id="d10"></a>📜 D10: README of the module
 
 **Chosen:** a flowchart of the steps (init, render, merge overrides, check, preview, confirm, backup, write) with numbered prose, and targeted corrections of the stub README · **Where:** [`src/hscaffold/modules/specs/README.md`](../../../src/hscaffold/modules/specs/README.md) · **Source:** K18
 
@@ -165,7 +165,7 @@ The folder named after the source file follows the rule "when a source file need
 
 **Revisit when:** the flow gains an asynchronous step.
 
-## <a id="d11"></a>D11: Command options and the spec group in the READMEs
+## <a id="d11"></a>📜 D11: Command options and the spec group in the READMEs
 
 **Chosen:** Usage gives `hscaffold spec init [--folder <path>] [--yes]` and exit codes 0, 1 and 2, as the code has them; the spec group is item 13 of How it works in [`src/hscaffold/commands/README.md`](../../../src/hscaffold/commands/README.md), and the status callout names T3.05 · **Source:** K18, K19
 
@@ -181,6 +181,6 @@ The first K18 draft left the options out so as not to invent flags (TKT-8); the 
 
 **Revisit when:** `spec new` (T3.06) joins the group.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 None.

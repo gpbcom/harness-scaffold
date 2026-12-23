@@ -1,4 +1,4 @@
-# T5.07: Run and integrate a ticket
+# 🎫 T5.07: Run and integrate a ticket
 
 **Plan:** 🟢 Approved
 
@@ -9,13 +9,13 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [UC-F5-04](../../specs/02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md)
-- [FL-F5-02](../../specs/02-functional/f05-tickets/flows/fl-f5-02-run-a-ticket.md)
-- [BR-F5-02](../../specs/02-functional/f05-tickets/business-rules/br-f5-02-tests-come-first.md)
-- [BR-F5-04](../../specs/02-functional/f05-tickets/business-rules/br-f5-04-workers-hand-off-uncommitted-patches-from-their-own-worktrees.md)
-- [BR-F5-10](../../specs/02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md)
-- [BR-F5-03](../../specs/02-functional/f05-tickets/business-rules/br-f5-03-a-file-is-owned-by-one-task-per-wave.md)
-- [REQ-T06-05](../../specs/03-technical/t06-orchestrator/requirements/req-t06-05-journal-and-resume.md)
+- [📝 UC-F5-04](../../specs/02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md)
+- [🔀 FL-F5-02](../../specs/02-functional/f05-tickets/flows/fl-f5-02-run-a-ticket.md)
+- [📏 BR-F5-02](../../specs/02-functional/f05-tickets/business-rules/br-f5-02-tests-come-first.md)
+- [📏 BR-F5-04](../../specs/02-functional/f05-tickets/business-rules/br-f5-04-workers-hand-off-uncommitted-patches-from-their-own-worktrees.md)
+- [📏 BR-F5-10](../../specs/02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md)
+- [📏 BR-F5-03](../../specs/02-functional/f05-tickets/business-rules/br-f5-03-a-file-is-owned-by-one-task-per-wave.md)
+- [📌 REQ-T06-05](../../specs/03-technical/t06-orchestrator/requirements/req-t06-05-journal-and-resume.md)
 - [📏 BR-F5-01 Nothing is built before a person approves the plan](../../specs/02-functional/f05-tickets/business-rules/br-f5-01-nothing-is-built-before-a-person-approves-the-plan.md)
 - [🗃️ E-F5-03 Run journal](../../specs/02-functional/f05-tickets/data/e-f5-03-run-journal.md)
 - [🗃️ E-F5-04 Hand-off](../../specs/02-functional/f05-tickets/data/e-f5-04-hand-off.md)
@@ -23,11 +23,11 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📌 REQ-T06-04 Worktrees and hand-offs](../../specs/03-technical/t06-orchestrator/requirements/req-t06-04-worktrees-and-hand-offs.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T5.07 makes `hscaffold ticket run <ID>` run an approved plan wave by wave. It is 24 tasks in 8 waves. Wave 1 holds the 12 test tasks, one of which writes the shared stand-in AI tool. The code then goes bottom-up in `src/hscaffold/module/ticket/run/`: the errors; the prompts, the test loading and the run gate; one worker in its worktree and the integration of the patches; one wave with its limits, its retry and its blocked files; the whole run with its journal; the command. The approval gate's placeholder is removed last, and two doc-writers update the two READMEs. The engine classes of T5.01 to T5.05 are used as they are and none is changed. The only files shared with the open ticket T5.28 are the mergeable README and graph of `src/hscaffold/module/ticket/`.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The roadmap row names UC-F5-04 and FL-F5-02; BR-F5-01 to BR-F5-04, BR-F5-10, E-F5-03 and E-F5-04 are linked because UC-F5-04 lists them for the run.
 - UC-F5-04 and FL-F5-02 are Proposed, so the ticket keeps their wording as it stands until the owner confirms them, and builds neither `--force` nor the `.git/hscaffold/<ID>/` location of the run state beyond what the row says.
@@ -65,7 +65,7 @@ T5.07 makes `hscaffold ticket run <ID>` run an approved plan wave by wave. It is
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -106,7 +106,7 @@ T5.07 makes `hscaffold ticket run <ID>` run an approved plan wave by wave. It is
 | 8 | [K24](#k24) README and graph of the command layer | 📝 doc-writer | [K21](#k21) | none |
 | 9 | [K23](#k23) README and graph of the tickets module | 📝 doc-writer | [K22](#k22) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -197,7 +197,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the errors of a ticket run
 
@@ -1103,7 +1103,7 @@ Specifications: [UC-F5-04](docs/specs/02-functional/f05-tickets/use-cases/uc-f5-
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

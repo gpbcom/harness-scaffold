@@ -3,10 +3,14 @@ from __future__ import annotations
 # Standard library imports
 import re
 from logging import Logger, getLogger
+from pathlib import Path
 from typing import ClassVar, Dict, List, Optional, cast
 
 # First-party imports
 from bootstrap_harness.models.json_types import JsonTypes
+from bootstrap_harness.tickets.icons.icon_list import IconList
+from bootstrap_harness.tickets.icons.models.exceptions import SEIconListUnreadable
+from bootstrap_harness.tickets.icons.page_restyler import PageRestyler
 
 
 class PlanView:
@@ -16,6 +20,7 @@ class PlanView:
         START (str): The marker that opens the view.
         END (str): The marker that closes it.
         FENCE_LINE (re.Pattern[str]): A line that opens or closes a fenced block.
+        HEADING_LINE (re.Pattern[str]): A line a Markdown reader takes for a heading.
         CODE_SPAN (re.Pattern[str]): A code span.
         TILDES (re.Pattern[str]): A run of tildes.
         BACKTICKS (re.Pattern[str]): A run of three backticks or more.
@@ -24,6 +29,7 @@ class PlanView:
         DEFAULT_ICON (str): The icon of an agent without one.
         DEFAULT_STYLE (str): The style of an agent without one.
         AGENTS_AT_ONCE (int): How many agents run at once (TKT-4).
+        restyler (PageRestyler): Gives the listed items of a text the icon of their kind, as the list says.
         logger (Logger): Logger instance.
 
     Notes:
@@ -37,6 +43,7 @@ class PlanView:
     START: ClassVar[str] = "<!-- plan:graph -->"
     END: ClassVar[str] = "<!-- /plan:graph -->"
     FENCE_LINE: ClassVar[re.Pattern[str]] = re.compile(r"^\s*(```|~~~)")
+    HEADING_LINE: ClassVar[re.Pattern[str]] = re.compile(r"^ {0,3}#{1,6}( |$)")
     CODE_SPAN: ClassVar[re.Pattern[str]] = re.compile(r"(`+)(.+?)\1", re.DOTALL)
     TILDES: ClassVar[re.Pattern[str]] = re.compile(r"~+")
     BACKTICKS: ClassVar[re.Pattern[str]] = re.compile(r"`{3,}")
@@ -56,12 +63,15 @@ class PlanView:
     DEFAULT_STYLE: ClassVar[str] = "fill:#ffffff,stroke:#333333,color:#000000"
     AGENTS_AT_ONCE: ClassVar[int] = 8
 
-    def __init__(self, logger: Optional[Logger] = None) -> None:
+    def __init__(self, root: Optional[Path] = None, logger: Optional[Logger] = None) -> None:
         """Create the view.
 
         Args:
+            root (Optional[Path]): The root of the repository whose list of icons is used. Defaults to the one that
+                holds this package.
             logger (Optional[Logger]): Logger instance.
         """
+        self.restyler = PageRestyler(IconList(root if root else Path(__file__).resolve().parents[5]))
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -157,6 +167,21 @@ class PlanView:
         """
         return "&#96;" * len(match.group(0))
 
+    def _with_icons(self, text: str) -> str:
+        """Return a text whose listed items take the icon of their kind in the list.
+
+        Args:
+            text (str): A task's brief or done-when.
+
+        Returns:
+            str: The text restyled, or as it is when the list of icons cannot be read.
+        """
+        try:
+            return self.restyler.restyle(text, "spec", set())
+        except SEIconListUnreadable as error:
+            self.logger.warning("The list of icons cannot be read (%s): the items keep no icon.", type(error).__name__)
+            return text
+
     def _prose(self, text: str) -> str:
         """Return a text as Markdown that shows every character, or a fenced block if it would break the page.
 
@@ -167,15 +192,20 @@ class PlanView:
             str: The Markdown.
 
         Notes:
+            - A text with a fence line, or a line that would read as a heading (up to three spaces, one to six ``#``,
+              then a space or the end of the line), is shown in a fenced block, so that it adds no heading to the page.
             - Inline runs of three backticks (such as "one ```json block") would open a code span that swallows the
               text, and would read as a second json block to a careless parser: they are shown as HTML entities.
             - Outside code spans, an HTML-like ``<ID>`` would be hidden by the Markdown viewer: it is escaped.
+            - A listed item that opens with a link to a specification takes the icon of its kind, as ``icons.py``
+              would write it.
         """
-        if any(self.FENCE_LINE.match(line) for line in text.splitlines()):
+        if any(self.FENCE_LINE.match(line) or self.HEADING_LINE.match(line) for line in text.splitlines()):
             fence = "~" * max(4, 1 + max((len(m) for m in self.TILDES.findall(text)), default=0))
-            self.logger.debug("A text holds a fence line: shown as a fenced block.")
+            self.logger.debug("A text holds a fence or heading line: shown as a fenced block.")
             return f"{fence}text\n{text}\n{fence}"
         text = self.BACKTICKS.sub(self._entities, text)
+        text = self._with_icons(text)
         parts: List[str] = []
         last = 0
         for match in self.CODE_SPAN.finditer(text):
@@ -260,7 +290,7 @@ class PlanView:
             "`python3 .claude/scripts/tickets/plan.py render`.",
             "> To change a task, edit the json block, then render again: never edit this view by hand.",
             "",
-            "## Waves",
+            "## 🌊 Waves",
             "",
             "| Wave | Tasks | Agents running at once |",
             "| --- | --- | --- |",
@@ -278,7 +308,7 @@ class PlanView:
                 f"| {self._links([str(d) for d in self._items(task, 'depends_on')])} "
                 f"| {self._links(unblocks[task_id])} |"
             )
-        lines += ["", "## Dependency graph", "", "```mermaid", "flowchart LR"]
+        lines += ["", "## 🕸️ Dependency graph", "", "```mermaid", "flowchart LR"]
         for wave in waves:
             lines.append(f'  subgraph W{wave}["Wave {wave}"]')
             lines.append("    direction TB")
@@ -293,7 +323,7 @@ class PlanView:
         for agent in sorted({str(task["agent"]) for task in graph}):
             style = self.AGENT_STYLES.get(agent, self.DEFAULT_STYLE)
             lines.append(f"  classDef {agent.replace('-', '_')} {style}")
-        lines += ["```", "", "## Tasks", ""]
+        lines += ["```", "", "## 🔧 Tasks", ""]
         for task in graph:
             lines += self._task_section(task, unblocks)
         lines.append(self.END)

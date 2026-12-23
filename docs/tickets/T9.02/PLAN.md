@@ -1,4 +1,4 @@
-# T9.02: PyPI package
+# 🎫 T9.02: PyPI package
 
 **Plan:** 🟢 Approved
 
@@ -14,11 +14,11 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📜 D8 Apache-2.0 licence](../../specs/06-decisions/vision/d8-apache-2-licence.md)
 - [📌 REQ-T01-03 Every command can run again and does nothing twice](../../specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)
 - [📌 REQ-T01-05 Packs and adapters found through a registry, third-party ones included](../../specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md)
-- [📦 T10 Distribution](../../specs/03-technical/t10-distribution/README.md)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
+- [⚙️ T10 Distribution](../../specs/03-technical/t10-distribution/README.md)
+- [Platforms](../../specs/05-non-functional/platforms.md#measure)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T9.02 builds the PyPI channel of harness-scaffold (REQ-T10-02). The plan has 14 tasks in three waves.
 
@@ -31,7 +31,7 @@ T9.02 builds the PyPI channel of harness-scaffold (REQ-T10-02). The plan has 14 
 
 The plan touches no file that T3.37, T5.26 or T7.01 hold. It changes no file of `src/hscaffold/`, and no folder it adds to reaches five Python files.
 
-## Assumptions
+## 🧐 Assumptions
 
 - Q1 is still open: the supported Python versions are 3.11 and later, its proposed option, until the owner answers.
 - Publishing to the test index first is Proposed in the roadmap and in REQ-T10-02, and is built as proposed.
@@ -53,7 +53,7 @@ The plan touches no file that T3.37, T5.26 or T7.01 hold. It changes no file of 
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -79,7 +79,7 @@ The plan touches no file that T3.37, T5.26 or T7.01 hold. It changes no file of 
 | 3 | [K14](#k14) Workflows README and graph for package-pypi.yml | 📝 doc-writer | [K12](#k12) | none |
 | 4 | [K13](#k13) packaging/ README and graph for the PyPI package | 📝 doc-writer | [K07](#k07), [K08](#k08), [K09](#k09), [K10](#k10), [K11](#k11), [K12](#k12) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -128,7 +128,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the built package's metadata check
 
@@ -770,7 +770,7 @@ British English, no em dash, every link a working relative path. Do not change `
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

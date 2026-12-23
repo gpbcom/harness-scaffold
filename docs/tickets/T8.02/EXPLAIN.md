@@ -1,4 +1,4 @@
-# T8.02: Personas from the specifications
+# 🎫 T8.02: Personas from the specifications
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - A re-run on unchanged specifications draws nothing and leaves every file byte-identical; a changed specification keeps each persona's id and its approved status.
 - A record citing an unknown or empty specification ID is refused with the persona and the ID named; the valid ones are still written.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Command:** the `qa` group is registered on the root application in [`src/hscaffold/command/hscaffold.py:129`](../../../src/hscaffold/command/hscaffold.py#L129). [`src/hscaffold/command/qa/qa.py:41`](../../../src/hscaffold/command/qa/qa.py#L41) builds the group and `QaPersonasCommand.personas` holds one statement that calls the flow ([`src/hscaffold/command/qa/personas.py:50-67`](../../../src/hscaffold/command/qa/personas.py#L50-L67)).
 2. **Module check:** `PersonaFlow.personas` loads `harness.yaml` and raises `SEPersonaModuleOff`, with the line to add, when `modules.qa` is false, before anything is read ([`src/hscaffold/module/qa/persona/flow.py:131-147`](../../../src/hscaffold/module/qa/persona/flow.py#L131-L147)).
@@ -32,7 +32,7 @@ flowchart LR
     R --> S
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -99,7 +99,7 @@ uv run mypy src/hscaffold
 
 The first runs the flow, units and command tests; the others check the conventions and the types.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [Onto develop](tests-evidences/onto-develop.txt): the ticket's changes merge onto `origin/develop`.
 - [ruff check](tests-evidences/ruff-check.txt) and [ruff format](tests-evidences/ruff-format.txt): clean.
@@ -108,7 +108,7 @@ The first runs the flow, units and command tests; the others check the conventio
 - [Verdict](tests-evidences/verdict.json): every check passed.
 - [Plan view](tests-evidences/plan-view.txt), [planner facts](tests-evidences/planner-facts.md), [structure with open tickets](tests-evidences/structure-with-open-tickets.txt) and [ticket refs](tests-evidences/ticket-refs.txt): planning checks.
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - The command name, `--dry-run`, `qa/personas`, `index.yaml` and `agent-output-invalid` are Proposed and used as such.
 - A tool with no headless mode stops the command (`SEAdapterHeadlessUnavailable` propagates), the most conservative reading of Q9.

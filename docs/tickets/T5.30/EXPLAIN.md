@@ -1,4 +1,4 @@
-# T5.30: The icons of every generated document, from one list
+# 🎫 T5.30: The icons of every generated document, from one list
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - The checks compare headings by their words, so a project whose pages carry no icons gets the same `spec check` result as before.
 - The specifications home page gets a legend generated from the list, and the files written for AI coding tools stay plain.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **The list is data:** the `document-icons` section of the shipped config holds one entry per meaning (name, group, icon, words), in [`src/hscaffold/conf/app.yaml:7495`](../../../src/hscaffold/conf/app.yaml#L7495).
 2. **Entries are validated:** each entry is a `DocumentIcon` model, with its group enum, in [`src/hscaffold/model/module/document/icon/icon.py`](../../../src/hscaffold/model/module/document/icon/icon.py) and [`src/hscaffold/model/module/document/icon/enums.py`](../../../src/hscaffold/model/module/document/icon/enums.py).
@@ -34,7 +34,7 @@ flowchart LR
     H[DocumentHeading] --> C[checks compare by words]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -182,7 +182,7 @@ python3 .claude/scripts/tickets/ticket_tree.py docs --ticket T5.30
 
 The first shows the list, the fill, the legend, and that no template or Python file holds an icon. The second shows every document and check with icons.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [Pytest](tests-evidences/pytest.txt): 26368 passed, 30 skipped.
 - [Ruff check](tests-evidences/ruff-check.txt) and [ruff format](tests-evidences/ruff-format.txt): passed.
@@ -190,7 +190,7 @@ The first shows the list, the fill, the legend, and that no template or Python f
 - [Verdict](tests-evidences/verdict.json): every check passed.
 - [Onto develop](tests-evidences/onto-develop.txt), [ticket refs](tests-evidences/ticket-refs.txt), [plan view](tests-evidences/plan-view.txt), [planner facts](tests-evidences/planner-facts.md) and [start rule](tests-evidences/structure-with-open-tickets.txt).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 None.
 

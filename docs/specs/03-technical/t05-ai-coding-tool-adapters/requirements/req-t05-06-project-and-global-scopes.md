@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 Every AI coding tool adapter must declare the scopes it supports, project and global, the root of each, and for each kind of file whether it may go to the global scope, and the engine must install, upgrade and uninstall only in the scope it is given.
 
-## Why
+## 💭 Why
 
 [D24](../../../06-decisions/product/d24-project-or-global-scope.md): a team chooses to install the harness in the repository, shared with the team, or in the user's own configuration, serving every project of that user. What only makes sense in one repository must never be written globally, and the project must win over the global when both define a file of the same name.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given an adapter, when it is asked for its scopes, then it returns each scope it supports, the root of each, and the kinds of file that may go there.
 2. Given a scope the adapter does not declare, when `ai-tools[].scope` asks for it, then `harness.yaml` is refused with the scope and the supported scopes named ([E-F3-03](../../../02-functional/f03-harness-lifecycle/data/e-f3-03-installation-scope.md)).
@@ -21,23 +21,23 @@ Every AI coding tool adapter must declare the scopes it supports, project and gl
 5. Given a temporary home folder, when the global scope is installed on Windows, macOS and Linux, then the root resolves to the user's profile folder of the system and every file stays inside it.
 6. Given `hscaffold upgrade --scope global` or `hscaffold uninstall --scope project`, when the command runs, then it reads and changes only that scope's manifest and files ([BR-F3-06](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-06-uninstall-removes-only-the-files-of-the-manifest.md)).
 
-## Measure
+## 📊 Measure
 
 Files written outside the root of the scope asked for: 0. Repository-only files at global scope: 0.
 
-## Priority
+## 🚦 Priority
 
 Must.
 
-## Capabilities served
+## 🔗 Capabilities served
 
 [F1 Project setup](../../../02-functional/f01-project-setup/README.md), [F3 Harness lifecycle](../../../02-functional/f03-harness-lifecycle/README.md), [T7 Templates and managed files](../../../03-technical/t07-templates-and-managed-files/README.md).
 
-## Tests
+## 🧪 Tests
 
 Contract tests of every adapter for the scopes, the kinds and the roots, with a temporary project and a temporary home folder, on Windows, macOS and Linux. A test sets both scopes with a file of the same name and checks the one in force.
 
-## Open questions
+## ❓ Open questions
 
 None.
 

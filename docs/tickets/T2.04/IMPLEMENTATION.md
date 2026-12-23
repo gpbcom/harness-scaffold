@@ -1,8 +1,8 @@
-# T2.04: Implementation choices
+# 🎫 T2.04: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - Two packs claiming a file, or two paths differing only by case, are refused before anything is written, with exit 2 (criterion 2 of [TICKET.md](TICKET.md), [Platforms](../../specs/05-non-functional/platforms.md#statement)).
 - One manifest lists each file once with its pack (criterion 3).
@@ -11,19 +11,19 @@
 - The generation itself stays as it is: [`pack_claim.py:167`](../../../src/hscaffold/managed/pack_claims/pack_claim.py#L167) hands it the checked batch.
 - AGENT.md: one class per file, models in `models/`, never logging ([`pack_ownership.py:17`](../../../src/hscaffold/models/managed/pack_ownerships/pack_ownership.py#L17)).
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | Where the several-packs rules live | A separate `PackClaim` check before `Generation` | Change `Generation` itself | One more class, and nothing calls it yet |
-| [D2](#d2) | Where the folders come from | An input of `PackOwnership`, default `.` | Fix `backend/` and `frontend/` in the engine | The caller must supply folders |
-| [D3](#d3) | Order of the refusals | Owners, clashes, then folders | Folders before clashes | A foreign file reads as a clash, not an outside-folders error |
-| [D4](#d4) | The pnpm file of the TypeScript pack (K12) | Written for `default` and `jest`, in this ticket | Leave T2.03's pack untouched | Changes single-pack TypeScript output, against criterion 4 |
-| [D5](#d5) | Keys of `pnpm-workspace.yaml` (K12) | `allowBuilds` and `onlyBuiltDependencies`, with `@parcel/watcher` | `allowBuilds` with `esbuild` only, or a jest-only template | Approves a build vitest never uses |
-| [D6](#d6) | Which toolchains get the file (K12) | `PNPM_TOOLCHAINS`, appended last | Key it on the test runner, or `COMMON_FILES` | One more constant |
-| [D7](#d7) | How the README presents the check (K11) | A prose subsection and its own flowchart, plus table, tree and errors rows | Extend the batch diagram, or only a status callout | A longer README to keep in step |
+| [📜 D1](#d1) | Where the several-packs rules live | A separate `PackClaim` check before `Generation` | Change `Generation` itself | One more class, and nothing calls it yet |
+| [📜 D2](#d2) | Where the folders come from | An input of `PackOwnership`, default `.` | Fix `backend/` and `frontend/` in the engine | The caller must supply folders |
+| [📜 D3](#d3) | Order of the refusals | Owners, clashes, then folders | Folders before clashes | A foreign file reads as a clash, not an outside-folders error |
+| [📜 D4](#d4) | The pnpm file of the TypeScript pack (K12) | Written for `default` and `jest`, in this ticket | Leave T2.03's pack untouched | Changes single-pack TypeScript output, against criterion 4 |
+| [📜 D5](#d5) | Keys of `pnpm-workspace.yaml` (K12) | `allowBuilds` and `onlyBuiltDependencies`, with `@parcel/watcher` | `allowBuilds` with `esbuild` only, or a jest-only template | Approves a build vitest never uses |
+| [📜 D6](#d6) | Which toolchains get the file (K12) | `PNPM_TOOLCHAINS`, appended last | Key it on the test runner, or `COMMON_FILES` | One more constant |
+| [📜 D7](#d7) | How the README presents the check (K11) | A prose subsection and its own flowchart, plus table, tree and errors rows | Extend the batch diagram, or only a status callout | A longer README to keep in step |
 
-## <a id="d1"></a>D1: Where the several-packs rules live
+## <a id="d1"></a>📜 D1: Where the several-packs rules live
 
 **Chosen:** `PackClaim` runs `check` then `Generation.generate` · **Where:** [`pack_claim.py:144`](../../../src/hscaffold/managed/pack_claims/pack_claim.py#L144) · **Source:** PLAN.md, read from the diff
 
@@ -36,7 +36,7 @@
 
 **Revisit when:** the ticket wiring `hscaffold init` lands; it must send every generation through `PackClaim.generate`.
 
-## <a id="d2"></a>D2: Where the folders come from
+## <a id="d2"></a>📜 D2: Where the folders come from
 
 **Chosen:** `folders` is an input, default `["."]` · **Where:** [`pack_ownership.py:35`](../../../src/hscaffold/models/managed/pack_ownerships/pack_ownership.py#L35) · **Source:** TICKET.md assumptions, accepted by the reviewer
 
@@ -49,7 +49,7 @@
 
 **Revisit when:** Q7 is answered.
 
-## <a id="d3"></a>D3: Order of the refusals
+## <a id="d3"></a>📜 D3: Order of the refusals
 
 **Chosen:** owners, clashes, folders · **Where:** [`pack_claim.py:137-139`](../../../src/hscaffold/managed/pack_claims/pack_claim.py#L137-L139) · **Source:** read from the diff; the review asks to look at it first
 
@@ -62,7 +62,7 @@
 
 **Revisit when:** the command level tests exit codes.
 
-## <a id="d4"></a>D4: The pnpm file of the TypeScript pack (K12)
+## <a id="d4"></a>📜 D4: The pnpm file of the TypeScript pack (K12)
 
 **Chosen:** write `pnpm-workspace.yaml` in this ticket, for `default` and `jest` · **Where:** [`skeleton.py:133`](../../../src/hscaffold/packs/typescript/skeletons/skeleton.py#L133) · **Source:** approved plan change K12
 
@@ -75,7 +75,7 @@
 
 **Revisit when:** a later review wants it split into its own ticket.
 
-## <a id="d5"></a>D5: Keys of `pnpm-workspace.yaml` (K12)
+## <a id="d5"></a>📜 D5: Keys of `pnpm-workspace.yaml` (K12)
 
 **Chosen:** both keys, both builds · **Where:** [`pnpm-workspace.yaml.tpl:1`](../../../src/hscaffold/packs/typescript/templates/common/pnpm-workspace.yaml.tpl#L1) · **Source:** K12
 
@@ -89,7 +89,7 @@
 
 **Revisit when:** pnpm 10 and 11 are checked (follow-up).
 
-## <a id="d6"></a>D6: Which toolchains get the file (K12)
+## <a id="d6"></a>📜 D6: Which toolchains get the file (K12)
 
 **Chosen:** `PNPM_TOOLCHAINS = (default, jest)`, `PNPM_FILES` appended after the runner files · **Where:** [`skeleton.py:48-49`](../../../src/hscaffold/packs/typescript/skeletons/skeleton.py#L48-L49) · **Source:** K12
 
@@ -103,7 +103,7 @@
 
 **Revisit when:** a toolchain is added.
 
-## <a id="d7"></a>D7: How the README presents the check (K11)
+## <a id="d7"></a>📜 D7: How the README presents the check (K11)
 
 **Chosen:** a subsection in execution order and a separate flowchart; a table row, a tree entry and exit codes in Errors · **Where:** [`README.md:280`](../../../src/hscaffold/managed/README.md#L280) · **Source:** K11
 
@@ -117,7 +117,7 @@
 
 **Revisit when:** the check is wired and the README moves from planned to used.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 - Q7 open, folders only Proposed: supports [D2](#d2).
 - pnpm 10 reads `onlyBuiltDependencies` and ignores `allowBuilds`; only pnpm 12.21 was run: supports [D5](#d5).

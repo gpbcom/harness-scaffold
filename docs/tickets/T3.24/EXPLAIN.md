@@ -1,4 +1,4 @@
-# T3.24: Structural rules through a multi-language syntax-tree engine
+# 🎫 T3.24: Structural rules through a multi-language syntax-tree engine
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -10,7 +10,7 @@
 - Each language pack declares the languages whose trees can be queried, so the engine names no language.
 - The frozen build carries the grammar modules, so the structure enforcers can run in it.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **A pack declares its tree languages:** each `TreeLanguage` holds an id, suffixes, a grammar module and a function, validated at [`src/hscaffold/model/extension/pack/tree/language/language.py:19`](../../../src/hscaffold/model/extension/pack/tree/language/language.py#L19). Python lists one in [`python.py:92`](../../../src/hscaffold/extension/pack/python/python.py#L92) and TypeScript two (`typescript` and `tsx`) in [`typescript.py:67`](../../../src/hscaffold/extension/pack/typescript/typescript.py#L67). `tree_languages()` returns a new list of them ([`python.py:153`](../../../src/hscaffold/extension/pack/python/python.py#L153), [`typescript.py:212`](../../../src/hscaffold/extension/pack/typescript/typescript.py#L212)); the base class answers an empty list in [`pack.py:87`](../../../src/hscaffold/extension/pack/pack.py#L87).
 2. **The enforcer dispatches on the new kind:** `EnforcerKind.STRUCTURE` is added in [`enums.py:31`](../../../src/hscaffold/model/module/rule/enums.py#L31), is provable in [`enforcer.py:207`](../../../src/hscaffold/model/module/rule/enforcer/enforcer.py#L207), and `RuleEnforcer` sends it to `StructureEnforcer.outcome` in [`enforcer.py:462`](../../../src/hscaffold/module/rule/enforcer/enforcer.py#L462).
@@ -29,7 +29,7 @@ flowchart LR
     Engine --> Sitter[TreeSitterEngine]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -109,13 +109,13 @@ uv run pytest tests/model/module/rule -n 2
 
 The first runs the engine, the lookup, the two packs' languages and the frozen list. The second shows the existing rule tests still pass.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 19183 passed, 21 skipped.
 - [ruff check](tests-evidences/ruff-check.txt), [ruff format](tests-evidences/ruff-format.txt), [mypy](tests-evidences/mypy.txt): passed.
 - [verdict](tests-evidences/verdict.json): passed; [harness tests](tests-evidences/pytest-harness.txt), [onto develop](tests-evidences/onto-develop.txt), [ticket references](tests-evidences/ticket-refs.txt).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - Q15 is open: tree-sitter (0.25 Python binding, with `tree-sitter-python` and `tree-sitter-typescript`) is the engine, reached only through `SyntaxTreeEngine` and recorded as an assumption for the owner. It is the first family Q15 lists and all three packages are MIT.
 - The two languages are Python and TypeScript, with TSX added because the same grammar package ships it.

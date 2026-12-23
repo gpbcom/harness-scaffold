@@ -1,17 +1,17 @@
-# T2.03: Review note (round 2, confirm fixes)
+# 🎫 T2.03: Review note (round 2, confirm fixes)
 
 **Verdict:** ✅ Approved · **Branch:** `feature/tickets` (uncommitted, T2.03's own files)
 
 All three blocking findings from round 1 are fixed. The fix diff adds no new blocking defect.
 
-## What changed
+## 🆕 What changed
 
 - The `typescript-pack` CI job now follows the D42 scope, like `checks` and `freeze`. It runs only when code changed, on Linux for a pull request, and on all three systems at night, at a release and on a `full-matrix` run.
 - The generated TypeScript projects now run in one pytest process (`-p no:xdist`), because each one's Playwright web server holds port 4173. The pack's other tests still run on two workers.
 - The CI workflow test now checks the new job's `needs`, `if` and matrix. It also checks that every job other than `scope` waits for `scope`.
 - The TypeScript pack README now shows the project's real licence (Apache-2.0) and Python floor (3.11+).
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 | Criterion | Evidence | Result |
 | --- | --- | --- |
@@ -26,17 +26,17 @@ All three blocking findings from round 1 are fixed. The fix diff adds no new blo
 | 9. CI steps state a Node and a pnpm version | tests-evidences/pytest.txt (typescript_pack description) | ✅ Pass |
 | 10. The contract suite passes, the pack imports no other pack, and calls are idempotent | tests-evidences/pytest.txt (typescript_pack contract) | ✅ Pass |
 
-## Look at first
+## 🔦 Look at first
 
 - **The job's scope and the systems it runs on:** /home/guillaume/Documents/Projects/Others/harness-scaffold/.github/workflows/ci.yml lines 187-219. The job now runs on the systems the scope gives, and the generated-project step runs in one process.
 - **The test that guards it:** /home/guillaume/Documents/Projects/Others/harness-scaffold/tests/ci/workflows/test_ci_workflow.py lines 161-175.
 - No identity, permission or company data isolation code is touched.
 
-## Assumptions accepted
+## 🧐 Assumptions accepted
 
 - **AC 2 is judged on three systems at night, at a release and on `full-matrix`, not on every PR:** accepted. D42 requires it to keep CI minutes in budget, and NFR-PLAT-09 is still met.
 
-## Follow-ups
+## 🔜 Follow-ups
 
 - **K12's plan is out of date:** its `done_when` and brief in PLAN.md still assert the fixed three-system matrix.
 - **Long line in the workflows README:** step 3 has an unwrapped line of about 170 characters.

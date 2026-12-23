@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 When a ticket's card moves, the engine also recomputes the column of each ticket the moved one blocked, so that a ticket whose last prerequisite just became Done moves from Backlog to Ready at once. The extra moves are paced under the tracker's write limits. `hscaffold board sync` stays for a move that was missed.
 
-## Why
+## 💭 Why
 
 Until now a move recomputed the ticket, its epic and its phase. The tickets that waited on it stayed in Backlog until someone ran a full sync, so the board showed work as blocked when it could start. The blocked-by links exist since [D33](../../../06-decisions/product/d33-as-many-tickets-at-once-as-allowed.md), and a ticket's prerequisites are its real ones ([D48](../../../06-decisions/product/d48-each-ticket-names-its-real-prerequisites.md)). The change only moves cards the full sync would move anyway, so no behaviour of today changes ([D47](../../../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
 
-## Examples
+## 🔎 Examples
 
 | Case | Result |
 |---|---|
@@ -23,22 +23,22 @@ Until now a move recomputed the ticket, its epic and its phase. The tickets that
 | A person moved a card by hand | Left as it is until `sync` |
 | No project-management tool | No move, nothing reported as an error |
 
-## Applies to
+## 📍 Applies to
 
-- [UC-F6-02](../use-cases/uc-f6-02-move-a-card-as-its-ticket-progresses.md)
-- [E-F6-01](../data/e-f6-01-board-item.md)
-- [BR-F6-02](br-f6-02-moving-a-card-never-changes-a-tracked-file.md)
-- [BR-F6-06](br-f6-06-columns-map-to-each-tool-s-own-states.md)
+- [📝 UC-F6-02](../use-cases/uc-f6-02-move-a-card-as-its-ticket-progresses.md)
+- [🗃️ E-F6-01](../data/e-f6-01-board-item.md)
+- [📏 BR-F6-02](br-f6-02-moving-a-card-never-changes-a-tracked-file.md)
+- [📏 BR-F6-06](br-f6-06-columns-map-to-each-tool-s-own-states.md)
 
-## Exceptions
+## 🚧 Exceptions
 
 None. A move still never changes a tracked file ([BR-F6-02](br-f6-02-moving-a-card-never-changes-a-tracked-file.md)).
 
-## Configurable
+## 🎛️ Configurable
 
 No. How many writes the engine paces per minute follows the tool's own limit, set by its adapter.
 
-## Open questions
+## ❓ Open questions
 
 None.
 

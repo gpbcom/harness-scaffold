@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 A mock-up shows fictional data drawn from the entities the screen shows, as the persona who looks at it sees it: their role decides what is shown and what may be changed, their language decides the text, and the device decides the layout.
 
-## Why
+## 💭 Why
 
 A mock-up with "Lorem ipsum" says nothing, and the same screen differs for a manager and a clerk. Drawing the data from the entity specifications keeps the mock-up in step with the fields, formats and states the entities define, and drawing it per persona is what makes the screen reviewable by the people who will use it ([D28](../../../06-decisions/product/d28-gui-mock-ups-and-screenshots.md), [U08](../../../01-users/personas/u08-product-designer.md)).
 
-## Examples
+## 🔎 Examples
 
 | Case | Result |
 | --- | --- |
@@ -22,19 +22,19 @@ A mock-up with "Lorem ipsum" says nothing, and the same screen differs for a man
 | The persona's language is French | The mock-up's labels and sample data are French (Proposed: from the persona page, else `gui.default-language`) |
 | The fictional name is "Alex Example", the e-mail `alex@example.test` | Passes: reserved domain |
 
-## Applies to
+## 📍 Applies to
 
 [UC-F10-03](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-03-generate-the-mock-up-of-every-screen-state.md), [UC-F10-02](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-02-specify-a-screen-and-its-states.md), [E-F10-02](../../../02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-02-screen-state.md), [E-F10-03](../../../02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-03-mock-up.md), [BR-F10-06](../../../02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-06-screenshots-never-show-real-personal-data.md).
 
-## Exceptions
+## 🚧 Exceptions
 
 A screen shown to every persona the same way has one mock-up per state, not one per persona. A screen that shows no entity (a dashboard of counters) draws its data from the screen page's own fields and says so.
 
-## Configurable
+## 🎛️ Configurable
 
 The fictional data set (names, places, formats) is a project choice, `gui.fictional-data` (Proposed): a file of sample values the generation reads before it invents any. Fictional is not optional ([BR-F10-06](../../../02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-06-screenshots-never-show-real-personal-data.md)).
 
-## Open questions
+## ❓ Open questions
 
 None.
 

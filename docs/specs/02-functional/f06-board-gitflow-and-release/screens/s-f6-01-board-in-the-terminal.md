@@ -4,19 +4,19 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Personas
+## 👤 Personas
 
 [U05 Product owner](../../../01-users/personas/u05-product-owner.md), [U01 Team lead](../../../01-users/personas/u01-team-lead.md), [U02 Developer](../../../01-users/personas/u02-developer.md).
 
-## Purpose
+## 🧭 Purpose
 
 Show, per phase, what is ready to start, planned, running, in review and done, with each open ticket's worktree and pull request, and say in at most three lines what the person can do next.
 
-## Entry points
+## 📍 Entry points
 
 `hscaffold board`, `hscaffold board --sync` (after recomputing the columns), and the `board` skill of the AI coding tool, which prints the same screen ([UC-F6-03](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-03-show-the-board-in-the-terminal.md)).
 
-## Mock-up
+## 🖼️ Mock-up
 
 ```text
 🗂️ Board  PROJECT roadmap on GitHub Projects        synced 2 min ago        3 running  1 in review
@@ -39,7 +39,7 @@ P6 Board, GitFlow and release                                                   
   Merged, worktree still there: 2. Free them with: hscaffold board prune
 ```
 
-## Prompts and fields
+## 🏷️ Prompts and fields
 
 | Prompt or field | Kind | Default | Rule |
 | --- | --- | --- | --- |
@@ -51,11 +51,11 @@ P6 Board, GitFlow and release                                                   
 | `--phase <id>` | Option | All phases | Proposed |
 | `--plain`, `--json` | Options | Off | Proposed |
 
-## Actions
+## 🕹️ Actions
 
 The screen takes no key: it prints and ends. The options are `--sync`, `--plain`, `--phase <id>` and `--json`. It never moves a card or changes a ticket ([BR-F6-02](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-02-moving-a-card-never-changes-a-tracked-file.md)).
 
-## States
+## ♻️ States
 
 - **Loading.** With `--sync`, one progress line: `Syncing the board...` with the tool's name.
 - **Empty.** `The roadmap has no phase page yet. Add one under the roadmap folder, then run hscaffold board create.`
@@ -65,23 +65,23 @@ The screen takes no key: it prints and ends. The options are `--sync`, `--plain`
 - **No tool.** `No project-management tool is configured. Columns are computed from the files.`
 - **Plain Git.** `PR none (plain Git), branch feature/x`.
 
-## Non-interactive mode
+## ⌨️ Non-interactive mode
 
 The screen is the same, as plain text, with no colour or cursor control. `--json` prints the board as JSON, and the `harness.yaml` keys `project-management.tool` and `project-management.columns` replace any question ([UC-F6-01](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-01-create-the-board-from-the-roadmap.md)).
 
-## Narrow terminals and plain output
+## 📟 Narrow terminals and plain output
 
 Under 80 columns the worktree and pull request move to a second line under each ticket, and long titles are cut with an ellipsis. With `NO_COLOR` or no TTY, the column icons are replaced by the ASCII markers of REQ-T09-07 with the words `done`, `running`, `review`, `planned`, `ready` and `backlog` at the start of each line, and no box drawing is printed. In plain output every icon becomes its ASCII marker ([REQ-T09-07](../../../03-technical/t09-terminal-experience/requirements/req-t09-07-colours-and-icons-in-every-output.md)).
 
-## Accessibility
+## ♿ Accessibility
 
 Every column carries its name and count beside its symbol, so colour is never the only signal. A failed check says `failed` in words. The plain form reads in order from left to right, one ticket per line, for a screen reader. Symbols are never the only text on a line.
 
-## Shown in
+## 🔗 Shown in
 
 [UC-F6-03](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-03-show-the-board-in-the-terminal.md), [FL-F6-01](../../../02-functional/f06-board-gitflow-and-release/flows/fl-f6-01-a-ticket-from-backlog-to-done.md), [UC-F6-02](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-02-move-a-card-as-its-ticket-progresses.md) (after a move).
 
-## Open questions
+## ❓ Open questions
 
 None.
 

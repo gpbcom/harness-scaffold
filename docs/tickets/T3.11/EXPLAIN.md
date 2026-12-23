@@ -1,4 +1,4 @@
-# T3.11: Screenshots of the mock-ups per device and theme
+# 🎫 T3.11: Screenshots of the mock-ups per device and theme
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - The capture interface of I-T12-01 and its first implementation, the headless browser, are in the specs module, with the settings that fix the clock, locale and time zone.
 - A native desktop interface is reported as not captured, and a refused or failed capture is reported without leaving a partial file.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **The command:** `hscaffold spec gui screenshots` is registered in the `gui` group beside `mockups`, in [`src/hscaffold/command/spec/mockups.py:76-79`](../../../src/hscaffold/command/spec/mockups.py#L76-L79). Its method [`screenshots`](../../../src/hscaffold/command/spec/gui/screenshots.py#L74) only passes the options to the module.
 2. **The settings:** `gui.capture` (clock, locale, time zone, timeout) is read by [`src/hscaffold/model/core/config/interface/capture/config.py:47`](../../../src/hscaffold/model/core/config/interface/capture/config.py#L47) and hung on the `gui` section at [`src/hscaffold/model/core/config/interface/gui/config.py:50`](../../../src/hscaffold/model/core/config/interface/gui/config.py#L50). A new `engine` key on an interface is validated at [`src/hscaffold/model/core/config/interface/config.py:228`](../../../src/hscaffold/model/core/config/interface/config.py#L228).
@@ -38,7 +38,7 @@ sequenceDiagram
     S-->>C: exit code and report
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -161,7 +161,7 @@ uv run mypy src tests
 
 The first runs the models, the flow, the browser capture and the command. The second checks the conventions on the new files. The third checks the types.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [Pytest](tests-evidences/pytest.txt): 30544 passed, 39 skipped.
 - [Mypy](tests-evidences/mypy.txt): no issues.
@@ -169,7 +169,7 @@ The first runs the models, the flow, the browser capture and the command. The se
 - [Merged onto origin/develop](tests-evidences/onto-develop.txt), [verdict](tests-evidences/verdict.json): passed.
 - [Structure with open tickets](tests-evidences/structure-with-open-tickets.txt), [ticket references](tests-evidences/ticket-refs.txt), [plan view](tests-evidences/plan-view.txt), [planner facts](tests-evidences/planner-facts.md).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 None.
 

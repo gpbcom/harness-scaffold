@@ -65,6 +65,15 @@ class TestPlanPage:
         rendered = PlanPage().render(a_plan())
         assert PlanPage().render(rendered) == rendered
 
+    @pytest.mark.parametrize("line", ["# comment", "   ## comment", "######", "#"])
+    def test_a_text_with_a_heading_like_line_is_fenced(self, line: str) -> None:
+        text = f"Interface:\n{line}\nend"
+        assert PlanView()._prose(text) == f"~~~~text\n{text}\n~~~~"
+
+    @pytest.mark.parametrize("line", ["#comment", "    # indented code", "a # b", "####### seven"])
+    def test_a_text_without_a_heading_line_is_not_fenced(self, line: str) -> None:
+        assert "~~~~" not in PlanView()._prose(f"Interface:\n{line}\nend")
+
     @pytest.mark.parametrize(
         "text",
         [

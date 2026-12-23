@@ -1,12 +1,12 @@
 🏠 [Harness-Scaffold specifications](../../README.md) › 📜 [Decisions](../README.md) › 📦 Distribution and documentation
 
-# 📦 Distribution and documentation
+# 📜 Distribution and documentation
 
 **Status:** ✅ decided by the owner on 2026-12-03
 
 One file per decision.
 
-## Contents
+## 🗂️ Contents
 
 | | ID | Page | Status |
 |---|---|---|---|

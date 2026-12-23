@@ -1,4 +1,4 @@
-# T5.04 Run journal and resume
+# 🎫 T5.04 Run journal and resume
 
 **Plan:** 🟢 Approved
 
@@ -9,20 +9,20 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [E-F5-03](../../specs/02-functional/f05-tickets/data/e-f5-03-run-journal.md)
-- [REQ-T06-05](../../specs/03-technical/t06-orchestrator/requirements/req-t06-05-journal-and-resume.md)
-- [UC-F5-11](../../specs/02-functional/f05-tickets/use-cases/uc-f5-11-resume-a-stopped-run.md)
-- [BR-F5-01](../../specs/02-functional/f05-tickets/business-rules/br-f5-01-nothing-is-built-before-a-person-approves-the-plan.md)
+- [🗃️ E-F5-03](../../specs/02-functional/f05-tickets/data/e-f5-03-run-journal.md)
+- [📌 REQ-T06-05](../../specs/03-technical/t06-orchestrator/requirements/req-t06-05-journal-and-resume.md)
+- [📝 UC-F5-11](../../specs/02-functional/f05-tickets/use-cases/uc-f5-11-resume-a-stopped-run.md)
+- [📏 BR-F5-01](../../specs/02-functional/f05-tickets/business-rules/br-f5-01-nothing-is-built-before-a-person-approves-the-plan.md)
 - [📏 BR-F5-04 Workers hand off uncommitted patches from their own worktrees](../../specs/02-functional/f05-tickets/business-rules/br-f5-04-workers-hand-off-uncommitted-patches-from-their-own-worktrees.md)
 - [🗃️ E-F5-04 Hand-off](../../specs/02-functional/f05-tickets/data/e-f5-04-hand-off.md)
-- [🔁 Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
+- [Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T5.04 builds the run journal and the resume of the orchestrator in 12 tasks over 5 waves. Wave 1 has six test-writer tasks: the JournalTask model and its enum, the RunJournal model, the atomic state.json file (with a child process killed between the temporary file and the rename), the plan digest, the resume planner, and the recorder (including the end-to-end kill in wave 2 and the re-run of a finished run). The models go in a new domain, src/hscaffold/models/run_journals/: the enum JournalTaskState, JournalTask in tasks/ and RunJournal in journals/. The code goes in src/hscaffold/orchestrator/journals/: the SEJournal* error family, JournalPlanDigest, JournalStateFile, JournalResumePlanner and JournalRecorder. Each class has a stem of its own, so the class-per-entity rule holds, and every file name starts with the folder's entity. T5.01 and T5.03 are not committed, so the interface takes the plan as its json block's task objects and the waves as lists of task ids. Every code task pins the same full interface. A last doc-writer task updates the README and .graphify/ of src/hscaffold/orchestrator/ and writes them for the new src/hscaffold/models/run_journals/. The container READMEs (src/hscaffold/, src/hscaffold/models/) and pyproject.toml/uv.lock are untouched.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The roadmap row names E-F5-03, REQ-T06-05 and UC-F5-11 only; BR-F5-01, BR-F5-04 and E-F5-04 are linked because UC-F5-11 lists them as business rules and entities.
 - The journal path .git/hscaffold/<ID>/state.json is Proposed in the specifications and is kept as written.
@@ -49,7 +49,7 @@ T5.04 builds the run journal and the resume of the orchestrator in 12 tasks over
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -74,7 +74,7 @@ T5.04 builds the run journal and the resume of the orchestrator in 12 tasks over
 | 4 | [K11](#k11) JournalRecorder: write each task's state, timestamps and hand-off as the run goes | 🐍 implementer | [K05](#k05), [K09](#k09), [K10](#k10) | [K12](#k12) |
 | 5 | [K12](#k12) READMEs of the orchestrator and of the run_journals models | 📝 doc-writer | [K07](#k07), [K08](#k08), [K09](#k09), [K10](#k10), [K11](#k11) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -127,7 +127,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of JournalTaskState and the JournalTask model
 
@@ -1810,7 +1810,7 @@ Do not edit src/hscaffold/README.md or src/hscaffold/models/README.md: they are 
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

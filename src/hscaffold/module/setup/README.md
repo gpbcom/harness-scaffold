@@ -757,6 +757,13 @@ coverage. [`TopicSelection`](interview/catalog/topic/selection.py) decides which
 never changes the catalogue passed in. A condition is `or` of `and` terms. Its conditions are `always`, `gui`, `existing`, `module:<name>`, `language:<name>`
 and `answer:<topic-id>`.
 
+The resume order holds the storage topics back. [`InterviewResume`](interview/mode/resume/resume.py) answers `--resume`:
+the topics it lists as to do skip the storage topics, TT-34 Data storage and TT-35 Data model and schema migrations, while
+the personas and the entities are not confirmed complete. [`StorageGate`](../spec/data/model/gate/gate.py) decides that,
+and the flow then prints the line that says what the held topics wait for, naming the missing parts. The
+gate opens when the person confirms the personas and the entities, or lifts it with the option to ask storage now, and
+the other topics are asked meanwhile ([BR-F11-09](../../../../docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-09-storage-is-asked-once-personas-and-entities-are-confirmed.md)).
+
 The errors of the data files and of the flow are one family, [`SEInterviewError`](interview/exception/interview_errors.py), listed
 in that file with their exit codes:
 

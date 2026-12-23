@@ -451,6 +451,11 @@
     "kind": "test",
     "path": "tests/harness/checks/load/test_timeout_room.py",
     "what": "a check's time cap holds three times the longest recorded run of the full suite, and two capped commands fit in the verifier's Bash call"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/checks/runs/test_mypy_error_codes.py",
+    "what": "the repository's mypy settings (truthy-bool, unused-awaitable) fail a coroutine used as a condition without its await and a dropped awaitable, which the engine's CI and checks.py type-check, and pass the awaited one (L-162)"
    }
   ],
   "TKT-7": [

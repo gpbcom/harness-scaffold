@@ -12,6 +12,7 @@ from hscaffold.extension.pack.scanner import CodeItemScanner
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.extension.pack.ci.step.step import CiStep
 from hscaffold.model.extension.pack.code.item.item import CodeItem
+from hscaffold.model.extension.pack.code.model.model import CodeModel
 from hscaffold.model.extension.pack.description.description import PackDescription
 from hscaffold.model.extension.pack.enums import CodeItemKind
 from hscaffold.model.extension.pack.exception import SELanguagePackCommandsRefusedError
@@ -101,6 +102,22 @@ class LanguagePack(ABC):
             - This is the Proposed operation of I-T02-01. It is not abstract, and not in ``OPERATIONS``, so that
               a pack written before it still passes the registry's check.
         """
+        return []
+
+    def code_models(self, path: str, source: str) -> List[CodeModel]:
+        """List the data models and migrations of one source file, to check against the data model pages.
+
+        Args:
+            path (str): The path of the file, relative to the project.
+            source (str): The text of the file.
+
+        Returns:
+            List[CodeModel]: The models and migrations, empty in the base.
+
+        Notes:
+            - This is an optional operation of I-T02-01 (BR-F4-12). It is not abstract, and not in ``OPERATIONS``.
+        """
+        self.logger.debug("The pack reads no models in %s.", path)
         return []
 
     def mergeable_files(self) -> List[MergeableFile]:

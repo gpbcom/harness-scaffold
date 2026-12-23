@@ -21,9 +21,10 @@
 > a plan raises (`PlanQuestionReview`), and by T5.11 for the groups of tickets (`TicketGroup`, `TicketGroupRun`) and
 > the start rule (`StartRule`), by T5.12 for the timings of each agent call (`TicketTimings`, recorded by `TaskWorker`),
 > the code graphs of a phase that ends (`PhaseGraphDrawing`, `PhaseEnd`) and the refusal of hand-offs that hold a code
-> graph (`TicketIntegration`), and by T6.11 for the approvals given by the people named for them (`approval/`, with
-> `ApprovalGuard`, `Approver` and `ApprovalFile`), used by the plan approval, the push approval and `ticket approve`.
-> What comes later, in other tickets of phase P5 and P6: the review, the commit and the claim of a ticket.
+> graph (`TicketIntegration`), by T6.11 for the approvals given by the people named for them (`approval/`, with
+> `ApprovalGuard`, `Approver` and `ApprovalFile`), used by the plan approval, the push approval and `ticket approve`,
+> and by T5.10 for the finish of a ticket (`TicketFinish`): its one commit, its push and its pull request. What comes
+> later, in other tickets of phase P5 and P6: the claim of a ticket.
 
 ## 📑 Table of contents
 
@@ -660,6 +661,59 @@ flowchart TD
 ```
 
 
+### Finishing a ticket
+
+Once the push is approved and complete, the finish of a ticket makes its one commit, pushes its branch and opens its
+pull request ([UC-F5-08](../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-08-finish-a-ticket-with-one-commit-and-its-pull-request.md)).
+`TicketFinish` runs it, and `hscaffold ticket run <ID>` runs it through `TicketGroupRun`, after the run of the tasks
+has ended with the push approved. The steps are:
+
+1. **The gate again.** `initialize` passes `PushApprovalGate.check` with `complete=True`, reads the ticket's own files
+   from `DoneCheck`, and refuses a work branch that is a long-lived branch of the host.
+2. **The one commit** ([BR-F5-05](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-05-one-commit-per-ticket-with-only-its-own-files.md)).
+   `FinishSelection` keeps the changed files the ticket owns and reports the others, which stay out of the commit.
+   `FinishRebuild` then builds the commit on the development branch in a temporary worktree: it merges each mergeable
+   file with the development text, writes each generated file again, and refuses a file that no rule merges
+   ([D52](../../../../docs/specs/06-decisions/product/d52-tickets-that-share-only-mergeable-files-run-at-once.md)).
+3. **The push.** `FinishPublish.push` pushes the branch through the Git host adapter. A failed push is retried once,
+   after a fetch of `origin`, and a second failure stops the finish.
+4. **The pull request.** `FinishPublish.open_pull_request` finds or opens the pull request from the branch to the
+   development branch, with the ticket's `TICKET.md` as its description. It puts the label of `git.automerge-label`
+   on it when that is set, and turns automerge on
+   ([I-T03-01](../../../../docs/specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md),
+   [Git host](../../../../docs/technical/interfaces/git-host.md)).
+5. **The record.** The commit, the push and the pull request are written as events in `PROGRESS.md`, each once.
+
+On plain Git, where the host opens no pull request
+([REQ-T03-05](../../../../docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-05-plain-git-with-the-hosting-features-off.md)),
+the branch is pushed and the finish says so: no pull request is opened, and the event reads that the host opens none.
+
+Running the finish again does nothing twice: an existing commit of the ticket is reused, and an event already in
+`PROGRESS.md` is not added again. Nothing here merges a pull request: agents never take that action
+([REQ-T08-04](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)),
+and the pull request is merged by the host once its checks pass.
+
+```mermaid
+flowchart TD
+    A[Push approved and complete] --> B[TicketFinish.initialize: gate again, own files, host, mergeable files]
+    B --> C{Work branch long-lived?}
+    C -- yes --> D[Refuse: SETicketFinishBranchRefused]
+    C -- no --> E{Commit of the ticket exists?}
+    E -- yes --> G[Reuse it]
+    E -- no --> F[FinishSelection, then FinishRebuild: merge, regenerate, one commit]
+    F --> G
+    G --> H[Push the branch]
+    H -- fails --> I[Fetch origin, push once more]
+    I -- fails --> J[Refuse: SETicketFinishPushFailed]
+    H -- ok --> K{Git host opens pull requests?}
+    I -- ok --> K
+    K -- yes --> L[Open or find the pull request, label it, enable automerge]
+    K -- no --> M[Record: pushed, no pull request]
+    L --> N[Record the pull request in PROGRESS.md]
+    M --> O[Remove the temporary worktree]
+    N --> O
+```
+
 ### Icons of the ticket documents
 
 The documents the module writes (`TICKET.md`, `PLAN.md` and `PROGRESS.md`) take every icon from the one list of the
@@ -781,6 +835,13 @@ ticket/
 │   └── approval/
 │       ├── gate.py                 # PushApprovalGate: the person's approval of the push, and the awaiting line
 │       └── exception/ticket_push_errors.py # SETicketPushError and its family, each with its exit code
+├── finish/                         # Finishing a ticket (UC-F5-08), see Finishing a ticket
+│   ├── finish.py                   # TicketFinish: the gate, the one commit, the push and the pull request
+│   ├── exception/ticket_finish_errors.py # SETicketFinishError and its family, each with its exit code
+│   ├── factory/factory.py          # TicketFinishFactory: builds the finish of one ticket
+│   ├── publish/publish.py          # FinishPublish: pushes the branch, retries once after a fetch, opens the pull request
+│   ├── rebuild/rebuild.py          # FinishRebuild: the one commit, built on the development branch in a temporary worktree
+│   └── selection/selection.py      # FinishSelection: the changed files the ticket owns, and the foreign ones
 ├── review/                         # The review of the code (UC-F5-06), see Reviewing a ticket
 │   ├── review.py                   # TicketReview: the mode, the fix rounds, the stop and the approval
 │   ├── agent/agent.py              # ReviewAgent: fills the review template of the mode and asks the reviewer
@@ -840,7 +901,10 @@ await PlanApprovalGate(root, console).check("T5.06")  # passes an approved and c
 await TicketRunFactory(root, "T5.06").create().execute()  # runs the approved plan wave by wave
 await TicketGroup(root).resolve(["E5.2"])  # the tickets of the epic that are not done, prerequisites first
 await TicketGroupRunFactory(root, ["E5.2"]).create().execute()  # starts each ticket as the start rule allows
+await TicketFinishFactory(root, "T5.06").create().execute()  # one commit, its push and its pull request, once approved
 ```
+
+`hscaffold ticket run <ID>` runs the finish of a ticket through `TicketGroupRun`, so the finish is not called by hand.
 
 The person approves a plan by writing `**Plan:** 🟢 Approved` on the first line of `PLAN.md`. Then
 `await PlanApprovalGate(root, console).check("T5.06")` accepts it, once its view is current, and the run of the ticket

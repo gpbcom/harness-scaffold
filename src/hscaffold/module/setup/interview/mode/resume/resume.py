@@ -21,6 +21,7 @@ from hscaffold.module.setup.interview.answer.config.config import InterviewAnswe
 from hscaffold.module.setup.interview.mode.report.report import InterviewReport
 from hscaffold.module.setup.interview.question.source.source import QuestionSource
 from hscaffold.module.setup.interview.record.record import InterviewRecordFile
+from hscaffold.module.spec.data.model.gate.gate import StorageGate
 
 
 class InterviewResume:
@@ -36,6 +37,7 @@ class InterviewResume:
         WROTE_KEY (ClassVar[str]): The line printed for each key written to ``harness.yaml``.
         DIFFERENT_KEY (ClassVar[str]): The line printed for each key that differs.
         NEXT_STEP (ClassVar[str]): The line naming the tool to continue with.
+        STORAGE_WAITING (ClassVar[str]): The line naming what the storage topics wait for.
         roots (ScopeRoots): The folders of the project and of the user.
         source (Optional[QuestionSource]): The question catalogue, none when ``None``.
         tool (Optional[AiToolId]): The tool to continue with, the record's tool when ``None``.
@@ -59,6 +61,9 @@ class InterviewResume:
         "change harness.yaml, or revisit its topic with hscaffold interview --topic."
     )
     NEXT_STEP: ClassVar[str] = "Next: start the interview skill in {tool}."
+    STORAGE_WAITING: ClassVar[str] = (
+        "The storage topics wait until the personas and the entities are confirmed complete: {missing}."
+    )
 
     def __init__(
         self,
@@ -132,6 +137,19 @@ class InterviewResume:
         else:
             self.console.write(self.ALL_STATED)
 
+    def _show_waiting(self, record: InterviewRecord) -> None:
+        """Print what the held storage topics wait for.
+
+        Args:
+            record (InterviewRecord): The record.
+        """
+        gate = StorageGate()
+        unsettled = (TopicState.PENDING, TopicState.IN_PROGRESS, TopicState.TO_REVIEW)
+        held = [topic for topic in record.topics if topic.state in unsettled and gate.holds(record, topic.id)]
+        if held:
+            self.logger.debug("%d storage topics are held.", len(held))
+            self.console.write(self.STORAGE_WAITING.format(missing=", ".join(gate.missing(record))))
+
     ############################
     # Publicly Exposed Methods #
     ############################
@@ -146,9 +164,10 @@ class InterviewResume:
             Optional[InterviewTopic]: The first in-progress topic, else the first pending one, else the first to
             review, else ``None``.
         """
+        gate = StorageGate()
         for state in (TopicState.IN_PROGRESS, TopicState.PENDING, TopicState.TO_REVIEW):
             for topic in record.topics:
-                if topic.state == state:
+                if topic.state == state and not gate.holds(record, topic.id):
                     self.logger.debug("The next topic is in state %s.", state.value)
                     return topic
         self.logger.debug("Every topic has a state.")
@@ -207,6 +226,7 @@ class InterviewResume:
         if latest is not None:
             self.console.write(self.LAST_ANSWER.format(answer=latest.id, on=latest.on.isoformat()))
         self._show_next(record)
+        self._show_waiting(record)
         tool = self.tool.value if self.tool is not None else record.ai_tool
         self.console.write(self.NEXT_STEP.format(tool=tool))
         self.logger.info("Resumed the interview with %d keys written.", len(written))

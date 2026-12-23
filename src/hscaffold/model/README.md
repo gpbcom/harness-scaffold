@@ -548,6 +548,7 @@ In [`enums.py`](extension/pack/enums.py).
 | Enum | Values | What it is |
 | --- | --- | --- |
 | `CodeItemKind` | `class`, `function`, `gap`, `route` | Kind of item a language pack finds in the code. |
+| `CodeModelKind` | `migration`, `model` | Kind of data model a language pack finds in the code. |
 | `CostClass` | `heavy`, `light` | Cost class of a step run by a language pack. |
 
 #### Errors of [`language_pack_errors.py`](extension/pack/exception/language_pack_errors.py)
@@ -616,6 +617,25 @@ One item a language pack found in a source file. In [`item.py`](extension/pack/c
 Constants: `LINE_MIN` = `1`.
 
 Exceptions, in [`code_item_exceptions.py`](extension/pack/code/item/exception/code_item_exceptions.py): base `SEInvalidCodeItemException`; one per invalid field: `SECodeItemInvalidFile` (`file`), `SECodeItemInvalidKind` (`kind`), `SECodeItemInvalidLine` (`line`), `SECodeItemInvalidName` (`name`).
+
+#### `CodeModel`
+
+One data model, or one migration, a language pack found in a source file, for the check against the data model pages
+([BR-F4-12](../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-12-the-data-model-is-enforced.md)).
+In [`model.py`](extension/pack/code/model/model.py), in the package `hscaffold.model.extension.pack.code.model`. It is
+returned by the optional operation `code_models` of a pack.
+
+| Field | Type | Default | Rule |
+| --- | --- | --- | --- |
+| `kind` | `CodeModelKind` | required | Must be one of: migration, model. |
+| `name` | `str` | required | The class name, or the table name of a migration. Stripped. |
+| `file` | `str` | required | Must be a relative POSIX path that is not the root. |
+| `line` | `int` | required | Must be an integer of at least `LINE_MIN`, `1`. |
+| `fields` | `List[str]` | `[]` | The names of its fields, in source order. |
+
+Constants: `LINE_MIN` = `1`.
+
+Exceptions, in [`code_model_exceptions.py`](extension/pack/code/model/exception/code_model_exceptions.py): base `SEInvalidCodeModelException`; one per invalid field: `SECodeModelInvalidFields` (`fields`), `SECodeModelInvalidFile` (`file`), `SECodeModelInvalidKind` (`kind`), `SECodeModelInvalidLine` (`line`) and `SECodeModelInvalidName` (`name`).
 
 #### `PackDescription`
 
@@ -747,6 +767,41 @@ A command line of a language's toolchain, which the engine runs. In [`command.py
 | `cost_class` | `CostClass` | `CostClass.LIGHT` | Must be one of heavy or light. `None` is accepted. |
 
 Exceptions, in [`toolchain_command_exceptions.py`](extension/pack/toolchain/command/exception/toolchain_command_exceptions.py): base `SEInvalidToolchainCommandException`; one per invalid field: `SEToolchainCommandInvalidArguments` (`arguments`), `SEToolchainCommandInvalidCostClass` (`cost_class`), `SEToolchainCommandInvalidName` (`name`), `SEToolchainCommandInvalidWorkingFolder` (`working_folder`).
+
+### Data model
+
+`module/spec/data/model/`, in the package `hscaffold.model.module.spec.data.model`
+
+The data model drafted from the personas and the entities of the requirements interview
+([UC-F11-09](../../../docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-09-draft-the-data-model-from-the-personas-and-entities.md)).
+The models only validate and hold data, and they never log.
+
+#### Enums
+
+In [`enums.py`](module/spec/data/model/enums.py).
+
+| Enum | Values | What it is |
+| --- | --- | --- |
+| `EntityVerdict` | `approved`, `changed`, `rejected` | The verdict of the person on one entity of the drafted data model. |
+| `StorageGateState` | `lifted`, `not-applicable`, `open`, `waiting` | The state of the storage gate that holds back the data model ([BR-F11-09](../../../docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-09-storage-is-asked-once-personas-and-entities-are-confirmed.md)). |
+
+#### `DataModelDraft`
+
+The data model drafted from the personas and the entities, in [`draft/draft.py`](module/spec/data/model/draft/draft.py).
+Its one field is `entities`, a list of `DataEntity`, empty by default.
+
+#### `DataEntity`
+
+One entity of the drafted data model, in [`entity/entity.py`](module/spec/data/model/entity/entity.py). Its `name` is
+required. Its `fields` and `relations` are lists of `DataField` and `DataRelation`, and its `states`, `invariants` and
+`questions` are lists of text. Its `known` flag is `True` by default, and `False` for an entity the record does not name,
+a proposal to add. No two fields of one entity share a name (`SEDataEntityDuplicateField`).
+
+#### `DataField` and `DataRelation`
+
+One field of an entity, in [`field/field.py`](module/spec/data/model/field/field.py), and one relation of an entity to
+another, in [`relation/relation.py`](module/spec/data/model/relation/relation.py). Each has its own exceptions, in its
+`exception/` folder, one per invalid field.
 
 ### Registry of packs and adapters
 
@@ -930,14 +985,14 @@ model/
 │   │   │                         #   protection, pull/request, run/check, run/workflow
 │   │   └── pm/                   # The project management adapters' data (own README)
 │   ├── catalog/                  # The model catalogue of one provider (own README)
-│   ├── pack/                     # ci/step, code/item, description, hook/{check,formatter,set}, recognition,
+│   ├── pack/                     # ci/step, code/{item,model}, description, hook/{check,formatter,set}, recognition,
 │   │                             #   relative/path, rule, settings, skeleton/file, toolchain/command
 │   └── registry/                 # contract, entry, source/{lock,manifest,pin,preview,range,vendor}
 └── module/                       # The data of the modules, each with its own README
     ├── lifecycle/
     ├── rule/
     ├── setup/
-    ├── spec/
+    ├── spec/                 # data/model: the drafted data model (own README)
     └── ticket/
 ```
 

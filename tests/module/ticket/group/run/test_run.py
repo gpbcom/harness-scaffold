@@ -2,6 +2,7 @@ from __future__ import annotations
 
 # Standard library imports
 import asyncio
+import subprocess
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -15,9 +16,11 @@ from hscaffold.model.module.ticket.start.enums import StartPlace
 from hscaffold.module.ticket.group.exception import SETicketGroupReferenceUnknown
 from hscaffold.module.ticket.group.run.run import TicketGroupRun
 from hscaffold.module.ticket.plan.document.document import TicketPlanFile
+from hscaffold.module.ticket.push.approval.exception import SETicketPushAwaiting
+from tests.module.ticket.finish.stand_in_host import StandInHost
 from tests.module.ticket.group.helpers import approve_push
 from tests.module.ticket.group.run.helpers import SLEEP_S, a_project, merge, overlapped, task_of
-from tests.module.ticket.run.helpers import a_limit, git
+from tests.module.ticket.run.helpers import a_config, a_console, a_limit, git
 from tests.module.ticket.run.stand_in_worker import StandInWorkerAdapter
 
 
@@ -184,3 +187,47 @@ class TestTicketGroupRun:
         assert run.started == []
         assert run.exit_code == ExitCode.SUCCESS
         assert adapter.runs() == []
+
+    def _awaiting(self, tmp_path: Path) -> Tuple[Path, TicketPlanFile, StandInWorkerAdapter, StandInHost]:
+        root, tasks = a_project(tmp_path, {"T1.01": ["src/a.py"]})
+        origin = tmp_path / "origin.git"
+        subprocess.run(["git", "init", "-q", "--bare", str(origin)], check=True, capture_output=True)
+        git(root, "remote", "add", "origin", str(origin))
+        git(root, "push", "-q", "origin", "develop")
+        adapter = StandInWorkerAdapter(tmp_path / "stand-in", root, tasks)
+        host = StandInHost(a_config().git, root)
+        first = TicketGroupRun(root, ["T1.01"], console=a_console(), adapter=adapter, limit=a_limit(), host=host)
+        asyncio.run(first.execute())
+        return root, TicketPlanFile(root / "docs" / "tickets" / "T1.01"), adapter, host
+
+    def _again(self, root: Path, tmp_path: Path, host: StandInHost) -> TicketGroupRun:
+        adapter = StandInWorkerAdapter(tmp_path / "second", root, [])
+        return TicketGroupRun(root, ["T1.01"], console=a_console(), adapter=adapter, limit=a_limit(), host=host)
+
+    def test_a_run_that_ends_awaiting_the_code_review_finishes_nothing(self, tmp_path: Path) -> None:
+        root, plan, _, host = self._awaiting(tmp_path)
+        assert plan.push() == "AWAITING CODE REVIEW"
+        assert git(root, "branch", "--list", "feature/T1.01") == ""
+        assert host.opened == []
+        assert host.pushes == []
+
+    def test_a_run_after_the_approval_makes_one_commit_and_opens_one_pull_request(self, tmp_path: Path) -> None:
+        root, plan, _, host = self._awaiting(tmp_path)
+        plan.write_push(plan.push_approved_line())
+        run = self._again(root, tmp_path, host)
+        asyncio.run(run.execute())
+        assert git(root, "rev-list", "--count", "develop..feature/T1.01") == "1"
+        assert len(host.opened) == 1
+        assert "T1.01" in run.finished
+        assert run.exit_code == ExitCode.SUCCESS
+
+    def test_a_run_while_the_line_still_awaits_is_refused_and_commits_nothing(self, tmp_path: Path) -> None:
+        root, _, _, host = self._awaiting(tmp_path)
+        head = git(root, "rev-parse", "HEAD")
+        run = self._again(root, tmp_path, host)
+        with pytest.raises(SETicketPushAwaiting):
+            asyncio.run(run.execute())
+        assert git(root, "rev-parse", "HEAD") == head
+        assert git(root, "branch", "--list", "feature/T1.01") == ""
+        assert run.finished == []
+        assert host.opened == []

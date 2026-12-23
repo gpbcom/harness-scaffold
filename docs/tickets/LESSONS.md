@@ -161,7 +161,8 @@ happened, so that each problem is closed once and never met twice
 | [L-159](#l-159) | 2026-12-22 | A script develop added reached the ticket homes without its executable bit | 🟢 Closed |
 | [L-160](#l-160) | 2026-12-22 | fixup run from the main checkout refused a ticket with its own home | 🟢 Closed |
 | [L-161](#l-161) | 2026-12-23 | A run stopped by hand left its agents' API throttle slots held | 🟢 Closed |
-| [L-162](#l-162) | 2026-12-23 | A ticket started in a checkout that lacked its merged prerequisite | 🟢 Closed |
+| [L-162](#l-162) | 2026-12-23 | An unawaited coroutine used as a condition passed mypy | 🟢 Closed |
+| [L-163](#l-163) | 2026-12-23 | A ticket started in a checkout that lacked its merged prerequisite | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -2339,7 +2340,23 @@ happened, so that each problem is closed once and never met twice
 - **Test:** `tests/harness/progress/test_progress_stop.py`
 - **Rule:** [TKT-35](../../.claude/rules/tickets.md#tkt-35)
 
-### <a id="l-162"></a>L-162: A ticket started in a checkout that lacked its merged prerequisite
+### <a id="l-162"></a>L-162: An unawaited coroutine used as a condition passed mypy
+
+- **Status:** 🟢 Closed
+- **Seen:** T6.11 (PR #475) made PushApprovalGate.check an async def; T5.10's finish.py still called it as if not
+  PushApprovalGate(...).check(identifier, complete=True): and mypy passed.
+- **What happened:** The coroutine was never awaited and a coroutine object is always truthy, so the push approval gate
+  was silently skipped; only two Python 3.11 tests caught it (DID NOT RAISE SETicketPushAwaiting), and PR #476 added the
+  await.
+- **Cause:** The repository's mypy settings left the optional error codes truthy-bool and unused-awaitable off, so an
+  always-true object in a condition and a dropped awaitable were no type error.
+- **Fix:** pyproject.toml [tool.mypy] sets enable_error_code = ["truthy-bool", "unused-awaitable"], so the type check of
+  src and tests that CI and checks.py run fails a coroutine used as a condition without its await and a dropped
+  awaitable.
+- **Test:** `tests/harness/checks/runs/test_mypy_error_codes.py`
+- **Rule:** [TKT-6](../../.claude/rules/tickets.md#tkt-6)
+
+### <a id="l-163"></a>L-163: A ticket started in a checkout that lacked its merged prerequisite
 
 - **Status:** 🟢 Closed
 - **Seen:** /ticket-run T3.12 in the main checkout on feature/tickets, 2026-12-23 09:51

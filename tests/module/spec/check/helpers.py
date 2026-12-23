@@ -166,7 +166,8 @@ class CheckProject:
         for folder in self.FOLDERS:
             self.write(f"{folder}/README.md" if folder else "README.md", self._readme(folder))
         for item in self.items:
-            self.write(item[0], self._page(item))
+            extra = "U01 does it." if item[0] == self.USE_CASE else ""
+            self.write(item[0], self._page(item, extra))
 
     ############################
     # Publicly Exposed Methods #

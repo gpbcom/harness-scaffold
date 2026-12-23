@@ -16,10 +16,24 @@ class TestEnums:
             ("CONTRADICTION", "contradiction"),
             ("DATA_MODEL", "data-model"),
             ("DRIFT", "drift"),
+            ("DUPLICATE", "duplicate"),
             ("GLOSSARY", "glossary"),
             ("MEASURE", "measure"),
+            ("USAGE", "usage"),
             ("WORDING", "wording"),
         ]
+
+    @pytest.mark.parametrize(
+        ("member", "value"),
+        [("DUPLICATE", "duplicate"), ("USAGE", "usage")],
+    )
+    def test_the_check_of_a_duplicate_or_of_usage_has_its_value(self, member: str, value: str) -> None:
+        assert ClarificationCheck[member] == value
+        assert ClarificationCheck(value).name == member
+
+    def test_the_checks_are_sorted_by_name(self) -> None:
+        names = [member.name for member in ClarificationCheck]
+        assert names == sorted(names)
 
     def test_the_modes_have_their_values_in_order(self) -> None:
         assert [(m.name, m.value) for m in ClarificationMode] == [("ASKED", "asked"), ("WARNING", "warning")]

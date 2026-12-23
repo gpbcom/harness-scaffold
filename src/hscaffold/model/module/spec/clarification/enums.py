@@ -25,16 +25,20 @@ class ClarificationCheck(StrEnum):
         CONTRADICTION: Two statements contradict each other.
         DATA_MODEL: The text does not match the data model.
         DRIFT: The text drifted from the one it follows.
+        DUPLICATE: Two persona pages or two entity pages look like one thing.
         GLOSSARY: A term differs from the glossary.
         MEASURE: A measure is missing or unclear.
+        USAGE: No use case and no business rule cites a persona or an entity.
         WORDING: The wording is ambiguous.
     """
 
     CONTRADICTION = "contradiction"
     DATA_MODEL = "data-model"
     DRIFT = "drift"
+    DUPLICATE = "duplicate"
     GLOSSARY = "glossary"
     MEASURE = "measure"
+    USAGE = "usage"
     WORDING = "wording"
 
 

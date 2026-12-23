@@ -15,6 +15,7 @@ from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
 from hscaffold.model.module.spec.check.enums import SpecCheckName, SpecReportFormat
 from hscaffold.model.module.spec.check.finding.finding import SpecFinding
+from hscaffold.model.module.spec.clarification.enums import ClarificationAnswer, ClarificationCheck
 from hscaffold.model.module.spec.clarification.question.question import ClarificationQuestion
 from hscaffold.module.spec.check.semantic.semantic import SemanticCheck
 from hscaffold.module.spec.check.structure.page.flowchart import SpecFlowchartCheck
@@ -24,11 +25,13 @@ from hscaffold.module.spec.check.structure.reference.id import SpecIdCheck
 from hscaffold.module.spec.check.structure.reference.link import SpecLinkCheck
 from hscaffold.module.spec.clarification.clarification import SpecClarification
 from hscaffold.module.spec.contradiction.contradiction import ContradictionCheck
+from hscaffold.module.spec.duplicate.duplicate import DuplicateCheck
 from hscaffold.module.spec.exception import SESpecFolderMissing, SESpecPageUnreadable
 from hscaffold.module.spec.flow import SpecFlow
 from hscaffold.module.spec.page.template.template import SpecPageTemplate
 from hscaffold.module.spec.screen.screen import SpecScreenTemplate
 from hscaffold.module.spec.tree.tree import SpecTree
+from hscaffold.module.spec.usage.usage import UsageCheck
 
 
 class SpecCheck(SpecFlow):
@@ -40,6 +43,8 @@ class SpecCheck(SpecFlow):
         MISSING_ACTION (ClassVar[str]): What to do when the folder does not exist.
         ORDER (ClassVar[Tuple[SpecCheckName, ...]]): The checks, in the order of the count line.
         WIDTH_COLS_MIN (ClassVar[int]): The width under which a plain finding goes below its page.
+        REFUSING (ClassVar[Tuple[ClarificationCheck, ...]]): The checks whose unanswered finding is a failure.
+        REFUSAL (ClassVar[str]): The template of the failure line of an unanswered finding.
         report_format (SpecReportFormat): The format of the report.
         checks (List[SemanticCheck]): The semantic checks, run after the structural ones.
         screen (SpecScreenTemplate): The GUI screen templates, judged when an interface is declared.
@@ -49,8 +54,11 @@ class SpecCheck(SpecFlow):
         - The structural checks write no file: an approved edit and the record are written by ``SpecClarification``.
         - The report sorts nothing: it prints the findings in the order it is given them.
         - An empty list runs no semantic check.
-        - The contradiction check runs by default, and its questions never change the exit code.
-        - The exit code comes from the structural findings alone, decided before any question is asked.
+        - The contradiction, usage and duplicate checks run by default.
+        - A usage or duplicate question with no option picked fails the check (D58): skipped, answered freely,
+          or not asked for lack of a terminal and of a recorded answer.
+        - The exit code comes from the structural findings and those refused questions.
+          The questions of the other checks never change it (BR-F4-08).
         - In the JSON format the report is one object, and no question is asked.
     """
 
@@ -65,6 +73,11 @@ class SpecCheck(SpecFlow):
         SpecCheckName.FLOWCHARTS,
     )
     WIDTH_COLS_MIN: ClassVar[int] = 80
+    REFUSING: ClassVar[Tuple[ClarificationCheck, ...]] = (ClarificationCheck.DUPLICATE, ClarificationCheck.USAGE)
+    REFUSAL: ClassVar[str] = (
+        "FAIL  {page}  line {line}  {check}  {finding} "
+        "Not answered: run hscaffold spec check in a terminal to answer it."
+    )
 
     def __init__(
         self,
@@ -82,12 +95,14 @@ class SpecCheck(SpecFlow):
             folder (Optional[str]): The specifications folder, ``DEFAULT_FOLDER`` when ``None``.
             console (Optional[TerminalConsole]): The console to use, a new one when ``None``.
             report_format (SpecReportFormat): The format of the report.
-            checks (Optional[Sequence[SemanticCheck]]): The semantic checks, the contradiction one when ``None``.
+            checks (Optional[Sequence[SemanticCheck]]): The semantic checks, the three of ``spec check`` when ``None``.
             logger (Optional[Logger]): Logger to use, a module logger when ``None``.
         """
         super().__init__(roots, folder, console)
         self.report_format = report_format
-        self.checks: List[SemanticCheck] = [ContradictionCheck()] if checks is None else list(checks)
+        self.checks: List[SemanticCheck] = (
+            [ContradictionCheck(), UsageCheck(), DuplicateCheck()] if checks is None else list(checks)
+        )
         self.screen = SpecScreenTemplate()
         self.logger = logger if logger else getLogger(__name__)
 
@@ -307,11 +322,61 @@ class SpecCheck(SpecFlow):
         self.logger.info("Writing %d findings and %d questions as JSON.", len(findings), len(questions))
         self.console.write(json.dumps(report, sort_keys=True, indent=2, ensure_ascii=True))
 
+    def refusals(self, questions: Sequence[ClarificationQuestion]) -> List[ClarificationQuestion]:
+        """List the questions that refuse the check, those of a refusing check with no option picked (D58).
+
+        Args:
+            questions (Sequence[ClarificationQuestion]): The questions in their last state.
+
+        Returns:
+            List[ClarificationQuestion]: The refused questions, in the given order.
+
+        Notes:
+            - No answer, ``skip`` and the free option pick no option. ``keep`` and any other option do.
+        """
+        refused: List[ClarificationQuestion] = []
+        for question in questions:
+            if question.check not in self.REFUSING:
+                continue
+            match question.answer:
+                case None | ClarificationAnswer.SKIP:
+                    refused.append(question)
+                case ClarificationAnswer.KEEP:
+                    continue
+                case number if question.options[number - 1].free:
+                    refused.append(question)
+        self.logger.debug("%d of %d questions are refused.", len(refused), len(questions))
+        return refused
+
+    def write_refusals(self, refused: Sequence[ClarificationQuestion]) -> None:
+        """Write one failure line per unanswered finding, then the result line.
+
+        Args:
+            refused (Sequence[ClarificationQuestion]): The refused questions, nothing is written for none.
+        """
+        if not refused:
+            self.logger.debug("No finding is left unanswered.")
+            return
+        lines = [
+            self.REFUSAL.format(
+                page=question.page, line=question.line, check=question.check.value, finding=question.finding
+            )
+            for question in refused
+        ]
+        lines.append(f"Result   FAIL: {len(refused)} unanswered findings. Exit code 1.")
+        plain = self.console.probe.is_plain()
+        for line in lines:
+            if plain:
+                self.console.write(line)
+            else:
+                self.console.text(line, ThemeRole.ERROR)
+        self.logger.info("Refused %d unanswered findings.", len(refused))
+
     def check(self) -> ExitCode:
         """Check the folder, raise the questions and print the report.
 
         Returns:
-            ExitCode: ``SUCCESS`` with no structural finding, ``FAILURE`` with one or more.
+            ExitCode: ``FAILURE`` with a structural finding or a refused question, else ``SUCCESS``.
 
         Raises:
             SELifecycleConfigRefused: When ``harness.yaml`` cannot be used.
@@ -321,7 +386,8 @@ class SpecCheck(SpecFlow):
             SESpecPageUnreadable: When a page cannot be read as UTF-8 text.
 
         Notes:
-            - The code is decided before any question is asked, and a question never changes it.
+            - The summary of the questions gives the exit code returned. The refusals are written after it.
+            - A question closed by an earlier run is not raised, so it never refuses.
         """
         config = self._spec_config()
         tree = self.read()
@@ -333,8 +399,11 @@ class SpecCheck(SpecFlow):
         if as_text:
             kinds = {kind.code for kind in map(tree.kind_of, tree.pages()) if kind is not None}
             self.write_report(len(tree.pages()), len(kinds), found)
-            questions = clarification.settle(questions, len(found), code)
+            questions = clarification.settle(questions, len(found), code, self.refusals)
+            refused = self.refusals(questions)
+            self.write_refusals(refused)
         else:
             self.write_json(found, questions)
-        self.logger.info("Checked %s, found %d breaches.", self.folder, len(found))
-        return code
+            refused = self.refusals(questions)
+        self.logger.info("Checked %s, found %d breaches, refused %d.", self.folder, len(found), len(refused))
+        return ExitCode.FAILURE if refused else code

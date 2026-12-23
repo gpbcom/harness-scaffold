@@ -23,5 +23,13 @@ class SEClarificationOptionInvalidLabel(SEInvalidClarificationOptionException):
     """Exception raised when an invalid ``label`` is provided."""
 
 
+class SEClarificationOptionInvalidMoreEdits(SEInvalidClarificationOptionException):
+    """Exception raised when invalid ``more_edits`` are provided."""
+
+
 class SEClarificationOptionInvalidReason(SEInvalidClarificationOptionException):
     """Exception raised when an invalid ``reason`` is provided."""
+
+
+class SEClarificationOptionMoreWithoutEdit(SEInvalidClarificationOptionException):
+    """Exception raised when an option carries more edits and no edit."""

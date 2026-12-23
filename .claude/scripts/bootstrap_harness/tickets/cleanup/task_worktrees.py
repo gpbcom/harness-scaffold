@@ -89,7 +89,7 @@ class TaskWorktrees:
         if ticket is None or ticket not in open_ids:
             return None
         task = self.task_of(main, ticket, worktree, verdict.name)
-        integrated = self.states.integrated_ids(self.states.load_state(main, ticket))
+        integrated = self.states.current_ids(main, ticket, self.states.load_state(main, ticket))
         if task is not None and task in integrated:
             self.logger.debug("Worktree %s: task %s is integrated.", worktree, task)
             return None

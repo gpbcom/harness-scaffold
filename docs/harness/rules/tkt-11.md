@@ -13,6 +13,12 @@ file `adopt` gives a task, as long as the plan still passes `check_plan.py`; whe
 interface to pin, a README to give to a doc-writer), the run stops there, before the task's retry, with the change for
 the person to approve (TKT-19, L-119): no agent writes it, and the approval is never assumed.
 
+**A task changed since its integration runs again.** `integrate` records what each task was asked to do (its `files`,
+`brief`, `done_when` and `interface` in `PLAN.md`). When the person approves a change to one of them, `status` no
+longer lists the task as integrated, but under `changed`, and the re-run runs it again; its integrated dependants stay
+integrated. A path the harness adds to a task (TKT-19) is no such change, and a task integrated with no recorded
+definition counts as integrated.
+
 **An integration cut off half-way loses nothing.** `ticket_tree.py integrate` records each task as integrated, with its
 files and the tree, as soon as its patch is applied, before the derived files (the importers map) are written again,
 which takes minutes. Run again as it is, it applies no task twice and ends the work the cut left; the next wave's
@@ -30,4 +36,7 @@ task's folders leaves `PLAN.md` failing `check_plan.py` or `plan.py check`, or w
 `tests/harness/workflows/blockers/test_adopted_blockers.py` fails when an adoption that leaves `PLAN.md` failing
 `check_plan.py` does not stop the run before the task's retry with the plan change to approve;
 `tests/harness/ticket_tree/interrupted/test_ticket_tree_interrupted.py` kills an integration while its derived files are
-written, and fails when the task applied is not recorded or cannot be integrated again.
+written, and fails when the task applied is not recorded or cannot be integrated again;
+`tests/harness/ticket_tree/changed_task/test_ticket_tree_changed_task.py` fails when a task whose `files`, `brief`,
+`done_when` or `interface` changed since its integration is still listed as integrated, or when a path the harness added
+makes it run again.

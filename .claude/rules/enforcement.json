@@ -716,6 +716,21 @@
     "kind": "test",
     "path": "tests/harness/workflows/blockers/test_adopted_blockers.py",
     "what": "a file adopt gave a task that leaves PLAN.md failing check_plan.py stops the run before the task's retry and the next verifier or reviewer round, with the plan change for the person to approve (L-119)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/changed_task/test_ticket_tree_changed_task.py",
+    "what": "a task whose files, brief, done_when or interface changed since its integration is listed under changed and not as integrated, its dependant stays; integrated again it counts again; a title, the files' order, a harness-added path and a task with no recorded definition are no change"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/tickets/cleanup/test_cleanup_task_worktrees.py",
+    "what": "the last worktree of a task changed since its integration is kept"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/plan_paths/test_stale_plan_paths.py",
+    "what": "an integrated task changed since its integration is read again"
    }
   ],
   "TKT-12": [

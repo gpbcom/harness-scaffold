@@ -140,6 +140,26 @@ class TestCleanupTaskWorktrees:
 
         assert worktrees.keep(main, verdicts, {self.TICKET}) == verdicts
 
+    def test_a_worktree_of_a_task_changed_since_its_integration_is_kept(
+        self, main: Path, worktrees: TaskWorktrees
+    ) -> None:
+        path = self.a_worktree(main, 1, self.TICKET, 100)
+        self.a_state(main, self.TICKET, ["K03"])
+        self.a_record(main, self.TICKET, "applied", "K03", path, 1)
+        state_file = main / ".git" / "erp" / self.TICKET / "state.json"
+        state = json.loads(state_file.read_text(encoding="utf-8"))
+        state_file.write_text(json.dumps({**state, "definitions": {"K03": "as integrated"}}), encoding="utf-8")
+        plan = main / "docs" / "tickets" / self.TICKET / "PLAN.md"
+        plan.parent.mkdir(parents=True, exist_ok=True)
+        keys = ("title", "agent", "depends_on", "files", "brief", "done_when", "wave")
+        task = {"id": "K03", **{key: "" for key in keys}}
+        plan.write_text(f"```json\n{json.dumps([task])}\n```\n", encoding="utf-8")
+
+        result = worktrees.keep(main, [self.a_verdict(1, path)], {self.TICKET})
+
+        assert result[0].kind == BranchKind.OPEN
+        assert "K03" in result[0].reason
+
     def test_a_worktree_whose_task_no_record_names_is_kept_as_task_unknown(
         self, main: Path, worktrees: TaskWorktrees
     ) -> None:

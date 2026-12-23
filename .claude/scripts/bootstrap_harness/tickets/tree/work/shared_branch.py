@@ -377,7 +377,7 @@ class SharedBranch:
             "home": str(home),
             "base": state["base"],
             "tree": state["tree"],
-            "integrated": list(self.states.integrated_ids(state)),
+            "integrated": list(self.states.current_ids(home, ticket, state)),
             "paths": list(self.states.ticket_paths(state, ticket)),
         }
 

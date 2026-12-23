@@ -11,6 +11,7 @@ from typing import ClassVar, Dict, List, Optional
 from bootstrap_harness.models.json_types import JsonTypes
 from bootstrap_harness.tickets.tree.git.ticket_git import TicketGit
 from bootstrap_harness.tickets.tree.state.done_definition import DoneDefinition
+from bootstrap_harness.tickets.tree.state.task_definitions import TaskDefinitions
 
 
 class TicketStates:
@@ -30,6 +31,7 @@ class TicketStates:
         SLUG_PATTERN (re.Pattern[str]): The characters a task ID cannot keep in a file name.
         git (TicketGit): Runs git.
         done (DoneDefinition): The definition of done (TKT-23).
+        definitions (TaskDefinitions): What each integrated task was asked to do (TKT-11).
         logger (Logger): Logger instance.
 
     Notes:
@@ -65,6 +67,7 @@ class TicketStates:
         """
         self.git = git if git else TicketGit()
         self.done = done if done else DoneDefinition(self.git)
+        self.definitions = TaskDefinitions()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -258,6 +261,55 @@ class TicketStates:
             if isinstance(task, str) and task not in seen:
                 seen.append(task)
         return seen
+
+    def plan_file(self, top: Path, ticket: str, state: JsonTypes.Object) -> Path:
+        """Return the ``PLAN.md`` of the ticket, in its home.
+
+        Args:
+            top (Path): A checkout of the repository.
+            ticket (str): The ticket ID.
+            state (JsonTypes.Object): The ticket's state.
+
+        Returns:
+            Path: The plan, in the main checkout when the state records no home.
+        """
+        home = Path(str(state.get(self.HOME_KEY) or self.git.main_checkout(top)))
+        self.logger.debug("The home of %s is %s.", ticket, home)
+        return home / self.ticket_folder(ticket) / "PLAN.md"
+
+    def changed_ids(self, top: Path, ticket: str, state: JsonTypes.Object) -> List[str]:
+        """Return the integrated tasks whose definition in the plan changed since their integration (TKT-11).
+
+        Args:
+            top (Path): A checkout of the repository.
+            ticket (str): The ticket ID.
+            state (JsonTypes.Object): The ticket's state.
+
+        Returns:
+            List[str]: The task IDs, sorted.
+        """
+        if not self.definitions.recorded(state):
+            return []
+        found = self.definitions.changed(self.plan_file(top, ticket, state), state)
+        if found:
+            self.logger.info("Tasks of %s changed since their integration: %s.", ticket, ", ".join(found))
+        return found
+
+    def current_ids(self, top: Path, ticket: str, state: JsonTypes.Object) -> List[str]:
+        """Return the integrated tasks whose work still answers the plan: those not changed since (TKT-11).
+
+        Args:
+            top (Path): A checkout of the repository.
+            ticket (str): The ticket ID.
+            state (JsonTypes.Object): The ticket's state.
+
+        Returns:
+            List[str]: The task IDs, once each, in the order they were integrated.
+        """
+        changed = set(self.changed_ids(top, ticket, state))
+        current = [task for task in self.integrated_ids(state) if task not in changed]
+        self.logger.debug("%d integrated tasks of %s are current.", len(current), ticket)
+        return current
 
     def slug(self, task: str) -> str:
         """Return a file name for a task ID, which may hold a path (``FIX-backend/a.py``).

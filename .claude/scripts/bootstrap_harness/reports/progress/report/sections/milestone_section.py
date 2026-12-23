@@ -169,7 +169,8 @@ class MilestoneSection:
             states = rule.ledger.states
             loaded = states.load_state(main, row.ticket)
             plan_ids = self.bars.plan_task_ids(rule.ledger.folder_of(main, row.ticket) / "PLAN.md")
-            done = len([task for task in plan_ids if task in states.integrated_ids(loaded)])
+            current = states.current_ids(main, row.ticket, loaded)
+            done = len([task for task in plan_ids if task in current])
             owned = len(states.ticket_paths(loaded, row.ticket))
             detail += f" · 🧩 {done}/{len(plan_ids) or '?'} tasks · 📄 {owned} files"
         if row.state == "review":

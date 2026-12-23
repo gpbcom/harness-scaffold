@@ -1,0 +1,78 @@
+{
+ "ticket": "T5.10",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T5.10/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/module/ticket/finish/__init__.py src/hscaffold/module/ticket/finish/exception/__init__.py src/hscaffold/module/ticket/finish/exception/ticket_finish_errors.py src/hscaffold/module/ticket/finish/factory/__init__.py src/hscaffold/module/ticket/finish/factory/factory.py src/hscaffold/module/ticket/finish/finish.py src/hscaffold/module/ticket/finish/publish/__init__.py src/hscaffold/module/ticket/finish/publish/publish.py src/hscaffold/module/ticket/finish/rebuild/__init__.py src/hscaffold/module/ticket/finish/rebuild/rebuild.py src/hscaffold/module/ticket/finish/selection/__init__.py src/hscaffold/module/ticket/finish/selection/selection.py src/hscaffold/module/ticket/group/run/run.py tests/module/ticket/finish/exception/test_ticket_finish_errors.py tests/module/ticket/finish/factory/test_factory.py tests/module/ticket/finish/finish/helpers.py tests/module/ticket/finish/finish/test_commit.py tests/module/ticket/finish/finish/test_plain.py tests/module/ticket/finish/finish/test_refusal.py tests/module/ticket/finish/finish/test_repeat.py tests/module/ticket/finish/publish/test_publish.py tests/module/ticket/finish/rebuild/stand_in_mergeable.py tests/module/ticket/finish/rebuild/test_rebuild.py tests/module/ticket/finish/selection/test_selection.py tests/module/ticket/finish/stand_in_host.py tests/module/ticket/group/run/test_run.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.10/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/module/ticket/finish/__init__.py src/hscaffold/module/ticket/finish/exception/__init__.py src/hscaffold/module/ticket/finish/exception/ticket_finish_errors.py src/hscaffold/module/ticket/finish/factory/__init__.py src/hscaffold/module/ticket/finish/factory/factory.py src/hscaffold/module/ticket/finish/finish.py src/hscaffold/module/ticket/finish/publish/__init__.py src/hscaffold/module/ticket/finish/publish/publish.py src/hscaffold/module/ticket/finish/rebuild/__init__.py src/hscaffold/module/ticket/finish/rebuild/rebuild.py src/hscaffold/module/ticket/finish/selection/__init__.py src/hscaffold/module/ticket/finish/selection/selection.py src/hscaffold/module/ticket/group/run/run.py tests/module/ticket/finish/exception/test_ticket_finish_errors.py tests/module/ticket/finish/factory/test_factory.py tests/module/ticket/finish/finish/helpers.py tests/module/ticket/finish/finish/test_commit.py tests/module/ticket/finish/finish/test_plain.py tests/module/ticket/finish/finish/test_refusal.py tests/module/ticket/finish/finish/test_repeat.py tests/module/ticket/finish/publish/test_publish.py tests/module/ticket/finish/rebuild/stand_in_mergeable.py tests/module/ticket/finish/rebuild/test_rebuild.py tests/module/ticket/finish/selection/test_selection.py tests/module/ticket/finish/stand_in_host.py tests/module/ticket/group/run/test_run.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.10/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.10/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-1915897-T5.10-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.10/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T5.10/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T5.10",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.10/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T5.10",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.10/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

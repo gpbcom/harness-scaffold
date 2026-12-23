@@ -15,10 +15,12 @@ from hscaffold.core.terminal.output.theme.enums import LineKind
 from hscaffold.engine.orchestrator.limit.gate import LimitGate
 from hscaffold.engine.orchestrator.limit.machine.meter import MachineMeter
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
+from hscaffold.extension.adapter.git.host import GitHostAdapter
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.module.ticket.row.row import RoadmapTicketRow
 from hscaffold.model.module.ticket.start.enums import StartPlace, StartState
 from hscaffold.model.module.ticket.start.verdict.verdict import StartVerdict
+from hscaffold.module.ticket.finish.factory.factory import TicketFinishFactory
 from hscaffold.module.ticket.group.checkout.checkout import TicketCheckout
 from hscaffold.module.ticket.group.group import TicketGroup
 from hscaffold.module.ticket.run.factory.factory import TicketRunFactory
@@ -42,6 +44,8 @@ class TicketGroupRun(AsyncRunnable):
         limit (Optional[LimitGate]): The shared limit gate, built from the configuration when ``None``.
         group (Optional[TicketGroup]): The group resolver, a new one when ``None``.
         rule (Optional[StartRule]): The start rule, built from the configuration when ``None``.
+        host (Optional[GitHostAdapter]): The Git host adapter of the finish, the configured one when ``None``.
+        finished (List[str]): The tickets whose finish ended with ``SUCCESS``.
         exit_code (ExitCode): ``FAILURE`` until ``run`` ends with no ticket stopped.
         started (List[str]): The tickets started, in start order.
         places (Dict[str, StartPlace]): Where each started ticket runs.
@@ -60,6 +64,11 @@ class TicketGroupRun(AsyncRunnable):
         - Held tickets are reported but do not fail the run.
         - One ticket runs through ``TicketRun`` directly, so that a run that started before resumes, but it is held
           first when a prerequisite or a file keeps it from starting.
+        - A run that ends with the push approved is finished: one commit and one pull request (UC-F5-08). The exit
+          code of the finish is then the ticket's.
+        - **A run that ends awaiting the code review is never finished** (BR-F5-07).
+        - One ticket that is approved, complete and not merged counts as done for the start rule, yet runs, so that
+          it is finished.
     """
 
     POLL_INTERVAL_S: ClassVar[float] = 5.0
@@ -77,6 +86,7 @@ class TicketGroupRun(AsyncRunnable):
         limit: Optional[LimitGate] = None,
         group: Optional[TicketGroup] = None,
         rule: Optional[StartRule] = None,
+        host: Optional[GitHostAdapter] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the run.
@@ -89,6 +99,7 @@ class TicketGroupRun(AsyncRunnable):
             limit (Optional[LimitGate]): The limit gate, built from the configuration when ``None``.
             group (Optional[TicketGroup]): The group resolver, a new one when ``None``.
             rule (Optional[StartRule]): The start rule, built from the configuration when ``None``.
+            host (Optional[GitHostAdapter]): The Git host adapter, the configured one when ``None``.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
         """
         super().__init__()
@@ -99,6 +110,8 @@ class TicketGroupRun(AsyncRunnable):
         self.limit = limit
         self.group = group
         self.rule = rule
+        self.host = host
+        self.finished: List[str] = []
         self.exit_code = ExitCode.FAILURE
         self.started: List[str] = []
         self.places: Dict[str, StartPlace] = {}
@@ -201,6 +214,44 @@ class TicketGroupRun(AsyncRunnable):
                 return False
         return False
 
+    async def _awaits_finish(self, rule: StartRule, ticket_id: str) -> bool:
+        """Tell whether a done ticket is approved and complete, but not yet merged, so its finish is still to run.
+
+        Args:
+            rule (StartRule): The start rule.
+            ticket_id (str): The ticket.
+
+        Returns:
+            bool: ``True`` when the run of the ticket must go on to its finish.
+        """
+        if ticket_id in await rule.done.merged():
+            self.logger.debug("The ticket %s is merged, so nothing is left to finish.", ticket_id)
+            return False
+        complete = await rule.record.complete(ticket_id)
+        self.logger.debug("The ticket %s awaits its finish: %s.", ticket_id, complete)
+        return complete
+
+    async def _close_out(self, folder: Path, ticket_id: str, run: TicketRun) -> ExitCode:
+        """Finish one ticket whose run ended with the push approved.
+
+        Args:
+            folder (Path): The checkout the ticket ran in.
+            ticket_id (str): The ticket.
+            run (TicketRun): The ended run.
+
+        Returns:
+            ExitCode: The exit code of the finish, or that of the run when nothing is to finish.
+        """
+        if not run.push_approved or run.exit_code != ExitCode.SUCCESS:
+            self.logger.debug("The run of %s is not finished.", ticket_id)
+            return run.exit_code
+        finish = TicketFinishFactory(folder, ticket_id, self.console, self.host).create()
+        await finish.execute()
+        if finish.exit_code == ExitCode.SUCCESS:
+            self.finished.append(ticket_id)
+            self.logger.info("The ticket %s is finished.", ticket_id)
+        return finish.exit_code
+
     async def _held_single(self, rule: StartRule, row: RoadmapTicketRow) -> bool:
         """Tell whether the one ticket is held by a prerequisite or a file, which the gate of its run cannot judge.
 
@@ -210,9 +261,10 @@ class TicketGroupRun(AsyncRunnable):
 
         Returns:
             bool: ``True`` when it is held, its reasons then in ``held``, or left out because it is done.
+                ``False`` when it may run, to be finished included.
         """
         verdict = await rule.judge(row, [row.id], set())
-        if verdict.state is StartState.DONE:
+        if verdict.state is StartState.DONE and not await self._awaits_finish(rule, row.id):
             self._leave_out(row.id, verdict.state)
             return True
         own = {
@@ -249,7 +301,7 @@ class TicketGroupRun(AsyncRunnable):
         run = TicketRunFactory(folder, ticket_id, self.console, self.adapter, limit=self.limit).create()
         await run.execute()
         self.logger.debug("The run of %s ended with %s.", ticket_id, run.exit_code.name)
-        return run.exit_code
+        return await self._close_out(folder, ticket_id, run)
 
     async def _pass(self, pending: List[RoadmapTicketRow], rule: StartRule) -> List[RoadmapTicketRow]:
         """Judge each pending ticket in group order once.
@@ -333,8 +385,8 @@ class TicketGroupRun(AsyncRunnable):
             self.places[self.rows[0].id] = StartPlace.CHECKOUT
             self.timeline.append(("start", self.rows[0].id))
             await self.single.execute()
+            self.exit_code = await self._close_out(self.root, self.rows[0].id, self.single)
             self.timeline.append(("end", self.rows[0].id))
-            self.exit_code = self.single.exit_code
             return
         if self.rule is None:
             self.logger.warning("The group was not initialised, so nothing starts.")

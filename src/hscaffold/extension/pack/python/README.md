@@ -34,6 +34,7 @@
 - [🧹 Linter](#-linter)
 - [🧩 The pack class](#-the-pack-class)
 - [🔍 The code scanner](#the-code-scanner)
+- [🗃️ Data models and migrations](#️-data-models-and-migrations)
 - [📏 Rules and convention suite](#-rules-and-convention-suite)
 - [🧱 Templates](#-templates)
 - [🧭 Interview fragment](#-interview-fragment)
@@ -320,6 +321,25 @@ by [`PipelineRender`](../../../module/setup/generation/pipeline/render.py). Each
 - **Adding a version** means changing `TOOL_VERSIONS` in [`python.py`](python.py), which is this pack's change, and no
   change to the engine.
 
+## 🗃️ Data models and migrations
+
+The pack answers the optional operation `code_models(path, source)` of the [`LanguagePack`](../pack.py) interface
+([BR-F4-12](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-12-the-data-model-is-enforced.md)),
+with two readers, one per kind of data model. Both read the syntax tree of a `.py` file and never run it: nothing of the
+scanned code is imported. A file that is not Python gives an empty list.
+
+- [`PythonModelReader`](code/model/model.py) finds a **model** (`CodeModelKind.MODEL`): a class whose base is one of
+  `BaseModel`, `SQLModel`, `DeclarativeBase` or `Base`, or which carries the `dataclass` decorator. Its fields are, in
+  source order, its annotated attributes other than `ClassVar` ones, and the names assigned by a `Column` or
+  `mapped_column` call. A field whose name starts with an underscore is left out.
+- [`PythonMigrationReader`](code/migration/migration.py) finds a **migration** (`CodeModelKind.MIGRATION`): a call to
+  `create_table` or `add_column` whose first argument is a string literal, the table name. `create_table` takes the
+  named `Column` arguments that follow it, and `add_column` takes only the first one. A call with no table name or no
+  named column is left out.
+
+Both return `CodeModel` values of the [`code/model/`](../../../model/extension/pack/code/model/) model, the models first and
+then the migrations. A class or a call that is not one of these is left out, and nothing is guessed from a name alone.
+
 ## 📏 Rules and convention suite
 
 The pack enforces forty rules, the conventions of SimpleERP's `AGENT.md` that apply to any Python project. They are
@@ -540,6 +560,8 @@ python/
 │   ├── editorconfig/editorconfig.py # EditorConfigSettingReader: the line length of .editorconfig
 │   └── source/source.py            # KeyLines: the line of each key of a TOML or INI file
 ├── code/                           # PythonCodeItemScanner: the code items of a Python file
+│   ├── model/model.py              # PythonModelReader: the data models of a Python file
+│   └── migration/migration.py      # PythonMigrationReader: the columns a migration adds
 └── (src/hscaffold/conf/)           # Shipped with the engine, beside this folder's parent
     ├── app.yaml                    # pack.python: the hook set, the interview fragment and the rules
     └── templates/pack/python/      # The files a skeleton is made of

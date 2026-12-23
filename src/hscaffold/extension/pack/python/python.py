@@ -12,12 +12,15 @@ from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.extension.pack.catalog import PackRuleCatalog
 from hscaffold.extension.pack.pack import LanguagePack
 from hscaffold.extension.pack.python.code.item.scanner import PythonCodeItemScanner
+from hscaffold.extension.pack.python.code.migration.migration import PythonMigrationReader
+from hscaffold.extension.pack.python.code.model.model import PythonModelReader
 from hscaffold.extension.pack.python.linter.linter import PythonLinter
 from hscaffold.extension.pack.python.recognition.recogniser import PythonRecogniser
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.file.enums import CommentStyle
 from hscaffold.model.extension.pack.ci.step.step import CiStep
 from hscaffold.model.extension.pack.code.item.item import CodeItem
+from hscaffold.model.extension.pack.code.model.model import CodeModel
 from hscaffold.model.extension.pack.description.description import PackDescription
 from hscaffold.model.extension.pack.enums import CostClass
 from hscaffold.model.extension.pack.exception import (
@@ -181,6 +184,21 @@ class PythonPack(LanguagePack):
             List[TreeLanguage]: A new list holding Python.
         """
         return list(self.TREE_LANGUAGES)
+
+    def code_models(self, path: str, source: str) -> List[CodeModel]:
+        """List the models and the migrations of one Python source file.
+
+        Args:
+            path (str): The path of the file, relative to the project.
+            source (str): The text of the file.
+
+        Returns:
+            List[CodeModel]: The models then the migrations, empty for a path that does not end in ``.py``.
+        """
+        if not path.endswith(".py"):
+            self.logger.debug("Skipped %s, which is no Python file.", path)
+            return []
+        return PythonModelReader().models(path, source) + PythonMigrationReader().columns(path, source)
 
     def recognise(self, folder: Path) -> Optional[PackRecognition]:
         """Recognise Python projects in a folder, writing nothing.

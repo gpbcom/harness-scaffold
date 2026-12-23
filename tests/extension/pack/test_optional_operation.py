@@ -10,6 +10,7 @@ from pydantic import JsonValue
 
 # First-party imports
 from hscaffold.core.exception.enums import ExitCode
+from hscaffold.extension.pack.generic.generic import GenericPack
 from hscaffold.extension.pack.pack import LanguagePack
 from hscaffold.extension.pack.python.python import PythonPack
 from hscaffold.extension.pack.typescript.typescript import TypeScriptPack
@@ -18,7 +19,7 @@ from hscaffold.model.extension.pack.exception import SELanguagePackCommandsRefus
 from tests.contract.language.pack.fake.pack import FakeLanguagePack
 
 PACKS: List[Type[LanguagePack]] = [FakeLanguagePack, PythonPack, TypeScriptPack]
-OPTIONAL_OPERATIONS = ("configured", "lacks", "propose_commands")
+OPTIONAL_OPERATIONS = ("code_models", "configured", "lacks", "propose_commands")
 
 
 class TestOptionalOperation:
@@ -103,3 +104,11 @@ class TestOptionalOperation:
         pack_class().propose_commands(tmp_path)
 
         assert self._snapshot(tmp_path) == before
+
+    @pytest.mark.parametrize("pack_class", [GenericPack, TypeScriptPack], ids=["GenericPack", "TypeScriptPack"])
+    def test_code_models_is_empty_for_a_pack_that_does_not_override_it(self, pack_class: Type[LanguagePack]) -> None:
+        assert pack_class().code_models("src/app.py", "class A(BaseModel):\n    a: int\n") == []
+
+    def test_code_models_is_not_overridden_by_the_generic_and_typescript_packs(self) -> None:
+        assert GenericPack.code_models is LanguagePack.code_models
+        assert TypeScriptPack.code_models is LanguagePack.code_models

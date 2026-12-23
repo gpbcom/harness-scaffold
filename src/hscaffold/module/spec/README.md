@@ -1309,6 +1309,69 @@ sequenceDiagram
     Report-->>Persona: FAILURE when a capture failed or a mock-up is missing, else SUCCESS
 ```
 
+### The freshness check
+
+The flow [`SpecFreshness`](freshness/freshness.py) checks that every screen state has a fresh mock-up and a fresh screenshot
+of it, at each device and in each theme ([UC-F10-05](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-05-check-that-every-screen-state-has-a-fresh-mock-up-and-screenshot.md)),
+and reports each gap with its screen, state, device, theme and reason ([S-F10-01](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/screens/s-f10-01-mock-up-and-screenshot-report.md)).
+It is the command `hscaffold spec gui check`. It only reads: it writes no file, starts no browser and makes no network call.
+Git is used only for `--changed`. Only a project with a graphical interface has anything to check
+([BR-F10-01](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-01-only-a-project-with-a-graphical-interface-has-mock-ups-and-screenshots.md)).
+Its steps, in the order it runs them:
+
+1. **The switch is read.** Without a declared graphical interface, the check reports that there is nothing to check and ends
+   with `SUCCESS`. A specifications folder that does not exist is refused.
+2. **The declared states are listed.** `ScreenStateReader` reads the States section of every screen page. A page that cannot
+   be read as UTF-8 text is refused, and a page with an invalid state becomes a `page` finding, `invalid`.
+3. **The targets are taken from the drawing and capture flows.** `SpecMockups` gives the mock-up of every state, and
+   `SpecScreenshots` gives the screenshot of each mock-up, device and theme. The check reuses their targets, so it never
+   derives a path or a digest of its own.
+4. **The mock-ups are judged.** `MockupFreshness` reports a mock-up as `missing` when its file does not exist. It reports it
+   as `stale` when the sources recorded in its file differ from the sources it has now. A skeleton mock-up counts as present.
+5. **The screenshots are judged, by the first rule each one breaks.** `ScreenshotFreshness` checks, in this order: a native
+   interface is `not-captured`, a `NOTE` that does not fail the check; a missing PNG is `missing`; a screenshot whose mock-up
+   is stale is `stale`; a manifest that cannot be used, or a row whose sources differ, is `stale`; a file that is not a PNG
+   is `unreadable`; a PNG whose size differs from its row is `wrong-size`. A missing mock-up leaves its screenshots missing,
+   one finding per device and theme.
+6. **The fingerprints are compared, not recomputed by drawing.** A screenshot is fresh when the digest of its sources, written
+   in `gui-manifest.json`, equals the digest of the sources now. The comparison reads the files and the manifest, and nothing
+   else.
+7. **The orphans are listed.** `OrphanFinder` lists each mock-up and each screenshot that no declared state calls for, as a
+   `NOTE`. It runs only when the whole tree is checked, because a narrowed check does not know every expected file.
+8. **The report is written.** `FreshnessReport` orders the findings, failures first, then by screen, state, check, device,
+   theme and path, and writes them as text, or as JSON with `--format json`.
+
+**The scope of the options.** `--screen <ID>` keeps only the pages of that screen, and an unknown screen is refused.
+`--changed --base <ref>` keeps only the pages that a change touches: a page whose file changed, a page of a screen whose
+screenshot changed, and a page whose mock-up has a source among the changed files. Both options together keep the pages that
+satisfy both. `--changed` needs `--base`, and `--base` needs `--changed`, otherwise the options are refused. A narrowed check
+still resolves the fingerprints against the whole tree, and the findings it keeps are only those of the pages it selects.
+
+**The exit codes.** `0` when the check is clean, or when the graphical interface is not declared. `1` when a finding fails the
+check. `2` when the check cannot run: no usable `harness.yaml`, a missing or invalid folder, an unreadable page or Git base, or
+wrong options. A `NOTE` never changes the code. The errors of the flow are in
+[`spec_freshness_errors.py`](freshness/exception/spec_freshness_errors.py): `SESpecFreshnessOptionsInvalid` for the options and
+the screen, and the errors of the base and the folder that the other flows share.
+
+```mermaid
+flowchart TD
+    cmd[SpecGuiCheckCommand] --> flow[SpecFreshness.check]
+    flow --> scope[FreshnessScope: validate and select the pages]
+    scope --> base[SpecGateBase: the changed files, only with the changed option]
+    flow --> states[ScreenStateReader and the targets of SpecMockups and SpecScreenshots]
+    flow --> mock[MockupFreshness.judge]
+    flow --> shot[ScreenshotFreshness.judge and missing]
+    flow --> orphan[OrphanFinder.find, whole tree only]
+    mock --> finding[FreshnessFinding]
+    shot --> finding
+    orphan --> finding
+    flow --> report[FreshnessReport: text or JSON]
+    finding --> report
+    report --> exit{A FAIL finding?}
+    exit -- yes --> one[Exit code 1]
+    exit -- no --> zero[Exit code 0]
+```
+
 ## 🕸️ Code graph
 
 ![graphify graph of specs](.graphify/graph.svg)
@@ -1503,6 +1566,20 @@ spec/
 │   └── source/
 │       ├── __init__.py
 │       └── source.py          # ScreenshotSources: the digest of what a screenshot is drawn from
+├── freshness/                 # The freshness check: every screen state has a fresh mock-up and screenshot, read only
+│   ├── freshness.py           # SpecFreshness: the flow of spec gui check, which orchestrates the judges below
+│   ├── mockup/
+│   │   └── mockup.py          # MockupFreshness: judges each mock-up missing, stale or fresh
+│   ├── screenshot/
+│   │   └── screenshot.py      # ScreenshotFreshness: judges each screenshot by the first rule it breaks
+│   ├── orphan/
+│   │   └── orphan.py          # OrphanFinder: lists the mock-ups and screenshots that no state calls for, as notes
+│   ├── report/
+│   │   └── report.py          # FreshnessReport: writes the findings in text or JSON, failures first
+│   ├── scope/
+│   │   └── scope.py           # FreshnessScope: validates --screen, --changed and --base, and selects the pages
+│   └── exception/
+│       └── spec_freshness_errors.py # SESpecFreshnessError and its family
 ├── mockup/                    # The mock-up flow: one HTML file per state, device and persona, drawn and checked
 │   ├── __init__.py
 │   ├── mockup.py              # SpecMockups: draws, checks and writes the mock-up of every state, then reports

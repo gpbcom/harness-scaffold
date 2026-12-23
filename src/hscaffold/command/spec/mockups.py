@@ -9,6 +9,7 @@ import typer
 
 # First-party imports
 from hscaffold.command.lifecycle.lifecycle import LifecycleCommand
+from hscaffold.command.spec.gui.check import SpecGuiCheckCommand
 from hscaffold.command.spec.gui.screenshots import SpecScreenshotsCommand
 from hscaffold.core.terminal.version.version import PackageVersion
 from hscaffold.model.module.spec.mockup.enums import MockupReportFormat
@@ -68,7 +69,7 @@ class SpecMockupsCommand(LifecycleCommand):
         return self.mockups
 
     def register(self, app: typer.Typer) -> None:
-        """Add the ``gui`` group, with its ``mockups`` and ``screenshots`` sub-commands, to a Typer application.
+        """Add the ``gui`` group, with its ``mockups``, ``screenshots`` and ``check`` commands, to a Typer application.
 
         Args:
             app (typer.Typer): The application.
@@ -76,6 +77,7 @@ class SpecMockupsCommand(LifecycleCommand):
         group = typer.Typer(name=self.NAME, help=self.HELP, no_args_is_help=True)
         group.command(name="mockups", help=self.MOCKUPS_HELP)(self.mockups)
         SpecScreenshotsCommand(version=self.version).register(group)
+        SpecGuiCheckCommand(version=self.version).register(group)
         app.add_typer(group, name=self.NAME, help=self.HELP)
         self.logger.debug("Registered the %s group.", self.NAME)
 

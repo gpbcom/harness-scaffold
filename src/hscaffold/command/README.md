@@ -633,6 +633,19 @@ each command in the order `HscaffoldCommand.application()` registers it.
       - `--format text|json`, the format of the report, `text` when omitted;
       Its exit codes are `0` (every screenshot is written or kept, not captured, or the capability is off), `1` (a failed
       screenshot) and `2` (no browser, no usable `harness.yaml`, or a usage error).
+    - `check`, registered by `SpecGuiCheckCommand.register()` in the same group, is the third sub-command of `gui`. The
+      command holds no logic: it calls `SpecFreshness.check()` in
+      [`module/spec/freshness/`](../module/spec/freshness/freshness.py) with the roots, the version, the folder and the
+      options, and ends with `_leave()`. It checks that every screen state has a fresh mock-up and a fresh screenshot, and
+      reads only: it writes no file, starts no browser and makes no network call
+      ([UC-F10-05](../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-05-check-that-every-screen-state-has-a-fresh-mock-up-and-screenshot.md)).
+      - `--screen <ID>`, the only screen to check, such as `S-F1-01`, every screen when omitted;
+      - `--changed --base <ref>`, the pages that changed since the Git reference, `--changed` needing `--base` and the reverse;
+      - `--format text|json`, the format of the report, `text` when omitted;
+      - `--folder <path>`, the specifications folder, `docs/specs` when omitted.
+      Its exit codes are `0` (the check is clean, or the graphical interface is not declared), `1` (a finding fails the check)
+      and `2` (the check cannot run: no usable `harness.yaml`, a missing folder, an unreadable page or base, or wrong options).
+      A `NOTE` never changes the exit code.
     - `retro`, registered by `RetroCommand.register()` in [`spec/retro.py`](spec/retro.py), is a group of six
       sub-commands, each one method of the class, which calls the retro-specification modules of
       [`module/spec/`](../module/spec/README.md) and ends with `_leave()`:
@@ -796,6 +809,7 @@ The exit codes of `qa doctor`, from the result of the three checks:
 | `SpecGenerateCommand` | [`spec/generation/generate.py`](spec/generation/generate.py) | `LifecycleCommand` | `callback()`, `register(app)`, `generate(ctx, record, folder)` |
 | `SpecMockupsCommand` | [`spec/mockups.py`](spec/mockups.py) | `LifecycleCommand` | `callback()`, `register(app)`, which adds the group `gui`, and `mockups(ctx, screen, state, persona, interface, force, report_format, folder)` |
 | `SpecScreenshotsCommand` | [`spec/gui/screenshots.py`](spec/gui/screenshots.py) | `LifecycleCommand` | `callback()`, `register(app)`, which adds `screenshots` to the group `gui`, and `screenshots(ctx, screen, device, theme, force, report_format, folder)` |
+| `SpecGuiCheckCommand` | [`spec/gui/check.py`](spec/gui/check.py) | `LifecycleCommand` | `callback()`, `register(app)`, which adds `check` to the group `gui`, and `check(ctx, screen, changed, base, report_format, folder)` |
 | `TicketCommand` | [`ticket/ticket.py`](ticket/ticket.py) | `LifecycleCommand` | `register(app)`, `open_ticket(ctx, ticket_id)`, `plan_ticket(ctx, ticket_id)`, `run_ticket(ctx, ticket_id)` |
 | `BoardCommand` | [`board/board.py`](board/board.py) | `LifecycleCommand` | `callback()`, `register(app)`, which adds the group `board` |
 | `BranchesCommand` | [`board/branches.py`](board/branches.py) | `LifecycleCommand` | `callback()`, `register(app)`, `branches(ctx)`, `prune(ctx, dry_run, rebase_live, force)` |
@@ -879,6 +893,7 @@ src/hscaffold/command/
 │   ├── gui/           # The screenshots sub-command of the gui group
 │   │   ├── __init__.py      # Makes the folder a package
 │   │   └── screenshots.py   # SpecScreenshotsCommand: the screenshots command, with --screen, --device, --theme, --force, --format and --folder, calling SpecScreenshots
+│   │   └── check.py         # SpecGuiCheckCommand: the check command, with --screen, --changed, --base, --format and --folder, calling SpecFreshness
 │   ├── mockups.py     # SpecMockupsCommand: the gui group, with mockups and its options, calling SpecMockups
 │   ├── retro.py       # RetroCommand: the retro group, with inventory, skeleton, new, check, gate and findings
 │   └── spec.py        # SpecCommand: the spec group, with init, new and check, calling the specifications modules
@@ -1139,6 +1154,17 @@ of the `gui` group in the mechanism above: `0` when written, kept, not captured 
 there is no browser, no usable `harness.yaml`, or the usage is wrong. A second run changes no byte of the screenshots, as
 [UC-F10-04](../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-04-take-the-screenshots-of-the-mock-ups.md)
 requires.
+
+`gui check` checks that every screen state has a fresh mock-up and a fresh screenshot, for a project that declares a graphical
+interface under `gui.interfaces`: `hscaffold spec gui check [--screen <ID>] [--changed --base <ref>] [--format text|json]
+[--folder <path>]`. `--screen` checks one screen, and `--changed --base <ref>` checks the pages that a change since the
+reference touches. It prints one line per gap, with its screen, state, device, theme and reason, or the report as JSON with
+`--format json`, and exits with the codes of the `gui` group in the mechanism above: `0` when clean or off, `1` when a finding
+fails, and `2` when the check cannot run. Nothing is changed, and no browser is started:
+
+```bash
+uv run hscaffold spec gui check --screen S-F1-01 --format json
+```
 
 ## ✅ Testing
 

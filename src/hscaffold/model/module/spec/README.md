@@ -805,6 +805,33 @@ Each model has its base and one exception per field, in its `exception/` folder,
 | `ScreenshotManifest` | [`SEInvalidScreenshotManifestException`](screenshot/manifest/exception/screenshot_manifest_exceptions.py), `SEScreenshotManifestInvalidEntries` and `SEScreenshotManifestInvalidVersion` |
 | `ScreenshotEntry` | [`SEInvalidScreenshotEntryException`](screenshot/manifest/entry/exception/screenshot_entry_exceptions.py) and `SEScreenshotEntryInvalid` for each of its fields, such as `Digest`, `Path` and `WidthPx` |
 | `ScreenshotResult` | [`SEInvalidScreenshotResultException`](screenshot/result/exception/screenshot_result_exceptions.py) and `SEScreenshotResultInvalid` for `Device`, `Message`, `Outcome`, `Path`, `Persona`, `Screen`, `State` and `Theme` |
+| `FreshnessFinding` | [`SEInvalidFreshnessFindingException`](freshness/finding/exception/freshness_finding_exceptions.py) and `SEFreshnessFindingInvalidCheck`, `SEFreshnessFindingInvalidDevice`, `SEFreshnessFindingInvalidHint`, `SEFreshnessFindingInvalidMessage`, `SEFreshnessFindingInvalidPath`, `SEFreshnessFindingInvalidPersona`, `SEFreshnessFindingInvalidProblem`, `SEFreshnessFindingInvalidScreen`, `SEFreshnessFindingInvalidState`, `SEFreshnessFindingInvalidStatus` and `SEFreshnessFindingInvalidTheme` |
+
+### The freshness models
+
+The freshness check of [`module/spec/freshness/`](../../../module/spec/freshness/freshness.py) reports its gaps as one model,
+`FreshnessFinding` ([`finding/finding.py`](freshness/finding/finding.py)), which is one row of the report of
+[S-F10-01](../../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/screens/s-f10-01-mock-up-and-screenshot-report.md).
+Each finding names what it is about, with the screen, state, persona, device, theme, path and hint it has, and it is frozen and
+forbids unknown keys. Its fields are validated one by one: a screen ID must match `S-F<n>-<nn>`, a state, device or theme is a
+single word, and a persona is `U<n>`. A path that starts with a drive letter is refused, so that a report reads the same on
+every system.
+
+The enums of the folder are in [`freshness/enums.py`](freshness/enums.py):
+
+- `FreshnessCheck`, the check that made the finding: `manifest`, `mock-up`, `page` or `screenshot`;
+- `FreshnessProblem`, what is wrong: `invalid`, `missing`, `not-captured`, `orphaned`, `stale`, `unreadable` or `wrong-size`;
+- `FreshnessReportFormat`, the format of the report: `json` or `text`;
+- `FreshnessStatus`, the weight of the finding: `fail`, which fails the check, or `note`, which does not.
+
+```mermaid
+flowchart LR
+    flow[SpecFreshness] --> finding[FreshnessFinding]
+    finding --> check[FreshnessCheck]
+    finding --> problem[FreshnessProblem]
+    finding --> status[FreshnessStatus]
+    flow --> format[FreshnessReportFormat]
+```
 
 ## 🕸️ Code graph
 
@@ -1002,6 +1029,13 @@ spec/
 │       ├── __init__.py                      # The package of the screenshot result model
 │       ├── result.py                        # ScreenshotResult: what one run did with one screenshot
 │       └── exception/                       # The base and one exception per field
+├── freshness/
+│   ├── __init__.py                          # The package of the freshness model
+│   ├── enums.py                             # FreshnessCheck, FreshnessProblem, FreshnessReportFormat and FreshnessStatus
+│   └── finding/
+│       ├── __init__.py                      # The package of the finding model
+│       ├── finding.py                       # FreshnessFinding: one row of the freshness report, validated field by field
+│       └── exception/                       # Re-exports the exceptions, and the base and one per field
 ├── template/
     ├── __init__.py                          # The package of the template model
     ├── enums.py                             # SpecTemplateKind: page or readme

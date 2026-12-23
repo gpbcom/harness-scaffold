@@ -36,6 +36,10 @@ class SEJournalTaskInvalidState(SEInvalidJournalTaskException):
     """Exception raised when an invalid ``state`` is provided."""
 
 
+class SEJournalTaskInvalidTool(SEInvalidJournalTaskException):
+    """Exception raised when an invalid ``tool`` is provided."""
+
+
 class SEJournalTaskMissingHandoff(SEInvalidJournalTaskException):
     """Exception raised when a handed-off or integrated task has no ``handoff``."""
 

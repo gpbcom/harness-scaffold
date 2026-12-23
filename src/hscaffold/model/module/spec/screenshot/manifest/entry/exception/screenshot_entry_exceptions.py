@@ -7,6 +7,10 @@ class SEInvalidScreenshotEntryException(SEInvalidModelException):
     """Exception raised when an invalid ScreenshotEntry is provided."""
 
 
+class SEScreenshotEntryInvalidAccount(SEInvalidScreenshotEntryException):
+    """Exception raised when an invalid ``account`` is provided."""
+
+
 class SEScreenshotEntryInvalidBrowser(SEInvalidScreenshotEntryException):
     """Exception raised when an invalid ``browser`` is provided."""
 
@@ -23,12 +27,20 @@ class SEScreenshotEntryInvalidHeightPx(SEInvalidScreenshotEntryException):
     """Exception raised when an invalid ``height_px`` is provided."""
 
 
+class SEScreenshotEntryInvalidOrigin(SEInvalidScreenshotEntryException):
+    """Exception raised when an invalid ``origin`` is provided."""
+
+
 class SEScreenshotEntryInvalidPath(SEInvalidScreenshotEntryException):
     """Exception raised when an invalid ``path`` is provided."""
 
 
 class SEScreenshotEntryInvalidPersona(SEInvalidScreenshotEntryException):
     """Exception raised when an invalid ``persona`` is provided."""
+
+
+class SEScreenshotEntryInvalidRoute(SEInvalidScreenshotEntryException):
+    """Exception raised when an invalid ``route`` is provided."""
 
 
 class SEScreenshotEntryInvalidScreen(SEInvalidScreenshotEntryException):

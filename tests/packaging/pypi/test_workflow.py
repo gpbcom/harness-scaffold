@@ -66,7 +66,7 @@ class TestPackagePypiWorkflow:
     @pytest.mark.parametrize("trigger", ["workflow_dispatch", "workflow_call"])
     def test_each_trigger_takes_a_boolean_publish_input_off_by_default(self, triggers: Data, trigger: str) -> None:
         inputs = cast(Data, cast(Data, triggers[trigger])["inputs"])
-        assert list(inputs) == ["publish"]
+        assert list(inputs) == ["publish", "version"]
         publish = cast(Data, inputs["publish"])
         assert publish["type"] == "boolean"
         assert publish["default"] is False
@@ -78,6 +78,16 @@ class TestPackagePypiWorkflow:
         description = cast(Data, inputs["publish"])["description"]
         assert isinstance(description, str)
         assert description.strip().endswith(".")
+
+    @pytest.mark.parametrize("trigger", ["workflow_dispatch", "workflow_call"])
+    def test_each_trigger_takes_a_string_version_input_empty_by_default(self, triggers: Data, trigger: str) -> None:
+        inputs = cast(Data, cast(Data, triggers[trigger])["inputs"])
+        assert inputs["version"] == {
+            "description": "The version the wheel must hold, the tag's when empty.",
+            "type": "string",
+            "default": "",
+            "required": False,
+        }
 
     def test_the_workflow_only_reads_the_contents_at_the_top(self, workflow: Data) -> None:
         assert workflow["permissions"] == {"contents": "read"}
@@ -187,7 +197,9 @@ class TestPackagePypiWorkflow:
                 "Metadata",
                 {
                     "HSCAFFOLD_DIST": "dist",
-                    "HSCAFFOLD_RELEASE_TAG": "${{ github.ref_type == 'tag' && github.ref_name || '' }}",
+                    "HSCAFFOLD_RELEASE_TAG": (
+                        "${{ inputs.version || (github.ref_type == 'tag' && github.ref_name || '') }}"
+                    ),
                 },
             ),
             ("install", "Refusal", {"INSTALLER": "${{ matrix.installer }}"}),

@@ -55,8 +55,8 @@ class TestPackageHomebrewWorkflow:
     def test_the_workflow_is_named_package_homebrew(self, workflow: Workflow) -> None:
         assert workflow["name"] == "Package Homebrew"
 
-    def test_the_workflow_has_three_triggers(self, workflow: Workflow) -> None:
-        assert set(self.triggers(workflow)) == {"pull_request", "push", "workflow_dispatch"}
+    def test_the_workflow_has_four_triggers(self, workflow: Workflow) -> None:
+        assert set(self.triggers(workflow)) == {"pull_request", "push", "workflow_dispatch", "workflow_call"}
 
     @pytest.mark.parametrize("trigger", ["pull_request", "push"])
     def test_a_pull_request_and_a_push_watch_the_packaging_paths(self, workflow: Workflow, trigger: str) -> None:
@@ -71,6 +71,9 @@ class TestPackageHomebrewWorkflow:
 
     def test_a_person_can_start_the_workflow_by_hand(self, workflow: Workflow) -> None:
         assert self.triggers(workflow)["workflow_dispatch"] in (None, {})
+
+    def test_a_workflow_can_call_the_workflow_with_no_input(self, workflow: Workflow) -> None:
+        assert self.triggers(workflow)["workflow_call"] in (None, {})
 
     def test_the_workflow_only_reads_the_repository(self, workflow: Workflow) -> None:
         assert workflow["permissions"] == {"contents": "read"}

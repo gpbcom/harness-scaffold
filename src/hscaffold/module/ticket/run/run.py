@@ -13,6 +13,7 @@ from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.core.terminal.output.theme.enums import LineKind
 from hscaffold.engine.orchestrator.limit.gate import LimitGate
 from hscaffold.engine.orchestrator.limit.machine.meter import MachineMeter
+from hscaffold.engine.orchestrator.routing.routing import AgentRouting
 from hscaffold.engine.orchestrator.run.journal.exception import SEJournalPlanChanged
 from hscaffold.engine.orchestrator.run.journal.journal import JournalRecorder
 from hscaffold.engine.orchestrator.worktree.handoff.handoff import HandoffFile
@@ -20,6 +21,7 @@ from hscaffold.engine.orchestrator.worktree.worktree import WorktreeFolder
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
 from hscaffold.model.engine.orchestrator.run.journal.enums import JournalTaskState
+from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
 from hscaffold.module.ticket.agent.agent import TicketAgent
 from hscaffold.module.ticket.flow import TicketFlow
 from hscaffold.module.ticket.plan.document.document import TicketPlanFile
@@ -48,6 +50,8 @@ class TicketRun(AsyncRunnable):
         adapter (Optional[AiToolAdapter]): The adapter that runs the agents, the configured one when ``None``.
         load (Optional[TicketTestLoad]): What checks that tests load, one of the configuration when ``None``.
         limit (LimitGate): The limit of agents at once.
+        routing (Optional[AgentRouting]): The tool of each agent kind, built by ``initialize`` when neither it nor
+            an adapter is given, ``None`` when every agent runs on ``adapter``.
         exit_code (ExitCode): ``FAILURE`` until ``run`` has ended, then ``SUCCESS``.
         passed (bool): Whether the gate passed.
         push_approved (bool): Whether a person approved the push of a complete ticket, read by ``initialize``.
@@ -77,6 +81,7 @@ class TicketRun(AsyncRunnable):
         adapter: Optional[AiToolAdapter] = None,
         load: Optional[TicketTestLoad] = None,
         limit: Optional[LimitGate] = None,
+        routing: Optional[AgentRouting] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the run.
@@ -88,6 +93,8 @@ class TicketRun(AsyncRunnable):
             adapter (Optional[AiToolAdapter]): The adapter that runs the agents, the configured one when ``None``.
             load (Optional[TicketTestLoad]): The test loader, one of the configuration when ``None``.
             limit (Optional[LimitGate]): The limit of agents, a gate on the machine meter when ``None``.
+            routing (Optional[AgentRouting]): The tool of each agent kind. When ``None``, one of the configuration if
+                no adapter is given either, else every agent runs on the adapter.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
         """
         super().__init__()
@@ -97,6 +104,7 @@ class TicketRun(AsyncRunnable):
         self.adapter = adapter
         self.load = load
         self.limit = limit if limit else LimitGate(MachineMeter())
+        self.routing = routing
         self.exit_code = ExitCode.FAILURE
         self.passed = False
         self.push_approved = False
@@ -140,27 +148,55 @@ class TicketRun(AsyncRunnable):
             return set()
         return {task.id for task in journal.tasks if task.state == JournalTaskState.INTEGRATED}
 
+    def _routed(self, kind: AgentKind, adapter: AiToolAdapter) -> AiToolAdapter:
+        """Find the adapter an agent of the run starts on.
+
+        Args:
+            kind (AgentKind): The kind of the agent.
+            adapter (AiToolAdapter): The adapter of a run with no routing.
+
+        Returns:
+            AiToolAdapter: The adapter of the kind's tool, ``adapter`` when there is no routing.
+
+        Raises:
+            SERoutingToolMissingError: When the kind has no tool, or its tool has no adapter.
+        """
+        if self.routing is None:
+            return adapter
+        self.logger.debug("The %s agent is routed to %s.", kind.value, self.routing.tool_for(kind))
+        return self.routing.adapter_for(kind)
+
     ############################
     # Publicly Exposed Methods #
     ############################
 
     async def initialize(self) -> None:
-        """Pass the gate, begin the journal, then remove the worktrees a killed run left.
+        """Pass the gate and check the routed tools, begin the journal, then remove the worktrees a killed run left.
 
         Raises:
             SETicketPlanNotApproved: When the plan is not approved, as the gate raises it.
             SETicketRunPathMissing: When a brief links a file that does not exist.
             SETicketPushAwaiting: When the ticket is complete and its push line awaits the code review.
             SETicketPushRefused: When an agent wrote the approval of the push.
+            SERoutingToolMissingError: When an agent kind of the run has no tool, or its tool has no adapter.
+            SERoutingToolUnavailableError: When a routed tool is not installed or has no headless mode.
         """
         flow = TicketFlow(self.root, self.console)
         identifier = flow.ticket_id(self.ticket_id)
-        gate = TicketRunGate(self.root, self.console, self.adapter)
+        if self.routing is None and self.adapter is None:
+            self.routing = AgentRouting(flow.harness())
+        adapter = self.adapter
+        if adapter is None and self.routing is not None and self.routing.tool_names():
+            adapter = self.routing.default_adapter()
+        gate = TicketRunGate(self.root, self.console, adapter)
         self.adapter = await gate.check(identifier)
-        self.passed = True
         plan = TicketPlanFile(flow.folder(identifier))
         self.plan_tasks = plan.tasks()
         self.waves = plan.waves()
+        if self.routing is not None:
+            kinds = [AgentKind(task.agent) for task in self.plan_tasks]
+            await self.routing.check_available([*kinds, AgentKind.INTEGRATOR, AgentKind.REVIEWER])
+        self.passed = True
         if self.load is None:
             self.load = TicketTestLoad(flow.harness())
         pending = await HandoffFile(self.root, identifier).folder()
@@ -188,6 +224,7 @@ class TicketRun(AsyncRunnable):
         """Run the waves with work left, in order, then review the ticket and print the closing line.
 
         Raises:
+            SERoutingToolMissingError: When an agent kind has no tool, or its tool has no adapter.
             SETicketReviewBlocked: When blocking findings stay after the fix rounds.
             SETicketReviewFixFailed: When a fix round fails.
             SETicketReviewNoVerdict: When the reviewer gives no verdict.
@@ -200,8 +237,9 @@ class TicketRun(AsyncRunnable):
             self.exit_code = ExitCode.SUCCESS
             self.logger.info("The push of %s is approved, so nothing runs.", self.ticket_id)
             return
+        integrator = self._routed(AgentKind.INTEGRATOR, self.adapter)
         integration = TicketIntegration(
-            self.root, self.ticket_id, self.plan_tasks, self.recorder, self.progress, self.adapter
+            self.root, self.ticket_id, self.plan_tasks, self.recorder, self.progress, integrator
         )
         runner = TicketWave(
             self.root,
@@ -213,6 +251,7 @@ class TicketRun(AsyncRunnable):
             self.progress,
             self.load,
             self.limit,
+            self.routing,
         )
         self.wave = runner
         for number, wave in enumerate(self.waves, start=1):
@@ -228,9 +267,11 @@ class TicketRun(AsyncRunnable):
             await runner.complete(left)
             done = len([task for task in wave if task.id in self._integrated()])
             self.progress.add_event(self.WAVE_EVENT.format(number=number, done=done, total=len(wave)))
-        fixer = ReviewFixRound(self.root, self.ticket_id, self.plan_tasks, self.adapter, self.load, integration)
+        fixer = ReviewFixRound(
+            self.root, self.ticket_id, self.plan_tasks, self.adapter, self.load, integration, routing=self.routing
+        )
         flow = TicketFlow(self.root, self.console)
-        reviewer = ReviewAgent(self.root, TicketAgent(self.root, self.adapter))
+        reviewer = ReviewAgent(self.root, TicketAgent(self.root, self._routed(AgentKind.REVIEWER, self.adapter)))
         own = self._own_files(flow)
         await TicketReview(self.root, self.ticket_id, own, fixer.fix, self.console, reviewer).review()
         PushApprovalGate(self.root, self.console).await_review(self.ticket_id)

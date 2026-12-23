@@ -9,15 +9,19 @@ from pydantic import JsonValue, ValidationError
 
 # First-party imports
 from hscaffold.core.exception import SEInvalidModelException
+from hscaffold.model.module.spec.capture.enums import CaptureOrigin
 from hscaffold.model.module.spec.screenshot.manifest.entry.entry import ScreenshotEntry
 from hscaffold.model.module.spec.screenshot.manifest.entry.exception import (
     SEInvalidScreenshotEntryException,
+    SEScreenshotEntryInvalidAccount,
     SEScreenshotEntryInvalidBrowser,
     SEScreenshotEntryInvalidDevice,
     SEScreenshotEntryInvalidDigest,
     SEScreenshotEntryInvalidHeightPx,
+    SEScreenshotEntryInvalidOrigin,
     SEScreenshotEntryInvalidPath,
     SEScreenshotEntryInvalidPersona,
+    SEScreenshotEntryInvalidRoute,
     SEScreenshotEntryInvalidScreen,
     SEScreenshotEntryInvalidSources,
     SEScreenshotEntryInvalidState,
@@ -68,7 +72,10 @@ def an_entry(**changes: JsonValue) -> ScreenshotEntry:
 class TestScreenshotEntry:
     def test_defaults(self) -> None:
         values = {key: value for key, value in VALID.items() if key != "persona"}
-        assert ScreenshotEntry.model_validate(values).persona is None
+        entry = ScreenshotEntry.model_validate(values)
+        assert entry.persona is None
+        assert entry.origin is CaptureOrigin.MOCK_UP
+        assert (entry.account, entry.route) == (None, None)
 
     @pytest.mark.parametrize("field", REQUIRED)
     def test_a_required_field_has_no_default(self, field: str) -> None:
@@ -103,7 +110,62 @@ class TestScreenshotEntry:
         assert (entry.browser, entry.system) == ("chromium 131.0", "linux")
 
     def test_none_becomes_the_default(self) -> None:
-        assert an_entry(persona=None).persona is None
+        entry = an_entry(persona=None, origin=None, account=None, route=None)
+        assert entry.persona is None
+        assert entry.origin is CaptureOrigin.MOCK_UP
+        assert (entry.account, entry.route) == (None, None)
+
+    @pytest.mark.parametrize(
+        ("given", "origin"),
+        [
+            (CaptureOrigin.MOCK_UP, CaptureOrigin.MOCK_UP),
+            ("mock-up", CaptureOrigin.MOCK_UP),
+            (CaptureOrigin.APPLICATION, CaptureOrigin.APPLICATION),
+            ("application", CaptureOrigin.APPLICATION),
+        ],
+    )
+    def test_an_origin_is_the_enum_or_its_value(self, given: str, origin: CaptureOrigin) -> None:
+        assert an_entry(origin=given).origin is origin
+
+    def test_an_application_entry_holds_its_account_and_route_stripped(self) -> None:
+        entry = an_entry(origin="application", account=" admin ", route=" /orders/new ")
+        assert (entry.account, entry.route) == ("admin", "/orders/new")
+
+    def test_an_application_entry_needs_no_account_and_no_route(self) -> None:
+        entry = an_entry(origin="application")
+        assert (entry.account, entry.route) == (None, None)
+
+    @pytest.mark.parametrize(
+        ("field", "bad", "exception"),
+        [
+            ("account", "", SEScreenshotEntryInvalidAccount),
+            ("account", "   ", SEScreenshotEntryInvalidAccount),
+            ("account", 3, SEScreenshotEntryInvalidAccount),
+            ("route", "", SEScreenshotEntryInvalidRoute),
+            ("route", "   ", SEScreenshotEntryInvalidRoute),
+            ("route", 3, SEScreenshotEntryInvalidRoute),
+            ("route", "orders/new", SEScreenshotEntryInvalidRoute),
+        ],
+    )
+    def test_an_application_entry_rejects_a_bad_account_or_route(
+        self, field: str, bad: JsonValue, exception: Type[SEInvalidModelException]
+    ) -> None:
+        with pytest.raises(exception):
+            an_entry(origin="application", **{field: bad})
+
+    @pytest.mark.parametrize(
+        ("field", "value", "exception"),
+        [
+            ("account", "admin", SEScreenshotEntryInvalidAccount),
+            ("route", "/orders/new", SEScreenshotEntryInvalidRoute),
+        ],
+    )
+    @pytest.mark.parametrize("origin", [None, "mock-up"])
+    def test_a_mock_up_entry_has_no_account_and_no_route(
+        self, origin: JsonValue, field: str, value: str, exception: Type[SEInvalidModelException]
+    ) -> None:
+        with pytest.raises(exception):
+            an_entry(origin=origin, **{field: value})
 
     @pytest.mark.parametrize("field", REQUIRED)
     def test_none_is_refused_for_a_required_field(self, field: str) -> None:
@@ -149,6 +211,10 @@ class TestScreenshotEntry:
             ("system", "", SEScreenshotEntryInvalidSystem),
             ("system", "   ", SEScreenshotEntryInvalidSystem),
             ("system", 3, SEScreenshotEntryInvalidSystem),
+            ("origin", "", SEScreenshotEntryInvalidOrigin),
+            ("origin", "figma", SEScreenshotEntryInvalidOrigin),
+            ("origin", "mock_up", SEScreenshotEntryInvalidOrigin),
+            ("origin", 3, SEScreenshotEntryInvalidOrigin),
         ],
     )
     def test_rejects_bad_values(self, field: str, bad: JsonValue, exception: Type[SEInvalidModelException]) -> None:
@@ -165,12 +231,15 @@ class TestScreenshotEntry:
 
     def test_each_exception_derives_from_the_model_base(self) -> None:
         for exception in (
+            SEScreenshotEntryInvalidAccount,
             SEScreenshotEntryInvalidBrowser,
             SEScreenshotEntryInvalidDevice,
             SEScreenshotEntryInvalidDigest,
             SEScreenshotEntryInvalidHeightPx,
+            SEScreenshotEntryInvalidOrigin,
             SEScreenshotEntryInvalidPath,
             SEScreenshotEntryInvalidPersona,
+            SEScreenshotEntryInvalidRoute,
             SEScreenshotEntryInvalidScreen,
             SEScreenshotEntryInvalidSources,
             SEScreenshotEntryInvalidState,
@@ -185,6 +254,13 @@ class TestScreenshotEntry:
         entry = an_entry()
         assert ScreenshotEntry.model_validate(entry.model_dump()) == entry
         assert ScreenshotEntry.model_validate_json(entry.model_dump_json()) == entry
+
+    def test_an_application_entry_round_trips_with_its_origin_account_and_route(self) -> None:
+        entry = an_entry(origin="application", account="admin", route="/orders/new")
+        dumped = entry.model_dump(mode="json", by_alias=True)
+        assert (dumped["origin"], dumped["account"], dumped["route"]) == ("application", "admin", "/orders/new")
+        assert ScreenshotEntry.model_validate(dumped) == entry
+        assert ScreenshotEntry.model_validate_json(entry.model_dump_json(by_alias=True)) == entry
 
     def test_the_aliases_are_kebab_case(self) -> None:
         dumped = an_entry().model_dump(by_alias=True)

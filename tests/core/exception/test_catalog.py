@@ -46,6 +46,8 @@ class TestExceptionCatalog:
             return exception_class("claude-code", self.CAUSE, self.ACTION)  # type: ignore[call-arg]
         if "task_id" in parameters and "tool" in parameters:
             return exception_class("K01", "Claude Code", self.CAUSE, self.ACTION)  # type: ignore[call-arg]
+        if "kind" in parameters and "tool" in parameters:
+            return exception_class("reviewer", "second-tool", self.CAUSE, self.ACTION)  # type: ignore[call-arg]
         if next(iter(parameters)) == "task_ids":
             return exception_class(["K01"], self.CAUSE, self.ACTION)  # type: ignore[call-arg, arg-type]
         if "pack_id" in parameters:

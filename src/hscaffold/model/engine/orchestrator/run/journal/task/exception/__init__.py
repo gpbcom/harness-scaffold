@@ -9,6 +9,7 @@ from hscaffold.model.engine.orchestrator.run.journal.task.exception.journal_task
     SEJournalTaskInvalidId,
     SEJournalTaskInvalidStarted,
     SEJournalTaskInvalidState,
+    SEJournalTaskInvalidTool,
     SEJournalTaskMissingHandoff,
     SEJournalTaskMissingStarted,
 )
@@ -22,6 +23,7 @@ __all__ = [
     "SEJournalTaskInvalidId",
     "SEJournalTaskInvalidStarted",
     "SEJournalTaskInvalidState",
+    "SEJournalTaskInvalidTool",
     "SEJournalTaskMissingHandoff",
     "SEJournalTaskMissingStarted",
 ]

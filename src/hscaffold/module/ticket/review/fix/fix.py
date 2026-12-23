@@ -6,9 +6,11 @@ from pathlib import Path
 from typing import ClassVar, Dict, List, Optional
 
 # First-party imports
+from hscaffold.engine.orchestrator.routing.routing import AgentRouting
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
 from hscaffold.model.engine.orchestrator.worktree.handoff.enums import HandoffStatus
+from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
 from hscaffold.model.module.ticket.review.finding.finding import ReviewFinding
 from hscaffold.module.ticket.done.check.check import DoneCheck
 from hscaffold.module.ticket.review.exception import SETicketReviewFixFailed
@@ -30,12 +32,14 @@ class ReviewFixRound:
         load (TicketTestLoad): What checks that the tests of a test-writer load.
         integration (TicketIntegration): The integration of the hand-offs.
         done (DoneCheck): The done check run after the fixes.
+        routing (Optional[AgentRouting]): The tool of each agent kind, ``None`` when every fixer runs on
+            ``adapter``.
         logger (Logger): The logger of the class.
 
     Notes:
         - The class is no runnable: ``fix`` is called by the review of the ticket.
         - **Nothing is committed**: the fixes stay in the working tree.
-        - The owner is the first task in plan order, routing and retries are T5.24.
+        - The owner is the first task in plan order, retries are T5.24.
     """
 
     INSTRUCTION: ClassVar[str] = "Fix these blocking review findings, and only them: {findings}"
@@ -50,6 +54,7 @@ class ReviewFixRound:
         load: TicketTestLoad,
         integration: TicketIntegration,
         done: Optional[DoneCheck] = None,
+        routing: Optional[AgentRouting] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the fix round.
@@ -62,6 +67,7 @@ class ReviewFixRound:
             load (TicketTestLoad): What checks that the tests of a test-writer load.
             integration (TicketIntegration): The integration of the hand-offs.
             done (Optional[DoneCheck]): The done check, a new one on ``root`` when ``None``.
+            routing (Optional[AgentRouting]): The tool of each agent kind, every fixer on ``adapter`` when ``None``.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
         """
         self.root = root
@@ -71,6 +77,7 @@ class ReviewFixRound:
         self.load = load
         self.integration = integration
         self.done = done if done else DoneCheck(root)
+        self.routing = routing
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -109,6 +116,7 @@ class ReviewFixRound:
             List[str]: The ids of the tasks that fixed their files.
 
         Raises:
+            SERoutingToolMissingError: When the kind of a task has no tool, or its tool has no adapter.
             SETicketReviewFixFailed: When a worker does not hand off, a fix is refused or the done report has not
                 passed.
         """
@@ -119,8 +127,13 @@ class ReviewFixRound:
                 continue
             text = " ".join(f"{finding.file}: {finding.text}" for finding in grouped[task.id])
             instruction = self.INSTRUCTION.format(findings=text)
+            adapter = self.adapter
+            if self.routing is not None:
+                kind = AgentKind(task.agent)
+                adapter = self.routing.adapter_for(kind)
+                self.logger.debug("The %s agent is routed to %s.", kind.value, self.routing.tool_for(kind))
             worker = TaskWorkerFactory(
-                self.root, self.ticket_id, task, self.adapter, self.load, instruction=instruction
+                self.root, self.ticket_id, task, adapter, self.load, instruction=instruction
             ).create()
             await worker.execute()
             if worker.handoff is None or worker.handoff.status != HandoffStatus.DONE:

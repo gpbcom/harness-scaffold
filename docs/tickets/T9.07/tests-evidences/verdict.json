@@ -1,0 +1,87 @@
+{
+ "ticket": "T9.07",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T9.07/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check tests/ci/workflows/test_package_workflows.py tests/packaging/freeze/workflow/test_package_binaries.py tests/packaging/homebrew/workflow/test_package_homebrew.py tests/packaging/pypi/test_workflow.py tests/packaging/release/test_assets.py tests/packaging/release/test_plan.py tests/packaging/release/test_push.py tests/packaging/release/test_summary.py tests/packaging/release/workflow/test_build.py tests/packaging/release/workflow/test_publish.py tests/packaging/release/workflow/test_summary.py tests/packaging/release/workflow/test_trigger.py tests/packaging/release/workflow/test_verify.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.07/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check tests/ci/workflows/test_package_workflows.py tests/packaging/freeze/workflow/test_package_binaries.py tests/packaging/homebrew/workflow/test_package_homebrew.py tests/packaging/pypi/test_workflow.py tests/packaging/release/test_assets.py tests/packaging/release/test_plan.py tests/packaging/release/test_push.py tests/packaging/release/test_summary.py tests/packaging/release/workflow/test_build.py tests/packaging/release/workflow/test_publish.py tests/packaging/release/workflow/test_summary.py tests/packaging/release/workflow/test_trigger.py tests/packaging/release/workflow/test_verify.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.07/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.07/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-3546143-xhhsnhqr-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.07/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest harness",
+   "command": "$ uv run pytest tests/harness -q -n 2 -o verbosity_assertions=2 tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-3546143-xhhsnhqr-pytest/tests-harness",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.07/tests-evidences/pytest-harness.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T9.07/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T9.07",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.07/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T9.07",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.07/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 # Standard library imports
 from datetime import UTC, datetime
+from re import fullmatch
 from typing import ClassVar, Optional, Union
 
 # Third-party imports
@@ -17,6 +18,7 @@ from hscaffold.model.engine.orchestrator.run.journal.task.exception import (
     SEJournalTaskInvalidId,
     SEJournalTaskInvalidStarted,
     SEJournalTaskInvalidState,
+    SEJournalTaskInvalidTool,
     SEJournalTaskMissingHandoff,
     SEJournalTaskMissingStarted,
 )
@@ -28,6 +30,7 @@ class JournalTask(BaseModel):
     Attributes:
         DIGEST_PREFIX (ClassVar[str]): The prefix of ``digest``.
         DIGEST_HEX_LENGTH (ClassVar[int]): The number of hexadecimal characters after the prefix.
+        TOOL_PATTERN (ClassVar[str]): The kebab-case pattern ``tool`` must match.
         model_config (ConfigDict): Forbids extra keys, freezes the model, validates the defaults, and reads and
             writes the keys in kebab-case (D38).
         id (str): The id of the task in the plan.
@@ -36,10 +39,12 @@ class JournalTask(BaseModel):
         started (Optional[datetime]): When the task last started, in UTC.
         ended (Optional[datetime]): When the task last ended, in UTC.
         handoff (Optional[str]): The POSIX path of the patch the task handed off.
+        tool (Optional[str]): The AI coding tool the task last started on.
     """
 
     DIGEST_PREFIX: ClassVar[str] = "sha256:"
     DIGEST_HEX_LENGTH: ClassVar[int] = 64
+    TOOL_PATTERN: ClassVar[str] = r"[a-z0-9]+(-[a-z0-9]+)*"
 
     model_config = ConfigDict(
         extra="forbid",
@@ -57,6 +62,7 @@ class JournalTask(BaseModel):
     started: Optional[datetime] = Field(default=None, description="When the task last started, in UTC.")
     ended: Optional[datetime] = Field(default=None, description="When the task last ended, in UTC.")
     handoff: Optional[str] = Field(default=None, description="The POSIX path of the patch the task handed off.")
+    tool: Optional[str] = Field(default=None, description="The AI coding tool the task last started on.")
 
     @field_validator("id", mode="before")
     def validate_id(cls, value: JsonValue) -> str:
@@ -189,6 +195,28 @@ class JournalTask(BaseModel):
         text = value.strip() if isinstance(value, str) else ""
         if not text:
             raise SEJournalTaskInvalidHandoff(f"Invalid handoff: {value!r}.", "Must be a non-empty POSIX path.")
+        return text
+
+    @field_validator("tool", mode="before")
+    def validate_tool(cls, value: JsonValue) -> Optional[str]:
+        """Check that ``tool`` is the kebab-case name of a tool and strip it.
+
+        Args:
+            value (JsonValue): The raw input.
+
+        Returns:
+            Optional[str]: The stripped name, or ``None``.
+
+        Raises:
+            SEJournalTaskInvalidTool: If the value is no string or is no kebab-case name.
+        """
+        if value is None:
+            return None
+        text = value.strip() if isinstance(value, str) else ""
+        if not fullmatch(cls.TOOL_PATTERN, text):
+            raise SEJournalTaskInvalidTool(
+                f"Invalid tool: {value!r}.", "Must be the kebab-case name of a tool of ai-tools."
+            )
         return text
 
     @model_validator(mode="after")

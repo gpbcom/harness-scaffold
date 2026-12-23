@@ -1,0 +1,421 @@
+# The release pipeline (T9.07, REQ-T10-07, D17): one version tag builds every install channel, verifies the release's own
+# archives on Linux, macOS and Windows, then publishes to PyPI, the GitHub release, the Homebrew tap, winget and Scoop,
+# in that order. A run by hand is a dry run unless told otherwise: it builds and verifies, and publishes nothing. What
+# is already published is skipped, so a failed run can run again. There is no platform signing while Q4 is open.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: Build and verify every channel, and publish nothing.
+        type: boolean
+        default: true
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # Decides the version, its tag and whether this run publishes.
+  plan:
+    name: Plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      tag: ${{ steps.plan.outputs.tag }}
+      publish: ${{ steps.plan.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.11"
+          enable-cache: true
+      - name: Plan
+        id: plan
+        env:
+          HSCAFFOLD_DRY_RUN: ${{ inputs.dry-run }}
+        run: uv run --no-project python packaging/release/plan.py
+
+  # Freezes the engine and packs the archive of each system.
+  binaries:
+    needs: plan
+    uses: ./.github/workflows/package-binaries.yml
+
+  # Builds and checks the wheel and the source package of the planned version, and publishes nothing.
+  pypi:
+    needs: plan
+    uses: ./.github/workflows/package-pypi.yml
+    with:
+      publish: false
+      version: ${{ needs.plan.outputs.version }}
+    permissions:
+      contents: read
+      id-token: write
+
+  # Proves the Homebrew formula on a throw-away tap.
+  homebrew:
+    needs: plan
+    uses: ./.github/workflows/package-homebrew.yml
+
+  # Proves the winget manifests and the Scoop bucket on Windows.
+  winget-scoop:
+    needs: plan
+    uses: ./.github/workflows/package-winget-scoop.yml
+
+  # Sums and attests every archive, wheel and source package of this run.
+  checksums:
+    needs: [binaries, pypi]
+    uses: ./.github/workflows/package-checksums.yml
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+      attestations: write
+
+  # Installs the release's own archives with the install scripts, from a local server laid out like a GitHub release.
+  verify:
+    name: "Verify · ${{ matrix.os }}"
+    needs: [plan, checksums]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.11"
+          enable-cache: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-checksums
+          path: serve/download/v${{ needs.plan.outputs.version }}
+      - name: Assets
+        env:
+          HSCAFFOLD_RELEASE_VERSION: ${{ needs.plan.outputs.version }}
+          HSCAFFOLD_RELEASE_FOLDER: serve/download/v${{ needs.plan.outputs.version }}
+        run: uv run --no-project python packaging/release/assets.py
+      - name: Serve
+        run: |
+          nohup uv run --no-project python -m http.server 8766 --bind 127.0.0.1 --directory serve \
+            > server.log 2>&1 < /dev/null &
+          for attempt in $(seq 1 30); do
+            if curl -fsS -o /dev/null http://127.0.0.1:8766/; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat server.log
+          echo "The local server did not start."
+          exit 1
+      - name: Install with install.sh
+        if: runner.os != 'Windows'
+        env:
+          HSCAFFOLD_DOWNLOAD_URL: http://127.0.0.1:8766
+          HSCAFFOLD_VERSION: ${{ needs.plan.outputs.version }}
+          HSCAFFOLD_INSTALL_DIR: ${{ runner.temp }}/hscaffold-bin
+        run: sh packaging/install/install.sh
+      - name: Install with install.ps1
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          HSCAFFOLD_DOWNLOAD_URL: http://127.0.0.1:8766
+          HSCAFFOLD_VERSION: ${{ needs.plan.outputs.version }}
+          HSCAFFOLD_INSTALL_DIR: ${{ runner.temp }}/hscaffold-bin
+        run: ./packaging/install/install.ps1
+      - name: Version
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+          HSCAFFOLD_INSTALL_DIR: ${{ runner.temp }}/hscaffold-bin
+        run: |
+          program="$HSCAFFOLD_INSTALL_DIR/hscaffold"
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            program="$HSCAFFOLD_INSTALL_DIR/hscaffold.exe"
+          fi
+          output="$("$program" --version | tr -d '\r')"
+          if [ "$output" != "hscaffold $VERSION" ]; then
+            echo "Expected 'hscaffold $VERSION', got '$output'."
+            exit 1
+          fi
+
+  # Writes the formula and the manifests of the release from its checksums.
+  manifests:
+    name: Manifests
+    needs: [plan, checksums]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.11"
+          enable-cache: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-checksums
+          path: release
+      - name: Formula
+        env:
+          HSCAFFOLD_RELEASE_VERSION: ${{ needs.plan.outputs.version }}
+          HSCAFFOLD_RELEASE_SUMS: release/SHA256SUMS
+          HSCAFFOLD_RELEASE_URL: ${{ github.server_url }}/${{ github.repository }}/releases/download/${{ needs.plan.outputs.tag }}
+          HSCAFFOLD_FORMULA_FOLDER: build/release-manifests/homebrew
+        run: uv run --no-project python packaging/homebrew/formula.py
+      - name: winget
+        env:
+          HSCAFFOLD_ARCHIVE_FOLDER: release
+          HSCAFFOLD_ARCHIVE_BASE_URL: ${{ github.server_url }}/${{ github.repository }}/releases/download/${{ needs.plan.outputs.tag }}
+          HSCAFFOLD_WINGET_FOLDER: build/release-manifests/winget
+          HSCAFFOLD_RELEASE_VERSION: ${{ needs.plan.outputs.version }}
+        run: uv run --no-project python packaging/winget/manifest.py
+      - name: Scoop
+        env:
+          HSCAFFOLD_ARCHIVE_FOLDER: release
+          HSCAFFOLD_ARCHIVE_BASE_URL: ${{ github.server_url }}/${{ github.repository }}/releases/download/${{ needs.plan.outputs.tag }}
+          HSCAFFOLD_SCOOP_BUCKET: build/release-manifests/scoop
+          HSCAFFOLD_RELEASE_VERSION: ${{ needs.plan.outputs.version }}
+        run: uv run --no-project python packaging/scoop/manifest.py
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-manifests
+          path: build/release-manifests
+          if-no-files-found: error
+          retention-days: 7
+
+  # The first channel: PyPI, by trusted publishing. A version already there is skipped.
+  publish-pypi:
+    name: Publish · PyPI
+    needs: [plan, verify, manifests, homebrew, winget-scoop]
+    if: needs.plan.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: pypi
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      state: ${{ steps.state.outputs.state }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.11"
+          enable-cache: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: pypi-dist
+          path: dist
+      - name: Exists
+        id: exists
+        env:
+          HSCAFFOLD_PACKAGE_INDEX: https://pypi.org
+          HSCAFFOLD_RELEASE_VERSION: ${{ needs.plan.outputs.version }}
+        run: uv run --no-project python packaging/pypi/index.py
+      - name: Publish
+        if: steps.exists.outputs.exists == 'false'
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist
+      - name: State
+        id: state
+        env:
+          EXISTS: ${{ steps.exists.outputs.exists }}
+        run: |
+          if [ "$EXISTS" = "true" ]; then
+            echo "state=already-published" >> "$GITHUB_OUTPUT"
+          else
+            echo "state=published" >> "$GITHUB_OUTPUT"
+          fi
+
+  # The GitHub release, which automerge.yml may have created already: only the missing assets are added.
+  publish-release:
+    name: Publish · GitHub release
+    needs: [plan, publish-pypi]
+    if: needs.plan.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    outputs:
+      state: ${{ steps.release.outputs.state }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.11"
+          enable-cache: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-checksums
+          path: release
+      - name: Release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.plan.outputs.tag }}
+          HSCAFFOLD_RELEASE_VERSION: ${{ needs.plan.outputs.version }}
+          HSCAFFOLD_RELEASE_FOLDER: release
+          HSCAFFOLD_ATTACHED: attached.txt
+        run: |
+          state=already-published
+          if ! gh release view "$TAG" > /dev/null 2>&1; then
+            notes="docs/releases/$TAG/RELEASE_NOTES.md"
+            if [ -f "$notes" ]; then
+              gh release create "$TAG" --verify-tag --title "$TAG" --notes-file "$notes"
+            else
+              gh release create "$TAG" --verify-tag --title "$TAG" --generate-notes
+            fi
+            state=published
+          fi
+          gh release view "$TAG" --json assets --jq '.assets[].name' > attached.txt
+          uv run --no-project python packaging/release/assets.py > missing.txt
+          while IFS= read -r name; do
+            gh release upload "$TAG" "release/$name"
+            state=published
+          done < missing.txt
+          echo "state=$state" >> "$GITHUB_OUTPUT"
+
+  # The formula of the release, pushed to the Homebrew tap.
+  publish-tap:
+    name: Publish · Homebrew tap
+    needs: [plan, publish-release]
+    if: needs.plan.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      state: ${{ steps.push.outputs.state }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-manifests
+          path: build/release-manifests
+      - name: Push
+        id: push
+        env:
+          REPOSITORY: ${{ vars.HSCAFFOLD_TAP_REPOSITORY }}
+          TOKEN: ${{ secrets.HSCAFFOLD_TAP_TOKEN }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          SOURCE: build/release-manifests/homebrew
+          TARGET: Formula
+        run: bash packaging/release/push.sh
+
+  # The winget manifests of the release, pushed to their repository.
+  publish-winget:
+    name: Publish · winget
+    needs: [plan, publish-tap]
+    if: needs.plan.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      state: ${{ steps.push.outputs.state }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-manifests
+          path: build/release-manifests
+      - name: Push
+        id: push
+        env:
+          REPOSITORY: ${{ vars.HSCAFFOLD_WINGET_REPOSITORY }}
+          TOKEN: ${{ secrets.HSCAFFOLD_WINGET_TOKEN }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          SOURCE: build/release-manifests/winget
+          TARGET: manifests/g/Gpbcom/HarnessScaffold/${{ needs.plan.outputs.version }}
+        run: bash packaging/release/push.sh
+
+  # The Scoop manifest of the release, pushed to the bucket.
+  publish-scoop:
+    name: Publish · Scoop
+    needs: [plan, publish-winget]
+    if: needs.plan.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      state: ${{ steps.push.outputs.state }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-manifests
+          path: build/release-manifests
+      - name: Push
+        id: push
+        env:
+          REPOSITORY: ${{ vars.HSCAFFOLD_SCOOP_REPOSITORY }}
+          TOKEN: ${{ secrets.HSCAFFOLD_SCOOP_TOKEN }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          SOURCE: build/release-manifests/scoop
+          TARGET: bucket
+        run: bash packaging/release/push.sh
+
+  # Writes, whatever happened, the state of each channel and the failed jobs and steps.
+  summary:
+    name: Summary
+    needs:
+      - plan
+      - binaries
+      - pypi
+      - homebrew
+      - winget-scoop
+      - checksums
+      - verify
+      - manifests
+      - publish-pypi
+      - publish-release
+      - publish-tap
+      - publish-winget
+      - publish-scoop
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.11"
+          enable-cache: true
+      - name: Jobs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api --paginate "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" \
+            --jq '.jobs[] | {name, conclusion, steps: [.steps[]? | {name, conclusion}]} | tojson' > jobs.jsonl
+      - name: Summary
+        env:
+          HSCAFFOLD_RELEASE_VERSION: ${{ needs.plan.outputs.version }}
+          HSCAFFOLD_PUBLISH: ${{ needs.plan.outputs.publish }}
+          HSCAFFOLD_TAP_REPOSITORY: ${{ vars.HSCAFFOLD_TAP_REPOSITORY }}
+          HSCAFFOLD_WINGET_REPOSITORY: ${{ vars.HSCAFFOLD_WINGET_REPOSITORY }}
+          HSCAFFOLD_SCOOP_REPOSITORY: ${{ vars.HSCAFFOLD_SCOOP_REPOSITORY }}
+          HSCAFFOLD_NEEDS: ${{ toJSON(needs) }}
+          HSCAFFOLD_RUN_JOBS: jobs.jsonl
+        run: uv run --no-project python packaging/release/summary.py

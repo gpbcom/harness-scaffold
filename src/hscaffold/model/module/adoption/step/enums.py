@@ -18,6 +18,7 @@ class AdoptStage(StrEnum):
         REVIEW: Let the person review the rules.
         INSTALL: Install the harness.
         SCREEN: Find the screens of a running application.
+        CAPTURE: Take the screenshots of the running application.
         IMPORTER: Import a BMAD or OpenSpec project into the specifications, only with --from.
 
     Notes:
@@ -35,4 +36,5 @@ class AdoptStage(StrEnum):
     REVIEW = "review"
     INSTALL = "install"
     SCREEN = "screen"
+    CAPTURE = "capture"
     IMPORTER = "importer"

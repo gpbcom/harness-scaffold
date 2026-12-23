@@ -1,0 +1,78 @@
+{
+ "ticket": "T5.20",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T5.20/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/core/config/file.py src/hscaffold/engine/orchestrator/routing/__init__.py src/hscaffold/engine/orchestrator/routing/exception/__init__.py src/hscaffold/engine/orchestrator/routing/exception/routing_errors.py src/hscaffold/engine/orchestrator/routing/performer/__init__.py src/hscaffold/engine/orchestrator/routing/performer/performer.py src/hscaffold/engine/orchestrator/routing/routing.py src/hscaffold/engine/orchestrator/run/journal/journal.py src/hscaffold/model/engine/orchestrator/run/journal/task/exception/__init__.py src/hscaffold/model/engine/orchestrator/run/journal/task/exception/journal_task_exceptions.py src/hscaffold/model/engine/orchestrator/run/journal/task/task.py src/hscaffold/module/ticket/review/fix/fix.py src/hscaffold/module/ticket/run/factory/factory.py src/hscaffold/module/ticket/run/run.py src/hscaffold/module/ticket/run/wave/wave.py tests/core/config/test_routing_tool.py tests/core/exception/test_catalog.py tests/engine/orchestrator/routing/conftest.py tests/engine/orchestrator/routing/exception/test_routing_errors.py tests/engine/orchestrator/routing/pack/stand_in_first.py tests/engine/orchestrator/routing/pack/stand_in_performer.py tests/engine/orchestrator/routing/pack/stand_in_second.py tests/engine/orchestrator/routing/pack/test_default.py tests/engine/orchestrator/routing/performer/test_performer.py tests/engine/orchestrator/routing/test_available.py tests/engine/orchestrator/routing/test_credit.py tests/engine/orchestrator/routing/test_routing.py tests/engine/orchestrator/routing/tool/first.py tests/engine/orchestrator/routing/tool/second.py tests/engine/orchestrator/run/journal/test_tool.py tests/model/engine/orchestrator/run/journal/task/test_tool.py tests/module/ticket/review/fix/test_routing.py tests/module/ticket/run/factory/test_routing.py tests/module/ticket/run/run/test_routing.py tests/module/ticket/run/tool/first.py tests/module/ticket/run/tool/second.py tests/module/ticket/run/wave/test_routing.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.20/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/core/config/file.py src/hscaffold/engine/orchestrator/routing/__init__.py src/hscaffold/engine/orchestrator/routing/exception/__init__.py src/hscaffold/engine/orchestrator/routing/exception/routing_errors.py src/hscaffold/engine/orchestrator/routing/performer/__init__.py src/hscaffold/engine/orchestrator/routing/performer/performer.py src/hscaffold/engine/orchestrator/routing/routing.py src/hscaffold/engine/orchestrator/run/journal/journal.py src/hscaffold/model/engine/orchestrator/run/journal/task/exception/__init__.py src/hscaffold/model/engine/orchestrator/run/journal/task/exception/journal_task_exceptions.py src/hscaffold/model/engine/orchestrator/run/journal/task/task.py src/hscaffold/module/ticket/review/fix/fix.py src/hscaffold/module/ticket/run/factory/factory.py src/hscaffold/module/ticket/run/run.py src/hscaffold/module/ticket/run/wave/wave.py tests/core/config/test_routing_tool.py tests/core/exception/test_catalog.py tests/engine/orchestrator/routing/conftest.py tests/engine/orchestrator/routing/exception/test_routing_errors.py tests/engine/orchestrator/routing/pack/stand_in_first.py tests/engine/orchestrator/routing/pack/stand_in_performer.py tests/engine/orchestrator/routing/pack/stand_in_second.py tests/engine/orchestrator/routing/pack/test_default.py tests/engine/orchestrator/routing/performer/test_performer.py tests/engine/orchestrator/routing/test_available.py tests/engine/orchestrator/routing/test_credit.py tests/engine/orchestrator/routing/test_routing.py tests/engine/orchestrator/routing/tool/first.py tests/engine/orchestrator/routing/tool/second.py tests/engine/orchestrator/run/journal/test_tool.py tests/model/engine/orchestrator/run/journal/task/test_tool.py tests/module/ticket/review/fix/test_routing.py tests/module/ticket/run/factory/test_routing.py tests/module/ticket/run/run/test_routing.py tests/module/ticket/run/tool/first.py tests/module/ticket/run/tool/second.py tests/module/ticket/run/wave/test_routing.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.20/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.20/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-332308-emx83lsl-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.20/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T5.20/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T5.20",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.20/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T5.20",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.20/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

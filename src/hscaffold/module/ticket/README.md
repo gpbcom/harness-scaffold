@@ -27,10 +27,11 @@
 > for the steps of each agent call (`TicketSteps`, recorded by `TaskWorker`): the provider, the model, the reasoning
 > level and the turns, each `not known` when it cannot be read, and by T5.23 for the claim of a ticket by the verified
 > person (`TicketAssignee`, `TicketAssigneePage` and the `SETicketAssignee*` errors, in `assignee/`) and the assignee
-> condition of the start rule (`StartAssignee`), and by T6.10 for the team condition of the start rule across every
-> person's open tickets, pull requests and records (`StartTeam`, `PullRequestChanges`, `StartPublication`), and by
+> condition of the start rule (`StartAssignee`), by T6.10 for the team condition of the start rule across every
+> person's open tickets, pull requests and records (`StartTeam`, `PullRequestChanges`, `StartPublication`), by
 > T5.18 for the workflow pack a ticket is planned with (`WorkflowPackProposal` and `TicketPackSelection`, in `pack/`),
-> with the `**Workflow:**` line of `PLAN.md`.
+> with the `**Workflow:**` line of `PLAN.md`, and by T6.16 for the tool of each agent kind of a run (`AgentRouting`,
+> passed as `routing` to `TicketRun`, `TicketRunFactory`, `TicketWave` and `ReviewFixRound`).
 
 ## 📑 Table of contents
 
@@ -281,11 +282,11 @@ flowchart TD
     end
     G5 -.->|approval of a plan not yet covered| A0
     subgraph Run["run of the tasks (TicketRun)"]
-        R0[Gate: approval, paths and tool] --> R1[Begin or resume the journal]
+        R0[Gate: approval, paths and routed tools] --> R1[Begin or resume the journal, each task with its tool]
         R1 --> R2[Remove the worktrees a killed run left]
         R2 --> R3{Wave with work left?}
         R3 -- yes --> R4[Run the wave's tasks at once, within the limit]
-        R4 --> R5[Worker: own worktree, agent, hand-off, call recorded in PROGRESS.md]
+        R4 --> R5[Worker: own worktree, agent of its kind on its tool, hand-off, call recorded in PROGRESS.md]
         R5 --> R6{Test-writer: its tests load?}
         R6 -- no --> R7[Run the task again with the problem]
         R6 -- yes --> R8[Integrate the hand-offs in task order]
@@ -533,7 +534,11 @@ are:
 
 1. **The gate.** [`TicketRunGate`](run/gate/gate.py) passes the approval, then checks that each path a brief links
    exists, or is created by a task of the plan, and that the configured tool is installed and has a headless mode. It
-   writes nothing. A failing check stops the run before any agent starts.
+   writes nothing. A failing check stops the run before any agent starts. When a routing is set, each routed tool of
+   the kinds of the plan, and of the integrator and the reviewer, is checked the same way: a tool that is not installed
+   is reported with its kind and its tool, before any worktree is made
+   ([`AgentRouting`](../../engine/orchestrator/routing/routing.py),
+   [REQ-T06-16](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-16-agent-kinds-routed-to-several-ai-coding-tools.md)).
 2. **The journal.** [`TicketRun`](run/run.py) begins the journal of the run, or resumes it when a stopped run left one.
    A plan changed and approved again is adopted by the journal. The worktrees a killed run left are removed. A resumed
    run writes one event to `PROGRESS.md`, with the number of tasks already integrated.
@@ -542,12 +547,19 @@ are:
    `PROGRESS.md`.
 4. **The workers.** Each task runs in a worktree of its own, through [`TaskWorker`](run/worker/worker.py), built by
    [`TaskWorkerFactory`](run/worker/factory/factory.py). Its agent gets the prompt of [`WorkerPrompt`](run/prompt/prompt.py)
-   and hands off one uncommitted patch, with the files it blocks on and its assumptions. A test-writer's hand-off is
+   and hands off one uncommitted patch, with the files it blocks on and its assumptions. Each agent runs on the tool of
+   its kind: the tool that `orchestrator.routing` names for the kind, else the first tool of `ai-tools`
+   ([UC-F5-04](../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md),
+   [BR-F5-10](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md)).
+   With no routing set, every kind stays on that first tool, as before
+   ([D47](../../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
+   The journal records the tool of each task when the task starts. A test-writer's hand-off is
    kept only when [`TicketTestLoad`](run/load/load.py) finds its tests loading. Once the agent has run, the worker records
    its call in the timings of `PROGRESS.md` through [`TicketTimings`](timing/timing.py), even when the agent failed, with
    the times of the call and its tokens, or `not known` when the tool reports none.
 5. **The integration.** [`TicketIntegration`](run/integration/integration.py) applies the hand-offs to the main checkout
-   in task order, and records each applied task as integrated. A patch that changes files outside its task is refused,
+   in task order, and records each applied task as integrated. The integrator agent runs on the tool of its kind. A patch
+   that changes files outside its task is refused,
    and its task is run again. A hand-off that holds a code graph path is refused the same way, and its event is written
    to `PROGRESS.md`: no ticket step writes a code graph ([`TicketIntegration`](run/integration/integration.py),
    [D57](../../../../docs/specs/06-decisions/product/d57-code-graphs-are-drawn-only-when-a-phase-ends.md)). A patch that does not apply goes to the integrator agent in the main checkout, which must
@@ -852,9 +864,9 @@ Its steps are:
 5. **The diff.** [`ReviewDiff`](review/diff/diff.py) gives the diff against `HEAD` of the own files, with each new
    untracked file in full, and a fingerprint of it, so that the record shows which diff the review saw.
 6. **The fix rounds.** While blocking findings are left and fewer than `FIX_ROUNDS_MAX` (2) rounds are done,
-   [`ReviewFixRound`](review/fix/fix.py) sends each blocking finding to the owner of its file, integrates the fixes,
-   runs the done check and reviews again in confirm-only mode. A confirm round runs only the lenses that still have
-   open blocking findings.
+   [`ReviewFixRound`](review/fix/fix.py) sends each blocking finding to the owner of its file, on the tool of its fixer's kind,
+   integrates the fixes, runs the done check and reviews again in confirm-only mode. A confirm round runs only the
+   lenses that still have open blocking findings.
 7. **The stop.** When blocking findings are still left, the record is written and the review raises
    `SETicketReviewBlocked`: the run stops, and the next review confirms only those findings. A lens with no valid
    verdict raises `SETicketReviewNoVerdict`, which stops the review without approving it.
@@ -1224,6 +1236,21 @@ The person approves a plan by writing `**Plan:** 🟢 Approved` on the first lin
 `await PlanApprovalGate(root, console).check("T5.06")` accepts it, once its view is current, and the run of the ticket
 passes the same check first. The person named for the approval runs `hscaffold ticket approve T5.06` from their own
 terminal, and `await TicketGroupApproval(root).approve(refs)` is its flow. Both refuse an agent.
+
+### Routing the agent kinds
+
+`TicketRun`, `TicketRunFactory`, `TicketWave` and `ReviewFixRound` each take an optional `routing`
+(`Optional[AgentRouting]`, from `engine/orchestrator/routing/`). When it is `None`, every agent of the run runs on the
+first tool of `ai-tools`, as before. When `TicketRun` is given none, it builds one from the configuration, and passes it
+on to its waves, its integrator and its review. The routing changes no configuration, pack or request
+([REQ-T06-16](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-16-agent-kinds-routed-to-several-ai-coding-tools.md)).
+
+| Class | Parameter | Used for |
+| --- | --- | --- |
+| `TicketRun` | `routing` | The gate check of each routed tool, the adapter of each task and the integrator and reviewer |
+| `TicketRunFactory` | `routing` | Passed to the `TicketRun` it builds |
+| `TicketWave` | `routing` | The tool and adapter of each task's worker, by its kind |
+| `ReviewFixRound` | `routing` | The adapter of each fixer, by its kind |
 
 ### Files each class owns
 

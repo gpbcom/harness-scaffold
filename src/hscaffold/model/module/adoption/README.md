@@ -66,6 +66,10 @@ rule asks:
 | [`screen/found/`](screen/found/) | `FoundScreen` | One screen found in an existing application, Proposed until a person confirms it, with its route and its source |
 | [`screen/miss/`](screen/miss/) | `ScreenMiss` | One screen or state that was not reached, with its account and its cause |
 | [`screen/inventory/`](screen/inventory/) | `ScreenInventory` | The content of `screen-inventory.json`: the screens found and the misses |
+| [`capture/`](capture/) | `ApplicationShotOutcome` | What one run did with one shot of a running application: taken, unchanged, failed, not reached, refused or not captured (T7.09) |
+| [`capture/target/`](capture/target/) | `ApplicationTarget` | One screen of a running application to reach, with its route, state, test account and interface |
+| [`capture/shot/`](capture/shot/) | `ApplicationShot` | One PNG to take of a running application, with its path, device, theme and sources digest |
+| [`capture/result/`](capture/result/) | `ApplicationShotResult` | What the run did with one shot: its outcome, and its cause when no new PNG is written |
 | [`scan/`](scan/) | `ScanGap`, `GapKind`, `ScanPart` | The parts of the project the scan could not read or did not scan |
 | [`scan/result/`](scan/result/) | `ScanResult` | Everything one scan found in one project |
 | [`scan/file/`](scan/file/) | `FileFinding` | One file or folder the scan found |
@@ -75,13 +79,13 @@ rule asks:
 | [`instruction/gap/`](instruction/gap/) | `InstructionGap`, `InstructionGapReason` | One instruction file not read, or one include not followed, with its reason |
 | [`instruction/extraction/`](instruction/extraction/) | `InstructionExtraction` | What the instruction step found: the files read, the rules, the context and the gaps |
 | [`state/`](state/) | `AdoptState` | What the steps of `adopt` share while they run, and the sources they could not read |
-| [`step/`](step/) | `AdoptStage` | The steps of `adopt`, in the order of the flow, including `SCREEN` for the screen step (T7.08) |
+| [`step/`](step/) | `AdoptStage` | The steps of `adopt`, in the order of the flow, including `SCREEN` for the screen step (T7.08) and `CAPTURE` for the capture step (T7.09) |
 
 The enums are in each folder's `enums.py`: `ExtractedRuleOrigin` and `ExtractedRuleStatus` in
 [`rule/enums.py`](rule/enums.py), `RuleSourceKind` in [`rule/source/enums.py`](rule/source/enums.py), `ReviewAction` and
 `ReviewGroup` in [`review/enums.py`](review/enums.py), `DecisionStatus` in [`review/decision/enums.py`](review/decision/enums.py),
 `UnreadFileReason` in [`linter/file/enums.py`](linter/file/enums.py), `GapKind` and `ScanPart` in
-[`scan/enums.py`](scan/enums.py), `InstructionGapReason` in [`instruction/gap/enums.py`](instruction/gap/enums.py), and
+[`scan/enums.py`](scan/enums.py), `InstructionGapReason` in [`instruction/gap/enums.py`](instruction/gap/enums.py), `ApplicationShotOutcome` in [`capture/enums.py`](capture/enums.py), and
 `AdoptStage` in [`step/enums.py`](step/enums.py). The models deliver the following specifications:
 
 | Delivers | Specification |
@@ -320,12 +324,20 @@ The mechanism, in the order the flow runs:
    source the extraction steps could not read. It validates on assignment, so a step that sets its result is checked at once.
 8. **The stages are ordered.** [`AdoptStage`](step/enums.py) lists the steps of `adopt` in the order of FL-F2-01: scan,
    instruction, linter, pipeline, inference, merge, review and install. `SCREEN` (T7.08) is the stage of the screen step,
-   which runs only with a graphical interface.
+   which runs only with a graphical interface. `CAPTURE` (T7.09) follows it, for the screenshots of the running
+   application.
 **The screens are proposed.** [`FoundScreen`](screen/found/found.py) is one screen of an existing application, with its
    route, its `ScreenOrigin` and, when a language pack found it, its file and line. [`ScreenMiss`](screen/miss/miss.py)
    records a screen or state that was not reached, with its account and its cause. [`ScreenInventory`](screen/inventory/inventory.py)
    gathers both, and is written to `screen-inventory.json` with every screen Proposed until a person confirms it
    (UC-F10-06, BR-F10-05).
+
+**The captures are described.** [`ApplicationTarget`](capture/target/target.py) is one screen to reach, with its
+   `route`, its `state`, an optional `account` and its `interface`. [`ApplicationShot`](capture/shot/shot.py) is one
+   PNG of it, with its `path`, `device`, `theme` and `sources` digest. [`ApplicationShotResult`](capture/result/result.py)
+   is what the run did with it: its `outcome`, an `ApplicationShotOutcome` (`taken`, `unchanged`, `failed`,
+   `not-reached`, `refused` or `not-captured`), and its `cause` when no new PNG is written. The rows the screenshots
+   leave in the manifest are described in the [spec models](../spec/README.md) (UC-F10-07).
 
 9. **The instruction step reports what it extracted.** [`InstructionExtraction`](instruction/extraction/extraction.py)
    holds the paths of the files read, the `ExtractedRule`s, the `RuleSource`s of the paragraphs that state no behaviour
@@ -425,6 +437,11 @@ python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/model/modul
 ```text
 adoption/
 ├── __init__.py            # Package marker, no code
+├── capture/               # The capture of the screenshots of a running application (T7.09)
+│   ├── enums.py           # ApplicationShotOutcome: taken, unchanged, failed, not-reached, refused, not-captured
+│   ├── target/            # ApplicationTarget: one screen to reach, with its route, state, account and interface
+│   ├── shot/              # ApplicationShot: one PNG to take, with its device, theme and sources digest
+│   └── result/            # ApplicationShotResult: the outcome of one shot, and its cause
 ├── importer/              # The import of a BMAD or OpenSpec project (T7.11)
 │   ├── enums.py           # ImportSource: BMAD or OpenSpec
 │   ├── change/            # ImportedChange: one OpenSpec change read as a delta

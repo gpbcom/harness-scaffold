@@ -230,6 +230,7 @@ class JournalRecorder:
         started: Optional[str] = None,
         ended: Optional[str] = None,
         handoff: Optional[str] = None,
+        tool: Optional[str] = None,
     ) -> JournalTask:
         """Build one validated task from kebab-case keys.
 
@@ -240,6 +241,7 @@ class JournalRecorder:
             started (Optional[str]): The start time, ISO 8601.
             ended (Optional[str]): The end time, ISO 8601.
             handoff (Optional[str]): The path of the patch.
+            tool (Optional[str]): The AI coding tool the task last started on.
 
         Returns:
             JournalTask: The validated task.
@@ -254,6 +256,8 @@ class JournalRecorder:
             data["ended"] = ended
         if handoff is not None:
             data["handoff"] = handoff
+        if tool is not None:
+            data["tool"] = tool
         try:
             return JournalTask.model_validate(data)
         except (SEInvalidJournalTaskException, ValidationError) as error:
@@ -550,11 +554,12 @@ class JournalRecorder:
         self.logger.info("Adopted the plan of %s with %d tasks.", self.ticket, len(adopted.tasks))
         return adopted
 
-    def task_started(self, task_id: str) -> RunJournal:
+    def task_started(self, task_id: str, tool: Optional[str] = None) -> RunJournal:
         """Record the start of a task.
 
         Args:
             task_id (str): The id of the task.
+            tool (Optional[str]): The AI coding tool the task starts on, none recorded when ``None``.
 
         Returns:
             RunJournal: The saved journal.
@@ -563,6 +568,7 @@ class JournalRecorder:
             SEJournalMissing: If there is no journal.
             SEJournalUnknownTask: If the id is not in the journal.
             SEJournalTaskIntegrated: If the task is integrated.
+            SEJournalTransitionRefused: If the model refuses the tool.
             SEJournalUnreadable: If the journal cannot be read.
             SEJournalUnwritable: If the journal cannot be written.
         """
@@ -570,7 +576,8 @@ class JournalRecorder:
         task = self._find(journal, task_id)
         self._refuse_integrated(task)
         self.logger.debug("Starting the task %s from %s.", task_id, task.state.value)
-        started = self._build_task(task.id, task.digest, JournalTaskState.RUNNING, started=self._stamp())
+        self.logger.debug("Starting the task %s on the tool %s.", task_id, tool)
+        started = self._build_task(task.id, task.digest, JournalTaskState.RUNNING, started=self._stamp(), tool=tool)
         return self._commit(journal, started)
 
     def task_ended(self, task_id: str, state: JournalTaskState, handoff: Optional[str] = None) -> RunJournal:
@@ -612,6 +619,7 @@ class JournalRecorder:
             started=task.started.isoformat() if task.started else None,
             ended=self._stamp(),
             handoff=handoff,
+            tool=task.tool,
         )
         return self._commit(journal, ended)
 
@@ -645,6 +653,7 @@ class JournalRecorder:
                     started=task.started.isoformat() if task.started else None,
                     ended=task.ended.isoformat() if task.ended else None,
                     handoff=task.handoff,
+                    tool=task.tool,
                 )
                 return self._commit(journal, integrated)
             case _:

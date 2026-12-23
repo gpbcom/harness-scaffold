@@ -1,0 +1,78 @@
+{
+ "ticket": "T7.09",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T7.09/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/model/module/adoption/capture/__init__.py src/hscaffold/model/module/adoption/capture/enums.py src/hscaffold/model/module/adoption/capture/result/__init__.py src/hscaffold/model/module/adoption/capture/result/exception/__init__.py src/hscaffold/model/module/adoption/capture/result/exception/application_shot_result_exceptions.py src/hscaffold/model/module/adoption/capture/result/result.py src/hscaffold/model/module/adoption/capture/shot/__init__.py src/hscaffold/model/module/adoption/capture/shot/exception/__init__.py src/hscaffold/model/module/adoption/capture/shot/exception/application_shot_exceptions.py src/hscaffold/model/module/adoption/capture/shot/shot.py src/hscaffold/model/module/adoption/capture/target/__init__.py src/hscaffold/model/module/adoption/capture/target/exception/__init__.py src/hscaffold/model/module/adoption/capture/target/exception/application_target_exceptions.py src/hscaffold/model/module/adoption/capture/target/target.py src/hscaffold/model/module/adoption/step/enums.py src/hscaffold/model/module/spec/screenshot/manifest/entry/entry.py src/hscaffold/model/module/spec/screenshot/manifest/entry/exception/__init__.py src/hscaffold/model/module/spec/screenshot/manifest/entry/exception/screenshot_entry_exceptions.py src/hscaffold/module/adoption/capture/__init__.py src/hscaffold/module/adoption/capture/account/__init__.py src/hscaffold/module/adoption/capture/account/account.py src/hscaffold/module/adoption/capture/browser/__init__.py src/hscaffold/module/adoption/capture/browser/browser.py src/hscaffold/module/adoption/capture/browser/factory/__init__.py src/hscaffold/module/adoption/capture/browser/factory/factory.py src/hscaffold/module/adoption/capture/exception/__init__.py src/hscaffold/module/adoption/capture/exception/adoption_capture_errors.py src/hscaffold/module/adoption/capture/plan/__init__.py src/hscaffold/module/adoption/capture/plan/plan.py src/hscaffold/module/adoption/capture/report/__init__.py src/hscaffold/module/adoption/capture/report/report.py src/hscaffold/module/adoption/capture/request/__init__.py src/hscaffold/module/adoption/capture/request/request.py src/hscaffold/module/adoption/capture/run/__init__.py src/hscaffold/module/adoption/capture/run/factory/__init__.py src/hscaffold/module/adoption/capture/run/factory/factory.py src/hscaffold/module/adoption/capture/run/run.py src/hscaffold/module/adoption/capture/source/__init__.py src/hscaffold/module/adoption/capture/source/source.py src/hscaffold/module/adoption/capture/step/__init__.py src/hscaffold/module/adoption/capture/step/step.py tests/model/module/adoption/capture/result/test_result.py tests/model/module/adoption/capture/shot/test_shot.py tests/model/module/adoption/capture/target/test_target.py tests/model/module/adoption/capture/test_enums.py tests/model/module/adoption/step/test_enums.py tests/model/module/spec/screenshot/manifest/entry/test_entry.py tests/module/adoption/capture/account/test_account.py tests/module/adoption/capture/browser/conftest.py tests/module/adoption/capture/browser/factory/test_factory.py tests/module/adoption/capture/browser/stand_in_site.py tests/module/adoption/capture/browser/test_browser.py tests/module/adoption/capture/exception/test_adoption_capture_errors.py tests/module/adoption/capture/plan/test_plan.py tests/module/adoption/capture/report/test_report.py tests/module/adoption/capture/request/test_request.py tests/module/adoption/capture/run/factory/test_factory.py tests/module/adoption/capture/run/run/conftest.py tests/module/adoption/capture/run/run/helpers.py tests/module/adoption/capture/run/run/test_cleanup.py tests/module/adoption/capture/run/run/test_outcome.py tests/module/adoption/capture/run/run/test_refusal.py tests/module/adoption/capture/run/stand_in_capture.py tests/module/adoption/capture/run/stand_in_factory.py tests/module/adoption/capture/source/test_source.py tests/module/adoption/capture/step/step/conftest.py tests/module/adoption/capture/step/step/helpers.py tests/module/adoption/capture/step/step/test_capture.py tests/module/adoption/capture/step/step/test_cleanup.py tests/module/adoption/capture/step/step/test_refusal.py tests/module/adoption/capture/step/step/test_secret.py tests/module/spec/screenshot/manifest/test_manifest.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T7.09/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/model/module/adoption/capture/__init__.py src/hscaffold/model/module/adoption/capture/enums.py src/hscaffold/model/module/adoption/capture/result/__init__.py src/hscaffold/model/module/adoption/capture/result/exception/__init__.py src/hscaffold/model/module/adoption/capture/result/exception/application_shot_result_exceptions.py src/hscaffold/model/module/adoption/capture/result/result.py src/hscaffold/model/module/adoption/capture/shot/__init__.py src/hscaffold/model/module/adoption/capture/shot/exception/__init__.py src/hscaffold/model/module/adoption/capture/shot/exception/application_shot_exceptions.py src/hscaffold/model/module/adoption/capture/shot/shot.py src/hscaffold/model/module/adoption/capture/target/__init__.py src/hscaffold/model/module/adoption/capture/target/exception/__init__.py src/hscaffold/model/module/adoption/capture/target/exception/application_target_exceptions.py src/hscaffold/model/module/adoption/capture/target/target.py src/hscaffold/model/module/adoption/step/enums.py src/hscaffold/model/module/spec/screenshot/manifest/entry/entry.py src/hscaffold/model/module/spec/screenshot/manifest/entry/exception/__init__.py src/hscaffold/model/module/spec/screenshot/manifest/entry/exception/screenshot_entry_exceptions.py src/hscaffold/module/adoption/capture/__init__.py src/hscaffold/module/adoption/capture/account/__init__.py src/hscaffold/module/adoption/capture/account/account.py src/hscaffold/module/adoption/capture/browser/__init__.py src/hscaffold/module/adoption/capture/browser/browser.py src/hscaffold/module/adoption/capture/browser/factory/__init__.py src/hscaffold/module/adoption/capture/browser/factory/factory.py src/hscaffold/module/adoption/capture/exception/__init__.py src/hscaffold/module/adoption/capture/exception/adoption_capture_errors.py src/hscaffold/module/adoption/capture/plan/__init__.py src/hscaffold/module/adoption/capture/plan/plan.py src/hscaffold/module/adoption/capture/report/__init__.py src/hscaffold/module/adoption/capture/report/report.py src/hscaffold/module/adoption/capture/request/__init__.py src/hscaffold/module/adoption/capture/request/request.py src/hscaffold/module/adoption/capture/run/__init__.py src/hscaffold/module/adoption/capture/run/factory/__init__.py src/hscaffold/module/adoption/capture/run/factory/factory.py src/hscaffold/module/adoption/capture/run/run.py src/hscaffold/module/adoption/capture/source/__init__.py src/hscaffold/module/adoption/capture/source/source.py src/hscaffold/module/adoption/capture/step/__init__.py src/hscaffold/module/adoption/capture/step/step.py tests/model/module/adoption/capture/result/test_result.py tests/model/module/adoption/capture/shot/test_shot.py tests/model/module/adoption/capture/target/test_target.py tests/model/module/adoption/capture/test_enums.py tests/model/module/adoption/step/test_enums.py tests/model/module/spec/screenshot/manifest/entry/test_entry.py tests/module/adoption/capture/account/test_account.py tests/module/adoption/capture/browser/conftest.py tests/module/adoption/capture/browser/factory/test_factory.py tests/module/adoption/capture/browser/stand_in_site.py tests/module/adoption/capture/browser/test_browser.py tests/module/adoption/capture/exception/test_adoption_capture_errors.py tests/module/adoption/capture/plan/test_plan.py tests/module/adoption/capture/report/test_report.py tests/module/adoption/capture/request/test_request.py tests/module/adoption/capture/run/factory/test_factory.py tests/module/adoption/capture/run/run/conftest.py tests/module/adoption/capture/run/run/helpers.py tests/module/adoption/capture/run/run/test_cleanup.py tests/module/adoption/capture/run/run/test_outcome.py tests/module/adoption/capture/run/run/test_refusal.py tests/module/adoption/capture/run/stand_in_capture.py tests/module/adoption/capture/run/stand_in_factory.py tests/module/adoption/capture/source/test_source.py tests/module/adoption/capture/step/step/conftest.py tests/module/adoption/capture/step/step/helpers.py tests/module/adoption/capture/step/step/test_capture.py tests/module/adoption/capture/step/step/test_cleanup.py tests/module/adoption/capture/step/step/test_refusal.py tests/module/adoption/capture/step/step/test_secret.py tests/module/spec/screenshot/manifest/test_manifest.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T7.09/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T7.09/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-152297-ybwdcf6d-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T7.09/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T7.09/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T7.09",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T7.09/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T7.09",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T7.09/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

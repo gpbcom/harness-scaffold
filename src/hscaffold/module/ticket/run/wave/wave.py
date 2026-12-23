@@ -8,6 +8,7 @@ from typing import ClassVar, Dict, List, Optional, Set, Tuple
 
 # First-party imports
 from hscaffold.engine.orchestrator.limit.gate import LimitGate
+from hscaffold.engine.orchestrator.routing.routing import AgentRouting
 from hscaffold.engine.orchestrator.run.journal.journal import JournalRecorder
 from hscaffold.engine.orchestrator.worktree.handoff.exception import (
     SEHandoffMissingError,
@@ -18,6 +19,7 @@ from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
 from hscaffold.model.engine.orchestrator.run.journal.enums import JournalTaskState
 from hscaffold.model.engine.orchestrator.worktree.handoff.enums import HandoffStatus
+from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
 from hscaffold.module.ticket.progress.progress import TicketProgressFile
 from hscaffold.module.ticket.run.exception import SETicketRunTaskFailed
 from hscaffold.module.ticket.run.integration.integration import TicketIntegration
@@ -46,6 +48,8 @@ class TicketWave:
         progress (TicketProgressFile): The progress file, where the events are written.
         load (TicketTestLoad): What checks that the tests of a test-writer load.
         limit (LimitGate): The limit of agents at once.
+        routing (Optional[AgentRouting]): The tool of each agent kind, ``None`` when every worker runs on
+            ``adapter``.
         running (int): The number of workers running now.
         reported (Set[Tuple[str, str]]): The skipped loadings already written as events.
         handoffs (HandoffFile): The hand-offs of the ticket.
@@ -75,6 +79,7 @@ class TicketWave:
         progress: TicketProgressFile,
         load: TicketTestLoad,
         limit: LimitGate,
+        routing: Optional[AgentRouting] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the wave runner.
@@ -89,6 +94,7 @@ class TicketWave:
             progress (TicketProgressFile): The progress file.
             load (TicketTestLoad): What checks that the tests of a test-writer load.
             limit (LimitGate): The limit of agents at once.
+            routing (Optional[AgentRouting]): The tool of each agent kind, every worker on ``adapter`` when ``None``.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
         """
         self.root = root
@@ -100,6 +106,7 @@ class TicketWave:
         self.progress = progress
         self.load = load
         self.limit = limit
+        self.routing = routing
         self.running = 0
         self.reported: Set[Tuple[str, str]] = set()
         self.handoffs = HandoffFile(root, ticket_id)
@@ -249,13 +256,23 @@ class TicketWave:
 
         Returns:
             TaskWorker: The worker, once its worktree is closed.
+
+        Raises:
+            SERoutingToolMissingError: When the kind of the task has no tool, or its tool has no adapter.
         """
         await self._slot()
         self.logger.info("The task %s starts.", task.id)
         try:
+            adapter = self.adapter
+            tool: Optional[str] = None
+            if self.routing is not None:
+                kind = AgentKind(task.agent)
+                tool = self.routing.tool_for(kind)
+                adapter = self.routing.adapter_for(kind)
+                self.logger.debug("The %s agent is routed to %s.", kind.value, tool)
             if record:
-                self.recorder.task_started(task.id)
-            worker = TaskWorkerFactory(self.root, self.ticket_id, task, self.adapter, self.load, instruction).create()
+                self.recorder.task_started(task.id, tool)
+            worker = TaskWorkerFactory(self.root, self.ticket_id, task, adapter, self.load, instruction).create()
             await worker.execute()
         finally:
             self.running -= 1

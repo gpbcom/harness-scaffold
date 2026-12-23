@@ -180,5 +180,5 @@ class TestPackageWorkflows:
     @pytest.mark.parametrize("name", NAMES)
     def test_the_pull_request_and_the_push_triggers_stay(self, name: str) -> None:
         on = triggers(name)
-        assert set(on) == {"pull_request", "push", "workflow_dispatch"}
+        assert set(on) == {"pull_request", "push", "workflow_dispatch", "workflow_call"}
         assert on["push"]["branches"] == ["develop", "master"]

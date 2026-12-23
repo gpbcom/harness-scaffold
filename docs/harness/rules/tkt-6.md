@@ -191,4 +191,5 @@ or a failure of five offenders does not go to each of them, and
 `tests/harness/workflows/offenders/test_offender_routing.py` when an offender named in a verify failure's detail, or a
 path without `.py` or with its line, does not reach the task that owns it in the first fix round, or when a file no
 task owns gets a fixer; `tests/ci/images/test_os_packages_refresh.py` fails when a `Dockerfile` upgrades its
-OS packages without the refresh argument, or when `images.yml` does not give it a new value on every run.
+OS packages without the refresh argument, or when `images.yml` does not give it a new value on every run. `tests/harness/checks/failures/test_checks_failing_tests.py` fails when a pytest failure whose output names no
+changed file goes to the folder of the tests rather than to each test file pytest names as failing, once each.

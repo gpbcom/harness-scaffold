@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, List, Optional, Tuple
+from typing import ClassVar, Dict, List, Optional, Tuple
 
 # First-party imports
 from bootstrap_harness.layout.backend_layout import BackendLayout
@@ -23,6 +23,8 @@ class FailingFiles:
         EXCERPT_MAX (int): The most characters kept of a line for one of the several files it names.
         QUOTED (re.Pattern[str]): A string literal as pytest prints it, in single or double quotes.
         ESCAPED_NEWLINE (str): The escape of a line end inside a printed string literal.
+        SUMMARY_LINE (re.Pattern[str]): A line of pytest's short summary, which names the file of a failed test.
+        TEST_LOCATION (re.Pattern[str]): The line of a traceback that names a test file and its line.
         logger (Logger): Logger instance.
 
     Notes:
@@ -37,6 +39,9 @@ class FailingFiles:
           holds a heading has its whole text quoted on one ``E`` line, and the files that text mentions were sent the
           failure (T0.11: ``mkdocs.yml``, ``pyproject.toml`` and ``uv.lock``, whose fixers were blocked on the
           README). The file the test reads is still named, on the source line pytest prints above.
+        - **A failed test names its file, changed or not** (``failing_tests``): a test the ticket did not change failed
+          on the ticket's code, its output named no changed file, and the failure went to the folder ``tests``, which
+          no task owns, so no fix ran (T7.08).
     """
 
     FAILING_FILES_MAX: ClassVar[int] = 10
@@ -48,6 +53,10 @@ class FailingFiles:
     EXCERPT_MAX: ClassVar[int] = 400
     QUOTED: ClassVar[re.Pattern[str]] = re.compile(r"'(?:[^'\\\n]|\\.)*'|\"(?:[^\"\\\n]|\\.)*\"")
     ESCAPED_NEWLINE: ClassVar[str] = "\\n"
+    SUMMARY_LINE: ClassVar[re.Pattern[str]] = re.compile(r"^(?:FAILED|ERROR) (?P<path>[\w.\-/]+\.py)(?=::| - |$)")
+    TEST_LOCATION: ClassVar[re.Pattern[str]] = re.compile(
+        r"^(?P<path>(?:[\w.\-]+/)*(?:test_[\w.\-]+|conftest)\.py):\d+: \w+"
+    )
 
     def __init__(self, logger: Optional[Logger] = None) -> None:
         """Create the routing.
@@ -171,6 +180,39 @@ class FailingFiles:
                 self.FAILING_FILES_MAX,
             )
         return sorted(found, key=lambda pair: order.get(pair[0], 0))[: self.FAILING_FILES_MAX]
+
+    def failing_tests(self, out: str, root: Path) -> List[Tuple[str, str]]:
+        """Return the test files pytest names as failing, each with the output lines that name it.
+
+        Args:
+            out (str): The output of pytest.
+            root (Path): The tree pytest ran in.
+
+        Returns:
+            List[Tuple[str, str]]: Each file of the tree named, in the order of the output, with its lines.
+
+        Notes:
+            The files are those of the ``FAILED`` and ``ERROR`` lines of the short summary; an output without them
+            gives those of its ``<test file>:<line>:`` locations. More than ``FAILING_FILES_MAX`` files are cut to that
+            many, with a warning.
+        """
+        summary: Dict[str, List[str]] = {}
+        locations: Dict[str, List[str]] = {}
+        for line in out.splitlines():
+            for pattern, found in ((self.SUMMARY_LINE, summary), (self.TEST_LOCATION, locations)):
+                match = pattern.match(line)
+                if match and (root / match.group("path")).is_file():
+                    found.setdefault(match.group("path"), []).append(line[: self.EXCERPT_MAX])
+        named = [
+            (path, "\n".join([*locations.get(path, []), *summary.get(path, [])][: self.HIT_LINES_MAX]))
+            for path in (summary or locations)
+        ]
+        if len(named) > self.FAILING_FILES_MAX:
+            self.logger.warning(
+                "pytest names %d failing files: the failure goes to the first %d.", len(named), self.FAILING_FILES_MAX
+            )
+        self.logger.debug("pytest names %d failing test files.", len(named))
+        return named[: self.FAILING_FILES_MAX]
 
     def image_test_dockerfiles(self, out: str, files: List[str], root: Path) -> List[str]:
         """Return the Dockerfile of each package whose image tests (``<package>/tests/image/``) a failed check names.

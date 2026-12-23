@@ -27,10 +27,11 @@ class CheckCommands:
           (``GroupRuns``). Killing only the command left its pytest-xdist workers, node and docker children running.
         - **The cap leaves room for the full suite on a loaded machine** (TKT-6): at least three times the longest
           run of ``pytest tests`` recorded in a ticket's evidence, and half the verifier's Bash call at most. The
-          suite took up to 787 s on a quiet machine, and ran past the old 900 s cap with ten tickets running.
+          suite took up to 787 s on a quiet machine, and ran past the old 900 s cap with ten tickets running; it
+          then took 937 s (T5.29), past a third of the 2700 s cap, so the cap is now the verifier's half, 3600 s.
     """
 
-    TIMEOUT_S: ClassVar[int] = 2700
+    TIMEOUT_S: ClassVar[int] = 3600
     NOT_FOUND_CODE: ClassVar[int] = 127
     TIMED_OUT_CODE: ClassVar[int] = 124
 

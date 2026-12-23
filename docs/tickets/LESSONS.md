@@ -162,7 +162,8 @@ happened, so that each problem is closed once and never met twice
 | [L-160](#l-160) | 2026-12-22 | fixup run from the main checkout refused a ticket with its own home | 🟢 Closed |
 | [L-161](#l-161) | 2026-12-23 | A run stopped by hand left its agents' API throttle slots held | 🟢 Closed |
 | [L-162](#l-162) | 2026-12-23 | An unawaited coroutine used as a condition passed mypy | 🟢 Closed |
-| [L-163](#l-163) | 2026-12-23 | A ticket started in a checkout that lacked its merged prerequisite | 🟢 Closed |
+| [L-163](#l-163) | 2026-12-23 | The suite outgrew a third of the check cap, and every harness pull request failed | 🟢 Closed |
+| [L-164](#l-164) | 2026-12-23 | A ticket started in a checkout that lacked its merged prerequisite | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -2356,7 +2357,19 @@ happened, so that each problem is closed once and never met twice
 - **Test:** `tests/harness/checks/runs/test_mypy_error_codes.py`
 - **Rule:** [TKT-6](../../.claude/rules/tickets.md#tkt-6)
 
-### <a id="l-163"></a>L-163: A ticket started in a checkout that lacked its merged prerequisite
+### <a id="l-163"></a>L-163: The suite outgrew a third of the check cap, and every harness pull request failed
+
+- **Status:** 🟢 Closed
+- **Seen:** CI of #480, after T5.29 merged
+- **What happened:** T5.29 recorded a pytest run of 937.09 s in its evidence, so test_timeout_room failed on develop: 3
+  times 937 s is past the 2700 s cap, and the Bootstrap harness job of every pull request failed.
+- **Cause:** The cap was set from the longest run seen then (787 s), with no room for the suite to grow under load.
+- **Fix:** TIMEOUT_S is 3600 s, the most the verifier's 7200 s Bash call allows for two capped commands; the next growth
+  past 1200 s needs the suite split, not a larger cap.
+- **Test:** `tests/harness/checks/load/test_timeout_room.py`
+- **Rule:** [TKT-6](../../.claude/rules/tickets.md#tkt-6)
+
+### <a id="l-164"></a>L-164: A ticket started in a checkout that lacked its merged prerequisite
 
 - **Status:** 🟢 Closed
 - **Seen:** /ticket-run T3.12 in the main checkout on feature/tickets, 2026-12-23 09:51

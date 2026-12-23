@@ -26,13 +26,17 @@ The owner asked, on 2026-12-22, for two checks of the specifications: every pers
 4. **With no terminal (CI, a hook, a script), nothing waits**: an answer recorded earlier is used, and a finding with none fails the check. The failure line names the page, the question and the command that asks it in a terminal.
 5. **An agent never answers for the person.** An agent may clear a candidate pair of [BR-F4-14](../../02-functional/f04-specifications/business-rules/br-f4-14-two-pages-never-describe-one-persona-or-one-entity.md) before it becomes a question, but it never picks an option.
 
+## 🖋️ Decided by
+
+The owner, on 2026-12-22, answering "Do both, if the answer is not clear, refuse the change." when asked whether the two checks should refuse the change or only ask.
+
 ## 🌱 Consequences
 
 - A project whose pages passed `spec check` before can see it fail after an upgrade, once per page or pair nobody has answered about. Each recorded answer ends that finding until a page concerned changes.
 - The two checks can still be switched off in `specs.checks` (Proposed), which is today's behaviour.
 - The other semantic checks are unchanged: they only ask ([BR-F4-08](../../02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)).
 
-## 📍 Applies to
+## 🔗 Related
 
 [BR-F4-13](../../02-functional/f04-specifications/business-rules/br-f4-13-every-persona-and-every-entity-is-used.md), [BR-F4-14](../../02-functional/f04-specifications/business-rules/br-f4-14-two-pages-never-describe-one-persona-or-one-entity.md), [UC-F4-12](../../02-functional/f04-specifications/use-cases/uc-f4-12-check-that-every-persona-and-entity-is-used-and-named-once.md), [BR-F4-08](../../02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md), [D47](../vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md).
 

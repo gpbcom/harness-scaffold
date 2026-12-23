@@ -11,8 +11,9 @@
 
 <p align="center">
   <b>The board module</b> gives each branch of the repository its <b>verdict</b>, and <b>prunes</b> the merged and abandoned
-  ones after a <b>backup bundle</b>, so that a deleted branch can always be restored. The roadmap on the team's
-  project-management tool, the publication of branches and the releases come later in P6.
+  ones after a <b>backup bundle</b>, so that a deleted branch can always be restored. It also <b>publishes</b> a branch
+  with its automerge pull request. The roadmap on the team's project-management tool and the work in progress come later
+  in P6.
 </p>
 
 > [!NOTE]
@@ -21,8 +22,8 @@
 > builds the release (`hscaffold release`), T6.01 builds the creation of the board (`hscaffold board create`), and
 > T6.07 builds the customer issue forms and the approval label of an agent's issue, with the models of
 > [`model/module/board/`](../../model/module/board/README.md), and T6.09 builds the claims of a ticket, the flow
-> [`claim/`](claim/) (take, hand over, release and release when idle), which the [`claim` command](../../command/claim.py) calls as `hscaffold claim take|handover|release|idle`. The other tickets of P6 (the column mapping, the
-> publication and the work in progress) are still to come, in the sprints S17 and S18. What the adapters
+> [`claim/`](claim/) (take, hand over, release and release when idle), which the [`claim` command](../../command/claim.py) calls as `hscaffold claim take|handover|release|idle`, and T6.04 builds the publication of a branch with its automerge pull request, `hscaffold board publish`, in the folder [`publication/`](publication/). The other tickets of P6 (the column mapping and the
+> work in progress) are still to come, in the sprints S17 and S18. What the adapters
 > those tickets will call can do today is listed in the overview.
 
 ## 📑 Table of contents
@@ -54,6 +55,7 @@ project-management interface `ProjectToolAdapter` ([`tool.py`](../../extension/a
 | T6.05 | One verdict per branch, local and on the host, and `prune` after a backup bundle | [`branch/`](branch/), [`flow.py`](flow.py), [`command/board/branches.py`](../../command/board/branches.py) | [UC-F6-05](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-05-give-each-branch-its-verdict-and-prune.md), [E-F6-02](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-02-branch-verdict.md), [BR-F6-04](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-04-a-branch-is-deleted-only-after-a-backup.md) |
 | T6.09 | The claims of a ticket: a person claims it with a verified account, hands it over, releases it, or releases the claims left idle (the flow `TicketClaim`, called by the [`claim` command](../../command/claim.py)) | [`claim/`](claim/) | [UC-F9-03](../../../../docs/specs/02-functional/f09-team-collaboration/use-cases/uc-f9-03-claim-a-ticket.md), [UC-F9-06](../../../../docs/specs/02-functional/f09-team-collaboration/use-cases/uc-f9-06-hand-a-ticket-over-to-another-person.md), [E-F9-03](../../../../docs/specs/02-functional/f09-team-collaboration/data/e-f9-03-claim.md), [BR-F9-01](../../../../docs/specs/02-functional/f09-team-collaboration/business-rules/br-f9-01-one-person-per-ticket-at-a-time.md), [BR-F9-07](../../../../docs/specs/02-functional/f09-team-collaboration/business-rules/br-f9-07-a-claim-left-idle-is-released-after-a-set-time.md) |
 | T6.07 | The customer issue forms of each host, the issue an agent files with its approval label, and the refusal of the label's removal to an agent | [`issue/`](issue/), [`issue/form/`](issue/form/form.py), [`issue/filing/`](issue/filing/filing.py), [`issue/approval/`](issue/approval/approval.py), [`issue/exception/`](issue/exception/issue_errors.py) | [UC-F6-07](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-07-report-a-customer-issue.md), [BR-F6-05](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-05-one-board-item-per-phase-epic-and-ticket.md), [REQ-T08-04](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md) |
+| T6.04 | `hscaffold board publish [--title] [--body-file]`: the current branch is pushed and its pull request, with the automerge label and setting, is opened to its GitFlow base, or the open one is labelled. On plain Git only the push is done, and the missing pull request is reported | [`publication/`](publication/), [`publication/publication.py`](publication/publication.py), [`publication/branch/`](publication/branch/branch.py), [`publication/exception/`](publication/exception/publication_errors.py), [`command/board/publish.py`](../../command/board/publish.py) | [UC-F6-04](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-04-publish-a-branch-with-its-automerge-pull-request.md), [BR-F6-01](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-01-long-lived-branches-change-only-through-pull-requests.md) |
 
 ### What the roadmap will deliver
 
@@ -63,7 +65,6 @@ The planned paths are those of the roadmap, and each ticket's plan may name them
 | --- | --- | --- | --- |
 | T6.02 | The six ticket states mapped to columns, the first column of a new item, the local cache of the board, and the moves the ticket commands make at each step | `module/board/column/`, `module/board/move/`, `module/ticket/run/` | [UC-F6-02](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-02-move-a-card-as-its-ticket-progresses.md), [FL-F6-01](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/flows/fl-f6-01-a-ticket-from-backlog-to-done.md), [BR-F6-06](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-06-columns-map-to-each-tool-s-own-states.md) |
 | T6.03 | `hscaffold board`: the board in the terminal, with each ticket's worktree and pull request, and a plain form for CI | `module/board/view/`, `core/terminal/output/view/board/`, `command/board/show.py` | [UC-F6-03](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-03-show-the-board-in-the-terminal.md), [S-F6-01](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/screens/s-f6-01-board-in-the-terminal.md) |
-| T6.04 | Publish a branch with its automerge pull request (the command name `board publish` is Proposed) | `module/board/publication/`, `command/board/publish.py` | [UC-F6-04](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-04-publish-a-branch-with-its-automerge-pull-request.md), [BR-F6-01](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-01-long-lived-branches-change-only-through-pull-requests.md) |
 | T6.12 | Everyone's work in progress: each person, their claimed tickets and pull requests | `module/board/work/in/progress/` | [UC-F9-07](../../../../docs/specs/02-functional/f09-team-collaboration/use-cases/uc-f9-07-see-everyone-s-work-in-progress.md), [S-F9-01](../../../../docs/specs/02-functional/f09-team-collaboration/README.md) |
 | T6.14 | A card move also recomputes the tickets blocked by the moved one, paced under the tracker's write limits | `module/board/move/` | [BR-F6-07](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-07-a-card-move-updates-the-tickets-that-waited-on-it.md) |
 
@@ -273,6 +274,75 @@ flowchart TD
 The verdict of the idle rule is `IdleClaim`: the newer of the record's last activity and the modification time of
 `PROGRESS.md`, compared with the idle days, 7 by default, in UTC.
 
+### How a branch is published
+
+`hscaffold board publish` pushes the branch checked out in the project and opens its pull request, with the automerge
+label and setting, to the branch of its GitFlow base. The flow is `BranchPublication`
+([`publication.py`](publication/publication.py)), which uses `PublicationBranch`
+([`branch/`](publication/branch/branch.py)) for the GitFlow rule, and `GitHostAdapter` for the host. The refusals come
+before anything is pushed. It never merges: the host's automerge does, once CI passes (BR-F6-01, REQ-T08-04).
+
+```mermaid
+flowchart TD
+    cmd[hscaffold board publish --title --body-file] --> body[read the body file as UTF-8]
+    body --> current[PublicationBranch.current: the checked-out branch]
+    current --> check{long-lived, feature/tickets, or outside the prefixes?}
+    check -->|yes| refuse[SEPublicationBranchRefused: nothing is pushed]
+    check -->|no| base[base: main for release/ and hotfix/, development otherwise]
+    base --> push[GitHostAdapter.push_branch]
+    push -->|host refuses the branch| refuse2[SEPublicationBranchRefused]
+    push -->|host cannot push| nopush[warning: nothing is pushed, and what to do instead]
+    push -->|push fails| fail[SEPublicationPushFailed]
+    push --> plain{host has pull requests?}
+    plain -->|no| manual[print: git switch base, git merge --no-ff branch]
+    plain -->|yes| find[find the open pull request of the branch]
+    find -->|found| label[label it automerge]
+    find -->|none| open[open one to the base, with title and body]
+    open -->|refused or no answer| prefail[SEPublicationPullRequestRefused]
+    open -->|degraded| warn[warning: no pull request]
+    open -->|opened| label
+    label --> am[enable automerge, where the host has it]
+    am -->|refused| amfail[SEPublicationAutomergeRefused]
+    am --> done[print the address of the pull request]
+```
+
+1. **Read the body.** `--body-file` is read as UTF-8 text, and an empty body is used without it. An unreadable file
+   raises `SEPublicationBodyUnreadable` (exit code 2) before anything else.
+2. **Find the branch.** `PublicationBranch.current` reads the branch checked out in the project. A detached HEAD or a
+   folder that is no repository raises `SEPublicationBranchRefused` (exit code 2).
+3. **Refuse what must not be published.** `PublicationBranch.check` refuses, with exit code 2 and nothing pushed:
+   - the main and the development branch, which change only through pull requests;
+   - the shared `feature/tickets` branch;
+   - a name that starts with none of `feature/`, `bugfix/`, `release/` or `hotfix/`, or a bare prefix.
+4. **Choose the base.** `PublicationBranch.base` gives the main branch for `release/` and `hotfix/`, and the
+   development branch for the other prefixes.
+5. **Push.** The host pushes the branch. A host that reserves the branch raises `SEPublicationBranchRefused`; a refused,
+   unreachable or missing host raises `SEPublicationPushFailed` (exit code 1). A host that cannot push returns a
+   degradation: a warning says that nothing is pushed and what a person does instead, and the command ends with success.
+6. **Plain Git.** On a host without pull requests (plain Git, REQ-T03-05), the command prints the branch and its base,
+   then the two commands a person types to merge it: `git switch <base>` and `git merge --no-ff <branch>`. It ends with
+   success, and no pull request is made.
+7. **Find or open the pull request.** `find_pull_request` looks for an open pull request of the branch. When there is
+   none, `open_pull_request` opens one to the base, with the title (the branch name without `--title`) and the body. A
+   refusal or a silent host raises `SEPublicationPullRequestRefused` (exit code 1), with the branch still pushed. A
+   degradation is a warning, and the command ends with success. An existing pull request is reused, so a second run
+   opens none.
+8. **Label.** The label is `automerge`, or `git.automerge-label` of `harness.yaml` when it is set. On a host with
+   labels, a missing label is created with the colour `0e8a16`, and the pull request gets it when it lacks it. A refusal
+   to label raises `SEPublicationAutomergeRefused` (exit code 1).
+9. **Automerge.** On a host with automerge, the setting is turned on for the pull request, and a refusal raises
+   `SEPublicationAutomergeRefused` (exit code 1). A host with neither labels nor automerge gets a warning that the pull
+   request waits for a person.
+10. **Done.** The command prints the address of the pull request and ends with success. A host that refuses the
+    credential after the push raises `SEPublicationCredentialMissing` (exit code 1), which asks for
+    `hscaffold credentials set <host>`. A credential refused during the push itself surfaces as the host's own error.
+
+**Warnings of a degraded host.** Each step the host cannot do is printed as a warning and never raised, so that the
+command still ends with what it did. The warning names the reason and what a person does instead.
+
+**Nothing merges.** The flow never merges, deletes, protects, starts a workflow or releases. The merge is the automerge
+of the host, once the checks pass.
+
 ### The options of `prune`
 
 | Option | Effect |
@@ -374,6 +444,18 @@ classDiagram
     BranchJudge --> BranchTicket
     BranchSurvey --> BranchReport
     BranchReport --> BranchVerdict
+    class BranchPublication {
+        +title: Optional~str~
+        +body_file: Optional~Path~
+        +publish() int
+    }
+    class PublicationBranch {
+        +check(branch)
+        +base(branch) str
+        +current() str
+    }
+    BoardFlow <|-- BranchPublication
+    BranchPublication --> PublicationBranch
     class IssueFormRender {
         +render(config) Tuple
         +report(config) IssueFormReport
@@ -548,6 +630,10 @@ board/
 │   ├── exception/     # The SEIssue errors: filing failed or unavailable
 │   ├── filing/        # CustomerIssueFiling: the issue on the host, then the first column
 │   └── form/          # IssueFormRender: the issue forms rendered from the host's templates
+├── publication/       # The publication of a branch with its automerge pull request
+│   ├── branch/        # PublicationBranch: the GitFlow rule of the branch, its base and its refusals
+│   ├── exception/     # The SEPublication errors
+│   └── publication.py # BranchPublication: push, pull request, automerge label and automerge
 ├── release/           # ReleaseFlow: the release, its suites, its reports and its documents, one entity per folder
 ├── README.md          # This page
 └── __init__.py        # The package
@@ -555,7 +641,8 @@ board/
 
 ## 🧪 Testing
 
-The tests of the folder are in `tests/module/board/`, mirroring its tree (`board/`, `branch/` and `exception/`). They
+The tests of the folder are in `tests/module/board/`, mirroring its tree (`board/`, `branch/`, `claim/`, `issue/`,
+`publication/` and `release/`), and the test of the `board publish` command is in `tests/command/board/publish/`. They
 run with:
 
 ```bash

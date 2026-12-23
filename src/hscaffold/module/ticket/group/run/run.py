@@ -20,11 +20,13 @@ from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.module.ticket.row.row import RoadmapTicketRow
 from hscaffold.model.module.ticket.start.enums import StartPlace, StartState
 from hscaffold.model.module.ticket.start.verdict.verdict import StartVerdict
+from hscaffold.module.ticket.assignee.assignee import TicketAssignee
 from hscaffold.module.ticket.finish.factory.factory import TicketFinishFactory
 from hscaffold.module.ticket.group.checkout.checkout import TicketCheckout
 from hscaffold.module.ticket.group.group import TicketGroup
 from hscaffold.module.ticket.run.factory.factory import TicketRunFactory
 from hscaffold.module.ticket.run.run import TicketRun
+from hscaffold.module.ticket.start.rule.assignee.assignee import StartAssignee
 from hscaffold.module.ticket.start.rule.rule import StartRule
 
 
@@ -45,6 +47,8 @@ class TicketGroupRun(AsyncRunnable):
         group (Optional[TicketGroup]): The group resolver, a new one when ``None``.
         rule (Optional[StartRule]): The start rule, built from the configuration when ``None``.
         host (Optional[GitHostAdapter]): The Git host adapter of the finish, the configured one when ``None``.
+        assignee (Optional[TicketAssignee]): The claim of the tickets, built in ``initialize`` when ``None``.
+        own (List[str]): The tickets the person starting holds, empty until ``initialize``.
         finished (List[str]): The tickets whose finish ended with ``SUCCESS``.
         exit_code (ExitCode): ``FAILURE`` until ``run`` ends with no ticket stopped.
         started (List[str]): The tickets started, in start order.
@@ -62,6 +66,8 @@ class TicketGroupRun(AsyncRunnable):
     Notes:
         - A ticket is never started twice: it leaves the pending list when it starts.
         - Held tickets are reported but do not fail the run.
+        - The tickets are claimed in ``initialize``, before any agent starts (BR-F5-11).
+        - **A ticket of someone else never runs, not even to be finished or reviewed.**
         - One ticket runs through ``TicketRun`` directly, so that a run that started before resumes, but it is held
           first when a prerequisite or a file keeps it from starting.
         - A run that ends with the push approved is finished: one commit and one pull request (UC-F5-08). The exit
@@ -87,6 +93,7 @@ class TicketGroupRun(AsyncRunnable):
         group: Optional[TicketGroup] = None,
         rule: Optional[StartRule] = None,
         host: Optional[GitHostAdapter] = None,
+        assignee: Optional[TicketAssignee] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the run.
@@ -100,6 +107,7 @@ class TicketGroupRun(AsyncRunnable):
             group (Optional[TicketGroup]): The group resolver, a new one when ``None``.
             rule (Optional[StartRule]): The start rule, built from the configuration when ``None``.
             host (Optional[GitHostAdapter]): The Git host adapter, the configured one when ``None``.
+            assignee (Optional[TicketAssignee]): The claim of the tickets, a new one when ``None``.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
         """
         super().__init__()
@@ -111,6 +119,8 @@ class TicketGroupRun(AsyncRunnable):
         self.group = group
         self.rule = rule
         self.host = host
+        self.assignee = assignee
+        self.own: List[str] = []
         self.finished: List[str] = []
         self.exit_code = ExitCode.FAILURE
         self.started: List[str] = []
@@ -136,6 +146,22 @@ class TicketGroupRun(AsyncRunnable):
             bool: ``True`` when at least one held ticket has no other reason.
         """
         return any(reasons == [StartRule.LIMIT_REASON] for reasons in self.held.values())
+
+    def _claim(self, ticket_ids: Sequence[str], config: HarnessConfig, limit: LimitGate) -> None:
+        """Claim the tickets, then build the start rule with its assignee condition when none was given.
+
+        Args:
+            ticket_ids (Sequence[str]): The tickets to claim.
+            config (HarnessConfig): The configuration of the harness.
+            limit (LimitGate): The limit gate of the start rule.
+        """
+        assignee = self.assignee if self.assignee else TicketAssignee(self.root, self.console)
+        self.assignee = assignee
+        self.own = assignee.ensure(ticket_ids)
+        self.logger.info("The person starting holds %d of %d tickets.", len(self.own), len(ticket_ids))
+        if self.rule is None:
+            condition = StartAssignee(self.own, assignee.active())
+            self.rule = StartRule(self.root, config, limit, assignee=condition)
 
     def _report_held(self) -> None:
         """Print one line for each held ticket."""
@@ -253,7 +279,7 @@ class TicketGroupRun(AsyncRunnable):
         return finish.exit_code
 
     async def _held_single(self, rule: StartRule, row: RoadmapTicketRow) -> bool:
-        """Tell whether the one ticket is held by a prerequisite or a file, which the gate of its run cannot judge.
+        """Tell whether the one ticket is held by its assignee, a prerequisite or a file, which its run cannot judge.
 
         Args:
             rule (StartRule): The start rule.
@@ -273,7 +299,10 @@ class TicketGroupRun(AsyncRunnable):
             StartRule.LIMIT_REASON,
         }
         reasons = [reason for reason in verdict.reasons if reason not in own]
-        if verdict.state is StartState.HELD and reasons:
+        unassigned = rule.assignee.reason(row.id) if rule.assignee is not None else None
+        if unassigned is not None and unassigned not in reasons:
+            reasons.append(unassigned)
+        if reasons:
             self.logger.info("The ticket %s is held by %d reasons.", row.id, len(reasons))
             self.held[row.id] = reasons
             return True
@@ -354,7 +383,7 @@ class TicketGroupRun(AsyncRunnable):
     ############################
 
     async def initialize(self) -> None:
-        """Build the run of the one ticket, or resolve the group and build the start rule."""
+        """Claim the tickets, then build the run of the one ticket, or resolve the group and build the start rule."""
         group = self.group if self.group else TicketGroup(self.root, self.console)
         self.group = group
         if group.is_single(self.refs):
@@ -362,7 +391,7 @@ class TicketGroupRun(AsyncRunnable):
             ticket_id = self.refs[0].strip()
             config = group.harness()
             self.limit = self.limit if self.limit else LimitGate(MachineMeter(), config.orchestrator)
-            self.rule = self.rule if self.rule else StartRule(self.root, config, self.limit)
+            self._claim([ticket_id], config, self.limit)
             self.rows = group.members(self.refs)
             self.single = TicketRunFactory(self.root, ticket_id, self.console, self.adapter, limit=self.limit).create()
             return
@@ -371,7 +400,7 @@ class TicketGroupRun(AsyncRunnable):
         self.rows = await group.resolve(self.refs)
         self.left_out = list(group.left_out)
         self.limit = self.limit if self.limit else LimitGate(MachineMeter(), config.orchestrator)
-        self.rule = self.rule if self.rule else StartRule(self.root, config, self.limit)
+        self._claim([row.id for row in self.rows], config, self.limit)
         self.logger.info("The group holds %d tickets to judge.", len(self.rows))
 
     async def run(self) -> None:

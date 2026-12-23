@@ -16,6 +16,7 @@ from hscaffold.module.setup.generation.pack.set import PackSet
 from hscaffold.module.ticket.exception import SETicketPlanUnreadable
 from hscaffold.module.ticket.plan.document.document import TicketPlanFile
 from hscaffold.module.ticket.plan.fact.fact import PlannerFacts
+from hscaffold.module.ticket.start.rule.assignee.assignee import StartAssignee
 from hscaffold.module.ticket.start.rule.done.done import DoneTickets
 from hscaffold.module.ticket.start.rule.mergeable.set import MergeableFileSet
 from hscaffold.module.ticket.start.rule.record.record import TicketRunRecord
@@ -38,6 +39,7 @@ class StartRule:
         done (DoneTickets): The reader of the done tickets.
         mergeable (MergeableFileSet): The mergeable files of the configured packs.
         record (TicketRunRecord): The record of the runs.
+        assignee (Optional[StartAssignee]): The assignee condition, no condition when ``None``.
         logger (Logger): The logger of the class.
     """
 
@@ -59,6 +61,7 @@ class StartRule:
         done: Optional[DoneTickets] = None,
         mergeable: Optional[MergeableFileSet] = None,
         record: Optional[TicketRunRecord] = None,
+        assignee: Optional[StartAssignee] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the rule.
@@ -70,6 +73,7 @@ class StartRule:
             done (Optional[DoneTickets]): The done tickets reader, a new one when ``None``.
             mergeable (Optional[MergeableFileSet]): The mergeable files, those of the packs when ``None``.
             record (Optional[TicketRunRecord]): The run record, a new one when ``None``.
+            assignee (Optional[StartAssignee]): The assignee condition, no condition when ``None``.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
         """
         self.root = root
@@ -78,6 +82,7 @@ class StartRule:
         self.done = done if done else DoneTickets(root, config.git.development_branch)
         self.mergeable = mergeable if mergeable else MergeableFileSet(PackSet().packs(config))
         self.record = record if record else TicketRunRecord(root)
+        self.assignee = assignee
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -209,6 +214,22 @@ class StartRule:
         self.logger.debug("Found %d overlapping pairs.", len(pairs))
         return sorted(pairs)
 
+    def unforceable(self, verdict: StartVerdict) -> List[str]:
+        """Give the reasons of one verdict that ``--force`` never skips.
+
+        Args:
+            verdict (StartVerdict): The verdict of a ticket.
+
+        Returns:
+            List[str]: The reasons of the assignee condition, in order, empty without an assignee condition.
+        """
+        if self.assignee is None:
+            self.logger.debug("No assignee condition, every reason of %s can be forced.", verdict.ticket)
+            return []
+        reasons = [reason for reason in verdict.reasons if self.assignee.is_reason(reason)]
+        self.logger.debug("%d reasons of %s are never forced.", len(reasons), verdict.ticket)
+        return reasons
+
     async def judge(self, row: RoadmapTicketRow, group: Sequence[str], running: Set[str]) -> StartVerdict:
         """Judge whether one ticket may start.
 
@@ -249,6 +270,9 @@ class StartRule:
                 place = StartPlace.WORKTREE
             if self.limit.over_machine_limit():
                 reasons.append(self.LIMIT_REASON)
+        unassigned = self.assignee.reason(row.id) if self.assignee is not None else None
+        if unassigned is not None:
+            reasons.append(unassigned)
         if reasons:
             self.logger.info("The ticket %s is held by %d reasons.", row.id, len(reasons))
             return StartVerdict(ticket=row.id, state=StartState.HELD, reasons=reasons)

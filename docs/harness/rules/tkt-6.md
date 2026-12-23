@@ -33,7 +33,9 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
    gives each project its own, so that no file is found under two module names; mypy and pytest run with every
    workspace member installed (`uv run --all-packages`), as CI installs them (`uv sync --locked --all-packages`), since the
    workspace root is no package; and package tests, like the repository's, need no docstrings (ruff `D` off in
-   `**/tests/**`), as `AGENT.md` says.
+   `**/tests/**`), as `AGENT.md` says. **mypy reads its settings from `pyproject.toml`, with the error codes
+   `truthy-bool` and `unused-awaitable` on**, so that a coroutine used as a condition without its `await`, always true,
+   and a dropped awaitable fail the type check (L-162).
    **A ticket that changes the harness or CI Python** (`.claude/`, `.github/scripts/`: TKT-33) gets what CI's
    `repository` job runs for it: `ruff check` and `ruff format --check` on the changed files and `pytest tests -n 2`;
    CI runs no mypy there, so neither does `checks.py` (the check says so), and no package's own tests run for it.
@@ -166,7 +168,8 @@ alone, that a test passing then is no failure, that only a test failing twice re
 the retry did not clear on an overloaded machine are flagged `environment` (`test_checks_e2e_retry.py`) and that
 the step holds the lock of TKT-16 (`test_checks_e2e_lock.py`); those of `tests/harness/checks/load/` that the code
 checks queue for a heavy-work slot (`test_heavy_slots.py`) and that a timed-out command leaves no process behind
-(`test_group_runs.py`); `tests/harness/wiring/test_agent_definitions.py` that the verifier and its prompt in
+(`test_group_runs.py`); `tests/harness/checks/runs/test_mypy_error_codes.py` fails when the repository's mypy
+settings pass an unawaited coroutine used as a condition or a dropped awaitable; `tests/harness/wiring/test_agent_definitions.py` that the verifier and its prompt in
 `ticket-run.js` run `checks.py` once, in the foreground, and never relaunch it; that a verdict is reused only on unchanged code
 (`test_checks_reuse.py`), and that the
 ticket is checked onto `origin/develop` (`test_checks_onto_develop.py`: a rule merged on `develop` after the shared

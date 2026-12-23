@@ -69,7 +69,7 @@ class TestClarificationRecord:
     def test_a_run_without_a_name_is_named_after_the_current_utc_time(self, tmp_path: Path) -> None:
         record = ClarificationRecord(tmp_path)
         run = record.path.name[: -len(ClarificationRecord.SUFFIX)]
-        assert datetime.strptime(run, ClarificationRecord.RUN_FORMAT)
+        assert datetime.strptime(run, ClarificationRecord.RUN_FORMAT).strftime(ClarificationRecord.RUN_FORMAT) == run
 
     def test_two_records_made_without_a_run_name_have_different_names(self, tmp_path: Path) -> None:
         assert ClarificationRecord(tmp_path).path != ClarificationRecord(tmp_path).path

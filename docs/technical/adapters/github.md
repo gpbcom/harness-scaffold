@@ -59,8 +59,20 @@ the main branch, publishes the release and opens the pull request that brings th
 branch. It waits for every job of the pipeline, through `needs`. The person starts it with `hscaffold release`, which asks
 for the confirmation, and never an agent ([REQ-T08-04](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)).
 
-Not in the pipeline yet: the rebase of open pull requests after a merge (`git.rebase-after-merge`, ticket T6.16), a job
-that runs only for what changed, the automerge job, and the check of the file against GitHub's schema.
+The rebase job is rendered from `templates/adapter/git/github/pipeline/rebase.yml` when `git.rebase-after-merge` is true,
+which is false by default. The job runs once per push to the development branch, in its own concurrency group, and it
+asks GitHub to rebase each open pull request onto that branch with `gh pr update-branch --rebase`. A pull request that is
+already up to date is skipped. A pull request that conflicts, or that GitHub refuses to rebase, is commented on with a
+request to rebase it by hand: the job never forces a branch. The token is `secrets.REBASE_TOKEN`, falling back to
+`secrets.GITHUB_TOKEN`. A branch updated with `GITHUB_TOKEN` starts no new checks, so a project that needs the checks to
+run again after a rebase sets `REBASE_TOKEN`
+([REQ-T03-06](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-06-the-ci-pipeline-of-each-host.md),
+[D42](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/06-decisions/technical/d42-ci-minutes-spent-where-they-find-faults.md),
+[BR-F6-01](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-01-long-lived-branches-change-only-through-pull-requests.md)).
+Bitbucket and plain Git have no such job: their pipeline render reports the lack through `PipelineRender.rebase_lack`.
+
+Not in the pipeline yet: a job that runs only for what changed, the automerge job, and the check of the file against
+GitHub's schema.
 
 ## Credential
 

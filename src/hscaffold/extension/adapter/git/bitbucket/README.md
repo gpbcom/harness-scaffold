@@ -230,8 +230,10 @@ flowchart LR
   [D15](../../../../../../docs/specs/06-decisions/product/d15-managed-files-plus-overrides.md)). A hand edit is drift, and
   `hscaffold doctor --drift-only` flags it. To change the pipeline, a person writes an override, as D15 sets out, and does
   not edit the file.
-- **What is not in it yet.** The jobs run on every change, not only on the paths that changed. A pipeline that rebases
-  the open pull requests after a merge (`git.rebase-after-merge`) is not there, and it comes with ticket `T6.16`. The
+- **No rebase job.** Bitbucket has no rebase job, so with `git.rebase-after-merge` true the pipeline does not rebase the
+  open pull requests after a merge. `PipelineRender.rebase_lack` reports the lack
+  ([REQ-T03-06](../../../../../../docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-06-the-ci-pipeline-of-each-host.md), criterion 8).
+- **What is not in it yet.** The jobs run on every change, not only on the paths that changed. The
   pipelines of projects with images, an API or front ends come with ticket `T4.17`.
 
 ### Credentials, limits, paging and retries

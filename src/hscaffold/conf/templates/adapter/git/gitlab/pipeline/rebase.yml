@@ -1,0 +1,78 @@
+rebase:
+  stage: ".post"
+  image: "python:3.13-slim"
+  needs: []
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push" && $CI_COMMIT_BRANCH == "{{ development-branch }}"'
+  variables:
+    BASE: "{{ development-branch }}"
+    GIT_STRATEGY: "none"
+  script:
+    - |
+      python3 - <<'EOF'
+      import json
+      import os
+      import urllib.error
+      import urllib.parse
+      import urllib.request
+
+      api = f"{os.environ['CI_API_V4_URL']}/projects/{os.environ['CI_PROJECT_ID']}"
+      token = os.environ["REBASE_TOKEN"]
+      base = os.environ["BASE"]
+
+
+      def call(method, path, payload=None):
+          headers = dict([("PRIVATE-TOKEN", token)])
+          data = None
+          if payload is not None:
+              headers["Content-Type"] = "application/json"
+              data = json.dumps(payload).encode("utf-8")
+          request = urllib.request.Request(f"{api}{path}", data=data, headers=headers, method=method)
+          with urllib.request.urlopen(request, timeout=60) as response:
+              return json.load(response)
+
+
+      def report(iid):
+          text = f"This merge request could not be rebased: it conflicts with {base}, or the host refused. "
+          text += f"Please rebase it onto {base} by hand."
+          try:
+              call("POST", f"/merge_requests/{iid}/notes", dict(body=text))
+          except (OSError, ValueError) as error:
+              print(f"Merge request {iid}: the note was not posted ({error}).")
+          else:
+              print(f"Merge request {iid}: reported, a person rebases it.")
+
+
+      def rebase(iid):
+          state = call("GET", f"/merge_requests/{iid}?include_diverged_commits_count=true")
+          if state["has_conflicts"]:
+              report(iid)
+              return
+          if state["diverged_commits_count"] == 0:
+              print(f"Merge request {iid}: skipped, it is up to date with {base}.")
+              return
+          try:
+              call("PUT", f"/merge_requests/{iid}/rebase")
+          except urllib.error.HTTPError as error:
+              print(f"Merge request {iid}: the rebase was refused ({error}).")
+              report(iid)
+          else:
+              print(f"Merge request {iid}: rebase requested.")
+
+
+      query = f"state=opened&target_branch={urllib.parse.quote(base, safe='')}&per_page=100"
+      iids = []
+      page = 1
+      while True:
+          found = call("GET", f"/merge_requests?{query}&page={page}")
+          iids.extend(item["iid"] for item in found)
+          if len(found) < 100:
+              break
+          page += 1
+
+      for iid in iids:
+          try:
+              rebase(iid)
+          except (OSError, ValueError, KeyError) as error:
+              print(f"Merge request {iid}: not handled ({error!r}).")
+      EOF

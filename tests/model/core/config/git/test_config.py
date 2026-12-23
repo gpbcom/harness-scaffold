@@ -17,6 +17,7 @@ from hscaffold.model.core.config.git.exception import (
     SEGitConfigInvalidHost,
     SEGitConfigInvalidMainBranch,
     SEGitConfigInvalidPipeline,
+    SEGitConfigInvalidRebaseAfterMerge,
     SEGitConfigInvalidRepository,
     SEGitConfigInvalidSite,
     SEGitConfigSameBranches,
@@ -39,6 +40,7 @@ class TestGitConfig:
         assert config.site is None
         assert config.repository is None
         assert config.automerge_label is None
+        assert config.rebase_after_merge is False
         assert GitConfig.SECTION == "git"
 
     def test_full_valid_construction(self) -> None:
@@ -50,9 +52,12 @@ class TestGitConfig:
         assert config.development_branch == "dev/next"
 
     def test_none_becomes_the_default(self) -> None:
-        config = GitConfig.model_validate({"host": "plain", "main-branch": None, "development-branch": None})
+        config = GitConfig.model_validate(
+            {"host": "plain", "main-branch": None, "development-branch": None, "rebase-after-merge": None}
+        )
         assert config.main_branch == "main"
         assert config.development_branch == "develop"
+        assert config.rebase_after_merge is False
 
     @pytest.mark.parametrize("host", ["github", "gitlab", "bitbucket", "plain", GitHost.BITBUCKET])
     def test_a_good_host_is_accepted(self, host: str) -> None:
@@ -248,3 +253,29 @@ class TestGitConfig:
     def test_a_dump_without_a_pipeline_holds_no_pipeline_key(self) -> None:
         config = GitConfig.model_validate({"host": "github"})
         assert "pipeline" not in config.model_dump(mode="json", exclude_none=True)
+
+    @pytest.mark.parametrize("value", [True, False])
+    def test_a_boolean_rebase_after_merge_is_read(self, value: bool) -> None:
+        config = GitConfig.model_validate({"host": "gitlab", "rebase-after-merge": value})
+        assert config.rebase_after_merge is value
+
+    @pytest.mark.parametrize("value", ["true", "yes", 1, 0, "", [True], {}])
+    def test_a_rebase_after_merge_that_is_not_a_boolean_is_refused(self, value: JsonValue) -> None:
+        with pytest.raises(SEGitConfigInvalidRebaseAfterMerge) as raised:
+            GitConfig.model_validate({"host": "github", "rebase-after-merge": value})
+        assert "git.rebase-after-merge" in raised.value.cause
+        assert repr(value) in raised.value.cause
+        assert "true or false" in raised.value.action
+
+    def test_a_refused_rebase_after_merge_is_an_invalid_git_config_exception(self) -> None:
+        assert issubclass(SEGitConfigInvalidRebaseAfterMerge, SEInvalidGitConfigException)
+
+    def test_a_dump_of_a_config_without_rebase_after_merge_holds_no_such_key(self) -> None:
+        config = GitConfig.model_validate({"host": "github"})
+        assert "rebase-after-merge" not in config.model_dump()
+
+    def test_a_true_rebase_after_merge_survives_a_round_trip(self) -> None:
+        config = GitConfig.model_validate({"host": "github", "rebase-after-merge": True})
+        data = config.model_dump()
+        assert data["rebase-after-merge"] is True
+        assert GitConfig.model_validate(data) == config

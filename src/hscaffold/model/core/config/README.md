@@ -200,6 +200,7 @@ The fields, their values and their defaults:
 | `git` | `site` | An `http` or `https` address of a self-hosted instance, with no space; a trailing `/` is dropped | none |
 | `git` | `repository` | Two or more non-empty segments joined by `/`, such as `owner/name`, with no `..`, space or `.git` ending | none |
 | `git` | `automerge-label` | A non-empty label with no comma, the label that asks for a merge once the checks pass | none |
+| `git` | `rebase-after-merge` | A boolean: `true` makes the generated pipeline rebase every open pull request onto the development branch after a merge. Left out of a dump while false (Proposed key, [REQ-T03-06](../../../../../docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-06-the-ci-pipeline-of-each-host.md)) | `false` |
 | `project-management` | `tool` | One of `github-projects`, `jira`, `gitlab`, `linear`, `notion`, `shortcut`, `trello`, `none` | none, required |
 | `project-management` | `site` | An `http` or `https` address with no space | none |
 | `project-management` | `project` | The name of the project in the tool, one non-empty line, stripped. For `notion`, the database the integration is shared with (Proposed, [REQ-T04-10](../../../../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-10-notion.md)) | none |
@@ -402,7 +403,9 @@ classDiagram
         +gate bool
     }
     class ProjectConfig
-    class GitConfig
+    class GitConfig {
+        +rebase_after_merge bool
+    }
     class ProjectManagementConfig
     class AiToolConfig
     class ModulesConfig
@@ -604,6 +607,7 @@ Every exception of a section is in the `exception/` folder of its entity, in one
 | `SESpecsConfigInvalidOwners` | [`specs_config_exceptions.py`](spec/exception/specs_config_exceptions.py) | Raised when `specs.owners` is not a mapping of code folders to feature or technical owners. |
 | `SESpecsConfigInvalidRetro` | [`specs_config_exceptions.py`](spec/exception/specs_config_exceptions.py) | Raised when `specs.retro` is not a mapping. |
 | `SEGitConfigInvalidMainBranch` | [`git_config_exceptions.py`](git/exception/git_config_exceptions.py) | Raised when the `git.main-branch` of harness.yaml is invalid. |
+| `SEGitConfigInvalidRebaseAfterMerge` | [`git_config_exceptions.py`](git/exception/git_config_exceptions.py) | Raised when the `git.rebase-after-merge` of harness.yaml is neither `true` nor `false`. |
 | `SEGitConfigInvalidRepository` | [`git_config_exceptions.py`](git/exception/git_config_exceptions.py) | Raised when the `git.repository` of harness.yaml is invalid. |
 | `SEGitConfigInvalidSite` | [`git_config_exceptions.py`](git/exception/git_config_exceptions.py) | Raised when the `git.site` of harness.yaml is invalid. |
 | `SEGitConfigSameBranches` | [`git_config_exceptions.py`](git/exception/git_config_exceptions.py) | Raised when the main and development branches of harness.yaml are the same. |

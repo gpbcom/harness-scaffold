@@ -271,10 +271,23 @@ host has no image template, so no tool chooses another image.
 
 **What is not in it yet.**
 
-- The rebase of the open pull requests after a merge (`git.rebase-after-merge`, [REQ-T03-06](../../../../../../docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-06-the-ci-pipeline-of-each-host.md), ticket T6.16).
 - A job that runs only for what changed (REQ-T03-06, criterion 3, proposed).
 - The automerge and the release jobs: the pipeline runs the checks, and the merge is left to the label and to the person.
 - The syntax check of the rendered file against GitHub's schema, which the pipeline tests will run (REQ-T03-06, criterion 4).
+
+## 🔁 Rebase after a merge
+
+With `git.rebase-after-merge` true, the pipeline gets a `rebase` job, rendered from `conf/templates/adapter/git/github/pipeline/rebase.yml`
+([REQ-T03-06](../../../../../../docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-06-the-ci-pipeline-of-each-host.md), criterion 8).
+It runs once per merge into the development branch, and not once per open pull request, so that the CI minutes stay low
+([D42](../../../../../../docs/specs/06-decisions/technical/d42-ci-minutes-spent-where-they-find-faults.md)).
+
+- **The job.** It rebases each open pull request onto the development branch. A pull request that is already up to date
+  is skipped, and a conflict is commented on the pull request, never forced
+  ([BR-F6-01](../../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-01-long-lived-branches-change-only-through-pull-requests.md)).
+- **The token.** The job reads the secret `REBASE_TOKEN`, with `GITHUB_TOKEN` as the fallback.
+- **Off by default.** With the key false or absent, nothing changes
+  ([D47](../../../../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
 
 ## 🛡️ Branch protection reader
 

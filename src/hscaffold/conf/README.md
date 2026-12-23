@@ -308,6 +308,26 @@ empty value.
 the image), with the `version` placeholder where the version goes. No change to the engine is needed. The tool's
 version is declared by the language pack, in its `TOOL_VERSIONS`, which is the pack's change and not the engine's.
 
+#### The rebase part of a Git host
+
+`rebase.yml` holds the job that rebases the open pull requests onto the development branch after each merge
+(REQ-T03-06, [D47](../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
+[`PipelineRender`](../module/setup/generation/pipeline/render.py) fills it only when `git.rebase-after-merge` is on in
+`harness.yaml`, and appends it after the other jobs, so the release never waits for it
+([D56](../../../docs/specs/06-decisions/technical/d56-the-engine-s-data-and-templates-in-one-conf-folder.md)). Its
+placeholders are `development-branch` and `main-branch`.
+
+| Host | Part | What the job does | Secret |
+| --- | --- | --- | --- |
+| GitHub | `templates/adapter/git/github/pipeline/rebase.yml` | Runs on each push to the development branch, one run at a time for that branch. Lists the open pull requests with `gh pr list`, skips each one that is up to date, asks GitHub to rebase the others with `gh pr update-branch --rebase`, and comments on a pull request that conflicts or cannot be rebased | `REBASE_TOKEN`, falling back to `GITHUB_TOKEN` |
+| GitLab | `templates/adapter/git/gitlab/pipeline/rebase.yml` | Runs on each push to the development branch, in the `.post` stage. Lists the open merge requests of the branch, skips each one with no commit missing from the development branch, asks GitLab to rebase the others, and posts a note on one that has conflicts or is refused | `REBASE_TOKEN` |
+
+Each job rebases through the host's own API and never forces a push: a conflict is reported with a comment, and a
+person rebases that pull request by hand. The job prints the outcome of each pull request in its log.
+
+The Bitbucket templates are unchanged: Bitbucket has no `rebase.yml`, so a Bitbucket project gets no rebase job, and
+`PipelineRender` logs a `WARNING` for it. A plain Git host has no pipeline, so it gets none either.
+
 ### The board-issue labels
 
 The `board-issue` section of [`app.yaml`](app.yaml) holds the labels of the issues a customer reports, and the approval

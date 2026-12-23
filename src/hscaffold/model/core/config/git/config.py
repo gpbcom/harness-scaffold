@@ -15,6 +15,7 @@ from hscaffold.model.core.config.git.exception import (
     SEGitConfigInvalidHost,
     SEGitConfigInvalidMainBranch,
     SEGitConfigInvalidPipeline,
+    SEGitConfigInvalidRebaseAfterMerge,
     SEGitConfigInvalidRepository,
     SEGitConfigInvalidSite,
     SEGitConfigSameBranches,
@@ -38,10 +39,14 @@ class GitConfig(HarnessSection):
         repository (Optional[str]): The repository on the host, as ``owner/name`` or ``group/subgroup/name``.
         automerge_label (Optional[str]): The label that asks the host to merge a pull request once its checks pass.
         pipeline (Optional[PipelineConfig]): The safeguards of a project with images, an API or front ends.
+        rebase_after_merge (bool): Whether the generated pipeline rebases every open pull request onto the
+            development branch after a merge.
 
     Notes:
         - ``site``, ``repository`` and ``automerge_label`` default to None, so a harness.yaml written without them is
           loaded and written back unchanged.
+        - ``rebase_after_merge`` defaults to False and is left out of a dump while False, so a harness.yaml written
+          without it is written back unchanged.
     """
 
     SECTION: ClassVar[str] = "git"
@@ -64,6 +69,12 @@ class GitConfig(HarnessSection):
 
     pipeline: Optional[PipelineConfig] = Field(
         default=None, description="The safeguards of a project with images, an API or front ends."
+    )
+    rebase_after_merge: bool = Field(
+        default=False,
+        description=(
+            "Whether the generated pipeline rebases every open pull request onto the development branch after a merge."
+        ),
     )
 
     @field_validator("host", mode="before")
@@ -226,6 +237,28 @@ class GitConfig(HarnessSection):
             "stack-files and playwright-command.",
         )
 
+    @field_validator("rebase_after_merge", mode="before")
+    def validate_rebase_after_merge(cls, value: JsonValue) -> bool:
+        """Check the switch that rebases open pull requests after a merge.
+
+        Args:
+            value (JsonValue): A boolean, or None.
+
+        Returns:
+            bool: The switch, False when the value is None.
+
+        Raises:
+            SEGitConfigInvalidRebaseAfterMerge: If it is neither None nor a boolean.
+        """
+        if value is None:
+            return False
+        if isinstance(value, bool):
+            return value
+        raise SEGitConfigInvalidRebaseAfterMerge(
+            f"Invalid git.rebase-after-merge: {value!r}.",
+            "Give true or false.",
+        )
+
     @model_validator(mode="after")
     def validate_branches(self) -> GitConfig:  # noqa: N804
         """Check that the two branches differ.
@@ -247,17 +280,21 @@ class GitConfig(HarnessSection):
     def serialize_without_absent_pipeline(
         self, handler: Callable[[GitConfig], Dict[str, JsonValue]]
     ) -> Dict[str, JsonValue]:
-        """Leave the pipeline out of a dump when the section is absent.
+        """Leave out of a dump the pipeline when it is absent, and the rebase switch when it is False.
 
         Args:
             handler (Callable[[GitConfig], Dict[str, JsonValue]]): Pydantic's own dump step.
 
         Returns:
-            Dict[str, JsonValue]: The dump, with no pipeline key when there is no pipeline.
+            Dict[str, JsonValue]: The dump, with no pipeline key when there is no pipeline and no rebase-after-merge
+            key when it is False.
         """
         data: Dict[str, JsonValue] = handler(self)
         if self.pipeline is None:
             data.pop("pipeline", None)
+        if not self.rebase_after_merge:
+            data.pop("rebase-after-merge", None)
+            data.pop("rebase_after_merge", None)
         return data
 
     ############################

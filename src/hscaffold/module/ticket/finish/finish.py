@@ -214,7 +214,7 @@ class TicketFinish(AsyncRunnable):
         flow = TicketFlow(self.root, self.console)
         identifier = flow.ticket_id(self.ticket_id)
         config = flow.harness()
-        if not PushApprovalGate(self.root, self.console).check(identifier, complete=True):
+        if not await PushApprovalGate(self.root, self.console).check(identifier, complete=True):
             self.logger.error("The push of %s is not approved.", identifier)
             raise SETicketPushAwaiting(
                 f"The push of {identifier} is not approved.",

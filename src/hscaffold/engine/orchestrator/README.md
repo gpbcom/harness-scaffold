@@ -24,6 +24,9 @@
 > (T5.07) reads the journal for it. The retry of an agent run that ends without its result, the routing of blocking findings to the owners of
 > their files, the file ownership and the kept worktrees are built by T5.24. T5.25 tells the states of the agents apart in
 > the progress report (the `AgentStateJudge`), with the evidence a source gives.
+> The workflow packs (`pack/`, REQ-T06-14) are built: the step kinds, the reader of the packs and the choice of the
+> pack of a project, and the run that gives each step to its performer. The performers of the kinds are not wired to the
+> agents and commands yet: that is the work of the ticket that runs a ticket through a pack (T5.07).
 
 ## 📑 Table of contents
 
@@ -57,6 +60,7 @@ run of the machine, through files in the user's folder, so that runs of several 
 | Limits on the agents, the CPU and the memory | [REQ-T06-08](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-08-limits-on-agents-cpu-and-memory.md) |
 | One credit check per provider, shared by every session and every run | [REQ-T06-09](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-09-one-credit-check-shared-by-every-session.md), [D41](../../../../docs/specs/06-decisions/technical/d41-one-credit-check-shared-by-every-session.md) |
 | A running agent is never stopped, the machine is never saturated | [BR-F5-09](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md) |
+| A ticket run through a versioned workflow pack, the `default` one when the project names none | [REQ-T06-14](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-14-the-engine-runs-versioned-workflow-packs.md), [D43](../../../../docs/specs/06-decisions/technical/d43-workflows-as-provider-neutral-data.md), [UC-F5-12](../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-12-choose-the-workflow-pack-of-a-ticket.md) |
 | Running a ticket in waves, with agents that wait for their share | [UC-F5-04](../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md) |
 | The progress report, in which a waiting agent is shown | [S-F5-01](../../../../docs/specs/02-functional/f05-tickets/screens/s-f5-01-progress-report.md), [REQ-T06-06](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-06-progress-report-every-two-minutes.md) |
 
@@ -88,6 +92,7 @@ The rest of the engine enforces these rules:
 | A run started again skips the integrated tasks, and a changed plan is not resumed | A killed run does not redo its finished work, and an unapproved plan never runs | [UC-F5-11](../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-11-resume-a-stopped-run.md), [BR-F5-01](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-01-nothing-is-built-before-a-person-approves-the-plan.md) |
 | No agent starts when the CPU or the memory is at its limit, or the agents at once are at their maximum | The machine is never saturated | [BR-F5-09](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md) |
 | Each agent kind runs on its tier, and a planner or a reviewer only reads | The strongest model is spent where it matters, and a reader cannot change a file | [BR-F5-10](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md) |
+| A workflow pack cannot remove the plan's approval, the person's code review, the commit rule, the start rule, the credit check or the project's checks: the schema cannot express it | [BR-F5-12](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-12-no-workflow-pack-removes-the-person-s-controls.md) |
 | The prompt, the output of an agent, a command line and the content of a journal are never logged | They may hold a secret | [REQ-T01-04](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-04-logs-on-stderr-a-stable-stdout-for-scripts.md) |
 
 **Proposed, not yet confirmed:** the keys of `orchestrator.credit` in `harness.yaml`, the budgets per provider, the
@@ -215,6 +220,56 @@ front-end implementer, the integrator, the ticket writer and the explainer, and 
 the verifier and the runner. `tools_for(kind)` returns a new list: read and search for the planner and the reviewer,
 which never change a file, and read, search, edit, write and shell for every other kind. `build(task_id, kind, prompt,
 worktree, timeout_s)` assembles the request, and logs the kind and the tier, never the prompt.
+
+### The workflow packs
+
+A workflow pack is a versioned definition of a ticket's steps, held as data and not as code ([D43](../../../../docs/specs/06-decisions/technical/d43-workflows-as-provider-neutral-data.md)).
+The code of `pack/` reads it, checks it, and gives each of its steps to the performer of the step's kind
+([REQ-T06-14](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-14-the-engine-runs-versioned-workflow-packs.md)).
+The packs name no provider, tool or model. The step kinds the code knows are run an agent, run a fixed command, integrate
+hand-offs, run a gate, stop for a person, and commit and publish.
+
+```mermaid
+flowchart TD
+    C[WorkflowPackChoice: the project's workflow, default when absent] --> F[WorkflowPackFile: read and check]
+    F --> K[StepKindRegistry: every kind known]
+    K --> V[WorkflowPack: schema and engine range]
+    V --> R[WorkflowPackRunFactory: create]
+    R --> P[WorkflowPackRun: each step to its StepPerformer]
+    P -->|one performer per kind| X[perform step]
+```
+
+The mechanism, in the order it runs:
+
+1. **The step kinds are a registry.** [`StepKindRegistry`](pack/kind/registry.py) holds the kinds the code knows, in
+   their order. `step_kinds()` lists them, as I-T06-01 gives it, and `require(name)` finds the kind of one name, or
+   raises `SEWorkflowPackStepKindUnknown` with the kinds it has.
+2. **Each kind has one performer.** [`StepPerformer`](pack/kind/performer.py) is the abstract class of what performs the
+   steps of one kind: its `perform(step)` is a coroutine that takes one `WorkflowStep`. The performers are given to the
+   run, not chosen by the pack.
+3. **The reader finds the pack.** [`WorkflowPackFile`](pack/file/file.py) reads a pack from the section `workflow-pack` of
+   `app.yaml`, where the shipped `default` pack is, or, when it is given a folder, from its file `<name>.yaml`. `names()`
+   lists the packs, and `path(name)` gives the file that holds one.
+4. **The kinds are checked before the model.** `read(name)` first refuses a step whose kind the registry lacks with
+   `SEWorkflowPackStepKindUnknown`, so that the message names the unknown kind rather than a schema error.
+5. **The schema is checked.** `WorkflowPack` validates the data: its `name`, `version`, `engine` range and steps. A
+   schema error raises `SEWorkflowPackInvalid`, and a pack whose `name` is not the name it is filed under is refused the
+   same way.
+6. **The engine range is checked.** The pack's `engine` range must hold the running engine's version, read from the
+   installed package unless the reader was given one. A range that excludes it raises `SEWorkflowPackEngineExcluded`.
+7. **The choice of the project.** [`WorkflowPackChoice`](pack/choice/choice.py) gives the name of the pack a project
+   names in its `orchestrator` section, `workflow`, and the name `default` when that is absent, or when the project has
+   no such section ([UC-F5-12](../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-12-choose-the-workflow-pack-of-a-ticket.md)).
+   `choose(config)` reads that pack and returns it checked. The errors of the reader propagate unchanged.
+8. **The run gives each step to its performer.** [`WorkflowPackRunFactory`](pack/run/factory/factory.py) builds a
+   [`WorkflowPackRun`](pack/run/run.py), an `AsyncRunnable` of the pack and a copy of its performers, through `create()`.
+   `initialize()` refuses the run with `SEWorkflowPackStepUnperformed` before any step when a kind of the pack has no
+   performer. `run()` performs the steps in order, records each name in `done`, and stops at the first step that fails.
+   `close()` releases nothing.
+
+The pack and its steps are models, described in
+[the pack models](../../model/engine/orchestrator/pack/README.md). The controls of [BR-F5-12](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-12-no-workflow-pack-removes-the-person-s-controls.md)
+are not in the schema, so no pack can drop them.
 
 ### The journal and the resume
 
@@ -441,6 +496,7 @@ exit code is `1`, except the graph's, which is `2`.
 | `SEProgressError` | Base. `SEProgressSourceError` is declared for a journal that cannot be read for the report, and is raised by no code yet: `ProgressSource` has no implementation (T5.07) |
 | `SEWorktreeError` | Base. `SEWorktreeActionRefusedError`: `GitGuard.check` finds a command that commits, merges, rebases, stashes, resets or pushes. A worktree that cannot be created raises `SEGitError` of `core`, not this family |
 | `SEHandoffError` | Base. `SEHandoffCommittedError`: the worktree's `HEAD` moved from its start commit. `SEHandoffMissingError`: no record exists for the task. `SEHandoffUnreadableError`: the record cannot be read, is not UTF-8, or is not a valid hand-off |
+| `SEWorkflowPackError` | Base of the workflow packs, in `pack/exception/workflow_pack_errors.py`. `SEWorkflowPackMissing`: there is no pack of the name asked for. `SEWorkflowPackUnreadable`: a pack's file or the `app.yaml` section cannot be read, or is not YAML. `SEWorkflowPackStepKindUnknown`: a step names a kind the registry lacks. `SEWorkflowPackInvalid`: the data fails the schema, or names another pack. `SEWorkflowPackEngineExcluded`: the pack's engine range excludes the running engine. `SEWorkflowPackStepUnperformed`: a kind of the pack has no performer when the run starts |
 
 ## 🕸️ Code graph
 
@@ -474,6 +530,16 @@ orchestrator/
 │   │       └── ledger.py              # CreditLedger: the provider's folder, its shares and its hold
 │   └── machine/
 │       └── meter.py                   # MachineMeter: the CPU and the memory, through psutil
+├── pack/
+│   ├── choice/choice.py               # WorkflowPackChoice: the pack of a project, default when it names none
+│   ├── exception/workflow_pack_errors.py        # SEWorkflowPackError and its six subclasses
+│   ├── file/file.py                   # WorkflowPackFile: reads and checks a pack from app.yaml or a folder
+│   ├── kind/
+│   │   ├── performer.py               # StepPerformer: the abstract performer of the steps of one kind
+│   │   └── registry.py                # StepKindRegistry: the step kinds the code knows, step_kinds() and require()
+│   └── run/
+│       ├── run.py                     # WorkflowPackRun: each step of a pack to its performer, an AsyncRunnable
+│       └── factory/factory.py         # WorkflowPackRunFactory
 ├── run/
 │   ├── agent/
 │   │   ├── agent.py                   # AgentRun: one agent through an AI coding tool, an AsyncRunnable
@@ -582,6 +648,13 @@ files rather than mocks.
 - [UC-F5-04, run a ticket in waves](../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md).
 - [S-F5-01, progress report](../../../../docs/specs/02-functional/f05-tickets/screens/s-f5-01-progress-report.md).
 - [REQ-T06-06, progress report every two minutes](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-06-progress-report-every-two-minutes.md).
+- [REQ-T06-14, the engine runs versioned workflow packs](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-14-the-engine-runs-versioned-workflow-packs.md).
+- [I-T06-01, agent run contract](../../../../docs/specs/03-technical/t06-orchestrator/interfaces/i-t06-01-agent-run-contract.md), which names `step_kinds()`.
+- [D43, workflows as provider-neutral data](../../../../docs/specs/06-decisions/technical/d43-workflows-as-provider-neutral-data.md).
+- [UC-F5-12, choose the workflow pack of a ticket](../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-12-choose-the-workflow-pack-of-a-ticket.md).
+- [BR-F5-12, no workflow pack removes the person's controls](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-12-no-workflow-pack-removes-the-person-s-controls.md).
+- [FL-F5-02, run a ticket](../../../../docs/specs/02-functional/f05-tickets/flows/fl-f5-02-run-a-ticket.md).
+- [The pack models](../../model/engine/orchestrator/pack/README.md).
 - [REQ-T06-08, limits on agents, CPU and memory](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-08-limits-on-agents-cpu-and-memory.md).
 - [Repository layout](../../../../docs/specs/03-technical/repository-layout.md) (D438).
 - [The credit models](../../model/engine/orchestrator/limit/credit/README.md).

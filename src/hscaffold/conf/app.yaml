@@ -7998,3 +7998,21 @@ board-issue:
   bug-colour: d73a4a
   feature-label: USER-FEATURE-REQUEST
   feature-colour: a2eeef
+
+# The workflow packs shipped with the engine, one entry per pack; default is today's run of a ticket (D43, D47).
+workflow-pack:
+  default:
+    name: default
+    version: "1"
+    engine: ">=0.1"
+    steps:
+      - {name: plan, kind: run-agent, agent-kind: planner, tier: strong, reasoning: high, max-turns: 40}
+      - {name: plan-approval, kind: stop-for-person}
+      - {name: start-gate, kind: run-gate}
+      - {name: waves, kind: run-agent, max-agents: 8, tests-first: true}
+      - {name: integrate, kind: integrate-handoffs}
+      - {name: done-check, kind: run-gate, rounds: 2}
+      - {name: review, kind: run-agent, agent-kind: reviewer, tier: strong, rounds: 2}
+      - {name: explain, kind: run-agent, agent-kind: explainer, tier: mid}
+      - {name: code-review, kind: stop-for-person}
+      - {name: finish, kind: commit-and-publish}

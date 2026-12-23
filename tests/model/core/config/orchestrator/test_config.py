@@ -18,6 +18,8 @@ from hscaffold.model.core.config.orchestrator.exception import (
     SEOrchestratorConfigInvalidMaxCpuPercent,
     SEOrchestratorConfigInvalidMaxMemoryPercent,
     SEOrchestratorConfigInvalidReportInterval,
+    SEOrchestratorConfigInvalidRouting,
+    SEOrchestratorConfigInvalidWorkflow,
 )
 
 
@@ -168,3 +170,67 @@ class TestOrchestratorConfig:
     ) -> None:
         assert issubclass(error, SEInvalidOrchestratorConfigException)
         assert issubclass(error, SEInvalidModelException)
+
+    @pytest.mark.parametrize("data", [None, {}, {"workflow": None, "routing": None}])
+    def test_a_missing_or_null_workflow_and_routing_are_none(self, data: Optional[Dict[str, JsonValue]]) -> None:
+        config = OrchestratorConfig() if data is None else OrchestratorConfig.model_validate(data)
+
+        assert config.workflow is None
+        assert config.routing is None
+
+    @pytest.mark.parametrize(("value", "workflow"), [("default", "default"), (" quick ", "quick")])
+    def test_a_workflow_pack_name_is_kept_stripped(self, value: str, workflow: str) -> None:
+        config = OrchestratorConfig.model_validate({"workflow": value})
+
+        assert config.workflow == workflow
+
+    @pytest.mark.parametrize("value", ["", "Not Kebab", 3, True])
+    def test_a_workflow_that_is_no_kebab_case_name_is_refused(self, value: JsonValue) -> None:
+        with pytest.raises(SEOrchestratorConfigInvalidWorkflow):
+            OrchestratorConfig.model_validate({"workflow": value})
+
+    @pytest.mark.parametrize(
+        ("value", "routing"),
+        [
+            ({"reviewer": "codex", "implementer": "claude-code"}, {"reviewer": "codex", "implementer": "claude-code"}),
+            ({"test-writer": "  codex  "}, {"test-writer": "codex"}),
+        ],
+    )
+    def test_a_routing_of_agent_kinds_to_tools_is_kept(self, value: JsonValue, routing: Dict[str, str]) -> None:
+        config = OrchestratorConfig.model_validate({"routing": value})
+
+        assert config.routing == routing
+
+    @pytest.mark.parametrize(
+        "value",
+        [
+            {},
+            [],
+            ["reviewer"],
+            {"boss": "codex"},
+            {"reviewer": ""},
+            {"reviewer": "Claude Code"},
+            {"reviewer": "claude_code"},
+            {"reviewer": 3},
+            {"reviewer": None},
+            {"reviewer": ["codex"]},
+        ],
+    )
+    def test_a_badly_shaped_routing_is_refused(self, value: JsonValue) -> None:
+        with pytest.raises(SEOrchestratorConfigInvalidRouting):
+            OrchestratorConfig.model_validate({"routing": value})
+
+    def test_workflow_and_routing_survive_a_round_trip_through_their_keys(self) -> None:
+        config = OrchestratorConfig.model_validate({"workflow": "quick", "routing": {"reviewer": "codex"}})
+
+        dumped = config.model_dump(by_alias=True, exclude_none=True)
+
+        assert dumped["workflow"] == "quick"
+        assert dumped["routing"] == {"reviewer": "codex"}
+        assert OrchestratorConfig.model_validate(dumped) == config
+
+    @pytest.mark.parametrize("error", [SEOrchestratorConfigInvalidRouting, SEOrchestratorConfigInvalidWorkflow])
+    def test_a_workflow_or_routing_exception_is_an_invalid_orchestrator_config_exception(
+        self, error: Type[SEInvalidModelException]
+    ) -> None:
+        assert issubclass(error, SEInvalidOrchestratorConfigException)

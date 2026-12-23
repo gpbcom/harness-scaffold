@@ -217,6 +217,8 @@ The fields, their values and their defaults:
 | `orchestrator` | `max-cpu-percent` | An integer from 1 to 100, the CPU load above which no agent starts (Proposed key) | `85` |
 | `orchestrator` | `max-memory-percent` | An integer from 1 to 100, the memory use above which no agent starts (Proposed key) | `80` |
 | `orchestrator` | `report-interval-s` | An integer of at least 1, the seconds between two progress reports (Proposed key) | `120` |
+| `orchestrator` | `workflow` | A kebab-case name of a workflow pack, such as `default`, the pack the project's tickets run (T5.15 key, [REQ-T06-14](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-14-the-engine-runs-versioned-workflow-packs.md)) | none, absent: the engine's shipped `default` pack runs |
+| `orchestrator` | `routing` | A non-empty mapping of each agent kind (`planner`, `reviewer`...) to a kebab-case AI tool, read by the adapters (T5.15 key, [D43](../../../../../docs/specs/06-decisions/technical/d43-workflows-as-provider-neutral-data.md)) | none, absent: the adapters choose the tool |
 | `orchestrator` | `ci-roles` | A non-empty mapping of each kebab-case role (`[a-z0-9]+(-[a-z0-9]+)*`) to a non-empty list of tools. A tool is a name starting with a letter, such as `Read`, or a name followed by a command prefix in brackets, such as `Bash(git status)` (Proposed key, [REQ-T13-05](../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-05-settings-of-the-agents-in-ci.md)). Each tool is stripped | none, absent: the `guard-role` hook then refuses every call |
 | `rules.hooks` | `format` | A boolean, whether a hook formats each edited file | `true` |
 | `rules.hooks` | `check` | A boolean, whether a hook checks the touched parts before hand-back | `true` |
@@ -373,6 +375,9 @@ classDiagram
         +report_interval_s int
         +ci_roles dict
         +validate_ci_roles(value) dict
+        +workflow str
+        +routing dict
+        +validate_routing(value) dict
     }
     class LanguageConfig {
         +id str
@@ -487,7 +492,11 @@ The mechanism, in the order it runs:
    unless the file writes the section, and its validator hands the raw section to `OrchestratorConfig`, which follows the
    same steps. Each limit is an integer, a boolean is refused, and `None` takes the default. `ci_roles` is checked
    role by role: a role must be kebab-case, its tools a non-empty list, and each tool must match the tool pattern
-   (`SEOrchestratorConfigInvalidCiRoles` names the faulty role or tool). Its exceptions derive from
+   (`SEOrchestratorConfigInvalidCiRoles` names the faulty role or tool). `workflow` names the workflow pack the
+   project's tickets run, a kebab-case name, absent unless written (`SEOrchestratorConfigInvalidWorkflow`). `routing`
+   maps each agent kind to a kebab-case AI tool, absent unless written, and a key or tool of the wrong shape is refused
+   (`SEOrchestratorConfigInvalidRouting`). Only the shape is checked here: the check of each tool against `ai-tools`
+   and the behaviour of the routing belong to the adapters. Its exceptions derive from
    `SEInvalidOrchestratorConfigException` ([`orchestrator/exception/`](orchestrator/exception/)).
    **No run reads the limits from `harness.yaml` yet.** The progress report builds `OrchestratorConfig()` with the defaults
    when it has no config ([`progress.py`](../../../engine/orchestrator/run/progress/progress.py)). Only the `guard-role` hook
@@ -648,6 +657,8 @@ Every exception of a section is in the `exception/` folder of its entity, in one
 | `SEOrchestratorConfigInvalidMaxCpuPercent` | [`orchestrator_config_exceptions.py`](orchestrator/exception/orchestrator_config_exceptions.py) | Raised when the `orchestrator.max-cpu-percent` of harness.yaml is invalid. |
 | `SEOrchestratorConfigInvalidMaxMemoryPercent` | [`orchestrator_config_exceptions.py`](orchestrator/exception/orchestrator_config_exceptions.py) | Raised when the `orchestrator.max-memory-percent` of harness.yaml is invalid. |
 | `SEOrchestratorConfigInvalidReportInterval` | [`orchestrator_config_exceptions.py`](orchestrator/exception/orchestrator_config_exceptions.py) | Raised when the `orchestrator.report-interval-s` of harness.yaml is invalid. |
+| `SEOrchestratorConfigInvalidRouting` | [`orchestrator_config_exceptions.py`](orchestrator/exception/orchestrator_config_exceptions.py) | Raised when the `orchestrator.routing` of harness.yaml is invalid. |
+| `SEOrchestratorConfigInvalidWorkflow` | [`orchestrator_config_exceptions.py`](orchestrator/exception/orchestrator_config_exceptions.py) | Raised when the `orchestrator.workflow` of harness.yaml is invalid. |
 | `SEInvalidProjectManagementConfigException` | [`project_management_config_exceptions.py`](pm/exception/project_management_config_exceptions.py) | Base of the section: base class of every exception raised while validating `project-management`. |
 | `SEProjectManagementConfigInvalidProject` | [`project_management_config_exceptions.py`](pm/exception/project_management_config_exceptions.py) | Raised when `project-management.project` is invalid. |
 | `SEProjectManagementConfigInvalidSite` | [`project_management_config_exceptions.py`](pm/exception/project_management_config_exceptions.py) | Raised when `project-management.site` is invalid. |
@@ -790,7 +801,7 @@ config/
 │   ├── config.py       # The five flags and their defaults
 │   └── exception/      # The errors of the modules section
 ├── orchestrator/       # OrchestratorConfig, the orchestrator section (Proposed)
-│   ├── config.py       # The agent, CPU, memory and report limits, and the CI roles
+│   ├── config.py       # The agent, CPU, memory and report limits, the CI roles, the workflow and the routing
 │   └── exception/      # The errors of the orchestrator section
 ├── pm/                 # ProjectManagementConfig, the project management section
 │   ├── config.py       # Tool, site and project

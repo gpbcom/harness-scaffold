@@ -14,6 +14,7 @@ from hscaffold.model.engine.orchestrator.run.progress.run.snapshot.exception imp
     SERunSnapshotInvalidAgents,
     SERunSnapshotInvalidElapsed,
     SERunSnapshotInvalidIntegrated,
+    SERunSnapshotInvalidStopped,
     SERunSnapshotInvalidTasks,
     SERunSnapshotInvalidTicketId,
     SERunSnapshotInvalidTitle,
@@ -35,6 +36,7 @@ class RunSnapshot(BaseModel):
         agents (List[ProgressAgentLine]): The agents of the run, in order.
         integrated (int): The tasks integrated so far.
         tasks (int): The tasks of the plan.
+        stopped (bool): Whether the run of an open ticket is not live.
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -47,6 +49,7 @@ class RunSnapshot(BaseModel):
     agents: List[ProgressAgentLine] = Field(default_factory=list, description="The agents of the run, in order.")
     integrated: int = Field(default=0, description="The tasks integrated so far.")
     tasks: int = Field(default=0, description="The tasks of the plan.")
+    stopped: bool = Field(default=False, description="Whether the run of an open ticket is not live.")
 
     @field_validator("ticket_id", mode="before")
     def validate_ticket_id(cls, value: JsonValue) -> str:
@@ -226,6 +229,25 @@ class RunSnapshot(BaseModel):
                 f"Invalid tasks: {value!r}.",
                 "Must be an integer of at least 0.",
             )
+        return value
+
+    @field_validator("stopped", mode="before")
+    def validate_stopped(cls, value: Optional[JsonValue]) -> bool:
+        """Check that the stopped flag is a bool.
+
+        Args:
+            value (Optional[JsonValue]): The raw flag.
+
+        Returns:
+            bool: The flag, ``False`` for ``None``.
+
+        Raises:
+            SERunSnapshotInvalidStopped: If the value is not a bool.
+        """
+        if value is None:
+            return False
+        if not isinstance(value, bool):
+            raise SERunSnapshotInvalidStopped(f"Invalid stopped: {value!r}.", "Must be a bool.")
         return value
 
     @model_validator(mode="after")

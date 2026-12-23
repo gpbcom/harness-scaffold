@@ -11,6 +11,7 @@ from pydantic import JsonValue
 
 # First-party imports
 from hscaffold.core.git.exception import SEGitError
+from hscaffold.engine.orchestrator.run.agent.request import AgentRunRequestBuilder
 from hscaffold.engine.orchestrator.worktree.handoff.exception import SEHandoffMissingError
 from hscaffold.engine.orchestrator.worktree.handoff.handoff import HandoffFile
 from hscaffold.engine.orchestrator.worktree.worktree import WorktreeFolder
@@ -18,10 +19,14 @@ from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
 from hscaffold.model.engine.orchestrator.worktree.handoff.enums import HandoffStatus
 from hscaffold.model.extension.adapter.ai.run.enums import AgentTier
 from hscaffold.model.extension.adapter.ai.run.output.output import AgentOutput
+from hscaffold.model.extension.catalog.provider.provider import ProviderCatalog
 from hscaffold.model.module.ticket.timing.call.call import AgentCall
+from hscaffold.model.module.ticket.timing.step.step import AgentStep
 from hscaffold.module.ticket.flow import TicketFlow
 from hscaffold.module.ticket.run.load.load import TicketTestLoad
+from hscaffold.module.ticket.run.prompt.prompt import WorkerPrompt
 from hscaffold.module.ticket.run.worker.worker import TaskWorker
+from hscaffold.module.ticket.timing.step.step import TicketSteps
 from hscaffold.module.ticket.timing.timing import TicketTimings
 from tests.core.git.sample_repository import SampleRepository
 from tests.engine.orchestrator.run.agent.stand_in_ai_tool import StandInAiToolAdapter
@@ -67,6 +72,30 @@ class TestTaskWorker:
         folder = WorktreeFolder(root, TICKET).path
         adapter = TokenAdapter(folder, root, [task])
         return TaskWorker(root, TICKET, task, adapter, self._load(), "")
+
+    def _steps(self, root: Path) -> List[AgentStep]:
+        return TicketSteps(root / TicketFlow.TICKETS_FOLDER / TICKET).steps()
+
+    def _worker_with_catalog(
+        self, root: Path, task: PlanTask, turn_limit: Optional[int]
+    ) -> Tuple[TaskWorker, StandInWorkerAdapter]:
+        names = {AgentTier.STRONG: "big-model", AgentTier.MID: "mid-model", AgentTier.LIGHT: "small-model"}
+        catalog = ProviderCatalog.model_validate(
+            {
+                "provider": "stand-in-provider",
+                "version": "1",
+                "tiers": {tier.value: name for tier, name in names.items()},
+                "models": [{"name": name, "turn-limit": turn_limit} for name in names.values()],
+            }
+        )
+
+        class CatalogAdapter(StandInWorkerAdapter):
+            def catalog(self) -> Optional[ProviderCatalog]:
+                return catalog
+
+        folder = WorktreeFolder(root, TICKET).path
+        adapter = CatalogAdapter(folder, root, [task])
+        return TaskWorker(root, TICKET, task, adapter, self._load(), ""), adapter
 
     @pytest.fixture
     def root(self, tmp_path: Path) -> Path:
@@ -264,3 +293,73 @@ class TestTaskWorker:
         asyncio.run(worker.run())
         assert worker.call is None
         assert self._rows(root) == []
+
+    def test_a_run_records_one_step_of_its_call_with_what_the_adapter_gives(self, root: Path) -> None:
+        task = a_task("K01", agent="implementer", files=["src/new.py"])
+        worker, adapter = self._worker(root, task)
+        self._execute(worker)
+        assert worker.call is not None
+        assert worker.request is not None
+        steps = self._steps(root)
+        assert len(steps) == 1
+        assert steps[0].call_id == worker.call.call_id
+        assert steps[0].task == worker.call.task
+        assert steps[0].agent == worker.call.agent
+        assert steps[0].provider is None
+        assert steps[0].model == adapter.model_for_tier(worker.request.tier)
+        assert steps[0].reasoning is None
+        assert steps[0].turns is None
+
+    def test_the_step_names_the_provider_of_the_adapter_catalogue(self, root: Path) -> None:
+        worker, _ = self._worker_with_catalog(root, a_task("K01", agent="implementer", files=["src/new.py"]), 30)
+        self._execute(worker)
+        steps = self._steps(root)
+        assert [step.provider for step in steps] == ["stand-in-provider"]
+        assert [step.model for step in steps] == ["mid-model"]
+
+    def test_the_request_of_the_worker_is_the_one_the_agent_ran_with(self, root: Path) -> None:
+        worker, adapter = self._worker(root, a_task("K01", files=["src/new.py"]))
+        assert worker.request is None
+        self._execute(worker)
+        assert adapter.requests == [worker.request]
+
+    def test_an_agent_that_fails_to_run_still_records_its_step(self, root: Path) -> None:
+        task = a_task("K01", files=["src/new.py"])
+        adapter = StandInAiToolAdapter(with_headless=False)
+        worker = TaskWorker(root, TICKET, task, adapter, self._load(), "")
+        self._execute(worker)
+        assert worker.problem != ""
+        assert worker.call is not None
+        assert worker.request is not None
+        steps = self._steps(root)
+        assert [step.call_id for step in steps] == [worker.call.call_id]
+        assert steps[0].model == adapter.model_for_tier(worker.request.tier)
+
+    def test_the_timings_are_still_written_beside_the_step(self, root: Path) -> None:
+        worker, _ = self._worker(root, a_task("K01", files=["src/new.py"]))
+        self._execute(worker)
+        assert worker.call is not None
+        assert self._rows(root) == [worker.call]
+        assert [step.call_id for step in self._steps(root)] == [worker.call.call_id]
+
+    def test_a_worker_without_a_worktree_records_no_step(self, root: Path) -> None:
+        worker, _ = self._worker(root, a_task("K01", files=["src/new.py"]))
+        asyncio.run(worker.run())
+        assert worker.request is None
+        assert self._steps(root) == []
+
+    def test_the_turn_limit_of_the_catalogue_is_passed_to_the_agent(self, root: Path) -> None:
+        worker, adapter = self._worker_with_catalog(root, a_task("K01", files=["src/new.py"]), 30)
+        self._execute(worker)
+        request = adapter.requests[0]
+        assert request.max_turns == 30
+        assert request.prompt.endswith(AgentRunRequestBuilder.TURN_LIMIT_LINE.format(max_turns=30))
+
+    @pytest.mark.parametrize("with_catalog", [False, True], ids=["no-catalogue", "no-limit-in-catalogue"])
+    def test_without_a_turn_limit_the_prompt_is_unchanged(self, root: Path, with_catalog: bool) -> None:
+        task = a_task("K01", files=["src/new.py"])
+        worker, adapter = self._worker_with_catalog(root, task, None) if with_catalog else self._worker(root, task)
+        self._execute(worker)
+        assert worker.request is not None
+        assert worker.request.max_turns is None
+        assert adapter.requests[0].prompt == WorkerPrompt().worker(TICKET, task, "").strip()

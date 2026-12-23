@@ -27,6 +27,7 @@ class ProgressReportPrinter:
         REPORT_WIDTH_COLS (int): The widest rule, in columns.
         GIB_BYTES (int): The number of bytes in one gibibyte.
         STATE_KINDS (Dict[AgentLineState, LineKind]): The kind of line of each agent state.
+        STOPPED_WORD (str): The word that ends the header of a run that is not live.
         console (TerminalConsole): The console the report is printed through.
         logger (Logger): Logger of the printer.
 
@@ -42,7 +43,13 @@ class ProgressReportPrinter:
     STATE_KINDS: ClassVar[Dict[AgentLineState, LineKind]] = {
         AgentLineState.RUNNING: LineKind.RUNNING,
         AgentLineState.WAITING: LineKind.WAITING,
+        AgentLineState.CAPPED: LineKind.REFUSED,
+        AgentLineState.DEADLOCKED: LineKind.FAILED,
+        AgentLineState.FAILED: LineKind.FAILED,
+        AgentLineState.SILENT: LineKind.WARNING,
+        AgentLineState.STOPPED: LineKind.SKIPPED,
     }
+    STOPPED_WORD: ClassVar[str] = "stopped"
 
     def __init__(self, console: TerminalConsole, logger: Optional[Logger] = None) -> None:
         """Create the printer.
@@ -76,10 +83,14 @@ class ProgressReportPrinter:
         else:
             total = int(snapshot.elapsed_s)
             elapsed = f"{total // 3600:02d}:{total % 3600 // 60:02d}:{total % 60:02d}"
-        return (
+        header = (
             f"{snapshot.ticket_id} {snapshot.title}   wave {snapshot.wave} of {snapshot.waves}"
             f"   run {elapsed}   report {report.number}"
         )
+        if snapshot.stopped:
+            self.logger.debug("Report %d is of a stopped run.", report.number)
+            return f"{header}   {self.STOPPED_WORD}"
+        return header
 
     def _rule(self) -> str:
         """Build a rule as wide as the terminal, up to ``REPORT_WIDTH_COLS``.

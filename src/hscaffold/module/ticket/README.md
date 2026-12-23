@@ -23,7 +23,9 @@
 > the code graphs of a phase that ends (`PhaseGraphDrawing`, `PhaseEnd`) and the refusal of hand-offs that hold a code
 > graph (`TicketIntegration`), by T6.11 for the approvals given by the people named for them (`approval/`, with
 > `ApprovalGuard`, `Approver` and `ApprovalFile`), used by the plan approval, the push approval and `ticket approve`,
-> and by T5.10 for the finish of a ticket (`TicketFinish`): its one commit, its push and its pull request. What comes
+> and by T5.10 for the finish of a ticket (`TicketFinish`): its one commit, its push and its pull request, and by T5.25
+> for the steps of each agent call (`TicketSteps`, recorded by `TaskWorker`): the provider, the model, the reasoning
+> level and the turns, each `not known` when it cannot be read. What comes
 > later, in other tickets of phase P5 and P6: the claim of a ticket.
 
 ## 📑 Table of contents
@@ -165,6 +167,9 @@ files of one ticket folder, `docs/tickets/<ID>/`.
   of the timings of `PROGRESS.md`, with its task, its agent kind, its start and end in UTC and its tokens per model. A
   call whose tokens the tool does not report is written `not known`, never estimated, and a call id is never written
   twice ([REQ-T06-07](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-07-timings-tokens-and-costs-of-each-run.md)).
+- **Every agent call records the model it ran on.** Each call also has one row of the `## Steps` section of
+  `PROGRESS.md`, with its provider, its model, its reasoning level and its turns. Any of them the tool does not report
+  is written `not known`, and the turns are never guessed ([REQ-T06-18](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-18-each-step-records-its-provider-model-reasoning-and-turns.md)).
 - **Only the person named for an approval gives it.** A plan, a push or a group of plans is approved by a person whose
   role the team names for that kind of approval. An agent is refused, and a person with none of the named roles is
   refused, with the people who hold them listed by ID
@@ -781,6 +786,37 @@ call from the time it started and ended, truncated to the second, and the tokens
 A cell of tokens is `not known` when the tool reports none, and `0` when the call used none. Nothing is estimated
 ([REQ-T06-07](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-07-timings-tokens-and-costs-of-each-run.md)).
 
+### Recording the steps of the agent calls
+
+The `## Steps` section of `PROGRESS.md` sits beside the `## Timings` section, which it leaves unchanged. Its table has
+one row per agent call, with the call id, the task, the agent kind, the provider, the model, the reasoning level and the
+turns. [`TicketSteps`](timing/step/step.py) writes it, and `TaskWorker` calls it right after `TicketTimings`:
+
+1. **The turn limit.** Before the agent runs, `TaskWorker` asks `AgentRunRequestBuilder.turn_limit` for the tier of its
+   agent kind. The limit is read from the provider's catalogue for the model of that tier, and it is `None` when the
+   catalogue cannot be read, so the run then has no limit of its own.
+2. **The step of the call.** `TicketSteps.step(call, request, adapter, turns)` takes the call id, the task and the agent
+   from the call, the reasoning level from the request, and the provider and the model from the adapter's catalogue.
+   Each value that cannot be read is `None`, which is written `not known`.
+3. **The row.** `record(step)` returns `False` and writes nothing when a row already holds the call's id. Otherwise it
+   creates `PROGRESS.md` if it is absent, rewrites the section with the rows read back and the new one, and keeps every
+   other line of the file.
+4. **Reading back.** `steps()` reads each row into an `AgentStep`. A row that does not hold seven cells, or whose turns
+   are not a whole number, raises `SETicketTimingUnreadable`.
+
+```mermaid
+sequenceDiagram
+    participant W as TaskWorker
+    participant B as AgentRunRequestBuilder
+    participant S as TicketSteps
+    participant F as PROGRESS.md
+    W->>B: turn_limit(adapter, tier)
+    B-->>W: limit or None
+    W->>W: run the agent, build AgentCall
+    W->>S: record(step(call, request, adapter, None))
+    S->>F: write ## Steps, other lines kept
+```
+
 ### Ending a phase and drawing its code graphs
 
 The end of a phase is run by [`PhaseEnd`](phase/end/end.py), which refuses a phase that has a ticket not done
@@ -801,6 +837,7 @@ as D57 asks:
 ```mermaid
 flowchart LR
     T[Each TaskWorker] -->|one AgentCall| P[PROGRESS.md timings]
+    T -->|one AgentStep, turn limit from the catalogue| S[PROGRESS.md steps]
     E[PhaseEnd] -->|every ticket done?| D[PhaseGraphDrawing]
     D -->|graphify per README folder| W[Clean tree beside the checkout]
     W -->|only .graphify paths| B[Branch feature/code-graphs-phase]
@@ -913,8 +950,9 @@ ticket/
 │   │   └── factory/factory.py        # PhaseGraphDrawingFactory: builds the drawing of one phase
 │   ├── exception/ticket_phase_errors.py # SETicketPhaseError and its family, each with its exit code
 │   └── graph/graph.py                # CodeGraphPath: tells a code graph path from any other path
-├── timing/                           # The timings of agent calls, see Timing the agent calls
+├── timing/                           # The timings and steps of agent calls, see Timing the agent calls
 │   ├── exception/ticket_timing_errors.py # SETicketTimingError and its family, each with its exit code
+│   ├── step/step.py                  # TicketSteps: the steps section of PROGRESS.md, provider, model, reasoning and turns
 │   └── timing.py                     # TicketTimings: the timings and tokens section of PROGRESS.md
 └── progress/progress.py            # TicketProgressFile: the header, assumptions and events of PROGRESS.md
 ```
@@ -959,8 +997,9 @@ terminal, and `await TicketGroupApproval(root).approve(refs)` is its flow. Both 
 | `TicketRun` | `PROGRESS.md` (the events of the run), the run journal, the worktrees of the ticket (removed) |
 | `TicketRunGate` | `PLAN.md` and the files the briefs link, read only |
 | `TicketWave` | `PROGRESS.md` (the retries, the fixes and the waves), the hand-offs of the ticket (through `HandoffFile`) |
-| `TaskWorker` | its worktree, created and removed, its hand-off (`done` or `blocked`), and its agent call in the timings of `PROGRESS.md` (through `TicketTimings`) |
+| `TaskWorker` | its worktree, created and removed, its hand-off (`done` or `blocked`), and its agent call in the timings and the steps of `PROGRESS.md` (through `TicketTimings` and `TicketSteps`) |
 | `TicketTimings` | `PROGRESS.md` (the `## Timings` section only, every other line kept) |
+| `TicketSteps` | `PROGRESS.md` (the `## Steps` section only, every other line kept), created with the file when it is absent |
 | `PhaseGraphDrawing` | a detached worktree beside the checkout, removed afterwards, and the branch `feature/code-graphs-<phase>` with the `.graphify` paths only |
 | `PhaseEnd` | nothing of its own: it runs `PhaseGraphDrawing`, then the efficiency report of the phase |
 | `TicketIntegration` | the hand-offs of the ticket, the patches applied to the main checkout, `PROGRESS.md` (the appended, conflict and code-graph refusal events) |

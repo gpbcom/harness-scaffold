@@ -22,7 +22,8 @@
 > `orchestrator.credit` and the folder `~/.hscaffold/credits/` are **Proposed**, awaiting the owner's confirmation (see
 > [Business logic](#-business-logic)). `ProgressSource` has no implementation here yet: the command that runs a ticket
 > (T5.07) reads the journal for it. The retry of an agent run that ends without its result, the routing of blocking findings to the owners of
-> their files, the file ownership and the kept worktrees are built by T5.24, and the states of the report in T5.25.
+> their files, the file ownership and the kept worktrees are built by T5.24. T5.25 tells the states of the agents apart in
+> the progress report (the `AgentStateJudge`), with the evidence a source gives.
 
 ## 📑 Table of contents
 
@@ -329,6 +330,50 @@ ready tasks that fit in the free slots, never negative. `may_start(running_agent
 `report_now()` also prints it through the terminal kit's `ProgressReportPrinter`, and `tick()` prints one report when
 `report_interval_s` has passed since the last one, and returns whether it did. It costs no model call
 ([REQ-T06-06](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-06-progress-report-every-two-minutes.md)).
+
+**How the report tells each agent's state apart.** The snapshot says what the journal records, but not whether an agent
+is capped, deadlocked, silent or stopped. The source gives that as a [`RunEvidence`](../../model/engine/orchestrator/run/progress/run/evidence/evidence.py):
+its `live` flag and one [`AgentEvidence`](../../model/engine/orchestrator/run/progress/agent/evidence/evidence.py) per
+agent, with the time of its last journal row, its open tool call and that call's timeout, its turns and turn limit,
+whether it failed, and the tasks it waits on. `ProgressSource.evidence()` returns it, and `None` for a source that gives
+none, so the report is then unchanged. `build_report()` reads it after the snapshot. A failure to read it is a warning,
+and the report keeps the snapshot as the journal gave it. Between the source and the printer, the
+[`AgentStateJudge`](run/progress/state/state.py) judges each line, and the [`DeadlockFinder`](run/progress/deadlock/deadlock.py)
+finds the tasks that wait on each other:
+
+```mermaid
+flowchart LR
+    S[ProgressSource.read: the snapshot] --> J[AgentStateJudge.judge]
+    E[ProgressSource.evidence: the run and agent evidence] --> J
+    D[DeadlockFinder.partners: the tasks on a cycle] --> J
+    M[MachineMeter.read] --> P[ProgressReportPrinter]
+    J -->|judged snapshot| B[build_report: ProgressReport] --> P
+```
+
+The judge decides each running agent in this order, and the first state that holds is the one shown:
+
+1. **Failed.** The agent's evidence says it failed. The line is `FAILED`, with the text `failed`.
+2. **Capped.** The turns used reach the turn limit. The line is `CAPPED`, with `capped, 40 of 40 turns`.
+3. **Deadlocked.** The agent waits on tasks that wait on it, directly or through others. The line is `DEADLOCKED`,
+   with the partner tasks in its text.
+4. **Stopped.** The run's process is not live. The line is `STOPPED`, and the snapshot's `stopped` flag is set.
+5. **Live within a call's timeout.** A tool call is open and has not passed its timeout. The line stays `RUNNING`.
+6. **Silent.** No journal row for more than **300 seconds** (`AgentStateJudge.SILENT_AFTER_S`). The line is `SILENT`, with
+   `silent for 6 minutes` (or `silent for 1 minute`). Otherwise the line stays `RUNNING`.
+
+Only a running line can become stopped or silent. A `WAITING` line keeps its state unless it is failed, capped or
+deadlocked.
+
+Two properties follow from this:
+
+- **One agent's failure never marks the run.** The judge changes only the line of the agent that failed. The snapshot's
+  `stopped` flag comes from the run's `live` flag alone, so a failed agent leaves the run unmarked.
+- **The report is unchanged when no state shows.** When every line keeps its state, the judge returns the lines as they
+  were, and a snapshot with no evidence goes to the printer as it is.
+
+**The turn-limit line.** When a run has a turn limit, [`AgentRunRequestBuilder`](run/agent/request.py) ends its
+instructions with `Turn limit: <n> turns. Give your answer before you reach it.`, so the agent knows the limit the
+judge compares its turns with. A run with no limit gets its prompt unchanged.
 
 ### The fixes of blocking findings
 

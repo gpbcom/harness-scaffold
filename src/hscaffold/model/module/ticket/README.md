@@ -23,7 +23,8 @@
 > `PlanQuestionCatalog`, the patterns that the check looks for, with their exceptions. The start rule adds `StartState`,
 > `StartPlace` and `StartVerdict`, the verdict of the rule for one ticket (done, held, in review or ready, and where it
 > starts), with their exceptions. T5.12 adds `AgentCall`, one agent call of a ticket run with its times and its tokens,
-> with its exceptions. T6.11 adds `ApprovalKind`, what an approval lets go ahead (a plan, a push or a release), and
+> with its exceptions. T5.25 adds `AgentStep`, the provider, model, reasoning level and turns of one agent call, beside
+> `AgentCall`, with its exceptions. T6.11 adds `ApprovalKind`, what an approval lets go ahead (a plan, a push or a release), and
 > `ApprovalRecord`, one approval with who gave it and when, with its exceptions. The ticket module reads them and writes
 > `TICKET.md`. The ticket is specified by
 > [E-F5-01](../../../../../docs/specs/02-functional/f05-tickets/data/e-f5-01-ticket.md), the opening of a ticket from the
@@ -74,6 +75,7 @@ Each entity has its own folder, as the one folder per entity (D580) rule asks. T
 | [`done/verdict/`](done/verdict/) | `DoneVerdict` | The verdict of one check, its exit code, its evidence, its reason and its failures |
 | [`done/report/`](done/report/) | `DoneReport` | The outcome of the done check of one ticket: one verdict per check |
 | [`timing/call/`](timing/call/) | `AgentCall` | One agent call of a ticket run: its id, its task, its agent kind, its start and end in UTC, and its tokens per model, or none when not known |
+| [`timing/step/`](timing/step/) | `AgentStep` | One agent call of a ticket run as a step: its id, its task, its agent kind, and the provider, model, reasoning level and turns it ran on, each `None` when not known |
 
 The models deliver the following specifications:
 
@@ -158,6 +160,9 @@ flowchart LR
     Worker["TaskWorker, after its agent runs"] -->|call id, task, agent, times, tokens| Call["AgentCall"]
     Call -->|duration, tokens| Timings["PROGRESS.md timings, written by the module"]
     Call -. "refuses a bad value" .-> Errors
+    Worker -->|call id, task, agent, provider, model, reasoning, turns| Step["AgentStep"]
+    Step -->|row of the steps| Steps["PROGRESS.md steps, written by the module"]
+    Step -. "refuses a bad value" .-> Errors
     Kind["ApprovalKind<br/>plan, push or release"] -->|kind| Approval["ApprovalRecord<br/>subject, person, role, at, account, subject-hash"]
     Approval -. "refuses a bad value" .-> Errors
     Row -. "refuses a bad value" .-> Errors["SERoadmapTicketRow...<br/>SEDone...Exception"]
@@ -273,6 +278,9 @@ models are in
 | `AgentCall` | `call-id`, `task`, `agent` | A non-empty string, stripped | none, required |
 | | `started`, `ended` | A UTC time, `ended` not before `started` | none, required |
 | | `tokens` | A mapping of model name to a count, `{}` for none, or none when not known | `None` |
+| `AgentStep` | `call-id`, `task`, `agent` | A non-empty string, stripped | none, required |
+| | `provider`, `model`, `reasoning` | A non-empty string, stripped, or none when not known | `None` |
+| | `turns` | An integer of at least 0, not a boolean, or none when not known | `None` |
 | `ApprovalRecord` | `kind` | An `ApprovalKind`: `plan`, `push` or `release` | none, required |
 | | `subject` | A non-empty string, stripped: the ticket ID or the release version | none, required |
 | | `person` | A non-empty string, stripped: the person's `id` | none, required |
@@ -298,6 +306,7 @@ and each other class is named after one field and raised by its validator.
 | `DoneVerdict` | [`SEInvalidDoneVerdictException`](done/verdict/exception/done_verdict_exceptions.py) and `SEDoneVerdictInvalidEvidence`, `SEDoneVerdictInvalidExitCode`, `SEDoneVerdictInvalidFailures`, `SEDoneVerdictInvalidName`, `SEDoneVerdictInvalidReason`, `SEDoneVerdictInvalidStatus`, `SEDoneVerdictReasonMissing`, `SEDoneVerdictStatusMismatch` |
 | `DoneReport` | [`SEInvalidDoneReportException`](done/report/exception/done_report_exceptions.py) and `SEDoneReportInvalidBase`, `SEDoneReportInvalidChanged`, `SEDoneReportInvalidTicket`, `SEDoneReportInvalidVerdicts` |
 | `AgentCall` | [`SEInvalidAgentCallException`](timing/call/exception/agent_call_exceptions.py) and `SEAgentCallEndedBeforeStarted`, `SEAgentCallInvalidAgent`, `SEAgentCallInvalidCallId`, `SEAgentCallInvalidEnded`, `SEAgentCallInvalidStarted`, `SEAgentCallInvalidTask`, `SEAgentCallInvalidTokens` |
+| `AgentStep` | [`SEInvalidAgentStepException`](timing/step/exception/agent_step_exceptions.py) and `SEAgentStepInvalidAgent`, `SEAgentStepInvalidCallId`, `SEAgentStepInvalidModel`, `SEAgentStepInvalidProvider`, `SEAgentStepInvalidReasoning`, `SEAgentStepInvalidTask`, `SEAgentStepInvalidTurns` |
 | `ApprovalRecord` | [`SEInvalidApprovalRecordException`](approval/record/exception/approval_record_exceptions.py) and `SEApprovalRecordInvalidAccount`, `SEApprovalRecordInvalidAt`, `SEApprovalRecordInvalidKind`, `SEApprovalRecordInvalidPerson`, `SEApprovalRecordInvalidRole`, `SEApprovalRecordInvalidSubject`, `SEApprovalRecordInvalidSubjectHash` |
 
 The planner's answer is validated by `TicketPlanning` in [`module/ticket/plan/planning.py`](../../../module/ticket/plan/planning.py), which sends a refused answer back once.
@@ -424,6 +433,12 @@ ticket/
 │       └── exception/                        # The exceptions of the call
 │           ├── __init__.py                   # Re-exports the exceptions of the call
 │           └── agent_call_exceptions.py      # SEInvalidAgentCallException and its fields
+├── timing/step/                              # AgentStep, the provider, model, reasoning and turns of one call (REQ-T06-18)
+│   ├── __init__.py                           # Package marker, no code
+│   ├── step.py                               # AgentStep and its validators, each optional value None when not known
+│   └── exception/                            # The exceptions of the step
+│       ├── __init__.py                       # Re-exports the exceptions of the step
+│       └── agent_step_exceptions.py          # SEInvalidAgentStepException and its fields
 ├── verdict/                                  # The verdict file of a done check (REQ-T06-12)
 │   ├── enums.py                              # CheckStatus: failed, passed, skipped, timed-out
 │   ├── check/                                # VerdictCheck, one check of the verdict, with exception/

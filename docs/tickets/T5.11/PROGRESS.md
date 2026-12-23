@@ -1,27 +1,27 @@
-# T5.11: Progress
+# 🎫 T5.11: Progress
 
-**Status:** 🟡 Planned
+**Status:** 📋 Planned
 
 <!-- ticket:specs -->
 ## 📚 Specifications
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [UC-F5-09](../../specs/02-functional/f05-tickets/use-cases/uc-f5-09-plan-and-run-a-group-of-tickets.md)
-- [FL-F5-03](../../specs/02-functional/f05-tickets/flows/fl-f5-03-run-a-group-of-tickets.md)
-- [BR-F5-08](../../specs/02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md)
-- [D52](../../specs/06-decisions/product/d52-tickets-that-share-only-mergeable-files-run-at-once.md)
-- [I-T02-01](../../specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md)
+- [📝 UC-F5-09](../../specs/02-functional/f05-tickets/use-cases/uc-f5-09-plan-and-run-a-group-of-tickets.md)
+- [🔀 FL-F5-03](../../specs/02-functional/f05-tickets/flows/fl-f5-03-run-a-group-of-tickets.md)
+- [📏 BR-F5-08](../../specs/02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md)
+- [📜 D52](../../specs/06-decisions/product/d52-tickets-that-share-only-mergeable-files-run-at-once.md)
+- [🔌 I-T02-01](../../specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md)
 - [📏 BR-F5-09 The machine is never saturated](../../specs/02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md)
 - [📏 BR-F5-05 One commit per ticket, with only its own files](../../specs/02-functional/f05-tickets/business-rules/br-f5-05-one-commit-per-ticket-with-only-its-own-files.md)
 - [🗃️ E-F5-01 Ticket](../../specs/02-functional/f05-tickets/data/e-f5-01-ticket.md)
 - [📜 D33 As many tickets at once as allowed, the cap set by the team](../../specs/06-decisions/product/d33-as-many-tickets-at-once-as-allowed.md)
 - [📜 D48 Each ticket names its real prerequisites](../../specs/06-decisions/product/d48-each-ticket-names-its-real-prerequisites.md)
 - [📌 REQ-T06-08 Limits on agents, CPU and memory](../../specs/03-technical/t06-orchestrator/requirements/req-t06-08-limits-on-agents-cpu-and-memory.md)
-- [⏱️ Performance](../../specs/05-non-functional/performance.md#measure)
+- [Performance](../../specs/05-non-functional/performance.md#measure)
 <!-- /ticket:specs -->
 
-## 📝 Events
+## 📆 Events
 
 | Time | Event | By | Result |
 | --- | --- | --- | --- |

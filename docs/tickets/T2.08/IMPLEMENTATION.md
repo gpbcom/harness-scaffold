@@ -1,8 +1,8 @@
-# T2.08: Implementation choices
+# 🎫 T2.08: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - A command class holds no logic and calls a module ([`src/hscaffold/commands/init/init.py:77-78`](../../../src/hscaffold/commands/init/init.py#L77-L78), AGENT.md "The rule that is reversed").
 - No module-level constants, one class per file, at most five files per folder, and the convention scanners read `tests/` too (AGENT.md "File shape").
@@ -10,23 +10,23 @@
 - A replay asks no question and writes nothing before every refusal is raised (TICKET.md, BR-F1-03, NFR-REL-07).
 - No mocks in tests (AGENT.md "Tests").
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | Where the wizard or replay branch lives | `SetupLaunch.launch` | Branch in the command | One more module and class |
-| [D2](#d2) | Entity folder `launches/` | Scanner singularises `ches` | Exemption in `helpers.py` or rename | A repository-wide rule changed from a feature ticket |
-| [D3](#d3) | Name of the replay errors file | `setup_replay_errors.py` | `replay_errors.py` as in the brief | PLAN.md interface text out of date |
-| [D4](#d4) | Pairing of adapters and tools | `zip(..., strict=False)` | `strict=True` | A mismatch is silently truncated |
-| [D5](#d5) | Replay errors from file failures | Wrap `SEHarnessFileError` | Let it pass | One wrapper |
-| [D6](#d6) | Scope of the finished-setup catch | Around the folder check only | Whole replay | Narrow block |
-| [D7](#d7) | Generation entry point | `generate()` | Report `run()` as blocked | Brief wording out of date |
-| [D8](#d8) | Credential walk | Own recursive `_walk` | Reuse `_find_credential` | Small duplication |
-| [D9](#d9) | Where ERROR is logged in `check_names` | Inline before each raise | Inside `_refuse` | Two near-identical lines |
-| [D10](#d10) | Test helpers under the file rules | ClassVar, own files, fixtures | Module-level constants, a second class in a file | More files, fixtures passed as arguments |
-| [D11](#d11) | Proof that nothing is asked | `?` absent from output, real `StringIO`/`StdinWatch` | Mock stdin, pinned text only | Fails if a message holds a `?` |
+| [📜 D1](#d1) | Where the wizard or replay branch lives | `SetupLaunch.launch` | Branch in the command | One more module and class |
+| [📜 D2](#d2) | Entity folder `launches/` | Scanner singularises `ches` | Exemption in `helpers.py` or rename | A repository-wide rule changed from a feature ticket |
+| [📜 D3](#d3) | Name of the replay errors file | `setup_replay_errors.py` | `replay_errors.py` as in the brief | PLAN.md interface text out of date |
+| [📜 D4](#d4) | Pairing of adapters and tools | `zip(..., strict=False)` | `strict=True` | A mismatch is silently truncated |
+| [📜 D5](#d5) | Replay errors from file failures | Wrap `SEHarnessFileError` | Let it pass | One wrapper |
+| [📜 D6](#d6) | Scope of the finished-setup catch | Around the folder check only | Whole replay | Narrow block |
+| [📜 D7](#d7) | Generation entry point | `generate()` | Report `run()` as blocked | Brief wording out of date |
+| [📜 D8](#d8) | Credential walk | Own recursive `_walk` | Reuse `_find_credential` | Small duplication |
+| [📜 D9](#d9) | Where ERROR is logged in `check_names` | Inline before each raise | Inside `_refuse` | Two near-identical lines |
+| [📜 D10](#d10) | Test helpers under the file rules | ClassVar, own files, fixtures | Module-level constants, a second class in a file | More files, fixtures passed as arguments |
+| [📜 D11](#d11) | Proof that nothing is asked | `?` absent from output, real `StringIO`/`StdinWatch` | Mock stdin, pinned text only | Fails if a message holds a `?` |
 
-## <a id="d1"></a>D1: Where the wizard or replay branch lives
+## <a id="d1"></a>📜 D1: Where the wizard or replay branch lives
 
 **Chosen:** `SetupLaunch.launch` · **Where:** [`src/hscaffold/modules/setup/launches/launch.py:52-66`](../../../src/hscaffold/modules/setup/launches/launch.py#L52-L66) · **Source:** K14, K15
 
@@ -39,7 +39,7 @@
 
 **Revisit when:** a third entry (for example resume) needs the same choice.
 
-## <a id="d2"></a>D2: Entity folder `launches/`
+## <a id="d2"></a>📜 D2: Entity folder `launches/`
 
 **Chosen:** singularise `ches` by dropping `es` · **Where:** [`tests/conventions/scanners/shape/entity_folder.py:25-26`](../../../tests/conventions/scanners/shape/entity_folder.py#L25-L26) · **Source:** K14
 
@@ -53,7 +53,7 @@
 
 **Revisit when:** a folder named with `caches`, or another plural of a word ending in `che`, appears.
 
-## <a id="d3"></a>D3: Name of the replay errors file
+## <a id="d3"></a>📜 D3: Name of the replay errors file
 
 **Chosen:** `setup_replay_errors.py` · **Where:** [`src/hscaffold/modules/setup/replays/exceptions/setup_replay_errors.py`](../../../src/hscaffold/modules/setup/replays/exceptions/setup_replay_errors.py) · **Source:** K09
 
@@ -67,7 +67,7 @@
 
 **Revisit when:** the scanner's naming rule changes.
 
-## <a id="d4"></a>D4: Pairing of adapters and tools
+## <a id="d4"></a>📜 D4: Pairing of adapters and tools
 
 **Chosen:** `strict=False` · **Where:** [`src/hscaffold/modules/setup/unattended_summaries/unattended_summary.py:76`](../../../src/hscaffold/modules/setup/unattended_summaries/unattended_summary.py#L76) · **Source:** K12
 
@@ -81,7 +81,7 @@
 
 **Revisit when:** the follow-up is taken: use `strict=True` or log a WARNING.
 
-## <a id="d5"></a>D5: Replay errors from file failures
+## <a id="d5"></a>📜 D5: Replay errors from file failures
 
 **Chosen:** wrap `SEHarnessFileError` in `SESetupReplayFileError`, logging the type name first · **Where:** [`src/hscaffold/modules/setup/replays/replay.py:111-116`](../../../src/hscaffold/modules/setup/replays/replay.py#L111-L116) · **Source:** K13
 
@@ -94,7 +94,7 @@
 
 **Revisit when:** the exit codes of the file errors change.
 
-## <a id="d6"></a>D6: Scope of the finished-setup catch
+## <a id="d6"></a>📜 D6: Scope of the finished-setup catch
 
 **Chosen:** catch only around `folder_check.check` · **Where:** [`src/hscaffold/modules/setup/replays/replay.py:128-136`](../../../src/hscaffold/modules/setup/replays/replay.py#L128-L136) · **Source:** K13
 
@@ -107,7 +107,7 @@
 
 **Revisit when:** another already-done state is added.
 
-## <a id="d7"></a>D7: Generation entry point
+## <a id="d7"></a>📜 D7: Generation entry point
 
 **Chosen:** call `generate()` · **Where:** [`src/hscaffold/modules/setup/replays/replay.py:145`](../../../src/hscaffold/modules/setup/replays/replay.py#L145) · **Source:** K13
 
@@ -120,7 +120,7 @@
 
 **Revisit when:** T2.07's class is renamed.
 
-## <a id="d8"></a>D8: Credential walk
+## <a id="d8"></a>📜 D8: Credential walk
 
 **Chosen:** own recursive `_walk` · **Where:** [`src/hscaffold/modules/setup/credential_scans/credential_scan.py:41`](../../../src/hscaffold/modules/setup/credential_scans/credential_scan.py#L41) · **Source:** K10
 
@@ -134,7 +134,7 @@
 
 **Revisit when:** `HarnessConfigFile` exposes a public scan.
 
-## <a id="d9"></a>D9: Where ERROR is logged in `check_names`
+## <a id="d9"></a>📜 D9: Where ERROR is logged in `check_names`
 
 **Chosen:** inline before each raise · **Where:** [`src/hscaffold/modules/setup/registry_checks/registry_check.py:88-105`](../../../src/hscaffold/modules/setup/registry_checks/registry_check.py#L88-L105) · **Source:** K11
 
@@ -147,7 +147,7 @@
 
 **Revisit when:** the scanner follows helpers.
 
-## <a id="d10"></a>D10: Test helpers under the file rules
+## <a id="d10"></a>📜 D10: Test helpers under the file rules
 
 **Chosen:** `ClassVar` constants ([`test_credential_scan.py:21`](../../../tests/setup/credential_scans/test_credential_scan.py#L21)), `StdinWatch` in its own file ([`tests/setup/launches/stdin_watch.py`](../../../tests/setup/launches/stdin_watch.py)), conftest fixtures that return callables ([`tests/setup/replays/conftest.py:60`](../../../tests/setup/replays/conftest.py#L60), [`tests/e2e/replays/conftest.py`](../../../tests/e2e/replays/conftest.py)) · **Source:** K01, K05, K06, K08
 
@@ -161,7 +161,7 @@
 
 **Revisit when:** the e2e follow-up is taken.
 
-## <a id="d11"></a>D11: Proof that nothing is asked
+## <a id="d11"></a>📜 D11: Proof that nothing is asked
 
 **Chosen:** assert `?` is absent from the output with a real `StringIO` or `DEVNULL` stdin · **Where:** [`tests/setup/unattended_summaries/test_unattended_summary.py`](../../../tests/setup/unattended_summaries/test_unattended_summary.py), [`tests/setup/commands/test_init_config.py:79`](../../../tests/setup/commands/test_init_config.py#L79) · **Source:** K03, K07
 
@@ -175,6 +175,6 @@
 
 **Revisit when:** a message legitimately holds a question mark.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 None.

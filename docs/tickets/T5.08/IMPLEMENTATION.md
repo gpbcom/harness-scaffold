@@ -1,8 +1,8 @@
-# T5.08: Implementation choices
+# 🎫 T5.08: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - The check runs on a clean tree beside the checkout, holding only the ticket's changes merged onto the base branch, removed at the end, and the main checkout never moves (acceptance criterion 4 of [TICKET.md](TICKET.md), BR-F5-05).
 - The exit code of a command is its verdict, its output is kept as evidence, no agent in between (criterion 3, REQ-T06-03).
@@ -12,27 +12,27 @@
 - A model raises its own `SE` exception per field, never logs, and holds no `@classmethod` (D37).
 - The pack interface of I-T02-01 is used as written, and the engine, not the pack, runs the commands ([TICKET.md](TICKET.md), "Technical pages it builds on").
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | How the ticket's changes reach the clean tree | Copy own files, stage, apply the patch with a 3-way merge onto `origin/develop` | Merge or cherry-pick commits | A patch file and a manual copy step, to move nothing in the checkout |
-| [D2](#d2) | One gate or one gate per pack | One `DoneGate`, verdicts re-split by pack | One gate per pack | Slicing relies on one verdict per step in order |
-| [D3](#d3) | Heavy-work limit | One file lock per slot, tried in order | One lock file with a counter | Polling latency, no clean-up after a crash |
-| [D4](#d4) | Failure after a failed install | A set of pack IDs inside `run` | Look back through the verdict names | A little state in `run` |
-| [D5](#d5) | Timeout | `asyncio.wait_for` in the gate | Let `FixedCommand` enforce it | Only the started process is killed |
-| [D6](#d6) | Reading failures from the output | One line pass trying each form, tool-agnostic | One combined regex or a parser per tool | A few regex matches per line |
-| [D7](#d7) | Where ANSI removal and masking happen | `EvidenceFile.clean`, used by write and the gate | Mask in `ToolOutput`, or duplicate in the gate | The gate depends on the evidence writer |
-| [D8](#d8) | A tool that reports line 0 | Keep the file, drop the line | Clamp to 1, or skip the failure | A failure with a file and no line |
-| [D9](#d9) | Which steps apply | Folder and changed paths, the fallback on the toolchain's commands | Always run every command of every pack | A Python ticket changing only configuration runs no check |
-| [D10](#d10) | Merge conflicts | A failed merge verdict naming files, no pack check run | Run the checks on the unmerged tree | No evidence for the merge on a conflict (open follow-up) |
-| [D11](#d11) | Model validation of nested items | Before-validators wrapping errors in the container's exception | Pydantic's native nested validation | More code per validator |
-| [D12](#d12) | Status and exit code rule | One after-validator, mismatch before missing reason | Two validators | One pinned order |
-| [D13](#d13) | Tests of the tree | Real Git, a bare origin and a second clone | Mocked Git calls | Slower tests |
-| [D14](#d14) | CI for the TypeScript project test | Append to the existing single-process step | A new CI step | Shared failure report with the other generated-project tests |
-| [D15](#d15) | Documentation of the folder | Additive edits to the existing READMEs | Rewrite the status callout | Callout stale until T5.28 is merged |
+| [📜 D1](#d1) | How the ticket's changes reach the clean tree | Copy own files, stage, apply the patch with a 3-way merge onto `origin/develop` | Merge or cherry-pick commits | A patch file and a manual copy step, to move nothing in the checkout |
+| [📜 D2](#d2) | One gate or one gate per pack | One `DoneGate`, verdicts re-split by pack | One gate per pack | Slicing relies on one verdict per step in order |
+| [📜 D3](#d3) | Heavy-work limit | One file lock per slot, tried in order | One lock file with a counter | Polling latency, no clean-up after a crash |
+| [📜 D4](#d4) | Failure after a failed install | A set of pack IDs inside `run` | Look back through the verdict names | A little state in `run` |
+| [📜 D5](#d5) | Timeout | `asyncio.wait_for` in the gate | Let `FixedCommand` enforce it | Only the started process is killed |
+| [📜 D6](#d6) | Reading failures from the output | One line pass trying each form, tool-agnostic | One combined regex or a parser per tool | A few regex matches per line |
+| [📜 D7](#d7) | Where ANSI removal and masking happen | `EvidenceFile.clean`, used by write and the gate | Mask in `ToolOutput`, or duplicate in the gate | The gate depends on the evidence writer |
+| [📜 D8](#d8) | A tool that reports line 0 | Keep the file, drop the line | Clamp to 1, or skip the failure | A failure with a file and no line |
+| [📜 D9](#d9) | Which steps apply | Folder and changed paths, the fallback on the toolchain's commands | Always run every command of every pack | A Python ticket changing only configuration runs no check |
+| [📜 D10](#d10) | Merge conflicts | A failed merge verdict naming files, no pack check run | Run the checks on the unmerged tree | No evidence for the merge on a conflict (open follow-up) |
+| [📜 D11](#d11) | Model validation of nested items | Before-validators wrapping errors in the container's exception | Pydantic's native nested validation | More code per validator |
+| [📜 D12](#d12) | Status and exit code rule | One after-validator, mismatch before missing reason | Two validators | One pinned order |
+| [📜 D13](#d13) | Tests of the tree | Real Git, a bare origin and a second clone | Mocked Git calls | Slower tests |
+| [📜 D14](#d14) | CI for the TypeScript project test | Append to the existing single-process step | A new CI step | Shared failure report with the other generated-project tests |
+| [📜 D15](#d15) | Documentation of the folder | Additive edits to the existing READMEs | Rewrite the status callout | Callout stale until T5.28 is merged |
 
-## <a id="d1"></a>D1: How the ticket's changes reach the clean tree
+## <a id="d1"></a>📜 D1: How the ticket's changes reach the clean tree
 
 **Chosen:** a detached worktree on the base, the own files copied in and staged, the staged patch applied with `git apply --3way` · **Where:** [`src/hscaffold/module/ticket/done/check/tree/tree.py:178`](../../../src/hscaffold/module/ticket/done/check/tree/tree.py#L178) and [`tree.py:208-235`](../../../src/hscaffold/module/ticket/done/check/tree/tree.py#L208-L235) · **Source:** plan, read from the diff
 
@@ -45,7 +45,7 @@
 
 **Revisit when:** the ticket's work is committed before the check.
 
-## <a id="d2"></a>D2: One gate or one gate per pack
+## <a id="d2"></a>📜 D2: One gate or one gate per pack
 
 **Chosen:** one `DoneGate` for the steps of every pack, `_ordered` re-splits the verdicts · **Where:** [`src/hscaffold/module/ticket/done/check/check.py:129-197`](../../../src/hscaffold/module/ticket/done/check/check.py#L129-L197) · **Source:** K19
 
@@ -58,7 +58,7 @@
 
 **Revisit when:** a gate may skip or reorder steps.
 
-## <a id="d3"></a>D3: Heavy-work limit
+## <a id="d3"></a>📜 D3: Heavy-work limit
 
 **Chosen:** one `FileLock` per slot, the first free one held · **Where:** [`src/hscaffold/module/ticket/done/check/slot/slot.py:70`](../../../src/hscaffold/module/ticket/done/check/slot/slot.py#L70), [`slot.py:95`](../../../src/hscaffold/module/ticket/done/check/slot/slot.py#L95) · **Source:** K17, BR-F5-09
 
@@ -72,7 +72,7 @@
 
 **Revisit when:** waits become long enough to be felt.
 
-## <a id="d4"></a>D4: Failure after a failed install
+## <a id="d4"></a>📜 D4: Failure after a failed install
 
 **Chosen:** a set of pack IDs inside `run`, keyed on the install command's name · **Where:** [`src/hscaffold/module/ticket/done/check/gate/gate.py:174-191`](../../../src/hscaffold/module/ticket/done/check/gate/gate.py#L174-L191) · **Source:** K18
 
@@ -85,7 +85,7 @@
 
 **Revisit when:** install steps stop being named by the command.
 
-## <a id="d5"></a>D5: Timeout
+## <a id="d5"></a>📜 D5: Timeout
 
 **Chosen:** `asyncio.wait_for` around `execute`, catching `TimeoutError`, evidence with no exit code · **Where:** [`gate.py:123-135`](../../../src/hscaffold/module/ticket/done/check/gate/gate.py#L123-L135) · **Source:** K18
 
@@ -99,7 +99,7 @@
 
 **Revisit when:** `FixedCommand` kills the process tree (open follow-up).
 
-## <a id="d6"></a>D6: Reading failures from the output
+## <a id="d6"></a>📜 D6: Reading failures from the output
 
 **Chosen:** one pass over the lines, each form tried in turn, a path counted only if it resolves to an existing file of the tree · **Where:** [`src/hscaffold/module/ticket/done/check/output/output.py:119`](../../../src/hscaffold/module/ticket/done/check/output/output.py#L119), [`output.py:62`](../../../src/hscaffold/module/ticket/done/check/output/output.py#L62) · **Source:** K15
 
@@ -115,7 +115,7 @@ The Vitest chevron is written as a named escape so that ruff needs no suppressio
 
 **Revisit when:** a tool prints a form none of the patterns reads.
 
-## <a id="d7"></a>D7: Where ANSI removal and masking happen
+## <a id="d7"></a>📜 D7: Where ANSI removal and masking happen
 
 **Chosen:** the public `EvidenceFile.clean`, used by `write` and by the gate before reading failures · **Where:** [`evidence.py:73`](../../../src/hscaffold/module/ticket/done/check/evidence/evidence.py#L73), [`gate.py:149`](../../../src/hscaffold/module/ticket/done/check/gate/gate.py#L149) · **Source:** fix round after review
 
@@ -131,7 +131,7 @@ Only variables ending in `_TOKEN`, `_SECRET`, `_PASSWORD` or `_API_KEY` of eight
 
 **Revisit when:** secrets are held in the keyring and may appear in a tool's output.
 
-## <a id="d8"></a>D8: A tool that reports line 0
+## <a id="d8"></a>📜 D8: A tool that reports line 0
 
 **Chosen:** `_line_number` returns `None` below `DoneFailure.LINE_MIN`, so the failure keeps its file without a line · **Where:** [`output.py:89`](../../../src/hscaffold/module/ticket/done/check/output/output.py#L89) · **Source:** fix round
 
@@ -145,7 +145,7 @@ Only variables ending in `_TOKEN`, `_SECRET`, `_PASSWORD` or `_API_KEY` of eight
 
 **Revisit when:** none foreseen.
 
-## <a id="d9"></a>D9: Which steps apply
+## <a id="d9"></a>📜 D9: Which steps apply
 
 **Chosen:** a step runs when its folder is in the tree and a changed path calls for the pack, with the toolchain's lint, type check and test commands when the pack declares no check · **Where:** [`selection.py:112`](../../../src/hscaffold/module/ticket/done/check/selection/selection.py#L112), [`selection.py:50`](../../../src/hscaffold/module/ticket/done/check/selection/selection.py#L50) · **Source:** plan, K14
 
@@ -158,7 +158,7 @@ Only variables ending in `_TOKEN`, `_SECRET`, `_PASSWORD` or `_API_KEY` of eight
 
 **Revisit when:** `PythonPack` declares its own checks (open follow-up).
 
-## <a id="d10"></a>D10: Merge conflicts
+## <a id="d10"></a>📜 D10: Merge conflicts
 
 **Chosen:** the conflict is the first verdict, failed with one failure per file, and no pack check runs · **Where:** [`check.py:75-94`](../../../src/hscaffold/module/ticket/done/check/check.py#L75-L94), [`check.py:285`](../../../src/hscaffold/module/ticket/done/check/check.py#L285) · **Source:** K19, K13
 
@@ -171,7 +171,7 @@ Only variables ending in `_TOKEN`, `_SECRET`, `_PASSWORD` or `_API_KEY` of eight
 
 **Revisit when:** the evidence of a failed merge is written.
 
-## <a id="d11"></a>D11: Model validation of nested items
+## <a id="d11"></a>📜 D11: Model validation of nested items
 
 **Chosen:** a before-validator accepts the model or a dict and wraps `ValidationError` and `SEInvalidModelException` in the container's own exception, with the cause chained · **Where:** [`step.py:67`](../../../src/hscaffold/model/module/ticket/done/step/step.py#L67), [`verdict.py:153`](../../../src/hscaffold/model/module/ticket/done/verdict/verdict.py#L153), [`report.py:107`](../../../src/hscaffold/model/module/ticket/done/report/report.py#L107) · **Source:** K11, K12
 
@@ -184,7 +184,7 @@ Only variables ending in `_TOKEN`, `_SECRET`, `_PASSWORD` or `_API_KEY` of eight
 
 **Revisit when:** the base model maps nested errors itself.
 
-## <a id="d12"></a>D12: Status and exit code rule
+## <a id="d12"></a>📜 D12: Status and exit code rule
 
 **Chosen:** one after-validator: the mismatch is checked before the missing reason; exit code 0 requires passed, any other requires failed · **Where:** [`verdict.py:194-216`](../../../src/hscaffold/model/module/ticket/done/verdict/verdict.py#L194-L216) · **Source:** K11, K01
 
@@ -197,7 +197,7 @@ Only variables ending in `_TOKEN`, `_SECRET`, `_PASSWORD` or `_API_KEY` of eight
 
 **Revisit when:** the exceptions are re-worded (open follow-up on their docstrings).
 
-## <a id="d13"></a>D13: Tests of the tree and the flow
+## <a id="d13"></a>📜 D13: Tests of the tree and the flow
 
 **Chosen:** real Git, a bare origin with `--initial-branch=develop`, a second clone to make develop move on, and a comparison of HEAD, staged diff, status and worktree list before and after · **Where:** [`tests/module/ticket/done/check/tree/test_tree.py`](../../../tests/module/ticket/done/check/tree/test_tree.py), [`tests/module/ticket/done/check/helpers.py`](../../../tests/module/ticket/done/check/helpers.py) · **Source:** K03, K09
 
@@ -211,7 +211,7 @@ Only variables ending in `_TOKEN`, `_SECRET`, `_PASSWORD` or `_API_KEY` of eight
 
 **Revisit when:** the suite time becomes a problem.
 
-## <a id="d14"></a>D14: CI for the TypeScript project test
+## <a id="d14"></a>📜 D14: CI for the TypeScript project test
 
 **Chosen:** the test is appended to the existing generated-projects step · **Where:** [`.github/workflows/ci.yml:221`](../../../.github/workflows/ci.yml#L221) · **Source:** K10, review round 1
 
@@ -225,7 +225,7 @@ Only variables ending in `_TOKEN`, `_SECRET`, `_PASSWORD` or `_API_KEY` of eight
 
 **Revisit when:** the step becomes slow.
 
-## <a id="d15"></a>D15: Documentation of the folder
+## <a id="d15"></a>📜 D15: Documentation of the folder
 
 **Chosen:** additive edits (new bullets, a section "Checking a ticket", new tree lines), exit codes described as verdicts · **Where:** [`src/hscaffold/module/ticket/README.md`](../../../src/hscaffold/module/ticket/README.md), [`src/hscaffold/model/module/ticket/README.md`](../../../src/hscaffold/model/module/ticket/README.md) · **Source:** K20, K21
 
@@ -239,7 +239,7 @@ Only variables ending in `_TOKEN`, `_SECRET`, `_PASSWORD` or `_API_KEY` of eight
 
 **Revisit when:** T5.28 is merged.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 - The fix rounds, the document checks and the `hscaffold ticket check` command are left to later tickets: supports [D9](#d9) and [D15](#d15).
 - The pack interface is used as written, with the toolchain's commands when a pack declares no check: supports [D9](#d9).

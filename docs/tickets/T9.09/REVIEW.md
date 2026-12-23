@@ -1,8 +1,8 @@
-# T9.09: Review note
+# 🎫 T9.09: Review note
 
 **Verdict:** ✅ Approved (confirm fixes, round 1) · **Branch:** uncommitted on `feature/tickets`
 
-## What changed
+## 🆕 What changed
 
 - `docs/technical/` gains four core pages (architecture with a Mermaid diagram, layout, configuration, coding rules), four interface pages, a pack guide and an adapter guide, all in the mkdocs navigation.
 - Each interface page's Signatures block is parsed with `ast` and compared with its abstract class, so changing only one side fails a test.
@@ -10,7 +10,7 @@
 - The guides are run as code: their `<!-- file: -->` blocks are installed as a throw-away distribution, loaded through the `Registry`, and run against the real contract suite.
 - Fix in this round: the adapter guide's credentials section now uses the closed `CredentialName` set (`hscaffold credentials set github`, `HSCAFFOLD_GITHUB_TOKEN`). A test ties the guide's example to the enum.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 | Criterion | Evidence | Result |
 | --- | --- | --- |
@@ -25,18 +25,18 @@
 
 The checks in tests-evidences/verdict.json (ruff, format, mypy, pytest, ticket refs) passed after the fix.
 
-## Look at first
+## 🔦 Look at first
 
 - `docs/technical/guides/adapter.md` section 6, read against `src/hscaffold/model/core/credential/enums.py` and `CredentialToken.variable_of` in `src/hscaffold/model/core/credential/token/token.py`. The guide now matches the code.
 - How the guide tests build their samples: `tests/contract/guide/script.py` and `tests/contract/guide/conftest.py`.
 - No secrets, permissions or company data are involved: the ticket changes only documentation and tests.
 
-## Assumptions accepted
+## 🧐 Assumptions accepted
 
 - The ticket's scope covers four interfaces, and its Proposed items are built as proposed.
 - K01 to K15, with K13's credentials text corrected: a third-party adapter uses an existing `CredentialName`, and whether it may add its own is an open point.
 
-## Follow-ups
+## 🔜 Follow-ups
 
 - Add the credential-name open point to the assumptions in PROGRESS.md.
 - adapter.md line 336 says "Two things" but lists three.

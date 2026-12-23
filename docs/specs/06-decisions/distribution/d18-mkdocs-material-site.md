@@ -4,11 +4,11 @@
 
 **Status:** ✅ decided by the owner on 2026-12-03
 
-## Context
+## 🗺️ Context
 
 The tool needs a user manual and technical documentation.
 
-## Options
+## ⚖️ Options
 
 | Option | Trade-off |
 |---|---|
@@ -16,19 +16,19 @@ The tool needs a user manual and technical documentation.
 | Markdown in the repository only | No site |
 | Sphinx and Read the Docs | API reference from docstrings, another host |
 
-## Choice
+## 🔑 Choice
 
 The user manual and the technical documentation are Markdown in `docs/`, published as a MkDocs Material site on GitHub Pages at each release.
 
-## Decided by
+## 🖋️ Decided by
 
 The owner, in the founding interview of 2026-12-03 ([record](../../../INTERVIEW.md)).
 
-## Consequences
+## 🌱 Consequences
 
 - The site is built by the release pipeline.
 
-## Related
+## 🔗 Related
 
 [T11 Documentation](../../03-technical/t11-documentation/README.md)
 

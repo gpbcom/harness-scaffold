@@ -1,4 +1,4 @@
-## Review: T3.13, confirm fixes (round 1, continued)
+## 🔍 Review: T3.13, confirm fixes (round 1, continued)
 
 **Verdict:** Approve. The one previous blocking finding is fixed, and the fix adds no blocking defect.
 

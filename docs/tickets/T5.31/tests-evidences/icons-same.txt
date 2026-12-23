@@ -1,0 +1,2 @@
+$ python3 .claude/scripts/docs/icons.py same --ref HEAD --only tickets --done T3.11,T5.09,T5.10,T5.12,T5.13,T5.24,T5.29,T6.01,T6.07,T6.08,T6.09,T6.11,T6.15,T7.11,T8.05,T8.06,T9.03,T9.04,T9.05,T9.06
+exit 0

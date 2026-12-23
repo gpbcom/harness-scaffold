@@ -1,4 +1,4 @@
-# T4.09: GitHub Projects adapter
+# 🎫 T4.09: GitHub Projects adapter
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - Links a parent natively as a sub-issue (a task-list line when GitHub refuses) and a prerequisite as a "Blocked by" mention.
 - Reads the token from the credential store, documents the scopes each feature needs, and offers an access check and a column check that `hscaffold doctor` will call in P6.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **The adapter is built, and sends nothing:** the constructor only stores the configuration and the credential store; a missing site is refused when an operation runs, in [`project.py:182`](../../../src/hscaffold/adapter/pm/github/project/project.py#L182).
 2. **The client is made at first use:** `_api` picks api.github.com for github.com, else the enterprise `/api/graphql` and `/api/v3`, in [`project.py:206`](../../../src/hscaffold/adapter/pm/github/project/project.py#L206).
@@ -24,7 +24,7 @@
 
 The contract suite runs the same flow against a recording stand-in of the two APIs, in [`recording/api.py`](../../../tests/contract/pm/github/project/recording/api.py) and [`recording/board.py`](../../../tests/contract/pm/github/project/recording/board.py).
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -99,14 +99,14 @@ uv run mypy src tests/contract
 python3 .claude/scripts/tickets/ticket_tree.py docs --ticket T4.09
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 12,954 passed, 16 skipped on the changes merged onto `origin/develop`.
 - [pytest of the harness](tests-evidences/pytest-harness.txt): 3,386 passed.
 - [mypy](tests-evidences/mypy.txt), [ruff check](tests-evidences/ruff-check.txt), [ruff format](tests-evidences/ruff-format.txt): clean.
 - [Merge onto develop](tests-evidences/onto-develop.txt), [structure with open tickets](tests-evidences/structure-with-open-tickets.txt), [ticket references](tests-evidences/ticket-refs.txt), [verdict](tests-evidences/verdict.json), [plan view](tests-evidences/plan-view.txt) and [planner facts](tests-evidences/planner-facts.md).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - Wiring `check_access()` and `check_columns()` into the output of `hscaffold doctor` is left to P6 (T6.02, T6.08), as the approved plan says: this ticket delivers and tests the two operations doctor will call.
 

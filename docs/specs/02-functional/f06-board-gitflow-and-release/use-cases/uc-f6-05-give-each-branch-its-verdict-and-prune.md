@@ -4,37 +4,37 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Summary
+## 📑 Summary
 
 Every branch, local and on the host, gets one verdict against the development branch. Only a live branch is rebased onto it, and `prune` deletes the others after writing a backup bundle that restores them.
 
-## Personas
+## 👤 Personas
 
 [U02 Developer](../../../01-users/personas/u02-developer.md), [U01 Team lead](../../../01-users/personas/u01-team-lead.md).
 
-## Goal
+## 🎯 Goal
 
 A repository where branches live as long as their work, and where nothing is deleted without a way back.
 
-## Trigger
+## ⚡ Trigger
 
 The person types `hscaffold board branches` to list the verdicts, or `hscaffold board prune` to delete (both names Proposed). The ticket commands call the same code when a ticket is merged.
 
-## Frequency
+## ⏰ Frequency
 
 After each merge, and weekly on an active repository.
 
-## Preconditions
+## 🛫 Preconditions
 
 - A Git repository with a remote, or a local one only. A missing development branch or a shallow clone is allowed.
 - For deleting on the host, the credentials of the Git host adapter.
 
-## Postconditions
+## 🛬 Postconditions
 
 - **Succeeded:** each branch has one verdict. After `prune`, the branches whose verdict allows deletion are gone, with their worktrees, and the backup bundle exists and its restore command is printed.
 - **Failed:** no branch is deleted when the backup cannot be written.
 
-## Main flow
+## 👣 Main flow
 
 1. The person types `hscaffold board branches`.
 2. The engine lists the local branches and the host's branches, and fetches the remote's state without rewriting anything.
@@ -46,7 +46,7 @@ After each merge, and weekly on an active repository.
 8. It prints the deleted branches and the one command that restores them from the bundle.
 9. It rebases the live branches onto the development branch, and only those (Proposed: with `--rebase-live`).
 
-## Alternative flows
+## 🛤️ Alternative flows
 
 - **A1. `--dry-run`.** `prune` prints what it would delete, writes no bundle and deletes nothing.
 - **A2. A branch is checked out in the main checkout or belongs to an open ticket.** Its verdict is to keep, with the reason open, and it is left alone ([BR-F5-08](../../../02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md)).
@@ -56,7 +56,7 @@ After each merge, and weekly on an active repository.
 - **A6. Several people.** A branch another person's open ticket uses is to keep, and a branch of another person's claim is never deleted by this person's `prune` ([UC-F9-04](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-04-run-tickets-from-several-machines-at-once.md), [E-F9-03](../../../02-functional/f09-team-collaboration/data/e-f9-03-claim.md)).
 - **A7. The host already deleted the merged branch.** The local branch is judged on its own and deleted if merged.
 
-## Error flows
+## 🚨 Error flows
 
 - **2a. The remote is unreachable.** Only local branches are judged, and the output says the host's branches were not read.
 - **3a. A branch cannot be compared** (no common history). It is live, and the reason is printed.
@@ -65,37 +65,37 @@ After each merge, and weekly on an active repository.
 - **7a. The host refuses a deletion.** The branch is reported and kept, and the others go on.
 - **7b. The person asks to delete a protected branch (`--force`).** The command refuses: the main branch and the development branch are never rebased, reset, force-pushed or deleted ([BR-F6-01](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-01-long-lived-branches-change-only-through-pull-requests.md)).
 
-## Business rules
+## 📏 Business rules
 
 [BR-F6-04](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-04-a-branch-is-deleted-only-after-a-backup.md), [BR-F6-01](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-01-long-lived-branches-change-only-through-pull-requests.md).
 
-## Entities
+## 🗃️ Entities
 
 [E-F6-02](../../../02-functional/f06-board-gitflow-and-release/data/e-f6-02-branch-verdict.md), [E-F5-01 Ticket](../../../02-functional/f05-tickets/data/e-f5-01-ticket.md).
 
-## Commands and configuration
+## 🎛️ Commands and configuration
 
 - `hscaffold board branches` and `hscaffold board prune [--dry-run] [--rebase-live]` (names and the option Proposed).
 - `git.main-branch`, `git.development-branch`, `git.branch-prefixes` (Proposed).
 - `board.backup-dir`: where the bundle is written, `.git/hscaffold/backups/` by default (Proposed).
 
-## Files written
+## 📁 Files written
 
 A backup bundle in the backup folder, untracked, never in `/tmp`. Nothing else in the project.
 
-## Adapters involved
+## 🪛 Adapters involved
 
 The Git host adapter ([I-T03-01](../../../03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md)) lists and deletes the host's branches. Plain Git uses Git alone.
 
-## AI involvement
+## 🤖 AI involvement
 
 An agent may run `branches` and `prune --dry-run`. `prune` itself is run by the ticket commands after a merge, or by a person. An agent never rebases, resets or force-pushes a long-lived branch ([REQ-T08-04](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)).
 
-## Terminal screens
+## 🖥️ Terminal screens
 
 None: a table of verdicts is printed by the terminal kit, in the same plain form as [S-F6-01](../../../02-functional/f06-board-gitflow-and-release/screens/s-f6-01-board-in-the-terminal.md).
 
-## Flowchart
+## 🔀 Flowchart
 
 ```mermaid
 flowchart TD
@@ -120,7 +120,7 @@ flowchart TD
     M -->|"Yes"| E3["Error: refuse, never delete protected"]
 ```
 
-## Sequence diagram
+## 🎬 Sequence diagram
 
 ```mermaid
 sequenceDiagram
@@ -146,7 +146,7 @@ sequenceDiagram
     H-->>D: result
 ```
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given a sample repository with a merged, a live, a protected and an open branch, when `hscaffold board branches` runs, then each has its verdict: to keep for the protected and the open one, merged, and live.
 2. Given `prune`, then the backup bundle exists before any deletion, and restoring it brings a deleted branch back with its commits.
@@ -159,16 +159,16 @@ sequenceDiagram
 9. Given a branch of an open ticket, then its verdict is to keep with the reason open, and it is not deleted.
 10. Given the same repository on Windows, macOS and Linux, then the verdicts are identical.
 
-## Non-functional notes
+## 🎚️ Non-functional notes
 
 - The verdicts read Git only (ancestry and patch equivalence), so they cost no host call but the list of branches.
 - Paths of the bundle and worktrees are handled with long paths and case-insensitive file systems in mind (Windows, macOS).
 
-## Related use cases
+## 📝 Related use cases
 
 [UC-F6-04](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-04-publish-a-branch-with-its-automerge-pull-request.md), [UC-F5-08](../../../02-functional/f05-tickets/use-cases/uc-f5-08-finish-a-ticket-with-one-commit-and-its-pull-request.md), [UC-F5-11](../../../02-functional/f05-tickets/use-cases/uc-f5-11-resume-a-stopped-run.md).
 
-## Open questions
+## ❓ Open questions
 
 None: the verdict names are Proposed and wait for the owner's confirmation.
 

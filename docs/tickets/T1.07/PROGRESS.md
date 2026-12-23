@@ -1,6 +1,6 @@
-# T1.07: Codex adapter, progress
+# 🎫 T1.07: Codex adapter, progress
 
-**Status:** 🟡 Planned
+**Status:** 📋 Planned
 
 <!-- ticket:specs -->
 ## 📚 Specifications
@@ -22,7 +22,7 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📝 UC-F3-05](../../specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-05-diagnose-an-installation.md)
 <!-- /ticket:specs -->
 
-## 📝 Events
+## 📆 Events
 
 | Time | Event | By | Result |
 | --- | --- | --- | --- |

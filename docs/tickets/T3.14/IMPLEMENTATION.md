@@ -1,8 +1,8 @@
-# T3.14: Implementation choices
+# 🎫 T3.14: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - One reading of the `files` globs for the gate and the integration, checked against one fixture (acceptance criterion 1 of [TICKET.md](TICKET.md)).
 - A run that meets no blocker makes the same calls as before, and the existing tests pass (criterion 9, D47).
@@ -10,24 +10,24 @@
 - Temporary files are never left behind (TKT-27); a worker may change only its own files (TKT-19).
 - A ticket states nothing the specifications do not state (TKT-8): REQ-T06-10 and REQ-T06-11 bound the scope.
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | Where the glob reading lives | One pure `PlanFileGlobs`, mirrored in JavaScript | Patch each reader separately | Two implementations to keep aligned |
-| [D2](#d2) | How a blocker is read | One `routeBlocker` behind every caller | Patch each filter with `ownersOf` | A mixed entry is split path by path |
-| [D3](#d3) | Brace and glob matching | Hand-built expansion and segment matcher | Regex translation or a glob library | More code, exact `**` semantics |
-| [D4](#d4) | `TeamRecord.owner_of` | Delegates to `PlanFileGlobs.covers` | Keep its own prefix reading | Widens a write permission |
-| [D5](#d5) | Retry of an unfinished agent | One shared `askOnce` | Duplicate the retry in workers and fixers | One extra top-level function |
-| [D6](#d6) | Waves after the retry | Keep every entry not retried | Keep the old filter | Failed entry stops the wave |
-| [D7](#d7) | Problems for an owner that has not run | `keepWaiting` and `waitingFor`, deduplicated | Push to `waiting` at each call site | Same-wave problems stay undelivered |
-| [D8](#d8) | Root files in `pathsOf` | Keep a bare name a task lists exactly | A separate lookup in `ownersOf` | Every caller sees root files |
-| [D9](#d9) | Order of the coverage test in `_planned` | Glob coverage first | After the tail loop | None in result |
-| [D10](#d10) | How tests drive the code | Child process, node and the whole workflow | Direct calls of classes | Slower, no dependence on renames |
-| [D11](#d11) | Test data | Parametrised cases, a fixture read once | Separate methods, fixtures or conftest | Module-level load in test code |
-| [D12](#d12) | The two stale existing tests | Updated to the new reading | Revert the sources | An exception to criterion 9 |
+| [📜 D1](#d1) | Where the glob reading lives | One pure `PlanFileGlobs`, mirrored in JavaScript | Patch each reader separately | Two implementations to keep aligned |
+| [📜 D2](#d2) | How a blocker is read | One `routeBlocker` behind every caller | Patch each filter with `ownersOf` | A mixed entry is split path by path |
+| [📜 D3](#d3) | Brace and glob matching | Hand-built expansion and segment matcher | Regex translation or a glob library | More code, exact `**` semantics |
+| [📜 D4](#d4) | `TeamRecord.owner_of` | Delegates to `PlanFileGlobs.covers` | Keep its own prefix reading | Widens a write permission |
+| [📜 D5](#d5) | Retry of an unfinished agent | One shared `askOnce` | Duplicate the retry in workers and fixers | One extra top-level function |
+| [📜 D6](#d6) | Waves after the retry | Keep every entry not retried | Keep the old filter | Failed entry stops the wave |
+| [📜 D7](#d7) | Problems for an owner that has not run | `keepWaiting` and `waitingFor`, deduplicated | Push to `waiting` at each call site | Same-wave problems stay undelivered |
+| [📜 D8](#d8) | Root files in `pathsOf` | Keep a bare name a task lists exactly | A separate lookup in `ownersOf` | Every caller sees root files |
+| [📜 D9](#d9) | Order of the coverage test in `_planned` | Glob coverage first | After the tail loop | None in result |
+| [📜 D10](#d10) | How tests drive the code | Child process, node and the whole workflow | Direct calls of classes | Slower, no dependence on renames |
+| [📜 D11](#d11) | Test data | Parametrised cases, a fixture read once | Separate methods, fixtures or conftest | Module-level load in test code |
+| [📜 D12](#d12) | The two stale existing tests | Updated to the new reading | Revert the sources | An exception to criterion 9 |
 
-## <a id="d1"></a>D1: Where the glob reading lives
+## <a id="d1"></a>📜 D1: Where the glob reading lives
 
 **Chosen:** `PlanFileGlobs`, mirrored in `ticket-run.js` · **Where:** [`plan_file_globs.py:12`](../../../.claude/scripts/bootstrap_harness/plans/paths/plan_file_globs.py#L12), [`ticket-run.js:598`](../../../.claude/workflows/ticket-run.js#L598) · **Source:** PLAN, K09, K10, K11, K12
 
@@ -40,7 +40,7 @@
 
 **Revisit when:** the workflow can call the Python reading, or P5 removes the bootstrap harness.
 
-## <a id="d2"></a>D2: How a blocker is read
+## <a id="d2"></a>📜 D2: How a blocker is read
 
 **Chosen:** `routeBlocker`, reused by `blockersOf`, the waves, refused hand-offs, left-out files, `laterOnly`, `unownedBlockers` and `ownOnly` · **Where:** [`ticket-run.js:631`](../../../.claude/workflows/ticket-run.js#L631) · **Source:** K12
 
@@ -53,7 +53,7 @@
 
 **Revisit when:** follow-up 1 is fixed with `ownersOf(path)` including `by.id`.
 
-## <a id="d3"></a>D3: Brace and glob matching
+## <a id="d3"></a>📜 D3: Brace and glob matching
 
 **Chosen:** recursive expansion of the first top-level group, and a hand-built segment matcher · **Where:** [`plan_file_globs.py:91-114`](../../../.claude/scripts/bootstrap_harness/plans/paths/plan_file_globs.py#L91-L114), [`ticket-run.js:573`](../../../.claude/workflows/ticket-run.js#L573) · **Source:** K12
 
@@ -67,7 +67,7 @@
 
 **Revisit when:** a nested or malformed brace case needs a rule the matcher lacks.
 
-## <a id="d4"></a>D4: `TeamRecord.owner_of`
+## <a id="d4"></a>📜 D4: `TeamRecord.owner_of`
 
 **Chosen:** delegate to `self.globs.covers`, `globs` injected before `logger` · **Where:** [`team_record.py:215-229`](../../../.claude/scripts/bootstrap_harness/team/team_record.py#L215-L229) · **Source:** K11
 
@@ -81,7 +81,7 @@
 
 **Revisit when:** the agent-team mode is used (TKT-32), or the person rejects the widening (follow-up 4).
 
-## <a id="d5"></a>D5: Retry of an unfinished agent
+## <a id="d5"></a>📜 D5: Retry of an unfinished agent
 
 **Chosen:** `askOnce` · **Where:** [`ticket-run.js:333`](../../../.claude/workflows/ticket-run.js#L333) · **Source:** K13
 
@@ -94,7 +94,7 @@
 
 **Revisit when:** follow-up 6 is fixed, or the measure of one retry is relaxed.
 
-## <a id="d6"></a>D6: Results after the waves' retry
+## <a id="d6"></a>📜 D6: Results after the waves' retry
 
 **Chosen:** `results.filter(r => !retry.includes(r))` · **Where:** [`ticket-run.js:345`](../../../.claude/workflows/ticket-run.js#L345) (wave loop) · **Source:** K13
 
@@ -107,7 +107,7 @@
 
 **Revisit when:** a new status joins the results.
 
-## <a id="d7"></a>D7: Problems for an owner that has not run
+## <a id="d7"></a>📜 D7: Problems for an owner that has not run
 
 **Chosen:** `keepWaiting` and `waitingFor` · **Where:** [`ticket-run.js:300-310`](../../../.claude/workflows/ticket-run.js#L300-L310) · **Source:** K12
 
@@ -120,7 +120,7 @@
 
 **Revisit when:** follow-up 5 is done.
 
-## <a id="d8"></a>D8: Root files in `pathsOf`
+## <a id="d8"></a>📜 D8: Root files in `pathsOf`
 
 **Chosen:** `tasks.some(t => t.files.includes(f))` keeps an exact bare name · **Where:** [`ticket-run.js:525`](../../../.claude/workflows/ticket-run.js#L525) · **Source:** K12
 
@@ -133,7 +133,7 @@
 
 **Revisit when:** root-file blockers are routed in another way.
 
-## <a id="d9"></a>D9: Order in `_planned` and `_entries`
+## <a id="d9"></a>📜 D9: Order in `_planned` and `_entries`
 
 **Chosen:** glob coverage first; braces expanded with a flattened comprehension · **Where:** [`stale_plan_paths.py:181-195`](../../../.claude/scripts/bootstrap_harness/plans/paths/stale_plan_paths.py#L181-L195) · **Source:** K10
 
@@ -146,7 +146,7 @@
 
 **Revisit when:** the tail reading is removed.
 
-## <a id="d10"></a>D10: How the tests drive the code
+## <a id="d10"></a>📜 D10: How the tests drive the code
 
 **Chosen:** child process for the gate ([`test_stale_plan_path_globs.py`](../../../tests/harness/plan_paths/globs/test_stale_plan_path_globs.py)), `node -e` for pure JavaScript functions ([`helpers.py`](../../../tests/harness/workflows/routing/helpers.py)), the whole workflow through `simulate` otherwise · **Source:** K02, K03, K04, K05, K08
 
@@ -160,7 +160,7 @@
 
 **Revisit when:** `ticket-run.js` is split into modules.
 
-## <a id="d11"></a>D11: Test data
+## <a id="d11"></a>📜 D11: Test data
 
 **Chosen:** parametrised cases with ids ([`test_routing_cases.py`](../../../tests/harness/workflows/routing/test_routing_cases.py)), the fixture read once, typed helpers instead of `# type: ignore`, `JsonTypes.Object` annotations · **Source:** K01, K03, K05, K06, K07
 
@@ -174,7 +174,7 @@
 
 **Revisit when:** a shared helper file is owned by one task.
 
-## <a id="d12"></a>D12: The two stale existing tests
+## <a id="d12"></a>📜 D12: The two stale existing tests
 
 **Chosen:** update [`test_worker_record.py`](../../../tests/harness/worker_record/test_worker_record.py) and [`test_ticket_workflows.py`](../../../tests/harness/wiring/test_ticket_workflows.py) · **Source:** FIX task
 
@@ -187,7 +187,7 @@
 
 **Revisit when:** the person rejects the widening.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 - The fixture was derived by hand and both implementations agree on it: supports [D1](#d1) and [D3](#d3).
 - Inserting `globs` before `logger` is safe, no caller passes it by position: supports [D4](#d4).

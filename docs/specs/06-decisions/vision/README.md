@@ -6,7 +6,7 @@
 
 One file per decision.
 
-## Contents
+## 🗂️ Contents
 
 | | ID | Page | Status |
 |---|---|---|---|

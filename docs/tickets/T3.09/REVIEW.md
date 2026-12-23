@@ -1,4 +1,4 @@
-## Review of T3.09, round 2 (confirm fixes)
+## 🔍 Review of T3.09, round 2 (confirm fixes)
 
 **Verdict:** approved. Nothing blocking is left.
 

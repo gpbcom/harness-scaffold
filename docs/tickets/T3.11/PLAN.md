@@ -1,4 +1,4 @@
-# T3.11: Screenshots of the mock-ups per device and theme
+# 🎫 T3.11: Screenshots of the mock-ups per device and theme
 
 **Plan:** 🟢 Approved
 
@@ -9,11 +9,11 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [UC-F10-04](../../specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-04-take-the-screenshots-of-the-mock-ups.md)
-- [E-F10-04](../../specs/02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-04-screenshot.md)
-- [REQ-T12-06](../../specs/03-technical/t12-rendering-and-capture/requirements/req-t12-06-stable-screenshots.md)
-- [BR-F10-04](../../specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-04-a-screenshot-is-redrawn-when-a-specification-it-comes-from-changes.md)
-- [I-T12-01](../../specs/03-technical/t12-rendering-and-capture/interfaces/i-t12-01-capture-interface.md)
+- [📝 UC-F10-04](../../specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-04-take-the-screenshots-of-the-mock-ups.md)
+- [🗃️ E-F10-04](../../specs/02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-04-screenshot.md)
+- [📌 REQ-T12-06](../../specs/03-technical/t12-rendering-and-capture/requirements/req-t12-06-stable-screenshots.md)
+- [📏 BR-F10-04](../../specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-04-a-screenshot-is-redrawn-when-a-specification-it-comes-from-changes.md)
+- [🔌 I-T12-01](../../specs/03-technical/t12-rendering-and-capture/interfaces/i-t12-01-capture-interface.md)
 - [📏 BR-F10-01 Only a project with a graphical interface has mock-ups and screenshots](../../specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-01-only-a-project-with-a-graphical-interface-has-mock-ups-and-screenshots.md)
 - [📏 BR-F10-06 Screenshots never show real personal data](../../specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-06-screenshots-never-show-real-personal-data.md)
 - [📌 REQ-T12-01 Mock-ups rendered by a headless browser](../../specs/03-technical/t12-rendering-and-capture/requirements/req-t12-01-mock-ups-rendered-by-a-headless-browser.md)
@@ -21,13 +21,13 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📌 REQ-T12-03 Mobile screenshots by emulation](../../specs/03-technical/t12-rendering-and-capture/requirements/req-t12-03-mobile-screenshots-by-emulation.md)
 - [📌 REQ-T12-04 Desktop screenshots](../../specs/03-technical/t12-rendering-and-capture/requirements/req-t12-04-desktop-screenshots.md)
 - [📌 REQ-T12-05 Light and dark themes](../../specs/03-technical/t12-rendering-and-capture/requirements/req-t12-05-light-and-dark-themes.md)
-- [📸 T12 Rendering and capture](../../specs/03-technical/t12-rendering-and-capture/README.md)
-- [S-F10-01](../../specs/02-functional/f10-ui-mock-ups-and-screenshots/screens/s-f10-01-mock-up-and-screenshot-report.md)
+- [⚙️ T12 Rendering and capture](../../specs/03-technical/t12-rendering-and-capture/README.md)
+- [🖥️ S-F10-01](../../specs/02-functional/f10-ui-mock-ups-and-screenshots/screens/s-f10-01-mock-up-and-screenshot-report.md)
 - [🔁 Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
 - [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T3.11 takes the screenshots of the HTML mock-ups of T3.10, for each device and theme, with a headless browser behind the capture interface I-T12-01. The plan has 18 tasks in 4 waves:
 - **Wave 1 (7 test-writers):**
@@ -43,7 +43,7 @@ T3.11 takes the screenshots of the HTML mock-ups of T3.10, for each device and t
 
 The ticket cannot start until T6.08 is done. It must update `src/hscaffold/command/README.md`, which T6.08 holds, because it adds a command (TKT-29). It also updates `src/hscaffold/model/core/config/README.md`, held by T6.08 too, because it adds the `gui.capture` and `engine` keys. No change to `pyproject.toml` or `uv.lock` is needed: Playwright is already a dependency (T3.10).
 
-## Assumptions
+## 🧐 Assumptions
 
 - The command name `hscaffold spec gui screenshots`, its options, the `gui` keys (`gui.screenshots.folder`, `gui.capture.*`), the file names and the manifest `gui-manifest.json` are Proposed in the specifications; the ticket takes them as written there, to be confirmed by the owner.
 - The folder `src/hscaffold/module/spec/capture/` for the capture classes is Proposed in I-T12-01; the roadmap row names `src/hscaffold/module/spec/screenshot/`, which the ticket uses for the module.
@@ -73,7 +73,7 @@ The ticket cannot start until T6.08 is done. It must update `src/hscaffold/comma
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -107,7 +107,7 @@ The ticket cannot start until T6.08 is done. It must update `src/hscaffold/comma
 | 7 | [K17](#k17) README of module/spec: the capture interface and the screenshots flow | 📝 doc-writer | [K11](#k11), [K12](#k12), [K13](#k13) | none |
 | 8 | [K18](#k18) README of command: hscaffold spec gui screenshots | 📝 doc-writer | [K14](#k14) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -180,7 +180,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests: gui.capture section and interface engine key
 
@@ -1479,7 +1479,7 @@ This file is held by open ticket T6.08: T3.11 starts only once T6.08 is done.
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

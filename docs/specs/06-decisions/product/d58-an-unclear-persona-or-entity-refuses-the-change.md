@@ -4,11 +4,11 @@
 
 **Status:** ✅ decided by the owner on 2026-12-22
 
-## Context
+## 🗺️ Context
 
 The owner asked, on 2026-12-22, for two checks of the specifications: every persona and every entity is used by a use case or a business rule ([BR-F4-13](../../02-functional/f04-specifications/business-rules/br-f4-13-every-persona-and-every-entity-is-used.md)), and two pages never describe one persona or one entity ([BR-F4-14](../../02-functional/f04-specifications/business-rules/br-f4-14-two-pages-never-describe-one-persona-or-one-entity.md)). Under [D47](../vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md), a new check only asks and never changes an exit code, so a finding nobody answers would pass. Asked whether these two checks should refuse the change or only ask, the owner answered: "Do both, if the answer is not clear, refuse the change."
 
-## Options
+## ⚖️ Options
 
 | Option | Trade-off |
 |---|---|
@@ -16,7 +16,7 @@ The owner asked, on 2026-12-22, for two checks of the specifications: every pers
 | Only ask, as the other semantic checks do ([BR-F4-08](../../02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)) | No surprise after an upgrade, but a finding nobody answers is never enforced |
 | Refuse at once, with no question | Strict, but the person never gets the options, and "keep it as it is" can never be chosen |
 
-## Choice
+## 🔑 Choice
 
 **The persona and entity usage check and the duplicate check ask first, and refuse the change while the answer is not clear.** It is the second deliberate exception to [D47](../vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md), after [D44](d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md).
 
@@ -26,13 +26,13 @@ The owner asked, on 2026-12-22, for two checks of the specifications: every pers
 4. **With no terminal (CI, a hook, a script), nothing waits**: an answer recorded earlier is used, and a finding with none fails the check. The failure line names the page, the question and the command that asks it in a terminal.
 5. **An agent never answers for the person.** An agent may clear a candidate pair of [BR-F4-14](../../02-functional/f04-specifications/business-rules/br-f4-14-two-pages-never-describe-one-persona-or-one-entity.md) before it becomes a question, but it never picks an option.
 
-## Consequences
+## 🌱 Consequences
 
 - A project whose pages passed `spec check` before can see it fail after an upgrade, once per page or pair nobody has answered about. Each recorded answer ends that finding until a page concerned changes.
 - The two checks can still be switched off in `specs.checks` (Proposed), which is today's behaviour.
 - The other semantic checks are unchanged: they only ask ([BR-F4-08](../../02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)).
 
-## Applies to
+## 📍 Applies to
 
 [BR-F4-13](../../02-functional/f04-specifications/business-rules/br-f4-13-every-persona-and-every-entity-is-used.md), [BR-F4-14](../../02-functional/f04-specifications/business-rules/br-f4-14-two-pages-never-describe-one-persona-or-one-entity.md), [UC-F4-12](../../02-functional/f04-specifications/use-cases/uc-f4-12-check-that-every-persona-and-entity-is-used-and-named-once.md), [BR-F4-08](../../02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md), [D47](../vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md).
 

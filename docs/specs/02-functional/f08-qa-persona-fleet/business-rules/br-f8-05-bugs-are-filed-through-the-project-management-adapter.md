@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 Bugs, usability issues and ambiguities are filed only through the project-management adapter, or the file sink when there is none, once per fingerprint, with secrets redacted and at most a configured number of new items per run.
 
-## Why
+## 💭 Why
 
 One path to the team's tool keeps the credentials in one place, makes the filing testable with a fake adapter, and stops a faulty fingerprint from flooding the board. A repeat of the same bug adds an occurrence and not another item.
 
-## Examples
+## 🔎 Examples
 
 | Case | Result |
 | --- | --- |
@@ -24,20 +24,20 @@ One path to the team's tool keeps the credentials in one place, makes the filing
 | Five failures and a cap of two | Two filed, the report says the cap was reached |
 | A test defect | Never filed on the product's board (Proposed) |
 
-## Applies to
+## 📍 Applies to
 
-- [UC-F8-05](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-05-report-bugs-and-usability-issues.md), [UC-F8-06](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-06-replay-a-reported-bug.md) (a passing replay proposes a close).
-- [E-F8-04](../../../02-functional/f08-qa-persona-fleet/data/e-f8-04-bug-report.md).
+- [📝 UC-F8-05](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-05-report-bugs-and-usability-issues.md), [UC-F8-06](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-06-replay-a-reported-bug.md) (a passing replay proposes a close).
+- [🗃️ E-F8-04](../../../02-functional/f08-qa-persona-fleet/data/e-f8-04-bug-report.md).
 
-## Exceptions
+## 🚧 Exceptions
 
 None for the product's board. The file sink serves dry runs, tests and projects with no adapter.
 
-## Configurable
+## 🎛️ Configurable
 
 `qa.max-new-items` (Proposed, default 50), `qa.sink` (Proposed) and the labels or fields that carry the fingerprint (Proposed). The adapter itself is `project-management`.
 
-## Open questions
+## ❓ Open questions
 
 None.
 

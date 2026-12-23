@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Summary
+## 📑 Summary
 
 For an existing application with a graphical interface, the tool finds its screens, captures them with test accounts and test data, and has an agent draw one screen specification per screen from the code and the screenshots, every statement "(Proposed)" until a person confirms it.
 
-## Personas
+## 👤 Personas
 
 [U03](../../../01-users/personas/u03-maintainer-of-an-existing-project.md), [U08](../../../01-users/personas/u08-product-designer.md), [U05](../../../01-users/personas/u05-product-owner.md).
 
-## Flowchart
+## 🔀 Flowchart
 
 ```mermaid
 flowchart TD
@@ -38,7 +38,7 @@ flowchart TD
     N -->|yes| O["Screens specified, mock-ups can be drawn"]
 ```
 
-## Sequence diagram
+## 🎬 Sequence diagram
 
 ```mermaid
 sequenceDiagram
@@ -61,7 +61,7 @@ sequenceDiagram
     Persona->>H: confirm statements
 ```
 
-## Steps
+## 👣 Steps
 
 1. Run `hscaffold adopt` and answer that the project has a graphical interface ([UC-F10-01](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-01-declare-the-graphical-interfaces-of-the-project.md), [BR-F10-01](../../../02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-01-only-a-project-with-a-graphical-interface-has-mock-ups-and-screenshots.md)).
 2. Find the screens from the routes the language packs scan and by driving the running application ([UC-F10-06](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-06-find-the-screens-of-an-existing-application.md)).
@@ -69,7 +69,7 @@ sequenceDiagram
 4. Draw the screen specifications from the code and the screenshots, every statement "(Proposed)" ([UC-F10-08](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-08-draw-the-screen-specifications-from-the-code-and-the-screenshots.md), [BR-F10-05](../../../02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-05-reverse-engineered-screens-stay-proposed-until-confirmed.md)).
 5. Review the pages and confirm what is right. From a confirmed page, the mock-ups and screenshots of [FL-F10-01](../../../02-functional/f10-ui-mock-ups-and-screenshots/flows/fl-f10-01-from-specifications-to-screenshots.md) keep it fresh.
 
-## Errors
+## 🚨 Errors
 
 - **The application does not start or a sign-in fails.** The output or the account is named; the screens behind it are listed "not reached".
 - **An account is not marked as a test one.** The run refuses to start.
@@ -78,7 +78,7 @@ sequenceDiagram
 - **A drawn statement cites no source.** The page is not written.
 - **The agent has no AI coding tool.** A skeleton page per screen is written from the inventory.
 
-## Open questions
+## ❓ Open questions
 
 [Q13](../../../07-questions/q13-capture-of-native-desktop-applications.md): native desktop applications.
 

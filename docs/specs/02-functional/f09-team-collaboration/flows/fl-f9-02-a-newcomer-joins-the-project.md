@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Summary
+## 📑 Summary
 
 A newcomer joins the project: the lead names them, they install the tool and clone, store their own credentials, check with `doctor`, and claim their first ticket.
 
-## Personas
+## 👤 Personas
 
 [U01 Team lead](../../../01-users/personas/u01-team-lead.md), [U02 Developer](../../../01-users/personas/u02-developer.md).
 
-## Flowchart
+## 🔀 Flowchart
 
 ```mermaid
 flowchart TD
@@ -34,7 +34,7 @@ flowchart TD
     K --> F
 ```
 
-## Sequence diagram
+## 🎬 Sequence diagram
 
 ```mermaid
 sequenceDiagram
@@ -56,7 +56,7 @@ sequenceDiagram
     New->>HS: ticket claim T6.12
 ```
 
-## Steps
+## 👣 Steps
 
 1. The lead adds the newcomer to `team.people` and opens the pull request ([UC-F9-01](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-01-name-the-people-of-the-project-and-their-roles.md), [UC-F9-08](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-08-change-the-shared-configuration-through-a-pull-request.md)).
 2. Once merged, the newcomer installs `hscaffold` and clones the repository ([UC-F9-02](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-02-join-a-project-already-on-the-harness.md)).
@@ -65,7 +65,7 @@ sequenceDiagram
 5. They look at the team's work with `hscaffold board --team` ([UC-F9-07](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-07-see-everyone-s-work-in-progress.md)).
 6. They claim a ticket ([UC-F9-03](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-03-claim-a-ticket.md)) and start as in [FL-F9-01](../../../02-functional/f09-team-collaboration/flows/fl-f9-01-two-people-work-the-same-phase.md).
 
-## Errors
+## 🚨 Errors
 
 - **The pull request is not merged.** The newcomer is not yet in the shared file: `doctor` says so.
 - **A token refused.** `doctor` names the adapter and the scopes needed, and prints no secret.
@@ -73,7 +73,7 @@ sequenceDiagram
 - **No keyring on the machine.** `doctor` suggests the environment variable.
 - **A tool missing.** `doctor` prints the install command for the platform.
 
-## Open questions
+## ❓ Open questions
 
 None.
 

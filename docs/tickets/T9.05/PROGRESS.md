@@ -1,4 +1,4 @@
-# T9.05: Install scripts, progress
+# 🎫 T9.05: Install scripts, progress
 
 **Status:** 📋 Planned
 
@@ -14,13 +14,13 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📌 REQ-T10-06 Checksums and signatures](../../specs/03-technical/t10-distribution/requirements/req-t10-06-checksums-and-signatures.md)
 - [📌 REQ-T09-02 Non-interactive mode asks nothing](../../specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md)
 - [📌 REQ-T09-03 Plain output without a TTY or with `NO_COLOR`](../../specs/03-technical/t09-terminal-experience/requirements/req-t09-03-plain-output-without-a-tty-or-with-no-color.md)
-- [📦 T10 Distribution](../../specs/03-technical/t10-distribution/README.md)
+- [⚙️ T10 Distribution](../../specs/03-technical/t10-distribution/README.md)
 - [📌 REQ-T10-01 Frozen binaries for every platform](../../specs/03-technical/t10-distribution/requirements/req-t10-01-frozen-binaries-for-every-platform.md)
 - [🏗️ Repository layout](../../technical/layout.md)
 - [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
 <!-- /ticket:specs -->
 
-## 📝 Events
+## 📆 Events
 
 | Time | Event | By | Result |
 | --- | --- | --- | --- |

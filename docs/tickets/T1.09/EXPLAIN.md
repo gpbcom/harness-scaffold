@@ -1,4 +1,4 @@
-# T1.09: Cursor adapter
+# 🎫 T1.09: Cursor adapter
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - Declares three lacks with their replacements (structured output, model tiers, tool limits), so none is dropped silently.
 - Reads the output of a headless run as plain text, and as the result when that text is one JSON object.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **The adapter declares what it is:** its identifier, executable `grok`, capabilities and the table of 13 files (kind, name, path, template id, repository-only) are class constants in [`cursor_adapter.py:49-106`](../../../src/hscaffold/adapters/ai/cursor/cursor_adapter.py#L49-L106).
 2. **The project scope:** `scopes()` returns the project scope only, so the global scope is refused by the base class with the supported scope named, in [`cursor_adapter.py:240-246`](../../../src/hscaffold/adapters/ai/cursor/cursor_adapter.py#L240-L246).
@@ -20,7 +20,7 @@
 7. **The headless command:** while Q9 is open, `_headless_command` returns the executable alone with the prompt on stdin, in [`cursor_adapter.py:217-234`](../../../src/hscaffold/adapters/ai/cursor/cursor_adapter.py#L217-L234), and `_version` runs nothing, in [`cursor_adapter.py:206-215`](../../../src/hscaffold/adapters/ai/cursor/cursor_adapter.py#L206-L215).
 8. **The output is read:** `read_output` hands over to [`output_reader.py:76-103`](../../../src/hscaffold/adapters/ai/cursor/outputs/output_reader.py#L76-L103): a non-zero exit or empty text is refused, and `_result` ([`output_reader.py:56-70`](../../../src/hscaffold/adapters/ai/cursor/outputs/output_reader.py#L56-L70)) keeps the text as the result when it is one JSON object. Stdout and stderr are never logged.
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -73,14 +73,14 @@ uv run mypy src/hscaffold/adapters/ai/cursor
 
 The first runs the contract tests and the adapter's own, the second the `pack-adapter-imports` rule among others.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [Tests](tests-evidences/pytest.txt): 3116 passed, 10 skipped.
 - [mypy](tests-evidences/mypy.txt), [ruff check](tests-evidences/ruff-check.txt), [ruff format](tests-evidences/ruff-format.txt).
 - [Merged onto develop](tests-evidences/onto-develop.txt), [start rule](tests-evidences/structure-with-open-tickets.txt), [ticket references](tests-evidences/ticket-refs.txt).
 - [Plan view](tests-evidences/plan-view.txt), [planner facts](tests-evidences/planner-facts.md).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - K12: the README names `grok` as the command line, matching `EXECUTABLE` and REQ-T05-05.
 - K12: the README says T1.11 registers the adapter as `cursor`, as T1.11's ticket states.

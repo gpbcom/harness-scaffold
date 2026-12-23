@@ -1,8 +1,8 @@
-# T3.07: Implementation choices
+# 🎫 T3.07: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - A command class holds no logic and calls a module ([`AGENT.md`](../../../AGENT.md), "The rule that is reversed").
 - Every raise is logged at `ERROR` just before, and every class has one file ([`AGENT.md`](../../../AGENT.md), `raise-log` and `one-class-per-file`).
@@ -11,28 +11,28 @@
 - Every finding on `docs/specs/` is fixed or listed ([TICKET.md](TICKET.md), criterion 9).
 - The `SpecFinding` model rejects a line below 1 ([`finding.py`](../../../src/hscaffold/model/spec/check/finding/finding.py)).
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | How to key the known findings | Page, check and message | Add the line number | Repeated findings share one entry |
-| [D2](#d2) | Where the command leaves with its exit code | Module returns the code, command calls `_leave` | Handle exit codes in the command | None of note |
-| [D3](#d3) | Progress display | `ProgressTracker` on a rich terminal only | Always use the tracker | An extra branch with no test yet |
-| [D4](#d4) | Where the template sections are computed | Private `_templates` inside `findings` | Build in `check()`, pass to `findings()` | Templates re-read per `findings` call |
-| [D5](#d5) | The line of the footer finding on an empty page | `max(1, len(lines))` | Change `LINE_MIN`, or skip the finding | Reported on a line that is not one |
-| [D6](#d6) | How the title is matched to the ID | Whole ID between the boundary patterns | Compare words, or a length check | One regex search per page |
-| [D7](#d7) | The duplicate-ID test fixture | A copy named `br-f4-01-other-rule.md` | Change what counts as an ID, or rename the file | None for production |
-| [D8](#d8) | How the known-findings file is quoted | JSON-style strings | Hand-quoted YAML | Less pretty |
-| [D9](#d9) | How the READMEs were written | Rewrite one, edit two | Edit all three | Mixed method |
-| [D10](#d10) | Where the check flow is documented | A subsection of How it works | Business logic only | A longer README |
-| [D11](#d11) | Typing the `extra` dicts of the link tests | `Dict[str, Union[str, bytes]]` | Make `judge` take a `Mapping` | None |
-| [D12](#d12) | Sorting the findings | A lambda over `ORDER.index` | A sort-key class | None |
-| [D13](#d13) | How the empty-page tests assert | Tuples with every line at least 1 | Assert the full list | Weaker assertion |
-| [D14](#d14) | The wording of the known-findings count | One sentence naming 119 entries and 121 findings | State only 121 | A longer sentence |
-| [D15](#d15) | The README on blank sections and code | Say a code fence counts as content | Drop the sentence, or move it | Sections row longer |
-| [D16](#d16) | The README on masking | Limit to links and cited IDs, name the flowchart check | Remove it, or add a table | Less detail |
+| [📜 D1](#d1) | How to key the known findings | Page, check and message | Add the line number | Repeated findings share one entry |
+| [📜 D2](#d2) | Where the command leaves with its exit code | Module returns the code, command calls `_leave` | Handle exit codes in the command | None of note |
+| [📜 D3](#d3) | Progress display | `ProgressTracker` on a rich terminal only | Always use the tracker | An extra branch with no test yet |
+| [📜 D4](#d4) | Where the template sections are computed | Private `_templates` inside `findings` | Build in `check()`, pass to `findings()` | Templates re-read per `findings` call |
+| [📜 D5](#d5) | The line of the footer finding on an empty page | `max(1, len(lines))` | Change `LINE_MIN`, or skip the finding | Reported on a line that is not one |
+| [📜 D6](#d6) | How the title is matched to the ID | Whole ID between the boundary patterns | Compare words, or a length check | One regex search per page |
+| [📜 D7](#d7) | The duplicate-ID test fixture | A copy named `br-f4-01-other-rule.md` | Change what counts as an ID, or rename the file | None for production |
+| [📜 D8](#d8) | How the known-findings file is quoted | JSON-style strings | Hand-quoted YAML | Less pretty |
+| [📜 D9](#d9) | How the READMEs were written | Rewrite one, edit two | Edit all three | Mixed method |
+| [📜 D10](#d10) | Where the check flow is documented | A subsection of How it works | Business logic only | A longer README |
+| [📜 D11](#d11) | Typing the `extra` dicts of the link tests | `Dict[str, Union[str, bytes]]` | Make `judge` take a `Mapping` | None |
+| [📜 D12](#d12) | Sorting the findings | A lambda over `ORDER.index` | A sort-key class | None |
+| [📜 D13](#d13) | How the empty-page tests assert | Tuples with every line at least 1 | Assert the full list | Weaker assertion |
+| [📜 D14](#d14) | The wording of the known-findings count | One sentence naming 119 entries and 121 findings | State only 121 | A longer sentence |
+| [📜 D15](#d15) | The README on blank sections and code | Say a code fence counts as content | Drop the sentence, or move it | Sections row longer |
+| [📜 D16](#d16) | The README on masking | Limit to links and cited IDs, name the flowchart check | Remove it, or add a table | Less detail |
 
-## <a id="d1"></a>D1: How to key the known findings
+## <a id="d1"></a>📜 D1: How to key the known findings
 
 **Chosen:** page, check and message · **Where:** [`tests/module/spec/check/repository/test_repository.py:30`](../../../tests/module/spec/check/repository/test_repository.py#L30) · **Source:** K19
 
@@ -46,7 +46,7 @@
 
 **Revisit when:** stale entries are reported (see the follow-ups), or the list is shortened by fixing pages.
 
-## <a id="d2"></a>D2: Where the command leaves with its exit code
+## <a id="d2"></a>📜 D2: Where the command leaves with its exit code
 
 **Chosen:** `SpecCheckCommand` copies `SpecNewCommand`: it calls `SpecCheck` and `_leave` · **Where:** [`src/hscaffold/command/spec/check.py:58`](../../../src/hscaffold/command/spec/check.py#L58) · **Source:** K18
 
@@ -59,7 +59,7 @@
 
 **Revisit when:** the command gains options such as `--format json` that change the exit.
 
-## <a id="d3"></a>D3: Progress display
+## <a id="d3"></a>📜 D3: Progress display
 
 **Chosen:** `ProgressTracker` only when the console is not plain, ended `FAILED` before the re-raise · **Where:** [`src/hscaffold/module/spec/check/check.py:93`](../../../src/hscaffold/module/spec/check/check.py#L93) · **Source:** K17
 
@@ -73,7 +73,7 @@
 
 **Revisit when:** the interactive test of the follow-up is added.
 
-## <a id="d4"></a>D4: Where the template sections are computed
+## <a id="d4"></a>📜 D4: Where the template sections are computed
 
 **Chosen:** a private `_templates`, called once per `findings` run · **Where:** [`src/hscaffold/module/spec/check/check.py:69`](../../../src/hscaffold/module/spec/check/check.py#L69) · **Source:** K17
 
@@ -86,7 +86,7 @@
 
 **Revisit when:** `findings` is called in a loop.
 
-## <a id="d5"></a>D5: The line of the footer finding on an empty page
+## <a id="d5"></a>📜 D5: The line of the footer finding on an empty page
 
 **Chosen:** `max(1, len(document.lines))` · **Where:** [`src/hscaffold/module/spec/check/structure/navigation.py:116`](../../../src/hscaffold/module/spec/check/structure/navigation.py#L116) · **Source:** FIX-K15+K05+K07
 
@@ -100,7 +100,7 @@
 
 **Revisit when:** a finding with no line is allowed by the report.
 
-## <a id="d6"></a>D6: How the title is matched to the ID
+## <a id="d6"></a>📜 D6: How the title is matched to the ID
 
 **Chosen:** `SpecTree.BEFORE + re.escape(id) + SpecTree.AFTER` · **Where:** [`src/hscaffold/module/spec/check/structure/id.py:85`](../../../src/hscaffold/module/spec/check/structure/id.py#L85) · **Source:** FIX-K14+K04
 
@@ -114,7 +114,7 @@
 
 **Revisit when:** the boundary patterns change.
 
-## <a id="d7"></a>D7: The duplicate-ID test fixture
+## <a id="d7"></a>📜 D7: The duplicate-ID test fixture
 
 **Chosen:** a copy of `br-f4-01-first-rule.md` named `br-f4-01-other-rule.md` · **Where:** [`tests/module/spec/check/test_check.py:54`](../../../tests/module/spec/check/test_check.py#L54) · **Source:** K07
 
@@ -128,7 +128,7 @@
 
 **Revisit when:** BR-F4-02 gives another way for two pages to share an ID.
 
-## <a id="d8"></a>D8: How the known-findings file is quoted
+## <a id="d8"></a>📜 D8: How the known-findings file is quoted
 
 **Chosen:** JSON-style double-quoted strings · **Where:** [`tests/module/spec/check/repository/known-findings.yaml:4`](../../../tests/module/spec/check/repository/known-findings.yaml#L4) · **Source:** K19
 
@@ -141,7 +141,7 @@
 
 **Revisit when:** the file is written by a tool.
 
-## <a id="d9"></a>D9: How the READMEs were written
+## <a id="d9"></a>📜 D9: How the READMEs were written
 
 **Chosen:** the model README rewritten whole, the module and command READMEs edited in place · **Where:** [`src/hscaffold/model/spec/README.md`](../../../src/hscaffold/model/spec/README.md) · **Source:** K20
 
@@ -154,7 +154,7 @@
 
 **Revisit when:** not applicable.
 
-## <a id="d10"></a>D10: Where the check flow is documented
+## <a id="d10"></a>📜 D10: Where the check flow is documented
 
 **Chosen:** its own subsection of How it works, with a Mermaid flowchart and a table of the five checks · **Where:** [`src/hscaffold/module/spec/README.md`](../../../src/hscaffold/module/spec/README.md) · **Source:** K20
 
@@ -167,7 +167,7 @@
 
 **Revisit when:** more checks arrive (T3.32 and after).
 
-## <a id="d11"></a>D11: Typing the `extra` dicts of the link tests
+## <a id="d11"></a>📜 D11: Typing the `extra` dicts of the link tests
 
 **Chosen:** `Dict[str, Union[str, bytes]]` · **Where:** [`tests/module/spec/check/structure/test_link.py:54`](../../../tests/module/spec/check/structure/test_link.py#L54) · **Source:** K05
 
@@ -180,7 +180,7 @@
 
 **Revisit when:** a sixth test needs the same dict.
 
-## <a id="d12"></a>D12: Sorting the findings
+## <a id="d12"></a>📜 D12: Sorting the findings
 
 **Chosen:** a lambda key built on `SpecCheckReport.ORDER.index` · **Where:** [`src/hscaffold/module/spec/check/check.py:150`](../../../src/hscaffold/module/spec/check/check.py#L150) · **Source:** K17
 
@@ -193,7 +193,7 @@
 
 **Revisit when:** the sort grows a second key.
 
-## <a id="d13"></a>D13: How the empty-page tests assert
+## <a id="d13"></a>📜 D13: How the empty-page tests assert
 
 **Chosen:** findings read as tuples, each line checked to be at least 1 · **Where:** [`tests/module/spec/check/structure/test_navigation.py`](../../../tests/module/spec/check/structure/test_navigation.py) · **Source:** FIX-K15+K05+K07
 
@@ -206,7 +206,7 @@
 
 **Revisit when:** the navigation findings settle.
 
-## <a id="d14"></a>D14: The wording of the known-findings count
+## <a id="d14"></a>📜 D14: The wording of the known-findings count
 
 **Chosen:** one sentence naming 119 entries and 121 findings, with the merge rule · **Where:** [`src/hscaffold/module/spec/README.md:436-440`](../../../src/hscaffold/module/spec/README.md#L436-L440) · **Source:** K20
 
@@ -220,7 +220,7 @@
 
 **Revisit when:** the list is shortened.
 
-## <a id="d15"></a>D15: The README on blank sections and code
+## <a id="d15"></a>📜 D15: The README on blank sections and code
 
 **Chosen:** say a code fence counts as content and a missing template section is refused · **Where:** [`src/hscaffold/module/spec/README.md:291`](../../../src/hscaffold/module/spec/README.md#L291) · **Source:** K20
 
@@ -234,7 +234,7 @@
 
 **Revisit when:** the blank rule changes.
 
-## <a id="d16"></a>D16: The README on masking
+## <a id="d16"></a>📜 D16: The README on masking
 
 **Chosen:** limit the masking sentence to links and cited IDs, and name the flowchart check as reading fenced diagrams · **Where:** [`src/hscaffold/module/spec/README.md:297-298`](../../../src/hscaffold/module/spec/README.md#L297-L298) · **Source:** K20
 
@@ -248,7 +248,7 @@
 
 **Revisit when:** a third check masks text.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 - The command name, exit codes and 10 second budget are Proposed and taken as written: supports [D2](#d2).
 - The findings on `docs/specs/` are listed and not fixed: supports [D1](#d1) and [D14](#d14).

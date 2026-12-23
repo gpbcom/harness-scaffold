@@ -1,4 +1,4 @@
-# T5.05: Progress report every two minutes
+# 🎫 T5.05: Progress report every two minutes
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -10,7 +10,7 @@
 - Gates new agent starts on the agent count, the CPU and the memory limits. A running agent is never stopped.
 - Not wired yet: `orchestrator.*` cannot be set in `harness.yaml`, and no `ProgressSource` reads the run journal. Both are left to T5.07.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Settings:** `OrchestratorConfig` holds `max-agents`, `max-cpu-percent`, `max-memory-percent` and `report-interval-s`, each with its own validator, in [`src/hscaffold/models/config/orchestrator/config.py:19`](../../../src/hscaffold/models/config/orchestrator/config.py#L19) (validators from [line 46](../../../src/hscaffold/models/config/orchestrator/config.py#L46)).
 2. **Machine reading:** `MachineMeter` reads CPU and memory through `psutil`, or through injected readers in tests, and turns a failed or wrong reading into `None`, in [`src/hscaffold/orchestrator/machines/meter.py:14`](../../../src/hscaffold/orchestrator/machines/meter.py#L14). Memory used is total minus available ([`meter.py:60`](../../../src/hscaffold/orchestrator/machines/meter.py#L60)). `read()` returns a `MachineReading` ([`meter.py:119`](../../../src/hscaffold/orchestrator/machines/meter.py#L119)).
@@ -28,7 +28,7 @@ flowchart LR
     Meter --> Gate[LimitGate]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -107,7 +107,7 @@ uv run pytest tests/models/progress tests/models/config/orchestrator tests/orche
 uv run mypy src tests
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 9697 passed, 15 skipped.
 - [Harness suite](tests-evidences/pytest-harness.txt): 3347 passed.
@@ -115,7 +115,7 @@ uv run mypy src tests
 - [ruff check](tests-evidences/ruff-check.txt) and [ruff format](tests-evidences/ruff-format.txt): pass.
 - [Verdict](tests-evidences/verdict.json): `passed: true`.
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 None.
 

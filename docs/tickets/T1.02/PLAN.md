@@ -1,4 +1,4 @@
-# T1.02 plan: Manifest of managed files
+# 🎫 T1.02 plan: Manifest of managed files
 
 **Plan:** 🟢 Approved
 
@@ -9,21 +9,21 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T07-02](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-02-manifest-of-managed-files.md)
-- [REQ-T01-03](../../specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)
-- [BR-F3-01](../../specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-01-a-managed-file-belongs-to-the-tool.md)
+- [📌 REQ-T07-02](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-02-manifest-of-managed-files.md)
+- [📌 REQ-T01-03](../../specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)
+- [📏 BR-F3-01](../../specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-01-a-managed-file-belongs-to-the-tool.md)
 - [🗃️ E-F3-01 Manifest of managed files](../../specs/02-functional/f03-harness-lifecycle/data/e-f3-01-manifest-of-managed-files.md)
 - [📝 UC-F3-01 Upgrade the engine and the managed files](../../specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-01-upgrade-the-engine-and-the-managed-files.md)
 - [📜 D15 Managed files plus overrides](../../specs/06-decisions/product/d15-managed-files-plus-overrides.md)
 - [⚙️ T7 Templates and managed files](../../specs/03-technical/t07-templates-and-managed-files/README.md)
-- [🔁 Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
+- [Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T1.02 builds the manifest of managed files (E-F3-01, REQ-T07-02) in two layers. In `hscaffold.models.managed` go the Pydantic models: `ManagedFileKind`, `ManagedFile`, `ManifestEntry(ManagedFile)` with its `sha256:` hash, and `Manifest` with kebab-case keys, a supported `manifest-version` and unique paths. In `hscaffold.managed` go the domain classes. `ContentDigest` hashes the content after the normalisation of REQ-T07-05 (CRLF to LF, a leading byte order mark removed): it is the engine's one hasher, which T1.04 extends. `ManifestFile` reads, validates and writes `.hscaffold/manifest.json`: sorted keys, sorted entries, LF line endings, UTF-8 with no byte order mark, a file left untouched when its bytes are equal, and a refusal that names the file and the field. `Generation` writes a batch of files and the manifest so that a second run changes nothing (REQ-T01-03), refuses before writing when the manifest or the input is bad, and after a failure halfway removes the files it created and records only the files really written. Wave 1 has four test-writer tasks. Four implementer tasks follow, each one layer or one concern, and they share interfaces pinned word for word with their tests. Last, a doc-writer task updates `src/hscaffold/managed/README.md` and draws its graph. No dependency is added, so `pyproject.toml` and `uv.lock` are not touched. The `src/hscaffold/`, `models/` and `tests/` README folders are containers and are left to `integrate`.
 
-## Assumptions
+## 🧐 Assumptions
 
 - Manifest field names, JSON format and paths (`.hscaffold/manifest.json`) are Proposed in the specifications; the ticket follows them and takes the project path.
 - The roadmap row cites BR-F3-01 only, so the criteria cite it and UC-F3-01 (the use case that writes the manifest) as the closest use case.
@@ -55,7 +55,7 @@ T1.02 builds the manifest of managed files (E-F3-01, REQ-T07-02) in two layers. 
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -78,7 +78,7 @@ T1.02 builds the manifest of managed files (E-F3-01, REQ-T07-02) in two layers. 
 | 5 | [K08](#k08) Managed domain: Generation, which writes the files and the manifest, again safely | 🐍 implementer | [K04](#k04), [K07](#k07) | [K09](#k09) |
 | 6 | [K09](#k09) README of src/hscaffold/managed and its code graph | 📝 doc-writer | [K08](#k08) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -122,7 +122,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of ManagedFileKind, ManagedFile and ManifestEntry
 
@@ -636,7 +636,7 @@ Write in plain British English, with no em dash. Do not touch the README or grap
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

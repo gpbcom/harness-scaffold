@@ -4,38 +4,38 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Summary
+## 📑 Summary
 
 The done check of a change, or a person, gates the code a change adds: every route, job, event, state or screen the change adds must be specified, and the check refuses it, with its file and line, when it is not. It never fails on code the change leaves alone.
 
-## Personas
+## 👤 Personas
 
 [U02](../../../01-users/personas/u02-developer.md), [U03](../../../01-users/personas/u03-maintainer-of-an-existing-project.md), [U05](../../../01-users/personas/u05-product-owner.md).
 
-## Goal
+## 🎯 Goal
 
 No change adds an unspecified item. The legacy code, specified or not, never blocks a change.
 
-## Trigger
+## ⚡ Trigger
 
 The command `hscaffold spec retro gate --base <ref> [<file>...]` (Proposed name), run by the done check of a ticket ([UC-F5-05](../../../02-functional/f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md), wired in the phase P5 by T5.08), by a hook, by CI, or by hand.
 
-## Frequency
+## ⏰ Frequency
 
 On every ticket and every pull request that changes source files.
 
-## Preconditions
+## 🛫 Preconditions
 
 - The specifications folder exists, and the coverage files of the owners already specified are present.
 - The base, the development branch of the project, is readable by Git (`git.development-branch`, Proposed key; for a project on plain Git, the local branch).
 - The language packs of the changed files declare their scanners.
 
-## Postconditions
+## 🛬 Postconditions
 
 - **Success:** exit code 0 and no output: every added item is specified.
 - **Failure:** exit code 1 and one line per added item that is not specified, with its kind, name, file and line. A base that cannot be read stops the gate with exit code 2, and never passes it.
 
-## Main flow
+## 👣 Main flow
 
 1. The persona, or the done check, runs `hscaffold spec retro gate --base <ref>` on the changed source files.
 2. The engine reads the changed files from Git (or the files named).
@@ -45,49 +45,49 @@ On every ticket and every pull request that changes source files.
 6. The engine prints one finding per added item that is not specified.
 7. The engine exits 0 when none, 1 otherwise.
 
-## Alternative flows
+## 🛤️ Alternative flows
 
 - **3a. A file is new.** Every item of the file counts as added.
 - **3b. A file moved.** Its items count as added in the new place, so the new place is checked.
 - **3c. A file no pack scans.** It is skipped, and the report says "no scanner for this file", so the gap is visible.
 - **5a. An item is not specified yet but the change adds its page.** The page and its coverage row count when they are in the same change.
 
-## Error flows
+## 🚨 Error flows
 
 - **2a. The base cannot be read** (no remote, shallow checkout, no network). The gate stops with a message naming the base and exit code 2: it never passes by default.
 - **3d. A changed file cannot be parsed.** The finding says so with the file, and the change fails until it parses.
 - **5b. The cell is invalid or the ID does not exist.** The item counts as not specified, and the finding names the reason.
 
-## Business rules
+## 📏 Business rules
 
 [BR-F4-04](../../../02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md), [BR-F4-05](../../../02-functional/f04-specifications/business-rules/br-f4-05-every-item-the-code-adds-is-specified.md), [BR-F4-01](../../../02-functional/f04-specifications/business-rules/br-f4-01-one-page-per-item-with-its-id.md).
 
-## Entities
+## 🗃️ Entities
 
 [E-F4-03](../../../02-functional/f04-specifications/data/e-f4-03-coverage-row.md), [E-F4-02](../../../02-functional/f04-specifications/data/e-f4-02-specification-id.md).
 
-## Commands and configuration
+## 🎛️ Commands and configuration
 
 - `hscaffold spec retro gate [--base <ref>] [<file>...]` (Proposed).
 - `harness.yaml`: `specs.retro.gate` (on or off, on by default, Proposed), `git` (the development branch used as the base).
 
-## Files written
+## 📁 Files written
 
 None: the gate only reads the working tree, the base and the coverage files.
 
-## Adapters involved
+## 🪛 Adapters involved
 
 - The language packs' scanners. The Git host adapter is not called: the base is read with Git only, so the gate works on plain Git.
 
-## AI involvement
+## 🤖 AI involvement
 
 None: the gate is deterministic, and no agent judges an item. An agent that is refused runs [UC-F4-05](../../../02-functional/f04-specifications/use-cases/uc-f4-05-specify-existing-code-from-the-code.md) for the item.
 
-## Terminal screens
+## 🖥️ Terminal screens
 
 [S-F4-01](../../../02-functional/f04-specifications/screens/s-f4-01-specification-check-report.md), with the gate's findings in the same report.
 
-## Flowchart
+## 🔀 Flowchart
 
 ```mermaid
 flowchart TD
@@ -114,7 +114,7 @@ flowchart TD
     L -->|yes| N["Print the findings, exit code 1"]
 ```
 
-## Sequence diagram
+## 🎬 Sequence diagram
 
 ```mermaid
 sequenceDiagram
@@ -134,7 +134,7 @@ sequenceDiagram
     H-->>Persona: findings and exit code
 ```
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given a change that adds a route with no cited ID and no coverage row, when the gate runs, then it exits 1 and prints the route's kind, name, file and line.
 2. Given a change that adds a route whose code cites an existing ID, when the gate runs, then it exits 0.
@@ -145,16 +145,16 @@ sequenceDiagram
 7. Given a changed file no pack scans, when the gate runs, then the report names it and the exit code is not changed by it.
 8. Given the same change on Windows, macOS and Linux, when the gate runs, then the findings are the same.
 
-## Non-functional notes
+## 🎚️ Non-functional notes
 
 - Reads the changed files only: the cost grows with the change, not with the project.
 - The gate runs without a Git host, so it works on plain Git.
 
-## Related use cases
+## 📝 Related use cases
 
 [UC-F4-05](../../../02-functional/f04-specifications/use-cases/uc-f4-05-specify-existing-code-from-the-code.md) (specify what the gate refuses), [UC-F4-03](../../../02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md), [UC-F5-05](../../../02-functional/f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md) (the done check that calls it), [UC-F5-08](../../../02-functional/f05-tickets/use-cases/uc-f5-08-finish-a-ticket-with-one-commit-and-its-pull-request.md).
 
-## Open questions
+## ❓ Open questions
 
 None for the gate. In P3 it is a command; the done check calls it only once P5 builds it (T5.08).
 

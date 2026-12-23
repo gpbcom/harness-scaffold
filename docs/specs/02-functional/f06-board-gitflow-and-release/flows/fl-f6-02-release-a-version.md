@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Summary
+## 📑 Summary
 
 A release from the person's command to the main branch, the tag, the publication and the way back to the development branch: confirmation, every suite, files written on the release branch, the automerge pull request, the merge, the tag, the host release, and the way back. A failing suite stops it before any tag.
 
-## Personas
+## 👤 Personas
 
 [U01 Team lead](../../../01-users/personas/u01-team-lead.md), [U05 Product owner](../../../01-users/personas/u05-product-owner.md).
 
-## Flowchart
+## 🔀 Flowchart
 
 ```mermaid
 flowchart TD
@@ -37,7 +37,7 @@ flowchart TD
     P["Plain Git"] -.-> Q["Files written locally, steps not done are listed"]
 ```
 
-## Sequence diagram
+## 🎬 Sequence diagram
 
 ```mermaid
 sequenceDiagram
@@ -63,7 +63,7 @@ sequenceDiagram
     H-->>P: report
 ```
 
-## Steps
+## 👣 Steps
 
 1. **Prepare.** The engine checks the release credential, the pushed development branch and the version, and says what will be released ([UC-F6-06](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-06-release-a-version.md)).
 2. **Confirm.** The person says yes. No agent confirms for them ([REQ-T08-04](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)).
@@ -76,7 +76,7 @@ sequenceDiagram
 9. **Close the board.** The delivered tickets are Done already ([FL-F6-01](../../../02-functional/f06-board-gitflow-and-release/flows/fl-f6-01-a-ticket-from-backlog-to-done.md)), and the milestone of a finished phase is closed ([UC-F6-02](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-02-move-a-card-as-its-ticket-progresses.md)).
 10. **Report.** The command prints each job and the address of the release ([E-F6-03](../../../02-functional/f06-board-gitflow-and-release/data/e-f6-03-release.md)).
 
-## Errors
+## 🚨 Errors
 
 - **A suite fails.** The flow ends before anything is written, tagged or merged. The failing job's log address is printed. Running the release again, once fixed, is the recovery.
 - **No report from CI.** Nothing is written.
@@ -86,7 +86,7 @@ sequenceDiagram
 - **Plain Git.** There is no workflow: the flow stops after the files are written locally, lists the pull request, merge, tag and publication as not done, and prints the Git commands a person types.
 - **The host's merge refuses a change to its CI files.** The pull request is left to a person.
 
-## Open questions
+## ❓ Open questions
 
 None.
 

@@ -1,4 +1,4 @@
-# T3.05: Specifications folder from the templates
+# 🎫 T3.05: Specifications folder from the templates
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - A template of the project's overrides folder replaces the shipped one of the same kind, and the preview marks it "override". An override that loses a required section is refused.
 - A second run changes nothing, a file edited by hand is reported as drift and replaced only on confirmation (with a backup), and a module that is off, a foreign file or a bad `harness.yaml` stop the run before any write.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Command wiring:** the `spec` group is added to the Typer application by [`src/hscaffold/commands/hscaffold.py:107`](../../../src/hscaffold/commands/hscaffold.py#L107), through `SpecCommand.add_to` in [`src/hscaffold/commands/specs/spec.py:42`](../../../src/hscaffold/commands/specs/spec.py#L42), which registers `init` in the group.
 2. **The command holds no logic:** `SpecInitCommand.init` takes `--folder` and `--yes`, builds a `SpecFolder` and leaves with its exit code, in [`src/hscaffold/commands/specs/spec_init.py:63-78`](../../../src/hscaffold/commands/specs/spec_init.py#L63-L78).
@@ -43,7 +43,7 @@ flowchart TD
     K --> Z
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -120,7 +120,7 @@ uv run mypy src tests --exclude '^tests/(harness|ci)/'
 
 The first runs the command, the flow, the template set and the model tests. The second checks the types.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [Verdict](tests-evidences/verdict.json): every check passed.
 - [pytest](tests-evidences/pytest.txt): 9102 passed, 13 skipped (per the review).
@@ -128,7 +128,7 @@ The first runs the command, the flow, the template set and the model tests. The 
 - [Onto develop](tests-evidences/onto-develop.txt) and [structure with open tickets](tests-evidences/structure-with-open-tickets.txt): the ticket's changes merge onto `origin/develop` and keep the layout limits.
 - [Ticket references](tests-evidences/ticket-refs.txt) and [plan view](tests-evidences/plan-view.txt): clean.
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 None.
 

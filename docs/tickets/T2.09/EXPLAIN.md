@@ -1,4 +1,4 @@
-# T2.09: Resume of an interrupted setup
+# 🎫 T2.09: Resume of an interrupted setup
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -10,7 +10,7 @@
 - Asks "Resume the setup?" only in a terminal without `--config`, and removes the state when the last step has finished.
 - No command calls it yet: the generation (T2.07) supplies the step runner and T2.13 wires `hscaffold init`.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **The model:** a step is a frozen, kebab-case Pydantic model with an id, an order, a state, its files and its times, in [`src/hscaffold/models/setup/steps/step.py`](../../../src/hscaffold/models/setup/steps/step.py). Its files are relative paths only, checked in [`src/hscaffold/models/setup/steps/step.py:141`](../../../src/hscaffold/models/setup/steps/step.py#L141), and the moves `as_running`, `as_done`, `as_failed` and `as_skipped` start at [`src/hscaffold/models/setup/steps/step.py:298`](../../../src/hscaffold/models/setup/steps/step.py#L298). The states are in [`src/hscaffold/models/setup/steps/enums.py`](../../../src/hscaffold/models/setup/steps/enums.py).
 2. **The state:** [`src/hscaffold/models/setup/states/state.py`](../../../src/hscaffold/models/setup/states/state.py) holds the config hash and the steps. The hash is `sha256:` and 64 lowercase hex characters ([`state.py:52`](../../../src/hscaffold/models/setup/states/state.py#L52)), ids and orders are unique, and `with_step` rebuilds and revalidates the state ([`state.py:161`](../../../src/hscaffold/models/setup/states/state.py#L161)).
@@ -35,7 +35,7 @@ flowchart TD
     E -- yes --> G[play steps not done] --> H[remove state]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -103,13 +103,13 @@ uv run pytest tests/conventions -n 2
 uv run ruff check src tests && uv run mypy src
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 6218 passed, 13 skipped, conventions included.
 - [ruff check](tests-evidences/ruff-check.txt), [ruff format](tests-evidences/ruff-format.txt) and [mypy](tests-evidences/mypy.txt): pass.
 - [Onto develop](tests-evidences/onto-develop.txt), [ticket refs](tests-evidences/ticket-refs.txt), [plan view](tests-evidences/plan-view.txt) and [planner facts](tests-evidences/planner-facts.md).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - K02/K08/K11: `SetupState` and `SetupStep` are validated by alias only (kebab-case keys), so states are built through `model_validate` (D38).
 - K02: `SetupStep` requires `files`, as E-F1-02 marks it required.

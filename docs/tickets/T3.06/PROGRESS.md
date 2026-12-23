@@ -1,23 +1,23 @@
-# T3.06: Page creation with its next free ID, progress
+# 🎫 T3.06: Page creation with its next free ID, progress
 
-**Status:** 🟡 Planned
+**Status:** 📋 Planned
 
 <!-- ticket:specs -->
 ## 📚 Specifications
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [UC-F4-02](../../specs/02-functional/f04-specifications/use-cases/uc-f4-02-create-a-page-with-its-next-free-id.md)
-- [E-F4-02](../../specs/02-functional/f04-specifications/data/e-f4-02-specification-id.md)
-- [BR-F4-02](../../specs/02-functional/f04-specifications/business-rules/br-f4-02-ids-never-change-and-are-never-reused.md)
-- [E-F4-01](../../specs/02-functional/f04-specifications/data/e-f4-01-specification-page.md)
+- [📝 UC-F4-02](../../specs/02-functional/f04-specifications/use-cases/uc-f4-02-create-a-page-with-its-next-free-id.md)
+- [🗃️ E-F4-02](../../specs/02-functional/f04-specifications/data/e-f4-02-specification-id.md)
+- [📏 BR-F4-02](../../specs/02-functional/f04-specifications/business-rules/br-f4-02-ids-never-change-and-are-never-reused.md)
+- [🗃️ E-F4-01](../../specs/02-functional/f04-specifications/data/e-f4-01-specification-page.md)
 - [📏 BR-F4-01 One page per item, with its ID](../../specs/02-functional/f04-specifications/business-rules/br-f4-01-one-page-per-item-with-its-id.md)
 - [📏 BR-F4-03 A page keeps its template's sections, in order, none blank](../../specs/02-functional/f04-specifications/business-rules/br-f4-03-a-page-keeps-its-template-s-sections-in-order-none-blank.md)
 - [📏 BR-F4-06 A project may override the templates](../../specs/02-functional/f04-specifications/business-rules/br-f4-06-a-project-may-override-the-templates.md)
 - [📜 D25 Specification templates adapted to a developer tool](../../specs/06-decisions/product/d25-spec-templates-adapted-to-a-developer-tool.md)
 - [📌 REQ-T01-03 Every command can run again and does nothing twice](../../specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)
-- [🔁 Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
+- [Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
+- [Platforms](../../specs/05-non-functional/platforms.md#measure)
 <!-- /ticket:specs -->
 
 ## 🔜 Follow-ups
@@ -32,7 +32,7 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 | src/hscaffold/module/spec/id/lock.py tests/convention/scanner/style/encoding.py | lock.py imports os.open as create_file so the file-encoding scanner does not flag it. Teach the scanner that os.open takes a descriptor and no encoding, then use os.open by its own name (owner K09). |
 | src/hscaffold/module/spec/page/creation.py src/hscaffold/module/spec/folder/folder.py | _normalised_folder is a copy of SpecFolder's private check. Move it to one shared class that both flows use (owner K12). |
 
-## 📝 Events
+## 📆 Events
 
 | Time | Event | By | Result |
 | --- | --- | --- | --- |

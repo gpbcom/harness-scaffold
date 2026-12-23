@@ -1,4 +1,4 @@
-# T4.10: Jira adapter
+# 🎫 T4.10: Jira adapter
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -10,7 +10,7 @@
 - It reads the email and the API token from the credential store, never shows either, and names the permissions an operation needs when Jira answers 403.
 - A local stand-in of the REST API and a contract suite prove it on a linear and an open workflow.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Registration:** the adapter is listed in the group `hscaffold.pm_tools` as `jira`, in [`pyproject.toml:33`](../../../pyproject.toml#L33).
 2. **Credential and client:** `_connect` reads the `jira` credential, splits it at the first colon into email and token, and builds the client and the issue reader at the first call only, in [`src/hscaffold/adapter/pm/jira/jira.py:171`](../../../src/hscaffold/adapter/pm/jira/jira.py#L171). A missing or malformed credential is refused without quoting it.
@@ -40,7 +40,7 @@ sequenceDiagram
     A-->>C: BoardItem
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -94,7 +94,7 @@ uv run ruff check src tests
 uv run mypy src
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 13,061 passed, 16 skipped.
 - [pytest of the harness](tests-evidences/pytest-harness.txt): 3,386 passed.
@@ -103,7 +103,7 @@ uv run mypy src
 - [ticket refs](tests-evidences/ticket-refs.txt) and [plan view](tests-evidences/plan-view.txt): the ticket's links and plan.
 - [verdict](tests-evidences/verdict.json): the reviewer's verdict.
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - The single `jira` credential holds `<email>:<api-token>`, split at the first colon: REQ-T04-03 marks the pair as Proposed, and the files of T4.01 stay untouched.
 - `USER_PICKER` and `RESOLVE_ISSUES` are the Jira Cloud permissions for `/user/search` and fixVersions: they match knowledge of Jira Cloud, and no file of the repository confirms them.

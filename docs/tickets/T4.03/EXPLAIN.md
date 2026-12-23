@@ -1,4 +1,4 @@
-# T4.03: GitHub adapter
+# 🎫 T4.03: GitHub adapter
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - A pull request that changes CI files, with a token that cannot merge them, is labelled and commented for a person.
 - `hscaffold doctor` has a Git host section that compares the token's scopes with the scopes the adapter needs, listed in the new page of the technical documentation.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Registration:** the adapter is found by the entry point group `hscaffold.git_hosts`, declared in [`pyproject.toml:21-22`](../../../pyproject.toml#L21-L22).
 2. **Construction:** [`GitHubAdapter.__init__`](../../../src/hscaffold/adapter/git/github/github.py#L92) builds a client, an answer reader and a branch pusher, and [`NEEDED_SCOPES`](../../../src/hscaffold/adapter/git/github/github.py#L78) names `repo` and `workflow`.
@@ -24,7 +24,7 @@
 11. **Doctor:** [`Doctor.diagnose`](../../../src/hscaffold/module/lifecycle/doctor/doctor.py#L379) calls [`_git_host_checks`](../../../src/hscaffold/module/lifecycle/doctor/doctor.py#L189) unless it is drift-only. A refused credential is a FAIL ([`doctor.py:210`](../../../src/hscaffold/module/lifecycle/doctor/doctor.py#L210)), any other host failure is an INFO `not read` line, and scopes missing, held in excess or not readable (a fine-grained token) each get their own line.
 12. **Setup verification:** [`SetupVerification`](../../../src/hscaffold/module/setup/check/verification/verification.py#L100) builds the doctor with `git_host=False`, since the generated files hold no credential.
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -116,14 +116,14 @@ uv run mypy src
 
 The first runs the adapter, the contract suite against the recorded GitHub API and the doctor's Git host section.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [Verdict](tests-evidences/verdict.json): ruff, mypy and pytest passed.
 - [ruff check](tests-evidences/ruff-check.txt), [ruff format](tests-evidences/ruff-format.txt), [mypy](tests-evidences/mypy.txt).
 - [pytest](tests-evidences/pytest.txt) and [harness pytest](tests-evidences/pytest-harness.txt): 11346 passed, 15 skipped.
 - [Review findings](tests-evidences/review-findings.json), [ticket references](tests-evidences/ticket-refs.txt), [onto develop](tests-evidences/onto-develop.txt).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - Any Git host failure other than a refused credential (unreachable, rate-limited, refused, not found) is shown as an INFO `not read: <cause>` line with the adapter's action as the fix, following REQ-T08-05 criterion 4. Only a refused credential (`SEGitHostUnauthorizedError`) is a FAIL. This is the conservative reading: the doctor still reports everything else and never claims the credential is wrong when it could not check it.
 

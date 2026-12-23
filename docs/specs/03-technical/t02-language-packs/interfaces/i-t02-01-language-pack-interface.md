@@ -4,11 +4,11 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Purpose
+## 🧭 Purpose
 
 What a language pack gives the engine: the one interface every pack implements, first-party or third-party ([REQ-T02-01](../../../03-technical/t02-language-packs/requirements/req-t02-01-a-language-is-added-by-a-pack-never-by-changing-the-engine.md), [D3](../../../06-decisions/product/d3-language-packs.md)). The engine calls it to offer the language in the wizard, generate its skeleton, run its checks, read its configuration, build its rules, write its agents' instructions and scan its code.
 
-## Operations
+## <a id="operations"></a>🕹️ Operations
 
 | Operation | Inputs | Output | Errors |
 | --- | --- | --- | --- |
@@ -29,7 +29,7 @@ What a language pack gives the engine: the one interface every pack implements, 
 
 The pack holds no state and calls no network. Every operation is a pure function of its inputs and the files it reads, so that two calls give the same answer ([REQ-T01-03](../../../03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)). The engine, not the pack, runs the commands.
 
-## Data exchanged
+## 🏷️ Data exchanged
 
 | Model | Holds |
 | --- | --- |
@@ -42,23 +42,23 @@ The pack holds no state and calls no network. Every operation is a pure function
 
 The configuration is the validated `harness.yaml` of [I-T01-02](../../../03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md). These models are the engine's, defined once and imported by the packs (Proposed names).
 
-## Errors
+## 🚨 Errors
 
 A pack raises `SELanguagePackError` or a subclass (Proposed): an unreadable settings file, a template that does not render, a toolchain that is not declared. The engine turns it into a message that names the pack and the file, and the command exits 1 (2 when the cause is the configuration). A pack never prints, never exits and never reads another pack's files. A missing tool is not a pack error: the engine reports it when it runs the command, and the hook ignores it ([F7](../../../02-functional/f07-rules-and-enforcement/README.md)).
 
-## Implementations
+## <a id="implementations"></a>🪛 Implementations
 
 The first release ships `python` ([REQ-T02-02](../../../03-technical/t02-language-packs/requirements/req-t02-02-python-pack-uv-ruff-mypy-pytest.md)) and `typescript` ([REQ-T02-03](../../../03-technical/t02-language-packs/requirements/req-t02-03-typescript-pack-pnpm-vite-eslint-prettier-vitest-playwright.md)). A third-party pack, such as Go or Rust, implements this interface in its own package, declares an entry point in the group `hscaffold.language_packs` ([I-T01-03](../../../03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md)), and passes the contract suite of `tests/contract/` before it is published. The guide to write one is [REQ-T11-05](../../../03-technical/t11-documentation/requirements/req-t11-05-guides-to-write-a-language-pack-or-an-adapter.md). A shipped pack keeps its templates in `src/hscaffold/conf/templates/<pack id>/` ([D56](../../../06-decisions/technical/d56-the-engine-s-data-and-templates-in-one-conf-folder.md)), and a third party's pack keeps them in a `templates/` folder beside its module. The generic pack, which takes its five commands from `harness.yaml` and knows no language, implements the same interface ([REQ-T02-06](../../../03-technical/t02-language-packs/requirements/req-t02-06-a-generic-language-pack.md)).
 
-## Versioning
+## 🔖 Versioning
 
 The interface carries a version, which a pack declares in `describe()`. A new optional operation with a default keeps the version. A change to an operation, or a new required one, raises it, and the engine supports the current version and the one before, so that a pack written against the previous one keeps working for one major version of the engine ([I-T01-03](../../../03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md)). A toolchain variant is added to a pack without a change to the interface ([REQ-T02-05](../../../03-technical/t02-language-packs/requirements/req-t02-05-variants-of-a-pack-for-other-tools.md)).
 
-## Tests
+## <a id="tests"></a>🧪 Tests
 
 `tests/contract/` runs one suite on every registered pack: each operation exists and returns its model; `skeleton` writes only inside the pack's folders; `commands` names the five commands; every extension of the pack and every file type of its skeleton has a comment style, its own or one of the general formats; every command `mergeable_files` names is one the toolchain declares (Proposed); two calls give the same answer; a fake pack that misses an operation fails by name. Pack-specific tests generate the skeleton in a temporary folder and run the commands. All run on Windows, macOS and Linux.
 
-## Open questions
+## ❓ Open questions
 
 [Q7](../../../07-questions/q7-several-language-packs-in-one-project.md) (several packs in one project), [Q10](../../../07-questions/q10-hooks-on-windows.md) (hooks on Windows).
 

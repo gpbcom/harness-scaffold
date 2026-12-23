@@ -1,14 +1,14 @@
-# T5.08: Done check from the language packs, progress
+# 🎫 T5.08: Done check from the language packs, progress
 
-**Status:** 🟡 Planned
+**Status:** 📋 Planned
 
 <!-- ticket:specs -->
 ## 📚 Specifications
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [UC-F5-05 Verify a ticket](../../specs/02-functional/f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md)
-- [REQ-T06-03](../../specs/03-technical/t06-orchestrator/requirements/req-t06-03-fixed-commands-run-by-the-engine-their-exit-code-deciding.md)
+- [📝 UC-F5-05 Verify a ticket](../../specs/02-functional/f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md)
+- [📌 REQ-T06-03](../../specs/03-technical/t06-orchestrator/requirements/req-t06-03-fixed-commands-run-by-the-engine-their-exit-code-deciding.md)
 - [📏 BR-F5-04 Workers hand off uncommitted patches from their own worktrees](../../specs/02-functional/f05-tickets/business-rules/br-f5-04-workers-hand-off-uncommitted-patches-from-their-own-worktrees.md)
 - [📏 BR-F5-05 One commit per ticket, with only its own files](../../specs/02-functional/f05-tickets/business-rules/br-f5-05-one-commit-per-ticket-with-only-its-own-files.md)
 - [📏 BR-F5-09 The machine is never saturated](../../specs/02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md)
@@ -16,8 +16,8 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [🗃️ E-F5-03 Run journal](../../specs/02-functional/f05-tickets/data/e-f5-03-run-journal.md)
 - [📌 REQ-T02-02 Python pack: uv, ruff, mypy, pytest](../../specs/03-technical/t02-language-packs/requirements/req-t02-02-python-pack-uv-ruff-mypy-pytest.md)
 - [📌 REQ-T02-03 TypeScript pack: pnpm, Vite, ESLint, Prettier, Vitest, Playwright](../../specs/03-technical/t02-language-packs/requirements/req-t02-03-typescript-pack-pnpm-vite-eslint-prettier-vitest-playwright.md)
-- [🧩 T2 Language packs](../../specs/03-technical/t02-language-packs/README.md)
-- [I-T02-01](../../specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md)
+- [⚙️ T2 Language packs](../../specs/03-technical/t02-language-packs/README.md)
+- [🔌 I-T02-01](../../specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md)
 <!-- /ticket:specs -->
 
 ## 🔜 Follow-ups
@@ -36,7 +36,7 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 | .github/workflows/README.md | Line 155, the sentence on the generated projects, is far longer than 120 characters. Wrap it like the lines around it. |
 | tests/module/ticket/done/check/evidence/test_evidence.py | EvidenceFile.clean is now public but is tested only through write and the gate. Add one direct test: a text with ANSI codes inside a registered secret comes back plain and masked. |
 
-## 📝 Events
+## 📆 Events
 
 | Time | Event | By | Result |
 | --- | --- | --- | --- |

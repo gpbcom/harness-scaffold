@@ -1,4 +1,4 @@
-# T8.02: Personas from the specifications
+# 🎫 T8.02: Personas from the specifications
 
 **Plan:** 🟢 Approved
 
@@ -9,17 +9,17 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [E-F8-01](../../specs/02-functional/f08-qa-persona-fleet/data/e-f8-01-qa-persona.md)
-- [UC-F8-01](../../specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-01-draw-the-personas-from-the-specifications.md)
+- [🗃️ E-F8-01](../../specs/02-functional/f08-qa-persona-fleet/data/e-f8-01-qa-persona.md)
+- [📝 UC-F8-01](../../specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-01-draw-the-personas-from-the-specifications.md)
 - [📏 BR-F8-01 The fleet never sees the code](../../specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-01-the-fleet-never-sees-the-code.md)
 - [📏 BR-F8-03 Every bug cites the specification it contradicts](../../specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-03-every-bug-cites-the-specification-it-contradicts.md)
 - [📏 BR-F4-04 Nothing is invented](../../specs/02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md)
-- [🔌 REQ-T05-01 One interface for every AI coding tool](../../specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-01-one-interface-for-every-ai-coding-tool.md)
+- [📌 REQ-T05-01 One interface for every AI coding tool](../../specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-01-one-interface-for-every-ai-coding-tool.md)
 - [📜 D14 The QA fleet is a module built with Harness-Scaffold](../../specs/06-decisions/product/d14-qa-fleet-module-built-with-it.md)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md)
+- [Platforms](../../specs/05-non-functional/platforms.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T8.02 adds `hscaffold qa personas [--dry-run]`. It starts one read-only agent through the AI coding tool adapter. The agent runs on an exported copy of the specifications and returns E-F8-01 persona records as YAML. The engine validates each record against the IDs of the specifications, using T8.01's FleetContract and QaPersona. It keeps ids stable, writes `qa/personas/<id>.yaml` and `index.yaml` (the specification checksum and the persona ids), and prints a plain table. The work is split into small single-class pieces:
 - the inventory model, in `model/module/qa/persona/inventory/`
@@ -34,7 +34,7 @@ T8.02 adds `hscaffold qa personas [--dry-run]`. It starts one read-only agent th
 
 All ten test-writer tasks run first, in wave 1: the model, the errors, the bundle, the store, the roster, the table, a stand-in adapter that runs as a real child process, and the tests of the agent, the flow and the command, which import that stand-in by its pinned path and only need it once they run. The implementers of the agent and the flow also depend on the stand-in task. Each implementer task depends on its tests. A doc-writer task last updates the READMEs and graphs of `module/qa`, `model/module/qa` and `command`. One file lock cannot be avoided: registering the command needs `src/hscaffold/command/hscaffold.py`, which T7.01 holds, and the `src/hscaffold/command/README.md` that T3.37 and T7.01 hold. So this ticket starts once both merge.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The roadmap row names the use case UC-F8-01 and the entity E-F8-01; the business rules cited are those the use case lists, as the row names none.
 - The command name `hscaffold qa personas`, `--dry-run`, `qa.personas-dir` (default `qa/personas`), `index.yaml`, the indirect personas played by a stand-in and the `agent-output-invalid` report are "(Proposed)" in the pages and are not fixed by this ticket. The stand-in play of indirect personas is not run here.
@@ -67,7 +67,7 @@ All ten test-writer tasks run first, in wave 1: the model, the errors, the bundl
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -101,7 +101,7 @@ All ten test-writer tasks run first, in wave 1: the model, the errors, the bundl
 | 5 | [K19](#k19) The qa command group, hscaffold qa personas, and its registration | 🐍 implementer | [K10](#k10), [K18](#k18) | [K20](#k20) |
 | 6 | [K20](#k20) READMEs and graphs of module/qa, model/module/qa and command | 📝 doc-writer | [K11](#k11), [K12](#k12), [K13](#k13), [K14](#k14), [K15](#k15), [K16](#k16), [K17](#k17), [K18](#k18), [K19](#k19) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -181,7 +181,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the PersonaInventory model (index.yaml)
 
@@ -1256,7 +1256,7 @@ State the Proposed items as Proposed: the command name, `qa.personas-dir` defaul
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 Within a wave, a file belongs to one task only. A task that needs a file another task owns waits for the next wave.
 
-## Why
+## 💭 Why
 
 Two workers changing one file in parallel produce conflicts that no worker can resolve. File ownership also decides which agent a failure goes back to.
 
-## Examples
+## 🔎 Examples
 
 | Case | Result |
 |---|---|
@@ -21,23 +21,23 @@ Two workers changing one file in parallel produce conflicts that no worker can r
 | A fixer adds a new file under its task's own folder, absent from the tree and held by no other task | Allowed, appended to the task's files |
 | Two tasks share a manifest and its lock file | One owns both, the other waits |
 
-## Applies to
+## 📍 Applies to
 
-- [UC-F5-02](../../../02-functional/f05-tickets/use-cases/uc-f5-02-plan-a-ticket-as-a-task-graph.md)
-- [UC-F5-04](../../../02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md)
-- [UC-F5-09](../../../02-functional/f05-tickets/use-cases/uc-f5-09-plan-and-run-a-group-of-tickets.md)
-- [E-F5-02](../../../02-functional/f05-tickets/data/e-f5-02-plan-and-task.md)
-- [E-F5-04](../../../02-functional/f05-tickets/data/e-f5-04-hand-off.md)
+- [📝 UC-F5-02](../../../02-functional/f05-tickets/use-cases/uc-f5-02-plan-a-ticket-as-a-task-graph.md)
+- [📝 UC-F5-04](../../../02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md)
+- [📝 UC-F5-09](../../../02-functional/f05-tickets/use-cases/uc-f5-09-plan-and-run-a-group-of-tickets.md)
+- [🗃️ E-F5-02](../../../02-functional/f05-tickets/data/e-f5-02-plan-and-task.md)
+- [🗃️ E-F5-04](../../../02-functional/f05-tickets/data/e-f5-04-hand-off.md)
 
-## Exceptions
+## 🚧 Exceptions
 
 None.
 
-## Configurable
+## 🎛️ Configurable
 
 No.
 
-## Open questions
+## ❓ Open questions
 
 None.
 

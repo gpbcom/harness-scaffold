@@ -251,7 +251,7 @@ class PlanCommand(HarnessCommand):
             print(f"{relative}: {error}")
             return 1
         if arguments.command == "check":
-            if rendered != text:
+            if not self.page.same_view(text, rendered):
                 self.logger.info("The view of %s is out of date.", relative)
                 print(f"{relative}: the readable view is out of date. Run plan.py render --ticket {arguments.ticket}.")
                 return 1

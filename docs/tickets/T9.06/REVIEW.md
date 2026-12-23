@@ -1,4 +1,4 @@
-## Review of T9.06, round 2 (confirm fixes)
+## 🔍 Review of T9.06, round 2 (confirm fixes)
 
 **Verdict:** approved. The one blocking finding from round 1 is fixed, and the fix introduces no new blocking defect.
 

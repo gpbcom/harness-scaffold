@@ -1,4 +1,4 @@
-## Review of T0.07, confirm fixes (round 1, continued)
+## 🔍 Review of T0.07, confirm fixes (round 1, continued)
 
 **Verdict:** Approved. Both blocking findings from the previous run are resolved and the fix diff adds no blocking defect.
 

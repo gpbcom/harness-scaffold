@@ -4,39 +4,39 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Summary
+## 📑 Summary
 
 A [U05](../../../01-users/personas/u05-product-owner.md), a [U02](../../../01-users/personas/u02-developer.md) or the CI checks the persona and entity pages of the specifications: a persona or an entity that no use case and no business rule cites ([BR-F4-13](../business-rules/br-f4-13-every-persona-and-every-entity-is-used.md)), and two persona pages or two entity pages that look like two names for one thing ([BR-F4-14](../business-rules/br-f4-14-two-pages-never-describe-one-persona-or-one-entity.md)). The detection is deterministic, an agent may confirm a pair, and each finding is first a clarification question. A finding whose answer picks no option refuses the change, an exception to [BR-F4-08](../business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md) ([D58](../../../06-decisions/product/d58-an-unclear-persona-or-entity-refuses-the-change.md)).
 
-## Personas
+## 👤 Personas
 
 [U05](../../../01-users/personas/u05-product-owner.md), [U02](../../../01-users/personas/u02-developer.md), [U03](../../../01-users/personas/u03-maintainer-of-an-existing-project.md).
 
-## Goal
+## 🎯 Goal
 
 The person learns, before a change is merged, that a persona or an entity serves nothing, or that two pages describe the same persona or entity, and chooses what to do with it before the change can be merged.
 
-## Trigger
+## ⚡ Trigger
 
 Every run of `hscaffold spec check` ([UC-F4-03](uc-f4-03-check-the-specifications.md)), so on every change of the specifications: by hand, by a hook, by CI and by the done check of a ticket. Phase P3 (T3.38).
 
-## Frequency
+## ⏰ Frequency
 
 After every page edit and in every pull request that touches `docs/specs/`.
 
-## Preconditions
+## 🛫 Preconditions
 
 - The ID graph can be built: the IDs check passes ([E-F4-02](../data/e-f4-02-specification-id.md)).
 - At least one use case page exists ([BR-F4-13](../business-rules/br-f4-13-every-persona-and-every-entity-is-used.md)).
 - Optional: a glossary page with aliases ([E-F4-04](../data/e-f4-04-glossary-term.md)), and an AI coding tool set up to confirm a pair.
 
-## Postconditions
+## 🛬 Postconditions
 
 - **Always:** no page changed without the person's approval ([BR-F3-08](../../f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md)).
 - **Every finding answered with one of its options:** the answers are recorded ([E-F4-06](../data/e-f4-06-clarification-question.md)) and the exit code is the structural one.
 - **A finding with no option picked:** it is a failure of the report and the command exits `1`: the change is refused ([D58](../../../06-decisions/product/d58-an-unclear-persona-or-entity-refuses-the-change.md)).
 
-## Main flow
+## 👣 Main flow
 
 1. The person runs `hscaffold spec check`, or a hook or CI does.
 2. The structural checks run as before ([UC-F4-03](uc-f4-03-check-the-specifications.md)).
@@ -49,7 +49,7 @@ After every page edit and in every pull request that touches `docs/specs/`.
 9. An answer that picks an option is recorded, and its edit is applied only as a proposed edit, with the person's approval ([BR-F3-08](../../f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md)).
 10. Each finding left with no option picked, skipped, answered freely without an option, or not asked because there is no terminal, is a failure line of the report: it names the page, the question and the command that asks it. The command exits `1` when there is one, and with the structural result otherwise ([D58](../../../06-decisions/product/d58-an-unclear-persona-or-entity-refuses-the-change.md)).
 
-## Alternative flows
+## 🛤️ Alternative flows
 
 - **A1, from step 1: JSON.** `--format json` asks nothing: it lists the questions apart from the findings, each with its recorded answer if any, and the exit code follows step 10.
 - **A2, from step 1: switched off.** A check not listed in `specs.checks` (Proposed) does not run and asks nothing.
@@ -59,43 +59,43 @@ After every page edit and in every pull request that touches `docs/specs/`.
 - **A7, from step 8: the person skips a question or gives a free answer that picks no option.** The finding stays open and refuses the change at step 10.
 - **A6, from step 9: the person approves a merge.** The pages that cited the page merged away are changed to cite the page kept, in the same proposed edit, and its ID is never reused ([BR-F4-02](../business-rules/br-f4-02-ids-never-change-and-are-never-reused.md)).
 
-## Error flows
+## 🚨 Error flows
 
 - **E1, step 3: the IDs check fails.** The two checks are skipped for the pages concerned, a warning names them, and the structural report lists the breach as before.
 - **E2, step 5: the glossary page is unreadable.** The alias comparison is skipped, one warning names the page, and the other comparisons run.
 - **E3, step 6: the agent answers outside its brief.** The answer is dropped and the pair is kept as "possible".
 - **E4, step 9: an approved edit cannot be applied** (the line moved). Nothing is written, the question stays open, and the finding refuses the change at step 10.
 
-## Business rules
+## 📏 Business rules
 
 [BR-F4-13](../business-rules/br-f4-13-every-persona-and-every-entity-is-used.md), [BR-F4-14](../business-rules/br-f4-14-two-pages-never-describe-one-persona-or-one-entity.md), [D58](../../../06-decisions/product/d58-an-unclear-persona-or-entity-refuses-the-change.md), [BR-F4-08](../business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md), [BR-F4-10](../business-rules/br-f4-10-one-term-one-word.md), [BR-F4-02](../business-rules/br-f4-02-ids-never-change-and-are-never-reused.md), [BR-F3-08](../../f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md), [BR-F11-03](../../f11-requirements-interview/business-rules/br-f11-03-only-the-person-answers-a-proposal-stays-a-proposal-until-chosen.md).
 
-## Entities
+## 🗃️ Entities
 
 [E-F4-06](../data/e-f4-06-clarification-question.md), written. [E-F4-01](../data/e-f4-01-specification-page.md), [E-F4-02](../data/e-f4-02-specification-id.md), [E-F4-04](../data/e-f4-04-glossary-term.md), read.
 
-## Commands and configuration
+## 🎛️ Commands and configuration
 
 - `hscaffold spec check [--format text|json]` (Proposed, as in [UC-F4-03](uc-f4-03-check-the-specifications.md)).
 - `harness.yaml`: `specs.checks` (the checks switched on, all by default), `specs.duplicates` (the share of fields that marks two entities), `ai-tools`, to confirm a pair. All optional (Proposed names).
 
-## Files written
+## 📁 Files written
 
 None by the check. An approved edit of a page is written by the person's confirmation, as a proposed change shown first. The record of the questions: `.hscaffold/clarifications/` (Proposed).
 
-## Adapters involved
+## 🪛 Adapters involved
 
 An AI coding tool adapter of `ai-tools`, only to confirm a pair.
 
-## AI involvement
+## 🤖 AI involvement
 
 The detection is deterministic. An agent, when one is set up, reads the two pages of a pair and says whether they describe the same thing, and may word the options. It never answers the question, never picks an option and never edits a page. The person decides ([BR-F11-03](../../f11-requirements-interview/business-rules/br-f11-03-only-the-person-answers-a-proposal-stays-a-proposal-until-chosen.md)).
 
-## Terminal screens
+## 🖥️ Terminal screens
 
 [S-F4-01](../screens/s-f4-01-specification-check-report.md) (the report), [S-F4-02](../screens/s-f4-02-clarification-questions.md) (the questions).
 
-## Flowchart
+## 🔀 Flowchart
 
 ```mermaid
 flowchart TD
@@ -133,7 +133,7 @@ flowchart TD
     H --> R["Exit with the structural exit code"]
 ```
 
-## Sequence diagram
+## 🎬 Sequence diagram
 
 ```mermaid
 sequenceDiagram
@@ -159,7 +159,7 @@ sequenceDiagram
     H-->>P: exit 1 if a finding has no option picked, else the structural exit code
 ```
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given a persona page that no use case and no business rule cites, when `hscaffold spec check` runs, then one question names the page, with "cite it where it is used" first, and the change is refused until an option is picked.
 2. Given an entity page cited only by a business rule, when the check runs, then no question is raised for it.
@@ -173,17 +173,17 @@ sequenceDiagram
 10. Given a tree whose only findings were answered earlier with one of their options, when `hscaffold spec check` runs with no terminal, then the exit code is `0` and no page changed.
 11. Given a question skipped in a terminal, when the check ends, then the finding is a failure and the exit code is `1`.
 
-## Non-functional notes
+## 🎚️ Non-functional notes
 
 - The pairs are compared within one kind only, personas with personas and entities with entities, so the cost grows with the square of each kind, not of the corpus (Proposed target: under 10 seconds for 200 personas and 500 entities without an agent).
 - The agent receives only the two pages of a pair (Proposed).
 - Questions are sorted by page, so two runs print the same text.
 
-## Related use cases
+## 📝 Related use cases
 
 [UC-F4-03](uc-f4-03-check-the-specifications.md), [UC-F4-08](uc-f4-08-check-the-wording-and-terminology-of-a-change.md), [UC-F4-09](uc-f4-09-find-contradictions-across-the-specifications.md), [UC-F11-09](../../f11-requirements-interview/use-cases/uc-f11-09-draft-the-data-model-from-the-personas-and-entities.md).
 
-## Open questions
+## ❓ Open questions
 
 None.
 

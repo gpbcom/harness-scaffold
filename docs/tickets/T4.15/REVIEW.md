@@ -1,10 +1,10 @@
-# T4.15: Review note
+# 🎫 T4.15: Review note
 
 **Verdict:** ✅ Approved (round 2, confirm fixes) · **Branch:** `feature/T4.15`
 
 Both blocking findings of round 1 are resolved, and the fixes introduce no blocking defect. This round read the fixes only, not the whole ticket again. `verdict.json` shows every check that ran passing on the ticket merged onto `origin/develop`, after the fixes: ruff, mypy, 12966 tests passed with 16 skipped, and 3386 harness tests passed. The "structure with open tickets" check was skipped because no other ticket is open. I read this evidence and did not run the tests again.
 
-## What changed
+## 🆕 What changed
 
 - Shortcut is a project-management tool, chosen with `project-management.tool: shortcut`. Each phase, epic and ticket is one story, found again by its roadmap ID.
 - A roadmap epic is also a Shortcut epic that holds its tickets. A prerequisite is a "blocks" link, and a phase is an objective, or a label with a reported degradation.
@@ -12,7 +12,7 @@ Both blocking findings of round 1 are resolved, and the fixes introduce no block
 - **Fixed in this round:** filing an issue asks Shortcut for the descriptions and compares the whole fingerprint line. A repeated bug gives one story, and `fp-1` is no longer taken for `fp-10`.
 - **Fixed in this round:** the adapter's README now says what the code does on assignees, errors, logs and the order of the requests.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 | Criterion | Evidence | Result |
 | --- | --- | --- |
@@ -27,14 +27,14 @@ Both blocking findings of round 1 are resolved, and the fixes introduce no block
 | 9. Refusals and rate limits are retried within a limit, then raised | `test_token.py`: `test_two_rate_limits_are_retried_and_the_call_succeeds`, `test_four_rate_limits_are_refused_as_rate_limited`, `test_a_refused_call_quotes_the_answer_message` | ✅ Pass |
 | 10. A project not on Shortcut sees no change | `tests/adapter/pm/shortcut/test_shortcut.py`: `test_the_lookup_still_gives_the_no_tool_adapter_for_a_project_not_on_shortcut`, `tests-evidences/pytest.txt` | ✅ Pass |
 
-## Look at first
+## 🔦 Look at first
 
 - **Fingerprint of a filed issue**, the fix of this round: `_search` and `file_issue` in `src/hscaffold/adapter/pm/shortcut/shortcut.py`, with the stricter stand-in in `tests/contract/pm/shortcut/fake/workspace.py`.
 - **Token, read line by line:** `_token`, `_send` and `request` in `src/hscaffold/adapter/pm/shortcut/rest/client.py`. The token is only in the request header.
 - **Claims, read line by line:** `assign` and `find_account` in `shortcut.py`. A story held by another account is refused, and moves and closes never send the owners.
 - **Try it once on a real workspace.** Everything was tested against a stand-in: confirm the story search, the story links and the objectives on the live API.
 
-## Assumptions accepted
+## 🧐 Assumptions accepted
 
 - The project is the name or mention name of a Shortcut team: accepted, Proposed in REQ-T04-11, and an unknown team is refused by name.
 - The credential is an API token of the person: accepted, Proposed in REQ-T04-11 and consistent with REQ-T08-05.
@@ -43,7 +43,7 @@ Both blocking findings of round 1 are resolved, and the fixes introduce no block
 - Shortcut's search leaves descriptions out unless asked: accepted as the conservative choice, not checked against the live API.
 - The three systems are Windows, macOS and Linux: accepted, as the Platforms page states.
 
-## Follow-ups
+## 🔜 Follow-ups
 
 - `doctor` does not call `check_columns` of any project-management adapter yet. Record which ticket connects them.
 - README of `pm/shortcut`: label the diagram's status edges "below 400" and "any other status", and remove the repeated sentence on the token.

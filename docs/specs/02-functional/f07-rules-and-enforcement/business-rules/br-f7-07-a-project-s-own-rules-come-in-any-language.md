@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 A project's own rules are data, and each names an enforcer of one of five kinds that work for any language: `command`, `pattern`, `structure`, `test` and `review`. A `review` never stands alone, since a rule needs one enforcer that is not an agent ([BR-F7-01](br-f7-01-every-rule-has-an-enforcer-that-is-not-only-an-agent-s-reading.md)).
 
-## Why
+## 💭 Why
 
 A team that wants a rule of its own must not write a test framework for it, and a project must not get a style that is not its own ([D45](../../../06-decisions/product/d45-rules-in-any-language-and-rule-packs.md)).
 
-## Examples
+## 🔎 Examples
 
 | Kind | What it does | Example |
 |---|---|---|
@@ -22,22 +22,22 @@ A team that wants a rule of its own must not write a test framework for it, and 
 | `test` | A test in the project's own framework, run by its pack's test command | A rule only code can judge |
 | `review` | A checklist item for the reviewer agent | A new endpoint says who may call it. Never alone |
 
-## Applies to
+## 📍 Applies to
 
-- [UC-F7-08](../use-cases/uc-f7-08-add-a-rule-from-the-chat.md)
-- [UC-F7-03](../use-cases/uc-f7-03-run-the-convention-tests-of-the-language-packs.md)
-- [E-F7-01](../data/e-f7-01-rule.md)
-- [E-F7-02](../data/e-f7-02-enforcer.md)
+- [📝 UC-F7-08](../use-cases/uc-f7-08-add-a-rule-from-the-chat.md)
+- [📝 UC-F7-03](../use-cases/uc-f7-03-run-the-convention-tests-of-the-language-packs.md)
+- [🗃️ E-F7-01](../data/e-f7-01-rule.md)
+- [🗃️ E-F7-02](../data/e-f7-02-enforcer.md)
 
-## Exceptions
+## 🚧 Exceptions
 
 The `structure` kind waits for the choice of the syntax-tree engine. Until then the other four kinds work.
 
-## Configurable
+## 🎛️ Configurable
 
 Yes. The team picks the kind of each rule, and the engine proposes the simplest one that can judge it.
 
-## Open questions
+## ❓ Open questions
 
 [Q15](../../../07-questions/q15-syntax-tree-engine-of-structural-rules.md) (which syntax-tree engine the `structure` kind uses).
 

@@ -1,21 +1,21 @@
-# T2.04: Progress
+# 🎫 T2.04: Progress
 
-**Status:** 🟡 Planned
+**Status:** 📋 Planned
 
 <!-- ticket:specs -->
 ## 📚 Specifications
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T02-04](../../specs/03-technical/t02-language-packs/requirements/req-t02-04-several-packs-in-one-repository.md)
-- [E-F3-01](../../specs/02-functional/f03-harness-lifecycle/data/e-f3-01-manifest-of-managed-files.md)
-- [I-T02-01](../../specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md)
+- [📌 REQ-T02-04](../../specs/03-technical/t02-language-packs/requirements/req-t02-04-several-packs-in-one-repository.md)
+- [🗃️ E-F3-01](../../specs/02-functional/f03-harness-lifecycle/data/e-f3-01-manifest-of-managed-files.md)
+- [🔌 I-T02-01](../../specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md)
 - [📜 D3 Language packs](../../specs/06-decisions/product/d3-language-packs.md)
-- [🧩 T2 Language packs](../../specs/03-technical/t02-language-packs/README.md)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md#statement)
+- [⚙️ T2 Language packs](../../specs/03-technical/t02-language-packs/README.md)
+- [Platforms](../../specs/05-non-functional/platforms.md#statement)
 <!-- /ticket:specs -->
 
-## 📝 Events
+## 📆 Events
 
 | Time | Event | By | Result |
 | --- | --- | --- | --- |

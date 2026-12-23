@@ -1,23 +1,23 @@
-# T0.05: Progress
+# 🎫 T0.05: Progress
 
-**Status:** 🟡 Planned
+**Status:** 📋 Planned
 
 <!-- ticket:specs -->
 ## 📚 Specifications
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T01-01](../../specs/03-technical/t01-engine-core/requirements/req-t01-01-one-installable-package-with-one-command.md)
-- [I-T01-01](../../specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md)
-- [REQ-T01-03](../../specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)
+- [📌 REQ-T01-01](../../specs/03-technical/t01-engine-core/requirements/req-t01-01-one-installable-package-with-one-command.md)
+- [🔌 I-T01-01](../../specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md)
+- [📌 REQ-T01-03](../../specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)
 - [📜 D2: Python, with rich and Typer](../../specs/06-decisions/vision/d2-python-with-rich-and-typer.md)
 - [📜 D16: Name: harness-scaffold, command `hscaffold`](../../specs/06-decisions/vision/d16-name-harness-scaffold-and-hscaffold.md)
 - [⚙️ T1 Engine core](../../specs/03-technical/t01-engine-core/README.md)
-- [⏱️ Performance](../../specs/05-non-functional/performance.md#measure)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md)
+- [Performance](../../specs/05-non-functional/performance.md#measure)
+- [Platforms](../../specs/05-non-functional/platforms.md)
 <!-- /ticket:specs -->
 
-## 📝 Events
+## 📆 Events
 
 | Time | Event | By | Result |
 | --- | --- | --- | --- |

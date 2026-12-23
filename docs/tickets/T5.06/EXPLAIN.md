@@ -1,4 +1,4 @@
-# T5.06: Open and plan a ticket
+# 🎫 T5.06: Open and plan a ticket
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - `hscaffold ticket run <ID>` is only the approval gate: it refuses a plan not approved, and voids an approval when the plan was edited after it. Running the plan is T5.07's.
 - A question the specifications do not answer is recorded as an assumption in [`PROGRESS.md`](PROGRESS.md).
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **The command group:** `TicketCommand` registers `ticket open`, `ticket plan` and `ticket run` on the Typer application, in [`src/hscaffold/command/ticket/ticket.py:59`](../../../src/hscaffold/command/ticket/ticket.py#L59), and the application adds it in [`src/hscaffold/command/hscaffold.py:113`](../../../src/hscaffold/command/hscaffold.py#L113). Each method only calls a module under `asyncio.run` ([`ticket.py:84`](../../../src/hscaffold/command/ticket/ticket.py#L84), [`ticket.py:99`](../../../src/hscaffold/command/ticket/ticket.py#L99)) or the gate ([`ticket.py:114`](../../../src/hscaffold/command/ticket/ticket.py#L114)), and exits with the code it returns.
 2. **The shared flow:** `TicketFlow` holds the root, the console and the constants of the folders ([`src/hscaffold/module/ticket/flow.py:35-38`](../../../src/hscaffold/module/ticket/flow.py#L35-L38)). It checks the ID form ([`flow.py:108`](../../../src/hscaffold/module/ticket/flow.py#L108)) and loads `harness.yaml`, refusing a missing file or a tickets module that is off ([`flow.py:72`](../../../src/hscaffold/module/ticket/flow.py#L72)).
@@ -39,7 +39,7 @@ flowchart LR
     G --> PR
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -156,7 +156,7 @@ python3 .claude/scripts/tickets/ticket_tree.py docs --ticket T5.06
 
 The first shows the six acceptance criteria, the second the types, the third that these two pages resolve.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 15049 passed, 19 skipped.
 - [mypy](tests-evidences/mypy.txt): no issues found in 2373 source files.
@@ -165,7 +165,7 @@ The first shows the six acceptance criteria, the second the types, the third tha
 - [onto develop](tests-evidences/onto-develop.txt): checked on the commit of `origin/develop`.
 - [Plan view](tests-evidences/plan-view.txt), [planner facts](tests-evidences/planner-facts.md), [review findings](tests-evidences/review-findings.json) and [verdict](tests-evidences/verdict.json).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - The fingerprint catches an edit, not a person who computes it again on purpose: accepted, the approval is a plain Markdown line by design (UC-F5-03, Non-functional notes) and the limit is written in the docstring of `TicketPlanFile`.
 - The approval event holds no approver name, and an approval line written by an agent is not refused: accepted for this ticket, as in the approved plan. T5.07 should not build on the gate before those guards exist.

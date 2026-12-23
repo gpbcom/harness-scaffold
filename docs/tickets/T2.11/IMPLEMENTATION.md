@@ -1,8 +1,8 @@
-# T2.11: Implementation choices
+# 🎫 T2.11: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - Pydantic models live in `src/hscaffold/models/` and never log (D37, [`AGENT.md`](../../../AGENT.md)).
 - A command class holds no logic, and `commands/` holds at most five Python files ([`AGENT.md`](../../../AGENT.md), [`commands/interviews/interview.py`](../../../src/hscaffold/commands/interviews/interview.py)).
@@ -13,20 +13,20 @@
 - T2.10's catalogue is not built, so the tests use a sample catalogue ([TICKET.md](TICKET.md) assumptions).
 - A ticket states nothing the specifications do not state (TKT-8).
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | How the catalogue reaches the interview | A `QuestionSource` protocol, no source wired | Wait for T2.10's interface | The command writes an empty record until T2.10 and T2.12 |
-| [D2](#d2) | What `hscaffold interview` does about the AI tool's session | Install the skill, write the record, print the next step | Start the tool's session | UC-F11-01's start sequence is not met yet |
-| [D3](#d3) | Reason missing on an open topic | Refuse it (AC4) | Record "to be decided" (BR-F11-01 example) | The spec pages disagree, the owner decides |
-| [D4](#d4) | Which skill files are written | Only the missing ones | Rewrite every one | An out-of-date skill waits for `upgrade` |
-| [D5](#d5) | The scan | Existence of marker files only | A content scan | Few proposals |
-| [D6](#d6) | The command's place | New `commands/interviews/` folder | Add a sixth file to `commands/` | One more folder |
-| [D7](#d7) | Finding the adapters' templates | `ScopeRender._known` reads `templates.yaml` | Name each template as its file | Raw YAML parsing in a lifecycle module |
-| [D8](#d8) | README flow and the unwired parts | A section of their own | Numbered steps, or leave them out | The README lists code not yet called |
+| [📜 D1](#d1) | How the catalogue reaches the interview | A `QuestionSource` protocol, no source wired | Wait for T2.10's interface | The command writes an empty record until T2.10 and T2.12 |
+| [📜 D2](#d2) | What `hscaffold interview` does about the AI tool's session | Install the skill, write the record, print the next step | Start the tool's session | UC-F11-01's start sequence is not met yet |
+| [📜 D3](#d3) | Reason missing on an open topic | Refuse it (AC4) | Record "to be decided" (BR-F11-01 example) | The spec pages disagree, the owner decides |
+| [📜 D4](#d4) | Which skill files are written | Only the missing ones | Rewrite every one | An out-of-date skill waits for `upgrade` |
+| [📜 D5](#d5) | The scan | Existence of marker files only | A content scan | Few proposals |
+| [📜 D6](#d6) | The command's place | New `commands/interviews/` folder | Add a sixth file to `commands/` | One more folder |
+| [📜 D7](#d7) | Finding the adapters' templates | `ScopeRender._known` reads `templates.yaml` | Name each template as its file | Raw YAML parsing in a lifecycle module |
+| [📜 D8](#d8) | README flow and the unwired parts | A section of their own | Numbered steps, or leave them out | The README lists code not yet called |
 
-## <a id="d1"></a>D1: How the catalogue reaches the interview
+## <a id="d1"></a>📜 D1: How the catalogue reaches the interview
 
 **Chosen:** a `QuestionSource` protocol · **Where:** [`interview_source.py:11`](../../../src/hscaffold/modules/setup/interviews/sources/interview_source.py#L11) · **Source:** PLAN.md
 
@@ -39,7 +39,7 @@
 
 **Revisit when:** T2.10 lands.
 
-## <a id="d2"></a>D2: What the command does about the tool's session
+## <a id="d2"></a>📜 D2: What the command does about the tool's session
 
 **Chosen:** install the skill, create the record, print the next step · **Where:** [`interview.py:193`](../../../src/hscaffold/modules/setup/interviews/interview.py#L193) · **Source:** PLAN.md
 
@@ -52,7 +52,7 @@
 
 **Revisit when:** an adapter gets a session method.
 
-## <a id="d3"></a>D3: A topic left open with no reason
+## <a id="d3"></a>📜 D3: A topic left open with no reason
 
 **Chosen:** refuse a blank reason · **Where:** [`interview_answer_recorder.py:72`](../../../src/hscaffold/modules/setup/interviews/answers/interview_answer_recorder.py#L72) · **Source:** PLAN.md
 
@@ -65,7 +65,7 @@
 
 **Revisit when:** the owner answers.
 
-## <a id="d4"></a>D4: Which skill files are written
+## <a id="d4"></a>📜 D4: Which skill files are written
 
 **Chosen:** only missing files · **Where:** [`interview_skill_install.py:90`](../../../src/hscaffold/modules/setup/interviews/skills/interview_skill_install.py#L90) · **Source:** PLAN.md
 
@@ -76,7 +76,7 @@
 
 **Trade-off:** none for a new project. **Revisit when:** `upgrade` stops covering skills.
 
-## <a id="d5"></a>D5: The scan
+## <a id="d5"></a>📜 D5: The scan
 
 **Chosen:** check that marker files exist · **Where:** [`interview_proposal_scan.py:95`](../../../src/hscaffold/modules/setup/interviews/proposals/interview_proposal_scan.py#L95) · **Source:** PLAN.md
 
@@ -87,7 +87,7 @@
 
 **Revisit when:** P7 builds the adoption scan.
 
-## <a id="d6"></a>D6: The command's place
+## <a id="d6"></a>📜 D6: The command's place
 
 **Chosen:** [`commands/interviews/interview.py`](../../../src/hscaffold/commands/interviews/interview.py) · **Source:** PLAN.md
 
@@ -98,7 +98,7 @@
 
 **Revisit when:** `commands/` is reorganised.
 
-## <a id="d7"></a>D7: Finding the adapters' templates
+## <a id="d7"></a>📜 D7: Finding the adapters' templates
 
 **Chosen:** `_known` reads each adapter's `templates.yaml` · **Where:** [`upgrade_scope_render.py:65`](../../../src/hscaffold/modules/lifecycle/upgrades/upgrade_scope_render.py#L65) · **Source:** read from the diff
 
@@ -113,7 +113,7 @@ The reason the alternative was rejected is inferred from the diff, not reported 
 
 **Revisit when:** the adapters get a shared template catalogue method.
 
-## <a id="d8"></a>D8: README flow and the unwired parts
+## <a id="d8"></a>📜 D8: README flow and the unwired parts
 
 **Chosen:** a separate section "The parts ready for the catalogue" · **Where:** [`modules/setup/README.md:119`](../../../src/hscaffold/modules/setup/README.md#L119) · **Source:** K24
 
@@ -127,6 +127,6 @@ The reason the alternative was rejected is inferred from the diff, not reported 
 
 **Revisit when:** T2.10 wires the screen and the recorder.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 None accepted by the reviewer. The planner's assumptions in [PLAN.md](PLAN.md) back [D1](#d1), [D2](#d2) and [D5](#d5).

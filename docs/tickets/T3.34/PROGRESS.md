@@ -1,19 +1,19 @@
-# T3.34: Progress
+# 🎫 T3.34: Progress
 
-**Status:** 🟡 Planned
+**Status:** 📋 Planned
 
 <!-- ticket:specs -->
 ## 📚 Specifications
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [UC-F4-08](../../specs/02-functional/f04-specifications/use-cases/uc-f4-08-check-the-wording-and-terminology-of-a-change.md)
-- [BR-F4-10](../../specs/02-functional/f04-specifications/business-rules/br-f4-10-one-term-one-word.md)
-- [E-F4-04](../../specs/02-functional/f04-specifications/data/e-f4-04-glossary-term.md)
-- [E-F4-06](../../specs/02-functional/f04-specifications/data/e-f4-06-clarification-question.md)
-- [BR-F4-08](../../specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)
-- [D47](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
-- [⏱️ Performance](../../specs/05-non-functional/performance.md#statement)
+- [📝 UC-F4-08](../../specs/02-functional/f04-specifications/use-cases/uc-f4-08-check-the-wording-and-terminology-of-a-change.md)
+- [📏 BR-F4-10](../../specs/02-functional/f04-specifications/business-rules/br-f4-10-one-term-one-word.md)
+- [🗃️ E-F4-04](../../specs/02-functional/f04-specifications/data/e-f4-04-glossary-term.md)
+- [🗃️ E-F4-06](../../specs/02-functional/f04-specifications/data/e-f4-06-clarification-question.md)
+- [📏 BR-F4-08](../../specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)
+- [📜 D47](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
+- [Performance](../../specs/05-non-functional/performance.md#statement)
 <!-- /ticket:specs -->
 
 ## 🔜 Follow-ups
@@ -33,7 +33,7 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 | src/hscaffold/module/spec/glossary/variant/variant.py | `GlossaryVariant` no longer logs at all, but it still takes a `logger` argument, stores it and lists it under `Attributes:`. Drop the argument and the attribute, or record in the class Notes that the variant stays silent and its callers log the counts. |
 | tests/module/spec/glossary/test_speed.py | `test_the_debug_records_grow_with_the_pages_not_the_words` relies on `hscaffold` records propagating to caplog's root handler. Also assert that at least one DEBUG record from `hscaffold.module.spec.glossary` was captured. Without that, a later logging setup that turns off propagation would make the bound pass with no records at all. |
 
-## 📝 Events
+## 📆 Events
 
 | Time | Event | By | Result |
 | --- | --- | --- | --- |

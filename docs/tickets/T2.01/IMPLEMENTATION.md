@@ -1,8 +1,8 @@
-# T2.01: Implementation choices
+# 🎫 T2.01: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - A language is added by a pack, never by a change of the engine (REQ-T02-01); a pack imports the engine's interfaces and no other pack (AGENT.md, "Layout rule").
 - The interface has the operations of I-T02-01, and the registry of I-T01-03 checks a pack against a contract.
@@ -11,19 +11,19 @@
 - No language name in the engine outside packs, tests and docs (acceptance criterion 4).
 - The P0 registry already exists in `src/hscaffold/registry/`.
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | How the interface is expressed | Abstract class `LanguagePack` | Rely on the registry's operation check alone | A pack must subclass the engine's class |
-| [D2](#d2) | Where the contract of the kind lives | `LanguagePack.CONTRACT`, passed by the caller | Change the registry's defaults | Every caller passes the contract |
-| [D3](#d3) | How a toolchain command is returned | A list of arguments plus a working folder | One shell string | The engine must run commands itself |
-| [D4](#d4) | How paths are kept inside the pack's folders | One shared `RelativePath` checked by each path field | A check per model | One more class and folder |
-| [D5](#d5) | Scope of the operations | All twelve of the page | The five of the roadmap row | Seven more operations to build |
-| [D6](#d6) | Model names | The Proposed names, plus three added | Names of the planner's own | Names stay Proposed |
-| [D7](#d7) | How criterion 4 is checked | An AST scan test, and the `languages` message reworded | A convention scanner | The test mirrors no source file |
+| [📜 D1](#d1) | How the interface is expressed | Abstract class `LanguagePack` | Rely on the registry's operation check alone | A pack must subclass the engine's class |
+| [📜 D2](#d2) | Where the contract of the kind lives | `LanguagePack.CONTRACT`, passed by the caller | Change the registry's defaults | Every caller passes the contract |
+| [📜 D3](#d3) | How a toolchain command is returned | A list of arguments plus a working folder | One shell string | The engine must run commands itself |
+| [📜 D4](#d4) | How paths are kept inside the pack's folders | One shared `RelativePath` checked by each path field | A check per model | One more class and folder |
+| [📜 D5](#d5) | Scope of the operations | All twelve of the page | The five of the roadmap row | Seven more operations to build |
+| [📜 D6](#d6) | Model names | The Proposed names, plus three added | Names of the planner's own | Names stay Proposed |
+| [📜 D7](#d7) | How criterion 4 is checked | An AST scan test, and the `languages` message reworded | A convention scanner | The test mirrors no source file |
 
-## <a id="d1"></a>D1: How the interface is expressed
+## <a id="d1"></a>📜 D1: How the interface is expressed
 
 **Chosen:** an abstract class with twelve abstract methods · **Where:** [`src/hscaffold/packs/language_pack.py:23`](../../../src/hscaffold/packs/language_pack.py#L23) · **Source:** PLAN.md
 
@@ -34,7 +34,7 @@
 
 **Trade-off:** the contract suite still repeats the check the abstract class makes, to name the operation. **Revisit when:** the registry's verifier itself refuses abstract operations.
 
-## <a id="d2"></a>D2: Where the contract of the kind lives
+## <a id="d2"></a>📜 D2: Where the contract of the kind lives
 
 **Chosen:** `LanguagePack.CONTRACT`, passed as `Registry(contracts=[LanguagePack.CONTRACT])` · **Where:** [`src/hscaffold/packs/language_pack.py:56`](../../../src/hscaffold/packs/language_pack.py#L56) · **Source:** PLAN.md
 
@@ -45,7 +45,7 @@
 
 **Trade-off:** one extra argument. **Revisit when:** the registry's tests stop using bare language packs.
 
-## <a id="d3"></a>D3: How a toolchain command is returned
+## <a id="d3"></a>📜 D3: How a toolchain command is returned
 
 **Chosen:** a list of arguments and a working folder · **Where:** [`src/hscaffold/models/language_packs/toolchain_commands/toolchain_command.py:20`](../../../src/hscaffold/models/language_packs/toolchain_commands/toolchain_command.py#L20) · **Source:** acceptance criterion 6
 
@@ -56,7 +56,7 @@
 
 **Trade-off:** a pack cannot use shell syntax. **Revisit when:** a toolchain needs a pipe or redirection. Reason for rejecting the string beyond the criterion is not recorded.
 
-## <a id="d4"></a>D4: How paths are kept inside the pack's folders
+## <a id="d4"></a>📜 D4: How paths are kept inside the pack's folders
 
 **Chosen:** one `RelativePath` class used by every path field · **Where:** [`src/hscaffold/models/language_packs/relative_paths/relative_path.py:13`](../../../src/hscaffold/models/language_packs/relative_paths/relative_path.py#L13) · **Source:** PLAN.md ("written once", AGENT.md)
 
@@ -67,7 +67,7 @@
 
 **Trade-off:** one more entity folder. **Revisit when:** a check needs the real file system, which this pure-text check cannot give.
 
-## <a id="d5"></a>D5: Scope of the operations
+## <a id="d5"></a>📜 D5: Scope of the operations
 
 **Chosen:** all twelve of the I-T02-01 table · **Where:** [`src/hscaffold/packs/language_pack.py:41-54`](../../../src/hscaffold/packs/language_pack.py#L41-L54) · **Source:** PLAN.md
 
@@ -78,13 +78,13 @@
 
 **Trade-off:** the ticket text says eleven; the code follows the page. **Revisit when:** the page or the ticket is corrected.
 
-## <a id="d6"></a>D6: Model names
+## <a id="d6"></a>📜 D6: Model names
 
 **Chosen:** the Proposed names of I-T02-01, plus `PackRecognition`, `PackRule` and `CiStep` · **Where:** [`src/hscaffold/models/language_packs/`](../../../src/hscaffold/models/language_packs/enums.py) · **Source:** PLAN.md, accepted by the reviewer
 
 The page leaves three return types unnamed; the plan gave them the most conservative names (TKT-8). No other naming was considered in the plan. **Revisit when:** the page settles the names.
 
-## <a id="d7"></a>D7: How criterion 4 is checked
+## <a id="d7"></a>📜 D7: How criterion 4 is checked
 
 **Chosen:** a test that scans the engine's AST, and the `languages` message reworded · **Where:** [`tests/packs/test_language_name.py:102`](../../../tests/packs/test_language_name.py#L102), [`harness_config.py:57`](../../../src/hscaffold/models/config/harness_config/harness_config.py#L57) · **Source:** PLAN.md and review follow-up
 
@@ -95,7 +95,7 @@ The page leaves three return types unnamed; the plan gave them the most conserva
 
 **Trade-off:** the reviewer logged the placement as a follow-up. **Revisit when:** the follow-up on this test is taken.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 - The Proposed names of I-T02-01 are followed: supports [D6](#d6).
 - The P0 registry is reused and not rebuilt: supports [D1](#d1) and [D2](#d2).

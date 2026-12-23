@@ -1,4 +1,4 @@
-# T6.05: Branch verdicts and prune
+# 🎫 T6.05: Branch verdicts and prune
 
 **Plan:** 🟢 Approved
 
@@ -9,15 +9,15 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [E-F6-02](../../specs/02-functional/f06-board-gitflow-and-release/data/e-f6-02-branch-verdict.md)
-- [UC-F6-05](../../specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-05-give-each-branch-its-verdict-and-prune.md)
-- [BR-F6-04](../../specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-04-a-branch-is-deleted-only-after-a-backup.md)
-- [BR-F6-01](../../specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-01-long-lived-branches-change-only-through-pull-requests.md)
+- [🗃️ E-F6-02](../../specs/02-functional/f06-board-gitflow-and-release/data/e-f6-02-branch-verdict.md)
+- [📝 UC-F6-05](../../specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-05-give-each-branch-its-verdict-and-prune.md)
+- [📏 BR-F6-04](../../specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-04-a-branch-is-deleted-only-after-a-backup.md)
+- [📏 BR-F6-01](../../specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-01-long-lived-branches-change-only-through-pull-requests.md)
 - [📌 REQ-T03-05 Plain Git, with the hosting features off](../../specs/03-technical/t03-git-host-adapters/requirements/req-t03-05-plain-git-with-the-hosting-features-off.md)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
+- [Platforms](../../specs/05-non-functional/platforms.md#measure)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T6.05 gives every branch, local and on the host, one verdict (keep, merged, abandoned or live) and adds `hscaffold board branches` and `hscaffold board prune [--dry-run] [--rebase-live] [--force]`. The plan has 24 tasks: 11 test-writer tasks in wave 1, 11 implementer tasks behind them, and 2 doc-writer tasks at the end.
 
@@ -31,10 +31,10 @@ Order that protects the work: `prune` writes and verifies the bundle before any 
 
 The ticket waits for T5.07 under the start rule: K24 must own `src/hscaffold/command/README.md` and its graph, which T5.07 holds until its pull request is merged.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The verdict names (live, merged, abandoned, keep), the command names `board branches` and `board prune`, `--dry-run` and the option `--rebase-live` are Proposed in the specifications; the ticket builds them as the roadmap row says.
-- [UC-F6-05](../../specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-05-give-each-branch-its-verdict-and-prune.md) lists six verdict reasons (protected, open, merged, integrated, superseded, live) while [E-F6-02](../../specs/02-functional/f06-board-gitflow-and-release/data/e-f6-02-branch-verdict.md) groups them in four verdicts; the entity page is followed.
+- [📝 UC-F6-05](../../specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-05-give-each-branch-its-verdict-and-prune.md) lists six verdict reasons (protected, open, merged, integrated, superseded, live) while [E-F6-02](../../specs/02-functional/f06-board-gitflow-and-release/data/e-f6-02-branch-verdict.md) groups them in four verdicts; the entity page is followed.
 - The backup folder `board.backup-dir` and the keep list `git.keep-branches` are Proposed; the default `.git/hscaffold/backups/` is used.
 - `docs/technical/` holds no design page for branch verdicts; the repository layout and the requirement above are the technical pages.
 - Keeping a branch of another person's claim (A6 of the use case) depends on the claim of T6.09, which is not a prerequisite here; it is left out unless that ticket is merged.
@@ -60,7 +60,7 @@ The ticket waits for T5.07 under the start rule: K24 must own `src/hscaffold/com
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -100,7 +100,7 @@ The ticket waits for T5.07 under the start rule: K24 must own `src/hscaffold/com
 | 8 | [K23](#k23) Document the board module and its models | 📝 doc-writer | [K22](#k22) | none |
 | 8 | [K24](#k24) Document the board commands | 📝 doc-writer | [K22](#k22) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -194,7 +194,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests: a Git call takes extra environment variables
 
@@ -1467,7 +1467,7 @@ Redraw the graph with `python3 .claude/scripts/docs/readmes.py graph --folder sr
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

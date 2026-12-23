@@ -1,11 +1,11 @@
-# ⛓️ Parallel plan
+# 🛣️ Parallel plan
 
 Which roadmap tickets can run at the same time, and when the software tickets can be built. Everything between the
 markers below is written by `python3 .claude/scripts/reports/roadmap_gantt.py build`, never by hand.
 
 <!-- gantt:plan -->
 
-## <a id="timeline"></a>📆 Timeline
+## <a id="timeline"></a>🛣️ Timeline
 
 As of 22 Dec 2026: 115 of the 176 tickets are merged. The 61 software tickets left are scheduled in working days of 6 hours, without holidays. The [interactive Gantt chart](gantt/parallel-plan.html) shows every ticket.
 
@@ -93,7 +93,7 @@ T5.09 › T5.10 › T5.15 › T5.18 › T5.17 › T5.19 › T9.08 › T9.10 › 
 | 12 | T10.03 | 1 |
 | 13 | T10.05 | 1 |
 
-## <a id="external"></a>🤝 External acceptance
+## <a id="external"></a>☑️ External acceptance
 
 0 software tickets are built and tested here first, but their acceptance waits for an external item: a partner, a real company or a certification. 0 more only exist once an external item has happened. These keep the dates of the roadmap: parallel work does not move them.
 

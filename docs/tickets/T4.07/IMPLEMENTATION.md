@@ -1,8 +1,8 @@
-# T4.07: Implementation choices
+# 🎫 T4.07: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - Each pipeline passes its host's syntax check or schema, and none is written for plain Git (acceptance criteria 1 and 2 of [TICKET.md](TICKET.md)).
 - The pipeline is a managed file with a manifest hash, and a hand edit is flagged as drift (criteria 3 and 4, [REQ-T07-04](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-04-drift-check.md), [D15](../../specs/06-decisions/product/d15-managed-files-plus-overrides.md)).
@@ -11,18 +11,18 @@
 - Existing behaviour is kept and doubt is asked about ([D47](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
 - The rules of [`AGENT.md`](../../../AGENT.md): one class per file, no module-level code, a docstring and logging on every method.
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | Where the templates live | `conf/templates/adapter/git/<host>/pipeline/` | `templates/` beside each adapter, as the ticket text says | The ticket's text and the folder differ |
-| [D2](#d2) | How a host differs | Templates only, one renderer with no host branch | A renderer per host | Templates are split into small parts |
-| [D3](#d3) | How the schema check runs | Copies of each host's schema in the tests, `jsonschema` as a dev dependency | Fetching the schema at test time | A copy can go stale |
-| [D4](#d4) | A tool the host has no template for | A warning, and the runner's image is relied on | A refusal | The pipeline may fail on the host |
-| [D5](#d5) | A project whose packs give no CI step | No pipeline file | An empty pipeline | The CI step is skipped for such a project |
-| [D6](#d6) | Upgrade of a project with no pipeline | Never adds one, refreshes one the manifest lists | Always render it | An older project must ask for its pipeline |
+| [📜 D1](#d1) | Where the templates live | `conf/templates/adapter/git/<host>/pipeline/` | `templates/` beside each adapter, as the ticket text says | The ticket's text and the folder differ |
+| [📜 D2](#d2) | How a host differs | Templates only, one renderer with no host branch | A renderer per host | Templates are split into small parts |
+| [📜 D3](#d3) | How the schema check runs | Copies of each host's schema in the tests, `jsonschema` as a dev dependency | Fetching the schema at test time | A copy can go stale |
+| [📜 D4](#d4) | A tool the host has no template for | A warning, and the runner's image is relied on | A refusal | The pipeline may fail on the host |
+| [📜 D5](#d5) | A project whose packs give no CI step | No pipeline file | An empty pipeline | The CI step is skipped for such a project |
+| [📜 D6](#d6) | Upgrade of a project with no pipeline | Never adds one, refreshes one the manifest lists | Always render it | An older project must ask for its pipeline |
 
-## <a id="d1"></a>D1: Where the templates live
+## <a id="d1"></a>📜 D1: Where the templates live
 
 **Chosen:** `src/hscaffold/conf/templates/adapter/git/<host>/pipeline/` · **Where:** [`src/hscaffold/conf/templates/adapter/git/github/pipeline/ci.yml`](../../../src/hscaffold/conf/templates/adapter/git/github/pipeline/ci.yml) · **Source:** PLAN.md
 
@@ -35,7 +35,7 @@
 
 **Revisit when:** D56 changes.
 
-## <a id="d2"></a>D2: How a host differs
+## <a id="d2"></a>📜 D2: How a host differs
 
 **Chosen:** one `PipelineRender`, the host only a set of template parts · **Where:** [`src/hscaffold/module/setup/generation/pipeline/render.py:24`](../../../src/hscaffold/module/setup/generation/pipeline/render.py#L24) · **Source:** PLAN.md
 
@@ -48,7 +48,7 @@
 
 **Revisit when:** a host's pipeline needs logic that a template cannot express.
 
-## <a id="d3"></a>D3: How the schema check runs
+## <a id="d3"></a>📜 D3: How the schema check runs
 
 **Chosen:** a copy of each host's schema in `tests/extension/adapter/git/pipeline/schema/`, checked with `jsonschema` · **Where:** [`tests/extension/adapter/git/pipeline/host_schema.py`](../../../tests/extension/adapter/git/pipeline/host_schema.py) · **Source:** PLAN.md
 
@@ -61,7 +61,7 @@
 
 **Revisit when:** a host publishes a schema change the templates need.
 
-## <a id="d4"></a>D4: A tool the host has no template for
+## <a id="d4"></a>📜 D4: A tool the host has no template for
 
 **Chosen:** log a warning and rely on the runner's image · **Where:** [`src/hscaffold/module/setup/generation/pipeline/render.py:186`](../../../src/hscaffold/module/setup/generation/pipeline/render.py#L186) · **Source:** PLAN.md
 
@@ -74,7 +74,7 @@
 
 **Revisit when:** a pack's tool is met with no template in practice.
 
-## <a id="d5"></a>D5: A project whose packs give no CI step
+## <a id="d5"></a>📜 D5: A project whose packs give no CI step
 
 **Chosen:** no file, and the CI step skipped with "no pipeline for this Git host" · **Where:** [`src/hscaffold/module/setup/generation/pipeline/render.py:281`](../../../src/hscaffold/module/setup/generation/pipeline/render.py#L281), [`src/hscaffold/module/setup/generation/step/performer/performer.py:55`](../../../src/hscaffold/module/setup/generation/step/performer/performer.py#L55) · **Source:** PLAN.md
 
@@ -87,7 +87,7 @@
 
 **Revisit when:** the specifications word the reason.
 
-## <a id="d6"></a>D6: Upgrade of a project with no pipeline
+## <a id="d6"></a>📜 D6: Upgrade of a project with no pipeline
 
 **Chosen:** refresh only when the manifest lists one · **Where:** [`src/hscaffold/module/lifecycle/upgrade/render/render.py:120`](../../../src/hscaffold/module/lifecycle/upgrade/render/render.py#L120) · **Source:** PLAN.md, [D47](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
 
@@ -100,6 +100,6 @@
 
 **Revisit when:** the person asks that an upgrade add new files.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 - No assumption was accepted by the reviewer. The plan's own assumptions (templates in D56's place, Python 3.11, uv 0.12, Poetry 2, Linux runners, jobs per pack) are recorded in [PLAN.md](PLAN.md): they support [D1](#d1), [D4](#d4) and [D5](#d5).

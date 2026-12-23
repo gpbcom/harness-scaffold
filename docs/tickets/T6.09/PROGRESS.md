@@ -1,4 +1,4 @@
-# T6.09: Progress
+# 🎫 T6.09: Progress
 
 **Status:** 📋 Planned
 
@@ -7,22 +7,22 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [UC-F9-03](../../specs/02-functional/f09-team-collaboration/use-cases/uc-f9-03-claim-a-ticket.md)
-- [E-F9-03](../../specs/02-functional/f09-team-collaboration/data/e-f9-03-claim.md)
-- [S-F9-02](../../specs/02-functional/f09-team-collaboration/screens/s-f9-02-claim-conflict.md)
-- [BR-F9-01](../../specs/02-functional/f09-team-collaboration/business-rules/br-f9-01-one-person-per-ticket-at-a-time.md)
-- [UC-F9-06](../../specs/02-functional/f09-team-collaboration/use-cases/uc-f9-06-hand-a-ticket-over-to-another-person.md)
-- [BR-F9-07](../../specs/02-functional/f09-team-collaboration/business-rules/br-f9-07-a-claim-left-idle-is-released-after-a-set-time.md)
-- [REQ-T04-07](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-07-assignees-of-the-board-items.md)
+- [📝 UC-F9-03](../../specs/02-functional/f09-team-collaboration/use-cases/uc-f9-03-claim-a-ticket.md)
+- [🗃️ E-F9-03](../../specs/02-functional/f09-team-collaboration/data/e-f9-03-claim.md)
+- [🖥️ S-F9-02](../../specs/02-functional/f09-team-collaboration/screens/s-f9-02-claim-conflict.md)
+- [📏 BR-F9-01](../../specs/02-functional/f09-team-collaboration/business-rules/br-f9-01-one-person-per-ticket-at-a-time.md)
+- [📝 UC-F9-06](../../specs/02-functional/f09-team-collaboration/use-cases/uc-f9-06-hand-a-ticket-over-to-another-person.md)
+- [📏 BR-F9-07](../../specs/02-functional/f09-team-collaboration/business-rules/br-f9-07-a-claim-left-idle-is-released-after-a-set-time.md)
+- [📌 REQ-T04-07](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-07-assignees-of-the-board-items.md)
 - [the project-management tool interface](../../technical/interfaces/pm-tool.md#operations)
-- [D44](../../specs/06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md)
+- [📜 D44](../../specs/06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md)
 - [🏗️ GitLab issues and boards adapter](../../technical/adapters/gitlab-issues.md#how-the-board-and-the-items-map-to-gitlab)
 - [🏗️ GitHub Projects adapter](../../technical/adapters/github-projects.md#notes)
 - [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
 - [🔐 Security](../../specs/05-non-functional/security.md#measure)
 <!-- /ticket:specs -->
 
-## 📝 Events
+## 📆 Events
 
 | Time | Event | By | Result |
 | --- | --- | --- | --- |

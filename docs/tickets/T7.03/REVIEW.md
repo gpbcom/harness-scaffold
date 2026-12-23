@@ -1,4 +1,4 @@
-## Review of T7.03: confirm fixes, round 3
+## 🔍 Review of T7.03: confirm fixes, round 3
 
 **Verdict:** approve. No blocking finding is left.
 

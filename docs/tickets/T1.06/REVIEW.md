@@ -1,4 +1,4 @@
-## Review: T1.06, round 2 (checking the fixes)
+## 🔍 Review: T1.06, round 2 (checking the fixes)
 
 **Verdict:** Approved. The one blocking finding from round 1 is fixed, and the fix adds no new blocking problem.
 

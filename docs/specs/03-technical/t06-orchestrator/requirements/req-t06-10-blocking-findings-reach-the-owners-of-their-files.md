@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 The orchestrator must send each blocking finding to the task that owns the files it concerns, through one reading of a plan's `files` globs shared by the gate and the integration, so that no fixer works on a file it does not own and no finding goes to a task whose work has not run.
 
-## Why
+## 💭 Why
 
 Runs of SimpleERP's harness stopped and lost fix rounds when a blocker named a check and no file, when a fixer was blocked only by its own files, or when two tasks blocked each other ([BR-F5-03](../../../02-functional/f05-tickets/business-rules/br-f5-03-a-file-is-owned-by-one-task-per-wave.md), [BR-F5-04](../../../02-functional/f05-tickets/business-rules/br-f5-04-workers-hand-off-uncommitted-patches-from-their-own-worktrees.md)). The engine replaces the bootstrap, so it must route a finding as well as the bootstrap now learns to, with one reading of a glob.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given a plan's `files` globs, when the gate and the integration read them, then both use one reading, and a path is owned by the same task in both.
 2. Given a blocker that names a check and not a file, when it is routed, then it becomes the plan files its problem names, and each goes to its owner.
@@ -26,23 +26,23 @@ Runs of SimpleERP's harness stopped and lost fix rounds when a blocker named a c
 10. Given a blocking path that matches no glob, when it is routed, then it goes to the owner of its closest form, or is kept as an assumption in the journal and in `PROGRESS.md` ([BR-F5-06](../../../02-functional/f05-tickets/business-rules/br-f5-06-a-ticket-states-nothing-the-specifications-and-the-roadmap-do-not-state.md)), never invented as a fact.
 11. Given a plan with no blocking finding, when the ticket runs, then its steps are those of today ([D47](../../../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
 
-## Measure
+## 📊 Measure
 
 Blocking findings sent to a task that does not own the file: 0. Fix rounds lost to a fixer blocked only by its own files: 0.
 
-## Priority
+## 🚦 Priority
 
 Must.
 
-## Capabilities served
+## 🔗 Capabilities served
 
 [F5 Tickets](../../../02-functional/f05-tickets/README.md).
 
-## Tests
+## 🧪 Tests
 
 A stand-in runner with plans that block on a check, on a root file, on brace groups and on each other, on the three systems ([P5](../../../00-vision/roadmap/phases/06-p5-orchestrator-and-tickets.md), ticket T5.24).
 
-## Open questions
+## ❓ Open questions
 
 None.
 

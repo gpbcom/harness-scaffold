@@ -1,4 +1,4 @@
-# T2.02: Python pack: uv, ruff, mypy, pytest
+# 🎫 T2.02: Python pack: uv, ruff, mypy, pytest
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -10,7 +10,7 @@
 - Lists the skeleton of a project (a project file, a package and a first test) whose generated project passes its own five commands.
 - CI installs Poetry, so that the `poetry` toolchain is run on every system.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Registration:** the entry-point group `hscaffold.language_packs` points `python` at the pack class, in [`pyproject.toml:21-22`](../../../pyproject.toml#L21-L22), so the T2.01 contract suite finds it unchanged.
 2. **Data of the pack:** the toolchains, the heavy commands and the template names are `ClassVar`s of [`PythonPack`](../../../src/hscaffold/packs/python/python.py#L29), from [`python.py:52-81`](../../../src/hscaffold/packs/python/python.py#L52-L81).
@@ -23,7 +23,7 @@
 9. **Proof:** the generated-project test renders the skeleton into a folder, then runs the five commands of the toolchain, for the names `demo` and `My "Shop" \ Ltd`, in [`test_generated_project.py:70-95`](../../../tests/packs/python/python/test_generated_project.py#L70-L95). It skips when the program is missing locally and fails when `CI` is set ([`test_generated_project.py:81-83`](../../../tests/packs/python/python/test_generated_project.py#L81-L83)).
 10. **CI:** the `checks` job installs Poetry with `pipx` before the tests, in [`ci.yml:126-127`](../../../.github/workflows/ci.yml#L126-L127).
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -64,13 +64,13 @@ uv run ruff check src tests && uv run mypy src tests --exclude "^tests/(harness|
 
 The first shows which generated-project cases run and which skip (the Poetry ones skip where Poetry is not installed).
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 4159 passed, 10 skipped.
 - [pytest of the harness](tests-evidences/pytest-harness.txt), [mypy](tests-evidences/mypy.txt), [ruff check](tests-evidences/ruff-check.txt), [ruff format](tests-evidences/ruff-format.txt).
 - [The branch merged onto develop](tests-evidences/onto-develop.txt), [the ticket's references](tests-evidences/ticket-refs.txt), [the rendered plan](tests-evidences/plan-view.txt), [the planner's facts](tests-evidences/planner-facts.md) and [the review findings](tests-evidences/review-findings.json).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - The generated project's `[project] name` is the fixed `generated-project`. Neither toolchain builds the project: the uv template has no build-system and the Poetry one has `package-mode = false`. So the distribution name is never published, and a fixed valid name meets E-F1-01 (any project name of 1 to 100 characters) without inventing a normalisation rule the specifications do not state.
 

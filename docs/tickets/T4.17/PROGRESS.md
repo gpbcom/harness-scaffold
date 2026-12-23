@@ -1,18 +1,18 @@
-# T4.17: Pipelines of projects with images, an API or front ends: progress
+# 🎫 T4.17: Pipelines of projects with images, an API or front ends: progress
 
-**Status:** 🟡 Planned
+**Status:** 📋 Planned
 
 <!-- ticket:specs -->
 ## 📚 Specifications
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T03-08](../../specs/03-technical/t03-git-host-adapters/requirements/req-t03-08-pipelines-of-projects-with-images-an-api-or-front-ends.md)
+- [📌 REQ-T03-08](../../specs/03-technical/t03-git-host-adapters/requirements/req-t03-08-pipelines-of-projects-with-images-an-api-or-front-ends.md)
 - [📌 REQ-T03-06: The CI pipeline of each host](../../specs/03-technical/t03-git-host-adapters/requirements/req-t03-06-the-ci-pipeline-of-each-host.md)
 - [📌 REQ-T07-03: Overrides merged at every generation](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-03-overrides-merged-at-every-generation.md)
 - [📜 D42: CI minutes spent where they find faults](../../specs/06-decisions/technical/d42-ci-minutes-spent-where-they-find-faults.md)
 - [📜 D47: V2 keeps today's behaviour and asks when in doubt](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
+- [Platforms](../../specs/05-non-functional/platforms.md#measure)
 <!-- /ticket:specs -->
 
 ## 🔜 Follow-ups
@@ -28,7 +28,7 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 | src/hscaffold/conf/templates/adapter/git/github/pipeline/project/document.yml | GitHub's document.yml has a redundant `# {{ id }}` comment above `{{ id }}:` that its other three parts do not have. Drop it. |
 | docs/tickets/T4.17/TICKET.md | 'What it delivers' still names the templates under src/hscaffold/extension/adapter/git/<host>/templates/, but they now live in src/hscaffold/conf/templates/adapter/git/<host>/pipeline/project/, as AGENT.md and T5.28 require. Align the wording, or record it as an assumption. |
 
-## 📝 Events
+## 📆 Events
 
 | Time | Event | By | Result |
 | --- | --- | --- | --- |

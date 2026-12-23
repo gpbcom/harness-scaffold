@@ -4,11 +4,11 @@
 
 **Status:** ✅ decided by the owner on 2026-12-03
 
-## Context
+## 🗺️ Context
 
 The skills, rules and agents must adapt to the languages a team works with: Python and JavaScript/TypeScript first, Go and Rust easily later.
 
-## Options
+## ⚖️ Options
 
 | Option | Trade-off |
 |---|---|
@@ -16,20 +16,20 @@ The skills, rules and agents must adapt to the languages a team works with: Pyth
 | A language set per project | Languages declared per project, their rules combined by the engine |
 | Both | Pluggable packs, and several combined in one project |
 
-## Choice
+## 🔑 Choice
 
 Everything the harness knows of one language is a pluggable language pack.
 
-## Decided by
+## 🖋️ Decided by
 
 The owner, in the founding interview of 2026-12-03 ([record](../../../INTERVIEW.md)).
 
-## Consequences
+## 🌱 Consequences
 
 - A new language never changes the engine.
 - Several packs in one repository (SimpleERP mixes Python and TypeScript) is proposed in [REQ-T02-04](../../03-technical/t02-language-packs/README.md) and asked in [Q7](../../07-questions/q7-several-language-packs-in-one-project.md).
 
-## Related
+## 🔗 Related
 
 [T2 Language packs](../../03-technical/t02-language-packs/README.md)
 

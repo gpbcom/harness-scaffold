@@ -4,11 +4,11 @@
 
 **Status:** ✅ decided by the owner on 2026-12-03
 
-## Context
+## 🗺️ Context
 
 The adapters need tokens for Jira, GitLab, Bitbucket and the GitHub API.
 
-## Options
+## ⚖️ Options
 
 | Option | Trade-off |
 |---|---|
@@ -16,19 +16,19 @@ The adapters need tokens for Jira, GitLab, Bitbucket and the GitHub API.
 | Each tool's own command line | Relies on `gh`, `glab` and others being logged in |
 | Environment variables only | A `.env` file the team manages |
 
-## Choice
+## 🔑 Choice
 
 Credentials are stored in the operating system's keyring, overridable by environment variables in CI, and never written to the configuration or the logs.
 
-## Decided by
+## 🖋️ Decided by
 
 The owner, in the founding interview of 2026-12-03 ([record](../../../INTERVIEW.md)).
 
-## Consequences
+## 🌱 Consequences
 
 - The keyring library is a dependency of the engine.
 
-## Related
+## 🔗 Related
 
 [T8 Credentials and safety](../../03-technical/t08-credentials-and-safety/README.md)
 

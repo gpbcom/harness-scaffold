@@ -1,10 +1,10 @@
-# T7.02: Review note (round 2, confirm fixes)
+# 🎫 T7.02: Review note (round 2, confirm fixes)
 
 **Verdict:** ✅ Approved · **Branch:** `feature/T7.02`
 
 The relayed message "I approve the changes for T7.02" was meant for the coordinator, not for this review. I took no action on it (TKT-19).
 
-## What changed
+## 🆕 What changed
 
 - An instruction file that resolves outside the project (for example `AGENTS.md` as a symlink to a file outside the repository) no longer crashes the step:
   - `InstructionExtractor._relative` now returns `None` for such a file.
@@ -12,7 +12,7 @@ The relayed message "I approve the changes for T7.02" was meant for the coordina
 - When a reader adapter reaches such a file, `InstructionDocument._read` records the same gap and logs a WARNING. Before, it dropped the file with only a DEBUG log.
 - `core/instruction/README.md` now says the four first-party adapters (Claude Code, Codex, Gemini, Cursor) subclass the reader and links their `instruction/` folders. `core/README.md` lists the new `instruction/` folder.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 | Criterion | Evidence | Result |
 | --- | --- | --- |
@@ -26,7 +26,7 @@ The relayed message "I approve the changes for T7.02" was meant for the coordina
 
 The tests-evidences/verdict.json file shows every check passing: onto develop, ruff check, ruff format, mypy and pytest.
 
-## Look at first
+## 🔦 Look at first
 
 - **The handling of files outside the root:** `src/hscaffold/module/adoption/instruction/extraction/extraction.py` lines 53-66 and 117-124, and `src/hscaffold/module/adoption/instruction/document/document.py` lines 110-119.
   - Only `path.name` is logged and stored. The resolved target, which can name a place outside the repository, is never logged or stored.
@@ -34,18 +34,18 @@ The tests-evidences/verdict.json file shows every check passing: onto develop, r
   - `tests/module/adoption/instruction/extraction/test_extraction.py`, last test.
   - `tests/module/adoption/instruction/document/test_document.py`, last test.
 
-## Assumptions accepted
+## 🧐 Assumptions accepted
 
 - **A file outside the project is a gap:** it is recorded under its file name with reason UNREADABLE. Accepted, because it meets UC-F2-02 error flow 1 and keeps gap paths relative.
 - **Round-1 assumptions:** unchanged and still accepted.
 
-## Follow-ups
+## 🔜 Follow-ups
 
 - **Duplicate gap:** a file claimed outside the root by both a reader adapter and a reader-less adapter gives two gaps that differ only in `read_by`.
 - **Gap reason:** UNREADABLE was chosen over OUTSIDE_PROJECT for these files. Record that choice in IMPLEMENTATION.md.
 - **README order:** in `core/README.md`, move `instruction/` below `file/` so the layout tree is alphabetical.
 
-## Resolved
+## ❓ Resolved
 
 - **Finding 1 (crash on a file outside the root):** fixed in extraction.py and document.py, with tests.
 - **Finding 2 (TKT-29, README status):** the status in `core/instruction/README.md` is rewritten.

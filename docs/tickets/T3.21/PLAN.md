@@ -1,4 +1,4 @@
-# T3.21 plan: Credit check shared by the repositories of the machine
+# 🎫 T3.21 plan: Credit check shared by the repositories of the machine
 
 **Plan:** 🟢 Approved
 
@@ -9,13 +9,13 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T06-09](../../specs/03-technical/t06-orchestrator/requirements/req-t06-09-one-credit-check-shared-by-every-session.md)
-- [D41](../../specs/06-decisions/technical/d41-one-credit-check-shared-by-every-session.md)
-- [D47](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
+- [📌 REQ-T06-09](../../specs/03-technical/t06-orchestrator/requirements/req-t06-09-one-credit-check-shared-by-every-session.md)
+- [📜 D41](../../specs/06-decisions/technical/d41-one-credit-check-shared-by-every-session.md)
+- [📜 D47](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
 - [📜 D34 A bootstrap harness copied from SimpleERP's](../../specs/06-decisions/technical/d34-bootstrap-harness-copied-from-simpleerp.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T3.21 moves the bootstrap harness's API throttle (TKT-35) from each repository's git common directory to one folder for the user's whole machine. The default is `$XDG_STATE_HOME/hscaffold/throttle/`, or `~/.local/state/hscaffold/throttle/` when that variable is not set. Every repository on the machine then shares one credit state: the slots, the starts per minute, the hold after a 429 and the waiting files. Each repository publishes its own `throttle` settings to `settings/<key>.json` in that folder, and the throttle uses the stricter value of the settings currently published. `HS_THROTTLE_DIR` still overrides the folder, so one repository alone throttles as before and the existing tests pass unchanged (D47).
 
@@ -36,7 +36,7 @@ The graph has seven tasks.
 
 There is no README task: no folder of `.claude/scripts` has a `README.md`. No other ticket is open, and no task touches `src/`.
 
-## Assumptions
+## 🧐 Assumptions
 
 - Where the shared state lives is not given by the roadmap: the most conservative option is a folder of the user's account outside any repository (REQ-T06-09 proposes "under the user's folder"), since today's lock folder is in each repository's Git directory.
 - The settings stay those of the throttle object of `.claude/harness.json` of each repository; how two repositories with different values agree is not stated, so the stricter value is taken.
@@ -63,7 +63,7 @@ There is no README task: no folder of `.claude/scripts` has a `README.md`. No ot
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -81,7 +81,7 @@ There is no README task: no folder of `.claude/scripts` has a `README.md`. No ot
 | 2 | [K07](#k07) TKT-35 rule page, progress-report page and enforcers: one throttle for every repository of the machine | 📝 doc-writer | [K01](#k01), [K02](#k02), [K03](#k03) | none |
 | 3 | [K06](#k06) ApiThrottle and ThrottleReport draw on the settings of every repository of the machine | 🐍 implementer | [K03](#k03), [K04](#k04), [K05](#k05) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -114,7 +114,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests: the throttle's folder is one folder of the machine, outside every repository
 
@@ -492,7 +492,7 @@ Observable contract the end-to-end tests drive:
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

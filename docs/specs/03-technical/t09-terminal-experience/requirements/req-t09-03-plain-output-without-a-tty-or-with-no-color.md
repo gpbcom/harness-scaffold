@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 Harness-Scaffold must print plain text, with no colour code, no cursor movement and no box drawing, whenever standard output is not a terminal or the environment variable `NO_COLOR` is set, and the plain text must carry the same information as the rich screen.
 
-## Why
+## 💭 Why
 
 A job log, a pipe to `grep` and a screen reader cannot use escape codes. The screens of F1 to F8 already state it: "with `NO_COLOR` or no terminal, the output is the same text with no colour or box drawing" ([S-F1-05](../../../02-functional/f01-project-setup/screens/s-f1-05-done-and-next-steps.md), [S-F1-04](../../../02-functional/f01-project-setup/screens/s-f1-04-generation-progress.md)). [REQ-T01-04](../../../03-technical/t01-engine-core/requirements/req-t01-04-logs-on-stderr-a-stable-stdout-for-scripts.md) keeps standard output stable for scripts, with logs on standard error.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given standard output redirected to a file, when any command runs, then the file holds no ESC (0x1B) character and no carriage return used to redraw a line.
 2. Given `NO_COLOR` set to any non-empty value (see no-color.org), when a command runs in a terminal, then it prints no colour code, and keeps its layout.
@@ -25,25 +25,25 @@ A job log, a pipe to `grep` and a screen reader cannot use escape codes. The scr
 9. Given the same command in rich and in plain mode, when their texts are compared after removing colour and layout, then no fact is present in one and missing from the other.
 10. Given a line that carries an icon in the rich screen, when the output is plain, then the icon is replaced by its ASCII marker followed by its word (`[ok]`, `[x]`, `[!]`, `[i]`, `[..]`, `[>]`, `[skip]`, `[lock]`, `[next]`), and the colour is dropped, as [REQ-T09-07](../../../03-technical/t09-terminal-experience/requirements/req-t09-07-colours-and-icons-in-every-output.md) ([D32](../../../06-decisions/product/d32-colourised-terminal-with-icons.md)) defines (Proposed).
 
-## Measure
+## 📊 Measure
 
 A test strips nothing: it scans the bytes of the output of every command for bytes below 0x20 other than newline and tab, and for ESC. Target: 0 found in plain mode, 100 % of the commands covered, on the 3 systems and on the installed binary ([REQ-T10-01](../../../03-technical/t10-distribution/requirements/req-t10-01-frozen-binaries-for-every-platform.md), checked in P9).
 
-## Priority
+## 🚦 Priority
 
 Must: CI use and accessibility depend on it.
 
-## Capabilities served
+## 🔗 Capabilities served
 
 [T9 Terminal experience](../../../03-technical/t09-terminal-experience/README.md) is the capability. It is used by every capability that prints: [F1 Project setup](../../../02-functional/f01-project-setup/README.md), [F2 Project adoption](../../../02-functional/f02-project-adoption/README.md), [F3 Harness lifecycle](../../../02-functional/f03-harness-lifecycle/README.md), [F4 Specifications](../../../02-functional/f04-specifications/README.md), [F5 Tickets](../../../02-functional/f05-tickets/README.md), [F6 Board, GitFlow and release](../../../02-functional/f06-board-gitflow-and-release/README.md), [F7 Rules and enforcement](../../../02-functional/f07-rules-and-enforcement/README.md) and [F8 QA persona fleet](../../../02-functional/f08-qa-persona-fleet/README.md).
 
-## Tests
+## 🧪 Tests
 
 - Unit tests of the plain renderer and of the detection (terminal, `NO_COLOR`, `TERM`, `--plain`).
 - A convention test that runs each command of `hscaffold --help` with standard output redirected, and checks the bytes.
 - The same test on the frozen binary in P9, on Windows, macOS and Linux.
 
-## Open questions
+## ❓ Open questions
 
 None.
 

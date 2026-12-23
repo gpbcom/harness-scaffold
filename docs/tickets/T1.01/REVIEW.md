@@ -1,10 +1,10 @@
-# T1.01: Review note
+# 🎫 T1.01: Review note
 
 **Verdict:** ✅ Approved · **Branch:** `ticket/T1.01`
 
 Round 2 confirmed the fixes for the two blocking README findings from round 1 (TKT-29). Both are resolved, and the fix diff adds no new blocking defect.
 
-## What changed
+## 🆕 What changed
 
 - The engine can now fill a template from the validated `harness.yaml`. `TemplateRenderer` finds the template by its id, fills in every placeholder, returns the text with the template's id and version (`RenderedFile`), and can write the file.
 - `TextFile` is now the only code that reads and writes text. It uses UTF-8 with `\n` line endings and no byte order mark.
@@ -12,7 +12,7 @@ Round 2 confirmed the fixes for the two blocking README findings from round 1 (T
 - The models `Template` and `RenderedFile` are new, in `models/managed/`.
 - The fix round only updated three READMEs: `src/hscaffold/`, `models/` and `models/managed/`. They now describe the renderer that exists.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 | Criterion | Evidence | Result |
 | --- | --- | --- |
@@ -26,21 +26,21 @@ Round 2 confirmed the fixes for the two blocking README findings from round 1 (T
 
 Code checks: tests-evidences/ruff-check.txt, ruff-format.txt, mypy.txt and onto-develop.txt (run on origin/develop 9a47f9649e21).
 
-## Look at first
+## 🔦 Look at first
 
 - **How a placeholder is looked up and turned into text** (`_lookup`, `_text_of`), and how a refused variable is reported: `src/hscaffold/managed/templates/template_renderer.py`.
 - **Nothing is written when rendering fails:** `write` calls `render` first. Same file.
 - **Reading and writing bytes** (normalising line endings, the byte order mark, logging only the error's type): `src/hscaffold/managed/texts/text_file.py`.
 - This ticket touches no identity, permissions or company data.
 
-## Assumptions accepted
+## 🧐 Assumptions accepted
 
 - The criteria cite REQ-T07-01, REQ-T07-05 and I-T07-01 because the roadmap row names no use case: accepted.
 - The rule that a template reads only the configuration, the Proposed names, and the handling of templates that are not text are all left out: accepted, since these points are still Proposed (TKT-8).
 - No template engine library is picked: accepted, since the specifications name none.
 - Running the three-system CI matrix belongs to P0: accepted.
 
-## Follow-ups
+## 🔜 Follow-ups
 
 - `src/hscaffold/models/README.md`: add the missing comma after `(`models/config/`)` in the Overview.
 - `src/hscaffold/models/managed/README.md`: rewrap the Status note to the width of the lines around it.

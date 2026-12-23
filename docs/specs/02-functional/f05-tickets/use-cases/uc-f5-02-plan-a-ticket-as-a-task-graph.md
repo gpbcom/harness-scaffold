@@ -4,41 +4,41 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Summary
+## 📑 Summary
 
 A developer has the planner agent turn an opened ticket into a task graph, written as `PLAN.md` with its waves, then the run stops until a person approves.
 
-## Personas
+## 👤 Personas
 
-- [U02 Developer](../../../01-users/personas/u02-developer.md)
-- [U01 Team lead](../../../01-users/personas/u01-team-lead.md)
-- [U05 Product owner](../../../01-users/personas/u05-product-owner.md)
+- [👤 U02 Developer](../../../01-users/personas/u02-developer.md)
+- [👤 U01 Team lead](../../../01-users/personas/u01-team-lead.md)
+- [👤 U05 Product owner](../../../01-users/personas/u05-product-owner.md)
 
-## Goal
+## 🎯 Goal
 
 A plan the person can read in one sitting: small tasks, tests first, each file owned by one task per wave, ready to run without supervision once approved.
 
-## Trigger
+## ⚡ Trigger
 
 `hscaffold ticket plan <ID>`, or `hscaffold ticket plan <refs>` for a group ([UC-F5-09](../../../02-functional/f05-tickets/use-cases/uc-f5-09-plan-and-run-a-group-of-tickets.md)).
 
-## Frequency
+## ⏰ Frequency
 
 Once per ticket, and again when the person asks for a new plan.
 
-## Preconditions
+## 🛫 Preconditions
 
 - `TICKET.md` exists and passes its check ([UC-F5-01](../../../02-functional/f05-tickets/use-cases/uc-f5-01-open-a-ticket-from-the-roadmap.md)).
 - The ticket is not done or finished.
 - The person's account is verified, so that the ticket can be assigned to them ([BR-F5-11](../../../02-functional/f05-tickets/business-rules/br-f5-11-a-verified-assignee-before-a-ticket-is-planned-or-run.md)).
 - The AI coding tool of `ai-tools` is installed and signed in.
 
-## Postconditions
+## 🛬 Postconditions
 
 - Success: `PLAN.md` holds `**Plan:** 🟡 Awaiting approval`, the task graph in its json block and the rendered view. Nothing is built.
 - Failure: no `PLAN.md` is written, or the previous approved one is left untouched.
 
-## Main flow
+## 👣 Main flow
 
 1. The developer types `hscaffold ticket plan T1.01`.
 2. The engine checks `TICKET.md`, refuses a ticket done or finished, and claims the ticket first: it shows "T1.01 will be assigned to you (@login)", the person confirms, and the assignee is written to the tracker before any agent starts ([BR-F5-11](../../../02-functional/f05-tickets/business-rules/br-f5-11-a-verified-assignee-before-a-ticket-is-planned-or-run.md), [UC-F9-03](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-03-claim-a-ticket.md)).
@@ -49,14 +49,14 @@ Once per ticket, and again when the person asks for a new plan.
 7. The engine writes `PLAN.md`: the status line, the waves table, a Mermaid dependency graph and one section per task, then the json block folded at the end, and checks that the view matches the json. It also raises the plan questions of [BR-F5-14](../../../02-functional/f05-tickets/business-rules/br-f5-14-the-plan-check-asks-about-what-a-plan-seems-to-miss.md): a requirement no task covers, a change of storage without the data model page, a change of an image or a chart without the Compose file.
 8. It shows the plan view ([S-F5-02](../../../02-functional/f05-tickets/screens/s-f5-02-plan-view.md)) with its questions beside it, and stops: `Approve the plan, then run: hscaffold ticket run T1.01`.
 
-## Alternative flows
+## 🛤️ Alternative flows
 
 1. At step 2, `PLAN.md` already exists: the engine refuses to replace an approved plan. A plan awaiting approval is replaced when the developer adds `--replace` (Proposed).
 2. At step 6, a task writes tests: it is in the first wave, and each task that builds code depends on its tests ([BR-F5-02](../../../02-functional/f05-tickets/business-rules/br-f5-02-tests-come-first.md)).
 3. At step 6, a task creates a module: its `interface` pins the module paths, classes, signatures and exceptions, and the tests and the code are written against that same text.
 4. For a group of tickets, steps 3 to 8 run once per ticket without a plan, all at once ([FL-F5-03](../../../02-functional/f05-tickets/flows/fl-f5-03-run-a-group-of-tickets.md)).
 
-## Error flows
+## 🚨 Error flows
 
 1. The ticket is assigned to someone else, or no one can confirm the claim (step 2): the engine names the assignee, asks whether to leave the ticket to them, and plans nothing until the claim or the reassignment is settled ([BR-F5-11](../../../02-functional/f05-tickets/business-rules/br-f5-11-a-verified-assignee-before-a-ticket-is-planned-or-run.md)).
 2. `TICKET.md` fails its check (step 2): the engine stops and names the failing links.
@@ -65,50 +65,50 @@ Once per ticket, and again when the person asks for a new plan.
 5. A plan names a file another open ticket holds (step 6): the plan is written, and the start rule will hold the run ([BR-F5-08](../../../02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md)). The plan view shows the holder.
 6. The AI tool call fails (step 4): the adapter's error is printed and nothing is written ([REQ-T05-07](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)).
 
-## Business rules
+## 📏 Business rules
 
-- [BR-F5-01](../../../02-functional/f05-tickets/business-rules/br-f5-01-nothing-is-built-before-a-person-approves-the-plan.md)
-- [BR-F5-02](../../../02-functional/f05-tickets/business-rules/br-f5-02-tests-come-first.md)
-- [BR-F5-03](../../../02-functional/f05-tickets/business-rules/br-f5-03-a-file-is-owned-by-one-task-per-wave.md)
-- [BR-F5-10](../../../02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md)
-- [BR-F5-11](../../../02-functional/f05-tickets/business-rules/br-f5-11-a-verified-assignee-before-a-ticket-is-planned-or-run.md)
-- [BR-F5-14](../../../02-functional/f05-tickets/business-rules/br-f5-14-the-plan-check-asks-about-what-a-plan-seems-to-miss.md)
+- [📏 BR-F5-01](../../../02-functional/f05-tickets/business-rules/br-f5-01-nothing-is-built-before-a-person-approves-the-plan.md)
+- [📏 BR-F5-02](../../../02-functional/f05-tickets/business-rules/br-f5-02-tests-come-first.md)
+- [📏 BR-F5-03](../../../02-functional/f05-tickets/business-rules/br-f5-03-a-file-is-owned-by-one-task-per-wave.md)
+- [📏 BR-F5-10](../../../02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md)
+- [📏 BR-F5-11](../../../02-functional/f05-tickets/business-rules/br-f5-11-a-verified-assignee-before-a-ticket-is-planned-or-run.md)
+- [📏 BR-F5-14](../../../02-functional/f05-tickets/business-rules/br-f5-14-the-plan-check-asks-about-what-a-plan-seems-to-miss.md)
 
-## Entities
+## 🗃️ Entities
 
-- [E-F5-01](../../../02-functional/f05-tickets/data/e-f5-01-ticket.md)
-- [E-F5-02](../../../02-functional/f05-tickets/data/e-f5-02-plan-and-task.md)
+- [🗃️ E-F5-01](../../../02-functional/f05-tickets/data/e-f5-01-ticket.md)
+- [🗃️ E-F5-02](../../../02-functional/f05-tickets/data/e-f5-02-plan-and-task.md)
 
-## Commands and configuration
+## 🎛️ Commands and configuration
 
 - `hscaffold ticket plan <ID>|<refs>`, and `hscaffold whoami --set <handle>` (Proposed) for plain Git, asked once.
 - `harness.yaml`: `ai-tools` (tool and tiers), `orchestrator.max-agents` (the plan is sized for it, Proposed), `tickets.folder`.
 
-## Files written
+## 📁 Files written
 
 - `docs/tickets/<ID>/PLAN.md`.
 - `docs/tickets/<ID>/tests-evidences/planner-facts.md`.
 - An event line in `docs/tickets/<ID>/PROGRESS.md`: `Plan written: <n> tasks, <m> waves`.
 - The assignee, in the tracker, or in `TICKET.md` when the tracker has none.
 
-## Adapters involved
+## 🪛 Adapters involved
 
 - AI coding tool adapter ([T5](../../../03-technical/t05-ai-coding-tool-adapters/README.md)): the planner in headless mode, read-only tools.
 - Language packs ([T2](../../../03-technical/t02-language-packs/README.md)): the folder limits and the test layout the planner reads.
 - No Git host call.
 
-## AI involvement
+## 🤖 AI involvement
 
 - The planner proposes the graph as a structured answer. It reads and never writes: the engine writes `PLAN.md`.
 - The plan questions are asked by the engine's check, never decided by an agent.
 - It starts from the facts the engine collected and never searches the repository again for them.
 - It never marks the plan approved ([BR-F5-01](../../../02-functional/f05-tickets/business-rules/br-f5-01-nothing-is-built-before-a-person-approves-the-plan.md)).
 
-## Terminal screens
+## 🖥️ Terminal screens
 
-- [S-F5-02](../../../02-functional/f05-tickets/screens/s-f5-02-plan-view.md)
+- [🖥️ S-F5-02](../../../02-functional/f05-tickets/screens/s-f5-02-plan-view.md)
 
-## Flowchart
+## 🔀 Flowchart
 
 ```mermaid
 flowchart TD
@@ -133,7 +133,7 @@ flowchart TD
     G -->|"AI tool call fails"| E5["Error: adapter error, nothing written"]
 ```
 
-## Sequence diagram
+## 🎬 Sequence diagram
 
 ```mermaid
 sequenceDiagram
@@ -153,7 +153,7 @@ sequenceDiagram
     HS-->>Dev: plan view and the next step
 ```
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given a valid `TICKET.md`, when `hscaffold ticket plan <ID>` runs with a stand-in planner, then `PLAN.md` starts with `**Plan:** 🟡 Awaiting approval` and its json block validates.
 2. Given a plan with two tasks that own one file in one wave, when the plan is written, then the second task is in the next wave and the move is logged.
@@ -166,19 +166,19 @@ sequenceDiagram
 9. Given a planner answer with an empty `brief`, when it is checked, then its schema refuses it and the answer is sent back once.
 10. Given a requirement no task covers, when the plan is written, then a question is shown beside the plan, the plan is still written and the exit code is the one of today.
 
-## Non-functional notes
+## 🎚️ Non-functional notes
 
 - Planning costs one strongest-tier call: the facts script exists so that the planner does not search again for what a script reads in a second.
 - The plan is Markdown and renders on any Git host.
 - The agent runs with read-only tools.
 
-## Related use cases
+## 📝 Related use cases
 
 - Before: [UC-F5-01](../../../02-functional/f05-tickets/use-cases/uc-f5-01-open-a-ticket-from-the-roadmap.md)
 - After: [UC-F5-03](../../../02-functional/f05-tickets/use-cases/uc-f5-03-approve-a-plan.md)
 - Group: [UC-F5-09](../../../02-functional/f05-tickets/use-cases/uc-f5-09-plan-and-run-a-group-of-tickets.md)
 
-## Open questions
+## ❓ Open questions
 
 None.
 

@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Summary
+## 📑 Summary
 
 From an empty folder to a working project with its harness: the wizard asks the choices, the summary is confirmed, `harness.yaml` is saved, the steps generate the skeleton and the harness with progress bars, and the done screen shows the next steps. A stop at any point is resumed.
 
-## Personas
+## 👤 Personas
 
 [U01](../../../01-users/personas/u01-team-lead.md).
 
-## Flowchart
+## 🔀 Flowchart
 
 ```mermaid
 flowchart TD
@@ -39,7 +39,7 @@ flowchart TD
     N -- "No" --> O["Done and next steps, exit 0"]
 ```
 
-## Sequence diagram
+## 🎬 Sequence diagram
 
 ```mermaid
 sequenceDiagram
@@ -68,7 +68,7 @@ sequenceDiagram
     H-->>P: done and next steps
 ```
 
-## Steps
+## 👣 Steps
 
 1. The persona starts the wizard and sees the machine check: [UC-F1-01](../../../02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md).
 2. The persona chooses the languages: [UC-F1-02](../../../02-functional/f01-project-setup/use-cases/uc-f1-02-choose-the-languages.md).
@@ -83,7 +83,7 @@ If the requirements interview of [UC-F11-03](../../../02-functional/f11-requirem
 
 The rules that hold along the flow: [BR-F1-01](../../../02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md), [BR-F1-02](../../../02-functional/f01-project-setup/business-rules/br-f1-02-every-answer-is-saved-in-harness-yaml.md), [BR-F1-04](../../../02-functional/f01-project-setup/business-rules/br-f1-04-init-refuses-a-folder-that-holds-a-project.md), [BR-F1-05](../../../02-functional/f01-project-setup/business-rules/br-f1-05-each-step-can-run-again-and-skips-what-is-done.md), [BR-F1-06](../../../02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md). The screens: [S-F1-01](../../../02-functional/f01-project-setup/screens/s-f1-01-welcome-and-machine-check.md), [S-F1-02](../../../02-functional/f01-project-setup/screens/s-f1-02-wizard-step.md), [S-F1-03](../../../02-functional/f01-project-setup/screens/s-f1-03-summary.md), [S-F1-04](../../../02-functional/f01-project-setup/screens/s-f1-04-generation-progress.md), [S-F1-05](../../../02-functional/f01-project-setup/screens/s-f1-05-done-and-next-steps.md).
 
-## Errors
+## 🚨 Errors
 
 - **A missing tool, a folder that cannot be written, or a folder that holds a project** stops the flow before the first question, with the folder unchanged ([UC-F1-01](../../../02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md)).
 - **A refusal or Ctrl+C before the confirmation** leaves the folder unchanged ([BR-F1-01](../../../02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md)).
@@ -91,7 +91,7 @@ The rules that hold along the flow: [BR-F1-01](../../../02-functional/f01-projec
 - **A problem found by the verification** is listed and the exit code is 1, with the files kept.
 - **A choice whose adapter is not built yet** is saved and its generation step is skipped with the reason.
 
-## Open questions
+## ❓ Open questions
 
 [Q7](../../../07-questions/q7-several-language-packs-in-one-project.md), [Q1](../../../07-questions/q1-minimum-python-version.md).
 

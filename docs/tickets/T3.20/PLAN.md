@@ -1,4 +1,4 @@
-# T3.20 plan
+# 🎫 T3.20 plan
 
 **Plan:** 🟢 Approved
 
@@ -9,15 +9,15 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [D43](../../specs/06-decisions/technical/d43-workflows-as-provider-neutral-data.md)
-- [REQ-T06-18](../../specs/03-technical/t06-orchestrator/requirements/req-t06-18-each-step-records-its-provider-model-reasoning-and-turns.md)
-- [BR-F5-10](../../specs/02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md)
-- [D47](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
+- [📜 D43](../../specs/06-decisions/technical/d43-workflows-as-provider-neutral-data.md)
+- [📌 REQ-T06-18](../../specs/03-technical/t06-orchestrator/requirements/req-t06-18-each-step-records-its-provider-model-reasoning-and-turns.md)
+- [📏 BR-F5-10](../../specs/02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md)
+- [📜 D47](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
 - [📏 BR-F5-13 A workflow pack names no provider, tool or model](../../specs/02-functional/f05-tickets/business-rules/br-f5-13-a-workflow-pack-names-no-provider-tool-or-model.md)
 - [📜 D34 Bootstrap harness copied from SimpleERP](../../specs/06-decisions/technical/d34-bootstrap-harness-copied-from-simpleerp.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T3.20 moves the constants of the bootstrap harness's ticket-run workflow and each agent's tier, reasoning level and turn limit into `.claude/harness.json`. The new data names no provider. Each agent file gets a closing turn-limit line, which a wiring test ties to the agent's setting. `ticket-run.js` reads the data in its existing one-runner gate, falling back to today's values (D47), and logs the model and reasoning level of every step.
 
@@ -32,7 +32,7 @@ The plan has 8 tasks in 3 waves:
 
 No front end and no README is touched. Every agent keeps the model and effort in its frontmatter, so no agent's model changes and the existing tests still pass.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The roadmap row names no use case or business rule: BR-F5-10 and BR-F5-13 are linked because they state the tiers and the provider-neutral wording the ticket moves into data.
 - REQ-T06-18 is a Proposed page: its Proposed item (one role changed at a time in a candidate protocol) belongs to the engine's efficiency reports and is not built here.
@@ -58,7 +58,7 @@ No front end and no README is touched. Every agent keeps the model and effort in
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -77,7 +77,7 @@ No front end and no README is touched. Every agent keeps the model and effort in
 | 2 | [K08](#k08) enforcement.json: the new wiring tests enforce TKT-7 | 🐍 implementer | [K01](#k01), [K02](#k02), [K03](#k03), [K04](#k04) | none |
 | 3 | [K07](#k07) TKT-7 page: tiers, reasoning levels, turn limits and constants as data in .claude/harness.json | 📝 doc-writer | [K05](#k05), [K06](#k06) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -113,7 +113,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests: agent tiers and workflow constants as provider-neutral data in .claude/harness.json
 
@@ -477,7 +477,7 @@ Update the TKT-7 rule page, `docs/harness/rules/tkt-7.md`, to match what the tic
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

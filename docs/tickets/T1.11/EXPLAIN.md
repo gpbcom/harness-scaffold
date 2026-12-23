@@ -1,4 +1,4 @@
-# T1.11: Settings of each AI coding tool, managed key by key, and its whole folder accounted for
+# 🎫 T1.11: Settings of each AI coding tool, managed key by key, and its whole folder accounted for
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -10,7 +10,7 @@
 - Gives each adapter a declaration of its folders, exceptions and key-managed files, and the Claude Code adapter its CI settings, MCP file and settings check.
 - Registers the Gemini CLI, Cursor and Antigravity CLI adapters under `hscaffold.ai_tools`.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Declare:** each adapter says which folders it owns, which files in them are exceptions and which files are managed key by key. The base class returns empty lists in [`src/hscaffold/adapters/ai/ai_tool_adapter.py:266`](../../../src/hscaffold/adapters/ai/ai_tool_adapter.py#L266), [`:282`](../../../src/hscaffold/adapters/ai/ai_tool_adapter.py#L282) and [`:299`](../../../src/hscaffold/adapters/ai/ai_tool_adapter.py#L299). The five adapters override them: [`claude_code_adapter.py:414`](../../../src/hscaffold/adapters/ai/claude_code/claude_code_adapter.py#L414), [`codex_adapter.py:273`](../../../src/hscaffold/adapters/ai/codex/codex_adapter.py#L273), [`gemini_adapter.py:261`](../../../src/hscaffold/adapters/ai/gemini/gemini_adapter.py#L261), [`cursor_adapter.py:248`](../../../src/hscaffold/adapters/ai/cursor/cursor_adapter.py#L248) and [`antigravity_adapter.py:222`](../../../src/hscaffold/adapters/ai/antigravity/antigravity_adapter.py#L222).
 2. **Merge:** [`SettingsMerge.merge`](../../../src/hscaffold/managed/settings/merges/settings_merge.py#L119) adds the harness's dictionaries and list items to the team's settings without touching other keys. `remove` ([`:133`](../../../src/hscaffold/managed/settings/merges/settings_merge.py#L133)) takes them out again and `differences` ([`:147`](../../../src/hscaffold/managed/settings/merges/settings_merge.py#L147)) names the keys that differ.
@@ -22,7 +22,7 @@
 8. **Claude Code specifics:** the adapter holds [`WIDE_ALLOW_PATTERNS`](../../../src/hscaffold/adapters/ai/claude_code/claude_code_adapter.py#L81) and [`CI_DENY`](../../../src/hscaffold/adapters/ai/claude_code/claude_code_adapter.py#L94), reads hook commands in [`_hook_commands`](../../../src/hscaffold/adapters/ai/claude_code/claude_code_adapter.py#L267) and [`settings_problems`](../../../src/hscaffold/adapters/ai/claude_code/claude_code_adapter.py#L459) reports wide allow entries and unguarded hooks. The templates are [`settings.json`](../../../src/hscaffold/adapters/ai/claude_code/templates/settings.json), [`ci/settings.json`](../../../src/hscaffold/adapters/ai/claude_code/templates/ci/settings.json) and [`mcp.json`](../../../src/hscaffold/adapters/ai/claude_code/templates/mcp.json).
 9. **Register:** [`pyproject.toml:17-19`](../../../pyproject.toml#L17-L19) adds `gemini`, `cursor` and `antigravity` to `hscaffold.ai_tools`.
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -100,7 +100,7 @@ uv run mypy src tests
 uv run ruff check src tests
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 3685 passed, 10 skipped.
 - [pytest-harness](tests-evidences/pytest-harness.txt): 2574 passed.
@@ -108,7 +108,7 @@ uv run ruff check src tests
 - [ruff check](tests-evidences/ruff-check.txt) and [ruff format](tests-evidences/ruff-format.txt): pass.
 - [ticket refs](tests-evidences/ticket-refs.txt), [onto develop](tests-evidences/onto-develop.txt), [plan view](tests-evidences/plan-view.txt) and [planner facts](tests-evidences/planner-facts.md).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 None.
 

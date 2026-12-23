@@ -4,37 +4,37 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Summary
+## 📑 Summary
 
 Once the summary is confirmed, the tool generates the project's skeleton and the harness of each AI coding tool, one step at a time, each with its progress bar, and ends with the next steps.
 
-## Personas
+## 👤 Personas
 
 [U01](../../../01-users/personas/u01-team-lead.md), [U04](../../../01-users/personas/u04-platform-engineer.md).
 
-## Goal
+## 🎯 Goal
 
 The persona has a working project that passes its own checks, a manifest of every managed file, and the harness files of each chosen tool, at its chosen scope.
 
-## Trigger
+## ⚡ Trigger
 
 The confirmation of [UC-F1-06](../../../02-functional/f01-project-setup/use-cases/uc-f1-06-confirm-the-summary-and-save-harness-yaml.md), or the start of a replay ([UC-F1-08](../../../02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md)) or a resume ([UC-F1-09](../../../02-functional/f01-project-setup/use-cases/uc-f1-09-resume-an-interrupted-setup.md)).
 
-## Frequency
+## ⏰ Frequency
 
 Once per project, and once more for each resume.
 
-## Preconditions
+## 🛫 Preconditions
 
 - `harness.yaml` is saved and valid.
 - The setup state lists the steps ([E-F1-02](../../../02-functional/f01-project-setup/data/e-f1-02-setup-step.md)).
 
-## Postconditions
+## 🛬 Postconditions
 
 - **Success:** every step is `done`, the manifest of each scope lists each file with its hash, the setup state is removed, and `hscaffold doctor` reports the project healthy.
 - **Failure:** the steps that ended stay `done`, the failing step is `failed` with its cause, and the files of a half-finished step are removed. The persona runs the command again to resume ([UC-F1-09](../../../02-functional/f01-project-setup/use-cases/uc-f1-09-resume-an-interrupted-setup.md)).
 
-## Main flow
+## <a id="main-flow"></a>👣 Main flow
 
 1. The tool runs the steps in this order (Proposed): `git-init`, `skeleton:<pack>` for each language, `module:<name>` for each module that is on, `harness:<tool>:<scope>` for each AI coding tool, `ci:<host>`, and `verify`.
 2. For each step, the tool shows its progress bar with the step's title and file count ([S-F1-04](../../../02-functional/f01-project-setup/screens/s-f1-04-generation-progress.md)).
@@ -45,14 +45,14 @@ Once per project, and once more for each resume.
 7. At `verify`, the tool runs the checks of `hscaffold doctor` on what was generated.
 8. The tool removes the setup state and prints the done screen with the next steps ([S-F1-05](../../../02-functional/f01-project-setup/screens/s-f1-05-done-and-next-steps.md)): the first commands to run, the toolchain commands of each pack, and where the credentials are set up.
 
-## Alternative flows
+## 🛤️ Alternative flows
 
 - **1a. An adapter is not built yet.** Its step is recorded `skipped` with the reason "adapter not available yet", and the done screen lists it (Proposed).
 - **3a. A pack ships no skeleton for a module.** The step finishes with fewer files and says so.
 - **6a. The folder is already a Git repository.** `git-init` is `skipped`.
 - **1b. The option `--dry-run` is given.** The tool prints the steps and writes nothing.
 
-## Error flows
+## <a id="error-flows"></a>🚨 Error flows
 
 - **3. A template fails to render.** The step is `failed`, names the template and the missing value, and removes its own files. Exit code 1.
 - **4. A disk or permission error.** The step is `failed` with the path and the cause, and the temporary file is removed.
@@ -61,20 +61,20 @@ Once per project, and once more for each resume.
 - **7. `verify` finds a problem.** The setup is reported "finished with problems", lists them, and exits with code 1. The files stay.
 - **Any. Ctrl+C or a kill.** The running step stays `running` in the state, and the next run treats it as not done ([BR-F1-05](../../../02-functional/f01-project-setup/business-rules/br-f1-05-each-step-can-run-again-and-skips-what-is-done.md)).
 
-## Business rules
+## 📏 Business rules
 
 [BR-F1-01](../../../02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md), [BR-F1-05](../../../02-functional/f01-project-setup/business-rules/br-f1-05-each-step-can-run-again-and-skips-what-is-done.md), [BR-F1-06](../../../02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md), [BR-F3-01](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-01-a-managed-file-belongs-to-the-tool.md).
 
-## Entities
+## 🗃️ Entities
 
 [E-F1-02](../../../02-functional/f01-project-setup/data/e-f1-02-setup-step.md), [E-F1-01](../../../02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md), [E-F3-01](../../../02-functional/f03-harness-lifecycle/data/e-f3-01-manifest-of-managed-files.md) (the manifest), [E-F3-02](../../../02-functional/f03-harness-lifecycle/data/e-f3-02-override.md) (overrides read).
 
-## Commands and configuration
+## 🎛️ Commands and configuration
 
 - `hscaffold init` and `hscaffold init --config harness.yaml`.
 - The step list is built from `languages`, `git`, `ai-tools` and `modules`.
 
-## Files written
+## 📁 Files written
 
 - The skeleton of each pack. For Python (Proposed): `pyproject.toml` with ruff, mypy and pytest settings, `uv.lock`, a source folder, a `tests/` folder, `.gitignore`. For TypeScript (Proposed): `package.json`, `pnpm-workspace.yaml`, `tsconfig.json`, the Vite, ESLint, Prettier, Vitest and Playwright configuration, a source folder, a test folder.
 - A `README.md` in the shape of the project's template (Proposed), and the CI file of the Git host.
@@ -83,19 +83,19 @@ Once per project, and once more for each resume.
 - The manifest of each scope, and, until the end, the setup state.
 - The specifications folder and its templates come with [F4](../../../02-functional/f04-specifications/README.md); until it is built, the skeleton leaves them out (Proposed, roadmap phase P2).
 
-## Adapters involved
+## 🪛 Adapters involved
 
 The language packs ([T02](../../../03-technical/t02-language-packs/README.md)), the Git host adapter for the CI file ([T03](../../../03-technical/t03-git-host-adapters/README.md)), the AI coding tool adapters ([T05](../../../03-technical/t05-ai-coding-tool-adapters/README.md)), and the templates and manifest of [T07](../../../03-technical/t07-templates-and-managed-files/README.md).
 
-## AI involvement
+## 🤖 AI involvement
 
 None: generation is deterministic. The agents it writes as files are started later by the orchestrator, never by `init`.
 
-## Terminal screens
+## 🖥️ Terminal screens
 
 [S-F1-04](../../../02-functional/f01-project-setup/screens/s-f1-04-generation-progress.md), then [S-F1-05](../../../02-functional/f01-project-setup/screens/s-f1-05-done-and-next-steps.md).
 
-## Flowchart
+## 🔀 Flowchart
 
 ```mermaid
 flowchart TD
@@ -123,7 +123,7 @@ flowchart TD
     X3 --> Z
 ```
 
-## Sequence diagram
+## 🎬 Sequence diagram
 
 ```mermaid
 sequenceDiagram
@@ -150,7 +150,7 @@ sequenceDiagram
     H-->>P: S-F1-05
 ```
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given a confirmed summary for the Python pack and Claude Code, when generation ends, then the folder passes `uv sync`, `uv run ruff check`, `uv run mypy` and `uv run pytest`, and holds `CLAUDE.md` and a manifest.
 2. Given the TypeScript pack, when generation ends, then `pnpm install`, `pnpm run lint`, `pnpm run test` and `pnpm run build` pass.
@@ -160,18 +160,18 @@ sequenceDiagram
 6. Given a Git host whose adapter is not built, when generation runs, then its step is `skipped` with the reason and the exit code is 0.
 7. Given a file that exists and is not in a manifest, when a step would write it, then the step fails and the file is unchanged.
 
-## Non-functional notes
+## 🎚️ Non-functional notes
 
 - Generation is the same on Windows, macOS and Linux: line endings and encodings follow [REQ-T07-05](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-05-line-endings-and-encodings-right-on-every-platform.md).
 - Generated files hold no timestamp, user name or absolute path, so two runs give the same bytes (Proposed).
 - Skeleton versions are pinned in the pack's templates (roadmap phase P2, risks).
 - Writing is local and offline, except the install commands a person runs afterwards.
 
-## Related use cases
+## 📝 Related use cases
 
 Before: [UC-F1-06](../../../02-functional/f01-project-setup/use-cases/uc-f1-06-confirm-the-summary-and-save-harness-yaml.md). After a stop: [UC-F1-09](../../../02-functional/f01-project-setup/use-cases/uc-f1-09-resume-an-interrupted-setup.md). The CI path: [UC-F1-08](../../../02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md). Later: [UC-F3-01](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-01-upgrade-the-engine-and-the-managed-files.md), [UC-F3-05](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-05-diagnose-an-installation.md).
 
-## Open questions
+## ❓ Open questions
 
 [Q1](../../../07-questions/q1-minimum-python-version.md) (the Python version the generated project targets), [Q9](../../../07-questions/q9-cursor-headless-runs.md) (Cursor headless runs).
 

@@ -1,19 +1,19 @@
-# T2.05: Progress
+# 🎫 T2.05: Progress
 
-**Status:** 🟡 Planned
+**Status:** 📋 Planned
 
 <!-- ticket:specs -->
 ## 📚 Specifications
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [S-F1-01 Welcome and machine check](../../specs/02-functional/f01-project-setup/screens/s-f1-01-welcome-and-machine-check.md#mock-up)
-- [UC-F1-01 Start the setup wizard](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md#main-flow)
-- [UC-F1-02 Choose the languages](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-02-choose-the-languages.md#main-flow)
-- [D39](../../specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md#choice)
-- [S-F1-02 Wizard step](../../specs/02-functional/f01-project-setup/screens/s-f1-02-wizard-step.md#prompts-and-fields)
-- [BR-F11-07](../../specs/02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md#statement)
-- [BR-F1-04](../../specs/02-functional/f01-project-setup/business-rules/br-f1-04-init-refuses-a-folder-that-holds-a-project.md#statement)
+- [🖥️ S-F1-01 Welcome and machine check](../../specs/02-functional/f01-project-setup/screens/s-f1-01-welcome-and-machine-check.md#mock-up)
+- [📝 UC-F1-01 Start the setup wizard](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md#main-flow)
+- [📝 UC-F1-02 Choose the languages](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-02-choose-the-languages.md#main-flow)
+- [📜 D39](../../specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md#choice)
+- [🖥️ S-F1-02 Wizard step](../../specs/02-functional/f01-project-setup/screens/s-f1-02-wizard-step.md#prompts-and-fields)
+- [📏 BR-F11-07](../../specs/02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md#statement)
+- [📏 BR-F1-04](../../specs/02-functional/f01-project-setup/business-rules/br-f1-04-init-refuses-a-folder-that-holds-a-project.md#statement)
 - [📝 UC-F1-01 Start the setup wizard](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md)
 - [📝 UC-F1-02 Choose the languages](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-02-choose-the-languages.md)
 - [📝 UC-F1-03 Choose the Git host and the project-management tool](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-03-choose-the-git-host-and-the-project-management-tool.md)
@@ -33,12 +33,12 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [🔌 I-T01-03 Registry of packs and adapters](../../specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md#operations)
 - [🔌 I-T02-01 Language pack interface](../../specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md#operations)
 - [🔌 I-T01-02 `harness.yaml` schema](../../specs/03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md)
-- [⏱️ Performance](../../specs/05-non-functional/performance.md#measure)
-- [♿ Accessibility](../../specs/05-non-functional/accessibility.md#measure)
+- [Performance](../../specs/05-non-functional/performance.md#measure)
+- [Accessibility](../../specs/05-non-functional/accessibility.md#measure)
 - [🧹 Maintainability](../../specs/05-non-functional/maintainability.md#measure)
 <!-- /ticket:specs -->
 
-## 📝 Events
+## 📆 Events
 
 | Time | Event | By | Result |
 | --- | --- | --- | --- |

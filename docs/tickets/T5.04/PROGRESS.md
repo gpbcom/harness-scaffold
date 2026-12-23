@@ -1,22 +1,22 @@
-# T5.04: Progress
+# 🎫 T5.04: Progress
 
-**Status:** 🟡 Planned
+**Status:** 📋 Planned
 
 <!-- ticket:specs -->
 ## 📚 Specifications
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [E-F5-03](../../specs/02-functional/f05-tickets/data/e-f5-03-run-journal.md)
-- [REQ-T06-05](../../specs/03-technical/t06-orchestrator/requirements/req-t06-05-journal-and-resume.md)
-- [UC-F5-11](../../specs/02-functional/f05-tickets/use-cases/uc-f5-11-resume-a-stopped-run.md)
-- [BR-F5-01](../../specs/02-functional/f05-tickets/business-rules/br-f5-01-nothing-is-built-before-a-person-approves-the-plan.md)
+- [🗃️ E-F5-03](../../specs/02-functional/f05-tickets/data/e-f5-03-run-journal.md)
+- [📌 REQ-T06-05](../../specs/03-technical/t06-orchestrator/requirements/req-t06-05-journal-and-resume.md)
+- [📝 UC-F5-11](../../specs/02-functional/f05-tickets/use-cases/uc-f5-11-resume-a-stopped-run.md)
+- [📏 BR-F5-01](../../specs/02-functional/f05-tickets/business-rules/br-f5-01-nothing-is-built-before-a-person-approves-the-plan.md)
 - [📏 BR-F5-04 Workers hand off uncommitted patches from their own worktrees](../../specs/02-functional/f05-tickets/business-rules/br-f5-04-workers-hand-off-uncommitted-patches-from-their-own-worktrees.md)
 - [🗃️ E-F5-04 Hand-off](../../specs/02-functional/f05-tickets/data/e-f5-04-hand-off.md)
-- [🔁 Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
+- [Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
 <!-- /ticket:specs -->
 
-## 📝 Events
+## 📆 Events
 
 | Time | Event | By | Result |
 | --- | --- | --- | --- |

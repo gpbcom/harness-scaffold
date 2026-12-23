@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 A managed file whose hash differs from the manifest's fails the drift check, and no command overwrites or deletes it silently: it is listed, then replaced only when the person confirms that file.
 
-## Why
+## 💭 Why
 
 [D15](../../../06-decisions/product/d15-managed-files-plus-overrides.md) makes generated files the tool's, and requires a check that fails CI when one was edited by hand, so that the edit moves to an override and an upgrade is safe. The same edit must not be lost without a warning.
 
-## Examples
+## 🔎 Examples
 
 | Case | Result |
 | --- | --- |
@@ -23,19 +23,19 @@ A managed file whose hash differs from the manifest's fails the drift check, and
 | `upgrade` meets a drifted file, the person confirms it | A backup copy is saved (Proposed), then the file is rewritten |
 | A managed file is missing | Reported as missing, restored by `upgrade` |
 
-## Applies to
+## 📍 Applies to
 
 [UC-F3-01](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-01-upgrade-the-engine-and-the-managed-files.md), [UC-F3-04](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-04-check-for-hand-edited-managed-files.md), [UC-F3-05](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-05-diagnose-an-installation.md), [UC-F3-06](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-06-uninstall-the-harness-from-a-scope.md), [E-F3-01](../../../02-functional/f03-harness-lifecycle/data/e-f3-01-manifest-of-managed-files.md).
 
-## Exceptions
+## 🚧 Exceptions
 
 None for the check. The person may accept the loss of one file's edit by confirming it.
 
-## Configurable
+## 🎛️ Configurable
 
 No. A project may choose where the check runs (CI, a pre-commit hook), not whether it detects drift.
 
-## Open questions
+## ❓ Open questions
 
 None.
 

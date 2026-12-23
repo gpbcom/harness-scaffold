@@ -4,7 +4,7 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Summary
+## 📑 Summary
 
 The layout of the `harness-scaffold` repository (Proposed). One installable package, `hscaffold`, holds the engine,
 the first-party language packs and the adapters; first-party packs and adapters register through the same entry
@@ -12,7 +12,7 @@ points a third-party package uses ([REQ-T01-05](t01-engine-core/README.md)), so 
 The code follows SimpleERP's `AGENT.md` ([D21](../06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md)):
 one class per file, at most five Python files per folder, sub-folders by entity.
 
-## Tree
+## <a id="tree"></a>🗂️ Tree
 
 ```text
 harness-scaffold/
@@ -61,7 +61,7 @@ harness-scaffold/
 └── .github/workflows/               # CI on Windows, macOS and Linux, release pipeline (T10)
 ```
 
-## Rules of the layout
+## <a id="rules-of-the-layout"></a>📏 Rules of the layout
 
 - **One singular word per folder.** Every package folder of `src/hscaffold/` and of `tests/` has a singular, one-word name:
   `model/`, `module/`, `command/`, `adapter/`, `pack/`, `exception/`, `runnable/`, `factory/`, `check/`, `policy/`. A
@@ -84,7 +84,7 @@ harness-scaffold/
 - **Templates live in `conf/templates/<owner>/`** (Proposed), where `<owner>` is the id of the pack or adapter that renders them. Template folders are data, named as the AI tools dictate, and follow the kebab-case rule of D38 rather than the folder rule above. A third-party pack or adapter keeps its templates in a `templates/` folder beside its module, not in `conf/`.
 - The repository's own harness, while P0 to P4 build the engine, is a copy of SimpleERP's ([D34](../06-decisions/technical/d34-bootstrap-harness-copied-from-simpleerp.md)), removed once P5 is done.
 
-## Open questions
+## ❓ Open questions
 
 None.
 

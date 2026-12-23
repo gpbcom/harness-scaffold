@@ -4,11 +4,11 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Purpose
+## 🧭 Purpose
 
 A board item is the record of one phase, epic or ticket on the project-management tool: which roadmap element it mirrors, its identifier on the tool, its parent, its prerequisites and its column. The engine needs it to create each item once, to move it, and to show the board without waiting for the tool ([BR-F6-05](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-05-one-board-item-per-phase-epic-and-ticket.md)).
 
-## Fields
+## 🏷️ Fields
 
 | Field | Type | Required | Rule | Example |
 | --- | --- | --- | --- | --- |
@@ -26,7 +26,7 @@ A board item is the record of one phase, epic or ticket on the project-managemen
 | `labels` | list of string | no | Roadmap labels such as `phase:P6`, and those a person added | `["phase:P6"]` |
 | `pull-request` | string | no | The ticket's pull request, read from the host | `#212` |
 
-## Relations
+## 🧬 Relations
 
 - A ticket item has one epic item as parent, an epic one phase.
 - A ticket has zero or more `blocked-by` links to other tickets.
@@ -34,7 +34,7 @@ A board item is the record of one phase, epic or ticket on the project-managemen
 - Its `assignee` is the claim of a person ([E-F9-01](../../../02-functional/f09-team-collaboration/data/e-f9-01-person.md), [E-F9-03](../../../02-functional/f09-team-collaboration/data/e-f9-03-claim.md)).
 - Customer issues are items outside the roadmap, in the first column ([UC-F6-07](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-07-report-a-customer-issue.md)).
 
-## Lifecycle
+## ♻️ Lifecycle
 
 States of a ticket: Backlog, Ready, Planned, Running, In review, Done ([FL-F6-01](../../../02-functional/f06-board-gitflow-and-release/flows/fl-f6-01-a-ticket-from-backlog-to-done.md)). An epic or a phase takes its state from its children: Done when all are, Running while one is planned, running or in review or some are done, Ready when one can start, Backlog otherwise.
 
@@ -48,21 +48,21 @@ States of a ticket: Backlog, Ready, Planned, Running, In review, Done ([FL-F6-01
 | In review | Running | A check fails or changes are asked, and the fix starts |
 | In review | Done | The host merges the pull request |
 
-## Where it is stored
+## 📍 Where it is stored
 
 - **On the tool:** the item itself.
 - **Tracked, shared by the team:** the board file, with the `roadmap-id`, `tool-id`, `url`, `parent`, `blocked-by` and `milestone` of each item (Proposed path `.hscaffold/board.json`).
 - **Untracked, per clone:** the cache, with `column`, `closed` and the pending moves (Proposed path `.git/hscaffold/board-items.json`). No scope outside the project.
 
-## Format and validation
+## 🛂 Format and validation
 
 JSON, validated by a model of the engine when read. An unknown key, a `roadmap-id` that is in no roadmap page, a `kind` that does not match the ID, or a parent of the wrong kind is reported with the file and the item, and the command stops before it writes. A damaged cache is rebuilt, and a damaged board file is rebuilt from the tool by `hscaffold board refresh` (Proposed).
 
-## Used by
+## 🔗 Used by
 
 [UC-F6-01](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-01-create-the-board-from-the-roadmap.md), [UC-F6-02](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-02-move-a-card-as-its-ticket-progresses.md), [UC-F6-03](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-03-show-the-board-in-the-terminal.md), [UC-F6-07](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-07-report-a-customer-issue.md).
 
-## Open questions
+## ❓ Open questions
 
 None.
 

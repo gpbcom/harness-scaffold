@@ -1,8 +1,8 @@
-# T6.15: Implementation choices
+# 🎫 T6.15: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - Every figure of a report comes from the collected facts, and nothing is guessed ([BR-F4-04](../../specs/02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md), AC 1 to 5 of [TICKET.md](TICKET.md)).
 - The phase report is unchanged and may cite epic reports (AC 8, [D47](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
@@ -11,41 +11,41 @@
 - The code goes beside the phase report of T5.12, in `module/rule/efficiency/`.
 - Other open tickets held the command files and the configuration templates list, so the ticket touches neither ([PLAN.md](PLAN.md)).
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | Where epics come from | Roadmap ticket rows | A board milestone | An epic with no ticket row is not listed |
-| [D2](#d2) | Epic facts model | A copy of the shape of `PhaseFacts` | A generic base | Repeated validators |
-| [D3](#d3) | Facts reader | Subclass `PhaseFactsReader` | A separate reader | Coupled to the phase reader |
-| [D4](#d4) | Sharing the report checks | Delegate to `report_findings` | Copy the phase checks | Coupled to the checker's interface |
-| [D5](#d5) | Follow-up of previous levers | ID cited anywhere | Cited in table rows only | Lenient |
-| [D6](#d6) | Writing flow | Compose the phase writing | Subclass it | The analyst run becomes public |
-| [D7](#d7) | Ticket line | Compose the phase collection | Subclass or shared base | An unused phase-end object |
-| [D8](#d8) | Public analyst method | `analyse` | Private with a wrapper | A wider public surface |
-| [D9](#d9) | Template | Reuse the phase template | A new template | Placeholder `{phase}` holds an epic |
-| [D10](#d10) | Command wiring | Flows called from code | Wire `--epic` commands | No person can run it yet |
-| [D11](#d11) | Order of epic IDs | Tuple of integers | String sort | One helper method |
-| [D12](#d12) | `_epic_of` | One expression | `if`/`else` | Denser line |
-| [D13](#d13) | Order of exceptions | Sorted by name | Order of `PhaseFacts` | Differs from the phase file |
-| [D14](#d14) | Phase `findings` | One return statement | Keep the conditional | Relies on the reader |
-| [D15](#d15) | `__all__` test | Derived from `EXIT_CODES` | Hard-code the names | Coupled to that dictionary |
-| [D16](#d16) | Roadmap fixture | A dedicated helper | Extend `a_roadmap` | Duplicated page layout |
-| [D17](#d17) | Timing fixtures | Import the phase helpers | Copy them | Depends on their stability |
-| [D18](#d18) | Reader stand-in of the check tests | Skip `super().__init__` | Real reader over a fixture | Depends on the base's state |
-| [D19](#d19) | Check test setup | A `run()` helper | A fixture | Helper in the test file |
-| [D20](#d20) | Two wrong lever IDs | One parametrised test | Two tests | None of note |
-| [D21](#d21) | Phase equivalence test | Parametrised | Two tests | Three faults in one text |
-| [D22](#d22) | Order of `STRIPPED` | Compare pattern strings | Compare compiled patterns | Breaks on any pattern change |
-| [D23](#d23) | Spy on `analyse` | A recording subclass | A mock | A nested class |
-| [D24](#d24) | Prompt test | Exact whole prompt | Fragments | Breaks on wording |
-| [D25](#d25) | Reader stand-in of the writing tests | Nested in `a_reader` | Module-level class | Nesting |
-| [D26](#d26) | Writing stand-in of the collection tests | Nested in `EpicProject` | A separate file | Nesting |
-| [D27](#d27) | Done set in tests | A real Git repository | A stand-in list | Git files excluded from the comparison |
-| [D28](#d28) | README chart | One flow chart | One per class | Simplified collaborators |
-| [D29](#d29) | Model in the README | Beside `PhaseFacts` in the diagram | Prose only | A longer diagram |
+| [📜 D1](#d1) | Where epics come from | Roadmap ticket rows | A board milestone | An epic with no ticket row is not listed |
+| [📜 D2](#d2) | Epic facts model | A copy of the shape of `PhaseFacts` | A generic base | Repeated validators |
+| [📜 D3](#d3) | Facts reader | Subclass `PhaseFactsReader` | A separate reader | Coupled to the phase reader |
+| [📜 D4](#d4) | Sharing the report checks | Delegate to `report_findings` | Copy the phase checks | Coupled to the checker's interface |
+| [📜 D5](#d5) | Follow-up of previous levers | ID cited anywhere | Cited in table rows only | Lenient |
+| [📜 D6](#d6) | Writing flow | Compose the phase writing | Subclass it | The analyst run becomes public |
+| [📜 D7](#d7) | Ticket line | Compose the phase collection | Subclass or shared base | An unused phase-end object |
+| [📜 D8](#d8) | Public analyst method | `analyse` | Private with a wrapper | A wider public surface |
+| [📜 D9](#d9) | Template | Reuse the phase template | A new template | Placeholder `{phase}` holds an epic |
+| [📜 D10](#d10) | Command wiring | Flows called from code | Wire `--epic` commands | No person can run it yet |
+| [📜 D11](#d11) | Order of epic IDs | Tuple of integers | String sort | One helper method |
+| [📜 D12](#d12) | `_epic_of` | One expression | `if`/`else` | Denser line |
+| [📜 D13](#d13) | Order of exceptions | Sorted by name | Order of `PhaseFacts` | Differs from the phase file |
+| [📜 D14](#d14) | Phase `findings` | One return statement | Keep the conditional | Relies on the reader |
+| [📜 D15](#d15) | `__all__` test | Derived from `EXIT_CODES` | Hard-code the names | Coupled to that dictionary |
+| [📜 D16](#d16) | Roadmap fixture | A dedicated helper | Extend `a_roadmap` | Duplicated page layout |
+| [📜 D17](#d17) | Timing fixtures | Import the phase helpers | Copy them | Depends on their stability |
+| [📜 D18](#d18) | Reader stand-in of the check tests | Skip `super().__init__` | Real reader over a fixture | Depends on the base's state |
+| [📜 D19](#d19) | Check test setup | A `run()` helper | A fixture | Helper in the test file |
+| [📜 D20](#d20) | Two wrong lever IDs | One parametrised test | Two tests | None of note |
+| [📜 D21](#d21) | Phase equivalence test | Parametrised | Two tests | Three faults in one text |
+| [📜 D22](#d22) | Order of `STRIPPED` | Compare pattern strings | Compare compiled patterns | Breaks on any pattern change |
+| [📜 D23](#d23) | Spy on `analyse` | A recording subclass | A mock | A nested class |
+| [📜 D24](#d24) | Prompt test | Exact whole prompt | Fragments | Breaks on wording |
+| [📜 D25](#d25) | Reader stand-in of the writing tests | Nested in `a_reader` | Module-level class | Nesting |
+| [📜 D26](#d26) | Writing stand-in of the collection tests | Nested in `EpicProject` | A separate file | Nesting |
+| [📜 D27](#d27) | Done set in tests | A real Git repository | A stand-in list | Git files excluded from the comparison |
+| [📜 D28](#d28) | README chart | One flow chart | One per class | Simplified collaborators |
+| [📜 D29](#d29) | Model in the README | Beside `PhaseFacts` in the diagram | Prose only | A longer diagram |
 
-## <a id="d1"></a>D1: Where the epics come from
+## <a id="d1"></a>📜 D1: Where the epics come from
 
 **Chosen:** the first word of the epic field of each roadmap ticket row · **Where:** [`src/hscaffold/module/rule/efficiency/epic/fact/fact.py:57-66`](../../../src/hscaffold/module/rule/efficiency/epic/fact/fact.py#L57-L66) · **Source:** [PLAN.md](PLAN.md)
 
@@ -58,7 +58,7 @@
 
 **Revisit when:** a use case names the board as the source of epics.
 
-## <a id="d2"></a>D2: The model of the epic facts
+## <a id="d2"></a>📜 D2: The model of the epic facts
 
 **Chosen:** a model with the shape of `PhaseFacts` · **Where:** [`src/hscaffold/model/module/rule/efficiency/epic/epic.py:32`](../../../src/hscaffold/model/module/rule/efficiency/epic/epic.py#L32) · **Source:** K08
 
@@ -72,7 +72,7 @@
 
 **Revisit when:** a third scope needs the same facts, or the follow-up is taken.
 
-## <a id="d3"></a>D3: How the facts are read
+## <a id="d3"></a>📜 D3: How the facts are read
 
 **Chosen:** `EpicFactsReader` subclasses `PhaseFactsReader` · **Where:** [`src/hscaffold/module/rule/efficiency/epic/fact/fact.py:20-51`](../../../src/hscaffold/module/rule/efficiency/epic/fact/fact.py#L20-L51) · **Source:** [PLAN.md](PLAN.md)
 
@@ -85,7 +85,7 @@
 
 **Revisit when:** the two readers need different figures per ticket.
 
-## <a id="d4"></a>D4: Sharing the checks of a report
+## <a id="d4"></a>📜 D4: Sharing the checks of a report
 
 **Chosen:** `EpicReportCheck` delegates to `report_findings` and adds the follow-up check · **Where:** [`src/hscaffold/module/rule/efficiency/epic/check/check.py:89-111`](../../../src/hscaffold/module/rule/efficiency/epic/check/check.py#L89-L111) · **Source:** K12
 
@@ -98,7 +98,7 @@
 
 **Revisit when:** the epic report gets sections of its own.
 
-## <a id="d5"></a>D5: When a previous lever counts as followed up
+## <a id="d5"></a>📜 D5: When a previous lever counts as followed up
 
 **Chosen:** its ID appears anywhere in the new text · **Where:** [`src/hscaffold/module/rule/efficiency/epic/check/check.py:101-108`](../../../src/hscaffold/module/rule/efficiency/epic/check/check.py#L101-L108) · **Source:** K12, [PLAN.md](PLAN.md)
 
@@ -111,7 +111,7 @@
 
 **Revisit when:** that follow-up is taken, or a citation with no explanation is seen in a report.
 
-## <a id="d6"></a>D6: How the writing flow reuses the phase flow
+## <a id="d6"></a>📜 D6: How the writing flow reuses the phase flow
 
 **Chosen:** composition with an `EfficiencyReportWriting` · **Where:** [`src/hscaffold/module/rule/efficiency/epic/writing/writing.py:58`](../../../src/hscaffold/module/rule/efficiency/epic/writing/writing.py#L58) · **Source:** K13
 
@@ -125,7 +125,7 @@
 
 **Revisit when:** a shared write, check and keep step is extracted.
 
-## <a id="d7"></a>D7: How the epic collection gets the ticket line
+## <a id="d7"></a>📜 D7: How the epic collection gets the ticket line
 
 **Chosen:** hold an `EfficiencyCollection` and call `ticket_line` · **Where:** [`src/hscaffold/module/rule/efficiency/epic/collect/collect.py:59`](../../../src/hscaffold/module/rule/efficiency/epic/collect/collect.py#L59) · **Source:** K14
 
@@ -139,7 +139,7 @@
 
 **Revisit when:** a third collection needs the ticket line.
 
-## <a id="d8"></a>D8: Making the analyst run public
+## <a id="d8"></a>📜 D8: Making the analyst run public
 
 **Chosen:** `_analyst` renamed `analyse`, body unchanged · **Where:** [`src/hscaffold/module/rule/efficiency/writing/writing.py:153`](../../../src/hscaffold/module/rule/efficiency/writing/writing.py#L153) · **Source:** K13
 
@@ -152,7 +152,7 @@
 
 **Revisit when:** the analyst run moves to a class of its own.
 
-## <a id="d9"></a>D9: The template of an epic report
+## <a id="d9"></a>📜 D9: The template of an epic report
 
 **Chosen:** the phase template, with `{phase}` replaced by the epic ID · **Where:** [`src/hscaffold/module/rule/efficiency/epic/writing/writing.py:104`](../../../src/hscaffold/module/rule/efficiency/epic/writing/writing.py#L104) · **Source:** [PLAN.md](PLAN.md)
 
@@ -165,7 +165,7 @@
 
 **Revisit when:** the epic report needs other sections.
 
-## <a id="d10"></a>D10: No command line yet
+## <a id="d10"></a>📜 D10: No command line yet
 
 **Chosen:** the flows are called from code · **Where:** [`src/hscaffold/module/rule/README.md:729-731`](../../../src/hscaffold/module/rule/README.md#L729-L731) · **Source:** [PLAN.md](PLAN.md)
 
@@ -178,7 +178,7 @@
 
 **Revisit when:** a ticket wires the `rule efficiency` commands.
 
-## <a id="d11"></a>D11: Sorting epic and ticket IDs
+## <a id="d11"></a>📜 D11: Sorting epic and ticket IDs
 
 **Chosen:** a tuple of integers through `_key` · **Where:** [`src/hscaffold/module/rule/efficiency/epic/fact/fact.py:68-77`](../../../src/hscaffold/module/rule/efficiency/epic/fact/fact.py#L68-L77) · **Source:** K11
 
@@ -192,7 +192,7 @@
 
 **Revisit when:** the ID format changes.
 
-## <a id="d12"></a>D12: The shape of `_epic_of`
+## <a id="d12"></a>📜 D12: The shape of `_epic_of`
 
 **Chosen:** a one-statement expression · **Where:** [`src/hscaffold/module/rule/efficiency/epic/fact/fact.py:57-66`](../../../src/hscaffold/module/rule/efficiency/epic/fact/fact.py#L57-L66) · **Source:** K11
 
@@ -205,7 +205,7 @@
 
 **Revisit when:** the function needs a second step.
 
-## <a id="d13"></a>D13: The order of the model exceptions
+## <a id="d13"></a>📜 D13: The order of the model exceptions
 
 **Chosen:** sorted by name after the base · **Where:** [`src/hscaffold/model/module/rule/efficiency/epic/exception/epic_facts_exceptions.py:6-23`](../../../src/hscaffold/model/module/rule/efficiency/epic/exception/epic_facts_exceptions.py#L6-L23) · **Source:** K08
 
@@ -218,7 +218,7 @@
 
 **Revisit when:** the convention changes.
 
-## <a id="d14"></a>D14: The phase `findings` after the split
+## <a id="d14"></a>📜 D14: The phase `findings` after the split
 
 **Chosen:** one return statement with `facts.phase[1:]` · **Where:** [`src/hscaffold/module/rule/efficiency/check/check.py:375-385`](../../../src/hscaffold/module/rule/efficiency/check/check.py#L375-L385) · **Source:** K10
 
@@ -231,7 +231,7 @@
 
 **Revisit when:** `PhaseFacts` is built from another source.
 
-## <a id="d15"></a>D15: Testing the exported errors
+## <a id="d15"></a>📜 D15: Testing the exported errors
 
 **Chosen:** one test reading `__all__`, with names derived from `EXIT_CODES` · **Where:** [`tests/module/rule/efficiency/exception/test_efficiency_errors.py:58`](../../../tests/module/rule/efficiency/exception/test_efficiency_errors.py#L58) · **Source:** K02
 
@@ -244,7 +244,7 @@
 
 **Revisit when:** `EXIT_CODES` stops listing every error.
 
-## <a id="d16"></a>D16: The roadmap fixture of the reader tests
+## <a id="d16"></a>📜 D16: The roadmap fixture of the reader tests
 
 **Chosen:** a helper `a_roadmap_of_epics` with default epics (a range, `E1.2`, `E1.10`, `E2.1`) · **Where:** [`tests/module/rule/efficiency/epic/fact/helpers.py:17`](../../../tests/module/rule/efficiency/epic/fact/helpers.py#L17) · **Source:** K03
 
@@ -258,7 +258,7 @@
 
 **Revisit when:** the phase page format changes.
 
-## <a id="d17"></a>D17: Timing and done fixtures
+## <a id="d17"></a>📜 D17: Timing and done fixtures
 
 **Chosen:** import `with_timings`, `a_call` and `a_done` by full path · **Where:** [`tests/module/rule/efficiency/epic/fact/test_fact.py:17`](../../../tests/module/rule/efficiency/epic/fact/test_fact.py#L17) · **Source:** K03
 
@@ -271,7 +271,7 @@
 
 **Revisit when:** the phase helpers change shape.
 
-## <a id="d18"></a>D18: The reader stand-in of the check tests
+## <a id="d18"></a>📜 D18: The reader stand-in of the check tests
 
 **Chosen:** subclass `EpicFactsReader` and skip `super().__init__` · **Where:** [`tests/module/rule/efficiency/epic/check/helpers.py:10`](../../../tests/module/rule/efficiency/epic/check/helpers.py#L10) · **Source:** K04
 
@@ -285,7 +285,7 @@
 
 **Revisit when:** that test is added, or the base gains state these methods read.
 
-## <a id="d19"></a>D19: The setup of the check tests
+## <a id="d19"></a>📜 D19: The setup of the check tests
 
 **Chosen:** a `run()` helper that writes the files and runs `check()` with `asyncio.run` · **Where:** [`tests/module/rule/efficiency/epic/check/test_check.py:32`](../../../tests/module/rule/efficiency/epic/check/test_check.py#L32) · **Source:** K04
 
@@ -299,7 +299,7 @@
 
 **Revisit when:** a second test class needs the same setup.
 
-## <a id="d20"></a>D20: The two wrong lever IDs
+## <a id="d20"></a>📜 D20: The two wrong lever IDs
 
 **Chosen:** one parametrised test for another epic and for a phase · **Where:** [`tests/module/rule/efficiency/epic/check/test_check.py:82`](../../../tests/module/rule/efficiency/epic/check/test_check.py#L82) · **Source:** K04
 
@@ -312,7 +312,7 @@
 
 **Revisit when:** the two cases get different messages.
 
-## <a id="d21"></a>D21: Testing that the phase check is unchanged
+## <a id="d21"></a>📜 D21: Testing that the phase check is unchanged
 
 **Chosen:** one test parametrised over a valid and a broken report · **Where:** [`tests/module/rule/efficiency/check/test_check.py:157`](../../../tests/module/rule/efficiency/check/test_check.py#L157) · **Source:** K05
 
@@ -325,7 +325,7 @@
 
 **Revisit when:** the case becomes hard to diagnose.
 
-## <a id="d22"></a>D22: Pinning the order of `STRIPPED`
+## <a id="d22"></a>📜 D22: Pinning the order of `STRIPPED`
 
 **Chosen:** compare the pattern strings of the whole list · **Where:** [`tests/module/rule/efficiency/check/test_check.py:186`](../../../tests/module/rule/efficiency/check/test_check.py#L186) · **Source:** K05
 
@@ -339,7 +339,7 @@
 
 **Revisit when:** the list changes often, for example with the plain-prose report name follow-up.
 
-## <a id="d23"></a>D23: Seeing the calls to `analyse`
+## <a id="d23"></a>📜 D23: Seeing the calls to `analyse`
 
 **Chosen:** a real subclass of `EfficiencyReportWriting` defined inside `a_flow` · **Where:** [`tests/module/rule/efficiency/epic/writing/helpers.py:138-150`](../../../tests/module/rule/efficiency/epic/writing/helpers.py#L138-L150) · **Source:** K06
 
@@ -353,7 +353,7 @@
 
 **Revisit when:** the analyst run moves to a class of its own.
 
-## <a id="d24"></a>D24: Testing the prompt
+## <a id="d24"></a>📜 D24: Testing the prompt
 
 **Chosen:** compare the whole prompt with the exact expected string · **Where:** [`tests/module/rule/efficiency/epic/writing/test_writing.py:24`](../../../tests/module/rule/efficiency/epic/writing/test_writing.py#L24) · **Source:** K06
 
@@ -366,7 +366,7 @@
 
 **Revisit when:** the wording is revised often.
 
-## <a id="d25"></a>D25: The reader stand-in of the writing tests
+## <a id="d25"></a>📜 D25: The reader stand-in of the writing tests
 
 **Chosen:** a class nested in `a_reader`, with fixed `read_epic` and `previous` · **Where:** [`tests/module/rule/efficiency/epic/writing/helpers.py:123-126`](../../../tests/module/rule/efficiency/epic/writing/helpers.py#L123-L126) · **Source:** K06
 
@@ -379,7 +379,7 @@
 
 **Revisit when:** another test file needs the same stand-in.
 
-## <a id="d26"></a>D26: The writing stand-in of the collection tests
+## <a id="d26"></a>📜 D26: The writing stand-in of the collection tests
 
 **Chosen:** nested in `EpicProject` · **Where:** [`tests/module/rule/efficiency/epic/collect/helpers.py:40`](../../../tests/module/rule/efficiency/epic/collect/helpers.py#L40) · **Source:** K07
 
@@ -392,7 +392,7 @@
 
 **Revisit when:** the stand-in is shared.
 
-## <a id="d27"></a>D27: The done set in the collection tests
+## <a id="d27"></a>📜 D27: The done set in the collection tests
 
 **Chosen:** a real Git repository built by `a_done`, with Git's own folder left out of the tree comparison · **Where:** [`tests/module/rule/efficiency/epic/collect/helpers.py:112`](../../../tests/module/rule/efficiency/epic/collect/helpers.py#L112) · **Source:** K07
 
@@ -405,7 +405,7 @@
 
 **Revisit when:** the tests become too slow.
 
-## <a id="d28"></a>D28: The chart of the epic report in the README
+## <a id="d28"></a>📜 D28: The chart of the epic report in the README
 
 **Chosen:** one Mermaid flow chart with the names the brief lists · **Where:** [`src/hscaffold/module/rule/README.md:712-723`](../../../src/hscaffold/module/rule/README.md#L712-L723) · **Source:** K15
 
@@ -419,7 +419,7 @@
 
 **Revisit when:** the flow gains steps.
 
-## <a id="d29"></a>D29: The model in the model README
+## <a id="d29"></a>📜 D29: The model in the model README
 
 **Chosen:** `EpicFacts` in the class diagram beside `PhaseFacts`, with its own exception row · **Where:** [`src/hscaffold/model/module/rule/README.md:601`](../../../src/hscaffold/model/module/rule/README.md#L601) · **Source:** K15
 
@@ -433,7 +433,7 @@
 
 **Revisit when:** a shared base of the two models is introduced.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 - The Proposed names of UC-F7-10 (the `--epic` commands, the report path and the lever IDs) are followed: supports [D9](#d9) and [D10](#d10).
 - AC 6 is checked as "every lever ID of the previous report is cited", the plan the person approved: supports [D5](#d5).

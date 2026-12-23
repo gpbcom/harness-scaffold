@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 When a project's requirements call for a change to its `.claude`, `.github` or Git hooks (a hook for a new rule, a CI job for a new pack), the engine must propose it as one change set with its preview, and never apply it on its own.
 
-## Why
+## 💭 Why
 
 [D49](../../../06-decisions/product/d49-nothing-written-without-the-person-s-approval.md): the engine may change these files to fit a project's requirements, never without the person's approval. One set, shown once, lets the person judge the whole effect of a rule or a pack, not file by file.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given a new rule or a new pack whose requirements need a hook or a CI job, when the engine finds it, then it builds one change set that lists each file, what it adds or changes, and the rule or the pack that calls for it.
 2. Given the change set, when it is shown, then it is the preview of [REQ-T07-06](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-06-preview-of-every-change.md), and the files written are the files listed.
@@ -21,23 +21,23 @@ When a project's requirements call for a change to its `.claude`, `.github` or G
 5. Given the engine's own repository, when a change set is built for it, then none is written unless dogfooding is on ([BR-F3-09](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-09-the-engine-never-manages-its-own-repository-unless-told-to.md)).
 6. Given a project that sets none of the new keys, when it runs, then it behaves as today and its existing tests pass unchanged ([D47](../../../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
 
-## Measure
+## 📊 Measure
 
 Files written by a change set that were not in its preview: 0. Change sets applied without the person's approval: 0.
 
-## Priority
+## 🚦 Priority
 
 Must.
 
-## Capabilities served
+## 🔗 Capabilities served
 
 [F3 Harness lifecycle](../../../02-functional/f03-harness-lifecycle/README.md), [F7 Rules and enforcement](../../../02-functional/f07-rules-and-enforcement/README.md).
 
-## Tests
+## 🧪 Tests
 
 `tests/module/lifecycle/approval/` builds a change set for a new rule and for a new pack and compares the preview with the tree written, confirmed and declined, on the three systems ([P3](../../../00-vision/roadmap/phases/04-p3-rules-and-specifications.md), ticket T3.30).
 
-## Open questions
+## ❓ Open questions
 
 None.
 

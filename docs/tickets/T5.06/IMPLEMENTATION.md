@@ -1,10 +1,10 @@
-# T5.06: Implementation choices
+# 🎫 T5.06: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
 No worker reported a decision, so every section below comes from the assumptions of [PLAN.md](PLAN.md), the review in [REVIEW.md](REVIEW.md) or the diff. Where the reason for a choice is not written anywhere, it is said to be an open point.
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - A plan is never built before the person writes the approval, and an approved plan keeps its approval (BR-F5-01, acceptance criteria 4 and 5 of [TICKET.md](TICKET.md)).
 - A ticket states nothing the specifications and the roadmap do not state (BR-F5-06, criteria 1, 2, 3 and 6 of [TICKET.md](TICKET.md)).
@@ -13,23 +13,23 @@ No worker reported a decision, so every section below comes from the assumptions
 - The plan's json block must validate with the task graph of T5.01 and the agents run through the contract of T5.02 (assumption of [PLAN.md](PLAN.md)).
 - `harness.yaml` refuses unknown keys, and `tickets.folder` is Proposed ([PLAN.md](PLAN.md)).
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | How an edit of an approved plan is detected | Fingerprint of the task graph in [`PLAN.md`](PLAN.md) and in the approval event | Trust the status line alone | A deliberate forgery is not stopped, and a later `PlanTask` field makes old plans stale |
-| [D2](#d2) | Who writes the files | The engine, with read-only agents | The agents write in the ticket's folder | A structured answer to validate |
-| [D3](#d3) | What `ticket run` does | Only the gate, exit 1 on an approved plan | Run the plan | The command cannot run anything until T5.07 |
-| [D4](#d4) | A plan awaiting approval, planned again | Show it again, never replace it | Replace it | No way to re-plan until `--replace` exists |
-| [D5](#d5) | Where the command lives | `command/ticket/ticket.py` | `command/ticket.py` as the roadmap row says | A path that differs from the row |
-| [D6](#d6) | Where a refused draft goes | `TICKET.md.rejected` in the ticket's folder | Beside the folder | A file left in the folder |
-| [D7](#d7) | Folders of tickets and specifications | Constants of `TicketFlow` | A `tickets.folder` key | Not configurable |
-| [D8](#d8) | The ticket check | Its own module | The checks of T3.07 | Duplicated logic |
-| [D9](#d9) | What the approval event records | The time and the fingerprint, no name | The approver's name | Nobody can tell who approved |
-| [D10](#d10) | Which items are looked up in a row | Items with an ID of their own | Every name, capabilities included | A capability name is not checked |
-| [D11](#d11) | The planner's refused answer | Send it back once | Fail at the first refusal | A second agent call, up to 1800 s |
+| [📜 D1](#d1) | How an edit of an approved plan is detected | Fingerprint of the task graph in [`PLAN.md`](PLAN.md) and in the approval event | Trust the status line alone | A deliberate forgery is not stopped, and a later `PlanTask` field makes old plans stale |
+| [📜 D2](#d2) | Who writes the files | The engine, with read-only agents | The agents write in the ticket's folder | A structured answer to validate |
+| [📜 D3](#d3) | What `ticket run` does | Only the gate, exit 1 on an approved plan | Run the plan | The command cannot run anything until T5.07 |
+| [📜 D4](#d4) | A plan awaiting approval, planned again | Show it again, never replace it | Replace it | No way to re-plan until `--replace` exists |
+| [📜 D5](#d5) | Where the command lives | `command/ticket/ticket.py` | `command/ticket.py` as the roadmap row says | A path that differs from the row |
+| [📜 D6](#d6) | Where a refused draft goes | `TICKET.md.rejected` in the ticket's folder | Beside the folder | A file left in the folder |
+| [📜 D7](#d7) | Folders of tickets and specifications | Constants of `TicketFlow` | A `tickets.folder` key | Not configurable |
+| [📜 D8](#d8) | The ticket check | Its own module | The checks of T3.07 | Duplicated logic |
+| [📜 D9](#d9) | What the approval event records | The time and the fingerprint, no name | The approver's name | Nobody can tell who approved |
+| [📜 D10](#d10) | Which items are looked up in a row | Items with an ID of their own | Every name, capabilities included | A capability name is not checked |
+| [📜 D11](#d11) | The planner's refused answer | Send it back once | Fail at the first refusal | A second agent call, up to 1800 s |
 
-## <a id="d1"></a>D1: How an edit of an approved plan is detected
+## <a id="d1"></a>📜 D1: How an edit of an approved plan is detected
 
 **Chosen:** a SHA-256 of the canonical task graph is written in [`PLAN.md`](PLAN.md) and recorded in the approval event; each check compares them · **Where:** [`src/hscaffold/module/ticket/plan/file.py:151-163`](../../../src/hscaffold/module/ticket/plan/file.py#L151-L163), [`file.py:303-320`](../../../src/hscaffold/module/ticket/plan/file.py#L303-L320), [`src/hscaffold/module/ticket/plan/approval/gate.py:143-151`](../../../src/hscaffold/module/ticket/plan/approval/gate.py#L143-L151) · **Source:** review, blocking finding of round 1
 
@@ -43,7 +43,7 @@ No worker reported a decision, so every section below comes from the assumptions
 
 **Revisit when:** T5.07 lets a fixer add a file to a task (BR-F5-01 says the approval stays), or the guards of T8 exist. See the follow-ups of [EXPLAIN.md](EXPLAIN.md).
 
-## <a id="d2"></a>D2: Who writes the files
+## <a id="d2"></a>📜 D2: Who writes the files
 
 **Chosen:** the ticket-writer and the planner run read-only and return a structured answer; the engine writes every file · **Where:** [`src/hscaffold/module/ticket/opening/agent/agent.py:88`](../../../src/hscaffold/module/ticket/opening/agent/agent.py#L88), [`src/hscaffold/module/ticket/opening/opening.py:310`](../../../src/hscaffold/module/ticket/opening/opening.py#L310) · **Source:** [PLAN.md](PLAN.md)
 
@@ -56,7 +56,7 @@ No worker reported a decision, so every section below comes from the assumptions
 
 **Revisit when:** the guards of T8 refuse an approval line written by an agent.
 
-## <a id="d3"></a>D3: What `ticket run` does
+## <a id="d3"></a>📜 D3: What `ticket run` does
 
 **Chosen:** only the gate, which exits 1 even on an approved plan · **Where:** [`src/hscaffold/module/ticket/plan/approval/gate.py:154-170`](../../../src/hscaffold/module/ticket/plan/approval/gate.py#L154-L170) · **Source:** [PLAN.md](PLAN.md)
 
@@ -69,7 +69,7 @@ No worker reported a decision, so every section below comes from the assumptions
 
 **Revisit when:** T5.07 is built.
 
-## <a id="d4"></a>D4: A plan awaiting approval, planned again
+## <a id="d4"></a>📜 D4: A plan awaiting approval, planned again
 
 **Chosen:** `ticket plan` shows it again and replaces nothing; an approved plan raises · **Where:** [`src/hscaffold/module/ticket/plan/planning.py:236-246`](../../../src/hscaffold/module/ticket/plan/planning.py#L236-L246) · **Source:** [PLAN.md](PLAN.md)
 
@@ -82,7 +82,7 @@ No worker reported a decision, so every section below comes from the assumptions
 
 **Revisit when:** `--replace` is specified.
 
-## <a id="d5"></a>D5: Where the command lives
+## <a id="d5"></a>📜 D5: Where the command lives
 
 **Chosen:** [`src/hscaffold/command/ticket/ticket.py`](../../../src/hscaffold/command/ticket/ticket.py) · **Source:** [PLAN.md](PLAN.md)
 
@@ -93,7 +93,7 @@ No worker reported a decision, so every section below comes from the assumptions
 
 **Trade-off:** a path that differs from the roadmap row. **Revisit when:** the row is corrected.
 
-## <a id="d6"></a>D6: Where a refused draft goes
+## <a id="d6"></a>📜 D6: Where a refused draft goes
 
 **Chosen:** `TICKET.md.rejected` in the ticket's folder, and an existing page that fails its check is written again after its text is kept there · **Where:** [`src/hscaffold/module/ticket/opening/opening.py:302-309`](../../../src/hscaffold/module/ticket/opening/opening.py#L302-L309) · **Source:** [PLAN.md](PLAN.md)
 
@@ -104,7 +104,7 @@ No worker reported a decision, so every section below comes from the assumptions
 
 **Trade-off:** one more file in the folder, but never a [`TICKET.md`](TICKET.md) that fails. **Revisit when:** UC-F5-01 is confirmed.
 
-## <a id="d7"></a>D7: Folders of tickets and specifications
+## <a id="d7"></a>📜 D7: Folders of tickets and specifications
 
 **Chosen:** constants ([`src/hscaffold/module/ticket/flow.py:36-37`](../../../src/hscaffold/module/ticket/flow.py#L36-L37)), and the roadmap folder in [`roadmap.py:45-46`](../../../src/hscaffold/module/ticket/opening/roadmap/roadmap.py#L45-L46) · **Source:** [PLAN.md](PLAN.md)
 
@@ -115,7 +115,7 @@ No worker reported a decision, so every section below comes from the assumptions
 
 **Revisit when:** `tickets.folder` is accepted.
 
-## <a id="d8"></a>D8: The ticket check
+## <a id="d8"></a>📜 D8: The ticket check
 
 **Chosen:** [`TicketCheck`](../../../src/hscaffold/module/ticket/opening/check/check.py#L14) in this ticket's own module · **Source:** [PLAN.md](PLAN.md)
 
@@ -126,7 +126,7 @@ No worker reported a decision, so every section below comes from the assumptions
 
 **Revisit when:** T3.07 is committed; merge the two checks then.
 
-## <a id="d9"></a>D9: What the approval event records
+## <a id="d9"></a>📜 D9: What the approval event records
 
 **Chosen:** the time and the fingerprint, with no approver · **Where:** [`gate.py:151`](../../../src/hscaffold/module/ticket/plan/approval/gate.py#L151) · **Source:** [PLAN.md](PLAN.md)
 
@@ -137,7 +137,7 @@ No worker reported a decision, so every section below comes from the assumptions
 
 **Trade-off:** accepted by the reviewer for this ticket. **Revisit when:** T5.07 builds on the gate: it should wait for these guards.
 
-## <a id="d10"></a>D10: Which items are looked up in a row
+## <a id="d10"></a>📜 D10: Which items are looked up in a row
 
 **Chosen:** only items with an ID of their own: use cases, flows, rules, entities, screens, requirements, interfaces, non-functional requirements, decisions and questions · **Where:** [`src/hscaffold/module/ticket/opening/item/index.py:32`](../../../src/hscaffold/module/ticket/opening/item/index.py#L32) · **Source:** [PLAN.md](PLAN.md)
 
@@ -148,7 +148,7 @@ No worker reported a decision, so every section below comes from the assumptions
 
 **Revisit when:** a row cites capabilities in a form that can be told apart.
 
-## <a id="d11"></a>D11: The planner's refused answer
+## <a id="d11"></a>📜 D11: The planner's refused answer
 
 **Chosen:** the answer is sent back once with the reason, then the command raises · **Where:** [`src/hscaffold/module/ticket/plan/planning.py:62`](../../../src/hscaffold/module/ticket/plan/planning.py#L62), [`planning.py:187-204`](../../../src/hscaffold/module/ticket/plan/planning.py#L187-L204) · **Source:** read from the diff
 
@@ -159,7 +159,7 @@ No worker reported a decision, so every section below comes from the assumptions
 
 **Open point:** no worker or page gives the reason for two rather than another number, and no measurement was made.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 - The fingerprint catches an edit, not a forgery: supports [D1](#d1).
 - No approver name, and an approval line written by an agent is not refused: supports [D2](#d2) and [D9](#d9).

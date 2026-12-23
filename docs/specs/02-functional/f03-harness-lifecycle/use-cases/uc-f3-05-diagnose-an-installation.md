@@ -4,40 +4,40 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Summary
+## 📑 Summary
 
 A [U04 Platform engineer](../../../01-users/personas/u04-platform-engineer.md), a [U01 Team lead](../../../01-users/personas/u01-team-lead.md) or a [U02 Developer](../../../01-users/personas/u02-developer.md) runs `hscaffold doctor` to see what is installed in each scope and whether it is healthy: the engine version, the adapters and their scopes, the managed files, drift, overrides and what a tool lacks.
 
-## Personas
+## 👤 Personas
 
-- [U04 Platform engineer](../../../01-users/personas/u04-platform-engineer.md), who diagnoses a developer machine or a CI runner.
-- [U01 Team lead](../../../01-users/personas/u01-team-lead.md), who checks a project before an upgrade.
-- [U02 Developer](../../../01-users/personas/u02-developer.md), who finds why an agent does not behave as expected.
+- [👤 U04 Platform engineer](../../../01-users/personas/u04-platform-engineer.md), who diagnoses a developer machine or a CI runner.
+- [👤 U01 Team lead](../../../01-users/personas/u01-team-lead.md), who checks a project before an upgrade.
+- [👤 U02 Developer](../../../01-users/personas/u02-developer.md), who finds why an agent does not behave as expected.
 
-## Goal
+## 🎯 Goal
 
 The person knows, in one report, what is wrong and what to run to fix it.
 
-## Trigger
+## ⚡ Trigger
 
 The person runs `hscaffold doctor`, optionally with `--scope project|global`.
 
-## Frequency
+## ⏰ Frequency
 
 On demand, and in CI with the drift check.
 
-## Preconditions
+## 🛫 Preconditions
 
 - `hscaffold` is installed.
 - A `harness.yaml` exists, or the person gives a scope: without a configuration `doctor` still reports the manifests it finds.
 
-## Postconditions
+## 🛬 Postconditions
 
 - **Healthy:** exit code `0`.
 - **Problems found:** exit code `1`, each problem on its own line with the command that fixes it.
 - Nothing is written by `doctor`.
 
-## Main flow
+## 👣 Main flow
 
 1. The person runs `hscaffold doctor`.
 2. `hscaffold` loads `harness.yaml` and finds the manifest of each scope.
@@ -48,55 +48,55 @@ On demand, and in CI with the drift check.
 7. The engine checks the files that exist in both scopes and says which one wins ([BR-F3-04](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-04-a-project-file-wins-over-the-global-file-of-the-same-name.md)).
 8. `hscaffold` prints the report ([S-F3-02](../../../02-functional/f03-harness-lifecycle/screens/s-f3-02-doctor-report.md)) and exits with `0` or `1`.
 
-## Alternative flows
+## 🛤️ Alternative flows
 
 - **A1, step 1: one scope.** With `--scope global`, only the global manifest is checked.
 - **A2, step 1: machine-readable.** With `--json` (Proposed), the report is a JSON document on stdout ([REQ-T01-04](../../../03-technical/t01-engine-core/requirements/req-t01-04-logs-on-stderr-a-stable-stdout-for-scripts.md)).
 - **A3, step 4: the tool is not installed.** The report says so as a warning, not as a failure, when the tool is only used by teammates.
 - **A4, step 6: `--drift-only`.** Only step 6 runs.
 
-## Error flows
+## 🚨 Error flows
 
 - **E1, step 2: `harness.yaml` is invalid.** The report names the field, still lists the manifests, and exits with `2`.
 - **E2, step 2: no harness installed.** The report says nothing is installed in that scope, and suggests `hscaffold upgrade` (Proposed: or `init`); exit `2`.
 - **E3, step 4: the tool's command cannot be run to read its version.** The version is shown as unknown; the check does not fail for it.
 - **E4, step 5: a managed file is missing or an override is orphaned.** Each is listed as a problem with its fix.
 
-## Business rules
+## 📏 Business rules
 
-- [BR-F3-01](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-01-a-managed-file-belongs-to-the-tool.md)
-- [BR-F3-03](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-03-a-hand-edited-managed-file-fails-the-drift-check-and-is-never-overwritten-silently.md)
-- [BR-F3-04](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-04-a-project-file-wins-over-the-global-file-of-the-same-name.md)
-- [BR-F3-05](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-05-what-belongs-to-one-repository-never-goes-to-the-global-scope.md)
+- [📏 BR-F3-01](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-01-a-managed-file-belongs-to-the-tool.md)
+- [📏 BR-F3-03](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-03-a-hand-edited-managed-file-fails-the-drift-check-and-is-never-overwritten-silently.md)
+- [📏 BR-F3-04](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-04-a-project-file-wins-over-the-global-file-of-the-same-name.md)
+- [📏 BR-F3-05](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-05-what-belongs-to-one-repository-never-goes-to-the-global-scope.md)
 
-## Entities
+## 🗃️ Entities
 
-- [E-F3-01](../../../02-functional/f03-harness-lifecycle/data/e-f3-01-manifest-of-managed-files.md), read.
-- [E-F3-02](../../../02-functional/f03-harness-lifecycle/data/e-f3-02-override.md), read.
-- [E-F3-03](../../../02-functional/f03-harness-lifecycle/data/e-f3-03-installation-scope.md), read.
+- [🗃️ E-F3-01](../../../02-functional/f03-harness-lifecycle/data/e-f3-01-manifest-of-managed-files.md), read.
+- [🗃️ E-F3-02](../../../02-functional/f03-harness-lifecycle/data/e-f3-02-override.md), read.
+- [🗃️ E-F3-03](../../../02-functional/f03-harness-lifecycle/data/e-f3-03-installation-scope.md), read.
 
-## Commands and configuration
+## 🎛️ Commands and configuration
 
 - `hscaffold doctor [--scope project|global] [--drift-only] [--json]`. `--json` is Proposed.
 - Exit codes (Proposed): `0` healthy, `1` problems, `2` nothing installed or a configuration error.
 
-## Files written
+## 📁 Files written
 
 None: `doctor` only reads.
 
-## Adapters involved
+## 🪛 Adapters involved
 
 The AI coding tool adapters report their tool's version, installation, scopes and lacks. The Git host and project-management adapters add their own checks as their phases land (P4, Proposed).
 
-## AI involvement
+## 🤖 AI involvement
 
 None. An agent may read the report to decide what to run, and it runs only the commands the report names.
 
-## Terminal screens
+## 🖥️ Terminal screens
 
 1. [S-F3-02](../../../02-functional/f03-harness-lifecycle/screens/s-f3-02-doctor-report.md).
 
-## Flowchart
+## 🔀 Flowchart
 
 ```mermaid
 flowchart TD
@@ -118,7 +118,7 @@ flowchart TD
     J -->|"yes"| L["Exit 1"]
 ```
 
-## Sequence diagram
+## 🎬 Sequence diagram
 
 ```mermaid
 sequenceDiagram
@@ -136,7 +136,7 @@ sequenceDiagram
     H-->>P: exit code 0 or 1
 ```
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given a healthy project, when `hscaffold doctor` runs, then every line is marked healthy and the exit code is `0`.
 2. Given a managed file edited by hand, when `doctor` runs, then it names the file, says how to fix it and exits with `1`.
@@ -146,19 +146,19 @@ sequenceDiagram
 6. Given no TTY or `NO_COLOR`, when `doctor` runs, then the report is plain text, and each status is a word as well as a symbol.
 7. Given `doctor` ran twice, when the files are compared, then nothing changed and the two reports are equal.
 
-## Non-functional notes
+## 🎚️ Non-functional notes
 
 - `doctor` runs in a few seconds, and the check of a tool's version has a short time limit (Proposed: 5 seconds).
 - It names the version of each tool the adapter was written for (P1 risk table, Proposed).
 - It reads no credential, and prints none ([REQ-T08-03](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
 - The report is the same on Windows, macOS and Linux apart from path separators.
 
-## Related use cases
+## 📝 Related use cases
 
 - Includes: [UC-F3-04](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-04-check-for-hand-edited-managed-files.md).
 - Suggests: [UC-F3-01](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-01-upgrade-the-engine-and-the-managed-files.md), [UC-F3-02](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-02-customise-a-managed-file-through-an-override.md), [UC-F3-06](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-06-uninstall-the-harness-from-a-scope.md).
 
-## Open questions
+## ❓ Open questions
 
 None.
 

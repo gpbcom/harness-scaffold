@@ -1,4 +1,4 @@
-# T0.05: Package, entry point and `hscaffold --version`
+# 🎫 T0.05: Package, entry point and `hscaffold --version`
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - `hscaffold` with no argument prints the help, which lists the commands built so far (none yet).
 - Running `--version` twice gives the same output and exit code.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Console script:** the installed `hscaffold` calls the class method `HscaffoldCommand.main`, declared in [`pyproject.toml:12`](../../../pyproject.toml#L12), with `typer>=0.12` as the dependency at [`pyproject.toml:9`](../../../pyproject.toml#L9). Nothing sits at module level.
 2. **Entry:** `main` builds the command and calls its Typer application with the program name, in [`src/hscaffold/commands/hscaffold_command.py:80-82`](../../../src/hscaffold/commands/hscaffold_command.py#L80-L82).
@@ -29,7 +29,7 @@ flowchart LR
     F -->|flag given| O[stdout line, then ctx.exit]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -66,14 +66,14 @@ uv run pytest tests/commands tests/terminal -n 2
 uv run pytest tests/conventions -n 2
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 279 passed.
 - [pytest of the harness](tests-evidences/pytest-harness.txt), [onto develop](tests-evidences/onto-develop.txt).
 - [ruff check](tests-evidences/ruff-check.txt), [ruff format](tests-evidences/ruff-format.txt) and [mypy](tests-evidences/mypy.txt).
 - [ticket references](tests-evidences/ticket-refs.txt), [plan view](tests-evidences/plan-view.txt) and [planner facts](tests-evidences/planner-facts.md).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - K09: a registered command's name is `info.name`, or its callback's `__name__` when `None`, and its help is `info.help`. This is how Typer works, and no command is registered yet.
 - K09: the stop passed to `VersionFlag.show` in tests is a lambda that calls a recording helper raising `SystemExit(0)`. It is a real callable, not a mock, and matches `ctx.exit`'s `NoReturn` contract.

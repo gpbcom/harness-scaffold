@@ -1,4 +1,4 @@
-# T8.01: Fleet contracts
+# 🎫 T8.01: Fleet contracts
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - The models refuse what the entity pages say they refuse (a persona with no specification reference, a `pass` when `degraded` is true, a bug without a quote) and never quote a secret in a message.
 - The test-environment contract (reset, snapshots, clock, manifest, job control) is documented as Proposed and optional.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Shared base:** every model extends `QaModel`, which holds the static helpers that validate text, lists, spec IDs, links, counts and enum members, in [`src/hscaffold/model/module/qa/model.py:14`](../../../src/hscaffold/model/module/qa/model.py#L14).
 2. **Known IDs:** a spec ID is checked against the catalogue only when the caller gives a `known-ids` context, in [`src/hscaffold/model/module/qa/model.py:194`](../../../src/hscaffold/model/module/qa/model.py#L194).
@@ -30,7 +30,7 @@ flowchart LR
   E --> M
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -168,13 +168,13 @@ uv run pytest tests/convention -n 2
 uv run ruff check src tests && uv run mypy src tests
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 16970 passed, 21 skipped.
 - [ruff check](tests-evidences/ruff-check.txt), [ruff format](tests-evidences/ruff-format.txt) and [mypy](tests-evidences/mypy.txt): clean.
 - [Merged onto develop](tests-evidences/onto-develop.txt), [ticket refs](tests-evidences/ticket-refs.txt), [plan view](tests-evidences/plan-view.txt), [start rule](tests-evidences/structure-with-open-tickets.txt), [planner facts](tests-evidences/planner-facts.md) and the [verdict](tests-evidences/verdict.json).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - The models live in `src/hscaffold/model/module/qa/`, not the `model/qa/` of the roadmap row (D54, repository layout).
 - The fields of the release manifest, event and verdict are defined in the plan, as they have no entity page. The feature request is left out.

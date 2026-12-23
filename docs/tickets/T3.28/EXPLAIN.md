@@ -1,4 +1,4 @@
-# T3.28: A generic language pack
+# 🎫 T3.28: A generic language pack
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - The pack proposes commands for `adopt` from package scripts, CI steps and marker files, each with its file and line, and writes nothing.
 - The pack has no skeleton file and no convention test. Projects with no new keys behave as before.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Registration:** the pack is a `hscaffold.pack` entry point, in [`pyproject.toml:31`](../../../pyproject.toml#L31).
 2. **Configuration:** an entry of `languages` may hold `commands`, a mapping from the five names to a command line and a working folder: [`LanguageCommandConfig`](../../../src/hscaffold/model/core/config/language/command/config.py) validates each one (one line, closed quotes, no shell operator), and `validate_commands` in [`config.py:84`](../../../src/hscaffold/model/core/config/language/config.py#L84) checks the names.
@@ -34,7 +34,7 @@ flowchart LR
     P --> E[entry after confirmation]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -140,7 +140,7 @@ uv run pytest tests/module/setup/generation tests/module/lifecycle/doctor tests/
 uv run pytest tests/model/extension/pack tests/model/core/config/language -n 2
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): the suites pass.
 - [Harness tests](tests-evidences/pytest-harness.txt): the harness suite.
@@ -148,7 +148,7 @@ uv run pytest tests/model/extension/pack tests/model/core/config/language -n 2
 - [Onto develop](tests-evidences/onto-develop.txt), [verdict](tests-evidences/verdict.json): all checks passed.
 - [Ticket references](tests-evidences/ticket-refs.txt), [plan view](tests-evidences/plan-view.txt), [structure with open tickets](tests-evidences/structure-with-open-tickets.txt), [planner facts](tests-evidences/planner-facts.md).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - The three READMEs above the ticket's folders (`extension/`, `extension/pack/`, `model/`) go to K16, the doc-writer, as PROGRESS.md records. No plan task owned them; it only widens the documentation task to what TKT-29 requires and changes no code.
 

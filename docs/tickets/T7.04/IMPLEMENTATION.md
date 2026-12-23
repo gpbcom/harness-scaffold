@@ -1,8 +1,8 @@
-# T7.04: Implementation choices
+# 🎫 T7.04: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - A rule cites its file and line, or its host resource ([BR-F2-02](../../specs/02-functional/f02-project-adoption/business-rules/br-f2-02-every-extracted-rule-cites-its-source-file-and-line.md)).
 - A source that cannot be read is listed, and never guessed ([BR-F2-04](../../specs/02-functional/f02-project-adoption/business-rules/br-f2-04-a-rule-with-no-enforcer-is-listed-as-unenforced.md), criteria 2, 6 and 7 of [TICKET.md](TICKET.md)).
@@ -11,20 +11,20 @@
 - The layers and the pack-adapter rule of [AGENT.md](../../../AGENT.md): an adapter never imports another adapter, and the convention tests read every folder under `extension/adapter/git/` as one.
 - The registry finds each stage's step in `hscaffold.module.adoption.<stage>.step.step`, so the ticket changes no shared registry file (PLAN.md).
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | Where the shared protection reader lives | A file `protection.py` beside `host.py` | A folder `protection/` of the adapter layer | The base sits beside the host interface, not in its own folder |
-| [D2](#d2) | Where the sources not read are kept | `AdoptState.not_read`, a list of `ScanGap` | A new report model | The state grows one field before the report of T7.07 |
-| [D3](#d3) | How a CI rule joins a linter rule | Join on the same tool only | The full BR-F2-05 merge | The full merge waits for T7.06 and relies on T7.03 setting the tool |
-| [D4](#d4) | A host adapter that cannot be built | A gap for each branch, with the type name logged | Let the exception stop `adopt` | Two exception kinds are caught, and the cause is not shown |
-| [D5](#d5) | How the step finds the host readers | Import `protection.protection` of each registered adapter | Name the three readers in the step | The module name is a convention |
-| [D6](#d6) | What a rule is made of for protection | A rule per present setting, none for an unprotected branch | A rule per branch, or the default values | A default value is never reported as a rule |
-| [D7](#d7) | The tools that make a command a check | A `ClassVar` of `CheckCommand` | `conf/app.yaml` | A new tool is a code change |
-| [D8](#d8) | How a secret is hidden | The variable name, else `${SECRET}` | Dropping the command or its line | A rule keeps the command, masked |
+| [📜 D1](#d1) | Where the shared protection reader lives | A file `protection.py` beside `host.py` | A folder `protection/` of the adapter layer | The base sits beside the host interface, not in its own folder |
+| [📜 D2](#d2) | Where the sources not read are kept | `AdoptState.not_read`, a list of `ScanGap` | A new report model | The state grows one field before the report of T7.07 |
+| [📜 D3](#d3) | How a CI rule joins a linter rule | Join on the same tool only | The full BR-F2-05 merge | The full merge waits for T7.06 and relies on T7.03 setting the tool |
+| [📜 D4](#d4) | A host adapter that cannot be built | A gap for each branch, with the type name logged | Let the exception stop `adopt` | Two exception kinds are caught, and the cause is not shown |
+| [📜 D5](#d5) | How the step finds the host readers | Import `protection.protection` of each registered adapter | Name the three readers in the step | The module name is a convention |
+| [📜 D6](#d6) | What a rule is made of for protection | A rule per present setting, none for an unprotected branch | A rule per branch, or the default values | A default value is never reported as a rule |
+| [📜 D7](#d7) | The tools that make a command a check | A `ClassVar` of `CheckCommand` | `conf/app.yaml` | A new tool is a code change |
+| [📜 D8](#d8) | How a secret is hidden | The variable name, else `${SECRET}` | Dropping the command or its line | A rule keeps the command, masked |
 
-## <a id="d1"></a>D1: Where the shared protection reader lives
+## <a id="d1"></a>📜 D1: Where the shared protection reader lives
 
 **Chosen:** one file, [`src/hscaffold/extension/adapter/git/protection.py`](../../../src/hscaffold/extension/adapter/git/protection.py) · **Where:** [`src/hscaffold/extension/adapter/git/protection.py:27`](../../../src/hscaffold/extension/adapter/git/protection.py#L27) · **Source:** PLAN.md
 
@@ -37,7 +37,7 @@
 
 **Revisit when:** the scanner learns that a folder of the layer is a shared base, not an adapter.
 
-## <a id="d2"></a>D2: Where the sources not read are kept
+## <a id="d2"></a>📜 D2: Where the sources not read are kept
 
 **Chosen:** `not_read: List[ScanGap]` on the state · **Where:** [`src/hscaffold/model/module/adoption/state/state.py:45`](../../../src/hscaffold/model/module/adoption/state/state.py#L45) · **Source:** PLAN.md
 
@@ -50,7 +50,7 @@
 
 **Revisit when:** T7.07 defines the adoption report.
 
-## <a id="d3"></a>D3: How a CI rule joins a linter rule
+## <a id="d3"></a>📜 D3: How a CI rule joins a linter rule
 
 **Chosen:** join a CI rule into the linter rule whose source has the same tool · **Where:** [`src/hscaffold/module/adoption/pipeline/join/join.py:35`](../../../src/hscaffold/module/adoption/pipeline/join/join.py#L35) · **Source:** PLAN.md
 
@@ -63,7 +63,7 @@
 
 **Revisit when:** T7.06 builds the review of rules.
 
-## <a id="d4"></a>D4: A host adapter that cannot be built
+## <a id="d4"></a>📜 D4: A host adapter that cannot be built
 
 **Chosen:** catch `(SEError, SEInvalidModelException)`, log the type name at WARNING, list `main` and `develop` as not read · **Where:** [`src/hscaffold/module/adoption/pipeline/step/step.py:128`](../../../src/hscaffold/module/adoption/pipeline/step/step.py#L128) · **Source:** review (round 1 finding)
 
@@ -76,7 +76,7 @@
 
 **Revisit when:** the adoption report shows a reason per gap.
 
-## <a id="d5"></a>D5: How the step finds the host readers
+## <a id="d5"></a>📜 D5: How the step finds the host readers
 
 **Chosen:** import `protection.protection` below each registered Git host adapter's package · **Where:** [`src/hscaffold/module/adoption/pipeline/step/step.py:81`](../../../src/hscaffold/module/adoption/pipeline/step/step.py#L81) · **Source:** read from the diff
 
@@ -89,7 +89,7 @@
 
 **Revisit when:** the registry gains a capability for readers.
 
-## <a id="d6"></a>D6: What a protection rule is made of
+## <a id="d6"></a>📜 D6: What a protection rule is made of
 
 **Chosen:** one rule per setting present, none for an unprotected branch, and a force-push rule only when another setting exists · **Where:** [`src/hscaffold/module/adoption/pipeline/protection/protection.py:108`](../../../src/hscaffold/module/adoption/pipeline/protection/protection.py#L108) · **Source:** PLAN.md
 
@@ -102,7 +102,7 @@
 
 **Revisit when:** the report of T7.07 needs to say a branch is unprotected.
 
-## <a id="d7"></a>D7: The tools that make a command a check
+## <a id="d7"></a>📜 D7: The tools that make a command a check
 
 **Chosen:** a `ClassVar` of `CheckCommand` · **Where:** [`src/hscaffold/module/adoption/pipeline/check/check.py:25`](../../../src/hscaffold/module/adoption/pipeline/check/check.py#L25) · **Source:** PLAN.md
 
@@ -115,7 +115,7 @@
 
 **Revisit when:** T3.33 and T5.11 are merged. The same applies to the unclaimed CI file names ([`src/hscaffold/module/adoption/pipeline/ci/ci.py:41`](../../../src/hscaffold/module/adoption/pipeline/ci/ci.py#L41)).
 
-## <a id="d8"></a>D8: How a secret is hidden
+## <a id="d8"></a>📜 D8: How a secret is hidden
 
 **Chosen:** replace it by `${NAME}`, or `${SECRET}` when no variable holds it · **Where:** [`src/hscaffold/extension/adapter/git/protection.py:128`](../../../src/hscaffold/extension/adapter/git/protection.py#L128) · **Source:** PLAN.md
 
@@ -128,7 +128,7 @@
 
 **Revisit when:** a false positive appears in a real project.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 - The tool id of a linter rule is its `RuleSource.tool` (T7.03): supports [D3](#d3).
 - `ScanPart.GIT_HOST` stands for branch protection, as `ScanPart` has no member of its own: supports [D2](#d2).

@@ -1,4 +1,4 @@
-# T3.34: Glossary and terminology drift
+# 🎫 T3.34: Glossary and terminology drift
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - Asks a question when the corpus uses another spelling or another sense of a term.
 - Never refuses and never changes the exit code: with no terminal, each question is a warning line.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **The term model:** [`GlossaryTerm`](../../../src/hscaffold/model/module/spec/glossary/term/term.py#L18) holds `term`, `definition`, `aliases` and `pages`. Its validators strip and refuse empty values ([`term.py:40`](../../../src/hscaffold/model/module/spec/glossary/term/term.py#L40), [`term.py:57`](../../../src/hscaffold/model/module/spec/glossary/term/term.py#L57), [`term.py:74`](../../../src/hscaffold/model/module/spec/glossary/term/term.py#L74)), and an alias equal to its own term is refused ([`term.py:132`](../../../src/hscaffold/model/module/spec/glossary/term/term.py#L132)).
 2. **Reading the glossary page:** [`GlossaryPage.rows`](../../../src/hscaffold/module/spec/glossary/page/page.py#L184) finds the first table with a Term and a Definition column and builds one term per row. [`document`](../../../src/hscaffold/module/spec/glossary/page/page.py#L156) turns a missing or unreadable page into `SEGlossaryUnreadable`. [`exceptions`](../../../src/hscaffold/module/spec/glossary/page/page.py#L215) reads the Exceptions list.
@@ -31,7 +31,7 @@ flowchart LR
     D --> N
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -85,13 +85,13 @@ uv run pytest tests/module/spec/glossary tests/model/module/spec/glossary -n 2
 uv run pytest tests/module/spec/clarification tests/module/spec/check -n 2
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): the whole suite passes.
 - [ruff check](tests-evidences/ruff-check.txt), [ruff format](tests-evidences/ruff-format.txt) and [mypy](tests-evidences/mypy.txt): clean.
 - [Ticket references](tests-evidences/ticket-refs.txt), [plan view](tests-evidences/plan-view.txt), [verdict](tests-evidences/verdict.json) and [onto develop](tests-evidences/onto-develop.txt).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - The plural rules of `GlossaryVariant._singular` are a conservative English heuristic; irregular plurals are left to the exact-pattern guard. The specifications fix no plural algorithm (TKT-8).
 - A DEBUG bound of 1,000 records for a run over the test project plus one page of 6,000 words is an acceptable proxy for "records grow with pages, not words". Before the fix the same page wrote more than 2,000 records.

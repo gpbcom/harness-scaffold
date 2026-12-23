@@ -1,4 +1,4 @@
-# T6.08: People and their approval roles
+# 🎫 T6.08: People and their approval roles
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - `hscaffold doctor` lists each person with their roles and records `team.me` in the personal settings when it is unset.
 - `hscaffold whoami` tells the user who they are, from the verified account or from the id they state, and `--set` records the id on plain Git. `git config` is never read for it.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **The team model:** `TeamConfig` validates the people, the roles and the approvers, in three before-validators and three after-validators, in [`src/hscaffold/model/core/config/team/config.py:41`](../../../src/hscaffold/model/core/config/team/config.py#L41) (people), [`:72`](../../../src/hscaffold/model/core/config/team/config.py#L72) (roles), [`:103`](../../../src/hscaffold/model/core/config/team/config.py#L103) (approvers), [`:127`](../../../src/hscaffold/model/core/config/team/config.py#L127) (unique people), [`:156`](../../../src/hscaffold/model/core/config/team/config.py#L156) (role names) and [`:177`](../../../src/hscaffold/model/core/config/team/config.py#L177) (known roles). Its errors carry a `location`.
 2. **The refusal with its line:** `HarnessConfigFile.load` catches the invalid configuration, asks `PeopleLine` for the line of the location, and re-raises the same exception type with `path, line N` in front, in [`src/hscaffold/core/config/file.py:308-318`](../../../src/hscaffold/core/config/file.py#L308-L318). `PeopleLine.find` walks the YAML nodes to find the line, in [`src/hscaffold/core/config/people/line/line.py:33`](../../../src/hscaffold/core/config/people/line/line.py#L33).
@@ -32,7 +32,7 @@ flowchart LR
     W -- record_me --> S
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -162,13 +162,13 @@ uv run pytest tests/convention -n 2
 
 The first shows the criteria, the second the convention rules.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 28645 passed, 30 skipped, on the ticket merged onto `origin/develop`.
 - [ruff check](tests-evidences/ruff-check.txt), [ruff format](tests-evidences/ruff-format.txt) and [mypy](tests-evidences/mypy.txt): passing.
 - [onto develop](tests-evidences/onto-develop.txt), [verdict](tests-evidences/verdict.json) (`passed: true`), [plan view](tests-evidences/plan-view.txt), [ticket refs](tests-evidences/ticket-refs.txt), [structure with open tickets](tests-evidences/structure-with-open-tickets.txt) and [planner facts](tests-evidences/planner-facts.md).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 None.
 

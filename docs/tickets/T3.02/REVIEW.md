@@ -1,17 +1,17 @@
-## T3.02: Review note (round 2, fixes confirmed)
+## 🎫 T3.02: Review note (round 2, fixes confirmed)
 
 **Verdict:** ✅ Approved · **Branch:** `feature/tickets` (uncommitted, ticket T3.02)
 
 The blocking finding from round 1 is fixed: each tool's code now stays in its own adapter.
 
-## What changed
+## 🆕 What changed
 
 - **Each adapter gives its own rules layout.** The base adapter has a new `AiToolAdapter.rule_layout()` that returns `None` by default. The four first-party adapters override it and return their own layout.
 - **`RuleRender` no longer knows any tool.** It takes the layouts that the setup and upgrade render steps collect from the adapters they loaded. Tests can still inject layouts directly.
 - **A circular import is avoided.** The layout files no longer import their adapters, so their tool ID and file path are written as text. Contract tests check that these still match each adapter.
 - **The test stand-in adapter returns the Claude Code layout.** It lives in `tests/lifecycle/echo.py`, which the person gave to task K22 in an approved plan change (Events table, 2026-12-14 15:09).
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 | Criterion | Evidence | Result |
 | --- | --- | --- |
@@ -24,7 +24,7 @@ The blocking finding from round 1 is fixed: each tool's code now stays in its ow
 
 ruff check, ruff format, mypy (1847 files) and pytest all pass on the ticket's changes merged onto `origin/develop` 9bde000c1741 (tests-evidences/verdict.json).
 
-## Look at first
+## 🔦 Look at first
 
 - **How `RuleRender` picks layouts:** it uses the injected layouts if there are any, otherwise the ones it is offered. See `src/hscaffold/module/rule/render/render.py` (`layout()` and `renderings()`).
 - **How layouts are collected:**
@@ -33,12 +33,12 @@ ruff check, ruff format, mypy (1847 files) and pytest all pass on the ticket's c
 - **New dependency from the adapter base to `module/`:** `src/hscaffold/adapter/ai/tool.py` now imports `hscaffold.module.rule.render.layout.layout.RuleLayout`, the engine interface that the layouts already used. The `layer-imports` and `pack-adapter-imports` checks pass.
 - **Identity, permissions, company data isolation:** this change touches none of them.
 
-## Assumptions accepted
+## 🧐 Assumptions accepted
 
 - **`Toolset.adapters(config, scope, scope)` loads every configured tool:** accepted. `RuleRender` still filters by the tools chosen in the configuration and by the files present, so criterion 2 still holds.
 - **A tool with no layout gets a WARNING and nothing rendered:** accepted. Both callers in `src/` always pass the adapters' layouts.
 
-## Follow-ups
+## 🔜 Follow-ups
 
 - The Claude Code, Cursor and Gemini layout docstrings should explain why their tool ID and path are written as text, as the Codex one does. Another option is one shared constant that both the adapter and its layout import.
 - The setup step loads every configured adapter again for each adapter it renders. Collect the layouts once per render instead.

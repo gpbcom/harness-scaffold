@@ -4,7 +4,7 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Purpose
+## 🧭 Purpose
 
 The technical coverage maps every technical topic SimpleERP covers (in its technical capabilities and challenges, its
 non-functional pages, its decisions, its design pages, and its coding rules, harness, CI, infrastructure and UX) to the
@@ -13,7 +13,7 @@ the interview covers everything SimpleERP covers, as the owner decided
 ([D30](../../../06-decisions/product/d30-requirements-interview-skill.md)). The page
 [technical coverage](../technical-coverage.md) is rendered from it.
 
-## Fields
+## 🏷️ Fields
 
 One row per SimpleERP topic (Proposed):
 
@@ -26,7 +26,7 @@ One row per SimpleERP topic (Proposed):
 | `gap` | Text | No | Set only for a topic judged out of a generic tool's scope, with its reason; then `covered-by` is empty | `None` |
 | `checked-against` | Text | Yes, once per file | The SimpleERP commit or date the list was last checked against | `2026-12-03` |
 
-## Relations
+## 🧬 Relations
 
 - Its `covered-by` IDs are topics of the question catalogue,
   [E-F11-02](../../../02-functional/f11-requirements-interview/data/e-f11-02-question-catalogue.md), each a
@@ -34,7 +34,7 @@ One row per SimpleERP topic (Proposed):
 - It is the evidence of
   [BR-F11-02](../../../02-functional/f11-requirements-interview/business-rules/br-f11-02-the-technical-catalogue-covers-every-technical-topic-simpleerp-covers.md).
 
-## Lifecycle
+## ♻️ Lifecycle
 
 | State | Meaning | Moved by |
 | --- | --- | --- |
@@ -46,13 +46,13 @@ One row per SimpleERP topic (Proposed):
 The list is written with the catalogue and re-checked in phase P10, against SimpleERP's specifications, design pages,
 rules and harness of that day, before SimpleERP moves onto the tool (Proposed).
 
-## Where it is stored
+## 📍 Where it is stored
 
 the section `interview-coverage.simpleerp` of `src/hscaffold/conf/app.yaml`, data shipped with the tool, beside the catalogue's section (Proposed, [D56](../../../06-decisions/technical/d56-the-engine-s-data-and-templates-in-one-conf-folder.md)).
 It is never copied into a project: a project's interview uses the catalogue, and the coverage only constrains how the
 catalogue changes.
 
-## Format and validation
+## 🛂 Format and validation
 
 YAML, rendered to the Markdown tables of [technical coverage](../technical-coverage.md). A test of the tool (Proposed):
 
@@ -63,12 +63,12 @@ YAML, rendered to the Markdown tables of [technical coverage](../technical-cover
 
 Each failure names the row, the field and the reason.
 
-## Used by
+## 🔗 Used by
 
 The tool's own tests, and the re-check of phase P10. No use case of a project reads it: [UC-F11-03](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-03-define-the-technical-requirements.md)
 asks the catalogue that the coverage constrains.
 
-## Open questions
+## ❓ Open questions
 
 None.
 

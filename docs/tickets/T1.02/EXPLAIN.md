@@ -1,4 +1,4 @@
-# T1.02: Manifest of managed files
+# 🎫 T1.02: Manifest of managed files
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - Generates a batch of files together with the manifest, so that a second run of the same input changes no file and not the manifest.
 - After a failure halfway, removes the files it created and records only what is really on disk.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Hash the content:** `ContentDigest.of` removes a leading byte order mark, turns CRLF into LF and returns `sha256:<hex>`, in [`src/hscaffold/managed/digests/digest.py:30`](../../../src/hscaffold/managed/digests/digest.py#L30).
 2. **Validate a managed file:** `ManagedFile` forbids extra keys and checks the path (relative, inside the root) and the override with one shared helper, in [`src/hscaffold/models/managed/managed_files/managed_file.py:64`](../../../src/hscaffold/models/managed/managed_files/managed_file.py#L64) and [`:88`](../../../src/hscaffold/models/managed/managed_files/managed_file.py#L88). Its kind is the enum of [`src/hscaffold/models/managed/enums.py:8`](../../../src/hscaffold/models/managed/enums.py#L8).
@@ -31,7 +31,7 @@ flowchart LR
     C --> S
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -88,14 +88,14 @@ uv run mypy src tests
 uv run ruff check src tests
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 2038 passed, 10 skipped.
 - [mypy](tests-evidences/mypy.txt): no issues in 376 source files.
 - [ruff check](tests-evidences/ruff-check.txt): passes.
 - [ruff format](tests-evidences/ruff-format.txt), [onto develop](tests-evidences/onto-develop.txt), [ticket references](tests-evidences/ticket-refs.txt), [plan view](tests-evidences/plan-view.txt) and [planner facts](tests-evidences/planner-facts.md).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - Generation neither refuses nor reports a batch file at a path the manifest does not list yet: it overwrites the file and gives it a full entry. This is the approved plan assumption, and the README says the same.
 

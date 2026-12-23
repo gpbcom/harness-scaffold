@@ -1,4 +1,4 @@
-# T3.01: Rule index, rule pages and enforcement registry
+# 🎫 T3.01: Rule index, rule pages and enforcement registry
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - `hscaffold rule check` prints the rules check report and exits non-zero on an unenforced rule, a reading-only rule, an entry with no page, a page with no entry, a deleted enforcer path or a registry entry for an unknown rule.
 - The steps that close a harness gap (fix, test that fails without it, rule with enforcers) are checked and a missing or non-proving test is named.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Command:** the `rule` group is registered as a sub-Typer with three commands, and holds no logic, in [`src/hscaffold/commands/rules/rule.py:78`](../../../src/hscaffold/commands/rules/rule.py#L78) with its commands at [`src/hscaffold/commands/rules/rule.py:91`](../../../src/hscaffold/commands/rules/rule.py#L91), [`src/hscaffold/commands/rules/rule.py:116`](../../../src/hscaffold/commands/rules/rule.py#L116) and [`src/hscaffold/commands/rules/rule.py:139`](../../../src/hscaffold/commands/rules/rule.py#L139). It is added to the main application in [`src/hscaffold/commands/hscaffold.py:105`](../../../src/hscaffold/commands/hscaffold.py#L105).
 2. **Settings:** each flow reads `harness.yaml` and its optional `rules` section (index path, pages folder, registry path, ID prefix, statement lines limit) through [`src/hscaffold/modules/rules/rules_flow.py:54`](../../../src/hscaffold/modules/rules/rules_flow.py#L54) and [`src/hscaffold/modules/rules/rules_flow.py:72`](../../../src/hscaffold/modules/rules/rules_flow.py#L72). The section is the model [`src/hscaffold/models/config/rules/rules_config.py:21`](../../../src/hscaffold/models/config/rules/rules_config.py#L21), hooked into [`src/hscaffold/models/config/harness_config/harness_config.py:109-122`](../../../src/hscaffold/models/config/harness_config/harness_config.py#L109-122).
@@ -35,7 +35,7 @@ flowchart LR
   R --> T
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -154,14 +154,14 @@ uv run pytest tests/conventions -n 2
 uv run ruff check src tests && uv run mypy src
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 8085 passed, 13 skipped, no warning.
 - [mypy](tests-evidences/mypy.txt) and [ruff check](tests-evidences/ruff-check.txt), [ruff format](tests-evidences/ruff-format.txt): pass.
 - [verdict](tests-evidences/verdict.json): `passed: true`.
 - [onto develop](tests-evidences/onto-develop.txt), [ticket refs](tests-evidences/ticket-refs.txt), [plan view](tests-evidences/plan-view.txt), [planner facts](tests-evidences/planner-facts.md), [structure with open tickets](tests-evidences/structure-with-open-tickets.txt).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 None.
 

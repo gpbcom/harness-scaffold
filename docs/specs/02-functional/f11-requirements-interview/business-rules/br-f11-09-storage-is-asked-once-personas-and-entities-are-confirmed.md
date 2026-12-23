@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 The storage topics, TT-34 Data storage and TT-35 Data model and schema migrations of the [question catalogue](../question-catalogue.md), wait until the person confirms that the personas and the entities are complete. Until then the interview asks the other topics.
 
-## Why
+## 💭 Why
 
 Storage chosen before the personas and entities are known is chosen blind, and the data model drafted later must follow what the person said ([UC-F11-09](../use-cases/uc-f11-09-draft-the-data-model-from-the-personas-and-entities.md)). The functional part already comes first. This rule makes the order a gate for storage.
 
-## Examples
+## 🔎 Examples
 
 | Case | Result |
 |---|---|
@@ -22,21 +22,21 @@ Storage chosen before the personas and entities are known is chosen blind, and t
 | A project with no personas or entities of its own to define | The two topics are `not-applicable` with their reason, and the gate is open ([BR-F11-01](br-f11-01-every-topic-is-answered-left-open-or-not-applicable-with-its-reason.md)) |
 | A topic other than TT-34 and TT-35 | Not held by this rule |
 
-## Applies to
+## 📍 Applies to
 
-- [UC-F11-03](../use-cases/uc-f11-03-define-the-technical-requirements.md)
-- [UC-F11-09](../use-cases/uc-f11-09-draft-the-data-model-from-the-personas-and-entities.md)
-- [E-F11-03](../data/e-f11-03-topic.md)
+- [📝 UC-F11-03](../use-cases/uc-f11-03-define-the-technical-requirements.md)
+- [📝 UC-F11-09](../use-cases/uc-f11-09-draft-the-data-model-from-the-personas-and-entities.md)
+- [🗃️ E-F11-03](../data/e-f11-03-topic.md)
 
-## Exceptions
+## 🚧 Exceptions
 
 The person lifts the gate for their project, as the table says. The tool asks and never refuses.
 
-## Configurable
+## 🎛️ Configurable
 
 No for the gate. The person's answer decides when it opens.
 
-## Open questions
+## ❓ Open questions
 
 None.
 

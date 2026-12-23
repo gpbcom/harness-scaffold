@@ -1,8 +1,8 @@
-# T1.12: Review note
+# 🎫 T1.12: Review note
 
 **Verdict:** ✅ Approved · **Branch:** `feature/tickets`
 
-## What changed
+## 🆕 What changed
 
 - `AntigravityAdapter` declares two scopes. The project scope (`.`) holds `AGENTS.md` and `.agents/` with its rules, rules index, agents, skills, hooks and `mcp_config.json`. The global scope (`~/.gemini/config`) holds only the instructions, the agents and the skills.
 - The headless command is `agy -p <prompt> --model <tier model> --output-format json`, run in the request's worktree, with no tool option.
@@ -10,7 +10,7 @@
 - `AntigravityRuleCheck` names every `.agents/rules/*.md` whose front matter the tool would drop: unclosed, invalid YAML, not a mapping, or holding any key at all, since `ACCEPTED_KEYS` is empty.
 - Four lacks with their replacements (commands, permissions, structured output, tool limits), plus a separate `ci_lacks()` for the CI sign-in, so that `HEADLESS` stays a capability on a person's machine. `AiToolId.ANTIGRAVITY` is added so that `harness.yaml` accepts the id.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 | Criterion | Evidence | Result |
 | --- | --- | --- |
@@ -24,14 +24,14 @@
 
 Checks: tests-evidences/pytest.txt (3088 passed, 10 skipped), mypy.txt (no issues), ruff-check.txt and ruff-format.txt clean, onto-develop.txt on 7aef43c.
 
-## Look at first
+## 🔦 Look at first
 
 - **Global scope boundary (BR-F3-05):** `GLOBAL_KINDS` and `_target_path`. Rules, hooks and the MCP config always take `.agents/`, and the global scope cannot hold them. Files: `src/hscaffold/adapters/ai/antigravity/antigravity_adapter.py`.
 - **User settings never targeted:** `USER_SETTINGS_PATH` is documentation only and is never returned as a path. Files: `antigravity_adapter.py`, `tests/adapters/ai/antigravity/antigravity_adapter/test_antigravity_adapter_lacks.py`.
 - **No secret or agent content in logs:** the reader logs only the exit code and the length of stderr, and the rule check logs only the file name and the exception type. Files: `src/hscaffold/adapters/ai/antigravity/outputs/output_reader.py`, `src/hscaffold/adapters/ai/antigravity/rules/rule_check.py`.
 - **Values not in the specifications:** the tier models, the tool names and the hook event names are borrowed from Gemini CLI (see the follow-ups). Files: `antigravity_adapter.py`, `templates/hooks.json`, `templates/agents/*.md`.
 
-## Assumptions accepted
+## 🧐 Assumptions accepted
 
 - Antigravity is marked Proposed pending Q14 everywhere (adapter READMEs, the config fields table): accepted, because Q14 is open.
 - Registration under `hscaffold.ai_tools` is left to T1.11: accepted, by the owner's decision of 2026-12-06.
@@ -40,7 +40,7 @@ Checks: tests-evidences/pytest.txt (3088 passed, 10 skipped), mypy.txt (no issue
 - Generic agent and skill prose, and skills that point to `hscaffold --help`: accepted, because the specifications give no text.
 - The mypy errors reported mid-run: resolved, as mypy.txt shows.
 
-## Follow-ups
+## 🔜 Follow-ups
 
 - Record as assumptions, Proposed with Q14, the Gemini-derived `TIER_MODELS`, `TOOL_NAMES` and hook events (`BeforeTool`/`AfterTool`). TICKET.md says no model names are fixed, but the code fixes three.
 - Record the empty `ACCEPTED_KEYS` (every front matter key is flagged) as an assumption.

@@ -1,19 +1,19 @@
-# T0.10: Progress
+# 🎫 T0.10: Progress
 
-**Status:** 🟡 Planned
+**Status:** 📋 Planned
 
 <!-- ticket:specs -->
 ## 📚 Specifications
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T10-01](../../specs/03-technical/t10-distribution/requirements/req-t10-01-frozen-binaries-for-every-platform.md)
-- [D17](../../specs/06-decisions/distribution/d17-install-channels.md)
+- [📌 REQ-T10-01](../../specs/03-technical/t10-distribution/requirements/req-t10-01-frozen-binaries-for-every-platform.md)
+- [📜 D17](../../specs/06-decisions/distribution/d17-install-channels.md)
 - [📌 REQ-T01-05: Packs and adapters found through a registry, third-party ones included](../../specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md)
-- [📦 T10 Distribution](../../specs/03-technical/t10-distribution/README.md)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
-- [⏱️ Performance](../../specs/05-non-functional/performance.md#measure)
-- [REQ-T01-03](../../specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)
+- [⚙️ T10 Distribution](../../specs/03-technical/t10-distribution/README.md)
+- [Platforms](../../specs/05-non-functional/platforms.md#measure)
+- [Performance](../../specs/05-non-functional/performance.md#measure)
+- [📌 REQ-T01-03](../../specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)
 <!-- /ticket:specs -->
 
 ## 🔜 Follow-ups
@@ -28,7 +28,7 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 | .claude/skills/readme/templates/README.md docs/tickets/LESSONS.md | The readme skill template still holds SimpleERP's AGPL-3.0 badge and 'AI-native ERP' footer, which is where the blocking finding came from. Adapt the template to Harness-Scaffold and record the lesson. checks.py's ruff evidence also covered only the tests files and not packaging/freeze/*.py, although CI runs `ruff check .` over packaging/. Both are outside this ticket's scope. |
 | .github/workflows/README.md | Line 100, the paragraph under the code graph, is one line of about 230 characters, while the rest of the page wraps at 120. Wrap it to match. Owning task: K09. |
 
-## 📝 Events
+## 📆 Events
 
 | Time | Event | By | Result |
 | --- | --- | --- | --- |

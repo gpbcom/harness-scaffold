@@ -1,4 +1,4 @@
-# T2.13: The `init` command wired end to end, with the resume
+# 🎫 T2.13: The `init` command wired end to end, with the resume
 
 **Plan:** 🟢 Approved
 
@@ -9,12 +9,12 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [FL-F1-01](../../specs/02-functional/f01-project-setup/flows/fl-f1-01-set-up-an-empty-project.md)
-- [D10](../../specs/06-decisions/product/d10-init-creates-the-harness-and-the-skeleton.md)
-- [UC-F1-09](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-09-resume-an-interrupted-setup.md)
-- [BR-F1-05](../../specs/02-functional/f01-project-setup/business-rules/br-f1-05-each-step-can-run-again-and-skips-what-is-done.md)
-- [BR-F1-01](../../specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md)
-- [D12](../../specs/06-decisions/product/d12-wizard-and-configuration-file.md)
+- [🔀 FL-F1-01](../../specs/02-functional/f01-project-setup/flows/fl-f1-01-set-up-an-empty-project.md)
+- [📜 D10](../../specs/06-decisions/product/d10-init-creates-the-harness-and-the-skeleton.md)
+- [📝 UC-F1-09](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-09-resume-an-interrupted-setup.md)
+- [📏 BR-F1-05](../../specs/02-functional/f01-project-setup/business-rules/br-f1-05-each-step-can-run-again-and-skips-what-is-done.md)
+- [📏 BR-F1-01](../../specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md)
+- [📜 D12](../../specs/06-decisions/product/d12-wizard-and-configuration-file.md)
 - [📝 UC-F1-01 Start the setup wizard](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md)
 - [📝 UC-F1-02 Choose the languages](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-02-choose-the-languages.md)
 - [📝 UC-F1-03 Choose the Git host and the project-management tool](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-03-choose-the-git-host-and-the-project-management-tool.md)
@@ -24,14 +24,14 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📝 UC-F1-07 Generate the skeleton and the harness](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md)
 - [📌 REQ-T01-03 Every command can run again and does nothing twice](../../specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)
 - [📌 REQ-T09-01 Rich prompts, summaries and progress bars](../../specs/03-technical/t09-terminal-experience/requirements/req-t09-01-rich-prompts-summaries-and-progress-bars.md)
-- [🔁 Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
+- [Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T2.13 wires `hscaffold init` from start to finish. It adds no command file: since T2.08, InitCommand already calls SetupLaunch. In SetupLaunch the plan first runs a new SetupInterruption, which resumes an interrupted setup through T2.09's SetupResume before any question and before a replay. When there is no setup to resume, the wizard path runs a new InitFlow, and the `--config` path stays T2.08's replay. InitFlow runs T2.05's SetupWizard, then a loop: a new WizardConfiguration turns the answers into a HarnessConfig, a new SetupPreview builds the S-F1-03 summary from PackSet, Toolset and SummaryBuilder, and T2.06's SummaryConfirmation asks y, n or e (edit goes back to one wizard step). After a yes it runs T2.07's SetupGeneration, which shows the progress and the done screen. The done screen is written once: SetupGeneration gains a public finish() that both run() and the resume use. The plan has 12 tasks in five waves. Wave 1 is six test-writer tasks: one per new class, the extended SetupLaunch tests, and an end-to-end suite in tests/e2e/inits/ that runs the real console script under a stdlib pseudo-terminal, one test file or more for each acceptance criterion, covering the screen order, the refusal, the kill-then-resume, the second run and the replay byte comparison. Then the implementer tasks in dependency order, and last a doc-writer task for the READMEs of src/hscaffold/modules/setup and tests/e2e. The planner facts found no committed interface for any prerequisite, so the interfaces pinned here come from the approved PLAN.md files of T2.05 to T2.09. The relayed user message "Done" was meant for the coordinator, not this planner: nothing in this plan was changed for it (TKT-19).
 
-## Assumptions
+## 🧐 Assumptions
 
 - The relayed user request ('Done', with an IDE-opened-file note) was addressed to the coordinator; nothing was done for it.
 - No Bash tool was available, so spec_ids.py and check_ticket.py could not be run. Links were built from page titles found by search and are unchecked by the script.
@@ -62,7 +62,7 @@ T2.13 wires `hscaffold init` from start to finish. It adds no command file: sinc
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -87,7 +87,7 @@ T2.13 wires `hscaffold init` from start to finish. It adds no command file: sinc
 | 4 | [K11](#k11) Wire SetupLaunch: the resume first, then InitFlow or the replay | 🐍 implementer | [K05](#k05), [K06](#k06), [K09](#k09), [K10](#k10) | [K12](#k12) |
 | 5 | [K12](#k12) READMEs and graphs of src/hscaffold/modules/setup and tests/e2e | 📝 doc-writer | [K11](#k11) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -135,7 +135,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests: WizardConfiguration turns the wizard answers into the HarnessConfig
 
@@ -155,10 +155,10 @@ flowchart LR
 Write the tests of WizardConfiguration and its errors before the code, pinned on the interface below. No prerequisite delivers the step from the answers the wizard holds in memory (WizardAnswers, T2.05) to the HarnessConfig that the summary shows and harness.yaml saves (T2.06). This class is that step.
 
 Applies:
-- [UC-F1-06](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-06-confirm-the-summary-and-save-harness-yaml.md): the summary is built from every answer.
-- [BR-F1-01](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md): building writes nothing.
-- [D12](docs/specs/06-decisions/product/d12-wizard-and-configuration-file.md): the wizard and the file are equal paths to the same setup.
-- [UC-F1-02](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-02-choose-the-languages.md) to [UC-F1-05](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-05-choose-the-modules.md): the answers of each step.
+- [📝 UC-F1-06](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-06-confirm-the-summary-and-save-harness-yaml.md): the summary is built from every answer.
+- [📏 BR-F1-01](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md): building writes nothing.
+- [📜 D12](docs/specs/06-decisions/product/d12-wizard-and-configuration-file.md): the wizard and the file are equal paths to the same setup.
+- [📝 UC-F1-02](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-02-choose-the-languages.md) to [UC-F1-05](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-05-choose-the-modules.md): the answers of each step.
 
 Cases:
 - Full answers give a config whose project, git, project_management, ai_tools (in order) and modules equal the answers.
@@ -209,11 +209,11 @@ Names used:
 Write the tests of SetupPreview before the code, pinned on the interface below. It builds the summary of what an interactive init will write. The answers become the config; the chosen packs give their skeleton files and the chosen AI tool adapters give theirs. T2.06's SummaryBuilder puts them in groups, in order, with harness.yaml last.
 
 Applies:
-- [UC-F1-06](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-06-confirm-the-summary-and-save-harness-yaml.md): main flow step 1.
-- [S-F1-03](docs/specs/02-functional/f01-project-setup/screens/s-f1-03-summary.md).
-- [BR-F1-01](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md).
-- [UC-F1-07](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md): what will be written.
-- [REQ-T09-01](docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-01-rich-prompts-summaries-and-progress-bars.md).
+- [📝 UC-F1-06](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-06-confirm-the-summary-and-save-harness-yaml.md): main flow step 1.
+- [🖥️ S-F1-03](docs/specs/02-functional/f01-project-setup/screens/s-f1-03-summary.md).
+- [📏 BR-F1-01](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md).
+- [📝 UC-F1-07](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md): what will be written.
+- [📌 REQ-T09-01](docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-01-rich-prompts-summaries-and-progress-bars.md).
 
 Cases, with the real Registry (the Python and TypeScript packs and the first-party AI adapters):
 - With languages python and claude-code at project scope, the groups are the python skeleton group (kind skeleton, step languages), then the claude-code group (kind ai-tool, step ai-tools). The summary's last group is harness.yaml.
@@ -263,10 +263,10 @@ Names used:
 Write the tests of SetupInterruption before the code, and add one test of the new SetupGeneration.finish to T2.07's TestSetupGeneration class in tests/setup/generations/test_generation.py. Keep that file's existing tests unchanged. All of it is pinned on the interface below.
 
 Applies:
-- [UC-F1-09](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-09-resume-an-interrupted-setup.md): the main flow, flows 4a and 2a, error flow 2 and acceptance criteria 1, 3, 4 and 5.
-- [BR-F1-05](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-05-each-step-can-run-again-and-skips-what-is-done.md).
-- [S-F1-04](docs/specs/02-functional/f01-project-setup/screens/s-f1-04-generation-progress.md): the Resume state and Ctrl+C with exit code 130.
-- [S-F1-05](docs/specs/02-functional/f01-project-setup/screens/s-f1-05-done-and-next-steps.md).
+- [📝 UC-F1-09](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-09-resume-an-interrupted-setup.md): the main flow, flows 4a and 2a, error flow 2 and acceptance criteria 1, 3, 4 and 5.
+- [📏 BR-F1-05](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-05-each-step-can-run-again-and-skips-what-is-done.md).
+- [🖥️ S-F1-04](docs/specs/02-functional/f01-project-setup/screens/s-f1-04-generation-progress.md): the Resume state and Ctrl+C with exit code 130.
+- [🖥️ S-F1-05](docs/specs/02-functional/f01-project-setup/screens/s-f1-05-done-and-next-steps.md).
 - [Reliability and repeatability](docs/specs/05-non-functional/reliability-and-repeatability.md#measure): NFR-REL-04.
 
 How to test:
@@ -378,13 +378,13 @@ Names used:
 Write the in-process tests of InitFlow before the code, pinned on the interface below. The source file needs several test classes, so its tests go in the folder tests/setup/init_flows/init_flow/ (AGENT.md, Tests), with the shared fixtures in conftest.py.
 
 Applies:
-- [FL-F1-01](docs/specs/02-functional/f01-project-setup/flows/fl-f1-01-set-up-an-empty-project.md): the flowchart and its errors.
-- [UC-F1-01](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md).
-- [UC-F1-06](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-06-confirm-the-summary-and-save-harness-yaml.md): flows 4a and 4b, Ctrl+C, and acceptance criterion 2.
-- [UC-F1-07](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md).
-- [BR-F1-01](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md).
-- [D10](docs/specs/06-decisions/product/d10-init-creates-the-harness-and-the-skeleton.md).
-- [D12](docs/specs/06-decisions/product/d12-wizard-and-configuration-file.md).
+- [🔀 FL-F1-01](docs/specs/02-functional/f01-project-setup/flows/fl-f1-01-set-up-an-empty-project.md): the flowchart and its errors.
+- [📝 UC-F1-01](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md).
+- [📝 UC-F1-06](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-06-confirm-the-summary-and-save-harness-yaml.md): flows 4a and 4b, Ctrl+C, and acceptance criterion 2.
+- [📝 UC-F1-07](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md).
+- [📏 BR-F1-01](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md).
+- [📜 D10](docs/specs/06-decisions/product/d10-init-creates-the-harness-and-the-skeleton.md).
+- [📜 D12](docs/specs/06-decisions/product/d12-wizard-and-configuration-file.md).
 - Screens [S-F1-01](docs/specs/02-functional/f01-project-setup/screens/s-f1-01-welcome-and-machine-check.md), [S-F1-02](docs/specs/02-functional/f01-project-setup/screens/s-f1-02-wizard-step.md), [S-F1-03](docs/specs/02-functional/f01-project-setup/screens/s-f1-03-summary.md), [S-F1-04](docs/specs/02-functional/f01-project-setup/screens/s-f1-04-generation-progress.md) and [S-F1-05](docs/specs/02-functional/f01-project-setup/screens/s-f1-05-done-and-next-steps.md).
 
 How to test:
@@ -477,10 +477,10 @@ Names used:
 Extend T2.08's TestSetupLaunch class in tests/setup/launches/test_launch.py so that it pins the launch order below. Keep its existing tests: with no terminal and no --config the result is still SESetupNoTerminalError, and --config still replays.
 
 Applies:
-- [UC-F1-09](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-09-resume-an-interrupted-setup.md): the trigger, with or without --config, and acceptance criterion 5.
-- [UC-F1-01](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md).
-- [D12](docs/specs/06-decisions/product/d12-wizard-and-configuration-file.md).
-- [BR-F1-05](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-05-each-step-can-run-again-and-skips-what-is-done.md).
+- [📝 UC-F1-09](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-09-resume-an-interrupted-setup.md): the trigger, with or without --config, and acceptance criterion 5.
+- [📝 UC-F1-01](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md).
+- [📜 D12](docs/specs/06-decisions/product/d12-wizard-and-configuration-file.md).
+- [📏 BR-F1-05](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-05-each-step-can-run-again-and-skips-what-is-done.md).
 - [Repository layout](docs/specs/03-technical/repository-layout.md#rules-of-the-layout): modules/setup/ holds the resume and the wiring, and the command holds no logic.
 
 New cases, in tmp_path:
@@ -544,15 +544,15 @@ Names used:
 Write the end-to-end tests of the acceptance criteria of TICKET.md. They run the installed console script `hscaffold` (Path(sys.executable).parent / "hscaffold") as a child process under a real pseudo-terminal, built with the standard library only (os.openpty or pty, subprocess, select, signal). The wizard needs a terminal, so a pipe would get SESetupNoTerminalError.
 
 Applies:
-- [FL-F1-01](docs/specs/02-functional/f01-project-setup/flows/fl-f1-01-set-up-an-empty-project.md).
-- [UC-F1-01](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md) to [UC-F1-07](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md).
-- [UC-F1-09](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-09-resume-an-interrupted-setup.md).
-- [BR-F1-01](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md).
-- [BR-F1-05](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-05-each-step-can-run-again-and-skips-what-is-done.md).
-- [D10](docs/specs/06-decisions/product/d10-init-creates-the-harness-and-the-skeleton.md).
-- [D12](docs/specs/06-decisions/product/d12-wizard-and-configuration-file.md).
-- [REQ-T01-03](docs/specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md).
-- [REQ-T09-01](docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-01-rich-prompts-summaries-and-progress-bars.md).
+- [🔀 FL-F1-01](docs/specs/02-functional/f01-project-setup/flows/fl-f1-01-set-up-an-empty-project.md).
+- [📝 UC-F1-01](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md) to [UC-F1-07](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md).
+- [📝 UC-F1-09](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-09-resume-an-interrupted-setup.md).
+- [📏 BR-F1-01](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md).
+- [📏 BR-F1-05](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-05-each-step-can-run-again-and-skips-what-is-done.md).
+- [📜 D10](docs/specs/06-decisions/product/d10-init-creates-the-harness-and-the-skeleton.md).
+- [📜 D12](docs/specs/06-decisions/product/d12-wizard-and-configuration-file.md).
+- [📌 REQ-T01-03](docs/specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md).
+- [📌 REQ-T09-01](docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-01-rich-prompts-summaries-and-progress-bars.md).
 - [Reliability and repeatability](docs/specs/05-non-functional/reliability-and-repeatability.md#measure): NFR-REL-01, NFR-REL-03 and NFR-REL-04.
 - Screens S-F1-01 to S-F1-05 (docs/specs/02-functional/f01-project-setup/screens/).
 
@@ -633,9 +633,9 @@ Names used:
 Build WizardConfiguration and its grouped errors exactly as the interface below pins them, so that tests/setup/configurations/ (K01) passes. It turns T2.05's WizardAnswers into the HarnessConfig that T2.06's summary and confirmation take.
 
 Applies:
-- [UC-F1-06](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-06-confirm-the-summary-and-save-harness-yaml.md).
-- [BR-F1-01](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md).
-- [D12](docs/specs/06-decisions/product/d12-wizard-and-configuration-file.md).
+- [📝 UC-F1-06](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-06-confirm-the-summary-and-save-harness-yaml.md).
+- [📏 BR-F1-01](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md).
+- [📜 D12](docs/specs/06-decisions/product/d12-wizard-and-configuration-file.md).
 - [Repository layout](docs/specs/03-technical/repository-layout.md#rules-of-the-layout): modules/setup/ holds the wizard, the summary, the generation, the replay and the resume.
 
 Rules (AGENT.md):
@@ -687,11 +687,11 @@ Names used:
 Build SetupPreview exactly as the interface below pins it, so that tests/setup/previews/ (K02) passes. It gathers the groups of files the chosen packs and AI tool adapters will write, and builds the SetupSummary with T2.06's SummaryBuilder. T2.06's SummaryConfirmation then displays it and asks.
 
 Applies:
-- [UC-F1-06](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-06-confirm-the-summary-and-save-harness-yaml.md): main flow step 1.
-- [S-F1-03](docs/specs/02-functional/f01-project-setup/screens/s-f1-03-summary.md).
-- [BR-F1-01](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md).
-- [UC-F1-07](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md).
-- [REQ-T09-01](docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-01-rich-prompts-summaries-and-progress-bars.md).
+- [📝 UC-F1-06](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-06-confirm-the-summary-and-save-harness-yaml.md): main flow step 1.
+- [🖥️ S-F1-03](docs/specs/02-functional/f01-project-setup/screens/s-f1-03-summary.md).
+- [📏 BR-F1-01](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md).
+- [📝 UC-F1-07](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md).
+- [📌 REQ-T09-01](docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-01-rich-prompts-summaries-and-progress-bars.md).
 
 Rules (AGENT.md):
 - Entity folder with an empty __init__.py.
@@ -741,12 +741,12 @@ Build SetupInterruption exactly as the interface below pins it, so that tests/se
 SetupInterruption is the bridge T2.09 left open: SetupResume needs a SetupStepRunner. SetupInterruption builds T2.07's StepPerformer from the saved harness.yaml, runs SetupResume, then ends like UC-F1-07 with the done screen.
 
 Applies:
-- [UC-F1-09](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-09-resume-an-interrupted-setup.md): the main flow, flows 4a and 2a, the error flows and its flowchart.
-- [BR-F1-05](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-05-each-step-can-run-again-and-skips-what-is-done.md).
-- [S-F1-04](docs/specs/02-functional/f01-project-setup/screens/s-f1-04-generation-progress.md): the Resume state and Ctrl+C (exit code 130, Proposed).
-- [S-F1-05](docs/specs/02-functional/f01-project-setup/screens/s-f1-05-done-and-next-steps.md).
-- [UC-F1-07](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md).
-- [REQ-T01-03](docs/specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md).
+- [📝 UC-F1-09](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-09-resume-an-interrupted-setup.md): the main flow, flows 4a and 2a, the error flows and its flowchart.
+- [📏 BR-F1-05](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-05-each-step-can-run-again-and-skips-what-is-done.md).
+- [🖥️ S-F1-04](docs/specs/02-functional/f01-project-setup/screens/s-f1-04-generation-progress.md): the Resume state and Ctrl+C (exit code 130, Proposed).
+- [🖥️ S-F1-05](docs/specs/02-functional/f01-project-setup/screens/s-f1-05-done-and-next-steps.md).
+- [📝 UC-F1-07](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md).
+- [📌 REQ-T01-03](docs/specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md).
 - [Reliability and repeatability](docs/specs/05-non-functional/reliability-and-repeatability.md#measure).
 
 Rules (AGENT.md):
@@ -853,14 +853,14 @@ Build InitFlow exactly as the interface below pins it, so that tests/setup/init_
 - the generation with its progress and its done screen.
 
 Applies:
-- [FL-F1-01](docs/specs/02-functional/f01-project-setup/flows/fl-f1-01-set-up-an-empty-project.md).
-- [UC-F1-01](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md) to [UC-F1-05](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-05-choose-the-modules.md).
-- [UC-F1-06](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-06-confirm-the-summary-and-save-harness-yaml.md): flows 4a and 4b (exit 0), and Ctrl+C before the answer.
-- [UC-F1-07](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md).
-- [BR-F1-01](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md).
-- [D10](docs/specs/06-decisions/product/d10-init-creates-the-harness-and-the-skeleton.md).
-- [D12](docs/specs/06-decisions/product/d12-wizard-and-configuration-file.md).
-- [REQ-T09-01](docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-01-rich-prompts-summaries-and-progress-bars.md).
+- [🔀 FL-F1-01](docs/specs/02-functional/f01-project-setup/flows/fl-f1-01-set-up-an-empty-project.md).
+- [📝 UC-F1-01](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md) to [UC-F1-05](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-05-choose-the-modules.md).
+- [📝 UC-F1-06](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-06-confirm-the-summary-and-save-harness-yaml.md): flows 4a and 4b (exit 0), and Ctrl+C before the answer.
+- [📝 UC-F1-07](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md).
+- [📏 BR-F1-01](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md).
+- [📜 D10](docs/specs/06-decisions/product/d10-init-creates-the-harness-and-the-skeleton.md).
+- [📜 D12](docs/specs/06-decisions/product/d12-wizard-and-configuration-file.md).
+- [📌 REQ-T09-01](docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-01-rich-prompts-summaries-and-progress-bars.md).
 - Screens S-F1-01 to S-F1-05 (docs/specs/02-functional/f01-project-setup/screens/).
 - [Repository layout](docs/specs/03-technical/repository-layout.md#rules-of-the-layout).
 
@@ -953,13 +953,13 @@ The command class in src/hscaffold/commands/init/init.py is not changed: it hold
 This task makes the end-to-end tests of tests/e2e/inits/ (K06) and the extended tests/setup/launches/test_launch.py (K05) pass, and keeps T2.08's tests passing: tests/setup/commands and tests/e2e/replays.
 
 Applies:
-- [FL-F1-01](docs/specs/02-functional/f01-project-setup/flows/fl-f1-01-set-up-an-empty-project.md).
-- [UC-F1-09](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-09-resume-an-interrupted-setup.md): the trigger, with or without --config.
-- [BR-F1-01](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md).
-- [BR-F1-05](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-05-each-step-can-run-again-and-skips-what-is-done.md).
-- [D10](docs/specs/06-decisions/product/d10-init-creates-the-harness-and-the-skeleton.md).
-- [D12](docs/specs/06-decisions/product/d12-wizard-and-configuration-file.md).
-- [REQ-T01-03](docs/specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md).
+- [🔀 FL-F1-01](docs/specs/02-functional/f01-project-setup/flows/fl-f1-01-set-up-an-empty-project.md).
+- [📝 UC-F1-09](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-09-resume-an-interrupted-setup.md): the trigger, with or without --config.
+- [📏 BR-F1-01](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md).
+- [📏 BR-F1-05](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-05-each-step-can-run-again-and-skips-what-is-done.md).
+- [📜 D10](docs/specs/06-decisions/product/d10-init-creates-the-harness-and-the-skeleton.md).
+- [📜 D12](docs/specs/06-decisions/product/d12-wizard-and-configuration-file.md).
+- [📌 REQ-T01-03](docs/specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md).
 - [Repository layout](docs/specs/03-technical/repository-layout.md#rules-of-the-layout).
 
 Rules (AGENT.md):
@@ -1038,7 +1038,7 @@ The container folders' READMEs (src/hscaffold/modules/README.md, src/hscaffold/R
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>
@@ -1248,7 +1248,7 @@ The container folders' READMEs (src/hscaffold/modules/README.md, src/hscaffold/R
 
 </details>
 
-## Files
+## 📁 Files
 
 - `docs/tickets/T2.13/PLAN.md`: this plan.
 - `docs/tickets/T2.13/tests-evidences/.gitkeep`: placeholder so the evidence folder exists.

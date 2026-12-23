@@ -1,4 +1,4 @@
-# T3.32: Clarification questions in place of refusals
+# 🎫 T3.32: Clarification questions in place of refusals
 
 **Plan:** 🟢 Approved
 
@@ -9,18 +9,18 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [E-F4-06](../../specs/02-functional/f04-specifications/data/e-f4-06-clarification-question.md)
-- [BR-F4-08](../../specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)
-- [S-F4-02](../../specs/02-functional/f04-specifications/screens/s-f4-02-clarification-questions.md)
-- [FL-F4-03](../../specs/02-functional/f04-specifications/flows/fl-f4-03-from-a-change-to-its-clarifications.md)
+- [🗃️ E-F4-06](../../specs/02-functional/f04-specifications/data/e-f4-06-clarification-question.md)
+- [📏 BR-F4-08](../../specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)
+- [🖥️ S-F4-02](../../specs/02-functional/f04-specifications/screens/s-f4-02-clarification-questions.md)
+- [🔀 FL-F4-03](../../specs/02-functional/f04-specifications/flows/fl-f4-03-from-a-change-to-its-clarifications.md)
 - [📜 D47 V2 keeps today's behaviour and asks when in doubt](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T3.32 adds the clarification question (E-F4-06), the module that raises, lists, asks and records questions, and their place in `hscaffold spec check`, apart from the failures and never changing the exit code (BR-F4-08, D47). The plan has 19 tasks. Wave 1 is eight test-writer tasks. Then come the models (K09, K10); the page edit, record and report (K11 to K13, in parallel once their models exist); the flow with the base class of the semantic checks (K14); `SpecCheck` with its JSON format (K15); and the `--format` option (K16). Three README tasks close it (K17 to K19). No semantic check ships here: the flow is proved with stand-in checks, so a project with no such check gets exactly today's output, files and exit codes. Two README folders this ticket must update are held by open tickets: `src/hscaffold/module/spec/` by T5.28 and `src/hscaffold/command/` by T5.07. `check_plan.py` requires both, so the start rule makes T3.32 wait for those two tickets.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The ticket graph gives T3.32 the prerequisites T0.09 and T3.07; they are taken as merged on `develop`.
 - The command name `hscaffold spec check`, the field names of E-F4-06 and the storage in `.hscaffold/clarifications/<run>.json` are Proposed in the specifications; the ticket takes them as written, to be confirmed by the owner.
@@ -47,7 +47,7 @@ T3.32 adds the clarification question (E-F4-06), the module that raises, lists, 
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -82,7 +82,7 @@ T3.32 adds the clarification question (E-F4-06), the module that raises, lists, 
 | 8 | [K18](#k18) README of the specifications module | 📝 doc-writer | [K15](#k15), [K16](#k16) | none |
 | 8 | [K19](#k19) README of the commands | 📝 doc-writer | [K16](#k16) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -155,7 +155,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the clarification enums, the edit and the option
 
@@ -979,7 +979,7 @@ Update the passages about `spec check` only: the usage examples, the option and 
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

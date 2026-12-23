@@ -4,17 +4,17 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Summary
+## 📑 Summary
 
 From a roadmap ticket to an approved plan: the ticket is opened, the facts are collected, the planner writes the task graph, the engine renders `PLAN.md`, and the run waits for the person's approval.
 
-## Personas
+## 👤 Personas
 
-- [U02 Developer](../../../01-users/personas/u02-developer.md)
-- [U05 Product owner](../../../01-users/personas/u05-product-owner.md)
-- [U01 Team lead](../../../01-users/personas/u01-team-lead.md)
+- [👤 U02 Developer](../../../01-users/personas/u02-developer.md)
+- [👤 U05 Product owner](../../../01-users/personas/u05-product-owner.md)
+- [👤 U01 Team lead](../../../01-users/personas/u01-team-lead.md)
 
-## Flowchart
+## 🔀 Flowchart
 
 ```mermaid
 flowchart TD
@@ -36,7 +36,7 @@ flowchart TD
     I -->|"agent tries to approve"| X3["Error: refused"]
 ```
 
-## Sequence diagram
+## 🎬 Sequence diagram
 
 ```mermaid
 sequenceDiagram
@@ -59,14 +59,14 @@ sequenceDiagram
     PO->>HS: set Plan to Approved
 ```
 
-## Steps
+## 👣 Steps
 
 1. Open the ticket: [UC-F5-01](../../../02-functional/f05-tickets/use-cases/uc-f5-01-open-a-ticket-from-the-roadmap.md).
 2. Claim the ticket: the verified assignee is shown, confirmed and written before any agent starts ([BR-F5-11](../../../02-functional/f05-tickets/business-rules/br-f5-11-a-verified-assignee-before-a-ticket-is-planned-or-run.md), [UC-F9-03](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-03-claim-a-ticket.md)).
 3. Plan it as a task graph, with the pack the person chose, `default` otherwise ([UC-F5-12](../../../02-functional/f05-tickets/use-cases/uc-f5-12-choose-the-workflow-pack-of-a-ticket.md), [UC-F5-02](../../../02-functional/f05-tickets/use-cases/uc-f5-02-plan-a-ticket-as-a-task-graph.md)).
 4. Approve the plan: [UC-F5-03](../../../02-functional/f05-tickets/use-cases/uc-f5-03-approve-a-plan.md). The flow ends here; the run is [FL-F5-02](../../../02-functional/f05-tickets/flows/fl-f5-02-run-a-ticket.md).
 
-## Errors
+## 🚨 Errors
 
 - A ticket citing an item that does not exist, or no specification that settles it, stops at step 1 ([BR-F5-06](../../../02-functional/f05-tickets/business-rules/br-f5-06-a-ticket-states-nothing-the-specifications-and-the-roadmap-do-not-state.md)).
 - A ticket assigned to someone else, or that nobody can confirm, stops at step 2 before any agent starts ([BR-F5-11](../../../02-functional/f05-tickets/business-rules/br-f5-11-a-verified-assignee-before-a-ticket-is-planned-or-run.md)).
@@ -74,7 +74,7 @@ sequenceDiagram
 - A plan that seems to miss something gets a question beside it, never a refusal ([BR-F5-14](../../../02-functional/f05-tickets/business-rules/br-f5-14-the-plan-check-asks-about-what-a-plan-seems-to-miss.md)).
 - A plan that changes after approval returns to awaiting approval ([BR-F5-01](../../../02-functional/f05-tickets/business-rules/br-f5-01-nothing-is-built-before-a-person-approves-the-plan.md)).
 
-## Open questions
+## ❓ Open questions
 
 None.
 

@@ -1,8 +1,8 @@
-# T1.05: Implementation choices
+# 🎫 T1.05: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - A fake adapter passes the contract, an undeclared scope is refused by name, a lack is reported, and a missing executable gives an answer ([TICKET.md](TICKET.md)).
 - Models are Pydantic, in `models/`, which imports only `models` and `exceptions`, never logs and has no `@classmethod` (D37, [AGENT.md](../../../AGENT.md)).
@@ -11,21 +11,21 @@
 - The suite runs on the three systems of the [Platforms](../../specs/05-non-functional/platforms.md#measure) budget.
 - Nothing is invented (TKT-8): a question the specifications leave open gets the most conservative option.
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | Where the shared rules live | Concrete public methods in one ABC, abstract private hooks | Each adapter implements the full interface | Adapters cannot override the checks |
-| [D2](#d2) | Where the interface and its errors sit | ABC directly in `adapters/ai/`, errors in `models/ai_adapters/exceptions/` | A sub-folder `adapters/ai/exceptions/` | Errors are away from the adapter |
-| [D3](#d3) | Where the fake sits | `tests/contracts/ai_adapters/fakes/` | `src/hscaffold/adapters/ai/` | Not importable by the product |
-| [D4](#d4) | Global scope and repository-only kinds | Refused in `ScopeSpec` and again in `files()` | One of the two only | Two checks to keep aligned |
-| [D5](#d5) | Which kinds are repository-only | rule, hook, ci, skeleton | A wider or narrower list | May need widening |
-| [D6](#d6) | `adapter_id` on errors and the catalogue test | Required, `_build` inspects the signature | Special-case by `issubclass`, or change the signature | One `type: ignore[call-arg]` |
-| [D7](#d7) | Size of the data models | ScopeSpec and AgentRequest subsets | The full E-F3-03 and I-T06-01 shapes | T6 and T7 add fields |
-| [D8](#d8) | Stand-in and "unavailable" | `sys.executable`, `installed=False` | A real tool or a script | Version not exercised |
-| [D9](#d9) | `read_output` in the contract | Left out for now | Check it now | Gap until T1.06 |
+| [📜 D1](#d1) | Where the shared rules live | Concrete public methods in one ABC, abstract private hooks | Each adapter implements the full interface | Adapters cannot override the checks |
+| [📜 D2](#d2) | Where the interface and its errors sit | ABC directly in `adapters/ai/`, errors in `models/ai_adapters/exceptions/` | A sub-folder `adapters/ai/exceptions/` | Errors are away from the adapter |
+| [📜 D3](#d3) | Where the fake sits | `tests/contracts/ai_adapters/fakes/` | `src/hscaffold/adapters/ai/` | Not importable by the product |
+| [📜 D4](#d4) | Global scope and repository-only kinds | Refused in `ScopeSpec` and again in `files()` | One of the two only | Two checks to keep aligned |
+| [📜 D5](#d5) | Which kinds are repository-only | rule, hook, ci, skeleton | A wider or narrower list | May need widening |
+| [📜 D6](#d6) | `adapter_id` on errors and the catalogue test | Required, `_build` inspects the signature | Special-case by `issubclass`, or change the signature | One `type: ignore[call-arg]` |
+| [📜 D7](#d7) | Size of the data models | ScopeSpec and AgentRequest subsets | The full E-F3-03 and I-T06-01 shapes | T6 and T7 add fields |
+| [📜 D8](#d8) | Stand-in and "unavailable" | `sys.executable`, `installed=False` | A real tool or a script | Version not exercised |
+| [📜 D9](#d9) | `read_output` in the contract | Left out for now | Check it now | Gap until T1.06 |
 
-## <a id="d1"></a>D1: Where the shared rules live
+## <a id="d1"></a>📜 D1: Where the shared rules live
 
 **Chosen:** public methods concrete in the base class, tool parts as private abstract hooks · **Where:** [`ai_tool_adapter.py:32`](../../../src/hscaffold/adapters/ai/ai_tool_adapter.py#L32), [`ai_tool_adapter.py:185`](../../../src/hscaffold/adapters/ai/ai_tool_adapter.py#L185) · **Source:** read from the diff, PLAN.md
 
@@ -38,7 +38,7 @@
 
 **Revisit when:** a tool needs a different scope rule than the base gives.
 
-## <a id="d2"></a>D2: Where the interface and its errors sit
+## <a id="d2"></a>📜 D2: Where the interface and its errors sit
 
 **Chosen:** one ABC directly in `adapters/ai/`, the SEAdapter family in [`adapter_errors.py:11`](../../../src/hscaffold/models/ai_adapters/exceptions/adapter_errors.py#L11) · **Source:** PLAN.md, accepted by the reviewer
 
@@ -51,7 +51,7 @@
 
 **Revisit when:** the scanner learns to exempt shared sub-folders.
 
-## <a id="d3"></a>D3: Where the fake sits
+## <a id="d3"></a>📜 D3: Where the fake sits
 
 **Chosen:** [`fake_ai_tool_adapter.py:24`](../../../tests/contracts/ai_adapters/fakes/fake_ai_tool_adapter.py#L24) in `tests/` · **Source:** PLAN.md, accepted
 
@@ -64,7 +64,7 @@
 
 **Revisit when:** a command of the product needs a dry-run adapter.
 
-## <a id="d4"></a>D4: Global scope and repository-only kinds
+## <a id="d4"></a>📜 D4: Global scope and repository-only kinds
 
 **Chosen:** refused in [`scope_spec.py:116`](../../../src/hscaffold/models/ai_adapters/scope_specs/scope_spec.py#L116) and in [`files()`](../../../src/hscaffold/adapters/ai/ai_tool_adapter.py#L211) · **Source:** read from the diff
 
@@ -77,7 +77,7 @@
 
 **Revisit when:** the set of repository-only kinds changes.
 
-## <a id="d5"></a>D5: Which kinds are repository-only
+## <a id="d5"></a>📜 D5: Which kinds are repository-only
 
 **Chosen:** rule, hook, ci, skeleton, at [`scope_spec.py:33`](../../../src/hscaffold/models/ai_adapters/scope_specs/scope_spec.py#L33) · **Source:** PLAN.md, accepted as the conservative reading (TKT-8)
 
@@ -90,7 +90,7 @@
 
 **Revisit when:** Q10 is decided or a tool needs a hook at the global scope.
 
-## <a id="d6"></a>D6: `adapter_id` on errors and the catalogue test
+## <a id="d6"></a>📜 D6: `adapter_id` on errors and the catalogue test
 
 **Chosen:** `adapter_id` required on SEAdapterError; `_build` inspects the signature · **Where:** [`test_exception_catalog.py:41-45`](../../../tests/exceptions/test_exception_catalog.py#L41-L45) · **Source:** K03, approved by the person
 
@@ -104,7 +104,7 @@
 
 **Revisit when:** a second family takes extra arguments, which may call for a shared convention.
 
-## <a id="d7"></a>D7: Size of the data models
+## <a id="d7"></a>📜 D7: Size of the data models
 
 **Chosen:** ScopeSpec with name, root, kinds; AgentRequest and AgentOutput as subsets · **Source:** PLAN.md, accepted
 
@@ -117,7 +117,7 @@
 
 **Revisit when:** T6 or T7 starts.
 
-## <a id="d8"></a>D8: Stand-in executable and "not installed"
+## <a id="d8"></a>📜 D8: Stand-in executable and "not installed"
 
 **Chosen:** `sys.executable`, and `ToolAvailability(installed=False)` at [`ai_tool_adapter.py:275`](../../../src/hscaffold/adapters/ai/ai_tool_adapter.py#L275) · **Source:** PLAN.md, accepted
 
@@ -130,7 +130,7 @@
 
 **Revisit when:** a real adapter needs its stand-in.
 
-## <a id="d9"></a>D9: `read_output` in the contract
+## <a id="d9"></a>📜 D9: `read_output` in the contract
 
 **Chosen:** left out of the cross-adapter contract · **Source:** PLAN.md, accepted
 
@@ -143,7 +143,7 @@
 
 **Revisit when:** the first real adapter of T1.06 to T1.09 lands.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 - The repository-only kinds are rule, hook, ci and skeleton: supports [D4](#d4) and [D5](#d5).
 - The fake is in `tests/` and the ABC sits flat in `adapters/ai/`: supports [D2](#d2) and [D3](#d3).

@@ -4,11 +4,11 @@
 
 **Status:** ✅ decided by the owner on 2026-12-03
 
-## Context
+## 🗺️ Context
 
 After the interview, the work could start from specifications, a design document or code.
 
-## Options
+## ⚖️ Options
 
 | Option | Trade-off |
 |---|---|
@@ -16,19 +16,19 @@ After the interview, the work could start from specifications, a design document
 | One design document | Faster, less complete |
 | Design document, then code | Code starts before the design is reviewed |
 
-## Choice
+## 🔑 Choice
 
 Harness-Scaffold is first specified in SimpleERP's format with a phased roadmap, reviewed by the owner before any code.
 
-## Decided by
+## 🖋️ Decided by
 
 The owner, in the founding interview of 2026-12-03 ([record](../../../INTERVIEW.md)).
 
-## Consequences
+## 🌱 Consequences
 
 - These pages.
 
-## Related
+## 🔗 Related
 
 [Roadmap](../../00-vision/roadmap/README.md)
 

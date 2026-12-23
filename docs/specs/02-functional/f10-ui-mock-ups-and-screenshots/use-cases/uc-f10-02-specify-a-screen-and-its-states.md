@@ -4,38 +4,38 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Summary
+## 📑 Summary
 
 A [U05](../../../01-users/personas/u05-product-owner.md) or a [U08](../../../01-users/personas/u08-product-designer.md) writes the specification of a screen, or of a list view, from the GUI template: its purpose, personas, fields, actions and every state it can be in, one page per screen, so that each state can get a mock-up.
 
-## Personas
+## 👤 Personas
 
 [U05](../../../01-users/personas/u05-product-owner.md), [U08](../../../01-users/personas/u08-product-designer.md), [U02](../../../01-users/personas/u02-developer.md).
 
-## Goal
+## 🎯 Goal
 
 A screen page exists with its next free ID, its template's sections in order and none blank, and its States section lists every state, the entities it shows and the personas who see it, ready for the mock-ups to be drawn ([E-F10-02](../../../02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-02-screen-state.md)).
 
-## Trigger
+## ⚡ Trigger
 
 The command `hscaffold spec new s --owner <owner> --title "<title>" [--variant list]` (Proposed: with `gui` declared, kind `s` uses the GUI screen template instead of the terminal one, and `--variant list` the list-view template; the kinds are those of [UC-F4-02](../../../02-functional/f04-specifications/use-cases/uc-f4-02-create-a-page-with-its-next-free-id.md)), run by a person or an agent.
 
-## Frequency
+## ⏰ Frequency
 
 Once per screen, then whenever its states, fields or personas change. Many times a day while a front end is specified.
 
-## Preconditions
+## 🛫 Preconditions
 
 - A graphical interface is declared ([UC-F10-01](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-01-declare-the-graphical-interfaces-of-the-project.md), [BR-F10-01](../../../02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-01-only-a-project-with-a-graphical-interface-has-mock-ups-and-screenshots.md)).
 - The owner is a functional capability whose folder exists.
 - The entities the screen shows have their pages ([E-F4-01](../../../02-functional/f04-specifications/data/e-f4-01-specification-page.md)), and the personas theirs.
 
-## Postconditions
+## 🛬 Postconditions
 
 - **Success:** one new page, ID `S-F<n>-NN`, for a screen or a list view alike, its navigation and Contents row in place. Once filled, its States section lists each state with the personas, the entities and the devices.
 - **Failure:** no page, no ID taken, nothing changed.
 
-## Main flow
+## 👣 Main flow
 
 1. The persona runs `hscaffold spec new s --owner F6 --title "Customer list"`.
 2. `hscaffold` checks that the capability is on ([BR-F10-01](../../../02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-01-only-a-project-with-a-graphical-interface-has-mock-ups-and-screenshots.md)).
@@ -44,14 +44,14 @@ Once per screen, then whenever its states, fields or personas change. Many times
 5. In the States section the persona lists each state from `gui.states`, what it shows, the shown entities with the entity states that change the screen, and the devices ([BR-F10-02](../../../02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-02-every-state-of-every-screen-has-its-mock-up.md)).
 6. The persona runs `hscaffold spec check`: the sections, IDs, links and navigation pass ([UC-F4-03](../../../02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md)).
 
-## Alternative flows
+## 🛤️ Alternative flows
 
 - **1a. A list view.** `--variant list` (Proposed) gives the list-view template, with its columns, filters, sorting and bulk actions sections (Proposed).
 - **1b. Several pages at once.** `--batch <file.json>` as in [UC-F4-02](../../../02-functional/f04-specifications/use-cases/uc-f4-02-create-a-page-with-its-next-free-id.md).
 - **5a. A state a person never sees.** The row says `images: none: <reason>` and gets no mock-up.
 - **5b. A screen shared by several personas.** The page lists each persona with what they see differently; one mock-up is drawn per persona who differs ([BR-F10-03](../../../02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-03-mock-ups-show-fictional-data-from-the-entities-as-each-persona-sees-it.md)).
 
-## Error flows
+## 🚨 Error flows
 
 - **2a. No interface declared.** The command prints "no graphical interface declared" and exits 2, creating nothing ([BR-F10-01](../../../02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-01-only-a-project-with-a-graphical-interface-has-mock-ups-and-screenshots.md)).
 - **3a. Unknown owner or kind.** As [UC-F4-02](../../../02-functional/f04-specifications/use-cases/uc-f4-02-create-a-page-with-its-next-free-id.md): the kinds or the folder expected are named, and nothing is created.
@@ -59,36 +59,36 @@ Once per screen, then whenever its states, fields or personas change. Many times
 - **5d. A state row with no persona or no device.** Reported with the page and line.
 - **6a. A blank section.** [UC-F4-03](../../../02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md) reports it.
 
-## Business rules
+## 📏 Business rules
 
 [BR-F10-01](../../../02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-01-only-a-project-with-a-graphical-interface-has-mock-ups-and-screenshots.md), [BR-F10-02](../../../02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-02-every-state-of-every-screen-has-its-mock-up.md), [BR-F10-03](../../../02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-03-mock-ups-show-fictional-data-from-the-entities-as-each-persona-sees-it.md), [BR-F4-01](../../../02-functional/f04-specifications/business-rules/br-f4-01-one-page-per-item-with-its-id.md), [BR-F4-03](../../../02-functional/f04-specifications/business-rules/br-f4-03-a-page-keeps-its-template-s-sections-in-order-none-blank.md).
 
-## Entities
+## 🗃️ Entities
 
 [E-F10-01](../../../02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-01-graphical-interface.md), [E-F10-02](../../../02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-02-screen-state.md), [E-F4-01](../../../02-functional/f04-specifications/data/e-f4-01-specification-page.md), [E-F4-02](../../../02-functional/f04-specifications/data/e-f4-02-specification-id.md).
 
-## Commands and configuration
+## 🎛️ Commands and configuration
 
 - `hscaffold spec new s --owner <owner> --title "<title>" [--variant list]` (Proposed).
 - `harness.yaml`: `gui.interfaces`, `gui.states`, `specs.folder`, `specs.templates` (Proposed).
 
-## Files written
+## 📁 Files written
 
 - The new page, the previous page's next link, the Contents row. Nothing outside `specs.folder`.
 
-## Adapters involved
+## 🪛 Adapters involved
 
 - None: the page is created deterministically.
 
-## AI involvement
+## 🤖 AI involvement
 
 Agents may fill the page from the interview record or from an existing design ([UC-F10-08](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-08-draw-the-screen-specifications-from-the-code-and-the-screenshots.md) is for existing applications). They never number the page, write navigation by hand, or invent a field, state or persona the specifications do not hold: an unknown is marked "(Proposed)" ([BR-F4-04](../../../02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md)).
 
-## Terminal screens
+## 🖥️ Terminal screens
 
 None: the command prints one line, `<ID> <path>`.
 
-## Flowchart
+## 🔀 Flowchart
 
 ```mermaid
 flowchart TD
@@ -113,7 +113,7 @@ flowchart TD
     K -->|yes| L["Screen specified, ready for mock-ups"]
 ```
 
-## Sequence diagram
+## 🎬 Sequence diagram
 
 ```mermaid
 sequenceDiagram
@@ -134,7 +134,7 @@ sequenceDiagram
     H-->>Persona: report
 ```
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given a project that declares a web interface, when `hscaffold spec new s --owner F6 --title "Customer list"` runs, then a page with the next free `S-F6-NN` ID exists with the template's sections.
 2. Given a project that declares none, when the same command runs, then it exits 2, says no graphical interface is declared, and creates no file.
@@ -143,16 +143,16 @@ sequenceDiagram
 5. Given two runs started together, when both finish, then the two IDs differ, on Windows, macOS and Linux.
 6. Given a filled page, when `hscaffold spec check` runs, then it passes.
 
-## Non-functional notes
+## 🎚️ Non-functional notes
 
 - The command is deterministic and makes no network call.
 - File names use forward-slash paths and are valid on every system.
 
-## Related use cases
+## 📝 Related use cases
 
 [UC-F10-01](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-01-declare-the-graphical-interfaces-of-the-project.md) (before), [UC-F10-03](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-03-generate-the-mock-up-of-every-screen-state.md) (after), [UC-F4-02](../../../02-functional/f04-specifications/use-cases/uc-f4-02-create-a-page-with-its-next-free-id.md) (the same creation), [UC-F4-03](../../../02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md).
 
-## Open questions
+## ❓ Open questions
 
 None. The choice of the GUI template by `gui` and the `--variant` option are (Proposed): the phase P3 only names `hscaffold spec new`.
 

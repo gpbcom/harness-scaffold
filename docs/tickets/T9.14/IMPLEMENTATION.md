@@ -1,8 +1,8 @@
-# T9.14: Implementation choices
+# 🎫 T9.14: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - Telemetry is opt-in and off by default, with zero calls when off (D50, REQ-T01-08, [Privacy](../../specs/05-non-functional/privacy.md#measure)).
 - The event holds four fields only, and no code, path, name or error text (REQ-T01-08 criteria 3 and 4).
@@ -10,21 +10,21 @@
 - Existing behaviour and tests are unchanged without the key (criterion 8, D47).
 - Code lives in the layers of D54, models in Pydantic with no `@classmethod` (D37), one class per file, and a command class holds no logic ([`AGENT.md`](../../../AGENT.md)).
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | Where the code lives | Layered folders | `src/hscaffold/telemetry/` | The ticket's stated path is not used |
-| [D2](#d2) | What counts as consent | Key plus machine consent | The key alone | Stricter than the specifications |
-| [D3](#d3) | When events leave | Queue at end, send by the next command in a daemon thread | Send at the end of the same command | The last events may never be sent |
-| [D4](#d4) | Shape of the command | A `telemetry on/off` group | Two top-level commands | One more Typer object |
-| [D5](#d5) | The shared `Telemetry` instance | One instance from `HscaffoldCommand` | A separate one in `main` or in `TelemetryCommand` | Tests inject it, production shares it |
-| [D6](#d6) | Refusing a non-boolean in `write_keys` | Guard in the file class | Make the model refuse None | Key name special-cased |
-| [D7](#d7) | Test isolation of the keyring | Monkeypatch the keyring backend | Set a token variable or `set_keyring` | Reaches a private attribute |
-| [D8](#d8) | Detecting a group in the test walk | `hasattr(command, "commands")` | Import `Group` from Typer's vendored click | Duck typing may over-match |
-| [D9](#d9) | README edits | Additions only | Rewrite the layout | A longer page |
+| [📜 D1](#d1) | Where the code lives | Layered folders | `src/hscaffold/telemetry/` | The ticket's stated path is not used |
+| [📜 D2](#d2) | What counts as consent | Key plus machine consent | The key alone | Stricter than the specifications |
+| [📜 D3](#d3) | When events leave | Queue at end, send by the next command in a daemon thread | Send at the end of the same command | The last events may never be sent |
+| [📜 D4](#d4) | Shape of the command | A `telemetry on/off` group | Two top-level commands | One more Typer object |
+| [📜 D5](#d5) | The shared `Telemetry` instance | One instance from `HscaffoldCommand` | A separate one in `main` or in `TelemetryCommand` | Tests inject it, production shares it |
+| [📜 D6](#d6) | Refusing a non-boolean in `write_keys` | Guard in the file class | Make the model refuse None | Key name special-cased |
+| [📜 D7](#d7) | Test isolation of the keyring | Monkeypatch the keyring backend | Set a token variable or `set_keyring` | Reaches a private attribute |
+| [📜 D8](#d8) | Detecting a group in the test walk | `hasattr(command, "commands")` | Import `Group` from Typer's vendored click | Duck typing may over-match |
+| [📜 D9](#d9) | README edits | Additions only | Rewrite the layout | A longer page |
 
-## <a id="d1"></a>D1: Where the code lives
+## <a id="d1"></a>📜 D1: Where the code lives
 
 **Chosen:** `model/module/telemetry`, `module/telemetry`, `command/telemetry` · **Where:** [`src/hscaffold/module/telemetry/telemetry.py`](../../../src/hscaffold/module/telemetry/telemetry.py) · **Source:** PLAN.md
 
@@ -37,7 +37,7 @@
 
 **Revisit when:** the roadmap path is updated.
 
-## <a id="d2"></a>D2: What counts as consent
+## <a id="d2"></a>📜 D2: What counts as consent
 
 **Chosen:** the key must be true and the person must have agreed on this machine · **Where:** [`src/hscaffold/module/telemetry/queue/queue.py`](../../../src/hscaffold/module/telemetry/queue/queue.py) · **Source:** PLAN.md
 
@@ -50,7 +50,7 @@
 
 **Revisit when:** the specifications define consent per project.
 
-## <a id="d3"></a>D3: When events leave
+## <a id="d3"></a>📜 D3: When events leave
 
 **Chosen:** queue at the end, deliver in the next command from a daemon thread · **Where:** [`src/hscaffold/module/telemetry/telemetry.py:269`](../../../src/hscaffold/module/telemetry/telemetry.py#L269), [`src/hscaffold/module/telemetry/delivery/delivery.py:77`](../../../src/hscaffold/module/telemetry/delivery/delivery.py#L77) · **Source:** PLAN.md
 
@@ -63,7 +63,7 @@
 
 **Revisit when:** a measured loss of events matters.
 
-## <a id="d4"></a>D4: Shape of the command
+## <a id="d4"></a>📜 D4: Shape of the command
 
 **Chosen:** a sub-Typer group `telemetry` with `on` and `off` · **Where:** [`src/hscaffold/command/telemetry/telemetry.py:50`](../../../src/hscaffold/command/telemetry/telemetry.py#L50) · **Source:** K17
 
@@ -76,7 +76,7 @@
 
 **Revisit when:** a third subcommand needs a different layout.
 
-## <a id="d5"></a>D5: The shared `Telemetry` instance
+## <a id="d5"></a>📜 D5: The shared `Telemetry` instance
 
 **Chosen:** `HscaffoldCommand.telemetry` defaults to `Telemetry(version=self.version)` and goes to `TelemetryCommand` and `main` · **Where:** [`src/hscaffold/command/hscaffold.py:67`](../../../src/hscaffold/command/hscaffold.py#L67) · **Source:** K17
 
@@ -90,7 +90,7 @@
 
 **Revisit when:** a second entry point builds the application.
 
-## <a id="d6"></a>D6: Refusing a non-boolean in `write_keys`
+## <a id="d6"></a>📜 D6: Refusing a non-boolean in `write_keys`
 
 **Chosen:** an explicit `isinstance(bool)` guard · **Where:** [`src/hscaffold/core/config/file.py:446-448`](../../../src/hscaffold/core/config/file.py#L446-L448) · **Source:** K11, K02
 
@@ -106,7 +106,7 @@ K02 removed None from the refused values of its test ([`tests/core/config/test_t
 
 **Revisit when:** more boolean keys need the same guard.
 
-## <a id="d7"></a>D7: Test isolation of the keyring
+## <a id="d7"></a>📜 D7: Test isolation of the keyring
 
 **Chosen:** an autouse `quiet_keyring` that patches `keyring.get_keyring`, and in the leak test `keyring.core._keyring_backend` set to None through monkeypatch · **Where:** [`tests/telemetry/conftest.py:18`](../../../tests/telemetry/conftest.py#L18), [`tests/core/credential/leak/test_token_leaks.py:46`](../../../tests/core/credential/leak/test_token_leaks.py#L46) · **Source:** K09, K16
 
@@ -120,7 +120,7 @@ K02 removed None from the refused values of its test ([`tests/core/config/test_t
 
 **Revisit when:** the keyring library exposes a public reset.
 
-## <a id="d8"></a>D8: Detecting a group in the test walk
+## <a id="d8"></a>📜 D8: Detecting a group in the test walk
 
 **Chosen:** `hasattr(command, "commands")`, with `Command` of `typer._click.core` for the annotation · **Where:** [`tests/telemetry/conftest.py`](../../../tests/telemetry/conftest.py) · **Source:** K09
 
@@ -134,7 +134,7 @@ K02 removed None from the refused values of its test ([`tests/core/config/test_t
 
 **Revisit when:** Typer stops vendoring click.
 
-## <a id="d9"></a>D9: README edits
+## <a id="d9"></a>📜 D9: README edits
 
 **Chosen:** a new subsection and added lines only · **Where:** [`src/hscaffold/command/README.md`](../../../src/hscaffold/command/README.md) · **Source:** K20
 
@@ -149,7 +149,7 @@ The exit codes are named from the consent flow's error classes (busy 1, project 
 
 **Revisit when:** the other ticket merges.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 - A consent recorded on the machine is also required: supports [D2](#d2).
 - No production collector address, and events sent by the next command with at most 500 per project: supports [D3](#d3).

@@ -1,8 +1,8 @@
-# T6.15: Review note
+# 🎫 T6.15: Review note
 
 **Verdict:** ✅ Approved · **Branch:** `feature/T6.15`
 
-## What changed
+## 🆕 What changed
 
 - An epic now has its own facts (`EpicFacts`, `E<n>.<m>`). `EpicFactsReader` reads them from the roadmap's epic tables, each ticket's PROGRESS.md and the done check. It extends `PhaseFactsReader`, and phase reading is unchanged.
 - `EpicReportWriting` reuses the phase template and the phase analyst run, now the public `analyse`. The analyst is given the facts, the previous epic's report and the report of the phase before. The flow refuses an epic with a ticket that is not done, and keeps the report only when the check passes. The report is written to `EFFICIENCY-E<n>.<m>.md`.
@@ -10,7 +10,7 @@
 - The phase check now strips `LV-E…` IDs before reading figures, so a phase report can cite epic levers. Otherwise its findings and prompt are the same as before.
 - `EpicEfficiencyCollection` prints the facts of an epic as lines (it reuses the phase `ticket_line`, now public) or as JSON, then writes the report. It ends no phase and draws no graph (D57).
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 | Criterion | Evidence | Result |
 | --- | --- | --- |
@@ -24,7 +24,7 @@
 | 8. The phase report keeps the same bytes and may cite epic reports | `epic/writing/test_writing.py::test_a_phase_report_keeps_its_bytes_after_an_epic_report_is_written`, `check/test_check.py::test_report_findings_equal_the_findings_of_the_phase`, `::test_a_phase_report_citing_epic_lever_ids_gives_no_figure_finding` | ✅ Pass |
 | 9. With the `default` pack, the existing tests pass unchanged | `tests-evidences/pytest.txt` (31087 passed), `tests-evidences/verdict.json`. Existing test files only gained tests. | ✅ Pass |
 
-## Look at first
+## 🔦 Look at first
 
 - The follow-up rule for the previous epic's levers (a cited ID anywhere in the text counts; line 0 in the Levers section): `src/hscaffold/module/rule/efficiency/epic/check/check.py` (`findings`, `lever_ids`).
 - The phase check split into `ticket_figures`/`report_findings`, and the new LV-E pattern placed before the hyphenated-ID pattern in `STRIPPED`: `src/hscaffold/module/rule/efficiency/check/check.py`.
@@ -32,7 +32,7 @@
 - `_analyst` became the public `analyse`, and `_ticket_line` the public `ticket_line`, both with unchanged bodies: `src/hscaffold/module/rule/efficiency/writing/writing.py`, `src/hscaffold/module/rule/efficiency/collect/collect.py`.
 - Identity, permissions and company data isolation are not touched. Only epic IDs, ticket IDs and counts are logged, never report or prompt text.
 
-## Assumptions accepted
+## 🧐 Assumptions accepted
 
 - The Proposed names of UC-F7-10 (the `--epic` commands, the `EFFICIENCY-E<n>.<m>.md` path, `LV-E<n>.<m>-<nn>`): accepted as the most conservative option.
 - AC 6 is checked as "every lever ID of the previous report is cited": accepted, it is the plan the person approved.
@@ -41,7 +41,7 @@
 - The workers' test choices (stand-ins built as subclasses, real Git done sets, pinned prompt and pattern strings): accepted.
 - K15 "never holds a ticket of its own": accepted as wording only (see the follow-ups).
 
-## Follow-ups
+## 🔜 Follow-ups
 
 - `lever_ids(previous)` reads lever rows from any section and of any epic. A previous report's own follow-up table can then pass older levers down the epics. Limit it to the Levers section and the previous epic's scope.
 - A plain-prose `EFFICIENCY-E3.1.md` leaves `.1` behind after stripping and is read as the figure `1`. Strip epic report names before the hyphenated-ID pattern.

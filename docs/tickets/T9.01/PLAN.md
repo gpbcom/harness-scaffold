@@ -1,4 +1,4 @@
-# T9.01: Binaries for every platform
+# 🎫 T9.01: Binaries for every platform
 
 **Plan:** 🟢 Approved
 
@@ -15,12 +15,12 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📜 D17 Install channels](../../specs/06-decisions/distribution/d17-install-channels.md)
 - [📜 D8 Apache-2.0 licence](../../specs/06-decisions/vision/d8-apache-2-licence.md)
 - [📌 REQ-T01-03 Every command can run again and does nothing twice](../../specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)
-- [📦 T10 Distribution](../../specs/03-technical/t10-distribution/README.md)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
-- [📜 Licences of dependencies](../../specs/05-non-functional/licences-of-dependencies.md#measure)
+- [⚙️ T10 Distribution](../../specs/03-technical/t10-distribution/README.md)
+- [Platforms](../../specs/05-non-functional/platforms.md#measure)
+- [Licences of dependencies](../../specs/05-non-functional/licences-of-dependencies.md#measure)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T9.01 builds on T0.10's cx_Freeze set-up in `packaging/freeze/` and turns it into the binary channel. What it adds:
 
@@ -48,7 +48,7 @@ The file and folder decisions:
 
 The relayed message "Yes, claim and plan all 15" was addressed to the coordinator. I took no action on it and only planned T9.01.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The roadmap row asks for the three systems only; the archive names, the macOS arm64 and x86-64 split and Linux arm64 are Proposed in REQ-T10-01, and only the three systems of the roadmap are built here.
 - The timing target of 2 seconds for `hscaffold --version` and the loading of third-party packs by the frozen binary are Proposed in REQ-T10-01, and are not acceptance criteria here.
@@ -71,7 +71,7 @@ The relayed message "Yes, claim and plan all 15" was addressed to the coordinato
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -92,7 +92,7 @@ The relayed message "Yes, claim and plan all 15" was addressed to the coordinato
 | 3 | [K09](#k09) README of packaging/: the binaries, their licences and their archive | 📝 doc-writer | [K05](#k05), [K06](#k06), [K07](#k07), [K08](#k08) | none |
 | 3 | [K10](#k10) README of .github/workflows/: the package-binaries workflow | 📝 doc-writer | [K08](#k08) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -129,7 +129,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests: the frozen binary runs init, finds its templates and writes nowhere else
 
@@ -760,7 +760,7 @@ Redraw the graph with `python3 .claude/scripts/docs/readmes.py graph --folder .g
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

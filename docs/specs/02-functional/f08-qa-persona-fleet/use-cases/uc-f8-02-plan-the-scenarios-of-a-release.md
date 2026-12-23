@@ -4,39 +4,39 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Summary
+## 📑 Summary
 
 For one release, the QA lead has the engine compile the scenarios that test exactly what the release declares delivered, each citing the specification it checks. What the release does not declare is "not yet delivered" and is never a bug.
 
-## Personas
+## 👤 Personas
 
-- [U06 QA lead](../../../01-users/personas/u06-qa-lead.md)
-- [U05 Product owner](../../../01-users/personas/u05-product-owner.md)
+- [👤 U06 QA lead](../../../01-users/personas/u06-qa-lead.md)
+- [👤 U05 Product owner](../../../01-users/personas/u05-product-owner.md)
 
-## Goal
+## 🎯 Goal
 
 A set of scenarios that covers exactly the delta between this release and the previous one, byte-identical when compiled twice from the same inputs.
 
-## Trigger
+## ⚡ Trigger
 
 `hscaffold qa scenarios --release <id>` (Proposed command name), or the first step of `hscaffold qa run` ([UC-F8-03](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-03-run-the-fleet-against-a-test-environment.md)).
 
-## Frequency
+## ⏰ Frequency
 
 Once per release, and again when the specification text of a delivered item changes.
 
-## Preconditions
+## 🛫 Preconditions
 
 - The personas exist ([UC-F8-01](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-01-draw-the-personas-from-the-specifications.md)).
 - A release manifest exists for the release, listing the specification IDs the build delivers (a contract of the fleet beside [E-F8-02](../../../02-functional/f08-qa-persona-fleet/data/e-f8-02-scenario.md), T8.01). The previous release's manifest exists, or the release is the first.
 - The specifications are in the project.
 
-## Postconditions
+## 🛬 Postconditions
 
 - Success: scenarios are written for the delta, each valid and citing its specification, and the items the manifest does not list are recorded as "not yet delivered" in the coverage view only.
 - Failure: a scenario that fails its checks stays out, the specification ID is marked `compile-failed`, and the command fails if more than a configured share of the delta failed (Proposed: 20 per cent, `qa.compile-failure-max-pct`).
 
-## Main flow
+## 👣 Main flow
 
 1. The QA lead types `hscaffold qa scenarios --release 1.4`.
 2. The engine reads both manifests and computes the delta: the specification IDs delivered now and not before, and those whose text changed between the two specification bundles.
@@ -47,14 +47,14 @@ Once per release, and again when the specification text of a delivered item chan
 7. The engine has a second agent write the script of each valid scenario for the product's surface (see [UC-F8-03](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-03-run-the-fleet-against-a-test-environment.md) for the surfaces), lints it, and stores it with status `candidate`.
 8. The engine writes the scenarios in a stable order and prints the counts by persona and kind.
 
-## Alternative flows
+## 🛤️ Alternative flows
 
 1. At step 4, the specification is ambiguous or silent on the expected result: the agent writes an `ambiguity` instead of a script, the engine records a finding of kind ambiguity for the product owner, and the affected scenarios stay `draft` ([BR-F4-04](../../../02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md)).
 2. At step 2, the release is the first one: the delta is the whole manifest.
 3. At step 5, the rule is a permission rule: the agent writes a role by action table and the script is a parameterised check over it.
 4. A specification item is in the delta but the manifest lists a later release for it: it is "not yet delivered" and gets no scenario.
 
-## Error flows
+## 🚨 Error flows
 
 1. Step 2: the manifest is invalid against its schema. The command stops and names the line.
 2. Step 2: the manifest cites a specification ID that does not exist. The command stops and names the ID.
@@ -62,42 +62,42 @@ Once per release, and again when the specification text of a delivered item chan
 4. Step 7: a script fails lint or collection. The engine retries the writer twice, then marks the scenario `compile-failed`.
 5. Step 8: two compilations of the same inputs differ. The engine fails the command, because compilation must be reproducible ([BR-F8-02](../../../02-functional/f08-qa-persona-fleet/business-rules/br-f8-02-verdicts-come-from-deterministic-scripts.md) applies to the scripts it produces).
 
-## Business rules
+## 📏 Business rules
 
-- [BR-F8-03](../../../02-functional/f08-qa-persona-fleet/business-rules/br-f8-03-every-bug-cites-the-specification-it-contradicts.md): every scenario cites its specification.
-- [BR-F8-01](../../../02-functional/f08-qa-persona-fleet/business-rules/br-f8-01-the-fleet-never-sees-the-code.md): the agents read the specifications and the manifest only.
-- [BR-F8-02](../../../02-functional/f08-qa-persona-fleet/business-rules/br-f8-02-verdicts-come-from-deterministic-scripts.md): what a scenario checks is judged by a script.
+- [📏 BR-F8-03](../../../02-functional/f08-qa-persona-fleet/business-rules/br-f8-03-every-bug-cites-the-specification-it-contradicts.md): every scenario cites its specification.
+- [📏 BR-F8-01](../../../02-functional/f08-qa-persona-fleet/business-rules/br-f8-01-the-fleet-never-sees-the-code.md): the agents read the specifications and the manifest only.
+- [📏 BR-F8-02](../../../02-functional/f08-qa-persona-fleet/business-rules/br-f8-02-verdicts-come-from-deterministic-scripts.md): what a scenario checks is judged by a script.
 
-## Entities
+## 🗃️ Entities
 
-- [E-F8-02](../../../02-functional/f08-qa-persona-fleet/data/e-f8-02-scenario.md) (created), [E-F8-01](../../../02-functional/f08-qa-persona-fleet/data/e-f8-01-qa-persona.md) (read).
+- [🗃️ E-F8-02](../../../02-functional/f08-qa-persona-fleet/data/e-f8-02-scenario.md) (created), [E-F8-01](../../../02-functional/f08-qa-persona-fleet/data/e-f8-01-qa-persona.md) (read).
 
-## Commands and configuration
+## 🎛️ Commands and configuration
 
 - `hscaffold qa scenarios --release <id> [--dry-run]` (Proposed).
 - `harness.yaml`: `qa.manifests-dir` (Proposed, where release manifests are kept), `qa.scenarios-dir` (Proposed), `qa.compile-failure-max-pct` (Proposed).
 
-## Files written
+## 📁 Files written
 
 - `<qa.scenarios-dir>/<release>/<scenario-id>.yaml`, and the script beside it under `<qa.scripts-dir>/<release>/` (Proposed paths).
 - Permission matrices as `permissions-<area>.yaml` in the same folder (Proposed).
 
-## Adapters involved
+## 🪛 Adapters involved
 
 - The AI coding tool adapter, headless, with a compiler agent and a writer agent.
 - The language pack of the script's language, for the lint of generated scripts (Proposed).
 
-## AI involvement
+## 🤖 AI involvement
 
 - The agents may compile scenarios and write scripts from the specifications.
 - They must never guess an expected result: an ambiguity is reported, not decided.
 - They use only the names the specifications give: screen names, field labels, command names, API paths. No selector, table or file of the code.
 
-## Terminal screens
+## 🖥️ Terminal screens
 
 None: the command prints a plain table of scenarios by persona and kind. The run report ([S-F8-01](../../../02-functional/f08-qa-persona-fleet/screens/s-f8-01-qa-run-report.md)) shows the coverage.
 
-## Flowchart
+## 🔀 Flowchart
 
 ```mermaid
 flowchart TD
@@ -127,7 +127,7 @@ flowchart TD
     Q -->|yes| R["Print counts by persona and kind"]
 ```
 
-## Sequence diagram
+## 🎬 Sequence diagram
 
 ```mermaid
 sequenceDiagram
@@ -151,7 +151,7 @@ sequenceDiagram
     H-->>QA: table of scenarios
 ```
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given two sample manifests, when the scenarios are compiled, then they cover exactly the delta and no item the manifest does not list.
 2. Given a scenario with a `then` that cites no specification, when it is validated, then it is refused and the agent is asked again at most twice.
@@ -160,18 +160,18 @@ sequenceDiagram
 5. Given an ambiguous specification, when the agent reports it, then an ambiguity finding is recorded and the scenario stays `draft`.
 6. Given a rule that forbids an action, when it is compiled, then a negative scenario exists beside the positive one.
 
-## Non-functional notes
+## 🎚️ Non-functional notes
 
 - Compilation is one agent call per rule, run in parallel under `orchestrator.max-agents` ([REQ-T06-08](../../../03-technical/t06-orchestrator/requirements/req-t06-08-limits-on-agents-cpu-and-memory.md)). Cost limits wait for [Q11](../../../07-questions/q11-cost-limits-of-agent-runs.md).
 - Scenario files are UTF-8 with `\n` line ends and sorted keys, so they are identical on the three systems.
 
-## Related use cases
+## 📝 Related use cases
 
 - Before: [UC-F8-01](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-01-draw-the-personas-from-the-specifications.md). After: [UC-F8-03](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-03-run-the-fleet-against-a-test-environment.md).
 
-## Open questions
+## ❓ Open questions
 
-- [Q11](../../../07-questions/q11-cost-limits-of-agent-runs.md) (limits on tokens and money of a fleet run).
+- [❓ Q11](../../../07-questions/q11-cost-limits-of-agent-runs.md) (limits on tokens and money of a fleet run).
 
 ---
 

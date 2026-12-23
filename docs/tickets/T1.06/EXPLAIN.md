@@ -1,4 +1,4 @@
-# T1.06: Claude Code adapter
+# 🎫 T1.06: Claude Code adapter
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - Builds the headless command (`claude -p`) of an agent request and reads its JSON output back into an agent output.
 - Registers the adapter by id (`claude-code`) under the `hscaffold.ai-tools` entry-point group, so the existing adapter contract suite runs against it.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Registration:** the entry point `claude-code` points at the adapter class, in [`pyproject.toml:14-15`](../../../pyproject.toml#L14-L15). The build backend is now hatchling, in [`pyproject.toml:21-25`](../../../pyproject.toml#L21-L25).
 2. **Scopes:** [`scopes`](../../../src/hscaffold/adapters/ai/claude_code/claude_code_adapter.py#L344) declares the project scope (root `.`, seven kinds) and the global scope (root `~/.claude`, four kinds), from the constants at [`claude_code_adapter.py:71-85`](../../../src/hscaffold/adapters/ai/claude_code/claude_code_adapter.py#L71-L85).
@@ -23,7 +23,7 @@
 10. **Forbidden actions:** [`forbidden_actions`](../../../src/hscaffold/adapters/ai/claude_code/claude_code_adapter.py#L439) declares the list ([`FORBIDDEN_ACTIONS`](../../../src/hscaffold/adapters/ai/claude_code/claude_code_adapter.py#L124-L136)). Nothing enforces it yet.
 11. **Installing at a new global root:** [`_missing_folders`](../../../src/hscaffold/managed/generations/generation.py#L117) now walks up until it meets an existing folder, so a first global install creates `~/.claude` and its parents.
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -79,7 +79,7 @@ uv run mypy src
 
 The first runs the adapter's own tests, the second the contract suite against the registered adapter, the third the types.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 2436 passed, 10 skipped.
 - [Harness pytest](tests-evidences/pytest-harness.txt): 2563 passed.
@@ -89,7 +89,7 @@ The first runs the adapter's own tests, the second the contract suite against th
 - [Onto develop](tests-evidences/onto-develop.txt) and [folder limit with open tickets](tests-evidences/structure-with-open-tickets.txt): pass.
 - [Planner facts](tests-evidences/planner-facts.md): what the planner read.
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - Enforcing the forbidden-actions list is deferred to T1.11, REQ-T08-04 or P5. The README says only that the adapter declares the list (TKT-8).
 - The hook commands (`hscaffold hook <name>`) are marked Proposed while Q10 is open, so the open question is settled only as a recorded assumption.

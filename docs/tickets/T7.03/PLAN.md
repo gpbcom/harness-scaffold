@@ -1,4 +1,4 @@
-# T7.03: Rules of the linter and formatter configuration
+# 🎫 T7.03: Rules of the linter and formatter configuration
 
 **Plan:** 🟢 Approved
 
@@ -9,11 +9,11 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [UC-F2-03](../../specs/02-functional/f02-project-adoption/use-cases/uc-f2-03-extract-the-rules-of-the-linter-and-formatter-configuration.md)
+- [📝 UC-F2-03](../../specs/02-functional/f02-project-adoption/use-cases/uc-f2-03-extract-the-rules-of-the-linter-and-formatter-configuration.md)
 - [language pack interface](../../technical/interfaces/language-pack.md#operations)
-- [E-F2-01](../../specs/02-functional/f02-project-adoption/data/e-f2-01-extracted-rule.md)
-- [E-F2-02](../../specs/02-functional/f02-project-adoption/data/e-f2-02-rule-source.md)
-- [REQ-T02-01](../../specs/03-technical/t02-language-packs/requirements/req-t02-01-a-language-is-added-by-a-pack-never-by-changing-the-engine.md)
+- [🗃️ E-F2-01](../../specs/02-functional/f02-project-adoption/data/e-f2-01-extracted-rule.md)
+- [🗃️ E-F2-02](../../specs/02-functional/f02-project-adoption/data/e-f2-02-rule-source.md)
+- [📌 REQ-T02-01](../../specs/03-technical/t02-language-packs/requirements/req-t02-01-a-language-is-added-by-a-pack-never-by-changing-the-engine.md)
 - [📏 BR-F2-02 Every extracted rule cites its source file and line](../../specs/02-functional/f02-project-adoption/business-rules/br-f2-02-every-extracted-rule-cites-its-source-file-and-line.md)
 - [📏 BR-F2-04 A rule with no enforcer is listed as unenforced](../../specs/02-functional/f02-project-adoption/business-rules/br-f2-04-a-rule-with-no-enforcer-is-listed-as-unenforced.md)
 - [📏 BR-F2-05 The same rule from several sources is one rule with all its sources](../../specs/02-functional/f02-project-adoption/business-rules/br-f2-05-the-same-rule-from-several-sources-is-one-rule-with-all-its-sources.md)
@@ -22,7 +22,7 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📌 REQ-T02-03 TypeScript pack: pnpm, Vite, ESLint, Prettier, Vitest, Playwright](../../specs/03-technical/t02-language-packs/requirements/req-t02-03-typescript-pack-pnpm-vite-eslint-prettier-vitest-playwright.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T7.03 plans the linter step of `hscaffold adopt` (UC-F2-03): each language pack reads its tools' configuration files, and the engine turns every enforcing setting into an ExtractedRule (E-F2-01) with a RuleSource (E-F2-02) that cites the file and line. Files that are found but cannot be read are listed as not read.
 
@@ -52,7 +52,7 @@ T7.03 plans the linter step of `hscaffold adopt` (UC-F2-03): each language pack 
 - The plan avoids every file another ticket holds, including `pack.py` (T5.11), `app.yaml` and the `docs/technical/` pages (T9.09). It also leaves T7.01's step registry and `AdoptState` unchanged, so it does not clash with T7.02, T7.04 and T7.05: since #415 the registry finds each step in its own folder.
 - The relayed request ("Yes") answers the coordinator's question about claiming T7.02 to T7.06 for your account. It was not addressed to me, and nothing in this plan acts on it.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The roadmap row names UC-F2-03 and REQ-T02-01 only; BR-F2-02, BR-F2-04 and BR-F2-05 are taken from the "Business rules" of UC-F2-03, and the merge itself of BR-F2-05 is left to the review ticket where the use case does not require it here.
 - The treatment of `per-file-ignores` as a rule exception, and the "tool not installed" mark on an enforcer, are Proposed in UC-F2-03; the ticket takes them as written there, to be confirmed by the owner.
@@ -81,7 +81,7 @@ T7.03 plans the linter step of `hscaffold adopt` (UC-F2-03): each language pack 
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -106,7 +106,7 @@ T7.03 plans the linter step of `hscaffold adopt` (UC-F2-03): each language pack 
 | 4 | [K12](#k12) READMEs of the Python and TypeScript packs | 📝 doc-writer | [K08](#k08), [K09](#k09) | none |
 | 5 | [K11](#k11) READMEs of the adoption module and its models | 📝 doc-writer | [K07](#k07), [K10](#k10) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -157,7 +157,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the pack setting model and the unsupported-file error
 
@@ -1057,7 +1057,7 @@ British English, no em dashes. Do not edit the container READMEs above these fol
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

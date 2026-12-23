@@ -4,11 +4,11 @@
 
 **Status:** ✅ decided by the owner on 2026-12-03
 
-## Context
+## 🗺️ Context
 
 An empty project needs more than the harness to start: its layout, toolchain and CI.
 
-## Options
+## ⚖️ Options
 
 | Option | Trade-off |
 |---|---|
@@ -16,19 +16,19 @@ An empty project needs more than the harness to start: its layout, toolchain and
 | Harness only | The team creates the code layout itself |
 | Pick per step | Each step accepted or skipped |
 
-## Choice
+## 🔑 Choice
 
 `hscaffold init` creates the harness and the project's skeleton for its languages.
 
-## Decided by
+## 🖋️ Decided by
 
 The owner, in the founding interview of 2026-12-03 ([record](../../../INTERVIEW.md)).
 
-## Consequences
+## 🌱 Consequences
 
 - Each language pack carries its skeleton ([T2](../../03-technical/t02-language-packs/README.md)).
 
-## Related
+## 🔗 Related
 
 [F1 Project setup](../../02-functional/f01-project-setup/README.md)
 

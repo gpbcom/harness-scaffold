@@ -1,8 +1,8 @@
-# T3.19: Review note
+# 🎫 T3.19: Review note
 
 **Verdict:** ✅ Approved · **Branch:** `ticket/T3.19`
 
-## What changed
+## 🆕 What changed
 
 - When `board.py move --status done` runs, the tickets that waited on the moved one and can now start are moved to Ready in the same command, with their epics and phases. Only cards cached in Backlog are moved, so hand-moved cards are left as they are (D47).
 - The extra moves go one by one through `_set_status`, which pauses `HS_BOARD_PAUSE_S` between writes. GithubClient's existing throttle wait handles the tracker's limit.
@@ -10,7 +10,7 @@
 - A refused own move is still recorded as pending, then re-raised unchanged, so the exit code and message stay as before (D47).
 - `DependentMoves` is a new class with no I/O that picks the dependents and the parent moves. TKT-17's Rule and Check now describe this.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 | Criterion | Evidence | Result |
 | --- | --- | --- |
@@ -24,7 +24,7 @@
 
 The checks in `tests-evidences/verdict.json` all pass: ruff, format, harness and conventions pytest, refs and plan.
 
-## Look at first
+## 🔦 Look at first
 
 - **`Board.move` and `_follow`** in `/home/guillaume/Documents/Projects/Others/harness-scaffold/.claude/scripts/bootstrap_harness/github/board/board.py`. Read these four points:
   - The order of the steps: own move, then parents, then pending replay, then dependents.
@@ -35,7 +35,7 @@ The checks in `tests-evidences/verdict.json` all pass: ruff, format, harness and
 - **Tracked and local split** in `/home/guillaume/Documents/Projects/Others/harness-scaffold/.claude/scripts/bootstrap_harness/github/board/state/board_state.py`. `save()` pops `pending` before writing `.claude/github.json` (BR-F6-02).
 - Identity, permissions and company data isolation do not apply: this is bootstrap-harness board code with no secret and no tenant data.
 
-## Assumptions accepted
+## 🧐 Assumptions accepted
 
 - TICKET.md: only BR-F6-07 is named by the roadmap row, and the others are linked from its "Applies to". The pacing follows the tracker's own limit. REQ-T04-02 is the closest technical page. Accepted, as stated by BR-F6-07.
 - K01 to K03 (fixture shape, gh stand-ins, Done made by committing on develop): accepted. They are real child processes of `board.py`, a full flow, not mocks.
@@ -43,7 +43,7 @@ The checks in `tests-evidences/verdict.json` all pass: ruff, format, harness and
 - K06 (board.json shows the planned column while the write is pending; replay on every move): accepted, because replay reads board-items.json, so the write is not lost.
 - K07 (Rule text written from the brief): accepted. I checked it against the code and it matches.
 
-## Follow-ups
+## 🔜 Follow-ups
 
 - A refused parent write after the own move exits and drops the dependents' moves (they are not kept pending). A replayed own Done move also brings no dependents. Only sync repairs both. (board.py)
 - The two `_follow` calls can print "kept pending" twice and try writes after a refusal. Stop after the first refusal. (board.py)

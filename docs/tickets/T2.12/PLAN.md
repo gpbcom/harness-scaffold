@@ -1,4 +1,4 @@
-# T2.12 plan
+# 🎫 T2.12 plan
 
 **Plan:** 🟢 Approved
 
@@ -9,13 +9,13 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [BR-F11-01](../../specs/02-functional/f11-requirements-interview/business-rules/br-f11-01-every-topic-is-answered-left-open-or-not-applicable-with-its-reason.md)
-- [UC-F11-05](../../specs/02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md)
-- [S-F11-02](../../specs/02-functional/f11-requirements-interview/screens/s-f11-02-interview-coverage-report.md)
-- [UC-F11-04](../../specs/02-functional/f11-requirements-interview/use-cases/uc-f11-04-pause-and-resume-an-interview.md)
-- [UC-F11-06](../../specs/02-functional/f11-requirements-interview/use-cases/uc-f11-06-revisit-a-topic-after-a-change.md)
-- [FL-F11-02](../../specs/02-functional/f11-requirements-interview/flows/fl-f11-02-from-the-technical-answers-to-the-project-setup.md)
-- [BR-F11-07](../../specs/02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md)
+- [📏 BR-F11-01](../../specs/02-functional/f11-requirements-interview/business-rules/br-f11-01-every-topic-is-answered-left-open-or-not-applicable-with-its-reason.md)
+- [📝 UC-F11-05](../../specs/02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md)
+- [🖥️ S-F11-02](../../specs/02-functional/f11-requirements-interview/screens/s-f11-02-interview-coverage-report.md)
+- [📝 UC-F11-04](../../specs/02-functional/f11-requirements-interview/use-cases/uc-f11-04-pause-and-resume-an-interview.md)
+- [📝 UC-F11-06](../../specs/02-functional/f11-requirements-interview/use-cases/uc-f11-06-revisit-a-topic-after-a-change.md)
+- [🔀 FL-F11-02](../../specs/02-functional/f11-requirements-interview/flows/fl-f11-02-from-the-technical-answers-to-the-project-setup.md)
+- [📏 BR-F11-07](../../specs/02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md)
 - [📝 UC-F11-07 Interview the team of an existing project](../../specs/02-functional/f11-requirements-interview/use-cases/uc-f11-07-interview-the-team-of-an-existing-project.md)
 - [🗃️ E-F11-01 Interview record](../../specs/02-functional/f11-requirements-interview/data/e-f11-01-interview-record.md)
 - [🗃️ E-F11-03 Topic](../../specs/02-functional/f11-requirements-interview/data/e-f11-03-topic.md)
@@ -24,10 +24,10 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📌 REQ-T01-02 `harness.yaml` validated with clear errors](../../specs/03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md)
 - [📌 REQ-T01-03 Every command can run again and does nothing twice](../../specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)
 - [📌 REQ-T09-06 Errors that say what to do](../../specs/03-technical/t09-terminal-experience/requirements/req-t09-06-errors-that-say-what-to-do.md)
-- [🔁 Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
+- [Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T2.12 has 25 tasks. Ten test-writer tasks come first, all in wave 1. Ten implementer tasks follow, each one class or entity, and five doc-writer tasks update the READMEs that are not containers.
 
@@ -45,7 +45,7 @@ T2.12 has 25 tasks. Ten test-writer tasks come first, all in wave 1. Ten impleme
 
 Each test-writer task and its implementer task carry the same interface text, written in full. No file is shared within a wave. No open ticket holds any of these files. New code goes into new sub-folders of `modules/setup/interviews/` (`keys`, `reports`, `reports/screens`, `resumes`, `revisits`, `reviews`), and the full `src/hscaffold/commands` folder gets no new file. No front end changes, so there is no Playwright task: the states of screen S-F11-02, a terminal screen, are tested with pytest in K05.
 
-## Assumptions
+## 🧐 Assumptions
 
 - TICKET.md and PROGRESS.md already existed and were complete; kept unchanged.
 - The roadmap row names no screen page; S-F11-02 is the only F11 screen it mentions. S-F11-01 belongs to T2.11.
@@ -72,7 +72,7 @@ Each test-writer task and its implementer task carry the same interface text, wr
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -113,7 +113,7 @@ Each test-writer task and its implementer task carry the same interface text, wr
 | 8 | [K24](#k24) README of the commands: the new options of hscaffold interview | 📝 doc-writer | [K20](#k20) | none |
 | 8 | [K25](#k25) README of the end-to-end tests: the interview flow | 📝 doc-writer | [K10](#k10), [K20](#k20) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -210,7 +210,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the answer history and the record confirmation in the interview models
 
@@ -1485,7 +1485,7 @@ Applies to:
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

@@ -1,8 +1,8 @@
-# T5.10: Implementation choices
+# 🎫 T5.10: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - One commit per ticket, holding only its own files, with foreign files named and not committed (acceptance criteria 1, 2 and 7 of [`TICKET.md`](TICKET.md), [BR-F5-05](../../specs/02-functional/f05-tickets/business-rules/br-f5-05-one-commit-per-ticket-with-only-its-own-files.md)).
 - Running again changes nothing, and a failed push is published later without a second commit (criteria 3 and 4, [NFR-REL-01](../../specs/05-non-functional/reliability-and-repeatability.md)).
@@ -13,36 +13,36 @@
 - The engine's layers, one class per file, and runnables built in factories ([D54](../../specs/06-decisions/technical/d54-the-engine-s-code-in-layers-and-one-class-per-entity-or-action.md), [D36](../../specs/06-decisions/technical/d36-runnables-and-generic-base-classes.md), [`AGENT.md`](../../../AGENT.md)).
 - The run of T5.09 and its tests were held by that ticket when the plan was written ([`PLAN.md`](PLAN.md)).
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | Where the commit is built | Temporary worktree beside the checkout | Commit in the main checkout | The ticket's files stay uncommitted there |
-| [D2](#d2) | Where the finish is called from | `TicketGroupRun` | `TicketRun` | Two call sites share one helper |
-| [D3](#d3) | A conflict at the rebuild | Stop with an error | Call an integrator agent | The person merges by hand |
-| [D4](#d4) | How a change on both sides is seen | Blob ids | Compare decoded texts | More Git calls per file |
-| [D5](#d5) | Which approved ticket still runs | Not merged and journal complete | Any approved, unmerged ticket | A deleted journal is not finished |
-| [D6](#d6) | How an earlier commit is recognised | Subject starts with the ID and not in the base | Always rebuild | A stale commit can be reused |
-| [D7](#d7) | Done check at the finish | Not run again | Run it again | Differs from the use case's step 1 |
-| [D8](#d8) | What is staged | Literal paths, present in worktree or base | `git add -A` | Other generated outputs are left out |
-| [D9](#d9) | Which key labels the pull request | `git.automerge-label` | New `git.pull-request.labels` | One label only, no default |
-| [D10](#d10) | Text of a push error | Class name of the failure only | Copy the host's cause | Less detail |
-| [D11](#d11) | Shape of the single retry | Nested try with explicit lists | A counted loop | New host errors must be listed |
-| [D12](#d12) | Keeping events unique | Add only an unseen text | Add on every run | A new sha adds a new event |
-| [D13](#d13) | Who keeps the rebuild | An attribute set by `initialize` | One object each in `run` and `close` | One more attribute |
-| [D14](#d14) | `run` without `initialize` | Return with `FAILURE` and an error log | A new exception | Misuse shows only in log and exit code |
-| [D15](#d15) | Reading `git status` | One iterator over the records | Index loop or a shared parser | Two parsers in the engine |
-| [D16](#d16) | Matching own files | Exact set and folder prefixes | Test every entry per path | Folder entries must end in `/` |
-| [D17](#d17) | Cleaning the worktree | Remove, delete, prune, drop the parent | Only `git worktree remove` | One more Git call |
-| [D18](#d18) | Raising the conflict | One `NoReturn` helper | Log at each raise | One more method |
-| [D19](#d19) | Label and automerge failures | One best-effort helper | Two try blocks | One level of indirection |
-| [D20](#d20) | Commit message and pull request body | From [`TICKET.md`](TICKET.md) | Not named | Depends on the heading's form |
-| [D21](#d21) | Failures in the publish tests | Settable answers on one stand-in | One subclass per failure | Extra attributes |
-| [D22](#d22) | Showing the retry fetched | A new remote-tracking ref | A recording Git process | Does not show the arguments |
-| [D23](#d23) | Showing no secret is quoted | Token in the push address | Token in the host's message | One source of secrets only |
-| [D24](#d24) | Where the finish is documented | Its own README section and diagram | Extend the push diagram | One more diagram |
+| [📜 D1](#d1) | Where the commit is built | Temporary worktree beside the checkout | Commit in the main checkout | The ticket's files stay uncommitted there |
+| [📜 D2](#d2) | Where the finish is called from | `TicketGroupRun` | `TicketRun` | Two call sites share one helper |
+| [📜 D3](#d3) | A conflict at the rebuild | Stop with an error | Call an integrator agent | The person merges by hand |
+| [📜 D4](#d4) | How a change on both sides is seen | Blob ids | Compare decoded texts | More Git calls per file |
+| [📜 D5](#d5) | Which approved ticket still runs | Not merged and journal complete | Any approved, unmerged ticket | A deleted journal is not finished |
+| [📜 D6](#d6) | How an earlier commit is recognised | Subject starts with the ID and not in the base | Always rebuild | A stale commit can be reused |
+| [📜 D7](#d7) | Done check at the finish | Not run again | Run it again | Differs from the use case's step 1 |
+| [📜 D8](#d8) | What is staged | Literal paths, present in worktree or base | `git add -A` | Other generated outputs are left out |
+| [📜 D9](#d9) | Which key labels the pull request | `git.automerge-label` | New `git.pull-request.labels` | One label only, no default |
+| [📜 D10](#d10) | Text of a push error | Class name of the failure only | Copy the host's cause | Less detail |
+| [📜 D11](#d11) | Shape of the single retry | Nested try with explicit lists | A counted loop | New host errors must be listed |
+| [📜 D12](#d12) | Keeping events unique | Add only an unseen text | Add on every run | A new sha adds a new event |
+| [📜 D13](#d13) | Who keeps the rebuild | An attribute set by `initialize` | One object each in `run` and `close` | One more attribute |
+| [📜 D14](#d14) | `run` without `initialize` | Return with `FAILURE` and an error log | A new exception | Misuse shows only in log and exit code |
+| [📜 D15](#d15) | Reading `git status` | One iterator over the records | Index loop or a shared parser | Two parsers in the engine |
+| [📜 D16](#d16) | Matching own files | Exact set and folder prefixes | Test every entry per path | Folder entries must end in `/` |
+| [📜 D17](#d17) | Cleaning the worktree | Remove, delete, prune, drop the parent | Only `git worktree remove` | One more Git call |
+| [📜 D18](#d18) | Raising the conflict | One `NoReturn` helper | Log at each raise | One more method |
+| [📜 D19](#d19) | Label and automerge failures | One best-effort helper | Two try blocks | One level of indirection |
+| [📜 D20](#d20) | Commit message and pull request body | From [`TICKET.md`](TICKET.md) | Not named | Depends on the heading's form |
+| [📜 D21](#d21) | Failures in the publish tests | Settable answers on one stand-in | One subclass per failure | Extra attributes |
+| [📜 D22](#d22) | Showing the retry fetched | A new remote-tracking ref | A recording Git process | Does not show the arguments |
+| [📜 D23](#d23) | Showing no secret is quoted | Token in the push address | Token in the host's message | One source of secrets only |
+| [📜 D24](#d24) | Where the finish is documented | Its own README section and diagram | Extend the push diagram | One more diagram |
 
-## <a id="d1"></a>D1: Where the commit is built
+## <a id="d1"></a>📜 D1: Where the commit is built
 
 **Chosen:** a detached worktree at `<checkout>-finish/<ID>`, the branch then moved with `update-ref` · **Where:** [`src/hscaffold/module/ticket/finish/rebuild/rebuild.py:405-422`](../../../src/hscaffold/module/ticket/finish/rebuild/rebuild.py#L405-L422) · **Source:** [`PLAN.md`](PLAN.md)
 
@@ -55,7 +55,7 @@
 
 **Revisit when:** that follow-up is taken, either by refusing the finish or by bringing the other checkout's index up to date.
 
-## <a id="d2"></a>D2: Where the finish is called from
+## <a id="d2"></a>📜 D2: Where the finish is called from
 
 **Chosen:** `TicketGroupRun`, through one helper `_close_out` · **Where:** [`src/hscaffold/module/ticket/group/run/run.py:234-253`](../../../src/hscaffold/module/ticket/group/run/run.py#L234-L253) · **Source:** [`PLAN.md`](PLAN.md), K12
 
@@ -69,7 +69,7 @@
 
 **Revisit when:** the group resolution of T5.11 is extended to finish approved members.
 
-## <a id="d3"></a>D3: What happens on a conflict at the rebuild
+## <a id="d3"></a>📜 D3: What happens on a conflict at the rebuild
 
 **Chosen:** stop with `SETicketFinishConflict`, commit nothing; list files go through `MergeableMerge` · **Where:** [`src/hscaffold/module/ticket/finish/rebuild/rebuild.py:247-266`](../../../src/hscaffold/module/ticket/finish/rebuild/rebuild.py#L247-L266) · **Source:** [`PLAN.md`](PLAN.md), read from the diff
 
@@ -82,7 +82,7 @@
 
 **Revisit when:** a ticket brings the integrator agent to the finish.
 
-## <a id="d4"></a>D4: How a change on both sides is detected
+## <a id="d4"></a>📜 D4: How a change on both sides is detected
 
 **Chosen:** blob ids from `rev-parse` at the merge base and at the base, and `hash-object` for the checkout's file · **Where:** [`src/hscaffold/module/ticket/finish/rebuild/rebuild.py:260-266`](../../../src/hscaffold/module/ticket/finish/rebuild/rebuild.py#L260-L266) · **Source:** K09
 
@@ -95,7 +95,7 @@
 
 **Revisit when:** a finish with many files proves slow.
 
-## <a id="d5"></a>D5: Which approved ticket still runs
+## <a id="d5"></a>📜 D5: Which approved ticket still runs
 
 **Chosen:** one that is not merged and whose journal is complete · **Where:** [`src/hscaffold/module/ticket/group/run/run.py:217-232`](../../../src/hscaffold/module/ticket/group/run/run.py#L217-L232) · **Source:** K12
 
@@ -109,7 +109,7 @@
 
 **Revisit when:** T5.11's group work finishes approved members.
 
-## <a id="d6"></a>D6: How the ticket's earlier commit is recognised
+## <a id="d6"></a>📜 D6: How the ticket's earlier commit is recognised
 
 **Chosen:** the tip of the work branch, with a subject that is the ID or starts with `<ID>:`, and not an ancestor of the base · **Where:** [`src/hscaffold/module/ticket/finish/rebuild/rebuild.py:366-380`](../../../src/hscaffold/module/ticket/finish/rebuild/rebuild.py#L366-L380) · **Source:** [`PLAN.md`](PLAN.md)
 
@@ -122,7 +122,7 @@
 
 **Revisit when:** the follow-up on stale commits is taken.
 
-## <a id="d7"></a>D7: Whether the done check runs again
+## <a id="d7"></a>📜 D7: Whether the done check runs again
 
 **Chosen:** no · **Where:** [`src/hscaffold/module/ticket/finish/finish.py:255-258`](../../../src/hscaffold/module/ticket/finish/finish.py#L255-L258) · **Source:** [`PLAN.md`](PLAN.md)
 
@@ -135,7 +135,7 @@
 
 **Revisit when:** the ticket that owns verification takes it.
 
-## <a id="d8"></a>D8: What is staged in the worktree
+## <a id="d8"></a>📜 D8: What is staged in the worktree
 
 **Chosen:** only the paths present in the worktree or in the base, with `GIT_LITERAL_PATHSPECS=1`, and no `git add` with an empty list · **Where:** [`src/hscaffold/module/ticket/finish/rebuild/rebuild.py:310-312`](../../../src/hscaffold/module/ticket/finish/rebuild/rebuild.py#L310-L312) · **Source:** K09
 
@@ -149,7 +149,7 @@
 
 **Revisit when:** a generated entry writes files that no task lists.
 
-## <a id="d9"></a>D9: Which key labels the pull request
+## <a id="d9"></a>📜 D9: Which key labels the pull request
 
 **Chosen:** the existing `git.automerge-label`, only when set, without `ensure_label` · **Where:** [`src/hscaffold/module/ticket/finish/finish.py:268-274`](../../../src/hscaffold/module/ticket/finish/finish.py#L268-L274) · **Source:** [`PLAN.md`](PLAN.md)
 
@@ -163,7 +163,7 @@
 
 **Revisit when:** the owner confirms the Proposed key.
 
-## <a id="d10"></a>D10: What a push error says
+## <a id="d10"></a>📜 D10: What a push error says
 
 **Chosen:** the branch and the class of the failure, with the original error chained · **Where:** [`src/hscaffold/module/ticket/finish/publish/publish.py:178`](../../../src/hscaffold/module/ticket/finish/publish/publish.py#L178) · **Source:** K10
 
@@ -176,7 +176,7 @@
 
 **Revisit when:** adapters guarantee that their causes are masked.
 
-## <a id="d11"></a>D11: How the single retry is written
+## <a id="d11"></a>📜 D11: How the single retry is written
 
 **Chosen:** one nested try for the first push and its retry; `SEGitHostReservedError` is in neither list · **Where:** [`src/hscaffold/module/ticket/finish/publish/publish.py:163-178`](../../../src/hscaffold/module/ticket/finish/publish/publish.py#L163-L178) · **Source:** K10
 
@@ -190,7 +190,7 @@
 
 **Revisit when:** a new host error class is added.
 
-## <a id="d12"></a>D12: How progress events stay unique
+## <a id="d12"></a>📜 D12: How progress events stay unique
 
 **Chosen:** add an event only when its exact text is not already there · **Where:** [`src/hscaffold/module/ticket/finish/finish.py:139-150`](../../../src/hscaffold/module/ticket/finish/finish.py#L139-L150) · **Source:** K11
 
@@ -204,7 +204,7 @@
 
 **Revisit when:** events carry an identity of their own.
 
-## <a id="d13"></a>D13: Who keeps the rebuild
+## <a id="d13"></a>📜 D13: Who keeps the rebuild
 
 **Chosen:** `initialize` builds `FinishRebuild` into `self.rebuild`, used by `run` and `close` · **Where:** [`src/hscaffold/module/ticket/finish/finish.py:236-238`](../../../src/hscaffold/module/ticket/finish/finish.py#L236-L238) · **Source:** K11
 
@@ -217,7 +217,7 @@
 
 **Revisit when:** no condition known.
 
-## <a id="d14"></a>D14: What `run` does without `initialize`
+## <a id="d14"></a>📜 D14: What `run` does without `initialize`
 
 **Chosen:** log at `ERROR` and return, `exit_code` left at `FAILURE` · **Where:** [`src/hscaffold/module/ticket/finish/finish.py:252-254`](../../../src/hscaffold/module/ticket/finish/finish.py#L252-L254) · **Source:** K11
 
@@ -231,7 +231,7 @@
 
 **Revisit when:** runnables get a common refusal for this case.
 
-## <a id="d15"></a>D15: How `git status` is read
+## <a id="d15"></a>📜 D15: How `git status` is read
 
 **Chosen:** one iterator over the NUL-separated records, taking the source path with `next()` after a rename or copy in either column · **Where:** [`src/hscaffold/module/ticket/finish/selection/selection.py:67-78`](../../../src/hscaffold/module/ticket/finish/selection/selection.py#L67-L78) · **Source:** K08
 
@@ -245,7 +245,7 @@
 
 **Revisit when:** a third reader of this format appears, or a ticket owns both parsers.
 
-## <a id="d16"></a>D16: How own files are matched
+## <a id="d16"></a>📜 D16: How own files are matched
 
 **Chosen:** a set of exact entries and a tuple of folder entries for `str.startswith` · **Where:** [`src/hscaffold/module/ticket/finish/selection/selection.py:47-52`](../../../src/hscaffold/module/ticket/finish/selection/selection.py#L47-L52) · **Source:** K08
 
@@ -259,7 +259,7 @@
 
 **Revisit when:** own entries stop carrying the slash.
 
-## <a id="d17"></a>D17: How the temporary worktree is cleaned
+## <a id="d17"></a>📜 D17: How the temporary worktree is cleaned
 
 **Chosen:** `git worktree remove --force` through `probe`, then `rmtree`, `git worktree prune`, and removal of an empty parent · **Where:** [`src/hscaffold/module/ticket/finish/rebuild/rebuild.py:432-438`](../../../src/hscaffold/module/ticket/finish/rebuild/rebuild.py#L432-L438) · **Source:** K09
 
@@ -273,7 +273,7 @@
 
 **Revisit when:** no condition known.
 
-## <a id="d18"></a>D18: How the conflict is raised
+## <a id="d18"></a>📜 D18: How the conflict is raised
 
 **Chosen:** a `NoReturn` helper that logs at `ERROR` and raises, chaining the merge error · **Where:** [`src/hscaffold/module/ticket/finish/rebuild/rebuild.py:98-112`](../../../src/hscaffold/module/ticket/finish/rebuild/rebuild.py#L98-L112) · **Source:** K09
 
@@ -286,7 +286,7 @@
 
 **Revisit when:** the three cases need different messages.
 
-## <a id="d19"></a>D19: How label and automerge failures are handled
+## <a id="d19"></a>📜 D19: How label and automerge failures are handled
 
 **Chosen:** one best-effort helper taking a `functools.partial` of the host call · **Where:** [`src/hscaffold/module/ticket/finish/publish/publish.py:131-147`](../../../src/hscaffold/module/ticket/finish/publish/publish.py#L131-L147) · **Source:** K10
 
@@ -299,7 +299,7 @@
 
 **Revisit when:** one of the two calls must stop the finish.
 
-## <a id="d20"></a>D20: The commit message and the pull request body
+## <a id="d20"></a>📜 D20: The commit message and the pull request body
 
 **Chosen:** `<ID>: <title>` from the first heading of [`TICKET.md`](TICKET.md), or the ID alone; the body is that file's text, or the message when it is missing · **Where:** [`src/hscaffold/module/ticket/finish/finish.py:181-200`](../../../src/hscaffold/module/ticket/finish/finish.py#L181-L200) · **Source:** [`PLAN.md`](PLAN.md)
 
@@ -313,7 +313,7 @@ No other option is named in the plan or the review.
 
 **Revisit when:** the ticket entity gives the title as a field to this step.
 
-## <a id="d21"></a>D21: How the publish tests make the host fail
+## <a id="d21"></a>📜 D21: How the publish tests make the host fail
 
 **Chosen:** settable answer attributes on one `StandInHost` · **Where:** [`tests/module/ticket/finish/stand_in_host.py:40-48`](../../../tests/module/ticket/finish/stand_in_host.py#L40-L48) · **Source:** K04
 
@@ -327,7 +327,7 @@ No other option is named in the plan or the review.
 
 **Revisit when:** the stand-in needs behaviour that one attribute cannot express.
 
-## <a id="d22"></a>D22: How a test shows that the retry fetched
+## <a id="d22"></a>📜 D22: How a test shows that the retry fetched
 
 **Chosen:** a branch made in the bare origin appears as a remote-tracking ref in the checkout; its absence shows that a reserved push is not retried · **Where:** [`tests/module/ticket/finish/publish/test_publish.py:80-88`](../../../tests/module/ticket/finish/publish/test_publish.py#L80-L88) · **Source:** K04
 
@@ -341,7 +341,7 @@ No other option is named in the plan or the review.
 
 **Revisit when:** pruning needs its own test.
 
-## <a id="d23"></a>D23: How a test shows that no secret is quoted
+## <a id="d23"></a>📜 D23: How a test shows that no secret is quoted
 
 **Chosen:** set a push address with a token, then check the error message and the logs · **Where:** [`tests/module/ticket/finish/publish/test_publish.py:90-103`](../../../tests/module/ticket/finish/publish/test_publish.py#L90-L103) · **Source:** K04
 
@@ -354,7 +354,7 @@ No other option is named in the plan or the review.
 
 **Revisit when:** another source of secrets reaches this step.
 
-## <a id="d24"></a>D24: Where the finish is documented
+## <a id="d24"></a>📜 D24: Where the finish is documented
 
 **Chosen:** a section "Finishing a ticket" with its own flowchart, naming the real classes and failure paths · **Where:** [`src/hscaffold/module/ticket/README.md:582-634`](../../../src/hscaffold/module/ticket/README.md#L582-L634) · **Source:** K13
 
@@ -368,7 +368,7 @@ No other option is named in the plan or the review.
 
 **Revisit when:** the finish's steps change.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 - No board card is moved and the adapter interface is used as it stands: supports [D2](#d2).
 - `git.automerge-label` stands in for the Proposed key: supports [D9](#d9).

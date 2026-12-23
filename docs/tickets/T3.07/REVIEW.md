@@ -1,10 +1,10 @@
-# T3.07: Review note
+# 🎫 T3.07: Review note
 
 **Verdict:** ✅ Approved (round 2, fixes confirmed) · **Branch:** `feature/tickets`, uncommitted
 
 This round checked only the three blocking findings of round 1 and the diff that fixes them. All three are resolved, and the fixes introduce no blocking defect. The recorded checks pass on the ticket merged onto `origin/develop` (14191 tests passed, 16 skipped). I read the code and the evidence, and ran no test myself.
 
-## What changed
+## 🆕 What changed
 
 - `hscaffold spec check` runs five structural checks on every specification page: sections, IDs, links, navigation and flowcharts.
 - It prints one line per finding with its page, line, check and message, and nothing on a clean tree. It exits 0, 1 or 2.
@@ -12,7 +12,7 @@ This round checked only the three blocking findings of round 1 and the diff that
 - Fixed this round: a title must hold the exact ID of its file name, so `D12` no longer passes for `D1`.
 - Fixed this round: the README now agrees with the code on blank sections, skipped code and the number of known findings.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 The results rest on the named tests, which are part of the passing run in `tests-evidences/pytest.txt`. Unless another file is given, they are in `tests/module/spec/check/test_check.py`.
 
@@ -28,14 +28,14 @@ The results rest on the named tests, which are part of the passing run in `tests
 | 8. Given a folder that does not exist, it names `specs.folder` and exits 2 | `test_a_folder_that_does_not_exist_is_refused_with_exit_code_2_and_names_specs_folder` | ✅ Pass |
 | 9. Given this repository's `docs/specs/`, every finding is fixed or listed | `test_every_finding_of_the_repository_is_listed` in `repository/test_repository.py` | ✅ Pass, all listed and none fixed |
 
-## Look at first
+## 🔦 Look at first
 
 - **What counts as a page's ID:** the title match, the duplicates and the citations. `src/hscaffold/module/spec/check/structure/id.py`, with the ID boundaries in `src/hscaffold/module/spec/check/tree/tree.py`.
 - **The known findings:** 122 entries accept today's defects in `docs/specs/`. A later edit that adds an unlisted finding fails the test. `tests/module/spec/check/repository/known-findings.yaml`.
 - **The speed test:** it fails at 15 seconds, not 10, because the Measure of NFR-PERF-03 allows 50 percent above the budget. `tests/module/spec/check/test_speed.py`.
 - **Identity, permissions and company data:** the round 2 fixes touch none of them.
 
-## Assumptions accepted
+## 🧐 Assumptions accepted
 
 - The command name, the exit codes and the 10 second budget are Proposed: accepted as the specifications write them, for the owner to confirm.
 - The options `--path`, `--changed --base`, `--format json`, `--summary` and `specs.checks` are not delivered: accepted, as they are Proposed and not in the roadmap row. The JSON criterion of UC-F4-03 stays open.
@@ -43,7 +43,7 @@ The results rest on the named tests, which are part of the passing run in `tests
 - The findings on `docs/specs/` are listed and not fixed: accepted, as criterion 9 allows either.
 - Every page but a README needs an ID in its file name: accepted as the literal reading of BR-F4-01. The vision and roadmap pages that have none are therefore listed.
 
-## Follow-ups
+## 🔜 Follow-ups
 
 Those of this round only. The follow-ups of round 1 were not part of this brief.
 

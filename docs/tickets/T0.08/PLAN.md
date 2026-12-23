@@ -1,4 +1,4 @@
-# T0.08 plan
+# 🎫 T0.08 plan
 
 **Plan:** 🟢 Approved
 
@@ -9,17 +9,17 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T01-04](../../specs/03-technical/t01-engine-core/requirements/req-t01-04-logs-on-stderr-a-stable-stdout-for-scripts.md)
-- [REQ-T01-06](../../specs/03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md)
-- [REQ-T09-06](../../specs/03-technical/t09-terminal-experience/requirements/req-t09-06-errors-that-say-what-to-do.md)
-- [REQ-T08-03](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)
+- [📌 REQ-T01-04](../../specs/03-technical/t01-engine-core/requirements/req-t01-04-logs-on-stderr-a-stable-stdout-for-scripts.md)
+- [📌 REQ-T01-06](../../specs/03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md)
+- [📌 REQ-T09-06](../../specs/03-technical/t09-terminal-experience/requirements/req-t09-06-errors-that-say-what-to-do.md)
+- [📌 REQ-T08-03](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)
 - [🔌 I-T01-01: Command line](../../specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md)
 - [⚙️ T1 Engine core](../../specs/03-technical/t01-engine-core/README.md)
-- [🖥️ T9 Terminal experience](../../specs/03-technical/t09-terminal-experience/README.md)
-- [🔒 Security](../../specs/05-non-functional/security.md#measure)
+- [⚙️ T9 Terminal experience](../../specs/03-technical/t09-terminal-experience/README.md)
+- [Security](../../specs/05-non-functional/security.md#measure)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T0.08 builds the logging set-up, the SE exception bases and errors that say what to do. Two packages hold the work:
 
@@ -42,7 +42,7 @@ Wave 1 has six test-writer tasks:
 
 Five implementer tasks follow their tests. Three doc-writer tasks then cover the READMEs and graphs of `exceptions/`, `terminal/` and `commands/`. The container README `src/hscaffold/README.md` is left to `integrate`.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The roadmap row names no use case, business rule, entity or flow, so the criteria cite technical requirements.
 - HSCAFFOLD_LOG_LEVEL is a Proposed name; exit code 130 and --debug are Proposed and left out of the criteria.
@@ -70,7 +70,7 @@ Five implementer tasks follow their tests. Three doc-writer tasks then cover the
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -97,7 +97,7 @@ Five implementer tasks follow their tests. Three doc-writer tasks then cover the
 | 4 | [K13](#k13) Update the README and graph of src/hscaffold/terminal/ | 📝 doc-writer | [K08](#k08), [K09](#k09), [K10](#k10) | none |
 | 5 | [K14](#k14) Update the README and graph of src/hscaffold/commands/ | 📝 doc-writer | [K11](#k11) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -152,7 +152,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the SE exception bases and ExitCode
 
@@ -941,7 +941,7 @@ This README is held by T0.05 until T0.05 merges, and the start rule holds the ti
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

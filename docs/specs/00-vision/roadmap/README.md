@@ -15,7 +15,7 @@ Until the engine runs its own tickets
 after P5, Harness-Scaffold is built with a copy of SimpleERP's harness
 ([D34](../../06-decisions/technical/d34-bootstrap-harness-copied-from-simpleerp.md)).
 
-## Phases
+## 🛣️ Phases
 
 | Phase | Name | Delivers | Capabilities | Epics | Tickets |
 |---|---|---|---|---|---|
@@ -52,7 +52,7 @@ flowchart LR
     P9 --> P10[P10 SimpleERP on Harness-Scaffold]
 ```
 
-## Epics and tickets
+## 🎫 Epics and tickets
 
 ### P0 Foundations
 
@@ -122,7 +122,7 @@ flowchart LR
 
 - **E10.1 Migration:** T10.01 SimpleERP's harness mapped to `harness.yaml` and overrides · T10.02 Adoption run on SimpleERP and its review · T10.03 `erp_harness` replaced by the engine, its redundant code removed · T10.04 QA fleet of SimpleERP moved onto F8 · T10.05 A real SimpleERP ticket run end to end on the engine
 
-## Contents
+## 🗂️ Contents
 
 | | ID | Page | Status |
 |---|---|---|---|

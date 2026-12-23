@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 A project edits its specification pages in place unless it sets `specs.change-format: delta` (Proposed). The delta commands do nothing, and ask nothing, in a project that did not choose them.
 
-## Why
+## 💭 Why
 
 The owner stated on 2026-12-11 that V2 never changes today's behaviour ([D47](../../../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)). Deltas help teams that review a change apart from the pages, and cost teams that do not.
 
-## Examples
+## 🔎 Examples
 
 | Case | Result |
 | --- | --- |
@@ -21,19 +21,19 @@ The owner stated on 2026-12-11 that V2 never changes today's behaviour ([D47](..
 | A delta project edits a page in place | `spec check` passes it as it does today. No refusal |
 | The key is changed back to `in-place` | Open proposals stay on disk, unmerged |
 
-## Applies to
+## 📍 Applies to
 
 [UC-F4-11](../use-cases/uc-f4-11-propose-a-change-as-a-delta.md), [E-F4-05](../data/e-f4-05-change-proposal.md).
 
-## Exceptions
+## 🚧 Exceptions
 
 None.
 
-## Configurable
+## 🎛️ Configurable
 
 Yes: `specs.change-format` (Proposed), default `in-place`.
 
-## Open questions
+## ❓ Open questions
 
 None.
 

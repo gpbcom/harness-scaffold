@@ -4,21 +4,21 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Personas
+## 👤 Personas
 
-- [U06 QA lead](../../../01-users/personas/u06-qa-lead.md)
-- [U05 Product owner](../../../01-users/personas/u05-product-owner.md)
+- [👤 U06 QA lead](../../../01-users/personas/u06-qa-lead.md)
+- [👤 U05 Product owner](../../../01-users/personas/u05-product-owner.md)
 
-## Purpose
+## 🧭 Purpose
 
 Shows the result of one fleet run on one release: the status, each persona's verdict, the counts, the coverage, the filed bugs with the command that replays each, and the cost by stage and model.
 
-## Entry points
+## 📍 Entry points
 
 - The end of `hscaffold qa run` ([UC-F8-03](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-03-run-the-fleet-against-a-test-environment.md), [UC-F8-04](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-04-judge-the-results-deterministically.md), [UC-F8-05](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-05-report-bugs-and-usability-issues.md)).
 - `hscaffold qa report --run <run-id>` (Proposed), which prints it again from a recorded run.
 
-## Mock-up
+## 🖼️ Mock-up
 
 ```text
  🕵️ QA run 1.4-7c21e0a94b1f-a1                              build sha256:9f3c...e1  degraded: no
@@ -52,7 +52,7 @@ Shows the result of one fleet run on one release: the status, each persona's ver
  Full report: qa/runs/1.4-7c21e0a94b1f-a1/REPORT.md
 ```
 
-## Prompts and fields
+## 🏷️ Prompts and fields
 
 | Prompt or field | Kind | Default | Rule |
 | --- | --- | --- | --- |
@@ -67,11 +67,11 @@ Shows the result of one fleet run on one release: the status, each persona's ver
 
 The screen asks nothing. It is a report.
 
-## Actions
+## 🕹️ Actions
 
 None interactive. The person copies a replay command and runs it ([UC-F8-06](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-06-replay-a-reported-bug.md)), or opens the report file or an item by its reference.
 
-## States
+## ♻️ States
 
 - **Loading:** a progress bar per stage while the run goes, as `explore 3/8 personas`, with the orchestrator's two-minute report.
 - **Empty:** `No scenario for release 1.4: the manifest lists no new item.` and the status is `PASS`, with `nothing to test`.
@@ -80,25 +80,25 @@ None interactive. The person copies a replay command and runs it ([UC-F8-06](../
 - **Cap reached:** `Filed 50 of 63 new items (cap reached): the rest are in the ledger`.
 - **Done:** the screen of the mock-up.
 
-## Non-interactive mode
+## ⌨️ Non-interactive mode
 
 The same text is printed with no colour and no progress bars when there is no TTY or `CI` is set. `--format json` (Proposed) prints [E-F8-03](../../../02-functional/f08-qa-persona-fleet/data/e-f8-03-verdict.md) and the findings as JSON for a pipeline, and the exit code is 0 for `PASS` and `PASS WITH FINDINGS`, 1 for `BLOCKED` and 2 for `ABORTED` (Proposed).
 
-## Narrow terminals and plain output
+## 📟 Narrow terminals and plain output
 
 Under 80 columns the tables become one line per item, `bug-5c0d...  S1  PROJ-132`, and the replay line goes under it. With `NO_COLOR` set or no TTY, no colour and no box characters are used. The text in the mock-up is the plain form. In plain output every icon becomes its ASCII marker ([REQ-T09-07](../../../03-technical/t09-terminal-experience/requirements/req-t09-07-colours-and-icons-in-every-output.md)).
 
-## Accessibility
+## ♿ Accessibility
 
 The status is always written in words (`BLOCKED`), never by colour alone, and every symbol has a word beside it. The order is the reading order, so a screen reader reads status, personas, findings, coverage, items, cost. Table cells hold one fact each.
 
-## Shown in
+## 🔗 Shown in
 
-- [UC-F8-03](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-03-run-the-fleet-against-a-test-environment.md), [UC-F8-04](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-04-judge-the-results-deterministically.md), [UC-F8-05](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-05-report-bugs-and-usability-issues.md), [FL-F8-01](../../../02-functional/f08-qa-persona-fleet/flows/fl-f8-01-qa-run-of-a-release.md).
+- [📝 UC-F8-03](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-03-run-the-fleet-against-a-test-environment.md), [UC-F8-04](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-04-judge-the-results-deterministically.md), [UC-F8-05](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-05-report-bugs-and-usability-issues.md), [FL-F8-01](../../../02-functional/f08-qa-persona-fleet/flows/fl-f8-01-qa-run-of-a-release.md).
 
-## Open questions
+## ❓ Open questions
 
-- [Q11](../../../07-questions/q11-cost-limits-of-agent-runs.md) (cost limits, which the cost table feeds).
+- [❓ Q11](../../../07-questions/q11-cost-limits-of-agent-runs.md) (cost limits, which the cost table feeds).
 
 ---
 

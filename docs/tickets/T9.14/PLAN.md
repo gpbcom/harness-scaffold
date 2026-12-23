@@ -1,4 +1,4 @@
-# T9.14: Telemetry, opt-in and off by default
+# 🎫 T9.14: Telemetry, opt-in and off by default
 
 **Plan:** 🟢 Approved
 
@@ -9,15 +9,15 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T01-08](../../specs/03-technical/t01-engine-core/requirements/req-t01-08-telemetry-opt-in-and-off-by-default.md)
-- [D50](../../specs/06-decisions/product/d50-telemetry-opt-in-and-off-by-default.md)
+- [📌 REQ-T01-08](../../specs/03-technical/t01-engine-core/requirements/req-t01-08-telemetry-opt-in-and-off-by-default.md)
+- [📜 D50](../../specs/06-decisions/product/d50-telemetry-opt-in-and-off-by-default.md)
 - [🔌 I-T01-02: `harness.yaml` schema](../../specs/03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md)
 - [⚙️ T1 Engine core](../../specs/03-technical/t01-engine-core/README.md)
 - [🕶️ Privacy](../../specs/05-non-functional/privacy.md#measure)
 - [Privacy](../../specs/05-non-functional/privacy.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 Adds opt-in telemetry, off by default, as REQ-T01-08 and D50 ask. An optional `telemetry` key of harness.yaml and a consent recorded on the person's machine must both be there before anything is queued or sent. `hscaffold telemetry on` prints every field with an example and asks for a confirmation, and `hscaffold telemetry off` writes the key and deletes the queue. An event holds only the command name, the outcome class, the engine's version and the system family. Events go to a local queue when a command ends, and a daemon thread of the next command delivers them, so a slow or unreachable collector changes neither the duration, the output nor the exit code.
 
@@ -25,7 +25,7 @@ The code sits in the layers of D54 (`model/module/telemetry/`, `module/telemetry
 
 Wave 1 holds nine independent test tasks. The eight implementation tasks and the three README tasks follow. The files shared with open tickets are only READMEs and graphs, which are mergeable under TKT-16.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The roadmap row names no use case, business rule, entity or flow, so the acceptance criteria cite the requirement and the decision that state them.
 - The `telemetry` key, the name `HSCAFFOLD_TELEMETRY`, the outcome classes and the operating system family are Proposed in the specifications; the ticket keeps them as written there.
@@ -55,7 +55,7 @@ Wave 1 holds nine independent test tasks. The eight implementation tasks and the
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -90,7 +90,7 @@ Wave 1 holds nine independent test tasks. The eight implementation tasks and the
 | 6 | [K19](#k19) READMEs of the telemetry module and its models | 📝 doc-writer | [K12](#k12), [K16](#k16) | none |
 | 7 | [K20](#k20) README of the command folder | 📝 doc-writer | [K17](#k17) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -162,7 +162,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the telemetry key of HarnessConfig
 
@@ -1001,7 +1001,7 @@ Another open ticket changes this README: add your own lines and rewrite none of 
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

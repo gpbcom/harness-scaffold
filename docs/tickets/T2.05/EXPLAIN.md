@@ -1,4 +1,4 @@
-# T2.05: Wizard steps and their prompts
+# 🎫 T2.05: Wizard steps and their prompts
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - Packs and adapters offered are those the registry holds, third-party ones included, and the engine names none of them.
 - Nothing is written to the folder. Ctrl+C ends the run with the new exit code 130.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Registration:** the Typer application registers `InitCommand` after the doctor command, in [`src/hscaffold/commands/hscaffold.py:101`](../../../src/hscaffold/commands/hscaffold.py#L101).
 2. **The command:** `init` logs, builds `SetupWizard` with the folder and the version, runs it and leaves with its exit code, with no logic of its own, in [`src/hscaffold/commands/init/init.py:55`](../../../src/hscaffold/commands/init/init.py#L55).
@@ -40,7 +40,7 @@ flowchart LR
     S --> A[WizardAnswers, nothing written]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -148,7 +148,7 @@ uv run mypy src tests --exclude '^tests/(harness|ci)/'
 uv run ruff check src tests
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 5827 passed, 13 skipped.
 - [mypy](tests-evidences/mypy.txt): clean.
@@ -156,7 +156,7 @@ uv run ruff check src tests
 - [ruff format](tests-evidences/ruff-format.txt): clean.
 - [Rebased onto develop](tests-evidences/onto-develop.txt) and [ticket references](tests-evidences/ticket-refs.txt).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 None.
 

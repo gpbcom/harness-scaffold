@@ -1,8 +1,8 @@
-# T0.05: Review note
+# 🎫 T0.05: Review note
 
 **Verdict:** ✅ Approved · **Branch:** `ticket/T0.05`
 
-## What changed
+## 🆕 What changed
 
 - The package now depends on Typer and declares one console script, `hscaffold`. It points to the class method `HscaffoldCommand.main`, so nothing sits at module level.
 - `HscaffoldCommand` builds the Typer application. Its root callback handles an eager `--version`, and with no argument the application prints the help. The command class holds no branch.
@@ -10,7 +10,7 @@
 - Plan change approved by the person: Typer 0.29 ships without click, so the flag is implemented through a stop callable rather than a click callback.
 - The READMEs of `src/hscaffold/`, `commands/` and `terminal/` are rewritten in the root README's shape, with Mermaid diagrams and graphs.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 | Criterion | Evidence | Result |
 | --- | --- | --- |
@@ -20,18 +20,18 @@
 | 4. A second `--version` gives the same output and exit code | `TestSecondRun::test_a_second_run_gives_the_same_output_and_exit_code`, `test_a_second_run_leaves_the_working_folder_unchanged` | ✅ Pass |
 | 5. Each command is one class in `src/hscaffold/commands/` that holds no logic and calls a module | Convention tests `command-logic`, `one-class-per-file` and `sys-argv` in `tests-evidences/pytest.txt` | ✅ Pass |
 
-## Look at first
+## 🔦 Look at first
 
 - The console script and the annotation of the root option: the `--version` help is written `HscaffoldCommand.VERSION_HELP` because of the future import. Files: `pyproject.toml`, `src/hscaffold/commands/hscaffold_command.py`.
 - Where the logic sits: the one `if` is in `VersionFlag.show`, and the command constructor has an `or` default for the version reader, which the scanner does not count. Files: `src/hscaffold/terminal/version_flag.py`, `src/hscaffold/commands/hscaffold_command.py`.
 - The stdout contract (I-T01-01): the version line goes to stdout, and the INFO and DEBUG logs stay off stderr while logging is not configured (T0.08 configures it). File: `tests/commands/test_console_script.py`.
 - No identity, permission, company data or secret is involved.
 
-## Assumptions accepted
+## 🧐 Assumptions accepted
 
 - K07 to K09 and TICKET.md: all accepted. Typer's command info shape, the recording stop callable, the dependency and console script already present when K07 ran, the graphs handled by integrate, the capability names rather than invented ticket IDs, Apache-2.0, and leaving out the Proposed unknown-command, `python -m` and the 1 s target.
 
-## Follow-ups
+## 🔜 Follow-ups
 
 - Move `PackageVersion` out of `commands/`, which the layout reserves for command classes.
 - Decide whether the `version or PackageVersion(...)` default is allowed in a command class, and make the command-logic scanner agree.

@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 The run that completes a ticket commits and pushes nothing. A person reviews the code and writes `**Push:** 🟢 Approved`, and only the next run commits.
 
-## Why
+## 💭 Why
 
 The person answers for what reaches the development branch, and a pull request is merged by the host as soon as CI passes, with no other chance to stop it. Seeing the code costs one look at a diff.
 
-## Examples
+## 🔎 Examples
 
 | Case | Result |
 |---|---|
@@ -22,22 +22,22 @@ The person answers for what reaches the development branch, and a pull request i
 | An approval before every task is integrated | Does not count |
 | An agent writes the approval | Refused |
 
-## Applies to
+## 📍 Applies to
 
-- [UC-F5-07](../../../02-functional/f05-tickets/use-cases/uc-f5-07-review-the-code-and-approve-the-push.md)
-- [UC-F5-08](../../../02-functional/f05-tickets/use-cases/uc-f5-08-finish-a-ticket-with-one-commit-and-its-pull-request.md)
-- [UC-F5-06](../../../02-functional/f05-tickets/use-cases/uc-f5-06-review-a-ticket.md)
-- [E-F5-02](../../../02-functional/f05-tickets/data/e-f5-02-plan-and-task.md)
+- [📝 UC-F5-07](../../../02-functional/f05-tickets/use-cases/uc-f5-07-review-the-code-and-approve-the-push.md)
+- [📝 UC-F5-08](../../../02-functional/f05-tickets/use-cases/uc-f5-08-finish-a-ticket-with-one-commit-and-its-pull-request.md)
+- [📝 UC-F5-06](../../../02-functional/f05-tickets/use-cases/uc-f5-06-review-a-ticket.md)
+- [🗃️ E-F5-02](../../../02-functional/f05-tickets/data/e-f5-02-plan-and-task.md)
 
-## Exceptions
+## 🚧 Exceptions
 
 A project may turn the gate off for its own tickets (Proposed, `tickets.push-approval: false`), recorded in `harness.yaml` and in each `PROGRESS.md`.
 
-## Configurable
+## 🎛️ Configurable
 
 Yes, by the `tickets.push-approval` key (Proposed, default `true`). Who may approve is under `team`.
 
-## Open questions
+## ❓ Open questions
 
 None.
 

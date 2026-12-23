@@ -4,7 +4,7 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 1. **NFR-ACC-01.** Meaning must never be carried by colour alone: every status is a word or a symbol first (`ok`, `warn`, `fail`, `[x]`, `FAIL`), and colour only adds to it, so that the tool is safe for colour-blind people.
 2. **NFR-ACC-02.** Without a terminal, or with `NO_COLOR`, the output must be plain text: no colour code, no cursor movement, no box drawing, no bar redrawn in place, and one line per step.
@@ -15,11 +15,11 @@
 7. **NFR-ACC-07.** The colours used must keep a contrast of at least 4.5 to 1 on dark and light terminal backgrounds (Proposed), and the documentation site and the screenshots must meet WCAG 2.2 level AA, with a text alternative for every image (Proposed).
 8. **NFR-ACC-08.** The icons of the colourised terminal ([D32](../06-decisions/product/d32-colourised-terminal-with-icons.md)) must never carry a meaning alone: each goes with its word, so that a screen reader reads the word, and each becomes an ASCII marker where emoji cannot be shown ([REQ-T09-07](../03-technical/t09-terminal-experience/requirements/req-t09-07-colours-and-icons-in-every-output.md), Proposed). The icons of the documents the engine writes ([D53](../06-decisions/product/d53-one-rich-icon-list-for-every-specification-and-ticket-document.md)) go with their words too ([REQ-T07-09](../03-technical/t07-templates-and-managed-files/requirements/req-t07-09-every-generated-document-takes-its-icons-from-one-list.md)).
 
-## Why
+## 💭 Why
 
 The tool's users are developers, and some of them are colour-blind, use a screen reader or a braille line, work over SSH on a narrow terminal, or read CI logs where there is no colour at all. A report that only says "red" fails them. The terminal screens of [F1](../02-functional/f01-project-setup/README.md) to [F6](../02-functional/f06-board-gitflow-and-release/README.md) each say how they behave without colour and in 80 columns, and [T9](../03-technical/t09-terminal-experience/README.md) fixes the kit ([REQ-T09-02](../03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md), [REQ-T09-03](../03-technical/t09-terminal-experience/requirements/req-t09-03-plain-output-without-a-tty-or-with-no-color.md), [REQ-T09-05](../03-technical/t09-terminal-experience/requirements/req-t09-05-narrow-terminals.md), [REQ-T09-06](../03-technical/t09-terminal-experience/requirements/req-t09-06-errors-that-say-what-to-do.md)). SimpleERP's own accessibility page asks for WCAG 2.2 AA for its screens, and the documentation site of [D18](../06-decisions/distribution/d18-mkdocs-material-site.md) is the one place of Harness-Scaffold that a browser renders.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. (NFR-ACC-01) Given any report, when it is read with all colour stripped, then each line still starts with its word or symbol and no meaning is lost ([S-F4-01](../02-functional/f04-specifications/screens/s-f4-01-specification-check-report.md), [S-F3-02](../02-functional/f03-harness-lifecycle/screens/s-f3-02-doctor-report.md), [S-F2-01](../02-functional/f02-project-adoption/screens/s-f2-01-scan-results.md), [S-F6-01](../02-functional/f06-board-gitflow-and-release/screens/s-f6-01-board-in-the-terminal.md)).
 2. (NFR-ACC-01) Given the selection of languages, when it prints, then a selected item is `[x]` or `(o)` and not only a colour ([S-F1-02](../02-functional/f01-project-setup/screens/s-f1-02-wizard-step.md)).
@@ -36,23 +36,23 @@ The tool's users are developers, and some of them are colour-blind, use a screen
 13. (NFR-ACC-07) Given the built documentation site, when an automated accessibility check runs, then it reports no WCAG 2.2 AA failure, and every image has a text alternative (Proposed, [REQ-T11-02](../03-technical/t11-documentation/requirements/req-t11-02-documentation-site-published-at-each-release.md)).
 14. (NFR-ACC-08) Given any screen with icons, when it is read by a screen reader or printed with `--plain`, then each icon is followed by its word or replaced by its ASCII marker and its word, and the line loses no meaning ([REQ-T09-07](../03-technical/t09-terminal-experience/requirements/req-t09-07-colours-and-icons-in-every-output.md), Proposed).
 
-## Measure
+## <a id="measure"></a>📊 Measure
 
 Screens whose meaning depends on colour alone: 0. Escape codes in a piped output or a `NO_COLOR` run: 0. Screens with a narrow form, checked at 79 and 40 columns: all of them. Errors without an action: 0. Automated accessibility violations on the documentation site (Proposed): 0.
 
-## Priority
+## 🚦 Priority
 
 Must for NFR-ACC-01 to NFR-ACC-06 and NFR-ACC-08 (Proposed). Should for NFR-ACC-07 (Proposed).
 
-## Capabilities served
+## 🔗 Capabilities served
 
 [F1](../02-functional/f01-project-setup/README.md), [F2](../02-functional/f02-project-adoption/README.md), [F3](../02-functional/f03-harness-lifecycle/README.md), [F4](../02-functional/f04-specifications/README.md), [F5](../02-functional/f05-tickets/README.md), [F6](../02-functional/f06-board-gitflow-and-release/README.md), [T9](../03-technical/t09-terminal-experience/README.md), [T11](../03-technical/t11-documentation/README.md).
 
-## Tests
+## 🧪 Tests
 
 Terminal-kit tests render every screen to a captured stream with a TTY, without a TTY, with `NO_COLOR` and at 79 and 40 columns, and fail on an escape code or a lost word, on the three systems ([REQ-T09-04](../03-technical/t09-terminal-experience/requirements/req-t09-04-every-terminal-of-windows-macos-and-linux.md)). A screen-reader pass is done by hand once per release on Windows (Narrator), macOS (VoiceOver) and Linux (Orca) with the wizard (Proposed). The site check is an automated accessibility tool in the documentation job ([P9](../00-vision/roadmap/phases/10-p9-distribution-and-documentation.md)).
 
-## Open questions
+## ❓ Open questions
 
 None: the accessibility standard for the documentation site is a Proposed item of this page for the owner to confirm.
 

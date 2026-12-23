@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Summary
+## 📑 Summary
 
 From the technical answers of the interview to a set-up project: the answers that set up the harness are written to `harness.yaml`, `hscaffold init` (or `adopt`) reads them, asks only what is missing, shows the summary and generates the skeleton and the harness.
 
-## Personas
+## 👤 Personas
 
 [U01](../../../01-users/personas/u01-team-lead.md), [U02](../../../01-users/personas/u02-developer.md), [U03](../../../01-users/personas/u03-maintainer-of-an-existing-project.md) (existing project).
 
-## Flowchart
+## 🔀 Flowchart
 
 ```mermaid
 flowchart TD
@@ -39,7 +39,7 @@ flowchart TD
     M --> N["The project is set up"]
 ```
 
-## Sequence diagram
+## 🎬 Sequence diagram
 
 ```mermaid
 sequenceDiagram
@@ -61,7 +61,7 @@ sequenceDiagram
     E-->>P: done and next steps
 ```
 
-## Steps
+## 👣 Steps
 
 1. **Answer.** The person answers a technical topic that has a `harness.yaml` key ([UC-F11-03](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-03-define-the-technical-requirements.md)).
 2. **Write the key.** The value is validated, then written to the record and to `harness.yaml` ([BR-F11-07](../../../02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md), [E-F1-01](../../../02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md)).
@@ -72,7 +72,7 @@ sequenceDiagram
 7. **Existing project.** `hscaffold adopt` reads the same keys and proposes the rest from its scan ([UC-F2-01](../../../02-functional/f02-project-adoption/use-cases/uc-f2-01-scan-an-existing-project.md), [UC-F11-07](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-07-interview-the-team-of-an-existing-project.md)).
 8. **Replay.** `hscaffold init --config harness.yaml` asks nothing ([UC-F1-08](../../../02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md), [BR-F1-03](../../../02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md)).
 
-## Errors
+## 🚨 Errors
 
 - **A value in `harness.yaml` is invalid:** the wizard prints the field, the value and the expected values, and exits with code 2 ([REQ-T09-06](../../../03-technical/t09-terminal-experience/requirements/req-t09-06-errors-that-say-what-to-do.md)).
 - **The file and the record differ:** the interview asks which value stands ([UC-F11-04](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-04-pause-and-resume-an-interview.md)). `harness.yaml` is what the generation reads.
@@ -80,7 +80,7 @@ sequenceDiagram
 - **A credential in an answer:** refused, and the person gives a variable or keyring name instead ([BR-F1-06](../../../02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md), [D19](../../../06-decisions/technical/d19-os-keyring-and-environment-variables.md)).
 - **The summary is refused:** nothing is written, and the keys stay in `harness.yaml` for the next run.
 
-## Open questions
+## ❓ Open questions
 
 [Q7](../../../07-questions/q7-several-language-packs-in-one-project.md) (several language packs in one project, for a `languages` list of more than one).
 

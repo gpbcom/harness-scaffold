@@ -1,4 +1,4 @@
-# T3.08: Retro-specs: inventory per language pack, coverage and gate
+# 🎫 T3.08: Retro-specs: inventory per language pack, coverage and gate
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -10,7 +10,7 @@
 - Gates a change: it refuses an added item that has no cited ID and no coverage row, and leaves legacy code alone.
 - All of it is reached through a new `hscaffold spec retro` command group with six sub-commands.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **A pack scans its own files:** each pack holds a `CodeItemScanner`, which scans nothing by default, in [`src/hscaffold/extension/pack/scanner.py:12`](../../../src/hscaffold/extension/pack/scanner.py#L12). [`src/hscaffold/extension/pack/pack.py:72`](../../../src/hscaffold/extension/pack/pack.py#L72) creates it, `scanned_kinds` lists its kinds ([`pack.py:78`](../../../src/hscaffold/extension/pack/pack.py#L78)) and `scan` hands a file to it ([`pack.py:210`](../../../src/hscaffold/extension/pack/pack.py#L210)).
 2. **The Python and TypeScript scanners:** the Python pack reads routes, jobs, events and states from the syntax tree in [`src/hscaffold/extension/pack/python/code/item/scanner.py:288`](../../../src/hscaffold/extension/pack/python/code/item/scanner.py#L288), and the TypeScript pack finds screens in [`src/hscaffold/extension/pack/typescript/code/scanner.py:15`](../../../src/hscaffold/extension/pack/typescript/code/scanner.py#L15). The Python pack plugs its scanner in at [`src/hscaffold/extension/pack/python/python.py:98`](../../../src/hscaffold/extension/pack/python/python.py#L98).
@@ -39,7 +39,7 @@ flowchart LR
     Cmd --> Find[SpecRetroFindings]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -187,14 +187,14 @@ uv run mypy src/hscaffold
 uv run ruff check src/hscaffold tests
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [Tests](tests-evidences/pytest.txt): 18491 passed, 21 skipped.
 - [Type check](tests-evidences/mypy.txt): no issues in 2740 source files.
 - [Lint](tests-evidences/ruff-check.txt) and [format](tests-evidences/ruff-format.txt): clean.
 - [Verdict](tests-evidences/verdict.json): `passed: true`; [onto develop](tests-evidences/onto-develop.txt), [ticket references](tests-evidences/ticket-refs.txt) and [plan view](tests-evidences/plan-view.txt) alongside.
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 None.
 

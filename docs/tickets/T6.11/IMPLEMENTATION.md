@@ -1,8 +1,8 @@
-# T6.11: Implementation choices
+# 🎫 T6.11: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - Only a person holding a role of `team.approvers` approves ([BR-F9-02](../../specs/02-functional/f09-team-collaboration/business-rules/br-f9-02-only-the-people-named-for-an-approval-may-give-it.md), criteria 1, 3 and 4 of [TICKET.md](TICKET.md)).
 - Every approval records who and when, and is never rewritten ([BR-F9-03](../../specs/02-functional/f09-team-collaboration/business-rules/br-f9-03-every-approval-records-who-gave-it-and-when.md), [E-F9-04](../../specs/02-functional/f09-team-collaboration/data/e-f9-04-approval.md), criteria 2 and 5).
@@ -12,35 +12,35 @@
 - The tests pass on Linux, macOS and Windows ([platforms](../../specs/05-non-functional/platforms.md), criterion 8).
 - The layers, one class per file, the async order and the typing rules of [`AGENT.md`](../../../AGENT.md).
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | What a plan and a push approval cover | Plan's task-graph digest | Tree of the push | Changed code stays covered |
-| [D2](#d2) | Who approves a release that runs on the host | Ask the person only | Pass the record to the workflow | Record needs a manual commit |
-| [D3](#d3) | How the host's release job is recognised | `--local` and `CI_FLAG` | Generic `CI` variable | Can be set on purpose |
-| [D4](#d4) | How the person behind an approval is found | Host account, then Git email | Verified account only | Fallback is unverified |
-| [D5](#d5) | What a project without a team does | Unchanged from F5 | Record for everyone | No author without a team |
-| [D6](#d6) | Whether an existing record is reused | Reuse if person still holds the role | Append every time | Past role not checked |
-| [D7](#d7) | Order of record and status in `ticket approve` | Record, then status | Check before asking | Refusal after the yes |
-| [D8](#d8) | Where the check methods run | Coroutines | Synchronous | Tests rewritten |
-| [D9](#d9) | What a release approval hashes and where it is kept | Head commit, notes folder | Hash of the notes | Notes not covered |
-| [D10](#d10) | When a release is approved | Before suites | After suites | Approves unseen results |
-| [D11](#d11) | Which role is recorded | First listed role | All roles | One role only |
-| [D12](#d12) | Where the plan gate holds the author logic | `_author` helper | Inline | One more method |
-| [D13](#d13) | A guard that returns no record with a team | Plain event | Raise | Unreached branch |
-| [D14](#d14) | Capitalisation of the [`PROGRESS.md`](PROGRESS.md) event | Capitalised | Lower case | Differs from the example |
-| [D15](#d15) | How the release README shows the approval | A node per path | One node | Larger chart |
-| [D16](#d16) | Where the release README explains the approval | Paragraph | Numbered step | Not numbered |
-| [D17](#d17) | Whether the release README has a business logic row | A row | No row | One more row |
-| [D18](#d18) | How the ticket README draws the approval flow | Sequence and subgraph | Subgraph only | Two diagrams |
-| [D19](#d19) | Where the ticket README lists the refusals | Own table | Shared table | Second table |
-| [D20](#d20) | How the host line reaches the person | Print the path | Document only | One more line |
-| [D21](#d21) | How tests build a record so that mypy passes | `model_validate` | `type: ignore` | No keyword call |
-| [D22](#d22) | How the error family list is typed in its test | Annotation | `cast` | One more line |
-| [D23](#d23) | How the guard test data avoids invariance errors | Copy and `JsonValue` | `cast` | Wider type |
+| [📜 D1](#d1) | What a plan and a push approval cover | Plan's task-graph digest | Tree of the push | Changed code stays covered |
+| [📜 D2](#d2) | Who approves a release that runs on the host | Ask the person only | Pass the record to the workflow | Record needs a manual commit |
+| [📜 D3](#d3) | How the host's release job is recognised | `--local` and `CI_FLAG` | Generic `CI` variable | Can be set on purpose |
+| [📜 D4](#d4) | How the person behind an approval is found | Host account, then Git email | Verified account only | Fallback is unverified |
+| [📜 D5](#d5) | What a project without a team does | Unchanged from F5 | Record for everyone | No author without a team |
+| [📜 D6](#d6) | Whether an existing record is reused | Reuse if person still holds the role | Append every time | Past role not checked |
+| [📜 D7](#d7) | Order of record and status in `ticket approve` | Record, then status | Check before asking | Refusal after the yes |
+| [📜 D8](#d8) | Where the check methods run | Coroutines | Synchronous | Tests rewritten |
+| [📜 D9](#d9) | What a release approval hashes and where it is kept | Head commit, notes folder | Hash of the notes | Notes not covered |
+| [📜 D10](#d10) | When a release is approved | Before suites | After suites | Approves unseen results |
+| [📜 D11](#d11) | Which role is recorded | First listed role | All roles | One role only |
+| [📜 D12](#d12) | Where the plan gate holds the author logic | `_author` helper | Inline | One more method |
+| [📜 D13](#d13) | A guard that returns no record with a team | Plain event | Raise | Unreached branch |
+| [📜 D14](#d14) | Capitalisation of the [`PROGRESS.md`](PROGRESS.md) event | Capitalised | Lower case | Differs from the example |
+| [📜 D15](#d15) | How the release README shows the approval | A node per path | One node | Larger chart |
+| [📜 D16](#d16) | Where the release README explains the approval | Paragraph | Numbered step | Not numbered |
+| [📜 D17](#d17) | Whether the release README has a business logic row | A row | No row | One more row |
+| [📜 D18](#d18) | How the ticket README draws the approval flow | Sequence and subgraph | Subgraph only | Two diagrams |
+| [📜 D19](#d19) | Where the ticket README lists the refusals | Own table | Shared table | Second table |
+| [📜 D20](#d20) | How the host line reaches the person | Print the path | Document only | One more line |
+| [📜 D21](#d21) | How tests build a record so that mypy passes | `model_validate` | `type: ignore` | No keyword call |
+| [📜 D22](#d22) | How the error family list is typed in its test | Annotation | `cast` | One more line |
+| [📜 D23](#d23) | How the guard test data avoids invariance errors | Copy and `JsonValue` | `cast` | Wider type |
 
-## <a id="d1"></a>D1: What a plan and a push approval cover
+## <a id="d1"></a>📜 D1: What a plan and a push approval cover
 
 **Chosen:** The plan's task-graph digest for both · **Where:** [`src/hscaffold/module/ticket/push/approval/gate.py:143`](../../../src/hscaffold/module/ticket/push/approval/gate.py#L143) · **Source:** PLAN.md, K18
 
@@ -54,7 +54,7 @@
 
 **Revisit when:** E-F9-04 is confirmed as written: a later ticket must then hash the tree of the push.
 
-## <a id="d2"></a>D2: Who approves a release that runs on the host
+## <a id="d2"></a>📜 D2: Who approves a release that runs on the host
 
 **Chosen:** The person, on their terminal, before the workflow starts; the host job records nothing · **Where:** [`src/hscaffold/module/board/release/release.py:429-437`](../../../src/hscaffold/module/board/release/release.py#L429-L437) · **Source:** FIX-K16+K08+K19
 
@@ -68,7 +68,7 @@
 
 **Revisit when:** A later ticket carries the record to the workflow.
 
-## <a id="d3"></a>D3: How the host's release job is recognised
+## <a id="d3"></a>📜 D3: How the host's release job is recognised
 
 **Chosen:** A `--local` run in which the adapter's `CI_FLAG` is set in the console probe's environment · **Where:** [`src/hscaffold/module/board/release/release.py:179-188`](../../../src/hscaffold/module/board/release/release.py#L179-L188) · **Source:** FIX-K16+K08+K19
 
@@ -82,7 +82,7 @@
 
 **Revisit when:** The job can check `ci_actor()` or find a covering record.
 
-## <a id="d4"></a>D4: How the person behind an approval is found
+## <a id="d4"></a>📜 D4: How the person behind an approval is found
 
 **Chosen:** The verified host account, else the Git user's email · **Where:** [`src/hscaffold/module/ticket/approval/approver/approver.py:170-184`](../../../src/hscaffold/module/ticket/approval/approver/approver.py#L170-L184) · **Source:** PLAN.md
 
@@ -96,7 +96,7 @@
 
 **Revisit when:** The owner rejects the Proposed fallback of BR-F9-03.
 
-## <a id="d5"></a>D5: What a project without a team does
+## <a id="d5"></a>📜 D5: What a project without a team does
 
 **Chosen:** Nothing changes from F5: no role check and no `approvals.json` · **Where:** [`src/hscaffold/module/ticket/approval/guard.py:244-247`](../../../src/hscaffold/module/ticket/approval/guard.py#L244-L247) · **Source:** PLAN.md
 
@@ -109,7 +109,7 @@
 
 **Revisit when:** The specification asks records for one-person projects.
 
-## <a id="d6"></a>D6: Whether an existing record is reused
+## <a id="d6"></a>📜 D6: Whether an existing record is reused
 
 **Chosen:** A record that still covers the subject is reused; a hand-written line is checked at the next run · **Where:** [`src/hscaffold/module/ticket/plan/approval/gate.py:132-134`](../../../src/hscaffold/module/ticket/plan/approval/gate.py#L132-L134) · **Source:** PLAN.md and read from the diff
 
@@ -123,7 +123,7 @@
 
 **Revisit when:** A check of the past role is asked for.
 
-## <a id="d7"></a>D7: Order of record and status in `ticket approve`
+## <a id="d7"></a>📜 D7: Order of record and status in `ticket approve`
 
 **Chosen:** The record first, then the status line; the role is checked for each plan after one yes · **Where:** [`src/hscaffold/module/ticket/group/approval/approval.py:140-162`](../../../src/hscaffold/module/ticket/group/approval/approval.py#L140-L162) · **Source:** PLAN.md, read from the diff
 
@@ -137,7 +137,7 @@
 
 **Revisit when:** The people find the late refusal confusing.
 
-## <a id="d8"></a>D8: Where the check methods run
+## <a id="d8"></a>📜 D8: Where the check methods run
 
 **Chosen:** `PlanApprovalGate.check` and `PushApprovalGate.check` become coroutines · **Where:** [`src/hscaffold/module/ticket/plan/approval/gate.py:144`](../../../src/hscaffold/module/ticket/plan/approval/gate.py#L144) · **Source:** PLAN.md
 
@@ -150,7 +150,7 @@
 
 **Revisit when:** Not expected.
 
-## <a id="d9"></a>D9: What a release approval hashes and where it is kept
+## <a id="d9"></a>📜 D9: What a release approval hashes and where it is kept
 
 **Chosen:** The head commit of the development branch, in `docs/releases/v<version>/approvals.json` · **Where:** [`src/hscaffold/module/board/release/release.py:244-246`](../../../src/hscaffold/module/board/release/release.py#L244-L246) · **Source:** PLAN.md
 
@@ -164,7 +164,7 @@
 
 **Revisit when:** `release.notes-dir` is introduced, or the notes are approved after they are written.
 
-## <a id="d10"></a>D10: When a release is approved
+## <a id="d10"></a>📜 D10: When a release is approved
 
 **Chosen:** Before any suite or workflow; on the host, after the confirmation · **Where:** [`src/hscaffold/module/board/release/release.py:269-272`](../../../src/hscaffold/module/board/release/release.py#L269-L272) · **Source:** PLAN.md, FIX-K16+K08+K19
 
@@ -177,7 +177,7 @@
 
 **Revisit when:** UC-F9-05 asks to approve the results.
 
-## <a id="d11"></a>D11: Which role is recorded
+## <a id="d11"></a>📜 D11: Which role is recorded
 
 **Chosen:** The first role of `team.approvers.<kind>`, in its listed order, that the person holds · **Where:** [`src/hscaffold/module/ticket/approval/guard.py:250-251`](../../../src/hscaffold/module/ticket/approval/guard.py#L250-L251) · **Source:** PLAN.md
 
@@ -190,7 +190,7 @@
 
 **Revisit when:** E-F9-04 changes.
 
-## <a id="d12"></a>D12: Where the plan gate holds the author logic
+## <a id="d12"></a>📜 D12: Where the plan gate holds the author logic
 
 **Chosen:** An async helper `_author` returns the start of the event; `check` adds the digest · **Where:** [`src/hscaffold/module/ticket/plan/approval/gate.py:107-138`](../../../src/hscaffold/module/ticket/plan/approval/gate.py#L107-L138) · **Source:** K13
 
@@ -203,7 +203,7 @@
 
 **Revisit when:** Not expected.
 
-## <a id="d13"></a>D13: A guard that returns no record with a team
+## <a id="d13"></a>📜 D13: A guard that returns no record with a team
 
 **Chosen:** Record the plain 'Plan approved' event · **Where:** [`src/hscaffold/module/ticket/plan/approval/gate.py:135-137`](../../../src/hscaffold/module/ticket/plan/approval/gate.py#L135-L137) · **Source:** K13
 
@@ -217,7 +217,7 @@
 
 **Revisit when:** `approve` stops returning `Optional` for an active guard.
 
-## <a id="d14"></a>D14: Capitalisation of the [`PROGRESS.md`](PROGRESS.md) event
+## <a id="d14"></a>📜 D14: Capitalisation of the [`PROGRESS.md`](PROGRESS.md) event
 
 **Chosen:** Keep the capitalised prefix, such as 'Plan approved by ana (lead) at ...' · **Where:** [`src/hscaffold/module/ticket/approval/guard.py:43-44`](../../../src/hscaffold/module/ticket/approval/guard.py#L43-L44) · **Source:** PLAN.md
 
@@ -230,7 +230,7 @@
 
 **Revisit when:** The events are migrated.
 
-## <a id="d15"></a>D15: How the release README shows the approval
+## <a id="d15"></a>📜 D15: How the release README shows the approval
 
 **Chosen:** One `ApprovalGuard` node on each of the local and host paths · **Where:** [`src/hscaffold/module/board/README.md:442-449`](../../../src/hscaffold/module/board/README.md#L442-L449) · **Source:** K19
 
@@ -244,7 +244,7 @@
 
 **Revisit when:** The two paths ask at the same moment.
 
-## <a id="d16"></a>D16: Where the release README explains the approval
+## <a id="d16"></a>📜 D16: Where the release README explains the approval
 
 **Chosen:** A paragraph 'The approval.' before the host's release job, with links to UC-F9-05 1c and BR-F9-02 · **Where:** [`src/hscaffold/module/board/README.md:479-487`](../../../src/hscaffold/module/board/README.md#L479-L487) · **Source:** K19
 
@@ -258,7 +258,7 @@
 
 **Revisit when:** The other open tickets on this README are merged.
 
-## <a id="d17"></a>D17: Whether the release README has a business logic row
+## <a id="d17"></a>📜 D17: Whether the release README has a business logic row
 
 **Chosen:** A row for the approval, linking BR-F9-02 · **Where:** [`src/hscaffold/module/board/README.md:96`](../../../src/hscaffold/module/board/README.md#L96) · **Source:** K19
 
@@ -271,7 +271,7 @@
 
 **Revisit when:** Not expected.
 
-## <a id="d18"></a>D18: How the ticket README draws the approval flow
+## <a id="d18"></a>📜 D18: How the ticket README draws the approval flow
 
 **Chosen:** A sequence diagram and a flow chart subgraph · **Where:** [`src/hscaffold/module/ticket/README.md:365`](../../../src/hscaffold/module/ticket/README.md#L365) · **Source:** K18
 
@@ -285,7 +285,7 @@
 
 **Revisit when:** The flow changes often enough to make two a burden.
 
-## <a id="d19"></a>D19: Where the ticket README lists the refusals
+## <a id="d19"></a>📜 D19: Where the ticket README lists the refusals
 
 **Chosen:** Their own table, apart from the `SETicketError` table · **Where:** [`src/hscaffold/module/ticket/README.md:971-981`](../../../src/hscaffold/module/ticket/README.md#L971-L981) · **Source:** K18
 
@@ -298,7 +298,7 @@
 
 **Revisit when:** The approval errors join the ticket family.
 
-## <a id="d20"></a>D20: How the host line reaches the person
+## <a id="d20"></a>📜 D20: How the host line reaches the person
 
 **Chosen:** Print the path of `approvals.json` to commit · **Where:** [`src/hscaffold/module/board/release/release.py:436-437`](../../../src/hscaffold/module/board/release/release.py#L436-L437) · **Source:** FIX-K16+K08+K19
 
@@ -311,7 +311,7 @@
 
 **Revisit when:** The record is carried to the workflow.
 
-## <a id="d21"></a>D21: How tests build a record so that mypy passes
+## <a id="d21"></a>📜 D21: How tests build a record so that mypy passes
 
 **Chosen:** `model_validate` on a dictionary keyed `subject-hash` or `subject_hash` · **Where:** [`tests/model/module/ticket/approval/record/test_record.py:66-70`](../../../tests/model/module/ticket/approval/record/test_record.py#L66-L70) · **Source:** K01, K02
 
@@ -326,7 +326,7 @@
 
 **Revisit when:** The pydantic mypy plugin is enabled.
 
-## <a id="d22"></a>D22: How the error family list is typed in its test
+## <a id="d22"></a>📜 D22: How the error family list is typed in its test
 
 **Chosen:** `List[Type[SEApprovalError]]` · **Where:** [`tests/module/ticket/approval/exception/test_approval_errors.py:54`](../../../tests/module/ticket/approval/exception/test_approval_errors.py#L54) · **Source:** K02
 
@@ -340,7 +340,7 @@
 
 **Revisit when:** Not expected.
 
-## <a id="d23"></a>D23: How the guard test data avoids invariance errors
+## <a id="d23"></a>📜 D23: How the guard test data avoids invariance errors
 
 **Chosen:** Copy the people list (`[*people]`) and type `ROLES` and `APPROVERS` with `JsonValue` · **Where:** [`tests/module/ticket/approval/guard/helpers.py:27-33`](../../../tests/module/ticket/approval/guard/helpers.py#L27-L33) · **Source:** K04
 
@@ -355,7 +355,7 @@
 
 **Revisit when:** Not expected.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 - The host's release job is a `--local` run with the adapter's `CI_FLAG` set; its identity is never the person who approved, so it records nothing: supports [D2](#d2) and [D3](#d3).
 - The flow never commits (BR-F6-03), so the person commits `approvals.json`: supports [D2](#d2) and [D20](#d20).

@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 The orchestrator must record, for each run, the start and end of every task, the tokens each task used per model, each API call counted once, and the cost when the tool reports one, and must write `not known` where the tool gives no figure.
 
-## Why
+## 💭 Why
 
 The efficiency report of a phase ([UC-F7-06](../../../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-06-write-the-efficiency-report-of-a-phase.md)) is written from facts, and the person needs to see what a run costs ([S-F5-01](../../../02-functional/f05-tickets/screens/s-f5-01-progress-report.md)). A tool that bills per seat reports no cost, and the engine must not invent one.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given a run, when each task ends, then its start, end and duration in UTC are in the journal ([E-F5-03](../../../02-functional/f05-tickets/data/e-f5-03-run-journal.md)).
 2. Given an agent's output reports tokens, when the adapter reads it, then the counts are stored per model, and one API call that appears twice in the output is counted once.
@@ -21,23 +21,23 @@ The efficiency report of a phase ([UC-F7-06](../../../02-functional/f07-rules-an
 5. Given the timings, when `PROGRESS.md` is written, then it holds each run's timings and tokens as a table, and `hscaffold rule efficiency` reads them.
 6. Given a limit on tokens or cost is set, when it is reached, then the run pauses (Proposed, [Q11](../../../07-questions/q11-cost-limits-of-agent-runs.md)); with no limit set, nothing stops it.
 
-## Measure
+## 📊 Measure
 
 Calls counted twice: 0. Invented figures: 0. Tasks without a start and an end in the journal: 0.
 
-## Priority
+## 🚦 Priority
 
 Should.
 
-## Capabilities served
+## 🔗 Capabilities served
 
 [F5 Tickets](../../../02-functional/f05-tickets/README.md), [F7 Rules and enforcement](../../../02-functional/f07-rules-and-enforcement/README.md).
 
-## Tests
+## 🧪 Tests
 
 The adapter's `read_output` is tested on recorded outputs of each tool, with a duplicated call and with no token field, and the journal on a resumed stand-in run.
 
-## Open questions
+## ❓ Open questions
 
 [Q11](../../../07-questions/q11-cost-limits-of-agent-runs.md): limits on the tokens or money a run, a ticket or a phase may spend.
 

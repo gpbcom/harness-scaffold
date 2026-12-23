@@ -1,4 +1,4 @@
-# T3.07: Specification checks: sections, IDs, links, navigation
+# 🎫 T3.07: Specification checks: sections, IDs, links, navigation
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - A folder that does not exist is refused, naming `specs.folder`, with exit code 2.
 - This repository's own `docs/specs/` is the first tree checked: its findings are listed, not fixed, so a new finding fails a test.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **The command:** `SpecCheckCommand` is registered under `spec` in [`src/hscaffold/command/spec/spec.py:53`](../../../src/hscaffold/command/spec/spec.py#L53). Its `check` method takes `--folder` and calls the module, with no logic, in [`src/hscaffold/command/spec/check.py:58`](../../../src/hscaffold/command/spec/check.py#L58).
 2. **The shared flow:** `SpecCheck` subclasses the new `SpecFlow`, which normalises the folder and reads `harness.yaml`, in [`src/hscaffold/module/spec/flow.py:17`](../../../src/hscaffold/module/spec/flow.py#L17). `SpecFolder` and `SpecPageCreation` now subclass it too.
@@ -34,7 +34,7 @@ flowchart LR
     F --> G[Exit code 0, 1 or 2]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -115,14 +115,14 @@ uv run hscaffold spec check --folder docs/specs
 
 The first runs the unit tests and the repository test; the second prints this repository's findings and exits 1.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 14191 passed, 16 skipped.
 - [mypy](tests-evidences/mypy.txt), [ruff check](tests-evidences/ruff-check.txt), [ruff format](tests-evidences/ruff-format.txt): clean.
 - [onto develop](tests-evidences/onto-develop.txt): the checks pass with the ticket merged onto `origin/develop`.
 - [ticket refs](tests-evidences/ticket-refs.txt), [plan view](tests-evidences/plan-view.txt), [planner facts](tests-evidences/planner-facts.md), [verdict](tests-evidences/verdict.json).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - The command name `hscaffold spec check`, the exit codes 0, 1 and 2 and the 10 second budget are Proposed in UC-F4-03, S-F4-01 and NFR-PERF-03, and are taken as written there.
 - `--path`, `--changed --base`, `--format json`, `--summary` and `specs.checks` are not delivered: they are Proposed and absent from the roadmap row.

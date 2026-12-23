@@ -1,4 +1,4 @@
-# T6.01: Board created from the roadmap
+# 🎫 T6.01: Board created from the roadmap
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - With `project-management.tool: none` it creates nothing, says the roadmap stays in files and exits zero. With `--dry-run` it only prints how many items it would create.
 - A missing roadmap, a malformed one, a refused credential and a tool that fails each give their own error with an action to take.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Command:** `board create` is registered in the `board` group by [`src/hscaffold/command/board/board.py:65`](../../../src/hscaffold/command/board/board.py#L65). [`CreateCommand.create`](../../../src/hscaffold/command/board/create.py#L59) holds no logic: it builds `BoardCreation` for the project root with the `--dry-run` flag and calls `create()` ([`create.py:70-72`](../../../src/hscaffold/command/board/create.py#L70-L72)).
 2. **Configuration:** [`BoardCreation.create`](../../../src/hscaffold/module/board/board/creation/creation.py#L231) reads `harness.yaml`, and on `match` of the tool `none` prints the no-tool line and returns success ([`creation.py:248-252`](../../../src/hscaffold/module/board/board/creation/creation.py#L248-L252)).
@@ -32,7 +32,7 @@ flowchart LR
     F --> J[.hscaffold/board.json]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -92,7 +92,7 @@ uv run pytest tests/convention -n 2
 
 The first shows the eight acceptance criteria against a stand-in tool; the second that the new files follow the layout rules.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 28356 passed, 30 skipped.
 - [ruff check](tests-evidences/ruff-check.txt) and [ruff format](tests-evidences/ruff-format.txt): clean.
@@ -100,7 +100,7 @@ The first shows the eight acceptance criteria against a stand-in tool; the secon
 - [ticket references](tests-evidences/ticket-refs.txt), [plan view](tests-evidences/plan-view.txt) and [structure with open tickets](tests-evidences/structure-with-open-tickets.txt): passing.
 - [onto develop](tests-evidences/onto-develop.txt) and [verdict](tests-evidences/verdict.json): every check passed.
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 None.
 

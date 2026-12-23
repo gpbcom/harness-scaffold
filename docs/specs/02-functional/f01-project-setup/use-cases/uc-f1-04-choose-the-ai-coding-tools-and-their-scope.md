@@ -4,37 +4,37 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Summary
+## 📑 Summary
 
 The team lead chooses the AI coding tools the harness is generated for, and, for each tool that supports both, whether it is installed for the project or globally.
 
-## Personas
+## 👤 Personas
 
 [U01](../../../01-users/personas/u01-team-lead.md), [U04](../../../01-users/personas/u04-platform-engineer.md).
 
-## Goal
+## 🎯 Goal
 
 The persona has a list of AI coding tools, each with its scope, so that the right agents, skills, rules and hooks are generated for each.
 
-## Trigger
+## ⚡ Trigger
 
 The wizard reaches its AI coding tools step, after [UC-F1-03](../../../02-functional/f01-project-setup/use-cases/uc-f1-03-choose-the-git-host-and-the-project-management-tool.md).
 
-## Frequency
+## ⏰ Frequency
 
 Once per project. The global scope may be chosen again on every new machine.
 
-## Preconditions
+## 🛫 Preconditions
 
 - The registry holds the AI coding tool adapters: Claude Code, Codex, Gemini CLI and Cursor ([D7](../../../06-decisions/product/d7-ai-coding-tools-of-the-first-release.md)).
 - Each adapter declares the scopes it supports ([D24](../../../06-decisions/product/d24-project-or-global-scope.md), [REQ-T05-06](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-06-project-and-global-scopes.md)).
 
-## Postconditions
+## 🛬 Postconditions
 
 - **Success:** `ai-tools` holds one entry per chosen tool with its scope, for example `claude-code` at `project` and `gemini` at `global` (Proposed).
 - **Failure:** the answer is not kept and the persona stays on the step.
 
-## Main flow
+## 👣 Main flow
 
 1. The tool lists the adapters of the registry, Claude Code and Codex first ([D7](../../../06-decisions/product/d7-ai-coding-tools-of-the-first-release.md)), each with the scopes it supports ([S-F1-02](../../../02-functional/f01-project-setup/screens/s-f1-02-wizard-step.md)).
 2. The persona selects one or more tools.
@@ -43,7 +43,7 @@ Once per project. The global scope may be chosen again on every new machine.
 5. For each selected tool, the tool prints what that tool lacks of the harness, if anything, and how it is degraded ([REQ-T05-07](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)).
 6. The wizard moves to [UC-F1-05](../../../02-functional/f01-project-setup/use-cases/uc-f1-05-choose-the-modules.md).
 
-## Alternative flows
+## 🛤️ Alternative flows
 
 - **2a. The tool is detected on the machine.** The tool preselects the AI coding tools whose command (`claude`, `codex`, `gemini`) is found on the path (Proposed).
 - **3a. The tool supports only the project scope.** The question is skipped and the scope is `project`.
@@ -51,43 +51,43 @@ Once per project. The global scope may be chosen again on every new machine.
 
 - **2c. The answer is already in `harness.yaml`.** The requirements interview of [UC-F11-03](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-03-define-the-technical-requirements.md), which may come before `init`, may have written `ai-tools`, with their scope. The step shows it pre-filled with the mark "from the interview" (Proposed) and, in a terminal, asks only "Keep it? [Y/n]"; with `--config` it is used without a question ([BR-F11-07](../../../02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md), [FL-F11-02](../../../02-functional/f11-requirements-interview/flows/fl-f11-02-from-the-technical-answers-to-the-project-setup.md)).
 
-## Error flows
+## 🚨 Error flows
 
 - **2. No adapter is registered.** The tool stops and says how to install one.
 - **3. The global folder is not writable.** The tool names the folder and offers the project scope instead.
 - **4. A global file of the same name exists.** The tool says that the project file wins over the global one ([BR-F3-04](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-04-a-project-file-wins-over-the-global-file-of-the-same-name.md)) and that the global file is left alone until the generation, where an existing file not in a manifest is never overwritten (Proposed).
 - **Any. Ctrl+C.** Nothing was written, so nothing is undone.
 
-## Business rules
+## 📏 Business rules
 
 [BR-F1-01](../../../02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md), [BR-F1-02](../../../02-functional/f01-project-setup/business-rules/br-f1-02-every-answer-is-saved-in-harness-yaml.md), [BR-F3-04](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-04-a-project-file-wins-over-the-global-file-of-the-same-name.md), [BR-F3-05](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-05-what-belongs-to-one-repository-never-goes-to-the-global-scope.md).
 
-## Entities
+## 🗃️ Entities
 
 [E-F1-01](../../../02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md) (`ai-tools`), [E-F3-03](../../../02-functional/f03-harness-lifecycle/data/e-f3-03-installation-scope.md).
 
-## Commands and configuration
+## 🎛️ Commands and configuration
 
 - `harness.yaml` key `ai-tools`, a list of `{id, scope}` with `id` in `claude-code`, `codex`, `gemini`, `cursor` and `scope` in `project`, `global` (Proposed).
 - The interface [I-T05-01](../../../03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md).
 
-## Files written
+## 📁 Files written
 
 None at this step. [UC-F1-07](../../../02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md) writes, per tool and scope, its instructions file, agents, skills or commands, hooks, rules and permissions, and one manifest per scope ([REQ-T07-02](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-02-manifest-of-managed-files.md)).
 
-## Adapters involved
+## 🪛 Adapters involved
 
 The AI coding tool adapters: [T05](../../../03-technical/t05-ai-coding-tool-adapters/README.md).
 
-## AI involvement
+## 🤖 AI involvement
 
 None: the step lists adapters and writes nothing. The agents are generated later and started only by the orchestrator.
 
-## Terminal screens
+## 🖥️ Terminal screens
 
 [S-F1-02](../../../02-functional/f01-project-setup/screens/s-f1-02-wizard-step.md), the AI coding tools step.
 
-## Flowchart
+## 🔀 Flowchart
 
 ```mermaid
 flowchart TD
@@ -113,7 +113,7 @@ flowchart TD
     L --> M["Go to UC-F1-05"]
 ```
 
-## Sequence diagram
+## 🎬 Sequence diagram
 
 ```mermaid
 sequenceDiagram
@@ -134,7 +134,7 @@ sequenceDiagram
     E-->>H: gaps to show
 ```
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given the four adapters are registered, when the step shows, then Claude Code and Codex come first, each with its supported scopes.
 2. Given Claude Code is selected, when the persona answers "global", then `ai-tools` holds `claude-code` with scope `global` and the printed list of project-only files includes the specifications and the CI.
@@ -142,16 +142,16 @@ sequenceDiagram
 4. Given `~/.claude/` is read-only, when the global scope is chosen, then the tool names the folder and offers the project scope.
 5. Given `codex` is on the path, when the step shows, then Codex is preselected, and the default can be changed.
 
-## Non-functional notes
+## 🎚️ Non-functional notes
 
 - Home folders are resolved per platform (`%USERPROFILE%` on Windows), and paths print with the platform's separator.
 - Detection reads the path only and runs no AI tool.
 
-## Related use cases
+## 📝 Related use cases
 
 Before: [UC-F1-03](../../../02-functional/f01-project-setup/use-cases/uc-f1-03-choose-the-git-host-and-the-project-management-tool.md). After: [UC-F1-05](../../../02-functional/f01-project-setup/use-cases/uc-f1-05-choose-the-modules.md). Later: [UC-F3-03](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-03-install-the-ai-coding-tool-files-at-project-or-global-scope.md).
 
-## Open questions
+## ❓ Open questions
 
 [Q9](../../../07-questions/q9-cursor-headless-runs.md) (Cursor headless runs, which decides what the Cursor adapter can generate).
 

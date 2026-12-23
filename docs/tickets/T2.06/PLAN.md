@@ -1,4 +1,4 @@
-# T2.06 Summary and `harness.yaml` written: plan
+# 🎫 T2.06 Summary and `harness.yaml` written: plan
 
 **Plan:** 🟢 Approved
 
@@ -9,15 +9,15 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [S-F1-03 Summary](../../specs/02-functional/f01-project-setup/screens/s-f1-03-summary.md#mock-up)
-- [UC-F1-06 Confirm the summary and save `harness.yaml`](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-06-confirm-the-summary-and-save-harness-yaml.md#main-flow)
-- [BR-F1-01](../../specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md)
-- [UC-F1-06](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-06-confirm-the-summary-and-save-harness-yaml.md#alternative-flows)
-- [BR-F1-02](../../specs/02-functional/f01-project-setup/business-rules/br-f1-02-every-answer-is-saved-in-harness-yaml.md)
-- [BR-F1-06](../../specs/02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md)
-- [UC-F1-06](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-06-confirm-the-summary-and-save-harness-yaml.md#error-flows)
-- [E-F1-01 Harness configuration](../../specs/02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md)
-- [D39](../../specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md#choice)
+- [🖥️ S-F1-03 Summary](../../specs/02-functional/f01-project-setup/screens/s-f1-03-summary.md#mock-up)
+- [📝 UC-F1-06 Confirm the summary and save `harness.yaml`](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-06-confirm-the-summary-and-save-harness-yaml.md#main-flow)
+- [📏 BR-F1-01](../../specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md)
+- [📝 UC-F1-06](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-06-confirm-the-summary-and-save-harness-yaml.md#alternative-flows)
+- [📏 BR-F1-02](../../specs/02-functional/f01-project-setup/business-rules/br-f1-02-every-answer-is-saved-in-harness-yaml.md)
+- [📏 BR-F1-06](../../specs/02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md)
+- [📝 UC-F1-06](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-06-confirm-the-summary-and-save-harness-yaml.md#error-flows)
+- [🗃️ E-F1-01 Harness configuration](../../specs/02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md)
+- [📜 D39](../../specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md#choice)
 - [📝 UC-F1-06 Confirm the summary and save `harness.yaml`](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-06-confirm-the-summary-and-save-harness-yaml.md)
 - [📌 REQ-T01-02 `harness.yaml` validated with clear errors](../../specs/03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md)
 - [📌 REQ-T08-03 No credential in a configuration file or a log](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)
@@ -26,11 +26,11 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📜 D19 Credentials in the OS keyring, overridden by environment variables](../../specs/06-decisions/technical/d19-os-keyring-and-environment-variables.md)
 - [📜 D39 The toolchain of each language pack is chosen in the wizard](../../specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md)
 - [🔌 I-T01-02 `harness.yaml` schema](../../specs/03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md)
-- [⏱️ Performance](../../specs/05-non-functional/performance.md#measure)
-- [♿ Accessibility](../../specs/05-non-functional/accessibility.md#measure)
+- [Performance](../../specs/05-non-functional/performance.md#measure)
+- [Accessibility](../../specs/05-non-functional/accessibility.md#measure)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T2.06 is planned as 16 tasks in two layers of work. Wave 1 has six test-writers, one per behaviour: the `languages` entry `{id, toolchain}` of the configuration model, the summary models, the atomic write of `harness.yaml`, the summary builder, the summary screen and the confirmation step. Six implementers follow, each depending on its tests:
 
@@ -43,7 +43,7 @@ T2.06 is planned as 16 tasks in two layers of work. Wave 1 has six test-writers,
 
 Four doc-writers then update the READMEs and `.graphify/` of `models/config`, `models/setup` (new), `modules/setup` and `config`. The container READMEs (`src/hscaffold`, `models`, `modules`) are left to `ticket_tree.py integrate`. No file held by T2.02 (`pyproject.toml`, `uv.lock`, the Python pack) is touched. No front end is changed, so there is no Playwright task.
 
-## Assumptions
+## 🧐 Assumptions
 
 - Items marked Proposed in UC-F1-06 and S-F1-03 (--dry-run, saving answers to a file after a no, temp-name-and-rename write, 'from the interview' mark, setup state file, the l action, two-second summary) are taken as written; the reviewer checks them.
 - The setup state of E-F1-02 and --dry-run are not named by the roadmap row, so no criterion requires them; the state belongs to T2.07 and T2.09.
@@ -70,7 +70,7 @@ Four doc-writers then update the READMEs and `.graphify/` of `models/config`, `m
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -100,7 +100,7 @@ Four doc-writers then update the READMEs and `.graphify/` of `models/config`, `m
 | 5 | [K12](#k12) Implement SummaryConfirmation: y writes harness.yaml, n writes nothing, e returns to a step | 🐍 implementer | [K06](#k06), [K07](#k07), [K08](#k08), [K09](#k09), [K11](#k11) | [K15](#k15) |
 | 6 | [K15](#k15) README of modules/setup: the summary and the confirmation | 📝 doc-writer | [K10](#k10), [K11](#k11), [K12](#k12) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -163,7 +163,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests: the languages entry as a bare pack id or {id, toolchain}
 
@@ -893,7 +893,7 @@ Say what is left to T2.05, T2.07, T2.08 and T2.09: the wizard steps, the generat
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

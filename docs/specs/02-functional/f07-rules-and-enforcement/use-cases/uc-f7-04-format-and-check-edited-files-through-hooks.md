@@ -4,37 +4,37 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Summary
+## 📑 Summary
 
 Each file an agent edits is formatted by a hook, and when a worker agent stops, a second hook runs the checks of the layers it touched in its own worktree. Style never reaches the person's review, and a task comes back green. Both hooks call `hscaffold hook <name>`, so they run the same on every system.
 
-## Personas
+## 👤 Personas
 
 [U02](../../../01-users/personas/u02-developer.md), [U01](../../../01-users/personas/u01-team-lead.md).
 
-## Goal
+## 🎯 Goal
 
 The edited file is formatted with its language's formatter, and the worker's change passes the light checks of its language pack before the worker hands back.
 
-## Trigger
+## ⚡ Trigger
 
 The AI coding tool fires a hook: after an edit (Claude Code's PostToolUse on `Edit`, `Write` and `MultiEdit`) and when a sub-agent stops (SubagentStop). Other tools use their own events through their adapter ([REQ-T05-01](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-01-one-interface-for-every-ai-coding-tool.md)).
 
-## Frequency
+## ⏰ Frequency
 
 The format hook runs after every edit, so tens of times for each ticket task. The check hook runs once for each stop of a worker, at most twice for each task before the verifier decides.
 
-## Preconditions
+## 🛫 Preconditions
 
 - The hooks are installed for the chosen AI coding tool, at the scope the adapter supports ([UC-F3-03](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-03-install-the-ai-coding-tool-files-at-project-or-global-scope.md)), by `hscaffold init` or `upgrade`.
 - `rules.hooks.format` and `rules.hooks.check` are `true` (Proposed keys; default `true`).
 
-## Postconditions
+## 🛬 Postconditions
 
 - **Succeeded:** the edited file is formatted, and the worker's checks passed or the failures went back to the worker.
 - **Failed:** nothing is blocked: a missing tool or a timeout is reported and the task finishes ([BR-F7-03](../../../02-functional/f07-rules-and-enforcement/business-rules/br-f7-03-a-hook-never-fails-on-a-missing-tool.md)).
 
-## Main flow
+## 👣 Main flow
 
 1. The AI tool starts `hscaffold hook format` after an edit and sends the event on its standard input.
 2. The engine reads the edited file's path and finds the formatter of its language pack whose pattern matches it ([REQ-T02-01](../../../03-technical/t02-language-packs/requirements/req-t02-01-a-language-is-added-by-a-pack-never-by-changing-the-engine.md)).
@@ -45,7 +45,7 @@ The format hook runs after every edit, so tens of times for each ticket task. Th
 7. The engine returns the failures to the agent, which fixes them, up to `rules.hooks.max-fix-rounds` times (default 2, from SimpleERP's TKT-13).
 8. After the last round, the hook lets the worker finish, and the verifier's full done check decides ([UC-F5-05](../../../02-functional/f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md)).
 
-## Alternative flows
+## 🛤️ Alternative flows
 
 - **2a. No formatter matches** (a Markdown file, a file of another language). The hook does nothing and exits 0.
 - **5a. A change made only of documentation.** The check hook runs nothing.
@@ -53,7 +53,7 @@ The format hook runs after every edit, so tens of times for each ticket task. Th
 - **6b. Heavy work.** The hook waits for a heavy-work slot ([BR-F5-09](../../../02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md)) and, when none is free within its limit, runs no command, says why, and leaves the checks to the verifier.
 - **Tools without hooks.** An adapter whose tool has no such event degrades and reports it ([REQ-T05-07](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)); the done check still runs every check.
 
-## Error flows
+## 🚨 Error flows
 
 - **3a. The formatter or a file it needs is missing.** The hook exits 0 and prints which tool is missing ([BR-F7-03](../../../02-functional/f07-rules-and-enforcement/business-rules/br-f7-03-a-hook-never-fails-on-a-missing-tool.md)).
 - **3b. The formatter fails on the file** (a syntax error). The hook exits 0, prints the formatter's message and leaves the file as it is.
@@ -61,37 +61,37 @@ The format hook runs after every edit, so tens of times for each ticket task. Th
 - **6d. The hook times out or is killed.** Its process group is killed whole and nothing is left running ([BR-F5-09](../../../02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md)).
 - **1a. The event is not understood.** The hook exits 0 and logs the event's shape.
 
-## Business rules
+## 📏 Business rules
 
 [BR-F7-03](../../../02-functional/f07-rules-and-enforcement/business-rules/br-f7-03-a-hook-never-fails-on-a-missing-tool.md), [BR-F5-02](../../../02-functional/f05-tickets/business-rules/br-f5-02-tests-come-first.md), [BR-F5-09](../../../02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md).
 
-## Entities
+## 🗃️ Entities
 
 None: a hook reads the pack's formatter and check lists and writes no entity of this capability.
 
-## Commands and configuration
+## 🎛️ Commands and configuration
 
 - `hscaffold hook format` and `hscaffold hook check` (Proposed names, [Q10](../../../07-questions/q10-hooks-on-windows.md)).
 - `harness.yaml`: `rules.hooks.format`, `rules.hooks.check`, `rules.hooks.max-fix-rounds` (Proposed).
 - Each pack's formatter list and layer-check list, as pack data (Proposed): name, a pattern on the path, the command with `{file}` or `{files}`, the files it needs.
 
-## Files written
+## 📁 Files written
 
 The hooks' entries in the AI tool's settings (`.claude/settings.json` for Claude Code, the equivalent for the others), as managed files. At run time, the edited file only.
 
-## Adapters involved
+## 🪛 Adapters involved
 
 The AI coding tool adapters write the hook entries and decode each tool's event. The language packs hold the formatters and the layer checks.
 
-## AI involvement
+## 🤖 AI involvement
 
 Agents trigger the hooks by editing, and read the failures the check hook returns. They never edit the hook settings, never disable a hook and never bypass one: the guard of the engine refuses it (Proposed).
 
-## Terminal screens
+## 🖥️ Terminal screens
 
 None: a hook prints one line for each finding or missing tool, to the tool's own output.
 
-## Flowchart
+## 🔀 Flowchart
 
 ```mermaid
 flowchart TD
@@ -118,7 +118,7 @@ flowchart TD
     P -->|"No"| O
 ```
 
-## Sequence diagram
+## 🎬 Sequence diagram
 
 ```mermaid
 sequenceDiagram
@@ -140,7 +140,7 @@ sequenceDiagram
     Tool-->>Agent: failures to fix, at most twice
 ```
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given the Python pack and an edited `.py` file, when the format hook runs, then only that file is formatted by the pack's formatter.
 2. Given an edited `.ts` file in a TypeScript project, when the format hook runs, then the TypeScript pack's formatter formats it.
@@ -150,17 +150,17 @@ sequenceDiagram
 6. Given the hooks run through the frozen binary, when an agent edits a file on Windows, macOS and Linux, then the same hook behaves the same, without a shell script.
 7. Given a tool whose adapter has no stop event, when the harness is installed, then the install reports that the check hook is not installed for that tool.
 
-## Non-functional notes
+## 🎚️ Non-functional notes
 
 - The format hook adds under 2 seconds for a typical file (Proposed); its timeout is 120 seconds and the check hook's 1,800 seconds, as in SimpleERP's settings (Proposed as defaults).
 - Hooks never print secrets, and make no network call.
 - Windows: the hook runs through the `hscaffold` binary, never a shell script ([Q10](../../../07-questions/q10-hooks-on-windows.md)).
 
-## Related use cases
+## 📝 Related use cases
 
 Before: [UC-F7-03](../../../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-03-run-the-convention-tests-of-the-language-packs.md), [UC-F3-03](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-03-install-the-ai-coding-tool-files-at-project-or-global-scope.md). After: [UC-F5-05](../../../02-functional/f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md), [UC-F5-04](../../../02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md).
 
-## Open questions
+## ❓ Open questions
 
 [Q10](../../../07-questions/q10-hooks-on-windows.md) (hooks on Windows).
 

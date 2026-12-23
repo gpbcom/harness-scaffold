@@ -1,4 +1,4 @@
-# T3.36: Contradictions across the specifications
+# 🎫 T3.36: Contradictions across the specifications
 
 **Plan:** 🟢 Approved
 
@@ -9,18 +9,18 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [UC-F4-09](../../specs/02-functional/f04-specifications/use-cases/uc-f4-09-find-contradictions-across-the-specifications.md)
-- [E-F4-06](../../specs/02-functional/f04-specifications/data/e-f4-06-clarification-question.md)
-- [BR-F4-08](../../specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)
-- [D47](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
-- [⏱️ Performance](../../specs/05-non-functional/performance.md#statement)
+- [📝 UC-F4-09](../../specs/02-functional/f04-specifications/use-cases/uc-f4-09-find-contradictions-across-the-specifications.md)
+- [🗃️ E-F4-06](../../specs/02-functional/f04-specifications/data/e-f4-06-clarification-question.md)
+- [📏 BR-F4-08](../../specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)
+- [📜 D47](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
+- [Performance](../../specs/05-non-functional/performance.md#statement)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T3.36 delivers the contradiction search of UC-F4-09 in src/hscaffold/module/spec/contradiction/. From the ID graph, it finds the pages that cite at least two of the same IDs. Among them, it keeps the pairs of lines whose numbers with units, limits, modal verbs or enum values differ. An agent of the AI coding tool confirms or clears each pair when one is set up. With no tool, or a failed agent, the pair is kept as "possible". Each pair becomes one clarification question with four options (BR-F4-08, E-F4-06, D47). The search runs by default in `spec check` without changing its exit code, and through the flow ContradictionSearch behind `spec contradictions`. A semantic check can leave notices that the clarification flow reports. The first wave writes the tests: models, value extraction, ID graph pairing, the confirming agent and its errors, the check and its questions, the search flow with spec check and the NFR-PERF-03 speed budget, and the notices. The implementer tasks follow on pinned interfaces: models, then value extraction with its conf/app.yaml catalogue, pairing, agent, notices, the check, then the search and the SpecCheck default. A doc-writer task last updates the READMEs and graphs of src/hscaffold/module/spec, src/hscaffold/model/module/spec and src/hscaffold/conf, whose app.yaml the ticket changes.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The command `hscaffold spec contradictions`, the key `specs.checks` and the record `.hscaffold/clarifications/` are Proposed in the specifications; the ticket takes them as written, to be confirmed by the owner.
 - The roadmap row lists no `src/hscaffold/command/` file for this ticket; the command class is taken as added with the others of `spec` and calling the module, and this ticket delivers the module.
@@ -43,7 +43,7 @@ T3.36 delivers the contradiction search of UC-F4-09 in src/hscaffold/module/spec
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -73,7 +73,7 @@ T3.36 delivers the contradiction search of UC-F4-09 in src/hscaffold/module/spec
 | 6 | [K14](#k14) The search flow and the check in spec check | 🐍 implementer | [K06](#k06), [K13](#k13) | [K15](#k15) |
 | 7 | [K15](#k15) READMEs of the specifications module, its models and conf | 📝 doc-writer | [K08](#k08), [K09](#k09), [K13](#k13), [K14](#k14) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -138,7 +138,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the contradiction models
 
@@ -1240,7 +1240,7 @@ Follow the `readme` skill (.claude/skills/readme/), in plain British English wit
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

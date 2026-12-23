@@ -1,8 +1,8 @@
-# T3.16: Implementation choices
+# 🎫 T3.16: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - Each state comes from its own evidence, and one failed agent never marks the run (REQ-T06-13, criteria 1 to 8 of [TICKET.md](TICKET.md)).
 - A run showing none of the new states prints the report it printed before, and no existing method of `TranscriptReader` changes (criterion 9, D47).
@@ -11,20 +11,20 @@
 - A command the person runs is a skill listed in [`.claude/rules/command-skills.json`](../../../.claude/rules/command-skills.json) (TKT-34).
 - The bootstrap harness only (D34); the engine's own report is T5.25, out of scope.
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | Where an agent's state is decided | One `AgentState.state_of`, first rule wins | Rules spread in `RunReader` | A long argument list |
-| [D2](#d2) | A `failed` result of an agent | Detected in `_read_journal`'s result branch | Detected in `read()` for done agents | The agent stays done in the journal |
-| [D3](#d3) | How long a pending tool call keeps a run live | Its own timeout, 600 s default, one hour at most | The 20-minute stall of the run only | A fixed ceiling |
-| [D4](#d4) | Where the turn limit comes from | `maxTurns` in the agent's definition file | A table in the code | One file read per agent type |
-| [D5](#d5) | How a hand stop is recorded | A `stopped-by-hand` journal line, by `progress.py stop` | The engine's `hscaffold ticket status --stopped` | A line in a journal the runtime owns |
-| [D6](#d6) | How deadlock is found | A cycle in the blocking files, via the plan's file owners | Only the blocked state | Needs the plan file |
-| [D7](#d7) | The pull request stand-in of the tests | Its own file, `FixedPullRequest` | A `helpers.py` or an inline stand-in | One more file in the folder |
-| [D8](#d8) | Where the new states are documented | A states table in the page, legend on the page and in the docstring | The legend in the docstring only | Some wording twice |
+| [📜 D1](#d1) | Where an agent's state is decided | One `AgentState.state_of`, first rule wins | Rules spread in `RunReader` | A long argument list |
+| [📜 D2](#d2) | A `failed` result of an agent | Detected in `_read_journal`'s result branch | Detected in `read()` for done agents | The agent stays done in the journal |
+| [📜 D3](#d3) | How long a pending tool call keeps a run live | Its own timeout, 600 s default, one hour at most | The 20-minute stall of the run only | A fixed ceiling |
+| [📜 D4](#d4) | Where the turn limit comes from | `maxTurns` in the agent's definition file | A table in the code | One file read per agent type |
+| [📜 D5](#d5) | How a hand stop is recorded | A `stopped-by-hand` journal line, by `progress.py stop` | The engine's `hscaffold ticket status --stopped` | A line in a journal the runtime owns |
+| [📜 D6](#d6) | How deadlock is found | A cycle in the blocking files, via the plan's file owners | Only the blocked state | Needs the plan file |
+| [📜 D7](#d7) | The pull request stand-in of the tests | Its own file, `FixedPullRequest` | A `helpers.py` or an inline stand-in | One more file in the folder |
+| [📜 D8](#d8) | Where the new states are documented | A states table in the page, legend on the page and in the docstring | The legend in the docstring only | Some wording twice |
 
-## <a id="d1"></a>D1: Where an agent's state is decided
+## <a id="d1"></a>📜 D1: Where an agent's state is decided
 
 **Chosen:** one `state_of`, rules in order, first that holds wins · **Where:** [`.claude/scripts/bootstrap_harness/reports/progress/live/agent_state.py:113`](../../../.claude/scripts/bootstrap_harness/reports/progress/live/agent_state.py#L113) · **Source:** read from the diff
 
@@ -37,7 +37,7 @@
 
 **Revisit when:** the engine's own report (T5.25) models the states as data.
 
-## <a id="d2"></a>D2: A `failed` result of an agent
+## <a id="d2"></a>📜 D2: A `failed` result of an agent
 
 **Chosen:** in `_read_journal`'s `result` branch, a result with `status` `failed` fills `failures[key]` (detail: its `note`, then `error`, then `failed`) · **Where:** [`.claude/scripts/bootstrap_harness/reports/progress/live/run_reader.py:131-137`](../../../.claude/scripts/bootstrap_harness/reports/progress/live/run_reader.py#L131-L137) · **Source:** FIX-K10+K04+K05+K13, after review round 1
 
@@ -50,7 +50,7 @@
 
 **Revisit when:** a key can be started again after it failed (see the follow-up on clearing `failures[key]`).
 
-## <a id="d3"></a>D3: How long a pending tool call keeps a run live
+## <a id="d3"></a>📜 D3: How long a pending tool call keeps a run live
 
 **Chosen:** the call's own timeout, 600 s when it gives none, at most one hour · **Where:** [`.claude/scripts/bootstrap_harness/reports/progress/live/agent_state.py:85-99`](../../../.claude/scripts/bootstrap_harness/reports/progress/live/agent_state.py#L85-L99), [`.claude/scripts/bootstrap_harness/reports/progress/live/agent_state.py:43-45`](../../../.claude/scripts/bootstrap_harness/reports/progress/live/agent_state.py#L43-L45) · **Source:** [`PLAN.md`](PLAN.md), criterion 1
 
@@ -63,7 +63,7 @@
 
 **Revisit when:** a tool's timeout can be longer than one hour.
 
-## <a id="d4"></a>D4: Where the turn limit comes from
+## <a id="d4"></a>📜 D4: Where the turn limit comes from
 
 **Chosen:** `maxTurns` of the agent type's definition file · **Where:** [`.claude/scripts/bootstrap_harness/reports/progress/live/turn_limits.py:37-63`](../../../.claude/scripts/bootstrap_harness/reports/progress/live/turn_limits.py#L37-L63) · **Source:** read from the diff, REQ-T06-18
 
@@ -76,7 +76,7 @@
 
 **Revisit when:** the reports of many runs make the read measurable (see the transcript follow-up).
 
-## <a id="d5"></a>D5: How a hand stop is recorded
+## <a id="d5"></a>📜 D5: How a hand stop is recorded
 
 **Chosen:** `progress.py stop --run <id> [--reason]` appends a `stopped-by-hand` line, once · **Where:** [`.claude/scripts/bootstrap_harness/reports/progress/live/run_journal.py:64-83`](../../../.claude/scripts/bootstrap_harness/reports/progress/live/run_journal.py#L64-L83), [`.claude/scripts/bootstrap_harness/reports/progress/commands/progress_command.py:277-295`](../../../.claude/scripts/bootstrap_harness/reports/progress/commands/progress_command.py#L277-L295), [`.claude/skills/progress-stop/SKILL.md`](../../../.claude/skills/progress-stop/SKILL.md) · **Source:** [`PLAN.md`](PLAN.md) (an assumption: the engine's `hscaffold ticket status --stopped` is only Proposed)
 
@@ -89,7 +89,7 @@
 
 **Revisit when:** the engine's ticket status command exists (T5.25).
 
-## <a id="d6"></a>D6: How deadlock is found
+## <a id="d6"></a>📜 D6: How deadlock is found
 
 **Chosen:** a blocked task is deadlocked when blocking files lead, through the owners of the plan, back to it · **Where:** [`.claude/scripts/bootstrap_harness/reports/progress/live/agent_state.py:164-179`](../../../.claude/scripts/bootstrap_harness/reports/progress/live/agent_state.py#L164-L179), [`.claude/scripts/bootstrap_harness/reports/progress/report/progress_bars.py:89-116`](../../../.claude/scripts/bootstrap_harness/reports/progress/report/progress_bars.py#L89-L116) · **Source:** [`PLAN.md`](PLAN.md), REQ-T06-10
 
@@ -102,7 +102,7 @@
 
 **Revisit when:** a run spans several tickets.
 
-## <a id="d7"></a>D7: The pull request stand-in of the tests
+## <a id="d7"></a>📜 D7: The pull request stand-in of the tests
 
 **Chosen:** `FixedPullRequest` in its own file · **Where:** [`tests/harness/progress/report/sections/fixed_pull_request.py`](../../../tests/harness/progress/report/sections/fixed_pull_request.py) · **Source:** K06
 
@@ -116,7 +116,7 @@
 
 **Revisit when:** the folder reaches five files.
 
-## <a id="d8"></a>D8: Where the new states are documented
+## <a id="d8"></a>📜 D8: Where the new states are documented
 
 **Chosen:** a table with the evidence of each state in "The agent and run states", the legend added on the page and in the command's docstring, the example left as it was · **Where:** [`docs/harness/progress-report.md:102`](../../../docs/harness/progress-report.md#L102), [`docs/harness/progress-report.md:164`](../../../docs/harness/progress-report.md#L164), [`.claude/scripts/bootstrap_harness/reports/progress/commands/progress_command.py:124`](../../../.claude/scripts/bootstrap_harness/reports/progress/commands/progress_command.py#L124) · **Source:** K13, K09
 
@@ -130,6 +130,6 @@
 
 **Revisit when:** a fixture with the new states is allowed.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 - The engine's `hscaffold ticket status --stopped` is only Proposed, so the bootstrap harness records the stop with `progress.py stop`: supports [D5](#d5).

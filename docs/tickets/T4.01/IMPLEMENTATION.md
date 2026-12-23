@@ -1,8 +1,8 @@
-# T4.01: Implementation choices
+# 🎫 T4.01: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - The environment variable wins and the keyring is not called then; the token is read back on three systems in CI (acceptance criteria 1 and 2 of [TICKET.md](TICKET.md)).
 - No token in stdout, stderr, the log or a file, at DEBUG and after a failure; zero secrets found (criterion 6, NFR-SEC-01 and NFR-SEC-02 in [`docs/specs/05-non-functional/security.md`](../../specs/05-non-functional/security.md)).
@@ -10,21 +10,21 @@
 - A second `credentials remove` does nothing (REQ-T01-03, criterion 4).
 - The default suite uses a stand-in keyring, so the real one runs only in CI (assumption of [TICKET.md](TICKET.md)).
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | Where the printing lives | In `CredentialStore` | A `CredentialManager` class | A store that also prints |
-| [D2](#d2) | How `set` gets the token | `typer.prompt` with no echo | A `--token` option | A token cannot be piped as an option |
-| [D3](#d3) | Base of the command class | Plain class, no base | Subclass `LifecycleCommand` | No exit helpers of that base |
-| [D4](#d4) | Where the command lives | `commands/credentials/` sub-folder | Flat `commands/credentials.py` | One more folder |
-| [D5](#d5) | When the keyring backend is resolved | At the first keyring call | In the constructor | A lazy attribute to check |
-| [D6](#d6) | Type of the parametrised enum argument in tests | `Type[Enum]` | `type` with `type: ignore` | A wider type than needed |
-| [D7](#d7) | Shape of the README diagrams | A sequence diagram | A flowchart | Branches drawn less compactly |
-| [D8](#d8) | Wording of the `keyring` CI job | Independent round trip per system | Cross-system read-back | No cross-system guarantee |
-| [D9](#d9) | Where the `harness.yaml` refusal sits | Existing code, acceptance tests only | Move the prefix check into the model | A token-like value loads |
+| [📜 D1](#d1) | Where the printing lives | In `CredentialStore` | A `CredentialManager` class | A store that also prints |
+| [📜 D2](#d2) | How `set` gets the token | `typer.prompt` with no echo | A `--token` option | A token cannot be piped as an option |
+| [📜 D3](#d3) | Base of the command class | Plain class, no base | Subclass `LifecycleCommand` | No exit helpers of that base |
+| [📜 D4](#d4) | Where the command lives | `commands/credentials/` sub-folder | Flat `commands/credentials.py` | One more folder |
+| [📜 D5](#d5) | When the keyring backend is resolved | At the first keyring call | In the constructor | A lazy attribute to check |
+| [📜 D6](#d6) | Type of the parametrised enum argument in tests | `Type[Enum]` | `type` with `type: ignore` | A wider type than needed |
+| [📜 D7](#d7) | Shape of the README diagrams | A sequence diagram | A flowchart | Branches drawn less compactly |
+| [📜 D8](#d8) | Wording of the `keyring` CI job | Independent round trip per system | Cross-system read-back | No cross-system guarantee |
+| [📜 D9](#d9) | Where the `harness.yaml` refusal sits | Existing code, acceptance tests only | Move the prefix check into the model | A token-like value loads |
 
-## <a id="d1"></a>D1: Where the printing lives
+## <a id="d1"></a>📜 D1: Where the printing lives
 
 **Chosen:** the print methods go under the Publicly Exposed banner of `CredentialStore`, with the console built in the constructor · **Where:** [`src/hscaffold/credentials/store.py:228-276`](../../../src/hscaffold/credentials/store.py#L228-L276) · **Source:** K12, and the plan change approved after the first run stopped on `one-class-per-entity`
 
@@ -38,7 +38,7 @@
 
 **Revisit when:** a second front end (not the command line) needs the store without a console.
 
-## <a id="d2"></a>D2: How `set` gets the token
+## <a id="d2"></a>📜 D2: How `set` gets the token
 
 **Chosen:** `typer.prompt(..., hide_input=True)` · **Where:** [`src/hscaffold/commands/credentials/credentials.py:82`](../../../src/hscaffold/commands/credentials/credentials.py#L82) · **Source:** K13
 
@@ -52,7 +52,7 @@
 
 **Revisit when:** a scripted store of a token is asked for.
 
-## <a id="d3"></a>D3: Base of the command class
+## <a id="d3"></a>📜 D3: Base of the command class
 
 **Chosen:** a plain class taking `store or CredentialStore()` · **Where:** [`src/hscaffold/commands/credentials/credentials.py:15`](../../../src/hscaffold/commands/credentials/credentials.py#L15) · **Source:** K13
 
@@ -65,7 +65,7 @@
 
 **Revisit when:** the group needs a callback or its own exit codes.
 
-## <a id="d4"></a>D4: Where the command lives
+## <a id="d4"></a>📜 D4: Where the command lives
 
 **Chosen:** `commands/credentials/credentials.py` · **Where:** [`src/hscaffold/commands/credentials/credentials.py`](../../../src/hscaffold/commands/credentials/credentials.py) · **Source:** PLAN.md, K16
 
@@ -78,7 +78,7 @@
 
 **Revisit when:** `commands/` is reorganised.
 
-## <a id="d5"></a>D5: When the keyring backend is resolved
+## <a id="d5"></a>📜 D5: When the keyring backend is resolved
 
 **Chosen:** at the first keyring call · **Where:** [`src/hscaffold/credentials/store.py:82-91`](../../../src/hscaffold/credentials/store.py#L82-L91) · **Source:** PLAN.md
 
@@ -91,7 +91,7 @@
 
 **Revisit when:** the cold start of `hscaffold --version` is measured on the three CI systems (follow-up of [EXPLAIN.md](EXPLAIN.md)).
 
-## <a id="d6"></a>D6: Type of the parametrised enum argument
+## <a id="d6"></a>📜 D6: Type of the parametrised enum argument
 
 **Chosen:** `Type[Enum]` · **Where:** [`tests/models/credentials/test_enums.py:43`](../../../tests/models/credentials/test_enums.py#L43) · **Source:** K02
 
@@ -105,7 +105,7 @@
 
 **Revisit when:** the scanner or mypy changes how it reads enums.
 
-## <a id="d7"></a>D7: Shape of the README diagrams
+## <a id="d7"></a>📜 D7: Shape of the README diagrams
 
 **Chosen:** a sequence diagram in the credentials README · **Where:** [`src/hscaffold/credentials/README.md`](../../../src/hscaffold/credentials/README.md) · **Source:** K15
 
@@ -119,7 +119,7 @@
 
 **Revisit when:** the follow-up is done.
 
-## <a id="d8"></a>D8: Wording of the `keyring` CI job
+## <a id="d8"></a>📜 D8: Wording of the `keyring` CI job
 
 **Chosen:** each system runs its own save, read and delete round trip · **Where:** [`.github/workflows/README.md:71-75`](../../../.github/workflows/README.md#L71-L75) · **Source:** K17, review round 1
 
@@ -133,7 +133,7 @@
 
 **Revisit when:** a shared credential service is part of the roadmap.
 
-## <a id="d9"></a>D9: Where the `harness.yaml` refusal sits
+## <a id="d9"></a>📜 D9: Where the `harness.yaml` refusal sits
 
 **Chosen:** existing code, with acceptance tests only · **Where:** [`tests/credentials/harness_files/test_tokens.py:54`](../../../tests/credentials/harness_files/test_tokens.py#L54) · **Source:** PLAN.md
 
@@ -146,6 +146,6 @@
 
 **Revisit when:** the owner answers the follow-up.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 - No assumption was accepted by the reviewer; the plan's own are listed in [`PLAN.md`](PLAN.md): supports [D4](#d4), [D5](#d5) and [D9](#d9).

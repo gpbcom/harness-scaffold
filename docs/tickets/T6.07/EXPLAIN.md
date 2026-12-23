@@ -1,4 +1,4 @@
-# T6.07: Customer issue forms and the approval label
+# 🎫 T6.07: Customer issue forms and the approval label
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - Refuses an agent the removal of the approval label, logs the refusal, and lets an issue be planned once a person has removed it.
 - Keeps the forms through `upgrade`, under the same manifest gate as the pipeline.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Labels and colours** come from the new `board-issue` section of the catalogue, [`src/hscaffold/conf/app.yaml:7988-7996`](../../../src/hscaffold/conf/app.yaml#L7988-L7996), read by the model [`IssueLabels`](../../../src/hscaffold/model/module/board/issue/label/label.py#L19), whose validators ([`label.py:62`](../../../src/hscaffold/model/module/board/issue/label/label.py#L62), [`label.py:86`](../../../src/hscaffold/model/module/board/issue/label/label.py#L86)) fall back to the default for `None`.
 2. **Rendering:** `IssueFormRender._collect` asks the host adapter for `issue_form_files()`. A degradation becomes a report with no file ([`form.py:114`](../../../src/hscaffold/module/board/issue/form/form.py#L114)). Otherwise `_sources` adds the files beside each listed template ([`form.py:87`](../../../src/hscaffold/module/board/issue/form/form.py#L87)), `_values` builds the fill values ([`form.py:57`](../../../src/hscaffold/module/board/issue/form/form.py#L57)) and each template is filled ([`form.py:139`](../../../src/hscaffold/module/board/issue/form/form.py#L139)). A form with a missing placeholder is skipped with its reason, never guessed.
@@ -30,7 +30,7 @@ flowchart LR
     H[IssueApproval] --> I[ApprovalLabelGuard]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -115,14 +115,14 @@ uv run pytest tests/module/lifecycle/upgrade/render tests/module/setup/generatio
 uv run pytest tests/convention -n 2
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 29988 passed on the changes merged onto develop.
 - [ruff check](tests-evidences/ruff-check.txt), [ruff format](tests-evidences/ruff-format.txt), [mypy](tests-evidences/mypy.txt): clean.
 - [Verdict](tests-evidences/verdict.json) and [onto develop](tests-evidences/onto-develop.txt): `checks.py` passed.
 - [Planner facts](tests-evidences/planner-facts.md), [plan view](tests-evidences/plan-view.txt), [ticket refs](tests-evidences/ticket-refs.txt) and [structure with open tickets](tests-evidences/structure-with-open-tickets.txt): the planning checks.
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - The Proposed keys and values of UC-F6-07 (`board.approval-label`, `board.issue-labels`, `board.issue-forms`) are followed: the most conservative option.
 - GitHub gets YAML forms and a configuration, GitLab gets Markdown templates, and a host that offers less is reported as a degradation (REQ-T03-04).

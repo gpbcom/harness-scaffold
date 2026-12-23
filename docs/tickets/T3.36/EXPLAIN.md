@@ -1,4 +1,4 @@
-# T3.36: Contradictions across the specifications
+# 🎫 T3.36: Contradictions across the specifications
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - Turns each remaining pair into one clarification question with the first page, the second page, both or neither as options.
 - Runs by default inside `hscaffold spec check`, as a warning that never changes the exit code and never edits a page. The Proposed `hscaffold spec contradictions` command is not wired yet.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Vocabulary:** the spellings of units, limits and modal verbs are data in the `spec-contradiction` section of [`src/hscaffold/conf/app.yaml:7471`](../../../src/hscaffold/conf/app.yaml#L7471), validated by [`ContradictionVocabulary`](../../../src/hscaffold/model/module/spec/contradiction/vocabulary/vocabulary.py#L19).
 2. **Values of a line:** `StatementValues.of_line` finds numbers, limits, modals and enum values in a cited line, in [`value.py:143`](../../../src/hscaffold/module/spec/contradiction/value/value.py#L143). `differences` compares two lines in [`value.py:204`](../../../src/hscaffold/module/spec/contradiction/value/value.py#L204).
@@ -31,7 +31,7 @@ flowchart LR
     E --> F[SpecClarification]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -115,7 +115,7 @@ uv run pytest tests/module/spec/check tests/module/spec/clarification -n 2
 uv run pytest tests/convention -n 2
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [Onto develop](tests-evidences/onto-develop.txt): the ticket's changes merged onto `origin/develop` without conflict.
 - [ruff check](tests-evidences/ruff-check.txt) and [ruff format](tests-evidences/ruff-format.txt): pass.
@@ -124,7 +124,7 @@ uv run pytest tests/convention -n 2
 - [Structure with open tickets](tests-evidences/structure-with-open-tickets.txt), [ticket refs](tests-evidences/ticket-refs.txt) and [plan view](tests-evidences/plan-view.txt): pass.
 - [Verdict](tests-evidences/verdict.json): every check passed.
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - `hscaffold spec contradictions` (UC-F4-09) stays Proposed and unwired in T3.36: the ticket delivers the `ContradictionSearch` module flow and runs the contradiction check from `spec check`. The README now says so, which matches TICKET.md's recorded assumption.
 

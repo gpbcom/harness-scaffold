@@ -1,15 +1,15 @@
-# T5.13: Specifications generated from `INTERVIEW.md` by writer and reviewer agents
+# 🎫 T5.13: Specifications generated from `INTERVIEW.md` by writer and reviewer agents
 
-**Status:** 🟡 Planned
+**Status:** 📋 Planned
 
 <!-- ticket:specs -->
 ## 📚 Specifications
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [UC-F4-04](../../specs/02-functional/f04-specifications/use-cases/uc-f4-04-generate-the-specifications-from-the-interview-record.md)
-- [UC-F11-05](../../specs/02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md)
-- [BR-F11-06](../../specs/02-functional/f11-requirements-interview/business-rules/br-f11-06-the-interview-record-is-the-only-input-of-the-generated-specifications.md)
+- [📝 UC-F4-04](../../specs/02-functional/f04-specifications/use-cases/uc-f4-04-generate-the-specifications-from-the-interview-record.md)
+- [📝 UC-F11-05](../../specs/02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md)
+- [📏 BR-F11-06](../../specs/02-functional/f11-requirements-interview/business-rules/br-f11-06-the-interview-record-is-the-only-input-of-the-generated-specifications.md)
 - [🔀 FL-F11-01 From the interview to the specifications](../../specs/02-functional/f11-requirements-interview/flows/fl-f11-01-from-the-interview-to-the-specifications.md)
 - [📏 BR-F4-04 Nothing is invented](../../specs/02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md)
 - [🗃️ E-F11-01 Interview record](../../specs/02-functional/f11-requirements-interview/data/e-f11-01-interview-record.md)
@@ -18,7 +18,7 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [🏗️ Architecture](../../technical/architecture.md#managed-files-and-the-orchestrator)
 <!-- /ticket:specs -->
 
-## 📝 Events
+## 📆 Events
 
 | Time | Event | By | Result |
 | --- | --- | --- | --- |

@@ -1,8 +1,8 @@
-# T9.14: Review note
+# 🎫 T9.14: Review note
 
 **Verdict:** ✅ Approved · **Branch:** `feature/T9.14`
 
-## What changed
+## 🆕 What changed
 
 - Telemetry stays off unless two things hold: the optional `telemetry: true` key in `harness.yaml`, and a consent the person records on their own machine. Without the key, every command removes any old record, and it queues and sends nothing.
 - `hscaffold telemetry on` prints every field of the event, with an example, and asks for a confirmation that defaults to no. If a teammate set the key by hand, the same statement and question come once, before the next interactive command. `telemetry off` writes the key as false and deletes the queue.
@@ -10,7 +10,7 @@
 - `HscaffoldCommand.main` now runs every command through `Telemetry.guard`. The guard queues the event when the command ends. The next command delivers the queue from a daemon thread that nobody waits for, so a slow or unreachable collector changes neither the output nor the exit code.
 - `HSCAFFOLD_TELEMETRY=off`, `CI` or an input that is no terminal turns everything off. The collector address comes only from `HSCAFFOLD_TELEMETRY_COLLECTOR`, which has no default.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 | Criterion | Evidence | Result |
 | --- | --- | --- |
@@ -23,7 +23,7 @@
 | 7. Turning off: nothing sent, queue deleted | `tests/telemetry/test_silence.py::test_the_command_that_turns_telemetry_off_leaves_no_queued_event_for_the_next_command`, `test_turning_telemetry_off_twice_is_the_same_as_once` | ✅ Pass |
 | 8. No new key: behaviour unchanged, existing tests pass | `tests-evidences/pytest.txt` (19358 passed). Only the schema field list gained `telemetry`, and one keyring fixture was isolated with no assertion changed | ✅ Pass |
 
-## Look at first
+## 🔦 Look at first
 
 - **The privacy boundary:** `TelemetryEvent` and its patterns, and how `record_command` takes the name from `ctx.invoked_subcommand`, a registered name and never the person's input. Files: `src/hscaffold/model/module/telemetry/event/event.py`, `src/hscaffold/command/hscaffold.py`.
 - **Never changing a command:** the three broad `except Exception` in `_begin`, `_end`, `record_command` and `_deliver`, and how the `finally` of `guard` reads the exit code. The delivery is held back until the command is named, so `telemetry off` never delivers what it turns off. File: `src/hscaffold/module/telemetry/telemetry.py`.
@@ -31,12 +31,12 @@
 - **The delivery:** one POST with a neutral User-Agent and a 5 s timeout. A 2xx answer drops exactly the events that were sent, and any failure is logged at INFO by its type only, never by address or body. File: `src/hscaffold/module/telemetry/delivery/delivery.py`.
 - **The key in harness.yaml:** the model refuses anything but a boolean. `is_telemetry_on` never raises and never logs a value. `write_keys` refuses a non-boolean telemetry value. Files: `src/hscaffold/model/core/config/harness/config/config.py`, `src/hscaffold/core/config/file.py`.
 
-## Assumptions accepted
+## 🧐 Assumptions accepted
 
 - All the assumptions of TICKET.md and the plan are accepted. The layered location replaces `src/hscaffold/telemetry/` because D54 requires it. The machine consent on top of the key is stricter than the specifications. The collector has no default address. The adapters are left out of the event, as REQ-T01-08 lists four fields.
 - The workers' assumptions are accepted. The keyring failures were test pollution, now isolated. The mypy errors are resolved. The model turns None into the default on load, while `write_keys` refuses a None value: the two serve different purposes.
 
-## Follow-ups
+## 🔜 Follow-ups
 
 - The parent READMEs (`module/`, `model/`, `src/hscaffold/`) do not list the telemetry module yet ("five of the eight modules").
 - The Notes of `TelemetryCommand` leave out exit code 1 for `SETelemetryBusyError`.

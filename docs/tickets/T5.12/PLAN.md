@@ -1,4 +1,4 @@
-# T5.12: Timings, tokens and the efficiency report
+# 🎫 T5.12: Timings, tokens and the efficiency report
 
 **Plan:** 🟢 Approved
 
@@ -9,17 +9,17 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T06-07](../../specs/03-technical/t06-orchestrator/requirements/req-t06-07-timings-tokens-and-costs-of-each-run.md)
-- [UC-F7-06](../../specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-06-write-the-efficiency-report-of-a-phase.md)
-- [E-F7-03](../../specs/02-functional/f07-rules-and-enforcement/data/e-f7-03-efficiency-report.md)
-- [D57](../../specs/06-decisions/product/d57-code-graphs-are-drawn-only-when-a-phase-ends.md)
+- [📌 REQ-T06-07](../../specs/03-technical/t06-orchestrator/requirements/req-t06-07-timings-tokens-and-costs-of-each-run.md)
+- [📝 UC-F7-06](../../specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-06-write-the-efficiency-report-of-a-phase.md)
+- [🗃️ E-F7-03](../../specs/02-functional/f07-rules-and-enforcement/data/e-f7-03-efficiency-report.md)
+- [📜 D57](../../specs/06-decisions/product/d57-code-graphs-are-drawn-only-when-a-phase-ends.md)
 - [📏 BR-F5-05 One commit per ticket, with only its own files](../../specs/02-functional/f05-tickets/business-rules/br-f5-05-one-commit-per-ticket-with-only-its-own-files.md)
 - [📏 BR-F5-08 The start rule](../../specs/02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md)
-- [🕸️ T6 Orchestrator](../../specs/03-technical/t06-orchestrator/README.md)
+- [⚙️ T6 Orchestrator](../../specs/03-technical/t06-orchestrator/README.md)
 - [⏱️ Performance](../../specs/05-non-functional/performance.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T5.12 plan: 26 tasks in four layers, kept clear of every file another open ticket holds.
 
@@ -44,7 +44,7 @@ T5.12 plan: 26 tasks in four layers, kept clear of every file another open ticke
 
 Files read: `/home/guillaume/Documents/Projects/Others/harness-scaffold/docs/tickets/T5.12/TICKET.md` and `/home/guillaume/Documents/Projects/Others/harness-scaffold/docs/tickets/T5.12/tests-evidences/planner-facts.md`.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The command names `hscaffold rule efficiency collect` and `check`, the path `<rules.efficiency.dir>/EFFICIENCY-P<n>.md` and the keys of `harness.yaml` are marked Proposed in UC-F7-06 and E-F7-03; they are used as written.
 - Money is not computed, as E-F7-03 says: cost is given in tokens by model and tier.
@@ -74,7 +74,7 @@ Files read: `/home/guillaume/Documents/Projects/Others/harness-scaffold/docs/tic
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -117,7 +117,7 @@ Files read: `/home/guillaume/Documents/Projects/Others/harness-scaffold/docs/tic
 | 8 | [K25](#k25) READMEs of the ticket module and its models | 📝 doc-writer | [K13](#k13), [K15](#k15), [K19](#k19), [K20](#k20), [K21](#k21), [K23](#k23), [K24](#k24) | none |
 | 9 | [K26](#k26) READMEs of the rules module, its models and conf | 📝 doc-writer | [K14](#k14), [K16](#k16), [K17](#k17), [K18](#k18), [K22](#k22) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -214,7 +214,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the AgentCall model
 
@@ -1651,7 +1651,7 @@ Do not draw or change a `.graphify/` graph (D57, TKT-29). Do not touch the conta
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

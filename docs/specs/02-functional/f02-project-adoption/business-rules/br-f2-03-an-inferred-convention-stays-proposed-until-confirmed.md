@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 A convention inferred by an agent stays "(Proposed)" until a person confirms it, and an unconfirmed rule is never installed.
 
-## Why
+## 💭 Why
 
 The agent may invent a convention the code does not follow, and a wrong rule entering the harness would bind every later agent. [D11](../../../06-decisions/product/d11-adopt-extracts-from-four-sources.md) says inferred rules wait for the team to confirm, and the project's own rule is that nothing is invented.
 
-## Examples
+## 🔎 Examples
 
 | Case | Result |
 | --- | --- |
@@ -24,19 +24,19 @@ The agent may invent a convention the code does not follow, and a wrong rule ent
 | An answer with no file as evidence | Dropped, never shown |
 | An agent claims a rule is "confirmed" | Ignored: only a person's decision sets the status |
 
-## Applies to
+## 📍 Applies to
 
 [UC-F2-05](../../../02-functional/f02-project-adoption/use-cases/uc-f2-05-infer-the-code-conventions-with-an-agent.md), [UC-F2-06](../../../02-functional/f02-project-adoption/use-cases/uc-f2-06-review-and-confirm-the-proposed-rules.md), [UC-F2-07](../../../02-functional/f02-project-adoption/use-cases/uc-f2-07-install-the-harness-on-the-adopted-project.md), [E-F2-01](../../../02-functional/f02-project-adoption/data/e-f2-01-extracted-rule.md).
 
-## Exceptions
+## 🚧 Exceptions
 
 None. Rules extracted deterministically from a file are also reviewed before installation ([UC-F2-06](../../../02-functional/f02-project-adoption/use-cases/uc-f2-06-review-and-confirm-the-proposed-rules.md)), but they are not labelled "(Proposed)", because their text exists in the project.
 
-## Configurable
+## 🎛️ Configurable
 
 No. The inference itself can be switched off (`rules.adoption.inference.enabled`, Proposed), the confirmation cannot.
 
-## Open questions
+## ❓ Open questions
 
 None.
 

@@ -1,8 +1,8 @@
-# T3.20: Implementation choices
+# 🎫 T3.20: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - The constants and tiers are provider-neutral data in [`.claude/harness.json`](../../../.claude/harness.json) (AC 1, D43, BR-F5-13), and each kind's tier is the model it ran on before (AC 4, BR-F5-10, D47) ([TICKET.md](TICKET.md)).
 - Each agent's instructions end with its turn limit and a test fails when they differ (AC 2, REQ-T06-18).
@@ -10,27 +10,27 @@
 - The gate keeps one runner step (TKT-7, [`tkt-7.md`](../../../docs/harness/rules/tkt-7.md)), and at most 8 agents run at once (TKT-4).
 - AGENT.md: no module-level constants, and at most five Python files per folder.
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | How each step is recorded | Reassign the `agent` binding to one recording wrapper | Rename every call site to a new `agentStep(...)` | The change stays small and invisible to the call sites, at the price of trusting the tool's behaviour. |
-| [D2](#d2) | When calls made before the settings are logged | Hold them in `pendingSteps`, log them in `applySettings` after the gate | Log them with `not known` | Module state for a correct first record. |
-| [D3](#d3) | Where the settings are read from at run time | A `settings` step in the gate, `cat .claude/harness.json` | Open point: no other source was named by a worker or the plan | A simple command now, a fragile copy-back accepted. |
-| [D4](#d4) | How the constants are held in the workflow | `let` variables set once after the gate, from `DEFAULT_WORKFLOW` | Wrap them in functions | A mutable name that is assigned once. |
-| [D5](#d5) | Keeping the agents' model and effort in the frontmatter | Keep them, and map the tiers through the catalogue | Drop `model` and `effort` from the frontmatter | Duplication guarded by tests. |
-| [D6](#d6) | How the 14 harness.json additions and turn-limit lines were produced | One throwaway script reading `maxTurns` from each frontmatter | Hand-edit 14 files | A one-off generation, checked afterwards by the tests. |
-| [D7](#d7) | How the turn limit is reported | One problem string for a missing line or a mismatch, naming the file and the three numbers | One problem per failing comparison | Coarser messages for simpler tests. |
-| [D8](#d8) | How the real-file tests fail on a missing entry | Assert the entry is present before reading it (here and in the tier tests) | Let a `KeyError` surface | A few extra assertions. |
-| [D9](#d9) | How a model name is searched in the workflows and agents | An iterative walk with an explicit stack, one problem per forbidden word, with its path | A recursive helper | A longer method for a precise report. |
-| [D10](#d10) | Where the tier test's data lives | `ClassVar` constants, the 13 kinds as the parametrise table | A module-level constant | Duplicate data in the test for the rule's file shape. |
-| [D11](#d11) | How the fix-round bound is tested | Compare the reviewer call counts of two runs (default 2 versus `max_fix_rounds` 1), with `repo_root()` for the source test | Assert 3 and 2 reviewer calls directly | Two runs for a robust test. |
-| [D12](#d12) | How the step-record tests share their settings | One module-level `SETTINGS` and a `with_settings` method | A pytest fixture | A shared constant for short tests. |
-| [D13](#d13) | How the no-change claim (AC 5) is tested | Run the workflow twice in two sub-folders of `tmp_path` and compare `(agentType, label, prompt)` tuples | Compare labels only | A guard instead of a first-failing test. |
-| [D14](#d14) | How the TKT-7 page describes the data | New bullets after the table, and the four tests in Check | Add columns to the table | Duplication on the page for a stable table. |
+| [📜 D1](#d1) | How each step is recorded | Reassign the `agent` binding to one recording wrapper | Rename every call site to a new `agentStep(...)` | The change stays small and invisible to the call sites, at the price of trusting the tool's behaviour. |
+| [📜 D2](#d2) | When calls made before the settings are logged | Hold them in `pendingSteps`, log them in `applySettings` after the gate | Log them with `not known` | Module state for a correct first record. |
+| [📜 D3](#d3) | Where the settings are read from at run time | A `settings` step in the gate, `cat .claude/harness.json` | Open point: no other source was named by a worker or the plan | A simple command now, a fragile copy-back accepted. |
+| [📜 D4](#d4) | How the constants are held in the workflow | `let` variables set once after the gate, from `DEFAULT_WORKFLOW` | Wrap them in functions | A mutable name that is assigned once. |
+| [📜 D5](#d5) | Keeping the agents' model and effort in the frontmatter | Keep them, and map the tiers through the catalogue | Drop `model` and `effort` from the frontmatter | Duplication guarded by tests. |
+| [📜 D6](#d6) | How the 14 harness.json additions and turn-limit lines were produced | One throwaway script reading `maxTurns` from each frontmatter | Hand-edit 14 files | A one-off generation, checked afterwards by the tests. |
+| [📜 D7](#d7) | How the turn limit is reported | One problem string for a missing line or a mismatch, naming the file and the three numbers | One problem per failing comparison | Coarser messages for simpler tests. |
+| [📜 D8](#d8) | How the real-file tests fail on a missing entry | Assert the entry is present before reading it (here and in the tier tests) | Let a `KeyError` surface | A few extra assertions. |
+| [📜 D9](#d9) | How a model name is searched in the workflows and agents | An iterative walk with an explicit stack, one problem per forbidden word, with its path | A recursive helper | A longer method for a precise report. |
+| [📜 D10](#d10) | Where the tier test's data lives | `ClassVar` constants, the 13 kinds as the parametrise table | A module-level constant | Duplicate data in the test for the rule's file shape. |
+| [📜 D11](#d11) | How the fix-round bound is tested | Compare the reviewer call counts of two runs (default 2 versus `max_fix_rounds` 1), with `repo_root()` for the source test | Assert 3 and 2 reviewer calls directly | Two runs for a robust test. |
+| [📜 D12](#d12) | How the step-record tests share their settings | One module-level `SETTINGS` and a `with_settings` method | A pytest fixture | A shared constant for short tests. |
+| [📜 D13](#d13) | How the no-change claim (AC 5) is tested | Run the workflow twice in two sub-folders of `tmp_path` and compare `(agentType, label, prompt)` tuples | Compare labels only | A guard instead of a first-failing test. |
+| [📜 D14](#d14) | How the TKT-7 page describes the data | New bullets after the table, and the four tests in Check | Add columns to the table | Duplication on the page for a stable table. |
 
-## <a id="d1"></a>D1: How each step is recorded
+## <a id="d1"></a>📜 D1: How each step is recorded
 
 **Chosen:** Reassign the `agent` binding to one recording wrapper · **Where:** [`.claude/workflows/ticket-run.js:47`](../../../.claude/workflows/ticket-run.js#L47) · **Source:** K06
 
@@ -44,7 +44,7 @@
 
 **Revisit when:** the first real run shows no `Step ...` lines; the follow-up then switches to an explicit wrapper.
 
-## <a id="d2"></a>D2: When calls made before the settings are logged
+## <a id="d2"></a>📜 D2: When calls made before the settings are logged
 
 **Chosen:** Hold them in `pendingSteps`, log them in `applySettings` after the gate · **Where:** [`.claude/workflows/ticket-run.js:26`](../../../.claude/workflows/ticket-run.js#L26) · **Source:** K06
 
@@ -58,7 +58,7 @@
 
 **Revisit when:** the gate grows a second runner call for another reason.
 
-## <a id="d3"></a>D3: Where the settings are read from at run time
+## <a id="d3"></a>📜 D3: Where the settings are read from at run time
 
 **Chosen:** A `settings` step in the gate, `cat .claude/harness.json` · **Where:** [`.claude/workflows/ticket-run.js:903`](../../../.claude/workflows/ticket-run.js#L903) · **Source:** read from the diff, review follow-up
 
@@ -71,7 +71,7 @@
 
 **Revisit when:** the compact-line follow-up is done.
 
-## <a id="d4"></a>D4: How the constants are held in the workflow
+## <a id="d4"></a>📜 D4: How the constants are held in the workflow
 
 **Chosen:** `let` variables set once after the gate, from `DEFAULT_WORKFLOW` · **Where:** [`.claude/workflows/ticket-run.js:19`](../../../.claude/workflows/ticket-run.js#L19) · **Source:** K06
 
@@ -85,7 +85,7 @@
 
 **Revisit when:** the workflow is split in files that need the settings by argument.
 
-## <a id="d5"></a>D5: Keeping the agents' model and effort in the frontmatter
+## <a id="d5"></a>📜 D5: Keeping the agents' model and effort in the frontmatter
 
 **Chosen:** Keep them, and map the tiers through the catalogue · **Where:** [`.claude/harness.json:92`](../../../.claude/harness.json#L92) · **Source:** K05
 
@@ -98,7 +98,7 @@
 
 **Revisit when:** the harness reads the model from harness.json alone.
 
-## <a id="d6"></a>D6: How the 14 harness.json additions and turn-limit lines were produced
+## <a id="d6"></a>📜 D6: How the 14 harness.json additions and turn-limit lines were produced
 
 **Chosen:** One throwaway script reading `maxTurns` from each frontmatter · **Where:** [`.claude/harness.json:25`](../../../.claude/harness.json#L25) · **Source:** K05
 
@@ -111,7 +111,7 @@
 
 **Revisit when:** a new agent is added, when the test names the number to write.
 
-## <a id="d7"></a>D7: How the turn limit is reported
+## <a id="d7"></a>📜 D7: How the turn limit is reported
 
 **Chosen:** One problem string for a missing line or a mismatch, naming the file and the three numbers · **Where:** [`tests/harness/wiring/turns/test_agent_turn_limits.py:20`](../../../tests/harness/wiring/turns/test_agent_turn_limits.py#L20) · **Source:** K02
 
@@ -124,7 +124,7 @@
 
 **Revisit when:** a failure needs the cause told apart.
 
-## <a id="d8"></a>D8: How the real-file tests fail on a missing entry
+## <a id="d8"></a>📜 D8: How the real-file tests fail on a missing entry
 
 **Chosen:** Assert the entry is present before reading it (here and in the tier tests) · **Where:** [`tests/harness/wiring/turns/test_agent_turn_limits.py:46`](../../../tests/harness/wiring/turns/test_agent_turn_limits.py#L46) · **Source:** K02, K01
 
@@ -137,7 +137,7 @@
 
 **Revisit when:** never, unless the tests are generated.
 
-## <a id="d9"></a>D9: How a model name is searched in the workflows and agents
+## <a id="d9"></a>📜 D9: How a model name is searched in the workflows and agents
 
 **Chosen:** An iterative walk with an explicit stack, one problem per forbidden word, with its path · **Where:** [`tests/harness/wiring/tiers/test_agent_tiers.py:59`](../../../tests/harness/wiring/tiers/test_agent_tiers.py#L59) · **Source:** K01
 
@@ -151,7 +151,7 @@
 
 **Revisit when:** the data shape gets so deep that a stack is hard to read.
 
-## <a id="d10"></a>D10: Where the tier test's data lives
+## <a id="d10"></a>📜 D10: Where the tier test's data lives
 
 **Chosen:** `ClassVar` constants, the 13 kinds as the parametrise table · **Where:** [`tests/harness/wiring/tiers/test_agent_tiers.py:14`](../../../tests/harness/wiring/tiers/test_agent_tiers.py#L14) · **Source:** K01
 
@@ -165,7 +165,7 @@
 
 **Revisit when:** the rule page holds the tiers in a form a test can parse.
 
-## <a id="d11"></a>D11: How the fix-round bound is tested
+## <a id="d11"></a>📜 D11: How the fix-round bound is tested
 
 **Chosen:** Compare the reviewer call counts of two runs (default 2 versus `max_fix_rounds` 1), with `repo_root()` for the source test · **Where:** [`tests/harness/wiring/settings/test_workflow_settings.py:73`](../../../tests/harness/wiring/settings/test_workflow_settings.py#L73) · **Source:** K03
 
@@ -179,7 +179,7 @@
 
 **Revisit when:** the default is fixed for good.
 
-## <a id="d12"></a>D12: How the step-record tests share their settings
+## <a id="d12"></a>📜 D12: How the step-record tests share their settings
 
 **Chosen:** One module-level `SETTINGS` and a `with_settings` method · **Where:** [`tests/harness/wiring/steps/test_step_records.py:11`](../../../tests/harness/wiring/steps/test_step_records.py#L11) · **Source:** K04
 
@@ -193,7 +193,7 @@
 
 **Revisit when:** the folder needs a `conftest` for other reasons.
 
-## <a id="d13"></a>D13: How the no-change claim (AC 5) is tested
+## <a id="d13"></a>📜 D13: How the no-change claim (AC 5) is tested
 
 **Chosen:** Run the workflow twice in two sub-folders of `tmp_path` and compare `(agentType, label, prompt)` tuples · **Where:** [`tests/harness/wiring/steps/test_step_records.py:85`](../../../tests/harness/wiring/steps/test_step_records.py#L85) · **Source:** K04
 
@@ -207,7 +207,7 @@
 
 **Revisit when:** the prompts change on purpose.
 
-## <a id="d14"></a>D14: How the TKT-7 page describes the data
+## <a id="d14"></a>📜 D14: How the TKT-7 page describes the data
 
 **Chosen:** New bullets after the table, and the four tests in Check · **Where:** [`docs/harness/rules/tkt-7.md:14`](../../../docs/harness/rules/tkt-7.md#L14) · **Source:** K07
 
@@ -221,7 +221,7 @@
 
 **Revisit when:** the table's test is changed to read the data file.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 - K06, the Workflow tool lets `agent` be reassigned, with a logged fallback: supports [D1](#d1).
 - K06, a gate silent twice still applies empty settings and logs the D47 fallback; the settings step has no `when` guard: supports [D2](#d2) and [D3](#d3).

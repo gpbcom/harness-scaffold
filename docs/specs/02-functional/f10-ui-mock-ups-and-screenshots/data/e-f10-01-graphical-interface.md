@@ -4,11 +4,11 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Purpose
+## 🧭 Purpose
 
 A graphical interface is one way a person reaches the project's product: a web application, a mobile application or a desktop application. Declaring it gives the tool the kind, the devices, the themes and the design tokens it needs to draw and capture screens, and it is the switch of the whole capability ([BR-F10-01](../../../02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-01-only-a-project-with-a-graphical-interface-has-mock-ups-and-screenshots.md)).
 
-## Fields
+## 🏷️ Fields
 
 All are keys of `harness.yaml`, under `gui` (Proposed).
 
@@ -28,12 +28,12 @@ All are keys of `harness.yaml`, under `gui` (Proposed).
 | `gui.adopt.start-command` | Text | Only to capture an existing application | The command that starts the application | `pnpm dev` |
 | `gui.adopt.base-url` | URL | Only to capture an existing application | Where the started application answers | `http://localhost:5173` |
 
-## Relations
+## 🧬 Relations
 
 - Referenced by every screen page of its `screens-owner` ([E-F10-02](../../../02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-02-screen-state.md)), and by the mock-ups and screenshots drawn for it ([E-F10-03](../../../02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-03-mock-up.md), [E-F10-04](../../../02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-04-screenshot.md)).
 - Its settings are part of `harness.yaml` ([D12](../../../06-decisions/product/d12-wizard-and-configuration-file.md)), validated with the rest of the file.
 
-## Lifecycle
+## ♻️ Lifecycle
 
 | State | Meaning | Moved by |
 | --- | --- | --- |
@@ -42,19 +42,19 @@ All are keys of `harness.yaml`, under `gui` (Proposed).
 | Captured | Its screenshots exist for every device and theme | [UC-F10-04](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-04-take-the-screenshots-of-the-mock-ups.md) |
 | Removed | No longer listed: its pictures are kept and no longer checked | The person edits `harness.yaml` |
 
-## Where it is stored
+## 📍 Where it is stored
 
 In `harness.yaml`, at the root of the project, under the top-level key `gui`. Nothing is stored in the user's scope.
 
-## Format and validation
+## 🛂 Format and validation
 
 YAML. `hscaffold` validates the `gui` key with the rest of the file: an unknown kind, a device with no size, a duplicate name or a design-token path that does not exist is reported with the key and the line, and no command runs on an invalid `gui` key.
 
-## Used by
+## 🔗 Used by
 
 [UC-F10-01](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-01-declare-the-graphical-interfaces-of-the-project.md), [UC-F10-03](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-03-generate-the-mock-up-of-every-screen-state.md), [UC-F10-04](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-04-take-the-screenshots-of-the-mock-ups.md), [UC-F10-05](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-05-check-that-every-screen-state-has-a-fresh-mock-up-and-screenshot.md), [UC-F10-06](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-06-find-the-screens-of-an-existing-application.md), [UC-F10-07](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-07-take-the-screenshots-of-an-existing-application.md).
 
-## Open questions
+## ❓ Open questions
 
 Native desktop toolkits as a `kind: desktop` interface: [Q13](../../../07-questions/q13-capture-of-native-desktop-applications.md).
 

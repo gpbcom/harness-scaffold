@@ -40,8 +40,8 @@ pull request, and a [product owner](../../../01-users/personas/u05-product-owner
 
 **Capabilities**
 
-- [F6 Board, GitFlow and release](../../../02-functional/f06-board-gitflow-and-release/README.md)
-- [F9 Team collaboration](../../../02-functional/f09-team-collaboration/README.md), with its decision [D27](../../../06-decisions/product/d27-several-people-work-with-the-tool.md)
+- [🧩 F6 Board, GitFlow and release](../../../02-functional/f06-board-gitflow-and-release/README.md)
+- [🧩 F9 Team collaboration](../../../02-functional/f09-team-collaboration/README.md), with its decision [D27](../../../06-decisions/product/d27-several-people-work-with-the-tool.md)
 
 **Use cases, rules and screens touched**
 
@@ -91,8 +91,8 @@ are numbered across the whole roadmap, so P6 holds S17 and S18.
 
 | Sprint | Tickets | Sprint goal | What can be shown |
 | --- | --- | --- | --- |
-| [S17](#s17) | T6.01 Board created from the roadmap · T6.02 Cards moved as tickets progress · T6.03 Board in the terminal · T6.04 Publish a branch with its automerge pull request · T6.08 People and their approval roles · T6.09 Claim a ticket · T6.15 The efficiency report of an epic | The board, the pull request and the claim | The board created on a sample tool, cards moving as a ticket runs, a branch published with its automerge pull request, two people named and a ticket claimed by one of them |
-| [S18](#s18) | T6.05 Branch verdicts and prune · T6.06 Release with its changelog and notes · T6.07 Customer issue forms and the approval label · T6.10 Start rule across every person's tickets · T6.11 Approvals by the people named for them · T6.12 Everyone's work in progress · T6.13 Every harness command a skill of each AI coding tool · T6.14 A card move updates the tickets that waited on it · T6.16 Open pull requests rebased after a merge | GitFlow, release and teamwork complete, every command run from the chat | The [demo](#demo) of this page |
+| [🗓️ S17](#s17) | T6.01 Board created from the roadmap · T6.02 Cards moved as tickets progress · T6.03 Board in the terminal · T6.04 Publish a branch with its automerge pull request · T6.08 People and their approval roles · T6.09 Claim a ticket · T6.15 The efficiency report of an epic | The board, the pull request and the claim | The board created on a sample tool, cards moving as a ticket runs, a branch published with its automerge pull request, two people named and a ticket claimed by one of them |
+| [🗓️ S18](#s18) | T6.05 Branch verdicts and prune · T6.06 Release with its changelog and notes · T6.07 Customer issue forms and the approval label · T6.10 Start rule across every person's tickets · T6.11 Approvals by the people named for them · T6.12 Everyone's work in progress · T6.13 Every harness command a skill of each AI coding tool · T6.14 A card move updates the tickets that waited on it · T6.16 Open pull requests rebased after a merge | GitFlow, release and teamwork complete, every command run from the chat | The [demo](#demo) of this page |
 
 **Total: 16 tickets** (S17 7, S18 9).
 
@@ -122,7 +122,7 @@ are numbered across the whole roadmap, so P6 holds S17 and S18.
 | T6.14 A card move updates the tickets that waited on it | Each card move also recomputes the tickets blocked by the moved one, paced under the tracker's write limits ([BR-F6-07](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-07-a-card-move-updates-the-tickets-that-waited-on-it.md), [UC-F6-02](../../../02-functional/f06-board-gitflow-and-release/README.md)). The full sync stays for a missed move | `src/hscaffold/module/board/move/`, `tests/module/board/move/` | On a stand-in tool, moving a ticket to Done updates the cards that waited on it and no other, and a run of ten moves stays under the write limit set in the test. A missed move is repaired by the full sync. A move still never changes a tracked file. Today's behaviour is unchanged ([D47](../../../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)): the `default` pack reproduces today's flow and its existing tests pass unchanged. |
 | T6.16 Open pull requests rebased after a merge | The generated pipeline rebases every open pull request onto the main development branch after a merge, minding the CI minutes ([REQ-T03-06](../../../03-technical/t03-git-host-adapters/README.md)), as templates beside the GitHub and GitLab adapters (the host files for Bitbucket stay as they are, Proposed) | `src/hscaffold/extension/adapter/git/github/templates/rebases/`, `src/hscaffold/extension/adapter/git/gitlab/templates/rebases/`, `tests/extension/adapter/git/rebase/` | A rendered workflow rebases two stand-in open pull requests after a merge and skips a pull request that is already up to date, and passes its host's syntax check. A conflict is reported on the pull request and nothing is forced. The pipeline files of T4.07 are unchanged. Today's behaviour is unchanged ([D47](../../../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)): the `default` pack reproduces today's flow and its existing tests pass unchanged. |
 
-## <a id="demo"></a>🎤 Demo
+## <a id="demo"></a>📽️ Demo
 
 At the end of S18, a [team lead](../../../01-users/personas/u01-team-lead.md) shows, on a sample project on GitHub, then on
 a second one on GitLab:

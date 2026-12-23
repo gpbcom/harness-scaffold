@@ -4,19 +4,19 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Personas
+## 👤 Personas
 
 [U03](../../../01-users/personas/u03-maintainer-of-an-existing-project.md), [U01](../../../01-users/personas/u01-team-lead.md).
 
-## Purpose
+## 🧭 Purpose
 
 Let the maintainer see each proposed rule with its sources and enforcers and confirm, edit or reject it, before anything is installed.
 
-## Entry points
+## 📍 Entry points
 
 `hscaffold adopt` after the extractions, and `hscaffold adopt --review` (Proposed flag). Shown by [UC-F2-06](../../../02-functional/f02-project-adoption/use-cases/uc-f2-06-review-and-confirm-the-proposed-rules.md).
 
-## Mock-up
+## 🖼️ Mock-up
 
 ```text
 🔍 hscaffold adopt                                                 acme-api  [2/4 Review]
@@ -41,7 +41,7 @@ Group: Inferred (Proposed) (9)
 [s] summary   [q] save and quit
 ```
 
-## Prompts and fields
+## 🏷️ Prompts and fields
 
 | Prompt or field | Kind | Default | Rule |
 | --- | --- | --- | --- |
@@ -50,13 +50,13 @@ Group: Inferred (Proposed) (9)
 | Confirm group | Choice | None | Applies to the rules of the group that have no conflict |
 | Summary confirmation | Yes or no | No | Required before [UC-F2-07](../../../02-functional/f02-project-adoption/use-cases/uc-f2-07-install-the-harness-on-the-adopted-project.md) |
 
-## Actions
+## 🕹️ Actions
 
 - `Space` marks, `c` confirms, `r` rejects, `e` edits, `m` merges two marked rules, `a` confirms a group, `Enter` opens the details (all sources, excerpts, enforcers).
 - `s` shows the summary and asks to continue to the installation. `q` saves the review file and quits.
 - Every action is saved to the review file at once ([BR-F2-05](../../../02-functional/f02-project-adoption/business-rules/br-f2-05-the-same-rule-from-several-sources-is-one-rule-with-all-its-sources.md), [BR-F2-03](../../../02-functional/f02-project-adoption/business-rules/br-f2-03-an-inferred-convention-stays-proposed-until-confirmed.md)).
 
-## States
+## ♻️ States
 
 - **Loading:** `Merging rules from 4 sources...` with a progress bar.
 - **Empty:** `No rule was found. The harness will be installed with the rules of its language packs.`
@@ -64,23 +64,23 @@ Group: Inferred (Proposed) (9)
 - **Error:** `The statement cannot be empty.` or `review.yaml line 12: unknown status "maybe". Allowed: confirmed, edited, rejected.`
 - **Done:** every rule decided and the summary confirmed.
 
-## Non-interactive mode
+## ⌨️ Non-interactive mode
 
 Nothing is asked. The decisions are read from `.hscaffold/adoption/review.yaml` (Proposed). Undecided rules are not installed, and the output names how many wait: `18 rules confirmed, 24 waiting for review. Run "hscaffold adopt --review".` ([REQ-T09-02](../../../03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md))
 
-## Narrow terminals and plain output
+## 📟 Narrow terminals and plain output
 
 Under 80 columns each rule takes two lines: statement, then citation and state. Without a TTY the screen is a numbered list in plain text. `NO_COLOR` keeps `[x]`, `[unenforced]` and `(Proposed)` as text ([REQ-T09-03](../../../03-technical/t09-terminal-experience/requirements/req-t09-03-plain-output-without-a-tty-or-with-no-color.md), [REQ-T09-05](../../../03-technical/t09-terminal-experience/requirements/req-t09-05-narrow-terminals.md)). In plain output every icon becomes its ASCII marker ([REQ-T09-07](../../../03-technical/t09-terminal-experience/requirements/req-t09-07-colours-and-icons-in-every-output.md)).
 
-## Accessibility
+## ♿ Accessibility
 
 "unenforced", "(Proposed)", "conflict" and the decision are words, never colour alone. Every action has a key and a printed help line. The screen reads top to bottom as a list.
 
-## Shown in
+## 🔗 Shown in
 
 [UC-F2-06](../../../02-functional/f02-project-adoption/use-cases/uc-f2-06-review-and-confirm-the-proposed-rules.md), [UC-F2-02](../../../02-functional/f02-project-adoption/use-cases/uc-f2-02-extract-the-rules-of-the-ai-coding-tool-instructions.md), [UC-F2-03](../../../02-functional/f02-project-adoption/use-cases/uc-f2-03-extract-the-rules-of-the-linter-and-formatter-configuration.md), [UC-F2-04](../../../02-functional/f02-project-adoption/use-cases/uc-f2-04-extract-what-ci-hooks-codeowners-and-branch-protection-enforce.md), [UC-F2-05](../../../02-functional/f02-project-adoption/use-cases/uc-f2-05-infer-the-code-conventions-with-an-agent.md), [FL-F2-01](../../../02-functional/f02-project-adoption/flows/fl-f2-01-adopt-an-existing-project.md).
 
-## Open questions
+## ❓ Open questions
 
 None.
 

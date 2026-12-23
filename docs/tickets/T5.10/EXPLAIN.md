@@ -1,4 +1,4 @@
-# T5.10: Finish: one commit and its pull request
+# 🎫 T5.10: Finish: one commit and its pull request
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -10,7 +10,7 @@
 - A failed push or pull request keeps the commit, so the next run publishes it without making a second one.
 - Nothing here merges a pull request, and the main checkout's HEAD, index and files are not touched by the commit.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **The call.** `hscaffold ticket run <ID>` goes through `TicketGroupRun`. For one ticket it runs the tasks, then hands the ended run to `_close_out`, in [`src/hscaffold/module/ticket/group/run/run.py:388`](../../../src/hscaffold/module/ticket/group/run/run.py#L388). Group members pass through the same helper in [`src/hscaffold/module/ticket/group/run/run.py:304`](../../../src/hscaffold/module/ticket/group/run/run.py#L304).
 2. **An approved ticket is not left out.** The start rule counts an approved ticket as done. One that is complete and not merged still runs, so that it can be finished, in [`src/hscaffold/module/ticket/group/run/run.py:217`](../../../src/hscaffold/module/ticket/group/run/run.py#L217) and [`src/hscaffold/module/ticket/group/run/run.py:267`](../../../src/hscaffold/module/ticket/group/run/run.py#L267).
@@ -41,7 +41,7 @@ sequenceDiagram
     F->>R: remove, on close
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -100,7 +100,7 @@ uv run pytest tests/convention -n 2
 
 The first runs the finish's own tests, against real Git repositories and the stand-in host. The second checks the wiring into the ticket run. The third checks the rules of [`AGENT.md`](../../../AGENT.md) on the new package.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 All checks ran on the ticket's own changes merged onto `origin/develop`.
 
@@ -114,7 +114,7 @@ All checks ran on the ticket's own changes merged onto `origin/develop`.
 - [Ticket references](tests-evidences/ticket-refs.txt): passed.
 - [Plan view](tests-evidences/plan-view.txt): passed.
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - [`TICKET.md`](TICKET.md): the pull request is opened through the adapter interface as it stands, and no board card is moved (the card belongs to T4/P6).
 - [`TICKET.md`](TICKET.md): `git.automerge-label`, the existing `GitConfig` key, stands in for the Proposed `git.pull-request.labels`, and the rebuild on `origin/develop` with regenerated files follows UC-F5-08.

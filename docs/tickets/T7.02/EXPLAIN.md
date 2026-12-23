@@ -1,4 +1,4 @@
-# T7.02: Rules of the AI coding tool instructions
+# 🎫 T7.02: Rules of the AI coding tool instructions
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - Marks a rule as enforced only when the instruction names a script, test, hook or CI job; repeated paragraphs become one rule with several sources.
 - An unreadable file, or one that resolves outside the project, never stops the run: it is listed as a gap.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **The step runs:** `InstructionStep.perform` calls the extractor with the scan and the rules already found, adds the new rules to the state and shows the result, in [`src/hscaffold/module/adoption/instruction/step/step.py:56`](../../../src/hscaffold/module/adoption/instruction/step/step.py#L56).
 2. **Each tool found gets its adapter:** `InstructionExtractor.extract` builds the adapter from the registry (a failure is a WARNING and the tool is skipped) and asks it for `instruction_files` and `instruction_reader`, in [`src/hscaffold/module/adoption/instruction/extraction/extraction.py:87-108`](../../../src/hscaffold/module/adoption/instruction/extraction/extraction.py#L87-L108). The base adapter returns `None` for the reader, in [`src/hscaffold/extension/adapter/ai/tool.py:576`](../../../src/hscaffold/extension/adapter/ai/tool.py#L576); Claude, Codex, Gemini and Cursor override it, for example [`src/hscaffold/extension/adapter/ai/claude/claude.py:318`](../../../src/hscaffold/extension/adapter/ai/claude/claude.py#L318).
@@ -33,7 +33,7 @@ flowchart LR
     Ext --> View[InstructionView]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -145,14 +145,14 @@ uv run pytest tests/extension/adapter/ai -n 2
 uv run ruff check src tests && uv run mypy src
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 25744 passed, 30 skipped.
 - [ruff check](tests-evidences/ruff-check.txt), [ruff format](tests-evidences/ruff-format.txt) and [mypy](tests-evidences/mypy.txt): clean.
 - [Merged onto develop](tests-evidences/onto-develop.txt) and the [verdict](tests-evidences/verdict.json): every check passing.
 - [Ticket references](tests-evidences/ticket-refs.txt), [plan view](tests-evidences/plan-view.txt), [planner facts](tests-evidences/planner-facts.md) and [open tickets structure](tests-evidences/structure-with-open-tickets.txt).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - A file that resolves outside the project is recorded as a gap under its file name (`path.name`) with reason `UNREADABLE`. It meets UC-F2-02 error flow 1 and AC 6 and keeps `InstructionGap.path` relative.
 - Round 1 assumptions stand: the 1 MiB limit and the context listing taken as written in UC-F2-02 (Proposed), T7.01 treated as merged, Antigravity not read, and the BR-F2-05 merge left to T7.06.

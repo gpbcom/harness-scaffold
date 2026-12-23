@@ -1,4 +1,4 @@
-# T0.11: Plan
+# 🎫 T0.11: Plan
 
 **Plan:** 🟢 Approved
 
@@ -9,14 +9,14 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T11-01](../../specs/03-technical/t11-documentation/requirements/req-t11-01-readme-in-the-shape-of-simpleerp-s.md)
-- [REQ-T11-02](../../specs/03-technical/t11-documentation/requirements/req-t11-02-documentation-site-published-at-each-release.md)
+- [📌 REQ-T11-01](../../specs/03-technical/t11-documentation/requirements/req-t11-01-readme-in-the-shape-of-simpleerp-s.md)
+- [📌 REQ-T11-02](../../specs/03-technical/t11-documentation/requirements/req-t11-02-documentation-site-published-at-each-release.md)
 - [📜 D18 MkDocs Material documentation site](../../specs/06-decisions/distribution/d18-mkdocs-material-site.md)
 - [📜 D23 The logo is provided by the owner](../../specs/06-decisions/distribution/d23-logo-provided-by-the-owner.md)
-- [📖 T11 Documentation](../../specs/03-technical/t11-documentation/README.md)
+- [⚙️ T11 Documentation](../../specs/03-technical/t11-documentation/README.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T0.11 makes no Python module in `src/`. It writes documents and configuration, and the tests check them. There are five tasks in three waves.
 
@@ -41,7 +41,7 @@ No folder is at the five-file limit. The new tests go in a sub-folder, `tests/la
 
 TKT-29 needs no README task. `readmes.py` leaves out the root README and every README under `docs/`, and no code folder with a README changes. Container READMEs are left to `integrate`.
 
-## Assumptions
+## 🧐 Assumptions
 
 - README sections are the Proposed list of REQ-T11-01 criterion 1; sections about unbuilt features are short placeholders marked as coming with their phase.
 - `uv run mkdocs build --strict` is a Proposed command; mkdocs and mkdocs-material must be added to the dev dependencies.
@@ -69,7 +69,7 @@ TKT-29 needs no README task. `readmes.py` leaves out the root README and every R
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -85,7 +85,7 @@ TKT-29 needs no README task. `readmes.py` leaves out the root README and every R
 | 2 | [K05](#k05) Root README rewritten in the shape of SimpleERP's, with the logo placeholder | 📝 doc-writer | [K01](#k01) | none |
 | 3 | [K04](#k04) mkdocs.yml, the MkDocs dev dependencies and the ignored site folder | 🐍 implementer | [K02](#k02), [K03](#k03) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -112,7 +112,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the root README in the shape of SimpleERP's
 
@@ -415,7 +415,7 @@ Contract of the documentation site (no Python module of src/ is created; the tes
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

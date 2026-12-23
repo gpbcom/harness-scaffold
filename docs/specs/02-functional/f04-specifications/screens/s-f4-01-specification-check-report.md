@@ -4,19 +4,19 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Personas
+## 👤 Personas
 
 [U05](../../../01-users/personas/u05-product-owner.md), [U02](../../../01-users/personas/u02-developer.md), [U03](../../../01-users/personas/u03-maintainer-of-an-existing-project.md).
 
-## Purpose
+## 🧭 Purpose
 
 The report of `hscaffold spec check` ([UC-F4-03](../../../02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md)) and of the retro-spec gate ([UC-F4-06](../../../02-functional/f04-specifications/use-cases/uc-f4-06-gate-the-code-a-change-adds.md)): which pages break which rule, where, and what to do, in the order a person fixes them. When all is right, it prints nothing in plain mode.
 
-## Entry points
+## 📍 Entry points
 
 `hscaffold spec check`, `hscaffold spec retro check`, `hscaffold spec retro gate`, and the same commands run by a hook, CI or the done check of a ticket ([UC-F5-05](../../../02-functional/f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md)).
 
-## Mock-up
+## 🖼️ Mock-up
 
 ```text
 $ hscaffold spec check
@@ -45,7 +45,7 @@ When the semantic checks have something to ask, the questions are listed apart f
   line 31   glossary    "install scope" is not a glossary term.  (S-F4-02, question 2)
 ```
 
-## Prompts and fields
+## 🏷️ Prompts and fields
 
 None: the report asks nothing. Its columns are:
 
@@ -56,13 +56,13 @@ None: the report asks nothing. Its columns are:
 | Check | `sections`, `ids`, `links`, `navigation`, `flowcharts`, `coverage`, `gate` | Name of the check | Fixed set ([UC-F4-03](../../../02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md)) |
 | Message | Text | Says what is wrong and how to fix it | One sentence ([REQ-T09-06](../../../03-technical/t09-terminal-experience/requirements/req-t09-06-errors-that-say-what-to-do.md)) |
 
-## Actions
+## 🕹️ Actions
 
 - None are accepted: the screen is a report.
 - Options of the command: `--summary` (counts and the first 30 findings), `--format json` (the same findings, machine-readable), `--path <folder>` and `--changed --base <ref>` (Proposed).
 - The exit code is 0 when there is no breach, 1 when there is one, and 2 when the check could not run. A question is never a breach: it does not change the exit code.
 
-## States
+## ♻️ States
 
 | State | What prints |
 | --- | --- |
@@ -75,27 +75,27 @@ None: the report asks nothing. Its columns are:
 
 The retro-spec gate prints, in the same shape, `FAIL  src/api/imports.py  line 42  gate  route POST /v1/imports is added and not specified.`
 
-## Non-interactive mode
+## ⌨️ Non-interactive mode
 
 Nothing is asked in any mode. Without a TTY, the progress bar is not drawn and only findings print; `--format json` replaces the text report for tools and hooks, and the exit code is the same.
 
-## Narrow terminals and plain output
+## 📟 Narrow terminals and plain output
 
 - Under 80 columns, each finding wraps with its page on a line of its own, then `line`, check and message on the next, indented by two spaces.
 - With `NO_COLOR` or without a TTY, there is no colour and no box or bar characters; every line still starts with its word `FAIL`.
 - Paths are printed with forward slashes on every system. In plain output every icon becomes its ASCII marker ([REQ-T09-07](../../../03-technical/t09-terminal-experience/requirements/req-t09-07-colours-and-icons-in-every-output.md)).
 
-## Accessibility
+## ♿ Accessibility
 
 - Meaning is never carried by colour alone: each breach starts with the word `FAIL`, and the check's name is a word.
 - A screen reader reads each finding in the order page, line, check, message, as plain lines with no table drawing.
 - Symbols, when the terminal draws them, are always followed by their text.
 
-## Shown in
+## 🔗 Shown in
 
 [UC-F4-03](../../../02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md), [UC-F4-08](../use-cases/uc-f4-08-check-the-wording-and-terminology-of-a-change.md), [UC-F4-05](../../../02-functional/f04-specifications/use-cases/uc-f4-05-specify-existing-code-from-the-code.md), [UC-F4-06](../../../02-functional/f04-specifications/use-cases/uc-f4-06-gate-the-code-a-change-adds.md), [FL-F4-01](../../../02-functional/f04-specifications/flows/fl-f4-01-specify-a-project.md), [FL-F4-02](../../../02-functional/f04-specifications/flows/fl-f4-02-specify-code-from-the-code.md).
 
-## Open questions
+## ❓ Open questions
 
 None.
 

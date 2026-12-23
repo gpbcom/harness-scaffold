@@ -1,4 +1,4 @@
-# T3.31: The common layer for any AI coding tool: `AGENTS.md` and Agent Skills
+# 🎫 T3.31: The common layer for any AI coding tool: `AGENTS.md` and Agent Skills
 
 **Plan:** 🟢 Approved
 
@@ -9,23 +9,23 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T05-11](../../specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-11-a-common-layer-for-any-ai-coding-tool.md)
-- [REQ-T05-07](../../specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)
-- [REQ-T13-10](../../specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-10-every-harness-command-is-a-skill-of-each-ai-coding-tool.md)
+- [📌 REQ-T05-11](../../specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-11-a-common-layer-for-any-ai-coding-tool.md)
+- [📌 REQ-T05-07](../../specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)
+- [📌 REQ-T13-10](../../specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-10-every-harness-command-is-a-skill-of-each-ai-coding-tool.md)
 - [📏 BR-F7-02: What every session loads stays under its byte budget](../../specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-02-what-every-session-loads-stays-under-its-byte-budget.md)
 - [📜 D46: The scope of V2 and the head-to-head](../../specs/06-decisions/vision/d46-scope-of-v2-and-the-head-to-head.md)
 - [📜 D47: V2 keeps today's behaviour and asks when in doubt](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
 - [🔌 I-T05-01: AI coding tool adapter interface](../../specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md)
-- [REQ-T05-12](../../specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-12-an-adapter-for-an-open-multi-provider-coding-agent.md)
+- [📌 REQ-T05-12](../../specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-12-an-adapter-for-an-open-multi-provider-coding-agent.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T3.31 adds the common layer: `harness.yaml` may name `agents-md` for any AI coding tool with no adapter. `hscaffold upgrade` then writes `AGENTS.md` (with the same rules block as the full adapters, held under 12,000 bytes) and six Agent Skills that call `hscaffold`, all listed in the manifest. `hscaffold doctor` reports each capability the layer cannot give, with what replaces it. When a full adapter of the project writes the same path, the layer leaves that file to it, so the full adapters' files do not change. The layer is found by the adapter lookup and not registered as an entry point, so the wizard, the registry and their tests stay as they are. Tests come first (K01 to K05), then the id, the templates and the adapter in parallel (K06 to K08), then the lookup (K09), the doctor (K10) and the READMEs (K11, K12). The ticket must wait for T5.28, which creates the `conf/` folder the templates live in.
 
 **Changed on 2026-12-18, approved by the person:** the verifier's first round failed on the guard test `tests/extension/registry/test_name_list.py`: the adapter folder `adapter/ai/agent/` made `agent` an adapter name, which the specified pack kind `PackKind.AGENT` of the registry uses. The person chose the folder the ticket graph names: K13 moves the layer, its templates and its contract tests to `adapter/ai/common/`, `conf/templates/adapter/ai/common/` and `tests/contract/ai/common/`, and K14 brings the READMEs, the graphs and the T3.31 row of the roadmap to the same folder. The guard test and `PackKind` stay unchanged.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The tool id `agents-md` is Proposed in REQ-T05-11 and the page is still waiting for the owner's confirmation of its "(Proposed)" items: it is used as a Proposed name.
 - ~~The roadmap row places the code in `src/hscaffold/extension/adapter/ai/agent/md/`, while the ticket graph names `src/hscaffold/extension/adapter/ai/common/`. The roadmap row is followed.~~ Settled by the person on 2026-12-18: the code goes in `src/hscaffold/extension/adapter/ai/common/`, as the ticket graph names, and K14 corrects the roadmap row.
@@ -50,7 +50,7 @@ T3.31 adds the common layer: `harness.yaml` may name `agents-md` for any AI codi
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -79,7 +79,7 @@ T3.31 adds the common layer: `harness.yaml` may name `agents-md` for any AI codi
 | 6 | [K13](#k13) Move the common layer from adapter/ai/agent/md to adapter/ai/common | 🐍 implementer | [K11](#k11), [K12](#k12) | [K14](#k14) |
 | 7 | [K14](#k14) READMEs, graphs and roadmap row of the moved common layer | 📝 doc-writer | [K13](#k13) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -139,7 +139,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests: harness.yaml may name the common layer agents-md
 
@@ -700,7 +700,7 @@ Draw each graph with `python3 .claude/scripts/docs/readmes.py graph --folder <fo
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

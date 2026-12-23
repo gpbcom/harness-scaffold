@@ -1,4 +1,4 @@
-## Review of T5.29, round 2 (confirm fixes)
+## 🔍 Review of T5.29, round 2 (confirm fixes)
 
 **Verdict:** approve. The one blocking finding from round 1 is fixed, and the fix diff adds no blocking defect.
 

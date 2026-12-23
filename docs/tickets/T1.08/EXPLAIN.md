@@ -1,4 +1,4 @@
-# T1.08: Gemini CLI adapter
+# 🎫 T1.08: Gemini CLI adapter
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -10,7 +10,7 @@
 - Reports the one thing Gemini CLI lacks, the structured output, with what replaces it.
 - Ships minimal templates and a `templates.yaml` catalogue beside the adapter.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Declare the scopes:** `scopes()` returns the project scope (root `.`, six kinds) then the global scope (root `~/.gemini`, four kinds: instructions, agents, skills, commands), in [`src/hscaffold/adapters/ai/gemini/gemini_adapter.py:233-242`](../../../src/hscaffold/adapters/ai/gemini/gemini_adapter.py#L233-L242). The kinds come from the class variables at [`src/hscaffold/adapters/ai/gemini/gemini_adapter.py:66-79`](../../../src/hscaffold/adapters/ai/gemini/gemini_adapter.py#L66-L79).
 2. **List the files of a scope:** `_files` walks the `TEMPLATES` table ([`src/hscaffold/adapters/ai/gemini/gemini_adapter.py:82-90`](../../../src/hscaffold/adapters/ai/gemini/gemini_adapter.py#L82-L90)) and keeps the kinds the scope holds, dropping a repository-only file at the global scope, in [`src/hscaffold/adapters/ai/gemini/gemini_adapter.py:168-192`](../../../src/hscaffold/adapters/ai/gemini/gemini_adapter.py#L168-L192).
@@ -21,7 +21,7 @@
 7. **Report the lack:** `lacks()` lists the structured output with its replacement and message, in [`src/hscaffold/adapters/ai/gemini/gemini_adapter.py:261-274`](../../../src/hscaffold/adapters/ai/gemini/gemini_adapter.py#L261-L274).
 8. **Write the files:** the templates are rendered and written by the engine's `Generation`, not by the adapter. The catalogue [`src/hscaffold/adapters/ai/gemini/templates/templates.yaml`](../../../src/hscaffold/adapters/ai/gemini/templates/templates.yaml#L1) repeats the list of [`src/hscaffold/adapters/ai/gemini/gemini_adapter.py:82-90`](../../../src/hscaffold/adapters/ai/gemini/gemini_adapter.py#L82-L90), and a test keeps the two equal. [`settings.json`](../../../src/hscaffold/adapters/ai/gemini/templates/settings.json#L1) refuses the git writes as `run_shell_command(...)` ([`src/hscaffold/adapters/ai/gemini/templates/settings.json:3-10`](../../../src/hscaffold/adapters/ai/gemini/templates/settings.json#L3-L10)) and wires the two hooks ([`src/hscaffold/adapters/ai/gemini/templates/settings.json:12-35`](../../../src/hscaffold/adapters/ai/gemini/templates/settings.json#L12-L35)).
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -64,14 +64,14 @@ uv run ruff check src/hscaffold/adapters/ai/gemini tests/adapters/ai/gemini
 uv run mypy src/hscaffold/adapters/ai/gemini
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 3187 passed, 10 skipped.
 - [ruff check](tests-evidences/ruff-check.txt) and [ruff format](tests-evidences/ruff-format.txt): clean.
 - [mypy](tests-evidences/mypy.txt): clean.
 - [Checked onto develop](tests-evidences/onto-develop.txt), [ticket references](tests-evidences/ticket-refs.txt), [plan view](tests-evidences/plan-view.txt), [review findings](tests-evidences/review-findings.json).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - The README of `src/hscaffold/adapters/ai/` is T1.12's file under the start rule, and T1.11 names the Gemini CLI adapter there. Accepted: this is the owner's recorded scope decision (T1.11 TICKET.md AC7, T1.08 PLAN.md K10 brief) and it keeps the parallel tickets off each other's files (TKT-16).
 

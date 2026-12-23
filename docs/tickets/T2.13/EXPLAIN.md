@@ -1,4 +1,4 @@
-# T2.13: The `init` command wired end to end, with the resume
+# 🎫 T2.13: The `init` command wired end to end, with the resume
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - Refusing the summary, or pressing Ctrl+C before the answer, leaves the folder as it was.
 - The saved `harness.yaml` replays to the same files in another folder.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Launch:** `SetupLaunch.launch` first asks `SetupInterruption` to resume, then picks `InitFlow` (no configuration file) or `SetupReplay`, in [`src/hscaffold/modules/setup/launches/launch.py:54`](../../../src/hscaffold/modules/setup/launches/launch.py#L54). The resume call is at [line 68](../../../src/hscaffold/modules/setup/launches/launch.py#L68), the flow at [line 76](../../../src/hscaffold/modules/setup/launches/launch.py#L76), the replay at [line 78](../../../src/hscaffold/modules/setup/launches/launch.py#L78).
 2. **Resume:** `SetupInterruption.resume` returns `None` when no setup state exists, so the launch goes on, in [`src/hscaffold/modules/setup/interruptions/interruption.py:106`](../../../src/hscaffold/modules/setup/interruptions/interruption.py#L106). Otherwise it loads `harness.yaml` (a missing or invalid one raises `SESetupResumeConfigChanged`), builds the performer and runs `SetupResume` at [line 142](../../../src/hscaffold/modules/setup/interruptions/interruption.py#L142). A declined resume exits 0 ([line 145](../../../src/hscaffold/modules/setup/interruptions/interruption.py#L145)); a resumed one shows the done screen through `finish` ([line 152](../../../src/hscaffold/modules/setup/interruptions/interruption.py#L152)); verification problems end in `finish` too ([line 161](../../../src/hscaffold/modules/setup/interruptions/interruption.py#L161)); Ctrl+C prints the stopped line and exits 130 ([line 164](../../../src/hscaffold/modules/setup/interruptions/interruption.py#L164)).
@@ -22,7 +22,7 @@
 9. **Generation:** on YES, `SetupGeneration.generate` runs the steps ([`src/hscaffold/modules/setup/generations/generation.py:158`](../../../src/hscaffold/modules/setup/generations/generation.py#L158)), called from [`init_flow.py:214`](../../../src/hscaffold/modules/setup/init_flows/init_flow.py#L214). The done screen is the public `finish`, shared with the resume, at [`generation.py:124`](../../../src/hscaffold/modules/setup/generations/generation.py#L124).
 10. **End-to-end proof:** a `TerminalSession` drives the real console script under a pseudo-terminal ([`tests/e2e/inits/terminal_session.py:18`](../../../tests/e2e/inits/terminal_session.py#L18)), including the kill and the second `init` of [`test_init_resume.py:26`](../../../tests/e2e/inits/test_init_resume.py#L26).
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -82,14 +82,14 @@ uv run pytest tests/e2e/inits -rs
 uv run pytest tests/setup -n 2
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 6709 passed, 13 skipped.
 - [mypy](tests-evidences/mypy.txt): success.
 - [ruff check](tests-evidences/ruff-check.txt) and [ruff format](tests-evidences/ruff-format.txt).
 - [onto develop](tests-evidences/onto-develop.txt), [ticket refs](tests-evidences/ticket-refs.txt), [reused verdict](tests-evidences/reused-verdict.txt).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - The roadmap gives no exit code for a refused summary. The code returns 0 with nothing written, and [`src/hscaffold/commands/README.md`](../../../src/hscaffold/commands/README.md) documents it. Accepted.
 - Adding [`src/hscaffold/commands/README.md`](../../../src/hscaffold/commands/README.md) to K12's files in PLAN.md is an ownership fix with no change of scope. Accepted.

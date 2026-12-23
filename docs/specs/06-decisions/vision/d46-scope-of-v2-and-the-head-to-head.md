@@ -4,11 +4,11 @@
 
 **Status:** ✅ decided by the owner on 2026-12-11
 
-## Context
+## 🗺️ Context
 
 The owner asked for Harness-Scaffold to beat BMAD and OpenSpec in every aspect. The benchmark of BMAD and OpenSpec (2026-12-03) rates each contender criterion by criterion. Harness-Scaffold leads on what a script enforces: approval gates, one commit per ticket, file ownership, the start rule, managed and drift-checked files, and specifications with IDs. It loses or ties on the reach of AI tools and trackers, elicitation, the change format and the checks of wording. The benchmark read the contenders' sources and never ran them. Two aspects cannot be built: maturity and community, which are earned after a public launch ([D51](../distribution/d51-the-repository-goes-public-once-p5-is-done.md)).
 
-## Options
+## ⚖️ Options
 
 | Option | Trade-off |
 |---|---|
@@ -16,7 +16,7 @@ The owner asked for Harness-Scaffold to beat BMAD and OpenSpec in every aspect. 
 | Every criterion, community and maturity included | Honest to the letter, but it moves 1.0 to when the stars come |
 | No head-to-head, a rating on paper | Nothing to build, but no proof |
 
-## Choice
+## 🔑 Choice
 
 V2 adds 21 things, each landing in the phase that builds its capability. They are:
 
@@ -46,18 +46,18 @@ V2 adds 21 things, each landing in the phase that builds its capability. They ar
 
 **Community and maturity** are tracked, not part of the exit test. Domains and programmes come after 1.0, if [Q16](../../07-questions/q16-domains-and-programmes-over-several-repositories.md) says so. Every addition keeps today's behaviour by default ([D47](d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
 
-## Decided by
+## 🖋️ Decided by
 
 The owner, on 2026-12-11, accepting the recommended option.
 
-## Consequences
+## 🌱 Consequences
 
 - No claim of "beats" is made before the head-to-head runs. Until then it means "rated at least as well on paper".
 - The pages of [P3](../../00-vision/roadmap/phases/04-p3-rules-and-specifications.md) to [P9](../../00-vision/roadmap/phases/10-p9-distribution-and-documentation.md) gain the tickets of the additions, and T9.15 builds the head-to-head and is a prerequisite of the 1.0 release.
 - Judgement stays judgement: panels and review lenses are agents, and what V2 adds is the scripts around them and the person's approval.
 - It rules out a claim without a measure, and a 1.0 held back by the number of stars.
 
-## Related
+## 🔗 Related
 
 [D26 SimpleERP moves onto the engine](d26-simpleerp-moves-onto-the-engine.md), [D47](d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md), [D50](../product/d50-telemetry-opt-in-and-off-by-default.md), [D51](../distribution/d51-the-repository-goes-public-once-p5-is-done.md), [the roadmap](../../00-vision/roadmap/README.md)
 

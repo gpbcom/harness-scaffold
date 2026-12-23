@@ -1,10 +1,10 @@
-# T3.33: Review note
+# 🎫 T3.33: Review note
 
 **Verdict:** ✅ Approved · **Branch:** `feature/T3.33`
 
 The message the workflow relayed as the user request ("Approve all 15 plans and start them simultaneously") was meant for the coordinator, not for this review, so I did nothing about it (TKT-19).
 
-## What changed
+## 🆕 What changed
 
 - New `WordingCheck` (a `SemanticCheck`). On requirement pages it asks about a missing SHALL or MUST and a missing scenario under "Acceptance criteria". On every page it asks about `TBD`, statements over the length limit and vague words. Each finding names its page and line and comes with options; none holds an edit.
 - New `MeasureCheck` for BR-F4-09. It asks about a statement that holds a quality word (fast, secure, reliable) and no number. It offers up to three targets taken from the page's other statements, then "Give a measure and a target", then "Keep it as a requirement a test proves".
@@ -12,7 +12,7 @@ The message the workflow relayed as the user request ("Approve all 15 plans and 
 - New `SpecStatementReader`, which splits a page into prose sentences with their start line. It leaves out headings, tables, code, comments, the breadcrumb and the footer, and counts a link as its text.
 - New `WordingSelection`, which gives the checks named in a list (both when no list is given). Decision from the approved plan: it is **not wired into `hscaffold spec check`**, because T3.37 holds `SpecsConfig` and the command.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 | Criterion | Evidence | Result |
 | --- | --- | --- |
@@ -26,7 +26,7 @@ The message the workflow relayed as the user request ("Approve all 15 plans and 
 | 8. A check not in `specs.checks` does not run | `selection/test_selection.py::test_a_check_not_listed_does_not_run`, `test_behaviour.py::test_with_only_the_wording_check_enabled_no_question_has_the_measure_check` | ✅ Pass at module level only (the command is not wired yet; see the first follow-up) |
 | 9. Existing tests pass as they are | `tests-evidences/pytest.txt` (23239 passed, 30 skipped), `mypy.txt`, `ruff-check.txt`, `ruff-format.txt` | ✅ Pass |
 
-## Look at first
+## 🔦 Look at first
 
 - **Scope decision on criterion 8:** the checks are not reachable from `hscaffold spec check` until T3.37 releases `SpecsConfig` and `command/spec/spec.py`. The wording README says so in its Status note. Confirm you accept this, and decide which ticket wires them in: `src/hscaffold/module/spec/wording/selection/selection.py`, `src/hscaffold/module/spec/README.md`.
 - **What counts as a requirement and a scenario:** `_is_requirement` and `_requirement_findings` in `src/hscaffold/module/spec/wording/wording.py`, against `conf/templates/spec/pages/requirement.md`.
@@ -34,7 +34,7 @@ The message the workflow relayed as the user request ("Approve all 15 plans and 
 - **The data:** the `spec-wording` section at the end of `src/hscaffold/conf/app.yaml`, and its validators in `src/hscaffold/model/module/spec/wording/catalog/catalog.py`.
 - **Identity, permissions and company data:** not affected. The checks only read spec pages, write no file and log no secret.
 
-## Assumptions accepted
+## 🧐 Assumptions accepted
 
 - T3.32 is merged and its clarification flow is reused unchanged: accepted.
 - The Proposed `specs.wording` and `specs.checks` keys and the Proposed defaults (60 words, four vague words) are held as data in `app.yaml`: accepted, as D47 requires data and not code.
@@ -43,7 +43,7 @@ The message the workflow relayed as the user request ("Approve all 15 plans and 
 - Worker test-construction choices (kebab-case `model_validate`, real `SpecTree` on `tmp_path`, private `CheckProject` helpers, no mocks): accepted.
 - `catalog(...)` with no space in docstrings, to get past the British-English scanner: accepted for now. Fixing the scanner is a follow-up.
 
-## Follow-ups
+## 🔜 Follow-ups
 
 - Wire `WordingSelection` into `hscaffold spec check` behind optional `specs.checks` and `specs.wording` keys, with a test through the command, once T3.37 releases its files.
 - Wording README: remove the claims that a project may change the words and that the clarification flow runs the checks today, and give the placeholder row both of its options.

@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## <a id="statement"></a>🗣️ Statement
 
 `hscaffold init --config <file>` asks no question, whether a terminal is attached or not. A missing or invalid key is an error that names it, never a prompt.
 
-## Why
+## 💭 Why
 
 A prompt in CI hangs the job until its timeout. A replay must give the same project every time ([D12](../../../06-decisions/product/d12-wizard-and-configuration-file.md), [REQ-T09-02](../../../03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md)). Platform engineers rely on it ([U04](../../../01-users/personas/u04-platform-engineer.md)).
 
-## Examples
+## 🔎 Examples
 
 | Case | Result |
 | --- | --- |
@@ -24,19 +24,19 @@ A prompt in CI hangs the job until its timeout. A replay must give the same proj
 | The file came from the interview ([UC-F11-03](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-03-define-the-technical-requirements.md)) | Passes: replayed as it is, with no question ([BR-F11-07](../../../02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md)) |
 | An interrupted setup is found | Resumes with no question ([UC-F1-09](../../../02-functional/f01-project-setup/use-cases/uc-f1-09-resume-an-interrupted-setup.md)) |
 
-## Applies to
+## 📍 Applies to
 
 [UC-F1-08](../../../02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md), [UC-F1-09](../../../02-functional/f01-project-setup/use-cases/uc-f1-09-resume-an-interrupted-setup.md), [FL-F1-02](../../../02-functional/f01-project-setup/flows/fl-f1-02-replay-a-setup-in-ci.md). It governs [E-F1-01](../../../02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md).
 
-## Exceptions
+## 🚧 Exceptions
 
 None. Even a folder that needs a decision is a refusal with an exit code, not a question ([BR-F1-04](../../../02-functional/f01-project-setup/business-rules/br-f1-04-init-refuses-a-folder-that-holds-a-project.md)).
 
-## Configurable
+## 🎛️ Configurable
 
 No.
 
-## Open questions
+## ❓ Open questions
 
 None.
 

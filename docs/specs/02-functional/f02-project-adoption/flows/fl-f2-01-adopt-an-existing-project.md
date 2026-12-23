@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Summary
+## 📑 Summary
 
 From `hscaffold adopt` in an existing project to an installed harness and an adoption report: scan, extraction from four sources, review, installation.
 
-## Personas
+## 👤 Personas
 
 [U03](../../../01-users/personas/u03-maintainer-of-an-existing-project.md), [U01](../../../01-users/personas/u01-team-lead.md).
 
-## Flowchart
+## 🔀 Flowchart
 
 ```mermaid
 flowchart TD
@@ -41,7 +41,7 @@ flowchart TD
     R --> S
 ```
 
-## Sequence diagram
+## 🎬 Sequence diagram
 
 ```mermaid
 sequenceDiagram
@@ -66,7 +66,7 @@ sequenceDiagram
     H-->>M: adoption report and next steps
 ```
 
-## Steps
+## 👣 Steps
 
 1. Scan the existing project: [UC-F2-01](../../../02-functional/f02-project-adoption/use-cases/uc-f2-01-scan-an-existing-project.md).
 2. Extract one proposed rule per instruction of the AI coding tool files: [UC-F2-02](../../../02-functional/f02-project-adoption/use-cases/uc-f2-02-extract-the-rules-of-the-ai-coding-tool-instructions.md).
@@ -78,7 +78,7 @@ sequenceDiagram
 8. Install the harness with backups and write the report: [UC-F2-07](../../../02-functional/f02-project-adoption/use-cases/uc-f2-07-install-the-harness-on-the-adopted-project.md).
 9. For a project with a GUI, the maintainer continues with [FL-F10-02](../../../02-functional/f10-ui-mock-ups-and-screenshots/flows/fl-f10-02-from-an-existing-application-to-screen-specifications.md), the screens of the existing application, and for the code with [FL-F4-02](../../../02-functional/f04-specifications/flows/fl-f4-02-specify-code-from-the-code.md).
 
-## Errors
+## 🚨 Errors
 
 - **Nothing found at step 1:** the flow stops with a pointer to `hscaffold init` ([FL-F1-01](../../../02-functional/f01-project-setup/flows/fl-f1-01-set-up-an-empty-project.md)).
 - **A source cannot be read (steps 2 to 4):** it is listed as not read and the flow continues; no rule is guessed.
@@ -87,7 +87,7 @@ sequenceDiagram
 - **Write failure at step 8:** replaced files are restored from their backups ([BR-F2-01](../../../02-functional/f02-project-adoption/business-rules/br-f2-01-adoption-changes-no-existing-file-without-a-backup-and-a-confirmation.md)).
 - **Interrupted flow:** each step can run again and skips what is done ([REQ-T01-03](../../../03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)).
 
-## Open questions
+## ❓ Open questions
 
 [Q7](../../../07-questions/q7-several-language-packs-in-one-project.md) (a repository that mixes language packs), [Q11](../../../07-questions/q11-cost-limits-of-agent-runs.md) (cost limits of the inference run).
 

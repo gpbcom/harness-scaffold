@@ -1,4 +1,4 @@
-# T7.06: Review and confirmation of the proposed rules
+# 🎫 T7.06: Review and confirmation of the proposed rules
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - Without a terminal, nothing is asked. Saved decisions are read, undecided rules stay proposed and out, and a line says how many wait.
 - A summary the maintainer refuses keeps the review file and ends the run with the cancelled exit code.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Merge step:** [`MergeStep.perform`](../../../src/hscaffold/module/adoption/merge/step/step.py#L51) calls the merge on the scanned rules. [`RuleMerge.merge`](../../../src/hscaffold/module/adoption/review/merge/merge.py#L167) normalises each statement, finds conflicts (same tool and setting, different statement), groups equal statements and builds one rule per group with every source and enforcer.
 2. **Review step:** [`ReviewStep.perform`](../../../src/hscaffold/module/adoption/review/step/step.py#L53) hands the rules to `RuleReview`, keeps only the accepted ones in the state and sets the exit code (`CANCELLED` or `SUCCESS`).
@@ -23,7 +23,7 @@
 10. **Summary and exit:** [`_cancelled`](../../../src/hscaffold/module/adoption/review/review.py#L96) is taken when the person refuses the summary: the file is kept, the outcome is marked cancelled and the step sets exit code 130.
 11. **Models:** [`ReviewDecision`](../../../src/hscaffold/model/module/adoption/review/decision/decision.py#L22) refers to a rule by id and its extracted statement, and [`validate_decision`](../../../src/hscaffold/model/module/adoption/review/decision/decision.py#L173) requires an edited statement exactly when the status is edited. [`ReviewOutcome`](../../../src/hscaffold/model/module/adoption/review/outcome/outcome.py#L20) checks in [`validate_outcome`](../../../src/hscaffold/model/module/adoption/review/outcome/outcome.py#L133) that every accepted rule is among the rules.
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -103,7 +103,7 @@ uv run pytest tests/convention -n 2
 
 The first runs the ten acceptance criteria. The second checks the repository's conventions.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [Pytest](tests-evidences/pytest.txt): the full suite passes (24541 tests).
 - [Ruff check](tests-evidences/ruff-check.txt) and [ruff format](tests-evidences/ruff-format.txt): clean.
@@ -111,7 +111,7 @@ The first runs the ten acceptance criteria. The second checks the repository's c
 - [Verdict](tests-evidences/verdict.json): every gate passed.
 - [Onto develop](tests-evidences/onto-develop.txt): the work merges onto `origin/develop`.
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - K01, K07: the input key is `waiting-items` (kebab-case, D38) and the field is `waiting_items`.
 - K08, K15: an ImportError in tests written first, before their wave lands, is expected (L-37).

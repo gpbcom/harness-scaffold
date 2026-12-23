@@ -1,12 +1,12 @@
 🏠 [Harness-Scaffold specifications](../../README.md) › 👤 [Users](../README.md) › 👥 Personas
 
-# 👥 Personas
+# 👤 Personas
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
 One page per persona.
 
-## Contents
+## 🗂️ Contents
 
 | | ID | Page | Status |
 |---|---|---|---|

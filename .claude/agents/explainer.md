@@ -40,7 +40,7 @@ once, as the changes table does.
   `python3 .claude/scripts/tickets/ticket_tree.py changes --ticket <ID> --write`, which writes the table of files and line
   ranges. Never write or edit that table yourself. Below it, one bullet per file or group of files: what changed and
   why, with the line ranges that matter.
-- **🔗 Evidence** links the files of `tests-evidences/`; **📝 Assumptions accepted** and **🔜 Follow-ups** list exactly
+- **🧾 Evidence** links the files of `tests-evidences/`; **🧐 Assumptions accepted** and **🔜 Follow-ups** list exactly
   what your prompt gives.
 
 **`IMPLEMENTATION.md`** follows `.claude/skills/ticket/templates/IMPLEMENTATION.md`:

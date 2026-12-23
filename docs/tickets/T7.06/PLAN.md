@@ -1,4 +1,4 @@
-# T7.06: Review and confirmation of the proposed rules
+# 🎫 T7.06: Review and confirmation of the proposed rules
 
 **Plan:** 🟢 Approved
 
@@ -9,12 +9,12 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [UC-F2-06 Review and confirm the proposed rules](../../specs/02-functional/f02-project-adoption/use-cases/uc-f2-06-review-and-confirm-the-proposed-rules.md)
-- [S-F2-02 Rule review](../../specs/02-functional/f02-project-adoption/screens/s-f2-02-rule-review.md)
-- [BR-F2-05 The same rule from several sources is one rule with all its sources](../../specs/02-functional/f02-project-adoption/business-rules/br-f2-05-the-same-rule-from-several-sources-is-one-rule-with-all-its-sources.md)
-- [BR-F2-04 A rule with no enforcer is listed as unenforced](../../specs/02-functional/f02-project-adoption/business-rules/br-f2-04-a-rule-with-no-enforcer-is-listed-as-unenforced.md)
-- [REQ-T09-02 Non-interactive mode asks nothing](../../specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md)
-- [BR-F2-03 An inferred convention stays "(Proposed)" until confirmed](../../specs/02-functional/f02-project-adoption/business-rules/br-f2-03-an-inferred-convention-stays-proposed-until-confirmed.md)
+- [📝 UC-F2-06 Review and confirm the proposed rules](../../specs/02-functional/f02-project-adoption/use-cases/uc-f2-06-review-and-confirm-the-proposed-rules.md)
+- [🖥️ S-F2-02 Rule review](../../specs/02-functional/f02-project-adoption/screens/s-f2-02-rule-review.md)
+- [📏 BR-F2-05 The same rule from several sources is one rule with all its sources](../../specs/02-functional/f02-project-adoption/business-rules/br-f2-05-the-same-rule-from-several-sources-is-one-rule-with-all-its-sources.md)
+- [📏 BR-F2-04 A rule with no enforcer is listed as unenforced](../../specs/02-functional/f02-project-adoption/business-rules/br-f2-04-a-rule-with-no-enforcer-is-listed-as-unenforced.md)
+- [📌 REQ-T09-02 Non-interactive mode asks nothing](../../specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md)
+- [📏 BR-F2-03 An inferred convention stays "(Proposed)" until confirmed](../../specs/02-functional/f02-project-adoption/business-rules/br-f2-03-an-inferred-convention-stays-proposed-until-confirmed.md)
 - [📏 BR-F2-02 Every extracted rule cites its source file and line](../../specs/02-functional/f02-project-adoption/business-rules/br-f2-02-every-extracted-rule-cites-its-source-file-and-line.md)
 - [🗃️ E-F2-01 Extracted rule](../../specs/02-functional/f02-project-adoption/data/e-f2-01-extracted-rule.md)
 - [🗃️ E-F2-02 Rule source](../../specs/02-functional/f02-project-adoption/data/e-f2-02-rule-source.md)
@@ -22,11 +22,11 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [Repository layout](../../technical/layout.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T7.06 builds the review step of `hscaffold adopt` (UC-F2-06, S-F2-02). The review sits in src/hscaffold/module/adoption/review/ and its models in src/hscaffold/model/module/adoption/review/. The parts are: RuleMerge and MergeStep (BR-F2-05: one rule for the same statement, conflicts flagged and never merged); ReviewFile (.hscaffold/adoption/review.yaml, with errors that name the line and the field); ReviewLedger (decisions applied, stale ones ignored, conflicts resolved by picking one or rejecting both); ReviewView (rules grouped by source, '[unenforced]' and '(Proposed)' as words); ReviewInteraction with StatementPrompt (confirm, edit, reject, confirm group, details, skip, summary, quit, saved after each choice); RuleReview (non-interactive mode, resume, summary confirmation, cancel); and ReviewStep, which the registry finds with MergeStep in their folders (merge/step/ and review/step/, #415). Wave 1 has 8 test-writer tasks. Then 8 implementer tasks, chained only where one layer calls another. A final doc-writer task updates the READMEs and graphs of module/adoption and model/module/adoption. No file is held by an open ticket. T7.01's code is read from origin/develop. The main checkout does not hold it yet.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The review file `.hscaffold/adoption/review.yaml`, the `hscaffold adopt --review` flag and `--non-interactive` are Proposed in UC-F2-06; the ticket takes them as written.
 - Non-interactive behaviour is Proposed in the roadmap row; the ticket installs no rule that was not confirmed, the most conservative option.
@@ -57,7 +57,7 @@ T7.06 builds the review step of `hscaffold adopt` (UC-F2-06, S-F2-02). The revie
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -89,7 +89,7 @@ T7.06 builds the review step of `hscaffold adopt` (UC-F2-06, S-F2-02). The revie
 | 6 | [K16](#k16) ReviewStep, found by the adopt flow | 🐍 implementer | [K08](#k08), [K10](#k10), [K15](#k15) | [K17](#k17) |
 | 7 | [K17](#k17) READMEs of module/adoption and model/module/adoption, with their graphs | 📝 doc-writer | [K09](#k09), [K10](#k10), [K11](#k11), [K12](#k12), [K13](#k13), [K14](#k14), [K15](#k15), [K16](#k16) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -167,7 +167,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the review models: enums, ReviewDecision, ReviewOutcome
 
@@ -1026,7 +1026,7 @@ Redraw each graph with `python3 .claude/scripts/docs/readmes.py graph --folder <
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

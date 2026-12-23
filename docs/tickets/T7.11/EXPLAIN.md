@@ -1,4 +1,4 @@
-# T7.11: Importers from BMAD and OpenSpec
+# 🎫 T7.11: Importers from BMAD and OpenSpec
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - The source files are only read. A page that would be replaced is backed up first and asked about on its own.
 - OpenSpec changes become change proposals read as deltas. Without `--from`, `adopt` behaves as before.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Option:** `--from` is parsed into an `ImportSource` and handed to the flow, in [`src/hscaffold/command/adoption/adopt.py:64`](../../../src/hscaffold/command/adoption/adopt.py#L64).
 2. **State and stage:** the flow stores it in `AdoptState.import_from`, validated in [`src/hscaffold/model/module/adoption/state/state.py:130`](../../../src/hscaffold/model/module/adoption/state/state.py#L130), and the new last stage is [`src/hscaffold/model/module/adoption/step/enums.py:35`](../../../src/hscaffold/model/module/adoption/step/enums.py#L35).
@@ -25,7 +25,7 @@
 
 The models (item, change, reading, plan, map) are in `src/hscaffold/model/module/adoption/importer/`, for example [`item.py:25`](../../../src/hscaffold/model/module/adoption/importer/item/item.py#L25) and [`map.py:22`](../../../src/hscaffold/model/module/adoption/importer/map/map.py#L22).
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -127,14 +127,14 @@ uv run pytest tests/model/module/adoption tests/module/adoption/flow tests/comma
 uv run pytest tests/convention -n 2
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [Checks onto develop](tests-evidences/onto-develop.txt): the ticket's changes merged onto `origin/develop`.
 - [pytest](tests-evidences/pytest.txt): 28779 passed, 34 skipped.
 - [mypy](tests-evidences/mypy.txt), [ruff check](tests-evidences/ruff-check.txt), [ruff format](tests-evidences/ruff-format.txt): pass.
 - [Verdict](tests-evidences/verdict.json): `passed: true`.
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - `adopt --from` keeps no `--yes` option, as in the approved plan. Without a terminal, the import prints its preview, writes nothing and exits 1, and sends the person to a terminal (UC-F2-08 A4, BR-F2-01).
 

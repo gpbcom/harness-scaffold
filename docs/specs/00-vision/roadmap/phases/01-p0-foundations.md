@@ -60,9 +60,9 @@ Sprints are ordering groups with no fixed length or dates: a ticket starts as so
 
 | Sprint | Tickets | Sprint goal | What can be shown |
 | --- | --- | --- | --- |
-| [S01](#s01) | T0.01 Repository layout, uv workspace and Apache-2.0 licence · T0.02 Coding rules of SimpleERP's AGENT.md and their convention tests · T0.03 CI on Windows, macOS and Linux · T0.04 Bootstrap harness to build Harness-Scaffold | The repository, its rules and its CI | A clean clone installs with `uv sync --locked`; a broken sample file fails the convention tests; CI is green on three systems; a ticket is planned by the bootstrap harness |
-| [S02](#s02) | T0.05 Package, entry point and `hscaffold --version` · T0.06 `harness.yaml` model and its validation · T0.07 Registry of language packs and adapters · T0.08 Logging and error messages | The engine's core | `hscaffold --version` prints its version; a bad `harness.yaml` is refused with a message that says what to do; a test package is found by the registry |
-| [S03](#s03) | T0.09 Terminal kit: theme, prompts, progress bars, plain and non-interactive output · T0.10 First frozen binary built by cx_Freeze on the three operating systems · T0.11 README skeleton with the logo placeholder, and the MkDocs Material site skeleton | The terminal kit, a first binary and the documentation base | A progress bar in colour, then plain with `NO_COLOR=1`; the frozen binary prints its version on three systems; the site builds |
+| [🗓️ S01](#s01) | T0.01 Repository layout, uv workspace and Apache-2.0 licence · T0.02 Coding rules of SimpleERP's AGENT.md and their convention tests · T0.03 CI on Windows, macOS and Linux · T0.04 Bootstrap harness to build Harness-Scaffold | The repository, its rules and its CI | A clean clone installs with `uv sync --locked`; a broken sample file fails the convention tests; CI is green on three systems; a ticket is planned by the bootstrap harness |
+| [🗓️ S02](#s02) | T0.05 Package, entry point and `hscaffold --version` · T0.06 `harness.yaml` model and its validation · T0.07 Registry of language packs and adapters · T0.08 Logging and error messages | The engine's core | `hscaffold --version` prints its version; a bad `harness.yaml` is refused with a message that says what to do; a test package is found by the registry |
+| [🗓️ S03](#s03) | T0.09 Terminal kit: theme, prompts, progress bars, plain and non-interactive output · T0.10 First frozen binary built by cx_Freeze on the three operating systems · T0.11 README skeleton with the logo placeholder, and the MkDocs Material site skeleton | The terminal kit, a first binary and the documentation base | A progress bar in colour, then plain with `NO_COLOR=1`; the frozen binary prints its version on three systems; the site builds |
 
 **Total: 11 tickets** (S01 4, S02 4, S03 3).
 
@@ -92,7 +92,7 @@ Sprints are ordering groups with no fixed length or dates: a ticket starts as so
 | T0.10 First frozen binary built by cx_Freeze on the three operating systems | The cx_Freeze set-up and a CI job that freezes `hscaffold` on each system and runs it ([D17](../../../06-decisions/distribution/d17-install-channels.md), REQ-T10-01) | `packaging/`, `.github/workflows/` | On each runner, the built `hscaffold` run with no Python on its path prints `--version` and exits 0; the build artefact is uploaded by the job; no signing yet ([Q4](../../../07-questions/q4-code-signing-of-the-binaries.md)) |
 | T0.11 README skeleton with the logo placeholder, and the MkDocs Material site skeleton | The README in the shape of SimpleERP's with the placeholder of the logo the owner will provide ([D23](../../../06-decisions/distribution/d23-logo-provided-by-the-owner.md)), and the MkDocs Material skeleton ([D18](../../../06-decisions/distribution/d18-mkdocs-material-site.md)) | `README.md`, `assets/`, `docs/`, `mkdocs.yml` | `README.md` has the sections of the root README of SimpleERP in order and the placeholder logo; `uv run mkdocs build --strict` passes (Proposed command); the site has an empty page per section of the manual |
 
-## <a id="demo"></a>🎤 Demo
+## <a id="demo"></a>📽️ Demo
 
 An [U07 Adapter contributor](../../../01-users/personas/u07-adapter-contributor.md) shows, on a Windows, a macOS and a Linux machine:
 
@@ -141,11 +141,11 @@ An [U07 Adapter contributor](../../../01-users/personas/u07-adapter-contributor.
 
 | Phase | Takes from P0 |
 | --- | --- |
-| [P1 Managed files and AI coding tools](02-p1-managed-files-and-ai-tools.md) | The package and its command, the `harness.yaml` model, the registry the adapters register in, the terminal kit, the convention tests |
-| [P2 Language packs and project setup](03-p2-language-packs-and-init.md) | The registry for packs, the model for the wizard's answers, the prompts and progress bars |
-| [P3 Rules and specifications](04-p3-rules-and-specifications.md) | The convention tests, the bootstrap harness and the README and site skeletons |
-| [P4 Git hosts, project management and credentials](05-p4-git-hosts-project-management-and-credentials.md) | The registry, the error messages and the CI matrix |
-| [P9 Distribution, documentation and 1.0](10-p9-distribution-and-documentation.md) | The frozen-binary set-up, the README and the site skeleton |
+| [🛣️ P1 Managed files and AI coding tools](02-p1-managed-files-and-ai-tools.md) | The package and its command, the `harness.yaml` model, the registry the adapters register in, the terminal kit, the convention tests |
+| [🛣️ P2 Language packs and project setup](03-p2-language-packs-and-init.md) | The registry for packs, the model for the wizard's answers, the prompts and progress bars |
+| [🛣️ P3 Rules and specifications](04-p3-rules-and-specifications.md) | The convention tests, the bootstrap harness and the README and site skeletons |
+| [🛣️ P4 Git hosts, project management and credentials](05-p4-git-hosts-project-management-and-credentials.md) | The registry, the error messages and the CI matrix |
+| [🛣️ P9 Distribution, documentation and 1.0](10-p9-distribution-and-documentation.md) | The frozen-binary set-up, the README and the site skeleton |
 
 ## <a id="risks"></a>🎲 Risks
 

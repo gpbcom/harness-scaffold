@@ -7,7 +7,7 @@
 What the engine provides to the functional capabilities: T1 to T13, each with its requirements (REQ) and
 interfaces (I). Each capability lists its item pages with their IDs.
 
-## Contents
+## 🗂️ Contents
 
 | | ID | Page | Status |
 |---|---|---|---|

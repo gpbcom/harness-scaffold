@@ -1,15 +1,15 @@
-# T3.28: A generic language pack
+# 🎫 T3.28: A generic language pack
 
 **Status:** ✅ Done
 
-## Roadmap
+## 🛣️ Roadmap
 
 - **Ticket:** [T3.28](../../specs/00-vision/roadmap/phases/04-p3-rules-and-specifications.md#s10) in [🛣️ P3: Rules and specifications](../../specs/00-vision/roadmap/phases/04-p3-rules-and-specifications.md)
 - **Phase:** [🛣️ P3: Rules and specifications](../../specs/00-vision/roadmap/phases/04-p3-rules-and-specifications.md)
 - **Sprint:** [S10](../../specs/00-vision/roadmap/phases/04-p3-rules-and-specifications.md#s10), no fixed dates (sprints are ordering groups): Checks, retro-specs, mock-ups, screenshots, the hook catalogue, rules in any language, the semantic checks and approvals
 - **Epic:** [E3.6 Packs, upgrades and approvals](../../specs/00-vision/roadmap/phases/04-p3-rules-and-specifications.md#epics): packs from a Git repository, the generic language pack, the three-way merge of an overridden managed file, and every write approved by the person
 
-## What it delivers
+## 🔭 What it delivers
 
 - A generic language pack in `src/hscaffold/extension/pack/generic/`, whose format, lint, type-check and test commands the project declares in `harness.yaml`, as [REQ-T02-06](../../specs/03-technical/t02-language-packs/requirements/req-t02-06-a-generic-language-pack.md) states.
 - The pack implements the same interface as the Python and TypeScript packs, as [I-T02-01](../../specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md#implementations) says: its `commands` come from the `languages` entry, its `skeleton` generates no file and its `rules()` returns no convention test.
@@ -17,7 +17,7 @@
 - Every rule kind of T3.23 working with the generic pack, as [BR-F7-07](../../specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-07-a-project-s-own-rules-come-in-any-language.md) states.
 - The tests in `tests/extension/pack/generic/` and `tests/contract/language/pack/`, run with the commands of a stand-in project.
 
-## Features, use cases and business rules
+## 📚 Features, use cases and business rules
 
 - [📌 REQ-T02-06 A generic language pack](../../specs/03-technical/t02-language-packs/requirements/req-t02-06-a-generic-language-pack.md)
 - [📝 UC-F2-01 Scan an existing project](../../specs/02-functional/f02-project-adoption/use-cases/uc-f2-01-scan-an-existing-project.md)
@@ -28,20 +28,20 @@
 - [📜 D45 Rules in any language, and rule packs](../../specs/06-decisions/product/d45-rules-in-any-language-and-rule-packs.md)
 - [📜 D47 V2 keeps today's behaviour and asks when in doubt](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
 
-## Technical pages it builds on
+## 🏗️ Technical pages it builds on
 
 - [📌 REQ-T02-06 A generic language pack](../../specs/03-technical/t02-language-packs/requirements/req-t02-06-a-generic-language-pack.md): the statement, the eight criteria and the measure of the ticket, with its tests in `tests/extension/pack/generic/` and `tests/contract/language/pack/`.
 - [🔌 I-T02-01 Language pack interface](../../specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md): the operations the generic pack implements and the contract suite it must pass.
 
-## Screens touched
+## 🖥️ Screens touched
 
 - ➖ No screen: the ticket builds a language pack and its tests, and no front end.
 
-## Budgets touched
+## 📊 Budgets touched
 
 - [💻 Platforms](../../specs/05-non-functional/platforms.md#measure): the generic pack's tests run on the three systems (REQ-T02-06, "Tests").
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. **Given** a `languages` entry `{id: generic}` with `commands` that names any of `install`, `format`, `lint`, `typecheck` and `test` and, for each, a command line and a working folder, **when** the harness runs, **then** it runs those commands as the five commands of I-T02-01. ([📏 BR-F7-07](../../specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-07-a-project-s-own-rules-come-in-any-language.md), [📝 UC-F2-01](../../specs/02-functional/f02-project-adoption/use-cases/uc-f2-01-scan-an-existing-project.md))
 2. **Given** a command that is not declared, **when** the engine needs it, **then** the lack is reported with what replaces it and the run goes on. ([📏 BR-F7-07](../../specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-07-a-project-s-own-rules-come-in-any-language.md), [📝 UC-F2-01](../../specs/02-functional/f02-project-adoption/use-cases/uc-f2-01-scan-an-existing-project.md))
@@ -52,14 +52,14 @@
 7. **Given** a project that uses the Python or TypeScript pack, **when** it upgrades, **then** nothing about the generic pack changes it. ([📏 BR-F7-05](../../specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-05-language-rules-come-from-the-language-packs.md), [📝 UC-F2-01](../../specs/02-functional/f02-project-adoption/use-cases/uc-f2-01-scan-an-existing-project.md))
 8. **Given** a project that sets none of the new keys, **when** it runs, **then** it behaves as today and its existing tests pass unchanged. ([📏 BR-F7-05](../../specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-05-language-rules-come-from-the-language-packs.md), [📝 UC-F2-01](../../specs/02-functional/f02-project-adoption/use-cases/uc-f2-01-scan-an-existing-project.md))
 
-## Out of scope
+## 🚫 Out of scope
 
 - The enforcer kinds `command`, `pattern`, `test` and `review` the generic pack runs, see [T3.23](../../specs/00-vision/roadmap/phases/04-p3-rules-and-specifications.md#s10).
 - The `structure` enforcer kind and its syntax-tree engine, see [T3.24](../../specs/00-vision/roadmap/phases/04-p3-rules-and-specifications.md#s10).
 - Packs from a Git repository, see [T3.27](../../specs/00-vision/roadmap/phases/04-p3-rules-and-specifications.md#s09).
 - Every write approved by the person and never into the engine's own repository, see [T3.30](../../specs/00-vision/roadmap/phases/04-p3-rules-and-specifications.md#s10).
 
-## Assumptions
+## 🧐 Assumptions
 
 - The key `commands` of a `languages` entry and the skeleton returning no file are Proposed in REQ-T02-06; this ticket takes them as written there, to be confirmed by the owner.
 - The roadmap row names four commands and REQ-T02-06 five (`install`, `format`, `lint`, `typecheck`, `test`); the five of the requirement are taken, each optional.

@@ -9,6 +9,7 @@ from typing import ClassVar, List, Optional, Set
 # First-party imports
 from bootstrap_harness.markdown.markdown_anchors import MarkdownAnchors
 from bootstrap_harness.specs.spec_id_parser import SpecIdParser
+from bootstrap_harness.tickets.icons.icon_list import IconList
 from bootstrap_harness.tickets.models.spec_link import SpecLink
 from bootstrap_harness.tickets.models.spec_references import SpecReferences
 
@@ -23,11 +24,14 @@ class TicketSpecReferences:
         SCHEME (re.Pattern[str]): The start of a target that names a scheme (``https:``, ``mailto:``).
         STATUS_LINE (re.Pattern[str]): The status line of a plan or a ticket, after which the section goes.
         TITLE (re.Pattern[str]): The title of a page, after which the section goes when there is no status line.
+        LEADING_ID (re.Pattern[str]): The token a link's text opens with, which may be a specification ID.
+        HEADING (str): The words of the section's heading, as the list of icons names them.
         root (Path): The resolved root of the repository.
         specs (Path): The folder of the specifications.
         technical (Path): The folder of the design pages.
         parser (SpecIdParser): Reads the ID of a specification page from its file name.
         anchors (MarkdownAnchors): Reads the anchors of the pages linked.
+        icons (IconList): The list of icons of the section's heading and links.
         logger (Logger): Logger instance.
 
     Notes:
@@ -44,6 +48,8 @@ class TicketSpecReferences:
     SCHEME: ClassVar[re.Pattern[str]] = re.compile(r"^[a-z]+:")
     STATUS_LINE: ClassVar[re.Pattern[str]] = re.compile(r"^\*\*(Plan|Status):\*\*.*$", re.MULTILINE)
     TITLE: ClassVar[re.Pattern[str]] = re.compile(r"^# .*$", re.MULTILINE)
+    LEADING_ID: ClassVar[re.Pattern[str]] = re.compile(r"[A-Z]+(?:[-.]?[A-Z0-9]+)*(?![A-Za-z0-9])")
+    HEADING: ClassVar[str] = "Specifications"
 
     def __init__(self, root: Path, logger: Optional[Logger] = None) -> None:
         """Create the reader of the specification links of one repository.
@@ -57,7 +63,44 @@ class TicketSpecReferences:
         self.technical = self.root / "docs" / "technical"
         self.parser = SpecIdParser()
         self.anchors = MarkdownAnchors()
+        self.icons = IconList(self.root)
         self.logger = logger if logger else getLogger(__name__)
+
+    ############################
+    # Internal Helpers Methods #
+    ############################
+
+    def _bare(self, text: str) -> str:
+        """Return a link's text without a leading icon of the list.
+
+        Args:
+            text (str): The text of the link.
+
+        Returns:
+            str: The text after the icon, or the text itself when no icon of the list opens it.
+
+        Notes:
+            - Runs for every event: its outcome is logged by ``references`` and ``section``.
+        """
+        found = [icon for icon in self.icons.every_icon() if text.startswith(icon)]
+        return text[len(max(found, key=len)) :].lstrip() if found else text
+
+    def _item(self, link: SpecLink) -> str:
+        """Return the listed item of one link, with the icon of its kind.
+
+        Args:
+            link (SpecLink): The link.
+
+        Returns:
+            str: The item, without an icon when the list names no kind for the ID the text opens with.
+
+        Notes:
+            - Runs for every event: its outcome is logged by ``section``.
+        """
+        text = self._bare(link.text)
+        spec_id = self.LEADING_ID.match(text)
+        entry = self.icons.for_kind(spec_id.group(0)) if spec_id else None
+        return f"- [{entry.icon} {text}]({link.href})" if entry else f"- [{text}]({link.href})"
 
     ############################
     # Publicly Exposed Methods #
@@ -102,6 +145,7 @@ class TicketSpecReferences:
         for text, href in self.LINK.findall(ticket_md.read_text(encoding="utf-8")):
             if self.SCHEME.match(href):
                 continue
+            text = self._bare(text)
             path_part, _, anchor = href.partition("#")
             target = (ticket_md.parent / path_part).resolve()
             if self.spec_kind(target, text) is None:
@@ -125,7 +169,7 @@ class TicketSpecReferences:
         return SpecReferences(links=found, problems=problems)
 
     def section(self, links: List[SpecLink]) -> str:
-        """Return the 📚 Specifications section that lists the links, between its markers.
+        """Return the 📚 Specifications section that lists the links, each with the icon of its kind, between markers.
 
         Args:
             links (List[SpecLink]): The specification links of the ticket.
@@ -134,9 +178,11 @@ class TicketSpecReferences:
             str: The section, without a final new line.
         """
         self.logger.debug("Section: %d links.", len(links))
+        heading = self.icons.for_heading(self.HEADING)
+        title = f"{heading.icon} {self.HEADING}" if heading else self.HEADING
         lines = [
             self.START,
-            "## 📚 Specifications",
+            f"## {title}",
             "",
             (
                 "The specification and design pages of [TICKET.md](TICKET.md), copied by "
@@ -144,7 +190,7 @@ class TicketSpecReferences:
             ),
             "",
         ]
-        lines += [f"- [{link.text}]({link.href})" for link in links]
+        lines += [self._item(link) for link in links]
         lines.append(self.END)
         return "\n".join(lines)
 

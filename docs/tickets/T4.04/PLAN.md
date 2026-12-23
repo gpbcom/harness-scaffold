@@ -1,4 +1,4 @@
-# T4.04: GitLab adapter
+# 🎫 T4.04: GitLab adapter
 
 **Plan:** 🟢 Approved
 
@@ -9,17 +9,17 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T03-03 GitLab](../../specs/03-technical/t03-git-host-adapters/requirements/req-t03-03-gitlab.md)
-- [I-T03-01 Git host adapter interface](../../specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md#operations)
-- [I-T03-01 Git host adapter interface](../../specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md#tests)
-- [REQ-T08-05 Least-privilege tokens documented per adapter](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md)
+- [📌 REQ-T03-03 GitLab](../../specs/03-technical/t03-git-host-adapters/requirements/req-t03-03-gitlab.md)
+- [🔌 I-T03-01 Git host adapter interface](../../specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md#operations)
+- [🔌 I-T03-01 Git host adapter interface](../../specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md#tests)
+- [📌 REQ-T08-05 Least-privilege tokens documented per adapter](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md)
 - [🔌 I-T03-01 Git host adapter interface](../../specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md)
 - [📜 D5 Git hosts of the first release](../../specs/06-decisions/product/d5-git-hosts-of-the-first-release.md)
 - [📜 D19 Credentials in the OS keyring, overridden by environment variables](../../specs/06-decisions/technical/d19-os-keyring-and-environment-variables.md)
-- [REQ-T04-04](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-04-gitlab-issues-and-boards.md)
+- [📌 REQ-T04-04](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-04-gitlab-issues-and-boards.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T4.04 builds the GitLab adapter of I-T03-01 in 14 tasks. The groundwork (PR #311, on develop) already holds the `git.site`, `git.repository` and `git.automerge-label` keys of GitConfig and `AdapterSuite`, which leaves a registered adapter with its own contract folder out of the generic suite. Wave 1 has all seven test-writers: the recorded GitLab API (a local replay server and its YAML cassettes, in tests/contract/git/host/gitlab/recorded/); two pairs of JSON-to-model readers (merge requests with accounts, pipeline jobs with protected branches); and four test sets built on the recorded server, whose interface and cassette format every brief pins, so they are written beside it in the same wave:
 - the tests of the HTTP client GitLabApi, written on urllib (no new dependency), with the token from the credential store in the PRIVATE-TOKEN header and the GitLab statuses mapped to the SEGitHost*Error family;
@@ -29,7 +29,7 @@ T4.04 builds the GitLab adapter of I-T03-01 in 14 tasks. The groundwork (PR #311
 
 Wave 2 has the implementers of the two reader groups and of the GitLabApi client. Then comes GitLabAdapter itself: merge requests as pull requests, labels, merge when the pipeline succeeds as automerge, the latest pipeline's jobs as checks, protected branches whose missing fields are notes, Markdown issue templates with the loss of form fields reported, and pipeline_files degraded until T4.07. GitLabAdapter is registered under hscaffold.git_hosts in pyproject.toml, which goes in the same task as uv.lock. HostAccessCheck wires check_access into `hscaffold doctor`. A doc-writer writes docs/technical/adapters/gitlab.md (the token scopes and the degradations), and another updates the READMEs and graphs of the gitlab adapter, model/config, module/lifecycle and tests/contract. The container READMEs are left to integrate.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The ticket graph gives T4.01 and T4.02 as prerequisites (the sprint before); the `git.site` and `git.repository` keys are Proposed in REQ-T03-03, taken as written, to be confirmed by the owner.
 - Criterion 6 (issue templates as a degradation) is Proposed in REQ-T03-03 and taken as written.
@@ -65,7 +65,7 @@ Wave 2 has the implementers of the two reader groups and of the GitLabApi client
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -92,7 +92,7 @@ Wave 2 has the implementers of the two reader groups and of the GitLabApi client
 | 4 | [K15](#k15) docs/technical/adapters/gitlab.md: token scopes, configuration and degradations | 📝 doc-writer | [K13](#k13) | [K16](#k16) |
 | 5 | [K16](#k16) READMEs and graphs of the GitLab adapter, model/config, module/lifecycle and tests/contract | 📝 doc-writer | [K13](#k13), [K14](#k14), [K15](#k15) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -146,7 +146,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k02"></a>K02: Recorded GitLab API: a local replay server and its cassette format
 
@@ -668,7 +668,7 @@ Under TKT-29 (docs/harness/rules/tkt-29.md) and the `readme` skill (.claude/skil
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

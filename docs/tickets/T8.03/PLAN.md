@@ -1,4 +1,4 @@
-# T8.03: Scenarios of a release
+# 🎫 T8.03: Scenarios of a release
 
 **Plan:** 🟢 Approved
 
@@ -9,8 +9,8 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [UC-F8-02](../../specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-02-plan-the-scenarios-of-a-release.md)
-- [E-F8-02](../../specs/02-functional/f08-qa-persona-fleet/data/e-f8-02-scenario.md)
+- [📝 UC-F8-02](../../specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-02-plan-the-scenarios-of-a-release.md)
+- [🗃️ E-F8-02](../../specs/02-functional/f08-qa-persona-fleet/data/e-f8-02-scenario.md)
 - [🗃️ E-F8-01: QA persona](../../specs/02-functional/f08-qa-persona-fleet/data/e-f8-01-qa-persona.md)
 - [📏 BR-F8-03: Every bug cites the specification it contradicts](../../specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-03-every-bug-cites-the-specification-it-contradicts.md)
 - [📏 BR-F8-01: The fleet never sees the code](../../specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-01-the-fleet-never-sees-the-code.md)
@@ -18,14 +18,14 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📏 BR-F4-04: Nothing is invented](../../specs/02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md)
 - [📜 D14: The QA fleet is a module built with Harness-Scaffold](../../specs/06-decisions/product/d14-qa-fleet-module-built-with-it.md)
 - [📜 D21: Harness-Scaffold's own code follows SimpleERP's AGENT.md](../../specs/06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md)
-- [🔁 Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
+- [Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T8.03 builds the scenario compiler of the QA fleet in `src/hscaffold/module/qa/scenario/`. It reads two release manifests and the specifications and computes the delta: what is delivered now and was not before, what changed, what is unchanged, and the `later` items, which count as "not yet delivered". For each item of the delta, one compiler agent is started through the AI tool adapter. It gets no tool and its prompt holds only the release, the item's text and the personas (BR-F8-01). Its answer must give a positive scenario per rule, plus a negative one where the rule forbids an action. Each scenario is validated with the T8.01 contract (every `then` cites an ID the manifest delivers) and with engine checks (clock, persona, item cited). A refused answer is asked again at most twice, then the item is marked compile-failed. An ambiguity becomes a finding of kind ambiguity and the scenarios stay `draft`. Scenarios are written in a stable order as YAML with sorted keys, UTF-8 and `\n` line ends, so the same answers always give the same bytes. The run fails when the compile-failed share passes 20 per cent. Four new kinds of data are added in `model/module/qa/`: the release delta, the agent answer (with its rules), the finding and the compilation result. Wave 1 has 8 test-writers (the models, the errors, the delta builder, the input readers, the store and check, the agent, the run). Then come 8 implementers in layer order (models, errors, leaf classes, agent, `ScenarioCompileRun` built by its factory) and 3 doc-writers for the READMEs of `model/module/qa`, `module/qa` and `conf` (the new `templates/qa/` prompt template). No file another open ticket holds is touched: no command, no `harness.yaml` key and no `conf/app.yaml` change, because `command/` and `model/core/config/` are held by T3.37 and T7.01.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The command name `hscaffold qa scenarios --release <id>`, the `qa.*` configuration keys and the file paths are Proposed in UC-F8-02, so the ticket takes them as proposed, not settled.
 - The roadmap row places the code in `src/hscaffold/module/qa/scenario/` and gives no command file for this ticket, so none is delivered here unless the plan finds the proposed command needed.
@@ -59,7 +59,7 @@ T8.03 builds the scenario compiler of the QA fleet in `src/hscaffold/module/qa/s
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -91,7 +91,7 @@ T8.03 builds the scenario compiler of the QA fleet in `src/hscaffold/module/qa/s
 | 4 | [K19](#k19) README of conf for the QA prompt template | 📝 doc-writer | [K15](#k15) | none |
 | 5 | [K18](#k18) README of module/qa for the scenario compiler | 📝 doc-writer | [K16](#k16) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -157,7 +157,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the ReleaseDelta model
 
@@ -929,7 +929,7 @@ Keep the page's shape and its other sections. Mark T8.03 built in the roadmap ta
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

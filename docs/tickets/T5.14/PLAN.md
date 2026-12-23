@@ -1,4 +1,4 @@
-# T5.14 plan: One credit check shared by every session
+# 🎫 T5.14 plan: One credit check shared by every session
 
 **Plan:** 🟢 Approved
 
@@ -9,20 +9,20 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T06-09](../../specs/03-technical/t06-orchestrator/requirements/req-t06-09-one-credit-check-shared-by-every-session.md)
-- [D41](../../specs/06-decisions/technical/d41-one-credit-check-shared-by-every-session.md)
-- [S-F5-01](../../specs/02-functional/f05-tickets/screens/s-f5-01-progress-report.md)
+- [📌 REQ-T06-09](../../specs/03-technical/t06-orchestrator/requirements/req-t06-09-one-credit-check-shared-by-every-session.md)
+- [📜 D41](../../specs/06-decisions/technical/d41-one-credit-check-shared-by-every-session.md)
+- [🖥️ S-F5-01](../../specs/02-functional/f05-tickets/screens/s-f5-01-progress-report.md)
 - [📏 BR-F5-09 The machine is never saturated](../../specs/02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md)
 - [📝 UC-F5-04 Run a ticket in waves](../../specs/02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md)
 - [📌 REQ-T06-08 Limits on agents, CPU and memory](../../specs/03-technical/t06-orchestrator/requirements/req-t06-08-limits-on-agents-cpu-and-memory.md)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
+- [Platforms](../../specs/05-non-functional/platforms.md#measure)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T5.14 builds the orchestrator's credit check (REQ-T06-09, D41) in 13 tasks. Wave 1 has six test-writer tasks, one per behaviour: the configuration models (CreditBudget, CreditPolicy), the state models (CreditShare, CreditGrant, CreditHold, CreditWait with CreditWaitReason), the OS file lock (CreditLock), the shared ledger of one provider (CreditLedger), the in-process credit check (CreditCheck), and the two stand-in runs against a stand-in provider that answers 429 above a set rate. Wave 2: K07 and K08 write the Pydantic models in src/hscaffold/model/credit/ as D37 requires, and K09 writes CreditLock and the SECreditError family in src/hscaffold/orchestrator/credit/. Wave 3: K10 writes CreditLedger, and K13 writes the README and code graph of the new package src/hscaffold/model/credits. Wave 4: K11 writes CreditCheck with try_take, take, give_back, report_rate_limit, shares and waiting. Wave 5: K12 rewrites the README and code graph of src/hscaffold/orchestrator. Every file under orchestrator/credits/ starts with 'credit', and each class sits alone in its folder, so the entity-folder and one-class-per-entity scanners pass. The lock, ledger and check use different method names, so no shared public name needs a base class. The plan adds no dependency (standard library locks only), so pyproject.toml and uv.lock do not change. The container READMEs (src/hscaffold/README.md, src/hscaffold/model/README.md, tests/README.md) belong to no task. According to the planner facts, no other ticket is open, no folder is near the limit, and T5.05's interface is not known yet. So this ticket supplies the waiting state (CreditCheck.waiting, CreditWait.summary) for the report to read, and leaves T5.05's report code alone. The relayed request was only this planning step, and the plan does nothing else for it.
 
-## Added by the person: the folder layout
+## 📜 Added by the person: the folder layout
 
 On 2026-12-12, after the 13 tasks were integrated, the person asked for the whole folder layout to change in this
 ticket: every folder below `src/hscaffold/` and `tests/` is one singular word, a multi-word name becomes nested
@@ -33,7 +33,7 @@ could not: the convention scanners and their fixtures, a new `folder-names` rule
 paths, the tests that build paths from strings, the READMEs and the specification pages. The paths of the tasks
 below are the new ones, so this ticket's commit holds the move of every file as well as the credit check.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The roadmap row names REQ-T06-09, D41 and S-F5-01 only; BR-F5-09 and UC-F5-04 are linked because the credit check shares the machine's starting limits and the run of a ticket starts the agents it holds back.
 - The keys of orchestrator.credit, their defaults and the back-off (30 s doubling up to 10 min) are Proposed in REQ-T06-09 and kept as written until the owner confirms them.
@@ -67,7 +67,7 @@ below are the new ones, so this ticket's commit holds the move of every file as 
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -93,7 +93,7 @@ below are the new ones, so this ticket's commit holds the move of every file as 
 | 4 | [K11](#k11) CreditCheck: take credit, wait, give it back, and hold every session after a rate limit | 🐍 implementer | [K05](#k05), [K06](#k06), [K07](#k07), [K08](#k08), [K10](#k10) | [K12](#k12) |
 | 5 | [K12](#k12) README and code graph of src/hscaffold/orchestrator | 📝 doc-writer | [K09](#k09), [K10](#k10), [K11](#k11) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -146,7 +146,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the CreditBudget and CreditPolicy models
 
@@ -1024,7 +1024,7 @@ Say plainly that the keys of orchestrator.credit and the folder are Proposed. Sa
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

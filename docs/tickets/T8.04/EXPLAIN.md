@@ -1,4 +1,4 @@
-# T8.04: Isolated runner
+# 🎫 T8.04: Isolated runner
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - Identifies a run by the hash of its inputs, so one event delivered twice gives one run, and labels a run degraded when the product has no test-environment contract.
 - Adds `hscaffold qa doctor`, which proves one allowed host reachable, another refused, and the canary found in no output.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **The command:** `hscaffold qa doctor` is a thin command class that calls the doctor module, in [`src/hscaffold/command/qa/doctor.py:17`](../../../src/hscaffold/command/qa/doctor.py#L17). The group is registered by [`src/hscaffold/command/qa/qa.py`](../../../src/hscaffold/command/qa/qa.py).
 2. **The run key:** the inputs are dumped as sorted compact JSON and hashed, and the run ID is `<release>-<key>-a<attempt>`, in [`src/hscaffold/module/qa/runner/run/key/key.py:35`](../../../src/hscaffold/module/qa/runner/run/key/key.py#L35) and [`:49`](../../../src/hscaffold/module/qa/runner/run/key/key.py#L49).
@@ -41,7 +41,7 @@ sequenceDiagram
     R->>N: rm
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -160,13 +160,13 @@ uv run ruff check src tests
 
 The first shows the run, the isolation incidents, the network order and the doctor against a stand-in runtime.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 25519 passed, 30 skipped.
 - [mypy](tests-evidences/mypy.txt) and [ruff check](tests-evidences/ruff-check.txt), [ruff format](tests-evidences/ruff-format.txt): clean.
 - [Merged onto develop](tests-evidences/onto-develop.txt), [ticket references](tests-evidences/ticket-refs.txt), [plan view](tests-evidences/plan-view.txt), [structure with open tickets](tests-evidences/structure-with-open-tickets.txt), [planner facts](tests-evidences/planner-facts.md), [verdict](tests-evidences/verdict.json).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - A failure after the claim (a non-zero container exit, a network, proxy or spawn failure, or a run closed while still running) is recorded as `aborted-env` with a `failure` sentence. Accepted as the conservative reading of UC-F8-03's "marked aborted with its reason"; it still has to be written in PROGRESS.md.
 - The proxy runs on the host, bound to the gateway of the run's internal network, rather than in a sidecar container. Accepted: the container has no route out, and where the gateway cannot be bound the run fails closed.

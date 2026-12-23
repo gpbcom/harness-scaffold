@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 The Jira adapter must implement [I-T04-01](../../../03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md) on the Jira API: issues for phases, epics and tickets with their links, moved by transition between the states of the project's workflow, with a transition the workflow does not allow reported and never a crash.
 
-## Why
+## 💭 Why
 
 Jira is the tool of most teams that adopt the harness ([U03](../../../01-users/personas/u03-maintainer-of-an-existing-project.md), [D6](../../../06-decisions/product/d6-project-management-tools-of-the-first-release.md)). Its workflow is the team's own, and cannot be changed by the harness.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given a recorded Jira API, when the contract suite runs, then the adapter passes it on Windows, macOS and Linux.
 2. Given `project-management.site` and `project-management.project` (the site address and the project key), when the board is created, then one issue exists per phase, epic and ticket in that project, titled with its roadmap ID.
@@ -23,23 +23,23 @@ Jira is the tool of most teams that adopt the harness ([U03](../../../01-users/p
 7. Given the credentials (the account's email and an API token, Proposed), when a call is made, then both are read from the store and the token's permissions are documented and checked ([REQ-T08-05](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md)).
 8. Given the adapter's first release, when it is used, then Jira Cloud is what is tested; Jira Data Center is supported only if the same contract suite passes against it (Proposed).
 
-## Measure
+## 📊 Measure
 
 Contract tests passed: all. Moves that crash on a disallowed transition: 0 (each is reported).
 
-## Priority
+## 🚦 Priority
 
 Must.
 
-## Capabilities served
+## 🔗 Capabilities served
 
 [F6](../../../02-functional/f06-board-gitflow-and-release/README.md) (the board), [F8](../../../02-functional/f08-qa-persona-fleet/README.md) (the bugs the QA fleet files), [F9](../../../02-functional/f09-team-collaboration/README.md) (claims), [F5](../../../02-functional/f05-tickets/README.md) (the card moves as the ticket does).
 
-## Tests
+## 🧪 Tests
 
 `tests/contract/` and `tests/extension/adapter/pm/jira/` against a recorded Jira API, including a workflow that forbids a transition ([P4](../../../00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md), ticket T4.10).
 
-## Open questions
+## ❓ Open questions
 
 None.
 

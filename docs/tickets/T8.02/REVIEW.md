@@ -1,8 +1,8 @@
-# T8.02: Review note
+# 🎫 T8.02: Review note
 
 **Verdict:** ✅ Approved · **Branch:** `feature/T8.02`
 
-## What changed
+## 🆕 What changed
 
 - `hscaffold qa personas [--dry-run]` is a new `qa` Typer group. The command holds no logic and calls `PersonaFlow`.
 - The flow does these steps in order:
@@ -14,7 +14,7 @@
 - `PersonaRoster` checks every record against the T8.01 contract with the known IDs, refusing unknown or empty `spec-refs` and naming the persona and the ID. It then merges with the records on disk, so a persona's id never changes. New personas are drafts, approved ones stay approved, and personas no longer drawn are retired.
 - `PersonaStore` writes `<id>.yaml` and `index.yaml` (new model `PersonaInventory`: the checksum and the sorted ids) as UTF-8 bytes with `\n` line ends, and skips any file whose bytes are unchanged. If the checksum is unchanged, the flow prints the table and starts no agent.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 | Criterion | Evidence | Result |
 | --- | --- | --- |
@@ -29,14 +29,14 @@
 
 The checks ran on the ticket's changes merged onto `origin/develop` 6d83368b1 (ruff, format, mypy and pytest: 23519 passed), per `tests-evidences/verdict.json`.
 
-## Look at first
+## 🔦 Look at first
 
 - **Isolation (BR-F8-01):** the copy to a temporary folder, and a request with only `READ` and `SEARCH`. A denied read is only what the agent lists under `denied`: `src/hscaffold/module/qa/persona/flow.py` (`_draw`), `src/hscaffold/module/qa/persona/agent/agent.py` (`_request`, `parse`), `src/hscaffold/module/qa/persona/bundle/bundle.py` (`files`, `export`).
 - **Stable ids and statuses on merge:** `src/hscaffold/module/qa/persona/roster/roster.py` (`merge`).
 - **Nothing from a prompt or an answer is logged or quoted:** the parse error is reduced to its class name and raised `from None` (`agent.py:127-131`), and store errors carry only file names (`store.py`).
 - **The unchanged-checksum shortcut** (`flow.py:153-158`) is what makes AC5 hold. Any change to the specifications runs the agent again.
 
-## Assumptions accepted
+## 🧐 Assumptions accepted
 
 - The Proposed names (command, `qa/personas`, `index.yaml`, `agent-output-invalid`) are used as Proposed. Accepted, since the specifications leave them open.
 - `docs/specs` is a constant because there is no `specs.root` key yet. Accepted, consistent with the spec module.
@@ -46,7 +46,7 @@ The checks ran on the ticket's changes merged onto `origin/develop` 6d83368b1 (r
 - The test stand-in is a real child process run through `AgentRun`. Accepted, as it gives a full flow with no mocks.
 - The README node counts were kept from develop (K20). Accepted for the merge, with a follow-up to recount.
 
-## Follow-ups
+## 🔜 Follow-ups
 
 - The tool, not the agent, must enforce and report denied reads before real runs (T8.04): `agent.py`, `flow.py`.
 - `merge` can silently drop one of two drawn personas that resolve to the same previous persona: `roster.py`.

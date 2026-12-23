@@ -1,47 +1,47 @@
 🏠 [Harness-Scaffold specifications](../../README.md) › 👤 [Users](../README.md) › 👥 [Personas](README.md) › 🕵️ U06 QA lead
 
-# 🕵️ U06 QA lead
+# 👤 U06 QA lead
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Who
+## 👤 Who
 
 Owns the quality of the product as its users see it; runs the QA persona fleet for each release and triages what it reports. (Proposed)
 
-## Team examples
+## 👥 Team examples
 
 The tester of a small product team; the QA engineer of SimpleERP.
 
-## Goals
+## 🎯 Goals
 
 Black-box tests that follow the specifications and real users' work, with bugs that can be replayed.
 
-## Pains
+## 🩹 Pains
 
 Manual test campaigns that do not scale; flaky end-to-end tests; bugs reported without the rule they break.
 
-## Daily tasks
+## ☀️ Daily tasks
 
 Reads the fleet's reports, files and triages bugs.
 
-## Occasional tasks
+## 🌙 Occasional tasks
 
 Runs the fleet on a release, adds personas and scenarios.
 
-## Environment
+## 💻 Environment
 
 Linux or macOS; a test environment of the product.
 
-## Skill level
+## 🎓 Skill level
 
 Knows testing well; moderate command-line skills.
 
-## Capabilities used
+## 🔗 Capabilities used
 
-- [F8 Qa persona fleet](../../02-functional/f08-qa-persona-fleet/README.md)
-- [F4 Specifications](../../02-functional/f04-specifications/README.md)
+- [🧩 F8 Qa persona fleet](../../02-functional/f08-qa-persona-fleet/README.md)
+- [🧩 F4 Specifications](../../02-functional/f04-specifications/README.md)
 
-## Open questions
+## ❓ Open questions
 
 None.
 

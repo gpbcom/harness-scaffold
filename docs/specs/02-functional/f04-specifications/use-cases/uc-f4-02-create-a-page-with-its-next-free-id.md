@@ -4,38 +4,38 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Summary
+## 📑 Summary
 
 A [U05](../../../01-users/personas/u05-product-owner.md) or a [U02](../../../01-users/personas/u02-developer.md) adds one specification page to the folder: the tool copies the template of its kind, gives the page the next free ID, writes its breadcrumb and footer, and adds its row to the Contents of its folder.
 
-## Personas
+## 👤 Personas
 
 [U05](../../../01-users/personas/u05-product-owner.md), [U02](../../../01-users/personas/u02-developer.md), [U03](../../../01-users/personas/u03-maintainer-of-an-existing-project.md).
 
-## Goal
+## 🎯 Goal
 
 A new page exists in the right folder, with the next free ID of its kind and owner, its template unchanged below its title, its navigation in place and its row in its folder's Contents, ready to be filled.
 
-## Trigger
+## ⚡ Trigger
 
 The command `hscaffold spec new <kind> --owner <owner> --title "<title>"`, run by a person or by an agent (Proposed name, as in the phase P3).
 
-## Frequency
+## ⏰ Frequency
 
 Many times a day while a project is specified. Agents also run it, one page at a time or in a batch file.
 
-## Preconditions
+## 🛫 Preconditions
 
 - The specifications folder exists ([UC-F4-01](../../../02-functional/f04-specifications/use-cases/uc-f4-01-create-the-specifications-folder.md)).
 - The kind is one of `uc`, `fl`, `br`, `e`, `s`, `req`, `i`, `nfr`, `d`, `q` (Proposed list, one per template of [D25](../../../06-decisions/product/d25-spec-templates-adapted-to-a-developer-tool.md)) and the owner is a capability `F<n>` or `T<nn>` whose folder exists.
 - For `uc`, `fl`, `br`, `e` and `s` the owner is a functional capability; for `req` and `i` a technical one.
 
-## Postconditions
+## 🛬 Postconditions
 
 - **Success:** one new file exists whose ID is the highest one of its kind and owner plus one. Its previous page links to it, it links back, and its row is in the Contents of its folder README with the status `⬜`.
 - **Failure:** no page, no navigation change and no Contents row is written, and the ID is not taken.
 
-## Main flow
+## 👣 Main flow
 
 1. The persona runs `hscaffold spec new br --owner F4 --title "Copies are masked"`.
 2. `hscaffold` reads `specs.folder` and finds the template of the kind: the project's override if there is one, else the shipped one ([BR-F4-06](../../../02-functional/f04-specifications/business-rules/br-f4-06-a-project-may-override-the-templates.md)).
@@ -46,14 +46,14 @@ Many times a day while a project is specified. Agents also run it, one page at a
 7. It links the previous page to the new one and adds its row to the Contents of the folder README.
 8. It releases the lock and prints `<ID> <path>`.
 
-## Alternative flows
+## 🛤️ Alternative flows
 
 - **1a. Several pages at once.** The persona gives `--batch <file.json>` with one object per page (kind, owner, title); the pages are created in order under one lock, and the command prints one line each.
 - **2a. No title given in a non-interactive run.** The command stops with its usage and exit code 2 (Proposed).
 - **4a. A page was deleted.** Its number stays a gap and the next page takes the number after the highest one still on disk or in the recorded IDs (see the open question).
 - **6a. A page drawn from the code.** With `--from-code` (Proposed) the status is `🔄 drawn from the code` ([UC-F4-05](../../../02-functional/f04-specifications/use-cases/uc-f4-05-specify-existing-code-from-the-code.md)).
 
-## Error flows
+## 🚨 Error flows
 
 - **2b. The kind is unknown.** The command lists the kinds and exits 2.
 - **2c. The owner has no folder.** The command names the folder it expected and creates none: a new folder is a decision of the person ([BR-F4-01](../../../02-functional/f04-specifications/business-rules/br-f4-01-one-page-per-item-with-its-id.md)).
@@ -61,36 +61,36 @@ Many times a day while a project is specified. Agents also run it, one page at a
 - **6b. The write fails.** The ID is not taken, nothing else is written, and the reason is printed.
 - **7a. The Contents of the folder README cannot be parsed.** The page is not created, and the command names the line to fix.
 
-## Business rules
+## 📏 Business rules
 
 [BR-F4-01](../../../02-functional/f04-specifications/business-rules/br-f4-01-one-page-per-item-with-its-id.md), [BR-F4-02](../../../02-functional/f04-specifications/business-rules/br-f4-02-ids-never-change-and-are-never-reused.md), [BR-F4-03](../../../02-functional/f04-specifications/business-rules/br-f4-03-a-page-keeps-its-template-s-sections-in-order-none-blank.md), [BR-F4-06](../../../02-functional/f04-specifications/business-rules/br-f4-06-a-project-may-override-the-templates.md), [BR-F4-07](../../../02-functional/f04-specifications/business-rules/br-f4-07-every-use-case-and-every-flow-has-its-flowchart.md).
 
-## Entities
+## 🗃️ Entities
 
 [E-F4-01](../../../02-functional/f04-specifications/data/e-f4-01-specification-page.md), [E-F4-02](../../../02-functional/f04-specifications/data/e-f4-02-specification-id.md).
 
-## Commands and configuration
+## 🎛️ Commands and configuration
 
 - `hscaffold spec new <kind> --owner <owner> --title "<title>" [--flow <folder>] [--batch <file.json>]` (Proposed).
 - `harness.yaml`: `specs.folder`, `specs.templates`, `specs.lock-timeout-s` (Proposed).
 
-## Files written
+## 📁 Files written
 
 - The new page, the previous page of its folder (its next link), the folder README (its Contents row). Nothing outside `specs.folder`.
 
-## Adapters involved
+## 🪛 Adapters involved
 
 - None: the command is deterministic.
 
-## AI involvement
+## 🤖 AI involvement
 
 Agents may run the command to create pages, and then fill them. They never number a page or write a navigation link by hand, never rename or renumber a page, and never create a folder.
 
-## Terminal screens
+## 🖥️ Terminal screens
 
 None: the command prints one line per page, `<ID> <path>`.
 
-## Flowchart
+## 🔀 Flowchart
 
 ```mermaid
 flowchart TD
@@ -120,7 +120,7 @@ flowchart TD
     L --> M["Release the lock, print ID and path"]
 ```
 
-## Sequence diagram
+## 🎬 Sequence diagram
 
 ```mermaid
 sequenceDiagram
@@ -140,7 +140,7 @@ sequenceDiagram
     H-->>Persona: BR-F4-08 and its path
 ```
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given a folder whose last business rule of F4 is `BR-F4-07`, when `hscaffold spec new br --owner F4 --title "X"` runs, then the new page is `BR-F4-08` and its file name starts `br-f4-08-`.
 2. Given the page created in criterion 1, when `hscaffold spec check` runs, then it passes ([UC-F4-03](../../../02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md)).
@@ -150,16 +150,16 @@ sequenceDiagram
 6. Given a batch file of three pages, when the command runs, then three consecutive IDs are given in the file's order, on Windows, macOS and Linux.
 7. Given the project overrides `business-rule.md`, when a rule is created, then the page has the override's sections.
 
-## Non-functional notes
+## 🎚️ Non-functional notes
 
 - Allocation is under a lock and is safe when several agents create pages at once.
 - File names use forward-slash paths in the output and are valid on every system (no reserved Windows names, at most 100 characters, Proposed).
 
-## Related use cases
+## 📝 Related use cases
 
 [UC-F4-01](../../../02-functional/f04-specifications/use-cases/uc-f4-01-create-the-specifications-folder.md) (before), [UC-F4-03](../../../02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md) (after), [UC-F4-05](../../../02-functional/f04-specifications/use-cases/uc-f4-05-specify-existing-code-from-the-code.md) (pages drawn from the code), [UC-F5-02](../../../02-functional/f05-tickets/use-cases/uc-f5-02-plan-a-ticket-as-a-task-graph.md) (a plan names the pages it creates).
 
-## Open questions
+## ❓ Open questions
 
 None for the flow. The rule that an ID of a deleted page is not reused is [BR-F4-02](../../../02-functional/f04-specifications/business-rules/br-f4-02-ids-never-change-and-are-never-reused.md); how a deleted ID is remembered (the file system alone, or a record of retired IDs) is a choice of the ticket T3.06 (Proposed: a record kept beside the folder README).
 

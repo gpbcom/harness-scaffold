@@ -1,4 +1,4 @@
-# T4.12: Linear adapter
+# 🎫 T4.12: Linear adapter
 
 **Plan:** 🟢 Approved
 
@@ -9,10 +9,10 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T04-08](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-08-linear.md)
-- [I-T04-01](../../specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md#errors)
-- [I-T04-01](../../specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md#tests)
-- [REQ-T04-07](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-07-assignees-of-the-board-items.md)
+- [📌 REQ-T04-08](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-08-linear.md)
+- [🔌 I-T04-01](../../specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md#errors)
+- [🔌 I-T04-01](../../specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md#tests)
+- [📌 REQ-T04-07](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-07-assignees-of-the-board-items.md)
 - [📌 REQ-T04-05 Columns mapped in harness.yaml](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-05-columns-mapped-in-harness-yaml.md)
 - [🔌 I-T04-01 Project-management adapter interface](../../specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md)
 - [📌 REQ-T08-05 Least-privilege tokens documented per adapter](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md)
@@ -20,11 +20,11 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📝 UC-F6-02 Move a card as its ticket progresses](../../specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-02-move-a-card-as-its-ticket-progresses.md)
 - [📏 BR-F6-06 Columns map to each tool's own states](../../specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-06-columns-map-to-each-tool-s-own-states.md)
 - [🗃️ E-F6-01 Board item](../../specs/02-functional/f06-board-gitflow-and-release/data/e-f6-01-board-item.md)
-- [🗂️ T4 Project-management adapters](../../specs/03-technical/t04-project-management-adapters/README.md)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
+- [⚙️ T4 Project-management adapters](../../specs/03-technical/t04-project-management-adapters/README.md)
+- [Platforms](../../specs/05-non-functional/platforms.md#measure)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T4.12 adds the Linear project-management adapter in src/hscaffold/adapter/pm/linear/. It implements I-T04-01 on Linear's GraphQL API and is registered as `linear` in hscaffold.pm_tools. It is split into three modules: a GraphQL client (`LinearGraphqlClient` with its query documents `LinearQuery`), which handles the token from the credential store, retries, and error mapping that never shows the token; a reader that turns a Linear issue into a `BoardItem` (`LinearIssueReader`); and the adapter itself (`LinearAdapter`, the 21 operations).
 
@@ -42,7 +42,7 @@ The generic contract suite of tests/contract/pm/ is left unchanged: `AdapterSuit
 
 Wave 1 writes every test and the stand-in itself; the tests that use the stand-in are written against its pinned interface, and the run starts at most 8 agents at once. Wave 2 implements the reader. Wave 3 builds the client, wave 4 the adapter and its entry point, and the documentation comes last.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The roadmap row names no use case or business rule; those of the board (F6) that REQ-T04-08 and the interface cite are linked.
 - [`docs/technical/`](../../technical/README.md) holds no Linear design page; the specification pages of T4 are the technical pages.
@@ -78,7 +78,7 @@ Wave 1 writes every test and the stand-in itself; the tests that use the stand-i
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -105,7 +105,7 @@ Wave 1 writes every test and the stand-in itself; the tests that use the stand-i
 | 5 | [K15](#k15) README of the Linear adapter (with its token's permissions) | 📝 doc-writer | [K14](#k14) | none |
 | 5 | [K16](#k16) README of tests/contract: the recorded Linear API and the Linear suite | 📝 doc-writer | [K06](#k06), [K07](#k07), [K08](#k08), [K09](#k09), [K10](#k10), [K14](#k14) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -162,7 +162,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k02"></a>K02: Recorded Linear API: the stand-in server, its recording and the linear fixtures
 
@@ -1600,7 +1600,7 @@ Do not edit tests/README.md, which is a container README. Write plain British En
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

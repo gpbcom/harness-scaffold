@@ -1,4 +1,4 @@
-# T3.25: A rule added from the chat
+# 🎫 T3.25: A rule added from the chat
 
 **Plan:** 🟢 Approved
 
@@ -19,7 +19,7 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📜 D40: Every harness command is a skill called from the chat](../../specs/06-decisions/product/d40-every-harness-command-is-a-skill.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T3.25 adds `hscaffold rule add <draft>` and the `rule-add` skill for the five AI coding tools. The skill drafts a rule outside the project. The command proves the draft on its broken and clean examples in a temporary stage, shows a preview, and saves only after the person approves. It saves the rule file, page, two examples, index entry and registry entry, or rolls everything back. In a project that already has code in scope, the rule starts as a warning with its backlog.
 
@@ -29,7 +29,7 @@ Before the run: this plan needs files that open tickets hold. T5.28 holds `src/h
 
 **Changed on 2026-12-18, approved by the person:** the verifier's first round failed on one test of a file no task owned, `tests/contract/ai/headless/test_unavailable.py`, whose `CURSOR_FILES = 15` predates the rule-add skill this ticket adds to Cursor. K25 sets it to 17, the count of the plan's interface.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The name `hscaffold rule add`, the rule file format and the example folders are "(Proposed)" in UC-F7-08, still waiting for the owner's confirmation: they are taken as proposed.
 - The ticket graph gives T2.11 and T3.23 as prerequisites; this ticket builds on the enforcer kinds of T3.23 and states nothing more about them.
@@ -58,7 +58,7 @@ Before the run: this plan needs files that open tickets hold. T5.28 holds `src/h
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -98,7 +98,7 @@ Before the run: this plan needs files that open tickets hold. T5.28 holds `src/h
 | 7 | [K23](#k23) README of the command layer | 📝 doc-writer | [K20](#k20) | none |
 | 1 | [K25](#k25) The headless contract test counts the Cursor rule-add skill | 🧪 test-writer | none | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -179,7 +179,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the rule draft models
 
@@ -1049,7 +1049,7 @@ Module `hscaffold.extension.adapter.ai.cursor.cursor`: `CursorAdapter` lists 17 
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

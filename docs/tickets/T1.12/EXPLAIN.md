@@ -1,4 +1,4 @@
-# T1.12: Antigravity CLI adapter
+# 🎫 T1.12: Antigravity CLI adapter
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - Names every rule file whose front matter the tool would drop, and reports what the tool lacks (commands, permissions, structured output, tool limits, and the CI sign-in).
 - Lets `harness.yaml` name the id `antigravity`. The registration under `hscaffold.ai_tools` is left to T1.11.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **The id is accepted:** the enum gains `ANTIGRAVITY = "antigravity"` in [`src/hscaffold/models/config/ai_tools/enums.py:23`](../../../src/hscaffold/models/config/ai_tools/enums.py#L23).
 2. **Two scopes are declared:** `scopes()` returns the project scope rooted at `.` and the global scope rooted at `~/.gemini/config`, each with its kinds, in [`antigravity_adapter.py:211`](../../../src/hscaffold/adapters/ai/antigravity/antigravity_adapter.py#L211). The global kinds are only instructions, agents and skills ([`GLOBAL_KINDS`](../../../src/hscaffold/adapters/ai/antigravity/antigravity_adapter.py#L79)), so nothing tied to one repository goes there (BR-F3-05).
@@ -21,7 +21,7 @@
 8. **Rules are checked:** `unread_rules` ([`rule_check.py:84`](../../../src/hscaffold/adapters/ai/antigravity/rules/rule_check.py#L84)) lists each `.agents/rules/*.md` for which `_reason` ([line 42](../../../src/hscaffold/adapters/ai/antigravity/rules/rule_check.py#L42)) finds an unclosed, invalid or non-mapping front matter, or any key, since `ACCEPTED_KEYS` is empty ([line 28](../../../src/hscaffold/adapters/ai/antigravity/rules/rule_check.py#L28)).
 9. **Lacks are reported:** `lacks()` gives four ([`antigravity_adapter.py:241`](../../../src/hscaffold/adapters/ai/antigravity/antigravity_adapter.py#L241)); the CI sign-in is in the separate `ci_lacks()` ([line 274](../../../src/hscaffold/adapters/ai/antigravity/antigravity_adapter.py#L274)) so that `HEADLESS` stays a capability.
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -74,7 +74,7 @@ uv run pytest tests/conventions -n 2
 uv run mypy src tests
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 3088 passed, 10 skipped.
 - [mypy](tests-evidences/mypy.txt): no issues.
@@ -82,7 +82,7 @@ uv run mypy src tests
 - [Merged onto develop](tests-evidences/onto-develop.txt): checked on 7aef43c.
 - [Start rule](tests-evidences/structure-with-open-tickets.txt), [references](tests-evidences/ticket-refs.txt), [plan view](tests-evidences/plan-view.txt) and [planner facts](tests-evidences/planner-facts.md).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - K01: `HarnessConfig` is imported from `harness_config.harness_config` and the entry read as `config.ai_tools[0].id`.
 - K02/K10: a non-null `error` in the envelope is a failed run, a null one is not.

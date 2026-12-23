@@ -1,4 +1,4 @@
-# T8.06: Reports and bugs filed through the project-management adapter
+# 🎫 T8.06: Reports and bugs filed through the project-management adapter
 
 **Status:** 📋 Planned
 
@@ -22,7 +22,7 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [🏗️ Project-management tool interface](../../technical/interfaces/pm-tool.md)
 - [🏗️ Repository layout](../../technical/layout.md)
 - [🏗️ Architecture](../../technical/architecture.md)
-- [📌 I-T04-01 Project-management adapter interface](../../specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md)
+- [🔌 I-T04-01 Project-management adapter interface](../../specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md)
 - [🕶️ Privacy](../../specs/05-non-functional/privacy.md#measure)
 - [🔁 Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
 <!-- /ticket:specs -->
@@ -32,7 +32,7 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - **Gap, no adapter reopen or comment:** the project-management interface has no operation to add an occurrence (a comment) to an item, nor one to reopen it. `BugFiling` therefore records a reopened item as `REOPENED` and a still-open item as `SEEN_AGAIN` in the ledger and the report only. The tool's item is not reopened and gets no comment; the README and the `FilingStatus` docstrings say so (TKT-8).
 - **Won't fix and duplicate:** these tool states are read from the ledger only and are not read from the tool, so a state changed in the tool alone is not seen (TKT-8).
 
-## 📝 Events
+## 📆 Events
 
 | Time | Event | By | Result |
 | --- | --- | --- | --- |

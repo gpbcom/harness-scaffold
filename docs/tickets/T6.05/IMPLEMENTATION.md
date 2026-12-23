@@ -1,8 +1,8 @@
-# T6.05: Implementation choices
+# 🎫 T6.05: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - A branch is deleted only after a verified backup bundle exists, and nothing is deleted when the bundle fails ([BR-F6-04](../../specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-04-a-branch-is-deleted-only-after-a-backup.md), acceptance criteria 2 and 6 of [TICKET.md](TICKET.md)).
 - The main and development branches are never rewritten or deleted, even with `--force` ([BR-F6-01](../../specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-01-long-lived-branches-change-only-through-pull-requests.md)).
@@ -11,22 +11,22 @@
 - Identical verdicts on Windows, macOS and Linux ([Platforms](../../specs/05-non-functional/platforms.md#measure)).
 - A command class holds no logic and calls a module; layers `command` to `model`; one class per file and per entity ([AGENT.md](../../../AGENT.md)).
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | How "integrated" is detected | `git cherry` patch equivalence, plus own merge commits | Compare subjects | A squash of several commits is live, never deleted |
-| [D2](#d2) | What `--force` does | Widens nothing, prints the refusal, exits 1 | Refuse before any write | Merged branches are still deleted before the exit 1 |
-| [D3](#d3) | How uncommitted work is saved | A commit on a temporary index (`GIT_INDEX_FILE`), in the bundle | Leave it out of the backup | `GitProcess` gains an `environment` argument |
-| [D4](#d4) | What "done ticket" means | A commit of the base starts with its ID | Closed issue on the host | A ticket with a branch but no such commit stays open |
-| [D5](#d5) | Order of deletion for one branch | Host copy, worktree, local branch, tracking reference | Local first | A host refusal keeps the whole branch |
-| [D6](#d6) | `--rebase-live` | Local copies only, nothing pushed | Rebase then force-push | A live branch only on the host is skipped |
-| [D7](#d7) | Local and host copies that differ | One verdict, the one that keeps most | Two verdicts for one name | A branch with a stale copy is kept |
-| [D8](#d8) | Shallow clone | Not deepened; not comparable is live | Deepen the clone | A branch in a shallow clone is never pruned |
-| [D9](#d9) | Where the shared board code lives | `BoardFlow` base class, `module/board/flow.py` | Each command loads the config | Later board tickets extend one class |
-| [D10](#d10) | How the README describes "integrated" | No own commit marked `+` by `git cherry`, no own merge commit | Same subjects; full patch-id account | A slightly longer sentence |
+| [📜 D1](#d1) | How "integrated" is detected | `git cherry` patch equivalence, plus own merge commits | Compare subjects | A squash of several commits is live, never deleted |
+| [📜 D2](#d2) | What `--force` does | Widens nothing, prints the refusal, exits 1 | Refuse before any write | Merged branches are still deleted before the exit 1 |
+| [📜 D3](#d3) | How uncommitted work is saved | A commit on a temporary index (`GIT_INDEX_FILE`), in the bundle | Leave it out of the backup | `GitProcess` gains an `environment` argument |
+| [📜 D4](#d4) | What "done ticket" means | A commit of the base starts with its ID | Closed issue on the host | A ticket with a branch but no such commit stays open |
+| [📜 D5](#d5) | Order of deletion for one branch | Host copy, worktree, local branch, tracking reference | Local first | A host refusal keeps the whole branch |
+| [📜 D6](#d6) | `--rebase-live` | Local copies only, nothing pushed | Rebase then force-push | A live branch only on the host is skipped |
+| [📜 D7](#d7) | Local and host copies that differ | One verdict, the one that keeps most | Two verdicts for one name | A branch with a stale copy is kept |
+| [📜 D8](#d8) | Shallow clone | Not deepened; not comparable is live | Deepen the clone | A branch in a shallow clone is never pruned |
+| [📜 D9](#d9) | Where the shared board code lives | `BoardFlow` base class, `module/board/flow.py` | Each command loads the config | Later board tickets extend one class |
+| [📜 D10](#d10) | How the README describes "integrated" | No own commit marked `+` by `git cherry`, no own merge commit | Same subjects; full patch-id account | A slightly longer sentence |
 
-## <a id="d1"></a>D1: How "integrated" is detected
+## <a id="d1"></a>📜 D1: How "integrated" is detected
 
 **Chosen:** patch equivalence through `git cherry` · **Where:** [`src/hscaffold/module/board/branch/repository/repository.py:235`](../../../src/hscaffold/module/board/branch/repository/repository.py#L235) and [`src/hscaffold/module/board/branch/judge/judge.py:144`](../../../src/hscaffold/module/board/branch/judge/judge.py#L144) · **Source:** PLAN.md assumption, UC-F6-05 non-functional note
 
@@ -39,7 +39,7 @@
 
 **Revisit when:** squash merges become the norm and live branches pile up, so that a squash detection is worth its cost.
 
-## <a id="d2"></a>D2: What `--force` does
+## <a id="d2"></a>📜 D2: What `--force` does
 
 **Chosen:** widens nothing: it prints the refusal and exits 1 · **Where:** [`src/hscaffold/module/board/branch/prune/prune.py:200-203`](../../../src/hscaffold/module/board/branch/prune/prune.py#L200-L203) · **Source:** PLAN.md assumption (the person is to confirm)
 
@@ -52,7 +52,7 @@
 
 **Revisit when:** the person confirms the reading of 7b, or a page says what `--force` widens.
 
-## <a id="d3"></a>D3: How uncommitted work is saved
+## <a id="d3"></a>📜 D3: How uncommitted work is saved
 
 **Chosen:** a commit built on an index file of its own, kept under `refs/hscaffold-backup/` and put in the bundle · **Where:** [`src/hscaffold/module/board/branch/backup/backup.py:92`](../../../src/hscaffold/module/board/branch/backup/backup.py#L92), [`src/hscaffold/core/git/command/command.py:84`](../../../src/hscaffold/core/git/command/command.py#L84) · **Source:** PLAN.md (K01, K12, K18)
 
@@ -65,7 +65,7 @@
 
 **Revisit when:** a person loses ignored files to a prune.
 
-## <a id="d4"></a>D4: What "done ticket" means
+## <a id="d4"></a>📜 D4: What "done ticket" means
 
 **Chosen:** a commit of the base starts with the ticket ID · **Where:** [`src/hscaffold/module/board/branch/ticket/ticket.py:62`](../../../src/hscaffold/module/board/branch/ticket/ticket.py#L62) · **Source:** PLAN.md assumption
 
@@ -78,7 +78,7 @@
 
 **Revisit when:** T6.09 (the claim of another person) is merged.
 
-## <a id="d5"></a>D5: Order of deletion for one branch
+## <a id="d5"></a>📜 D5: Order of deletion for one branch
 
 **Chosen:** the host's copy, then the worktree, the local branch and the tracking reference · **Where:** [`src/hscaffold/module/board/branch/prune/prune.py:142`](../../../src/hscaffold/module/board/branch/prune/prune.py#L142) · **Source:** PLAN.md summary
 
@@ -91,7 +91,7 @@
 
 **Revisit when:** a host cannot undo a deletion and the bundle is not enough.
 
-## <a id="d6"></a>D6: `--rebase-live`
+## <a id="d6"></a>📜 D6: `--rebase-live`
 
 **Chosen:** local copies only, nothing pushed, a conflict aborts and exits 1 · **Where:** [`src/hscaffold/module/board/branch/rebase/rebase.py:76`](../../../src/hscaffold/module/board/branch/rebase/rebase.py#L76) · **Source:** PLAN.md assumption
 
@@ -104,7 +104,7 @@
 
 **Revisit when:** a page allows a force-push of live branches.
 
-## <a id="d7"></a>D7: Local and host copies that differ
+## <a id="d7"></a>📜 D7: Local and host copies that differ
 
 **Chosen:** one verdict, the one that keeps most (live, then abandoned, then merged) · **Where:** [`src/hscaffold/module/board/branch/judge/judge.py:205-207`](../../../src/hscaffold/module/board/branch/judge/judge.py#L205-L207) · **Source:** PLAN.md assumption
 
@@ -117,7 +117,7 @@
 
 **Revisit when:** persons complain of branches that never leave the table.
 
-## <a id="d8"></a>D8: Shallow clone
+## <a id="d8"></a>📜 D8: Shallow clone
 
 **Chosen:** nothing is deepened; a branch that cannot be compared is live with reason `not-comparable` and no action · **Where:** [`src/hscaffold/module/board/branch/judge/judge.py:158-159`](../../../src/hscaffold/module/board/branch/judge/judge.py#L158-L159) · **Source:** PLAN.md assumption
 
@@ -128,7 +128,7 @@
 
 **Revisit when:** shallow clones are the usual setting of CI runs that prune.
 
-## <a id="d9"></a>D9: Where the shared board code lives
+## <a id="d9"></a>📜 D9: Where the shared board code lives
 
 **Chosen:** `BoardFlow`, a base of `BranchListing` and `BranchPrune` · **Where:** [`src/hscaffold/module/board/flow.py:17`](../../../src/hscaffold/module/board/flow.py#L17) · **Source:** read from the diff, PLAN.md
 
@@ -139,7 +139,7 @@
 
 **Revisit when:** T6.01 to T6.04 add commands with other needs.
 
-## <a id="d10"></a>D10: How the README describes "integrated"
+## <a id="d10"></a>📜 D10: How the README describes "integrated"
 
 **Chosen:** "no own commit marked `+` by `git cherry`, plus no own merge commit" · **Where:** [`src/hscaffold/module/board/README.md`](../../../src/hscaffold/module/board/README.md) (the verdict list) · **Source:** K23
 
@@ -151,6 +151,6 @@
 
 **Revisit when:** D1 changes.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 None were reported by the reviewer. The assumptions of PLAN.md (the person to confirm the reading of `--force`) support [D2](#d2).

@@ -1,4 +1,4 @@
-# T3.05 plan: Specifications folder from the templates
+# 🎫 T3.05 plan: Specifications folder from the templates
 
 **Plan:** 🟢 Approved
 
@@ -9,11 +9,11 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [UC-F4-01](../../specs/02-functional/f04-specifications/use-cases/uc-f4-01-create-the-specifications-folder.md)
-- [D25](../../specs/06-decisions/product/d25-spec-templates-adapted-to-a-developer-tool.md)
-- [REQ-T07-02](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-02-manifest-of-managed-files.md)
-- [BR-F4-06](../../specs/02-functional/f04-specifications/business-rules/br-f4-06-a-project-may-override-the-templates.md)
-- [REQ-T01-03](../../specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)
+- [📝 UC-F4-01](../../specs/02-functional/f04-specifications/use-cases/uc-f4-01-create-the-specifications-folder.md)
+- [📜 D25](../../specs/06-decisions/product/d25-spec-templates-adapted-to-a-developer-tool.md)
+- [📌 REQ-T07-02](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-02-manifest-of-managed-files.md)
+- [📏 BR-F4-06](../../specs/02-functional/f04-specifications/business-rules/br-f4-06-a-project-may-override-the-templates.md)
+- [📌 REQ-T01-03](../../specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)
 - [📏 BR-F4-01 One page per item with its ID](../../specs/02-functional/f04-specifications/business-rules/br-f4-01-one-page-per-item-with-its-id.md)
 - [📏 BR-F4-03 A page keeps its template's sections in order, none blank](../../specs/02-functional/f04-specifications/business-rules/br-f4-03-a-page-keeps-its-template-s-sections-in-order-none-blank.md)
 - [📏 BR-F4-07 Every use case and every flow has its flowchart](../../specs/02-functional/f04-specifications/business-rules/br-f4-07-every-use-case-and-every-flow-has-its-flowchart.md)
@@ -22,12 +22,12 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📌 REQ-T07-01 Templates rendered with the project's configuration](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-01-templates-rendered-with-the-project-s-configuration.md)
 - [📌 REQ-T07-03 Overrides merged at every generation](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-03-overrides-merged-at-every-generation.md)
 - [📌 REQ-T07-06 Preview of every change](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-06-preview-of-every-change.md)
-- [⏱️ Performance](../../specs/05-non-functional/performance.md#measure)
-- [🔁 Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
+- [Performance](../../specs/05-non-functional/performance.md#measure)
+- [Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
+- [Platforms](../../specs/05-non-functional/platforms.md#measure)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T3.05 builds `hscaffold spec init`. The command writes a specifications folder (default `docs/specs`): a root README, six section READMEs, `_templates/README.md` and ten page templates. All of them are rendered from templates shipped in `src/hscaffold/modules/specs/templates/` and written through the P1 managed files: TemplateRenderer, OverrideFolder, UpgradeDiff, PreviewScreen, Generation and the manifest. A project's own template in `.hscaffold/overrides/<folder>/_templates/` takes the place of the shipped one, and the preview marks it "override". An override of the use-case or flow template that drops `## Flowchart` or `## Sequence diagram` is refused. A second run writes nothing.
 
@@ -42,7 +42,7 @@ The plan has 19 tasks. Wave 1 has 7 test-writers: the SpecTemplate model and its
 
 Last come three doc-writers, for the new `models/specs` README and the updated `modules/specs` and `commands` READMEs. No task changes `docs/specs/`, `pyproject.toml` or any container README. One risk is recorded as an assumption: `hscaffold upgrade` would list the specification files as removed.
 
-## Assumptions
+## 🧐 Assumptions
 
 - Command name `hscaffold spec init`, keys `modules.specs`, `specs.folder`, `specs.templates` and exit code 2 are Proposed in UC-F4-01 and the roadmap row; taken as written, to be confirmed by the owner.
 - Template kinds are those of this repository's docs/specs/_templates/ (D25 keeps the same kinds adapted); kinds a pack may add are Proposed and not built.
@@ -72,7 +72,7 @@ Last come three doc-writers, for the new `models/specs` README and the updated `
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -107,7 +107,7 @@ Last come three doc-writers, for the new `models/specs` README and the updated `
 | 7 | [K18](#k18) README of modules/specs | 📝 doc-writer | [K15](#k15) | none |
 | 8 | [K19](#k19) README of commands, with the spec group | 📝 doc-writer | [K16](#k16) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -188,7 +188,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the SpecTemplate model and its kind enum
 
@@ -931,7 +931,7 @@ Update src/hscaffold/commands/README.md for the new `hscaffold spec` group and i
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

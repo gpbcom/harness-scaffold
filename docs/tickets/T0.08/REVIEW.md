@@ -1,4 +1,4 @@
-## Review: T0.08 (round 2, confirm fixes)
+## 🔍 Review: T0.08 (round 2, confirm fixes)
 
 **Verdict:** Approve. All three blocking findings from round 1 are fixed, and the fix diff adds no new blocking defect.
 

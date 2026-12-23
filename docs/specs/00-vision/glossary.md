@@ -4,7 +4,7 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Terms
+## 📖 Terms
 
 | Term | Meaning |
 |---|---|

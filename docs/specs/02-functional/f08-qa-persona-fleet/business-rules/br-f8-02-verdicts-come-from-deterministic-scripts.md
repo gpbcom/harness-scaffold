@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 Pass and fail come from deterministic scripts: an agent never decides a verdict, and an agent's finding becomes a bug only once a script reproduces it.
 
-## Why
+## 💭 Why
 
 Agents explore and judge well but are not repeatable. A bug that a person cannot replay costs more than it is worth. The design this module generalises sets the same line: scripts decide, agents explore, and a judge that did not run the test classifies the result.
 
-## Examples
+## 🔎 Examples
 
 | Case | Result |
 | --- | --- |
@@ -24,20 +24,20 @@ Agents explore and judge well but are not repeatable. A bug that a person cannot
 | The agent that ran the test says "this is a bug" | Ignored: a separate triage step classifies |
 | The same inputs are judged twice | Same verdicts |
 
-## Applies to
+## 📍 Applies to
 
-- [UC-F8-02](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-02-plan-the-scenarios-of-a-release.md) (scripts written for each scenario), [UC-F8-04](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-04-judge-the-results-deterministically.md), [UC-F8-05](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-05-report-bugs-and-usability-issues.md), [UC-F8-06](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-06-replay-a-reported-bug.md).
-- [E-F8-02](../../../02-functional/f08-qa-persona-fleet/data/e-f8-02-scenario.md), [E-F8-03](../../../02-functional/f08-qa-persona-fleet/data/e-f8-03-verdict.md), [E-F8-04](../../../02-functional/f08-qa-persona-fleet/data/e-f8-04-bug-report.md).
+- [📝 UC-F8-02](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-02-plan-the-scenarios-of-a-release.md) (scripts written for each scenario), [UC-F8-04](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-04-judge-the-results-deterministically.md), [UC-F8-05](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-05-report-bugs-and-usability-issues.md), [UC-F8-06](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-06-replay-a-reported-bug.md).
+- [🗃️ E-F8-02](../../../02-functional/f08-qa-persona-fleet/data/e-f8-02-scenario.md), [E-F8-03](../../../02-functional/f08-qa-persona-fleet/data/e-f8-03-verdict.md), [E-F8-04](../../../02-functional/f08-qa-persona-fleet/data/e-f8-04-bug-report.md).
 
-## Exceptions
+## 🚧 Exceptions
 
 A usability scenario with a written rubric may be judged by an agent, and its only possible result is a usability issue.
 
-## Configurable
+## 🎛️ Configurable
 
 The number of re-runs and the quarantine threshold are configurable: `qa.retries` (Proposed, default 2) and `qa.quarantine-after` (Proposed, default twice in five runs). The rule that no verdict comes from an agent alone is not.
 
-## Open questions
+## ❓ Open questions
 
 None.
 

@@ -1,4 +1,4 @@
-# T4.01: Credentials in the OS keyring, overridden by environment variables
+# 🎫 T4.01: Credentials in the OS keyring, overridden by environment variables
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - A missing token, an empty one or a machine with no keyring gives an error that names the credential, the command and the variable, and no token reaches the output, the logs or a file.
 - A `keyring` CI job runs the real save, read and delete round trip on each system the scope gives.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **The command group is registered:** the main application adds it beside the rule and spec groups, in [`src/hscaffold/commands/hscaffold.py:108`](../../../src/hscaffold/commands/hscaffold.py#L108).
 2. **The command holds no logic:** `CredentialsCommand` builds a `CredentialStore` and its `register` adds the `set`, `show` and `remove` sub-commands, in [`src/hscaffold/commands/credentials/credentials.py:59`](../../../src/hscaffold/commands/credentials/credentials.py#L59).
@@ -41,7 +41,7 @@ sequenceDiagram
     S-->>C: masked line with source
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -99,7 +99,7 @@ uv run pytest tests/conventions -n 2
 
 The first runs the default suite on stand-in keyrings, the second touches the real keyring of the machine, the third checks the layout rules.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 9414 passed, 15 skipped.
 - [pytest of the harness](tests-evidences/pytest-harness.txt): passes.
@@ -107,7 +107,7 @@ The first runs the default suite on stand-in keyrings, the second touches the re
 - [mypy](tests-evidences/mypy.txt): clean.
 - [Merged onto develop](tests-evidences/onto-develop.txt), [ticket references](tests-evidences/ticket-refs.txt) and [verdict](tests-evidences/verdict.json): pass.
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 None.
 

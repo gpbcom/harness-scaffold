@@ -1,8 +1,8 @@
-# T5.05: Implementation choices
+# 🎫 T5.05: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - One report per interval with one line per agent, and a plain form with no colour code ([TICKET.md](TICKET.md), criteria 1 and 4).
 - No new agent over a limit, and a running agent never stopped ([TICKET.md](TICKET.md), criteria 2 and 3).
@@ -10,25 +10,25 @@
 - Pydantic models in `models/` that never log, no `@classmethod` or `@staticmethod` in `src/`, nothing at module level ([`AGENT.md`](../../../AGENT.md)).
 - The defaults of 85 and 80 percent and eight agents are Proposed in the specifications ([TICKET.md](TICKET.md)).
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | Nested validation errors | Catch both error kinds and re-raise the field's own exception | Let the nested exception propagate | A wider except clause |
-| [D2](#d2) | Field validators | One explicit validator per field | A shared helper | Repeated code |
-| [D3](#d3) | Memory in use | Total minus available | `used` or `percent` | A derived figure |
-| [D4](#d4) | Meter errors | Check the reader's result and catch only the pinned errors | Broad `except Exception` | An unpinned error propagates |
-| [D5](#d5) | Gate limit checks | Check CPU and memory both, no short circuit | Return at the first limit | A little more work per call |
-| [D6](#d6) | Reporter on source failure | Catch only `SEProgressError`, report with no snapshot | Skip the report | A programming error still surfaces |
-| [D7](#d7) | First tick | Start the clock on the first tick | Auto-arm in `__init__` | Lenient arming |
-| [D8](#d8) | Clock | `time.monotonic` | `time.time` | Not wall-clock time |
-| [D9](#d9) | Printer layout | Padded plain lines, styled afterwards in rich mode | A rich `Table` | Relies on a fixed layout |
-| [D10](#d10) | Narrow terminal | Fall back on `COLUMNS` when the width is unknown | `width()` only | Departs from the brief's text |
-| [D11](#d11) | Memory percent | A plain method | A `computed_field` | Not serialised |
-| [D12](#d12) | Journal source | Abstract contract only, journal source left to T5.07 | Build a journal source here | The report cannot run on a real run yet |
-| [D13](#d13) | Test helpers | Module-level helper functions | Fixtures or `helpers.py` | Module-level functions in tests |
+| [📜 D1](#d1) | Nested validation errors | Catch both error kinds and re-raise the field's own exception | Let the nested exception propagate | A wider except clause |
+| [📜 D2](#d2) | Field validators | One explicit validator per field | A shared helper | Repeated code |
+| [📜 D3](#d3) | Memory in use | Total minus available | `used` or `percent` | A derived figure |
+| [📜 D4](#d4) | Meter errors | Check the reader's result and catch only the pinned errors | Broad `except Exception` | An unpinned error propagates |
+| [📜 D5](#d5) | Gate limit checks | Check CPU and memory both, no short circuit | Return at the first limit | A little more work per call |
+| [📜 D6](#d6) | Reporter on source failure | Catch only `SEProgressError`, report with no snapshot | Skip the report | A programming error still surfaces |
+| [📜 D7](#d7) | First tick | Start the clock on the first tick | Auto-arm in `__init__` | Lenient arming |
+| [📜 D8](#d8) | Clock | `time.monotonic` | `time.time` | Not wall-clock time |
+| [📜 D9](#d9) | Printer layout | Padded plain lines, styled afterwards in rich mode | A rich `Table` | Relies on a fixed layout |
+| [📜 D10](#d10) | Narrow terminal | Fall back on `COLUMNS` when the width is unknown | `width()` only | Departs from the brief's text |
+| [📜 D11](#d11) | Memory percent | A plain method | A `computed_field` | Not serialised |
+| [📜 D12](#d12) | Journal source | Abstract contract only, journal source left to T5.07 | Build a journal source here | The report cannot run on a real run yet |
+| [📜 D13](#d13) | Test helpers | Module-level helper functions | Fixtures or `helpers.py` | Module-level functions in tests |
 
-## <a id="d1"></a>D1: Nested validation errors
+## <a id="d1"></a>📜 D1: Nested validation errors
 
 **Chosen:** catch `ValidationError` and `SEInvalidModelException`, re-raise the field's exception from the cause · **Where:** [`src/hscaffold/models/progress/run_snapshots/run_snapshot.py:154`](../../../src/hscaffold/models/progress/run_snapshots/run_snapshot.py#L154) and [`src/hscaffold/models/progress/reports/report.py:68-130`](../../../src/hscaffold/models/progress/reports/report.py#L68-L130) · **Source:** K09, K10
 
@@ -42,7 +42,7 @@
 
 **Revisit when:** an item model stops raising SE exceptions from its validators.
 
-## <a id="d2"></a>D2: Field validators
+## <a id="d2"></a>📜 D2: Field validators
 
 **Chosen:** one `mode="before"` validator per field with explicit `isinstance` checks · **Where:** [`src/hscaffold/models/progress/agent_lines/agent_line.py:46`](../../../src/hscaffold/models/progress/agent_lines/agent_line.py#L46), [`src/hscaffold/models/config/orchestrator/config.py:46`](../../../src/hscaffold/models/config/orchestrator/config.py#L46) · **Source:** K08, K09
 
@@ -56,7 +56,7 @@
 
 **Revisit when:** the defaults drift, or a shared mechanism fits the layering rules.
 
-## <a id="d3"></a>D3: Memory in use
+## <a id="d3"></a>📜 D3: Memory in use
 
 **Chosen:** total minus available from `psutil.virtual_memory()` · **Where:** [`src/hscaffold/orchestrator/machines/meter.py:60`](../../../src/hscaffold/orchestrator/machines/meter.py#L60) · **Source:** K11
 
@@ -70,7 +70,7 @@
 
 **Revisit when:** a platform gives a better figure.
 
-## <a id="d4"></a>D4: Meter errors
+## <a id="d4"></a>📜 D4: Meter errors
 
 **Chosen:** validate the reader's result with `isinstance` and catch only the pinned errors · **Where:** [`src/hscaffold/orchestrator/machines/meter.py:74`](../../../src/hscaffold/orchestrator/machines/meter.py#L74) · **Source:** K11
 
@@ -84,7 +84,7 @@
 
 **Revisit when:** a platform raises an error the meter does not pin.
 
-## <a id="d5"></a>D5: Gate limit checks
+## <a id="d5"></a>📜 D5: Gate limit checks
 
 **Chosen:** check CPU and memory both, no short circuit · **Where:** [`src/hscaffold/orchestrator/limits/gate.py:46`](../../../src/hscaffold/orchestrator/limits/gate.py#L46) · **Source:** K12
 
@@ -97,7 +97,7 @@
 
 **Revisit when:** T5.07 wires the gate, to read the machine once per scheduling pass.
 
-## <a id="d6"></a>D6: Reporter on source failure
+## <a id="d6"></a>📜 D6: Reporter on source failure
 
 **Chosen:** catch only `SEProgressError`, read the meter anyway, report with no snapshot · **Where:** [`src/hscaffold/orchestrator/progress/reporter.py:72`](../../../src/hscaffold/orchestrator/progress/reporter.py#L72) · **Source:** K14
 
@@ -111,7 +111,7 @@
 
 **Revisit when:** a source raises other recoverable errors.
 
-## <a id="d7"></a>D7: First tick
+## <a id="d7"></a>📜 D7: First tick
 
 **Chosen:** `tick()` starts the clock and returns false when not armed · **Where:** [`src/hscaffold/orchestrator/progress/reporter.py:99`](../../../src/hscaffold/orchestrator/progress/reporter.py#L99) · **Source:** K14
 
@@ -123,7 +123,7 @@
 
 **Trade-off:** leniency. **Revisit when:** a caller forgets `arm()` in practice.
 
-## <a id="d8"></a>D8: Clock
+## <a id="d8"></a>📜 D8: Clock
 
 **Chosen:** `time.monotonic` · **Where:** [`src/hscaffold/orchestrator/progress/reporter.py:57`](../../../src/hscaffold/orchestrator/progress/reporter.py#L57) · **Source:** K14
 
@@ -134,7 +134,7 @@
 
 **Trade-off:** none that matters for an interval. **Revisit when:** a report must carry a date.
 
-## <a id="d9"></a>D9: Printer layout
+## <a id="d9"></a>📜 D9: Printer layout
 
 **Chosen:** table lines padded to computed widths with rich `cell_len`, styled afterwards in rich mode · **Where:** [`src/hscaffold/terminal/progress/report.py:135`](../../../src/hscaffold/terminal/progress/report.py#L135) and [`:217`](../../../src/hscaffold/terminal/progress/report.py#L217) · **Source:** K13
 
@@ -147,7 +147,7 @@
 
 **Trade-off:** a fixed layout. **Revisit when:** the layout changes or a badge offset is needed.
 
-## <a id="d10"></a>D10: Narrow terminal
+## <a id="d10"></a>📜 D10: Narrow terminal
 
 **Chosen:** use `COLUMNS` from the probe's environment when `width()` is `None` · **Where:** [`src/hscaffold/terminal/progress/report.py:122`](../../../src/hscaffold/terminal/progress/report.py#L122) · **Source:** K13
 
@@ -158,7 +158,7 @@
 
 **Trade-off:** a small departure from the interface text. **Revisit when:** the probe itself reads `COLUMNS`.
 
-## <a id="d11"></a>D11: Memory percent
+## <a id="d11"></a>📜 D11: Memory percent
 
 **Chosen:** a plain method · **Where:** [`src/hscaffold/models/progress/machine_readings/machine_reading.py:133`](../../../src/hscaffold/models/progress/machine_readings/machine_reading.py#L133) · **Source:** K09
 
@@ -169,7 +169,7 @@
 
 **Trade-off:** call syntax. **Revisit when:** the value must appear in a dump.
 
-## <a id="d12"></a>D12: Journal source
+## <a id="d12"></a>📜 D12: Journal source
 
 **Chosen:** `ProgressSource` is abstract, and the READMEs state that the journal-backed source is T5.07's · **Where:** [`src/hscaffold/orchestrator/progress/sources/source.py:10`](../../../src/hscaffold/orchestrator/progress/sources/source.py#L10), [`src/hscaffold/orchestrator/README.md:314-318`](../../../src/hscaffold/orchestrator/README.md#L314-L318) · **Source:** plan, FIX-K18+K15, review round 2
 
@@ -181,7 +181,7 @@
 
 **Trade-off:** honest documents over a complete feature. **Revisit when:** T5.07 starts.
 
-## <a id="d13"></a>D13: Test helpers
+## <a id="d13"></a>📜 D13: Test helpers
 
 **Chosen:** module-level helper functions in the test file, and no mocks (real readers, closures and a stand-in source) · **Where:** [`tests/models/progress/reports/test_report.py:27`](../../../tests/models/progress/reports/test_report.py#L27), [`tests/orchestrator/machines/test_meter.py:12-30`](../../../tests/orchestrator/machines/test_meter.py#L12-L30) · **Source:** K02, K03, K04, K05, K06
 
@@ -194,6 +194,6 @@
 
 **Trade-off:** module-level functions in tests. **Revisit when:** several test classes share the helpers.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 None.

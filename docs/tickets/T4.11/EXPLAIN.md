@@ -1,4 +1,4 @@
-# T4.11: GitLab issues and boards adapter
+# 🎫 T4.11: GitLab issues and boards adapter
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -10,7 +10,7 @@
 - A parent is a group epic when GitLab has epics, otherwise a `relates_to` link, reported as not exact with a warning.
 - The adapter has its own technical page, and the page of the GitLab Git host adapter lists the scopes both adapters need together.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Registration:** the entry point `gitlab` of the group `hscaffold.pm_tools` points at the adapter class, in [`pyproject.toml:39`](../../../pyproject.toml#L39).
 2. **The adapter:** `GitLabIssueAdapter` has the 21 operations of the interface and builds its client, reader, board and links in its constructor, in [`src/hscaffold/extension/adapter/pm/gitlab/gitlab.py:41`](../../../src/hscaffold/extension/adapter/pm/gitlab/gitlab.py#L41) and [`src/hscaffold/extension/adapter/pm/gitlab/gitlab.py:85`](../../../src/hscaffold/extension/adapter/pm/gitlab/gitlab.py#L85).
@@ -24,7 +24,7 @@
 10. **Claims:** `assign` and `unassign` are the only operations that send `assignee_ids` ([`gitlab.py:713`](../../../src/hscaffold/extension/adapter/pm/gitlab/gitlab.py#L713), [`gitlab.py:753`](../../../src/hscaffold/extension/adapter/pm/gitlab/gitlab.py#L753)).
 11. **Tests:** a local stand-in of the GitLab REST API runs every test ([`server.py`](../../../tests/contract/pm/gitlab/fake/server.py), [`handler.py`](../../../tests/contract/pm/gitlab/fake/handler.py), [`workspace.py`](../../../tests/contract/pm/gitlab/fake/workspace.py)), loaded from [`project.json`](../../../tests/contract/pm/gitlab/recording/project.json), and the contract suite calls each check on the adapter ([`test_contract.py`](../../../tests/contract/pm/gitlab/test_contract.py)).
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -97,14 +97,14 @@ uv run ruff check src tests && uv run mypy src
 
 The first shows the seven acceptance criteria against the stand-in, the second the wizard step, the third the repository conventions.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 15668 passed, 21 skipped, on the changes merged onto `origin/develop`.
 - [pytest of the harness](tests-evidences/pytest-harness.txt): 3431 passed.
 - [ruff check](tests-evidences/ruff-check.txt), [ruff format](tests-evidences/ruff-format.txt) and [mypy](tests-evidences/mypy.txt): clean.
 - [Onto develop](tests-evidences/onto-develop.txt), [verdict](tests-evidences/verdict.json), [ticket references](tests-evidences/ticket-refs.txt), [structure with open tickets](tests-evidences/structure-with-open-tickets.txt), [plan view](tests-evidences/plan-view.txt), [planner facts](tests-evidences/planner-facts.md).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - The acceptance criteria are the seven of REQ-T04-04, with the use case and business rule it cites.
 - The recorded GitLab API is a stand-in written from GitLab's documented REST v4 answers, with no live instance. The claims about GitLab's paid tiers and its short-title search stay unverified.

@@ -1,8 +1,8 @@
-# T5.01: Implementation choices
+# 🎫 T5.01: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - A graph with a cycle, a missing dependency, an unknown agent or a shared file is refused with ids and field (AC1, [TICKET.md](TICKET.md)).
 - The same graph gives the same waves on every run (AC2).
@@ -11,26 +11,26 @@
 - Typer is not used here, no module-level code, no `@classmethod`, one class per file, an ERROR log before each raise ([`AGENT.md`](../../../AGENT.md)).
 - Models never log and import only `models` and `exceptions` ([`AGENT.md`](../../../AGENT.md), D37).
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | How a cycle is found | DFS per task | Tarjan components | Quadratic time for simpler code. |
-| [D2](#d2) | How the waves are computed | Relaxation passes | Kahn topological sort | Up to n passes for a stable order. |
-| [D3](#d3) | A shared file in one wave is refused, never moved | Refuse | Move the later task | A plan author must add the dependency by hand. |
-| [D4](#d4) | Tests first is checked on direct dependencies | Direct dependencies | Any earlier task | Strict: each code task names its tests task. |
-| [D5](#d5) | One `_check_*` helper per group, raising after an ERROR log | Inline | One shared error-building helper | Repetition for conformance. |
-| [D6](#d6) | The exceptions carry the task ids and the field | Copy | Keep the caller's list | One allocation. |
-| [D7](#d7) | A fixed-command error adds no exit code | Inherit | Override EXIT_CODE | No distinct exit code. |
-| [D8](#d8) | How the process output is captured | Popen + communicate | subprocess.run | A blocked wait for a hanging command. |
-| [D9](#d9) | `argv` is a property over `arguments` | Property | Plain attribute | A differently named attribute. |
-| [D10](#d10) | `FixedCommandResult.status` is a plain property | Property | computed_field | The status is rebuilt from the exit code on read. |
-| [D11](#d11) | `validate_argv` returns the list unchanged | Return as checked | Copy | None. |
-| [D12](#d12) | One validator per field of `PlanTask`, with `str(item).strip()` for list items | Written out | A shared helper | Repetition. |
-| [D13](#d13) | How the tests are written | Parametrised | One test per case | Readability of one failing row for brevity. |
-| [D14](#d14) | What the README work touches | Numbered item | Node only | Item numbers move by one. |
+| [📜 D1](#d1) | How a cycle is found | DFS per task | Tarjan components | Quadratic time for simpler code. |
+| [📜 D2](#d2) | How the waves are computed | Relaxation passes | Kahn topological sort | Up to n passes for a stable order. |
+| [📜 D3](#d3) | A shared file in one wave is refused, never moved | Refuse | Move the later task | A plan author must add the dependency by hand. |
+| [📜 D4](#d4) | Tests first is checked on direct dependencies | Direct dependencies | Any earlier task | Strict: each code task names its tests task. |
+| [📜 D5](#d5) | One `_check_*` helper per group, raising after an ERROR log | Inline | One shared error-building helper | Repetition for conformance. |
+| [📜 D6](#d6) | The exceptions carry the task ids and the field | Copy | Keep the caller's list | One allocation. |
+| [📜 D7](#d7) | A fixed-command error adds no exit code | Inherit | Override EXIT_CODE | No distinct exit code. |
+| [📜 D8](#d8) | How the process output is captured | Popen + communicate | subprocess.run | A blocked wait for a hanging command. |
+| [📜 D9](#d9) | `argv` is a property over `arguments` | Property | Plain attribute | A differently named attribute. |
+| [📜 D10](#d10) | `FixedCommandResult.status` is a plain property | Property | computed_field | The status is rebuilt from the exit code on read. |
+| [📜 D11](#d11) | `validate_argv` returns the list unchanged | Return as checked | Copy | None. |
+| [📜 D12](#d12) | One validator per field of `PlanTask`, with `str(item).strip()` for list items | Written out | A shared helper | Repetition. |
+| [📜 D13](#d13) | How the tests are written | Parametrised | One test per case | Readability of one failing row for brevity. |
+| [📜 D14](#d14) | What the README work touches | Numbered item | Node only | Item numbers move by one. |
 
-## <a id="d1"></a>D1: How a cycle is found
+## <a id="d1"></a>📜 D1: How a cycle is found
 
 **Chosen:** A task is on a cycle when it is reachable from itself (DFS per task) · **Where:** [`src/hscaffold/orchestrator/graphs/graph.py:54`](../../../src/hscaffold/orchestrator/graphs/graph.py#L54) · **Source:** K09
 
@@ -43,7 +43,7 @@
 
 **Revisit when:** a plan holds thousands of tasks.
 
-## <a id="d2"></a>D2: How the waves are computed
+## <a id="d2"></a>📜 D2: How the waves are computed
 
 **Chosen:** Relaxation passes over the task list in plan order, shared by `validate` and `waves` through `_grouped` · **Where:** [`src/hscaffold/orchestrator/graphs/graph.py:75`](../../../src/hscaffold/orchestrator/graphs/graph.py#L75) · **Source:** K09
 
@@ -57,7 +57,7 @@
 
 **Revisit when:** plans grow past a few hundred tasks.
 
-## <a id="d3"></a>D3: A shared file in one wave is refused, never moved
+## <a id="d3"></a>📜 D3: A shared file in one wave is refused, never moved
 
 **Chosen:** `_check_files` raises `SEGraphFileShared` · **Where:** [`src/hscaffold/orchestrator/graphs/graph.py:163`](../../../src/hscaffold/orchestrator/graphs/graph.py#L163) · **Source:** read from the diff, PLAN and review follow-up
 
@@ -70,7 +70,7 @@
 
 **Revisit when:** the owner settles the question raised in the follow-ups, before T5.06 and T5.07.
 
-## <a id="d4"></a>D4: Tests first is checked on direct dependencies
+## <a id="d4"></a>📜 D4: Tests first is checked on direct dependencies
 
 **Chosen:** `_check_tests_first` wants a tests task among a code task's dependencies · **Where:** [`src/hscaffold/orchestrator/graphs/graph.py:186`](../../../src/hscaffold/orchestrator/graphs/graph.py#L186) · **Source:** read from the diff
 
@@ -83,7 +83,7 @@
 
 **Revisit when:** BR-F5-02 is read as 'any earlier tests task'.
 
-## <a id="d5"></a>D5: One `_check_*` helper per group, raising after an ERROR log
+## <a id="d5"></a>📜 D5: One `_check_*` helper per group, raising after an ERROR log
 
 **Chosen:** Inline log then raise in each helper · **Where:** [`src/hscaffold/orchestrator/graphs/graph.py:109`](../../../src/hscaffold/orchestrator/graphs/graph.py#L109) · **Source:** K09, K10
 
@@ -97,7 +97,7 @@
 
 **Revisit when:** the scanner can follow a helper.
 
-## <a id="d6"></a>D6: The exceptions carry the task ids and the field
+## <a id="d6"></a>📜 D6: The exceptions carry the task ids and the field
 
 **Chosen:** `SEGraphError` copies `task_ids` into a new list · **Where:** [`graph_errors.py:33`](../../../src/hscaffold/orchestrator/exceptions/graph_errors.py#L33) · **Source:** K08
 
@@ -111,7 +111,7 @@
 
 **Revisit when:** errors hold large id lists.
 
-## <a id="d7"></a>D7: A fixed-command error adds no exit code
+## <a id="d7"></a>📜 D7: A fixed-command error adds no exit code
 
 **Chosen:** `SEFixedCommandError` and `SEFixedCommandUnstartable` inherit `ExitCode.FAILURE` · **Where:** [`fixed_command_errors.py:7`](../../../src/hscaffold/orchestrator/exceptions/fixed_command_errors.py#L7) · **Source:** K08
 
@@ -124,7 +124,7 @@
 
 **Revisit when:** a command needs its own exit code.
 
-## <a id="d8"></a>D8: How the process output is captured
+## <a id="d8"></a>📜 D8: How the process output is captured
 
 **Chosen:** `Popen` then `communicate()`, stderr merged into stdout · **Where:** [`src/hscaffold/orchestrator/fixed_commands/fixed_command.py:95`](../../../src/hscaffold/orchestrator/fixed_commands/fixed_command.py#L95) · **Source:** K10
 
@@ -138,7 +138,7 @@
 
 **Revisit when:** a ticket takes REQ-T06-03 criteria 3, 4 and 6 (timeout, process group).
 
-## <a id="d9"></a>D9: `argv` is a property over `arguments`
+## <a id="d9"></a>📜 D9: `argv` is a property over `arguments`
 
 **Chosen:** Stored as `arguments`, exposed as `argv` · **Where:** [`src/hscaffold/orchestrator/fixed_commands/fixed_command.py:54`](../../../src/hscaffold/orchestrator/fixed_commands/fixed_command.py#L54) · **Source:** K10
 
@@ -152,7 +152,7 @@
 
 **Revisit when:** the scanner accepts `argv` attributes.
 
-## <a id="d10"></a>D10: `FixedCommandResult.status` is a plain property
+## <a id="d10"></a>📜 D10: `FixedCommandResult.status` is a plain property
 
 **Chosen:** A `@property`, not `computed_field` · **Where:** [`result.py:112`](../../../src/hscaffold/models/fixed_commands/results/result.py#L112) · **Source:** K07
 
@@ -165,7 +165,7 @@
 
 **Revisit when:** a consumer needs the status in the dump.
 
-## <a id="d11"></a>D11: `validate_argv` returns the list unchanged
+## <a id="d11"></a>📜 D11: `validate_argv` returns the list unchanged
 
 **Chosen:** No copy of the list, items unstripped · **Where:** [`result.py:48`](../../../src/hscaffold/models/fixed_commands/results/result.py#L48) · **Source:** K07
 
@@ -179,7 +179,7 @@
 
 **Revisit when:** argv items must be normalised.
 
-## <a id="d12"></a>D12: One validator per field of `PlanTask`, with `str(item).strip()` for list items
+## <a id="d12"></a>📜 D12: One validator per field of `PlanTask`, with `str(item).strip()` for list items
 
 **Chosen:** Each field has its own validator written out · **Where:** [`task.py:64-232`](../../../src/hscaffold/models/plans/tasks/task.py#L64-L232) · **Source:** K06
 
@@ -193,7 +193,7 @@
 
 **Revisit when:** AGENT.md allows a generic base for validators.
 
-## <a id="d13"></a>D13: How the tests are written
+## <a id="d13"></a>📜 D13: How the tests are written
 
 **Chosen:** One parametrised table of bad values and one baseline helper per model; per-class parametrisation for errors; seeded property test · **Where:** [`test_task.py:76`](../../../tests/models/plans/tasks/test_task.py#L76) · **Source:** K01, K02, K03, K04, K05
 
@@ -206,7 +206,7 @@
 
 **Revisit when:** a property needs shrinking, or a row's failure is hard to read.
 
-## <a id="d14"></a>D14: What the README work touches
+## <a id="d14"></a>📜 D14: What the README work touches
 
 **Chosen:** `orchestrator/README.md` as K11 wrote it, and a new item 8 in the container README · **Where:** [`src/hscaffold/README.md:105-111`](../../../src/hscaffold/README.md#L105-L111) · **Source:** K11, review round 1
 
@@ -220,6 +220,6 @@
 
 **Revisit when:** a ticket connects the orchestrator to `commands/`.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 None.

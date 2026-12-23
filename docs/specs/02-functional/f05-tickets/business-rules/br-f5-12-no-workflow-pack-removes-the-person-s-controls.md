@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 The schema of a workflow pack cannot express the person's controls, so no pack, override or project setting removes them: the plan approved by a person, the code reviewed by a person before the push, one commit per ticket with only its own files, the start rule, the shared credit check and the machine's limits, a verified assignee, and the project's own checks. A pack may add checks, never remove one.
 
-## Why
+## 💭 Why
 
 Workflows become data that teams can change ([D43](../../../06-decisions/technical/d43-workflows-as-provider-neutral-data.md)). What makes a run safe must not depend on a pack being well written, so it is held by the engine's code and the schema has no key to turn it off.
 
-## Examples
+## 🔎 Examples
 
 | Case | Result |
 |---|---|
@@ -24,22 +24,22 @@ Workflows become data that teams can change ([D43](../../../06-decisions/technic
 | A pack that drops one of the project's checks | Refused. The project's checks run before a ticket is done, whatever the pack says |
 | A pack that adds a security review lens or a check | Accepted: a pack adds, never removes |
 
-## Applies to
+## 📍 Applies to
 
-- [UC-F5-02](../use-cases/uc-f5-02-plan-a-ticket-as-a-task-graph.md)
-- [UC-F5-04](../use-cases/uc-f5-04-run-a-ticket-in-waves.md)
-- [UC-F5-12](../use-cases/uc-f5-12-choose-the-workflow-pack-of-a-ticket.md)
-- [UC-F3-08](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-08-update-the-workflow-packs-and-model-catalogues.md)
+- [📝 UC-F5-02](../use-cases/uc-f5-02-plan-a-ticket-as-a-task-graph.md)
+- [📝 UC-F5-04](../use-cases/uc-f5-04-run-a-ticket-in-waves.md)
+- [📝 UC-F5-12](../use-cases/uc-f5-12-choose-the-workflow-pack-of-a-ticket.md)
+- [📝 UC-F3-08](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-08-update-the-workflow-packs-and-model-catalogues.md)
 
-## Exceptions
+## 🚧 Exceptions
 
 None.
 
-## Configurable
+## 🎛️ Configurable
 
 No. It is what keeps every other setting of the packs safe.
 
-## Open questions
+## ❓ Open questions
 
 None.
 

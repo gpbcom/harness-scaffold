@@ -1,4 +1,4 @@
-# T5.30: The icons of every generated document, from one list
+# 🎫 T5.30: The icons of every generated document, from one list
 
 **Plan:** 🟢 Approved
 
@@ -9,19 +9,19 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T07-09](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-09-every-generated-document-takes-its-icons-from-one-list.md#icon-list)
-- [D53](../../specs/06-decisions/product/d53-one-rich-icon-list-for-every-specification-and-ticket-document.md)
-- [BR-F7-02](../../specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-02-what-every-session-loads-stays-under-its-byte-budget.md)
+- [📌 REQ-T07-09](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-09-every-generated-document-takes-its-icons-from-one-list.md#icon-list)
+- [📜 D53](../../specs/06-decisions/product/d53-one-rich-icon-list-for-every-specification-and-ticket-document.md)
+- [📏 BR-F7-02](../../specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-02-what-every-session-loads-stays-under-its-byte-budget.md)
 - [📌 REQ-T07-09 Every generated document takes its icons from one list](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-09-every-generated-document-takes-its-icons-from-one-list.md)
 - [📌 REQ-T09-07 Colours and icons in every output](../../specs/03-technical/t09-terminal-experience/requirements/req-t09-07-colours-and-icons-in-every-output.md)
 - [📌 REQ-T07-03 Overrides merged at every generation](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-03-overrides-merged-at-every-generation.md)
 - [📜 D47 V2 keeps today's behaviour and asks when in doubt](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
 - [📜 D32 A colourised terminal with icons](../../specs/06-decisions/product/d32-colourised-terminal-with-icons.md)
-- [📄 T7 Templates and managed files](../../specs/03-technical/t07-templates-and-managed-files/README.md)
-- [♿ Accessibility](../../specs/05-non-functional/accessibility.md#measure)
+- [⚙️ T7 Templates and managed files](../../specs/03-technical/t07-templates-and-managed-files/README.md)
+- [Accessibility](../../specs/05-non-functional/accessibility.md#measure)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T5.30 builds one icon list for every document the engine writes. The list is a new `document-icons` section of `conf/app.yaml`, validated by new models in `model/module/document/` (`DocumentIcon`, `DocumentIconCatalog`). New module classes in `module/document/` read it and apply it: `DocumentIcons` (list, placeholder fill, badge), `DocumentHeading` (match a heading by its words) and `DocumentIconLegend` (the legend table).
 
@@ -33,7 +33,7 @@ The ticket cannot start until T3.37 merges. The spec-side tasks change code unde
 
 The relayed user request ("Yes, claim and plan all 15") was addressed to the coordinator. It asks nothing of this planner, so nothing was changed for it.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The roadmap row's "Done when" is taken as the acceptance criteria, completed by criteria 5 to 7 of the REQ-T07-09 page, which the row's code folders cover.
 - No use case or business rule is named for the icons beyond BR-F7-02, so the criteria cite REQ-T07-09, D47 and BR-F7-02.
@@ -59,7 +59,7 @@ The relayed user request ("Yes, claim and plan all 15") was addressed to the coo
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -90,7 +90,7 @@ The relayed user request ("Yes, claim and plan all 15") was addressed to the coo
 | 5 | [K18](#k18) README updates of module/spec and conf | 📝 doc-writer | [K10](#k10), [K12](#k12) | none |
 | 5 | [K19](#k19) README updates of module/ticket and module/rule | 📝 doc-writer | [K14](#k14), [K15](#k15), [K16](#k16) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -155,7 +155,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the icon list models
 
@@ -1138,7 +1138,7 @@ Cite REQ-T07-09 (docs/specs/03-technical/t07-templates-and-managed-files/require
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

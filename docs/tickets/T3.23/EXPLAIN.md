@@ -1,4 +1,4 @@
-# T3.23: Rules in any language: rule files, enforcer kinds and their examples
+# 🎫 T3.23: Rules in any language: rule files, enforcer kinds and their examples
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - `hscaffold rule check` proves each rule that has a rule file: every runnable enforcer must fail on the broken example, naming it, and pass on the clean one.
 - A rule in today's format, with no rule file, gets a question "no examples, add them?" that never changes the exit code.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **The command runs the flow as a coroutine:** [`RuleCommand.check`](../../../src/hscaffold/command/rule/rule.py#L140) calls `asyncio.run` on the flow, because proofs start processes.
 2. **The flow chains the steps:** [`RuleCheckFlow.check`](../../../src/hscaffold/module/rule/check/flow.py#L62) inspects the rules, awaits the proof, prints the report, then returns success or failure from `report.passed`.
@@ -24,7 +24,7 @@
 11. **The screen prints it:** [`RuleReportScreen.show`](../../../src/hscaffold/module/rule/check/report_screen.py#L131) adds a `Proof <id>: ... FAIL` line per proof finding and the question count to the last line.
 12. **`rule enforce` refuses the new kinds:** [`RuleEnforcement._enforcer`](../../../src/hscaffold/module/rule/registry/enforcement.py#L78) refuses a kind that needs no path, because it belongs in a rule file.
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -129,7 +129,7 @@ uv run mypy src tests
 
 The first shows every acceptance criterion; the others show the code is clean.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 12416 passed.
 - [mypy](tests-evidences/mypy.txt): passes on src and tests.
@@ -137,7 +137,7 @@ The first shows every acceptance criterion; the others show the code is clean.
 - [Gates merged onto develop](tests-evidences/onto-develop.txt) and [verdict](tests-evidences/verdict.json): passed.
 - [Ticket references](tests-evidences/ticket-refs.txt), [plan view](tests-evidences/plan-view.txt), [planner facts](tests-evidences/planner-facts.md) and [structure with open tickets](tests-evidences/structure-with-open-tickets.txt).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - K16: An invalid rule file gives only RULE_FILE_INVALID (UNENFORCED and READING_ONLY skipped, since its enforcers are unknown); registry PATH_NOT_FOUND still applies.
 - K16: Rule-file findings come after the enforcer findings of the rule, which keeps T3.01's order for rules without a rule file (AC6).

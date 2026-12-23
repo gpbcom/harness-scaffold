@@ -2,7 +2,7 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Vision
+## 🎯 Vision
 
 **Harness-Scaffold gives any software team the AI-agent harness SimpleERP is built with, whatever its languages, its
 Git host, its project-management tool and its AI coding tool.**
@@ -27,7 +27,7 @@ whole vision in [🎯 Vision](00-vision/README.md), and the decisions of the fou
 | ❓ | [Questions](07-questions/README.md) | Every open or answered question, one file each |
 | 🧱 | [Templates](_templates/README.md) | The shape of each kind of page |
 
-## Status board
+## ♻️ Status board
 
 The structure below is proposed from the founding interview of 2026-12-03 ([D1](06-decisions/vision/d1-engine-plus-generated-configuration.md) to
 [D26](06-decisions/vision/d26-simpleerp-moves-onto-the-engine.md)) and the owner's requests that followed it
@@ -71,7 +71,7 @@ page is written; a page still to write would be ⬜.
 | 📖 | T11 | [Documentation](03-technical/t11-documentation/README.md) | P9 | 🔄 |
 | 📸 | T12 | [Rendering and capture](03-technical/t12-rendering-and-capture/README.md) | P3, P7 | 🔄 |
 
-## How to read
+## 📖 How to read
 
 - **Start here,** then follow the tiles. Every page starts with a breadcrumb (🏠 › section › page) and ends with
   ⬅️ previous · ⬆️ up · ➡️ next links.
@@ -88,7 +88,7 @@ page is written; a page still to write would be ⬜.
   S-F1-01 terminal screens, FL-F1-01 flows, REQ-T01-01 requirements, I-T01-01 interfaces, D1 decisions, Q1 questions,
   and the roadmap's tickets T<phase>.<nn>.
 
-## Icon legend
+## 🔣 Icon legend
 
 | Icon | Meaning |
 |---|---|
@@ -100,7 +100,7 @@ page is written; a page still to write would be ⬜.
 | 🎯 👤 🧩 ⚙️ 📏 📜 | Vision, users, functional, technical, non-functional, decisions |
 | 📝 🔀 📏 🗃️ 🖥️ 📌 🔌 | Use case, flow, business rule, entity, terminal screen, requirement, interface |
 
-## Contents
+## 🗂️ Contents
 
 | | ID | Page | Status |
 |---|---|---|---|

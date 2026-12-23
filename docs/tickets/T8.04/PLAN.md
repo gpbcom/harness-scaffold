@@ -1,4 +1,4 @@
-# T8.04: Isolated runner
+# 🎫 T8.04: Isolated runner
 
 **Plan:** 🟢 Approved
 
@@ -9,19 +9,19 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [UC-F8-03](../../specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-03-run-the-fleet-against-a-test-environment.md)
-- [BR-F8-04](../../specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-04-the-fleet-runs-isolated.md)
-- [BR-F8-01](../../specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-01-the-fleet-never-sees-the-code.md)
+- [📝 UC-F8-03](../../specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-03-run-the-fleet-against-a-test-environment.md)
+- [📏 BR-F8-04](../../specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-04-the-fleet-runs-isolated.md)
+- [📏 BR-F8-01](../../specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-01-the-fleet-never-sees-the-code.md)
 - [📏 BR-F8-02: Verdicts come from deterministic scripts](../../specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-02-verdicts-come-from-deterministic-scripts.md)
 - [🗃️ E-F8-03: Verdict](../../specs/02-functional/f08-qa-persona-fleet/data/e-f8-03-verdict.md)
 - [🗃️ E-F8-02: Scenario](../../specs/02-functional/f08-qa-persona-fleet/data/e-f8-02-scenario.md)
 - [🗃️ E-F8-01: QA persona](../../specs/02-functional/f08-qa-persona-fleet/data/e-f8-01-qa-persona.md)
 - [📜 D14: The QA fleet is a module built with Harness-Scaffold](../../specs/06-decisions/product/d14-qa-fleet-module-built-with-it.md)
 - [📜 D21: Harness-Scaffold's own code follows SimpleERP's AGENT.md](../../specs/06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md)
-- [🔁 Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
+- [Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T8.04 builds the isolated runner of the QA fleet in `src/hscaffold/module/qa/runner/`, with its models in `src/hscaffold/model/module/qa/runner/`. Acceptance criteria are covered by these pieces:
 - **Run key and ledger:** a run is identified by a hash of its inputs, and the same event delivered twice produces one run.
@@ -50,7 +50,7 @@ Next come nine implementer tasks (K09 to K17), each paired with its tests throug
 
 The relayed message ("Yes, claim and plan all 15") was addressed to the coordinator, not to the planner. I did nothing for it beyond planning T8.04.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The command names `hscaffold qa doctor` and `hscaffold qa run`, the `qa.*` configuration keys (`qa.runner.image`, `qa.egress-allowlist`) and the paths are Proposed in the roadmap and UC-F8-03, so the ticket takes them as proposed, not settled.
 - The roadmap row places only `doctor.py` in `command/qa/`, so the `qa run` command is not delivered here unless the plan finds it needed.
@@ -94,7 +94,7 @@ The relayed message ("Yes, claim and plan all 15") was addressed to the coordina
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -128,7 +128,7 @@ The relayed message ("Yes, claim and plan all 15") was addressed to the coordina
 | 7 | [K18](#k18) READMEs of the QA module and of the QA models: the isolated runner | 📝 doc-writer | [K09](#k09), [K15](#k15), [K16](#k16), [K17](#k17) | none |
 | 7 | [K19](#k19) READMEs of the command line and of conf/: the qa group and the qa-runner section | 📝 doc-writer | [K10](#k10), [K17](#k17) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -206,7 +206,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the runner models: enums, RunInput, RunRecord, RunnerSettings
 
@@ -1545,7 +1545,7 @@ Redraw both graphs with `python3 .claude/scripts/docs/readmes.py graph --folder 
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

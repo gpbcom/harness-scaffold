@@ -1,4 +1,4 @@
-## Review: T7.11, round 2 (confirm fixes)
+## 🔍 Review: T7.11, round 2 (confirm fixes)
 
 **Verdict:** Approve. Both blocking findings from round 1 are fixed. The fix diff brings in no new blocking defect.
 

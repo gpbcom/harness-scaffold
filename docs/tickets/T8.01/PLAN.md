@@ -1,4 +1,4 @@
-# T8.01: Fleet contracts
+# 🎫 T8.01: Fleet contracts
 
 **Plan:** 🟢 Approved
 
@@ -9,21 +9,21 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [E-F8-01](../../specs/02-functional/f08-qa-persona-fleet/data/e-f8-01-qa-persona.md)
-- [E-F8-02](../../specs/02-functional/f08-qa-persona-fleet/data/e-f8-02-scenario.md)
-- [E-F8-03](../../specs/02-functional/f08-qa-persona-fleet/data/e-f8-03-verdict.md)
-- [E-F8-04](../../specs/02-functional/f08-qa-persona-fleet/data/e-f8-04-bug-report.md)
-- [D21](../../specs/06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md)
-- [D37](../../specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md)
+- [🗃️ E-F8-01](../../specs/02-functional/f08-qa-persona-fleet/data/e-f8-01-qa-persona.md)
+- [🗃️ E-F8-02](../../specs/02-functional/f08-qa-persona-fleet/data/e-f8-02-scenario.md)
+- [🗃️ E-F8-03](../../specs/02-functional/f08-qa-persona-fleet/data/e-f8-03-verdict.md)
+- [🗃️ E-F8-04](../../specs/02-functional/f08-qa-persona-fleet/data/e-f8-04-bug-report.md)
+- [📜 D21](../../specs/06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md)
+- [📜 D37](../../specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md)
 - [📏 BR-F8-03 Every bug cites the specification it contradicts](../../specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-03-every-bug-cites-the-specification-it-contradicts.md)
 - [📝 UC-F8-01 Draw the personas from the specifications](../../specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-01-draw-the-personas-from-the-specifications.md)
 - [📝 UC-F8-02 Plan the scenarios of a release](../../specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-02-plan-the-scenarios-of-a-release.md)
 - [📝 UC-F8-04 Judge the results deterministically](../../specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-04-judge-the-results-deterministically.md)
 - [📜 D14 The QA fleet is a module built with Harness-Scaffold](../../specs/06-decisions/product/d14-qa-fleet-module-built-with-it.md)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
+- [Platforms](../../specs/05-non-functional/platforms.md#measure)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T8.01 delivers the seven contracts of the QA fleet (persona, scenario, verdict, bug report, release manifest, release event, release verdict). Each has a Pydantic model in src/hscaffold/model/module/qa/, and a JSON Schema file and a JSON example in src/hscaffold/module/qa/contract/. One class, FleetContract, serves the schema and the example and reads a YAML or JSON file into its model. The test-environment contract is documentation only, in the README of module/qa.
 
@@ -31,7 +31,7 @@ The plan has 22 tasks in 6 waves. Nine test-writers start together. The shared b
 
 Two points to check at approval. First, tests/contract/README.md is held by T4.11 (committed, not merged), and the harness requires the plan that adds tests/contract/qa/ to own it, so this ticket waits for T4.11 to merge. Second, the jsonschema package is neither a dependency nor in uv.lock, and pyproject.toml and uv.lock are held by T4.11 and T5.28, so the schemas are checked by a small checker in tests/contract/qa/ and no dependency is added.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The roadmap row names no business rule or use case for this ticket: its acceptance criteria cite BR-F8-03 and the use cases that create or read the entities, as the entity pages say, and take the criteria from the roadmap row's "Done when" and the entity pages' "Format and validation".
 - The release manifest, the release event and the feature request have no entity page in F8: only their names and, for the manifest, its content (the specification IDs a build delivers) come from the roadmap row. Their fields are left to the plan and recorded there. The feature request is not delivered here, as the roadmap does not list it among the eight contracts of E-F8-01 to E-F8-04 plus manifest, event and verdict, and P8 builds no feature-request channel.
@@ -63,7 +63,7 @@ Two points to check at approval. First, tests/contract/README.md is held by T4.1
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -100,7 +100,7 @@ Two points to check at approval. First, tests/contract/README.md is held by T4.1
 | 7 | [K20](#k20) README of the QA module, with the test-environment contract | 📝 doc-writer | [K18](#k18), [K19](#k19) | none |
 | 7 | [K22](#k22) README of the contract suite | 📝 doc-writer | [K18](#k18), [K19](#k19) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -184,7 +184,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the base model and the shared enums
 
@@ -1182,7 +1182,7 @@ Keep every link relative and working, in plain British English with no em dash. 
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

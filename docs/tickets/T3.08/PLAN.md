@@ -1,4 +1,4 @@
-# T3.08: Retro-specs: inventory per language pack, coverage and gate
+# 🎫 T3.08: Retro-specs: inventory per language pack, coverage and gate
 
 **Plan:** 🟢 Approved
 
@@ -9,18 +9,18 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [UC-F4-05](../../specs/02-functional/f04-specifications/use-cases/uc-f4-05-specify-existing-code-from-the-code.md)
-- [I-T02-01](../../specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md)
-- [E-F4-03](../../specs/02-functional/f04-specifications/data/e-f4-03-coverage-row.md)
-- [BR-F4-04](../../specs/02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md)
-- [UC-F4-07](../../specs/02-functional/f04-specifications/use-cases/uc-f4-07-collect-the-findings-of-a-retro-spec-run.md)
-- [UC-F4-06](../../specs/02-functional/f04-specifications/use-cases/uc-f4-06-gate-the-code-a-change-adds.md)
-- [BR-F4-05](../../specs/02-functional/f04-specifications/business-rules/br-f4-05-every-item-the-code-adds-is-specified.md)
+- [📝 UC-F4-05](../../specs/02-functional/f04-specifications/use-cases/uc-f4-05-specify-existing-code-from-the-code.md)
+- [🔌 I-T02-01](../../specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md)
+- [🗃️ E-F4-03](../../specs/02-functional/f04-specifications/data/e-f4-03-coverage-row.md)
+- [📏 BR-F4-04](../../specs/02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md)
+- [📝 UC-F4-07](../../specs/02-functional/f04-specifications/use-cases/uc-f4-07-collect-the-findings-of-a-retro-spec-run.md)
+- [📝 UC-F4-06](../../specs/02-functional/f04-specifications/use-cases/uc-f4-06-gate-the-code-a-change-adds.md)
+- [📏 BR-F4-05](../../specs/02-functional/f04-specifications/business-rules/br-f4-05-every-item-the-code-adds-is-specified.md)
 - [🔀 FL-F4-02 Specify code from the code](../../specs/02-functional/f04-specifications/flows/fl-f4-02-specify-code-from-the-code.md)
-- [⏱️ Performance](../../specs/05-non-functional/performance.md#measure)
+- [Performance](../../specs/05-non-functional/performance.md#measure)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T3.08 adds `hscaffold spec retro` (inventory, skeleton, new, check, gate, findings): 14 test-writer tasks in the first wave, 14 implementer tasks from the pack models up to the command, then 4 documentation tasks. The code goes bottom up: code item kinds and the base scanner, the `specs` configuration, the data models and errors, the Python and TypeScript scanners, the inventory, the coverage file and its checks, the page drawing, the findings, the Git gate and the Typer command.
 
@@ -28,14 +28,14 @@ BLOCKER TO DECIDE AT APPROVAL: acceptance criterion 1 (Python routes) needs a tw
 
 No command was run while planning: the plan has not been through check_plan.py.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The command names (`hscaffold spec retro inventory`, `skeleton`, `check`, `gate`, `findings`), the exit codes (0, 1, 2) and the keys `specs.owners`, `specs.retro.folder` and `specs.retro.gate` are Proposed in UC-F4-05, UC-F4-06 and UC-F4-07; the ticket takes them as written there, to be confirmed by the owner.
 - Which pack scans which kind is Proposed: the Python pack scans routes (FastAPI), jobs, events and state enumerations, and the TypeScript pack routes and screens, as UC-F4-05 proposes.
 - The roadmap row lists the paths of `inventory`, `coverage` and `gate` and the pack folders; the skeleton, the findings and the drawing of pages are placed by the plan inside them, the most conservative option.
 - The 60 second budget for 10,000 source files is Proposed (NFR-PERF-03).
 - The agent run of UC-F4-05 (writer and reviewer agents) is outside the engine's deterministic code; this ticket delivers the commands the agents call and the collection of their reports, and the ticket graph gives T3.08 no prerequisite, so the templates, page creation and the language pack interface are taken as already merged.
-- [Q7](../../specs/07-questions/q7-several-language-packs-in-one-project.md) is open: the inventory is written to work with several packs, each scanning its own folders.
+- [❓ Q7](../../specs/07-questions/q7-several-language-packs-in-one-project.md) is open: the inventory is written to work with several packs, each scanning its own folders.
 - BLOCKER, for the person at approval: PythonPack.scan returns nothing today, and wiring the new scanner needs two lines in src/hscaffold/extension/pack/python/python.py, which open ticket T5.28 holds. No task of this plan lists that file. K20 reports it in blocked_by (TKT-19) and the run can adopt it only once T5.28 no longer holds it. Acceptance criterion 1 depends on it, and K22, K24, K27, K28 and their documentation wait for K20. Running T3.08 after T5.28 is merged avoids the stop.
 - Some README.md files and .graphify/ folders given to K29, K30 and K31 are also held by open tickets: module/spec and the two packs by T5.28, command by T5.07. They are given all the same, because TKT-16 treats READMEs and graphs as mergeable files that hold nothing and check_plan.py requires one owner for each. Expect a merge of their text and a redrawn graph.
 - The plan goes beyond the places TICKET.md lists: the models of src/hscaffold/model/ (pack, configuration, specifications), src/hscaffold/extension/pack/pack.py and scanner.py, src/hscaffold/module/spec/exception/ and src/hscaffold/command/spec/spec.py. The layers (D54) and the model rule (D37) leave no other place for them.
@@ -62,7 +62,7 @@ No command was run while planning: the plan has not been through check_plan.py.
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -109,7 +109,7 @@ No command was run while planning: the plan has not been through check_plan.py.
 | 6 | [K29](#k29) README of the specifications module | 📝 doc-writer | [K24](#k24), [K25](#k25), [K26](#k26), [K27](#k27) | none |
 | 7 | [K30](#k30) README of the commands | 📝 doc-writer | [K28](#k28) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -221,7 +221,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests: code item kinds, last line and the base scanner of a pack
 
@@ -563,6 +563,7 @@ SpecInventoryItem (hscaffold.model.module.spec.inventory.item.item): kind: CodeI
 
 **Brief:**
 
+~~~~text
 Write the tests of the coverage file of an owner and of the validity of a Covered by cell.
 
 Specifications: docs/specs/02-functional/f04-specifications/data/e-f4-03-coverage-row.md (E-F4-03: fields, storage, format), docs/specs/02-functional/f04-specifications/use-cases/uc-f4-05-specify-existing-code-from-the-code.md (UC-F4-05, flows 2b, 4a, 7a, 7b), docs/specs/02-functional/f04-specifications/business-rules/br-f4-05-every-item-the-code-adds-is-specified.md (BR-F4-05). Rules: AGENT.md, its first section and "Tests".
@@ -576,27 +577,28 @@ Do:
 Interface (the tests and the code meet on it): Module hscaffold.module.spec.coverage.file.file
 - class SpecCoverageFile: the coverage file of one owner.
   - __init__(self, root: Path, folder: str, owner: str, logger: Optional[Logger] = None) -> None; folder is specs.retro.folder
-  - attributes path: Path (&lt;root>/&lt;folder>/coverage/&lt;owner>.md) and relative: str (the same from the root, with "/")
+  - attributes path: Path (<root>/<folder>/coverage/<owner>.md) and relative: str (the same from the root, with "/")
   - exists(self) -> bool
   - rows(self) -> List[SpecCoverageRow]: [] when the file does not exist; raises SESpecCoverageUnreadable.
   - write(self, items: List[SpecInventoryItem], scanned: List[CodeItemKind]) -> int: creates the file, or adds only the rows of items it does not hold and refreshes its two Scanned lines; never changes another line; returns the number of rows added; writes nothing when nothing changes. Two items with the same kind, name and file are one row.
 - Text of a new file:
-  # Coverage of &lt;owner>
+  # Coverage of <owner>
   (blank)
-  **Scanned:** &lt;kinds joined by ", ", or none>
-  **Not scanned:** &lt;the kinds of route, job, event, state, screen no pack scans, or none>
+  **Scanned:** <kinds joined by ", ", or none>
+  **Not scanned:** <the kinds of route, job, event, state, screen no pack scans, or none>
   (blank)
   | Kind | Item | Evidence | Covered by |
   | --- | --- | --- | --- |
-  | route | POST /v1/imports | [src/api/imports.py#L42](&lt;relative path to the file>#L42) |  |
+  | route | POST /v1/imports | [src/api/imports.py#L42](<relative path to the file>#L42) |  |
   The two Scanned lines are separate paragraphs, with a blank line between them. "|" in a cell is written "\|". The kind of a GAP item is written "unreadable". Line breaks are "\n".
 
 Module hscaffold.module.spec.coverage.cell.cell
 - class SpecCoverageCell: __init__(self, root: Path, tree: SpecTree, logger: Optional[Logger] = None) -> None
   - reason(self, text: str, file: Path) -> Optional[str]: None when the cell is valid, else why it is not, in one sentence; file is the coverage file the links are relative to. An empty cell gives "the Covered by cell is empty.".
-  - Valid: specification IDs separated by commas that each have a page; "🛠️ technical: [page](link#anchor)" with an existing page inside the project and an existing anchor; "🚫 not specified: D&lt;n>" with an existing decision. The variation selector U+FE0F of the icons is ignored.
+  - Valid: specification IDs separated by commas that each have a page; "🛠️ technical: [page](link#anchor)" with an existing page inside the project and an existing anchor; "🚫 not specified: D<n>" with an existing decision. The variation selector U+FE0F of the icons is ignored.
 
 Models: SpecInventoryItem(kind, name, file, line, citations=[], owner="unowned", pack) in hscaffold.model.module.spec.inventory.item.item; SpecCoverageRow(kind, item, file, evidence_line, covered_by="", row_line) in hscaffold.model.module.spec.coverage.row.row. Error: SESpecCoverageUnreadable in hscaffold.module.spec.exception.
+~~~~
 
 ### <a id="k10"></a>K10: Tests: the coverage skeleton and check
 
@@ -687,6 +689,7 @@ DrawnFact (hscaffold.model.module.spec.drawing.fact.fact): section: str, text: s
 
 **Brief:**
 
+~~~~text
 Write the tests of the collection of the agents' findings.
 
 Specifications: docs/specs/02-functional/f04-specifications/use-cases/uc-f4-07-collect-the-findings-of-a-retro-spec-run.md (UC-F4-07, every flow and criterion), docs/specs/02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md (BR-F4-04). Rules: AGENT.md, its first section and "Tests".
@@ -700,18 +703,19 @@ Do:
 Interface (the tests and the code meet on it): Module hscaffold.module.spec.coverage.finding.finding
 - class SpecRetroFindings(SpecFlow):
   - __init__(self, roots: ScopeRoots, folder: Optional[str] = None, console: Optional[TerminalConsole] = None, logger: Optional[Logger] = None) -> None
-  - findings(self, journals: List[str], date: Optional[str] = None, out: Optional[str] = None) -> ExitCode: journals are paths relative to the project root or absolute; date is YYYY-MM-DD, today when None; out is a page relative to the project root, &lt;specs.retro.folder>/runs/&lt;date>.md when None.
-- Journal: a JSON object whose key "reports" is a non-empty list of objects read as RetroReport; other keys of the journal are ignored. A journal that cannot be read, or with no valid "reports", is printed as "Skipped &lt;journal>: &lt;reason>". When none remains: SESpecJournalMissing (exit 2). A bad date: SESpecDateInvalid (exit 2). An out outside the project: SESpecFolderInvalid (exit 2).
+  - findings(self, journals: List[str], date: Optional[str] = None, out: Optional[str] = None) -> ExitCode: journals are paths relative to the project root or absolute; date is YYYY-MM-DD, today when None; out is a page relative to the project root, <specs.retro.folder>/runs/<date>.md when None.
+- Journal: a JSON object whose key "reports" is a non-empty list of objects read as RetroReport; other keys of the journal are ignored. A journal that cannot be read, or with no valid "reports", is printed as "Skipped <journal>: <reason>". When none remains: SESpecJournalMissing (exit 2). A bad date: SESpecDateInvalid (exit 2). An out outside the project: SESpecFolderInvalid (exit 2).
 - Page:
-  # Findings of the retro-spec run of &lt;date>
-  ## &lt;owner>, the owners sorted
+  # Findings of the retro-spec run of <date>
+  ## <owner>, the owners sorted
   ### Probable bugs, ### Unsourced facts, ### Open questions, ### Remaining, ### Harness problems, in this order
-  one line per note: "- &lt;text> (source: &lt;source>, journal: &lt;journal file name>)"
+  one line per note: "- <text> (source: <source>, journal: <journal file name>)"
   A list no report of the owner gives reads "not reported"; a list given empty reads "None.". A blank line separates the blocks.
 - The same owner, list, text and source are one line, with the first journal. A page that exists is merged: its lines stay, the new ones are added after them.
-- Prints "&lt;page>" then per owner "&lt;owner>\t&lt;n> probable bugs\t&lt;n> unsourced facts\t&lt;n> open questions\t&lt;n> remaining\t&lt;n> harness problems"; returns ExitCode.SUCCESS. When the page cannot be written, prints the reason then the page's text and returns ExitCode.FAILURE.
+- Prints "<page>" then per owner "<owner>\t<n> probable bugs\t<n> unsourced facts\t<n> open questions\t<n> remaining\t<n> harness problems"; returns ExitCode.SUCCESS. When the page cannot be written, prints the reason then the page's text and returns ExitCode.FAILURE.
 
 RetroReport (hscaffold.model.module.spec.retro.report.report): keys owner, role (writer or reviewer), and the optional lists probable-bugs, unsourced-facts, open-questions, remaining, harness-problems of RetroNote {source, text}; an absent list is None. Errors SESpecJournalMissing, SESpecDateInvalid, SESpecFolderInvalid in hscaffold.module.spec.exception.
+~~~~
 
 ### <a id="k13"></a>K13: Tests: the gate and its Git base
 
@@ -1163,6 +1167,7 @@ SpecInventoryItem (hscaffold.model.module.spec.inventory.item.item): kind: CodeI
 
 **Brief:**
 
+~~~~text
 Write the coverage file of an owner, read and written by one class, and the judge of a Covered by cell, which the coverage check and the gate share.
 
 Specifications: docs/specs/02-functional/f04-specifications/data/e-f4-03-coverage-row.md (E-F4-03), docs/specs/02-functional/f04-specifications/use-cases/uc-f4-05-specify-existing-code-from-the-code.md (UC-F4-05, flows 2b, 4a, 7a, 7b), docs/specs/02-functional/f04-specifications/business-rules/br-f4-05-every-item-the-code-adds-is-specified.md (BR-F4-05). Rules: AGENT.md, its first section (one class per entity) and "Logging".
@@ -1172,27 +1177,28 @@ Do: read and write through `TextFile` (hscaffold.core.file.text.text); look IDs 
 Interface (the tests and the code meet on it): Module hscaffold.module.spec.coverage.file.file
 - class SpecCoverageFile: the coverage file of one owner.
   - __init__(self, root: Path, folder: str, owner: str, logger: Optional[Logger] = None) -> None; folder is specs.retro.folder
-  - attributes path: Path (&lt;root>/&lt;folder>/coverage/&lt;owner>.md) and relative: str (the same from the root, with "/")
+  - attributes path: Path (<root>/<folder>/coverage/<owner>.md) and relative: str (the same from the root, with "/")
   - exists(self) -> bool
   - rows(self) -> List[SpecCoverageRow]: [] when the file does not exist; raises SESpecCoverageUnreadable.
   - write(self, items: List[SpecInventoryItem], scanned: List[CodeItemKind]) -> int: creates the file, or adds only the rows of items it does not hold and refreshes its two Scanned lines; never changes another line; returns the number of rows added; writes nothing when nothing changes. Two items with the same kind, name and file are one row.
 - Text of a new file:
-  # Coverage of &lt;owner>
+  # Coverage of <owner>
   (blank)
-  **Scanned:** &lt;kinds joined by ", ", or none>
-  **Not scanned:** &lt;the kinds of route, job, event, state, screen no pack scans, or none>
+  **Scanned:** <kinds joined by ", ", or none>
+  **Not scanned:** <the kinds of route, job, event, state, screen no pack scans, or none>
   (blank)
   | Kind | Item | Evidence | Covered by |
   | --- | --- | --- | --- |
-  | route | POST /v1/imports | [src/api/imports.py#L42](&lt;relative path to the file>#L42) |  |
+  | route | POST /v1/imports | [src/api/imports.py#L42](<relative path to the file>#L42) |  |
   The two Scanned lines are separate paragraphs, with a blank line between them. "|" in a cell is written "\|". The kind of a GAP item is written "unreadable". Line breaks are "\n".
 
 Module hscaffold.module.spec.coverage.cell.cell
 - class SpecCoverageCell: __init__(self, root: Path, tree: SpecTree, logger: Optional[Logger] = None) -> None
   - reason(self, text: str, file: Path) -> Optional[str]: None when the cell is valid, else why it is not, in one sentence; file is the coverage file the links are relative to. An empty cell gives "the Covered by cell is empty.".
-  - Valid: specification IDs separated by commas that each have a page; "🛠️ technical: [page](link#anchor)" with an existing page inside the project and an existing anchor; "🚫 not specified: D&lt;n>" with an existing decision. The variation selector U+FE0F of the icons is ignored.
+  - Valid: specification IDs separated by commas that each have a page; "🛠️ technical: [page](link#anchor)" with an existing page inside the project and an existing anchor; "🚫 not specified: D<n>" with an existing decision. The variation selector U+FE0F of the icons is ignored.
 
 Models: SpecInventoryItem(kind, name, file, line, citations=[], owner="unowned", pack) in hscaffold.model.module.spec.inventory.item.item; SpecCoverageRow(kind, item, file, evidence_line, covered_by="", row_line) in hscaffold.model.module.spec.coverage.row.row. Error: SESpecCoverageUnreadable in hscaffold.module.spec.exception.
+~~~~
 
 ### <a id="k31"></a>K31: READMEs of the Python and TypeScript packs
 
@@ -1323,6 +1329,7 @@ DrawnFact (hscaffold.model.module.spec.drawing.fact.fact): section: str, text: s
 
 **Brief:**
 
+~~~~text
 Write the collection of the agents' findings into the dated page of the run.
 
 Specifications: docs/specs/02-functional/f04-specifications/use-cases/uc-f4-07-collect-the-findings-of-a-retro-spec-run.md (UC-F4-07, every flow), docs/specs/02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md (BR-F4-04). Rules: AGENT.md, its first section and "Logging" (never log the text of a note).
@@ -1332,18 +1339,19 @@ Do: read the journals and the page with `TextFile`, write the page with `\n` lin
 Interface (the tests and the code meet on it): Module hscaffold.module.spec.coverage.finding.finding
 - class SpecRetroFindings(SpecFlow):
   - __init__(self, roots: ScopeRoots, folder: Optional[str] = None, console: Optional[TerminalConsole] = None, logger: Optional[Logger] = None) -> None
-  - findings(self, journals: List[str], date: Optional[str] = None, out: Optional[str] = None) -> ExitCode: journals are paths relative to the project root or absolute; date is YYYY-MM-DD, today when None; out is a page relative to the project root, &lt;specs.retro.folder>/runs/&lt;date>.md when None.
-- Journal: a JSON object whose key "reports" is a non-empty list of objects read as RetroReport; other keys of the journal are ignored. A journal that cannot be read, or with no valid "reports", is printed as "Skipped &lt;journal>: &lt;reason>". When none remains: SESpecJournalMissing (exit 2). A bad date: SESpecDateInvalid (exit 2). An out outside the project: SESpecFolderInvalid (exit 2).
+  - findings(self, journals: List[str], date: Optional[str] = None, out: Optional[str] = None) -> ExitCode: journals are paths relative to the project root or absolute; date is YYYY-MM-DD, today when None; out is a page relative to the project root, <specs.retro.folder>/runs/<date>.md when None.
+- Journal: a JSON object whose key "reports" is a non-empty list of objects read as RetroReport; other keys of the journal are ignored. A journal that cannot be read, or with no valid "reports", is printed as "Skipped <journal>: <reason>". When none remains: SESpecJournalMissing (exit 2). A bad date: SESpecDateInvalid (exit 2). An out outside the project: SESpecFolderInvalid (exit 2).
 - Page:
-  # Findings of the retro-spec run of &lt;date>
-  ## &lt;owner>, the owners sorted
+  # Findings of the retro-spec run of <date>
+  ## <owner>, the owners sorted
   ### Probable bugs, ### Unsourced facts, ### Open questions, ### Remaining, ### Harness problems, in this order
-  one line per note: "- &lt;text> (source: &lt;source>, journal: &lt;journal file name>)"
+  one line per note: "- <text> (source: <source>, journal: <journal file name>)"
   A list no report of the owner gives reads "not reported"; a list given empty reads "None.". A blank line separates the blocks.
 - The same owner, list, text and source are one line, with the first journal. A page that exists is merged: its lines stay, the new ones are added after them.
-- Prints "&lt;page>" then per owner "&lt;owner>\t&lt;n> probable bugs\t&lt;n> unsourced facts\t&lt;n> open questions\t&lt;n> remaining\t&lt;n> harness problems"; returns ExitCode.SUCCESS. When the page cannot be written, prints the reason then the page's text and returns ExitCode.FAILURE.
+- Prints "<page>" then per owner "<owner>\t<n> probable bugs\t<n> unsourced facts\t<n> open questions\t<n> remaining\t<n> harness problems"; returns ExitCode.SUCCESS. When the page cannot be written, prints the reason then the page's text and returns ExitCode.FAILURE.
 
 RetroReport (hscaffold.model.module.spec.retro.report.report): keys owner, role (writer or reviewer), and the optional lists probable-bugs, unsourced-facts, open-questions, remaining, harness-problems of RetroNote {source, text}; an absent list is None. Errors SESpecJournalMissing, SESpecDateInvalid, SESpecFolderInvalid in hscaffold.module.spec.exception.
+~~~~
 
 ### <a id="k27"></a>K27: The gate and its Git base
 
@@ -1468,7 +1476,7 @@ Do: list the six sub-commands with their options, what they print and their exit
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

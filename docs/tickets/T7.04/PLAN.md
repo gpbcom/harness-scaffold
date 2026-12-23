@@ -1,4 +1,4 @@
-# T7.04: What CI, hooks and branch protection enforce
+# 🎫 T7.04: What CI, hooks and branch protection enforce
 
 **Plan:** 🟢 Approved
 
@@ -9,21 +9,21 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [UC-F2-04](../../specs/02-functional/f02-project-adoption/use-cases/uc-f2-04-extract-what-ci-hooks-codeowners-and-branch-protection-enforce.md)
+- [📝 UC-F2-04](../../specs/02-functional/f02-project-adoption/use-cases/uc-f2-04-extract-what-ci-hooks-codeowners-and-branch-protection-enforce.md)
 - [Git host interface](../../technical/interfaces/git-host.md#operations)
-- [REQ-T08-03](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)
+- [📌 REQ-T08-03](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)
 - [📏 BR-F2-02 Every extracted rule cites its source file and line](../../specs/02-functional/f02-project-adoption/business-rules/br-f2-02-every-extracted-rule-cites-its-source-file-and-line.md)
 - [📏 BR-F2-04 A rule with no enforcer is listed as unenforced](../../specs/02-functional/f02-project-adoption/business-rules/br-f2-04-a-rule-with-no-enforcer-is-listed-as-unenforced.md)
 - [📏 BR-F2-05 The same rule from several sources is one rule with all its sources](../../specs/02-functional/f02-project-adoption/business-rules/br-f2-05-the-same-rule-from-several-sources-is-one-rule-with-all-its-sources.md)
 - [🗃️ E-F2-01 Extracted rule](../../specs/02-functional/f02-project-adoption/data/e-f2-01-extracted-rule.md)
 - [🗃️ E-F2-02 Rule source](../../specs/02-functional/f02-project-adoption/data/e-f2-02-rule-source.md)
 - [📌 REQ-T03-01 One interface for every Git host](../../specs/03-technical/t03-git-host-adapters/requirements/req-t03-01-one-interface-for-every-git-host.md)
-- [🏗️ GitHub adapter](../../technical/adapters/github.md)
-- [🏗️ GitLab adapter](../../technical/adapters/gitlab.md)
+- [GitHub adapter](../../technical/adapters/github.md)
+- [GitLab adapter](../../technical/adapters/gitlab.md)
 - [🔌 I-T03-01 Git host adapter interface](../../specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T7.04 adds the `pipeline` step of `hscaffold adopt` (UC-F2-04). It turns what CI jobs, pre-commit and Git hooks, CODEOWNERS and branch protection enforce into ExtractedRule entries. Each rule names its enforcer and cites its file and line, or its host resource. Every source the step cannot read is recorded in a new `AdoptState.not_read` list.
 
@@ -38,7 +38,7 @@ T7.01 is not in the main checkout yet. Its interfaces were read from its merged 
 
 The relayed user message ("Yes") answered the coordinator about claiming T7.02 to T7.06. It is not addressed to the planner, and nothing in this plan acts on it (TKT-19).
 
-## Assumptions
+## 🧐 Assumptions
 
 - The roadmap row names UC-F2-04, REQ-T03-01 and REQ-T08-03; BR-F2-02, BR-F2-04 and BR-F2-05 are taken from the "Business rules" of UC-F2-04, and the merge itself of BR-F2-05 is left to the review ticket where the use case does not require it here.
 - UC-F2-04 names the operation `ci_files`, while the design page of the Git host interface names it `pipeline_files`; the ticket follows the design page.
@@ -65,7 +65,7 @@ The relayed user message ("Yes") answered the coordinator about claiming T7.02 t
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -99,7 +99,7 @@ The relayed user message ("Yes") answered the coordinator about claiming T7.02 t
 | 6 | [K14](#k14) Pipeline step of adopt | 🐍 implementer | [K07](#k07), [K09](#k09), [K11](#k11), [K12](#k12), [K13](#k13) | [K15](#k15) |
 | 7 | [K15](#k15) README of the adoption module | 📝 doc-writer | [K14](#k14) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -171,7 +171,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the PipelineJob model and the pipeline read errors
 
@@ -928,7 +928,7 @@ Update the README of src/hscaffold/module/adoption/ for the new pipeline step, w
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

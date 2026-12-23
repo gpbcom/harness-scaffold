@@ -1,6 +1,6 @@
-# T9.01: Binaries for every platform, progress
+# 🎫 T9.01: Binaries for every platform, progress
 
-**Status:** 🟡 Planned
+**Status:** 📋 Planned
 
 <!-- ticket:specs -->
 ## 📚 Specifications
@@ -13,12 +13,12 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📜 D17 Install channels](../../specs/06-decisions/distribution/d17-install-channels.md)
 - [📜 D8 Apache-2.0 licence](../../specs/06-decisions/vision/d8-apache-2-licence.md)
 - [📌 REQ-T01-03 Every command can run again and does nothing twice](../../specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)
-- [📦 T10 Distribution](../../specs/03-technical/t10-distribution/README.md)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
-- [📜 Licences of dependencies](../../specs/05-non-functional/licences-of-dependencies.md#measure)
+- [⚙️ T10 Distribution](../../specs/03-technical/t10-distribution/README.md)
+- [Platforms](../../specs/05-non-functional/platforms.md#measure)
+- [Licences of dependencies](../../specs/05-non-functional/licences-of-dependencies.md#measure)
 <!-- /ticket:specs -->
 
-## 📝 Events
+## 📆 Events
 
 | Time | Event | By | Result |
 | --- | --- | --- | --- |

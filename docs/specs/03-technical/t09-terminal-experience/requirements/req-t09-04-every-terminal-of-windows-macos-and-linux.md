@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 Harness-Scaffold must work in the usual terminal of Windows, macOS and Linux, and its tests and its CI must run on the three systems, for both the Python package and the frozen binary.
 
-## Why
+## 💭 Why
 
 [U04](../../../01-users/personas/u04-platform-engineer.md) installs the tool "the same way on every platform". The first phase puts CI on Windows, macOS and Linux (T0.03), so that a test that fails on one system turns that job red. The terminal is where systems differ most: the Windows console, the encodings, the colour support and the way a pseudo-terminal is made.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given Windows Terminal, PowerShell and `cmd.exe`, when `hscaffold --version` and a wizard screen run, then they show correctly, and a terminal with a legacy console is handled by the kit (no raw escape code shown).
 2. Given macOS Terminal and iTerm2 (Proposed list), when the same commands run, then they show correctly.
@@ -23,25 +23,25 @@ Harness-Scaffold must work in the usual terminal of Windows, macOS and Linux, an
 7. Given the CI of the repository, when a pull request is opened, then the terminal tests run on a Windows, a macOS and a Linux job, and a failure on one blocks the merge.
 8. Given the frozen binary of [REQ-T10-01](../../../03-technical/t10-distribution/requirements/req-t10-01-frozen-binaries-for-every-platform.md), when the same commands run on a clean machine of each system, then they behave as the Python package does.
 
-## Measure
+## 📊 Measure
 
 Number of systems where the terminal tests pass: 3 of 3 on every pull request. A short manual check of the list in criteria 1 to 4 once before each release (Proposed).
 
-## Priority
+## 🚦 Priority
 
 Must: the first phase delivers the three-system CI, and every later phase relies on it.
 
-## Capabilities served
+## 🔗 Capabilities served
 
 [T9 Terminal experience](../../../03-technical/t09-terminal-experience/README.md) is the capability. It serves every command of [F1 Project setup](../../../02-functional/f01-project-setup/README.md) to [F8 QA persona fleet](../../../02-functional/f08-qa-persona-fleet/README.md), and [T10 Distribution](../../../03-technical/t10-distribution/README.md) (the same behaviour in the frozen binary).
 
-## Tests
+## 🧪 Tests
 
 - CI matrix of three jobs (T0.03), each running the terminal tests of `tests/core/terminal/` with a pseudo-terminal on Linux and macOS and the console API or a redirected stream on Windows.
 - Tests that set `LANG`, `PYTHONIOENCODING` and the Windows code page to a non-UTF-8 value.
 - The smoke tests of the installed binary in P9 ([REQ-T10-07](../../../03-technical/t10-distribution/requirements/req-t10-07-one-release-pipeline-for-every-channel.md)).
 
-## Open questions
+## ❓ Open questions
 
 None. The minimum Python version of the PyPI package is [Q1](../../../07-questions/q1-minimum-python-version.md); it does not change this requirement.
 

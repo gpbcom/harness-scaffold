@@ -1,8 +1,8 @@
-# T4.14: Implementation choices
+# 🎫 T4.14: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - The adapter implements the interface of T4.08 and passes its contract suite on a recorded API, never the real Notion in CI ([TICKET.md](TICKET.md), acceptance criteria 1 and 2).
 - Standard library only for the HTTP client, no new dependency (brief of K07, [`PLAN.md`](PLAN.md)).
@@ -12,25 +12,25 @@
 - One class per file and at most five files per folder ([`AGENT.md`](../../../AGENT.md), File shape).
 - A project that does not choose Notion sees no change (acceptance criterion 8).
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | How the client talks HTTP | `urllib.request`, `HTTPError` caught first | `http.client` or a new library | More status-handling code |
-| [D2](#d2) | Where errors are logged | At each raise site | Inside the error builders | A few repeated log lines |
-| [D3](#d3) | What an unreachable error quotes | The exception class name | The OS error text | Less detail on the cause |
-| [D4](#d4) | Which failures count as unreachable | One outer `try` over `OSError` and `HTTPException` | A narrower catch | A deeper nest |
-| [D5](#d5) | How project-tool errors are raised | Explicit log then `raise` | `raise self._error(...)` | A few lines per site |
-| [D6](#d6) | The schema of the database | Cached, reset after a PATCH of the database | Read before every operation | A stale schema if edited during a run |
-| [D7](#d7) | The database id in a path | `quote(..., safe="")` in `_schema` and `_query` | Escape in `NotionClient.request` | The escaping is written twice |
-| [D8](#d8) | Relations as roadmap IDs | Read each related page not in the batch | Show raw page ids | One extra GET per related page |
-| [D9](#d9) | Creating a page | One POST, status only when the backlog option exists | Always set the status, or create then PATCH | A page may carry no status |
-| [D10](#d10) | Shared private helpers | `_query`, `_read_page`, `_patch_page`, `_item`... | Inline calls or a second class | A long file |
-| [D11](#d11) | Typing of option lists in tests | `List[JsonValue]` | `cast` or `type: ignore` | None noted |
-| [D12](#d12) | The truncated-answer test | A one-shot raw socket server | A mode in the stand-in | Socket code in the test |
-| [D13](#d13) | How the READMEs document the adapter | Tables, the real messages, capabilities as needed | Prose lists, or claiming the grants are read | Text can drift from the code |
+| [📜 D1](#d1) | How the client talks HTTP | `urllib.request`, `HTTPError` caught first | `http.client` or a new library | More status-handling code |
+| [📜 D2](#d2) | Where errors are logged | At each raise site | Inside the error builders | A few repeated log lines |
+| [📜 D3](#d3) | What an unreachable error quotes | The exception class name | The OS error text | Less detail on the cause |
+| [📜 D4](#d4) | Which failures count as unreachable | One outer `try` over `OSError` and `HTTPException` | A narrower catch | A deeper nest |
+| [📜 D5](#d5) | How project-tool errors are raised | Explicit log then `raise` | `raise self._error(...)` | A few lines per site |
+| [📜 D6](#d6) | The schema of the database | Cached, reset after a PATCH of the database | Read before every operation | A stale schema if edited during a run |
+| [📜 D7](#d7) | The database id in a path | `quote(..., safe="")` in `_schema` and `_query` | Escape in `NotionClient.request` | The escaping is written twice |
+| [📜 D8](#d8) | Relations as roadmap IDs | Read each related page not in the batch | Show raw page ids | One extra GET per related page |
+| [📜 D9](#d9) | Creating a page | One POST, status only when the backlog option exists | Always set the status, or create then PATCH | A page may carry no status |
+| [📜 D10](#d10) | Shared private helpers | `_query`, `_read_page`, `_patch_page`, `_item`... | Inline calls or a second class | A long file |
+| [📜 D11](#d11) | Typing of option lists in tests | `List[JsonValue]` | `cast` or `type: ignore` | None noted |
+| [📜 D12](#d12) | The truncated-answer test | A one-shot raw socket server | A mode in the stand-in | Socket code in the test |
+| [📜 D13](#d13) | How the READMEs document the adapter | Tables, the real messages, capabilities as needed | Prose lists, or claiming the grants are read | Text can drift from the code |
 
-## <a id="d1"></a>D1: How the client talks HTTP
+## <a id="d1"></a>📜 D1: How the client talks HTTP
 
 **Chosen:** `urllib.request`, with `HTTPError` caught first and its body and `Retry-After` read from it · **Where:** [`client.py:166`](../../../src/hscaffold/adapter/pm/notion/client/client.py#L166) · **Source:** K07
 
@@ -44,7 +44,7 @@
 
 **Revisit when:** another adapter needs the same client and a shared one is worth a dependency.
 
-## <a id="d2"></a>D2: Where errors are logged
+## <a id="d2"></a>📜 D2: Where errors are logged
 
 **Chosen:** the builders [`_unauthorised`](../../../src/hscaffold/adapter/pm/notion/client/client.py#L83) and [`_unreachable`](../../../src/hscaffold/adapter/pm/notion/client/client.py#L97) do not log, and each raise site logs at `ERROR` just before it · **Source:** K07
 
@@ -57,7 +57,7 @@
 
 **Revisit when:** the scanner learns to accept a logging builder.
 
-## <a id="d3"></a>D3: What an unreachable error quotes
+## <a id="d3"></a>📜 D3: What an unreachable error quotes
 
 **Chosen:** only the exception class name for an `OSError` cause, in [`_send`](../../../src/hscaffold/adapter/pm/notion/client/client.py#L166) · **Source:** K07
 
@@ -70,7 +70,7 @@
 
 **Revisit when:** the token check of the follow-up is added.
 
-## <a id="d4"></a>D4: Which failures count as unreachable
+## <a id="d4"></a>📜 D4: Which failures count as unreachable
 
 **Chosen:** one outer `try` around both the `urlopen` call and the read of the `HTTPError` body, catching `(OSError, HTTPException)` · **Where:** [`client.py:192-201`](../../../src/hscaffold/adapter/pm/notion/client/client.py#L192-L201) · **Source:** fix after round 1 of the review
 
@@ -84,7 +84,7 @@
 
 **Revisit when:** the client is split.
 
-## <a id="d5"></a>D5: How project-tool errors are raised
+## <a id="d5"></a>📜 D5: How project-tool errors are raised
 
 **Chosen:** an explicit `self.logger.error` then `raise`, not the base `_error` helper · **Where:** [`notion.py:91`](../../../src/hscaffold/adapter/pm/notion/notion.py#L91) and [`move_item`](../../../src/hscaffold/adapter/pm/notion/notion.py#L571) · **Source:** K09
 
@@ -98,7 +98,7 @@
 
 **Revisit when:** the scanner exempts the base helper.
 
-## <a id="d6"></a>D6: The schema of the database
+## <a id="d6"></a>📜 D6: The schema of the database
 
 **Chosen:** the schema is cached in `self.database` and reset to `None` after a PATCH of the database (`ensure_labels`, `add_relation_properties`) · **Where:** [`notion.py:111`](../../../src/hscaffold/adapter/pm/notion/notion.py#L111) · **Source:** K09
 
@@ -112,7 +112,7 @@
 
 **Revisit when:** a run is long enough for people to edit the database under it.
 
-## <a id="d7"></a>D7: The database id in a path
+## <a id="d7"></a>📜 D7: The database id in a path
 
 **Chosen:** `quote(database_id, safe="")` in `_schema` and `_query` · **Where:** [`notion.py:121`](../../../src/hscaffold/adapter/pm/notion/notion.py#L121), [`notion.py:188`](../../../src/hscaffold/adapter/pm/notion/notion.py#L188) · **Source:** fix after round 1 of the review
 
@@ -126,7 +126,7 @@
 
 **Revisit when:** a third call uses the id.
 
-## <a id="d8"></a>D8: Relations as roadmap IDs
+## <a id="d8"></a>📜 D8: Relations as roadmap IDs
 
 **Chosen:** [`_roadmap_ids`](../../../src/hscaffold/adapter/pm/notion/notion.py#L244) reads each related page not already in the batch · **Source:** K09
 
@@ -140,7 +140,7 @@
 
 **Revisit when:** items have many relations (see the 25-entry follow-up).
 
-## <a id="d9"></a>D9: Creating a page
+## <a id="d9"></a>📜 D9: Creating a page
 
 **Chosen:** `create_item` and `file_issue` send properties, children and parent body in one POST, with the status set only when the backlog option exists · **Where:** [`notion.py:455`](../../../src/hscaffold/adapter/pm/notion/notion.py#L455) · **Source:** K09
 
@@ -154,7 +154,7 @@
 
 **Revisit when:** creation is retried safely (see the duplicate follow-up).
 
-## <a id="d10"></a>D10: Shared private helpers
+## <a id="d10"></a>📜 D10: Shared private helpers
 
 **Chosen:** `_query` (cursor loop), `_read_page`, `_patch_page`, `_roadmap_ids`, `_item` and `_set_status` keep each public operation short · **Where:** [`notion.py:179`](../../../src/hscaffold/adapter/pm/notion/notion.py#L179) · **Source:** K09
 
@@ -168,7 +168,7 @@
 
 **Revisit when:** the file passes what a reviewer can read in one sitting.
 
-## <a id="d11"></a>D11: Typing of option lists in tests
+## <a id="d11"></a>📜 D11: Typing of option lists in tests
 
 **Chosen:** `List[JsonValue]`, building the list under an explicit annotation · **Where:** [`test_database.py:20`](../../../tests/adapter/pm/notion/database/test_database.py#L20) · **Source:** K03
 
@@ -181,7 +181,7 @@
 
 **Revisit when:** `JsonValue` becomes covariant in its lists.
 
-## <a id="d12"></a>D12: The truncated-answer test
+## <a id="d12"></a>📜 D12: The truncated-answer test
 
 **Chosen:** a raw one-shot socket server in a thread, its handler a private method · **Where:** [`test_client.py`](../../../tests/adapter/pm/notion/client/test_client.py) (`_serve_once`) · **Source:** fix after round 1 of the review
 
@@ -195,7 +195,7 @@
 
 **Revisit when:** the stand-in gains a failure mode, or with the timeout follow-up.
 
-## <a id="d13"></a>D13: How the READMEs document the adapter
+## <a id="d13"></a>📜 D13: How the READMEs document the adapter
 
 **Chosen:** tables for the mapping and errors, the real 401 and 403 messages quoted, the token as four capabilities reported as needed and not read, doctor described as wired by P6, and the graph's connected nodes counted from the redraw · **Where:** [`README.md`](../../../src/hscaffold/adapter/pm/notion/README.md) · **Source:** K10, K11, K12 and the fixes
 
@@ -211,7 +211,7 @@ K11 named the database in the existing `project` row of [`model/config/README.md
 
 **Revisit when:** P6 wires `doctor`.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 - The recorded API is a local stand-in server: supports [D12](#d12) and the contract tests.
 - `project-management.project` holds the database id and the adapter never creates one: supports [D5](#d5) and [D7](#d7).

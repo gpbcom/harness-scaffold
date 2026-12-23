@@ -7,15 +7,15 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [UC-F1-07 Generate the skeleton and the harness](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md#main-flow)
-- [REQ-T02-05 Variants of a pack for other tools](../../specs/03-technical/t02-language-packs/requirements/req-t02-05-variants-of-a-pack-for-other-tools.md)
-- [D39](../../specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md#choice)
-- [I-T02-01 Language pack interface](../../specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md#operations)
-- [REQ-T07-01](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-01-templates-rendered-with-the-project-s-configuration.md)
-- [REQ-T07-02](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-02-manifest-of-managed-files.md)
-- [REQ-T07-03](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-03-overrides-merged-at-every-generation.md)
-- [UC-F1-07](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md#error-flows)
-- [E-F1-02 Setup step](../../specs/02-functional/f01-project-setup/data/e-f1-02-setup-step.md)
+- [📝 UC-F1-07 Generate the skeleton and the harness](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md#main-flow)
+- [📌 REQ-T02-05 Variants of a pack for other tools](../../specs/03-technical/t02-language-packs/requirements/req-t02-05-variants-of-a-pack-for-other-tools.md)
+- [📜 D39](../../specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md#choice)
+- [🔌 I-T02-01 Language pack interface](../../specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md#operations)
+- [📌 REQ-T07-01](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-01-templates-rendered-with-the-project-s-configuration.md)
+- [📌 REQ-T07-02](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-02-manifest-of-managed-files.md)
+- [📌 REQ-T07-03](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-03-overrides-merged-at-every-generation.md)
+- [📝 UC-F1-07](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md#error-flows)
+- [🗃️ E-F1-02 Setup step](../../specs/02-functional/f01-project-setup/data/e-f1-02-setup-step.md)
 - [📝 UC-F1-07 Generate the skeleton and the harness](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md)
 - [🔀 FL-F1-01 Set up an empty project](../../specs/02-functional/f01-project-setup/flows/fl-f1-01-set-up-an-empty-project.md)
 - [📏 BR-F1-01 Nothing is written before the summary is confirmed](../../specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md)
@@ -33,12 +33,12 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📌 REQ-T01-04 Logs on stderr, a stable stdout for scripts](../../specs/03-technical/t01-engine-core/requirements/req-t01-04-logs-on-stderr-a-stable-stdout-for-scripts.md)
 - [📜 D10 `init` creates the harness and the project skeleton](../../specs/06-decisions/product/d10-init-creates-the-harness-and-the-skeleton.md)
 - [📜 D39 The toolchain of each language pack is chosen in the wizard](../../specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md)
-- [⏱️ Performance](../../specs/05-non-functional/performance.md#measure)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
-- [🔁 Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
+- [Performance](../../specs/05-non-functional/performance.md#measure)
+- [Platforms](../../specs/05-non-functional/platforms.md#measure)
+- [Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T2.07 builds the generation of UC-F1-07 in `src/hscaffold/modules/setup/` as 20 tasks in 5 waves.
 
@@ -59,7 +59,7 @@ K06 depends on no task, so the waves computed from this graph put it in wave 1 a
 
 The relayed user request asked nothing of this planner, and nothing in the plan was changed for it (TKT-19).
 
-## Assumptions
+## 🧐 Assumptions
 
 - The interface of T2.01 to T2.04, T2.10 and T2.11 is not committed on origin/develop yet (planner facts), so calls to the registry, packs and adapters are read from I-T02-01 and the T07 pages and checked at planning.
 - The step order, exit code 130 on Ctrl+C, refusal to overwrite an unmanaged file, git-init that never commits or adds a remote, and the skeleton file lists are Proposed in UC-F1-07 and S-F1-04, taken as written for the reviewer to check.
@@ -92,7 +92,7 @@ The relayed user request asked nothing of this planner, and nothing in the plan 
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -125,7 +125,7 @@ The relayed user request asked nothing of this planner, and nothing in the plan 
 | 4 | [K19](#k19) Build SetupGeneration, the generation entry of init | 🐍 implementer | [K09](#k09), [K10](#k10), [K16](#k16), [K17](#k17), [K18](#k18) | [K20](#k20) |
 | 5 | [K20](#k20) READMEs and graphs of modules/setup and tests/e2e | 📝 doc-writer | [K19](#k19) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -189,7 +189,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of PackSet: the packs of harness.yaml with their toolchain and folders
 
@@ -971,10 +971,10 @@ It builds on:
 **Brief:**
 
 Build StepPerformer as the interface pins it, so that tests/setup/performers/ passes. It is the SetupStepRunner of T2.09 that performs each generation step by its kind with match/case: git-init, skeleton, module, harness, ci and verify. It shows the step's progress bar with its title and file count through the existing ProgressTracker, rich in a terminal and plain lines with NO_COLOR or no terminal. It advances the bar once per file written. A module or Git-host adapter not built yet is skipped with its reason. A failure ends the bar as failed with its cause, and the error is raised again for SetupSequence to record. It applies:
-- [UC-F1-07](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md) (main flow, alternative flow 1a, error flows);
-- [S-F1-04](docs/specs/02-functional/f01-project-setup/screens/s-f1-04-generation-progress.md);
-- [REQ-T09-01](docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-01-rich-prompts-summaries-and-progress-bars.md), [REQ-T09-03](docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-03-plain-output-without-a-tty-or-with-no-color.md) and [REQ-T09-07](docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-07-colours-and-icons-in-every-output.md);
-- [BR-F1-05](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-05-each-step-can-run-again-and-skips-what-is-done.md), [BR-F3-01](docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-01-a-managed-file-belongs-to-the-tool.md) and [D39](docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md).
+- [📝 UC-F1-07](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md) (main flow, alternative flow 1a, error flows);
+- [🖥️ S-F1-04](docs/specs/02-functional/f01-project-setup/screens/s-f1-04-generation-progress.md);
+- [📌 REQ-T09-01](docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-01-rich-prompts-summaries-and-progress-bars.md), [REQ-T09-03](docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-03-plain-output-without-a-tty-or-with-no-color.md) and [REQ-T09-07](docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-07-colours-and-icons-in-every-output.md);
+- [📏 BR-F1-05](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-05-each-step-can-run-again-and-skips-what-is-done.md), [BR-F3-01](docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-01-a-managed-file-belongs-to-the-tool.md) and [D39](docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md).
 
 If T2.09's SetupStepRunner is missing on the branch, report it in blocked_by. Do not catch KeyboardInterrupt: an interrupted step stays running for the next run. Follow AGENT.md (file shape, banners, docstrings, logging, typing, match/case on enums). Change no file outside this task's list.
 
@@ -1101,7 +1101,7 @@ Update tests/e2e/README.md to say what tests/e2e/generations/ checks: acceptance
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

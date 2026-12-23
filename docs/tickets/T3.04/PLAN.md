@@ -1,4 +1,4 @@
-# T3.04: Byte budget of what every session loads
+# 🎫 T3.04: Byte budget of what every session loads
 
 **Plan:** 🟢 Approved
 
@@ -9,23 +9,23 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [UC-F7-07](../../specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-07-keep-what-every-session-loads-under-its-byte-budget.md)
-- [BR-F7-02](../../specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-02-what-every-session-loads-stays-under-its-byte-budget.md)
-- [S-F7-01](../../specs/02-functional/f07-rules-and-enforcement/screens/s-f7-01-rules-check-report.md)
+- [📝 UC-F7-07](../../specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-07-keep-what-every-session-loads-under-its-byte-budget.md)
+- [📏 BR-F7-02](../../specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-02-what-every-session-loads-stays-under-its-byte-budget.md)
+- [🖥️ S-F7-01](../../specs/02-functional/f07-rules-and-enforcement/screens/s-f7-01-rules-check-report.md)
 - [📏 BR-F7-04 Rules are rendered for each AI coding tool](../../specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-04-rules-are-rendered-for-each-ai-coding-tool.md)
 - [🗃️ E-F7-01 Rule](../../specs/02-functional/f07-rules-and-enforcement/data/e-f7-01-rule.md)
 - [🔌 I-T01-01 Command line](../../specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md)
 - [🔌 I-T01-02 `harness.yaml` schema](../../specs/03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md)
 - [🔌 I-T05-01 AI coding tool adapter interface](../../specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md)
-- [⏱️ Performance](../../specs/05-non-functional/performance.md#statement)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md)
+- [Performance](../../specs/05-non-functional/performance.md#statement)
+- [Platforms](../../specs/05-non-functional/platforms.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T3.04 adds the byte budget of what every session loads. It is built in layers, tests first: the `rules.budget` section of harness.yaml (RuleBudgetConfig, defaults 48,500 and 12,000), the models of the measure (BudgetFile, BudgetMeasure, five new finding kinds), the `budget` field of RuleReport, the module RuleBudget in `src/hscaffold/module/rule/budget/`, the budget part of `hscaffold rule check`, and the command `hscaffold rule budget`. Six test tasks run in wave 1, then six implementation tasks, then four README tasks. The list of files comes from what the adapters already answer (`files()` and `rule_layout()`), so no adapter changes. Two READMEs the plan must own are held by open tickets: `src/hscaffold/module/rule/README.md` by T5.28 and `src/hscaffold/command/README.md` by T5.07. The run therefore waits for both tickets to merge.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The budget values are not settled by the specifications. The only figures stated are SimpleERP's, 48,500 bytes for everything loaded and 12,000 for the index (UC-F7-07, BR-F7-02). They are taken as the default of the configuration, as the most conservative option, for the owner to confirm (phase P3, risk "The byte budget has no agreed value").
 - The keys `rules.budget.session-bytes`, `rules.budget.index-bytes` and `rules.budget.reason`, and the command `hscaffold rule budget`, are Proposed in UC-F7-07, taken as written.
@@ -52,7 +52,7 @@ T3.04 adds the byte budget of what every session loads. It is built in layers, t
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -82,7 +82,7 @@ T3.04 adds the byte budget of what every session loads. It is built in layers, t
 | 6 | [K13](#k13) README of the rules module | 📝 doc-writer | [K11](#k11), [K12](#k12) | none |
 | 6 | [K14](#k14) README of the commands | 📝 doc-writer | [K12](#k12) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -143,7 +143,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the rules.budget section of harness.yaml
 
@@ -815,7 +815,7 @@ Add the command wherever the page lists the `rule` sub-commands, with what it pr
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

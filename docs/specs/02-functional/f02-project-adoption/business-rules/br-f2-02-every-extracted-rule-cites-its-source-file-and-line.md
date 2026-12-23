@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 Every rule that adoption extracts or infers cites its source: the file and the line, or the line range, it comes from, and never the value of a secret found there.
 
-## Why
+## 💭 Why
 
 A maintainer must be able to check any proposed rule against the text it comes from, and a rule with no source cannot be reviewed ([D11](../../../06-decisions/product/d11-adopt-extracts-from-four-sources.md)). A secret in a source must not leak into a rule, the report or a log ([REQ-T08-03](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
 
-## Examples
+## 🔎 Examples
 
 | Source | Citation |
 | --- | --- |
@@ -25,19 +25,19 @@ A maintainer must be able to check any proposed rule against the text it comes f
 | A file with a token in a value | Cites the file and line; the rule's statement and excerpt hold the key name, not the token |
 | A rule with no file | Refused: a test fails on it |
 
-## Applies to
+## 📍 Applies to
 
 [UC-F2-02](../../../02-functional/f02-project-adoption/use-cases/uc-f2-02-extract-the-rules-of-the-ai-coding-tool-instructions.md), [UC-F2-03](../../../02-functional/f02-project-adoption/use-cases/uc-f2-03-extract-the-rules-of-the-linter-and-formatter-configuration.md), [UC-F2-04](../../../02-functional/f02-project-adoption/use-cases/uc-f2-04-extract-what-ci-hooks-codeowners-and-branch-protection-enforce.md), [UC-F2-05](../../../02-functional/f02-project-adoption/use-cases/uc-f2-05-infer-the-code-conventions-with-an-agent.md), [E-F2-01](../../../02-functional/f02-project-adoption/data/e-f2-01-extracted-rule.md), [E-F2-02](../../../02-functional/f02-project-adoption/data/e-f2-02-rule-source.md).
 
-## Exceptions
+## 🚧 Exceptions
 
 None. A source that has no line (a host setting) cites its API resource instead.
 
-## Configurable
+## 🎛️ Configurable
 
 No. A project cannot turn citations off.
 
-## Open questions
+## ❓ Open questions
 
 None.
 

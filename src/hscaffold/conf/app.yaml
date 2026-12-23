@@ -7973,6 +7973,10 @@ document-icons:
       group: section
       icon: "🛡️"
       words: [What enforces a rule, Check]
+    - name: review
+      group: section
+      icon: "🔍"
+      words: [Review]
     - name: previous
       group: navigation
       icon: "⬅️"

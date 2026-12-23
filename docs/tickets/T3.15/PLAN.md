@@ -1,4 +1,4 @@
-# T3.15 plan
+# 🎫 T3.15 plan
 
 **Plan:** 🟢 Approved
 
@@ -9,14 +9,14 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T06-12](../../specs/03-technical/t06-orchestrator/requirements/req-t06-12-the-done-check-writes-one-verdict-file.md)
-- [REQ-T06-11](../../specs/03-technical/t06-orchestrator/requirements/req-t06-11-an-agent-that-ends-without-its-result-is-retried-once.md)
-- [D47](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
+- [📌 REQ-T06-12](../../specs/03-technical/t06-orchestrator/requirements/req-t06-12-the-done-check-writes-one-verdict-file.md)
+- [📌 REQ-T06-11](../../specs/03-technical/t06-orchestrator/requirements/req-t06-11-an-agent-that-ends-without-its-result-is-retried-once.md)
+- [📜 D47](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
 - [📌 REQ-T06-10 Blocking findings reach the owners of their files](../../specs/03-technical/t06-orchestrator/requirements/req-t06-10-blocking-findings-reach-the-owners-of-their-files.md)
 - [📜 D34 Bootstrap harness copied from SimpleERP](../../specs/06-decisions/technical/d34-bootstrap-harness-copied-from-simpleerp.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T3.15 in the bootstrap harness, as 15 tasks in five waves. All 7 test-writer tasks are in wave 1. Implementation is 8 tasks.
 
@@ -33,7 +33,7 @@ T3.15 in the bootstrap harness, as 15 tasks in five waves. All 7 test-writer tas
 
 There is no doc-writer task: no folder of `.claude/scripts/` has a README. No file is held by another ticket. New test files go in new sub-folders because `tests/harness/checks/` and `tests/harness/tickets/` are already at 5 of 5 Python files.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The roadmap row names no use case or business rule; acceptance criteria verify REQ-T06-12 and REQ-T06-11 instead.
 - verdict.json and its place in the run folder are Proposed in REQ-T06-12; taken as the conservative option.
@@ -61,7 +61,7 @@ There is no doc-writer task: no folder of `.claude/scripts/` has a README. No fi
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -89,7 +89,7 @@ There is no doc-writer task: no folder of `.claude/scripts/` has a README. No fi
 | 4 | [K12](#k12) checks.py --page reads the verdict file in pages, and a run clears the old one | 🐍 implementer | [K04](#k04), [K10](#k10) | [K13](#k13) |
 | 5 | [K13](#k13) ticket-run.js routes every verify failure from the verdict file's pages | 🐍 implementer | [K05](#k05), [K11](#k11), [K12](#k12) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -144,7 +144,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests: each check of TicketChecks is recorded as an entry with its status
 
@@ -872,7 +872,7 @@ Interface (the tests and the code meet on it): In .claude/workflows/ticket-run.j
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

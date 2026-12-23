@@ -1,8 +1,8 @@
-# T1.04: Review note
+# 🎫 T1.04: Review note
 
 **Verdict:** ✅ Approved · **Branch:** `ticket/T1.04`
 
-## What changed
+## 🆕 What changed
 
 - `DriftCheck` (`src/hscaffold/managed/drift/drift_check.py`) compares each file listed in a scope's manifest with its expected hash. The result is a `DriftReport` of findings sorted by path, and each finding is drifted, missing or unreadable. The check reads only the files the manifest lists, so the overrides folder is never read, and it writes nothing.
 - `ContentDigest` gains `normalise()` and `of_file()`. `of_file()` hashes a file in 64 KiB chunks and removes the same byte order mark and CRLF line endings as `of()`, including a CRLF split across two chunks. Its tests check that it gives the same result as `of()`.
@@ -10,7 +10,7 @@
 - `DriftReportPrinter` prints `No drift.` alone for a clean report. Otherwise it prints a FAILED line and a fix line for each finding, in the wording of the S-F3-02 mock-up.
 - The `managed/` and `models/managed/` READMEs now describe the drift check, with a Mermaid flowchart and a redrawn graph.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 | Criterion | Evidence | Result |
 | --- | --- | --- |
@@ -23,7 +23,7 @@
 
 The full suite passes: 2335 passed, 10 skipped (tests-evidences/pytest.txt). Ruff, ruff format and mypy evidence is also in tests-evidences/.
 
-## Look at first
+## 🔦 Look at first
 
 - **How a missing file is told from an unreadable one:** `src/hscaffold/managed/drift/drift_check.py` lines 63 to 76. The `exists()` pre-check reports a file under a parent folder it cannot read as missing, not unreadable (follow-up).
 - **The chunked hashing:** `src/hscaffold/managed/digests/digest.py` lines 80 to 98. The CR carried between chunks and the byte order mark removed from the first chunk only are what make CRLF and BOM files compare equal (AC 4).
@@ -31,7 +31,7 @@ The full suite passes: 2335 passed, 10 skipped (tests-evidences/pytest.txt). Ruf
 - **Secrets and file contents:** nothing reads an environment variable or a credential. The logs name paths, byte counts and the exception's type name, never a file's content.
 - **Data isolation:** not applicable. This is local, read-only file hashing with no company data.
 
-## Assumptions accepted
+## 🧐 Assumptions accepted
 
 - The exit codes stay Proposed (non-zero on drift is enough), and exit code 2 for a missing manifest is out of scope. Accepted: this matches the roadmap row.
 - The check takes a path-to-hash mapping, and the `doctor` command (T1.10) will build it from the manifest. Accepted. A full-flow test is a follow-up.
@@ -39,7 +39,7 @@ The full suite passes: 2335 passed, 10 skipped (tests-evidences/pytest.txt). Ruf
 - The workers' test-side choices are all accepted: model_validate for bad values, the conftest NamedTuple, the snapshot that includes mtimes, and asserting order with `str.index`.
 - The READMEs were edited in place rather than rewritten. Accepted: the T1.01 to T1.03 content stays accurate.
 
-## Follow-ups
+## 🔜 Follow-ups
 
 - Drop `exists()` in `DriftCheck._finding`, so a file whose parent folder cannot be read is reported as unreadable, as UC-F3-04 E3 requires.
 - Add a full-flow test (Generation, then ManifestFile, then DriftCheck), and optionally build DriftCheck from a `Manifest`, which already checks that paths stay inside root.

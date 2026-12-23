@@ -1,4 +1,4 @@
-# T5.12: Timings, tokens and the efficiency report
+# 🎫 T5.12: Timings, tokens and the efficiency report
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - A report is kept only when a check finds nothing wrong: every figure comes from the facts, every lever has a priority, and the sections of E-F7-03 are present in order.
 - Hand-offs that hold a code graph path are refused, so no ticket commit holds a `.graphify/` file.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Record a call:** `TaskWorker` stamps the start and end of the agent run, builds an `AgentCall` and records it, in [`src/hscaffold/module/ticket/run/worker/worker.py:182-203`](../../../src/hscaffold/module/ticket/run/worker/worker.py#L182-L203). The call model validates its fields and times in [`src/hscaffold/model/module/ticket/timing/call/call.py:22`](../../../src/hscaffold/model/module/ticket/timing/call/call.py#L22).
 2. **Write the section:** `TicketTimings.record` skips a call whose id is already recorded, truncates times to the second and rewrites the section in place, in [`src/hscaffold/module/ticket/timing/timing.py:304`](../../../src/hscaffold/module/ticket/timing/timing.py#L304). Totals and durations per agent come from [`timing.py:239`](../../../src/hscaffold/module/ticket/timing/timing.py#L239) and [`timing.py:264`](../../../src/hscaffold/module/ticket/timing/timing.py#L264).
@@ -32,7 +32,7 @@ flowchart LR
     C -->|no finding| X[EfficiencyReportFile.write]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -144,7 +144,7 @@ uv run ruff check src tests && uv run mypy src/hscaffold
 
 The first shows the timings, facts, check, writing and phase end; the second the worker and integration changes; the third the lint and types.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 29345 passed, 38 skipped.
 - [ruff check](tests-evidences/ruff-check.txt), [ruff format](tests-evidences/ruff-format.txt) and [mypy](tests-evidences/mypy.txt): pass.
@@ -152,7 +152,7 @@ The first shows the timings, facts, check, writing and phase end; the second the
 - [verdict](tests-evidences/verdict.json): every gate passed.
 - [planner facts](tests-evidences/planner-facts.md): what the planner read.
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 None.
 

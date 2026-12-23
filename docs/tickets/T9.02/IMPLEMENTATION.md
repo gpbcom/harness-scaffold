@@ -1,8 +1,8 @@
-# T9.02: Implementation choices
+# 🎫 T9.02: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - The package supports Python 3.11 and later, the proposed option of Q1, and a lower Python is refused ([`TICKET.md`](TICKET.md), acceptance criteria 1 and 4).
 - The built metadata holds the licence `Apache-2.0`, the URLs and the `hscaffold` entry point (acceptance criterion 3).
@@ -11,22 +11,22 @@
 - the rules of [`AGENT.md`](../../../AGENT.md) apply to the new code, among them one class per file, no module-level code beyond the entry block, no `Any`, logging before each `raise`; tests may not use mocks (see AGENT.md above).
 - A scanner exemption is not an option (TKT-19, as the workers recorded).
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | Where the test-index install runs | Own job with `contents: read` only, wheel fetched with `--no-deps` | Install inside `test-index` with `unsafe-best-match` | One more job and some start-up time |
-| [D2](#d2) | How the metadata is checked | A class that reads the built archives | Only `twine check` | A script and its tests to keep |
-| [D3](#d3) | Classifiers | Seven, no License classifier | Add an OSI licence classifier | No licence classifier for old tools |
-| [D4](#d4) | Index lookup | `urllib` with `HTTPError` 404 means absent | `http.client` or a status check | Other errors propagate |
-| [D5](#d5) | Test-index propagation delay | Retry six times, 20 s apart | One attempt | Up to 100 s on a real failure |
-| [D6](#d6) | Refusal of Python 3.10 | Capture the log, check status, text and tool list | Pipe into `grep` | A few more lines |
-| [D7](#d7) | Test fixtures | Archives built with `zipfile` and `tarfile`, plus one real `uv build` test | Only `uv build`, or committed archives | The fixtures are not real build output |
-| [D8](#d8) | Tests of the scripts | Run `main()` as a child process | Call it in process | Slower runs |
-| [D9](#d9) | Sample pack file | Built from `ClassVar` constants in f-strings | A template string or `string.Template` | No escaping |
-| [D10](#d10) | README merge with develop | Take develop's side of conflicts, add beside it | Keep the ticket's wording | Two status notes and unordered rows |
+| [📜 D1](#d1) | Where the test-index install runs | Own job with `contents: read` only, wheel fetched with `--no-deps` | Install inside `test-index` with `unsafe-best-match` | One more job and some start-up time |
+| [📜 D2](#d2) | How the metadata is checked | A class that reads the built archives | Only `twine check` | A script and its tests to keep |
+| [📜 D3](#d3) | Classifiers | Seven, no License classifier | Add an OSI licence classifier | No licence classifier for old tools |
+| [📜 D4](#d4) | Index lookup | `urllib` with `HTTPError` 404 means absent | `http.client` or a status check | Other errors propagate |
+| [📜 D5](#d5) | Test-index propagation delay | Retry six times, 20 s apart | One attempt | Up to 100 s on a real failure |
+| [📜 D6](#d6) | Refusal of Python 3.10 | Capture the log, check status, text and tool list | Pipe into `grep` | A few more lines |
+| [📜 D7](#d7) | Test fixtures | Archives built with `zipfile` and `tarfile`, plus one real `uv build` test | Only `uv build`, or committed archives | The fixtures are not real build output |
+| [📜 D8](#d8) | Tests of the scripts | Run `main()` as a child process | Call it in process | Slower runs |
+| [📜 D9](#d9) | Sample pack file | Built from `ClassVar` constants in f-strings | A template string or `string.Template` | No escaping |
+| [📜 D10](#d10) | README merge with develop | Take develop's side of conflicts, add beside it | Keep the ticket's wording | Two status notes and unordered rows |
 
-## <a id="d1"></a>D1: Where the test-index install runs
+## <a id="d1"></a>📜 D1: Where the test-index install runs
 
 **Chosen:** job `test-install`, `contents: read`, no `id-token`, no environment · **Where:** [`.github/workflows/package-pypi.yml:176-209`](../../../.github/workflows/package-pypi.yml#L176-L209) · **Source:** the round 1 review, fixed by FIX-K12+K06+K14
 
@@ -40,7 +40,7 @@
 
 **Revisit when:** the follow-ups land (`--only-binary :all:`, no checkout), or when a release pipeline (T9.07) changes how the workflow is called.
 
-## <a id="d2"></a>D2: How the metadata is checked
+## <a id="d2"></a>📜 D2: How the metadata is checked
 
 **Chosen:** `DistributionMetadata` reads both archives and lists problems · **Where:** [`packaging/pypi/metadata.py:264`](../../../packaging/pypi/metadata.py#L264) · **Source:** K08, read from the plan
 
@@ -55,7 +55,7 @@ Inside, problems are collected check by check, wheel then sdist, in the brief's 
 
 **Revisit when:** the metadata gains fields (such as a documentation URL).
 
-## <a id="d3"></a>D3: Classifiers
+## <a id="d3"></a>📜 D3: Classifiers
 
 **Chosen:** seven classifiers as the interface lists them · **Where:** [`pyproject.toml:9-17`](../../../pyproject.toml#L9-L17) · **Source:** K07
 
@@ -66,7 +66,7 @@ Inside, problems are collected check by check, wheel then sdist, in the brief's 
 
 **Revisit when:** a documentation site exists to link.
 
-## <a id="d4"></a>D4: Index lookup
+## <a id="d4"></a>📜 D4: Index lookup
 
 **Chosen:** `urllib.request.urlopen`, `HTTPError` 404 gives False, other errors are logged and re-raised · **Where:** [`packaging/pypi/index.py:73`](../../../packaging/pypi/index.py#L73) · **Source:** K09
 
@@ -80,7 +80,7 @@ Inside, problems are collected check by check, wheel then sdist, in the brief's 
 
 **Revisit when:** a proxy or retry is needed on the lookup.
 
-## <a id="d5"></a>D5: Waiting for the test index
+## <a id="d5"></a>📜 D5: Waiting for the test index
 
 **Chosen:** six attempts, 20 seconds apart · **Where:** [`.github/workflows/package-pypi.yml:190-209`](../../../.github/workflows/package-pypi.yml#L190-L209) · **Source:** K12
 
@@ -92,7 +92,7 @@ Inside, problems are collected check by check, wheel then sdist, in the brief's 
 
 **Revisit when:** the index's delay is measured. The worker gave no measure.
 
-## <a id="d6"></a>D6: Refusal of an old Python
+## <a id="d6"></a>📜 D6: Refusal of an old Python
 
 **Chosen:** the install log goes to a file, then three checks: exit status, the text `>=3.11`, and the tool list · **Where:** [`.github/workflows/package-pypi.yml:84-114`](../../../.github/workflows/package-pypi.yml#L84-L114) · **Source:** K12
 
@@ -103,7 +103,7 @@ Inside, problems are collected check by check, wheel then sdist, in the brief's 
 
 **Revisit when:** the supported Python bound changes (Q1 answered).
 
-## <a id="d7"></a>D7: Fixtures of the metadata tests
+## <a id="d7"></a>📜 D7: Fixtures of the metadata tests
 
 **Chosen:** archives built in `tmp_path` by one `_build` helper whose keyword arguments each break one field, and a separate real `uv build` test · **Where:** [`tests/packaging/pypi/test_metadata.py`](../../../tests/packaging/pypi/test_metadata.py), [`tests/packaging/pypi/test_build.py`](../../../tests/packaging/pypi/test_build.py) · **Source:** K01, K05
 
@@ -117,7 +117,7 @@ Also: `tarfile.open` gets `encoding="utf-8"` rather than an exemption of the sca
 
 **Revisit when:** the build backend changes the layout of its archives.
 
-## <a id="d8"></a>D8: How the scripts are tested
+## <a id="d8"></a>📜 D8: How the scripts are tested
 
 **Chosen:** `main()` runs as a child process with a controlled environment; the stand-in index serves from a thread; a closed-port test starts, reads and closes the stand-in · **Where:** [`tests/packaging/pypi/index/test_index.py`](../../../tests/packaging/pypi/index/test_index.py), [`tests/packaging/pypi/test_sample.py`](../../../tests/packaging/pypi/test_sample.py) · **Source:** K02, K04
 
@@ -131,7 +131,7 @@ The handler class sits nested in `StandInIndex.start()` ([`stand_in_index.py:41`
 
 **Revisit when:** the child-process cost grows with the number of cases.
 
-## <a id="d9"></a>D9: The sample pack's project file
+## <a id="d9"></a>📜 D9: The sample pack's project file
 
 **Chosen:** text built from `ClassVar` constants in f-strings; `main` prints `Path.absolute()` · **Where:** [`packaging/pypi/sample.py:62`](../../../packaging/pypi/sample.py#L62), [`sample.py:105`](../../../packaging/pypi/sample.py#L105) · **Source:** K11
 
@@ -145,7 +145,7 @@ The handler class sits nested in `StandInIndex.start()` ([`stand_in_index.py:41`
 
 **Revisit when:** a value needs escaping.
 
-## <a id="d10"></a>D10: Merging the READMEs with develop
+## <a id="d10"></a>📜 D10: Merging the READMEs with develop
 
 **Chosen:** develop's side of each conflict, the ticket's text added beside it · **Where:** [`.github/workflows/README.md`](../../../.github/workflows/README.md), [`packaging/README.md`](../../../packaging/README.md) · **Source:** K13, K14
 
@@ -161,7 +161,7 @@ Workflow jobs are described one section each, numbered 9 to 12 ([`README.md`](..
 
 **Revisit when:** the follow-up fixing the READMEs is done.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 - Q1 stays open, so Python 3.11 and later is used: supports [D3](#d3) and [D6](#d6).
 - Publishing to the test index first is Proposed and built as proposed: supports [D1](#d1) and [D5](#d5).

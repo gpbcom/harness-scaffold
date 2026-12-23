@@ -1,4 +1,4 @@
-# T2.09 plan: Resume of an interrupted setup
+# 🎫 T2.09 plan: Resume of an interrupted setup
 
 **Plan:** 🟢 Approved
 
@@ -16,10 +16,10 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📏 BR-F1-03 A replay asks no question](../../specs/02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md)
 - [📏 BR-F1-04 `init` refuses a folder that holds a project](../../specs/02-functional/f01-project-setup/business-rules/br-f1-04-init-refuses-a-folder-that-holds-a-project.md)
 - [📌 REQ-T01-03 Every command can run again and does nothing twice](../../specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)
-- [🔁 Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
+- [Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T2.09 builds the setup state of E-F1-02 and the resume of UC-F1-09 in 13 tasks over 7 waves. Wave 1 has six test-writer tasks: the step model, the state model, the atomic write, the state file, the step sequence (which also writes the scripted test runner and the shared test helpers) and the resume, whose tests import those helpers by their full paths, written at the same time. Each implementer then builds the layer its tests pin, bottom up. The Pydantic models SetupStep and SetupState go in src/hscaffold/models/setup/. The rest goes in src/hscaffold/modules/setup/: AtomicWrite (write to a temporary name, then rename, and remove leftovers), SetupStateFile (.hscaffold/setup.json), the abstract SetupStepRunner that T2.07's generation will implement, SetupSequence (records each step and marks it done only after its files are written, then removes the state at the end) and SetupResume (finds the state, refuses a changed harness.yaml, a damaged state or a finished setup, shows the steps, asks only in a terminal without --config, then plays the steps that are not done). A doc-writer task last updates the setup READMEs and their graphs.
 
@@ -27,7 +27,7 @@ The planner facts gave no prerequisite interface: T2.01 to T2.04, T2.10 and T2.1
 
 The relayed /issue-plan P2 request was addressed to the coordinator; it asked nothing of this planner, and nothing in the plan was changed for it.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The state file .hscaffold/setup.json, the engine version in the state, the refusals on a changed harness.yaml or a damaged state, and the absence of a dedicated resume option are Proposed in E-F1-02 and UC-F1-09: built as written.
 - Sprints are ordering groups: the ticket records and reads steps through the interface the generation (T2.07) exposes and does not build the steps themselves.
@@ -55,7 +55,7 @@ The relayed /issue-plan P2 request was addressed to the coordinator; it asked no
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -83,7 +83,7 @@ The relayed /issue-plan P2 request was addressed to the coordinator; it asked no
 | 6 | [K12](#k12) Build the resume of an interrupted setup (UC-F1-09) | 🐍 implementer | [K06](#k06), [K11](#k11) | [K13](#k13) |
 | 7 | [K13](#k13) READMEs and graphs of modules/setup and models/setup (TKT-29) | 📝 doc-writer | [K08](#k08), [K12](#k12) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -139,7 +139,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the setup step model and its enums (E-F1-02)
 
@@ -864,7 +864,7 @@ Write src/hscaffold/modules/setup/README.md, which today is a three-line stub, a
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

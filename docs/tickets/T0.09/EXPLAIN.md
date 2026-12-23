@@ -1,4 +1,4 @@
-# T0.09: Terminal kit: theme, prompts, progress bars, plain and non-interactive output
+# 🎫 T0.09: Terminal kit: theme, prompts, progress bars, plain and non-interactive output
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -10,7 +10,7 @@
 - A prompt with nobody to answer raises an error that names the option or key that gives the answer.
 - Text wraps down to 40 columns without breaking a word, or an icon from its word.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Probe the terminal:** `ModeProbe` answers whether input is interactive ([`mode_probe.py:119`](../../../src/hscaffold/terminal/modes/mode_probe.py#L119)), whether output is plain (`CI`, `NO_COLOR`, `TERM=dumb`, a non-TTY or a non-UTF-8 encoding, [`mode_probe.py:140`](../../../src/hscaffold/terminal/modes/mode_probe.py#L140)) and the width, never cached, `None` below the minimum ([`mode_probe.py:166`](../../../src/hscaffold/terminal/modes/mode_probe.py#L166)).
 2. **Look up the theme:** `ThemeIcons` holds the icon, the word and the ASCII marker of each kind of line ([`theme_icons.py:103-147`](../../../src/hscaffold/terminal/themes/theme_icons.py#L103-L147)); `ThemePalette` holds the colour of each role and builds the rich theme ([`theme_palette.py:76`](../../../src/hscaffold/terminal/themes/theme_palette.py#L76)).
@@ -21,7 +21,7 @@
 7. **Track progress:** `begin_step` refuses a second running step ([`progress_tracker.py:187`](../../../src/hscaffold/terminal/progress/progress_tracker.py#L187)). In plain mode it writes one start line with the badge kept whole; in rich mode it starts a transient `Live`. `advance` counts units and redraws at a limited rate ([`progress_tracker.py:231`](../../../src/hscaffold/terminal/progress/progress_tracker.py#L231)). `end_step` stops the `Live` and writes the end line as done, failed or skipped ([`progress_tracker.py:251`](../../../src/hscaffold/terminal/progress/progress_tracker.py#L251), [`progress_tracker.py:151`](../../../src/hscaffold/terminal/progress/progress_tracker.py#L151)).
 8. **Fail:** errors are in [`terminal_errors.py`](../../../src/hscaffold/terminal/exceptions/terminal_errors.py), each with a cause and an action.
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -147,14 +147,14 @@ uv run ruff check src tests
 uv run mypy src
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 1323 passed.
 - [pytest of the harness](tests-evidences/pytest-harness.txt): 2504 passed.
 - [ruff check](tests-evidences/ruff-check.txt), [ruff format](tests-evidences/ruff-format.txt) and [mypy](tests-evidences/mypy.txt): pass.
 - [ticket references](tests-evidences/ticket-refs.txt), [merge onto develop](tests-evidences/onto-develop.txt), [plan view](tests-evidences/plan-view.txt) and [planner facts](tests-evidences/planner-facts.md).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 None.
 

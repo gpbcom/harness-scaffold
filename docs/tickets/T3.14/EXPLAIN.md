@@ -1,4 +1,4 @@
-# T3.14: Fix routing: blocking findings reach their owners, unfinished agents retried
+# 🎫 T3.14: Fix routing: blocking findings reach their owners, unfinished agents retried
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -10,7 +10,7 @@
 - An agent that ends without its result is retried once, with the cause and its earlier work. A second empty reply makes the task failed, never a pass.
 - A run that meets no blocker makes the same calls as before.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **One reading of the globs:** `PlanFileGlobs.expand` expands the brace groups ([`plan_file_globs.py:196`](../../../.claude/scripts/bootstrap_harness/plans/paths/plan_file_globs.py#L196)) through `_expand_text` ([`:91`](../../../.claude/scripts/bootstrap_harness/plans/paths/plan_file_globs.py#L91)), and `covers` tells whether an entry covers a path ([`:218`](../../../.claude/scripts/bootstrap_harness/plans/paths/plan_file_globs.py#L218)).
 2. **The gate:** `StalePlanPaths._entries` expands every entry ([`stale_plan_paths.py:111`](../../../.claude/scripts/bootstrap_harness/plans/paths/stale_plan_paths.py#L111)) and `_planned` asks `globs.covers` first ([`:192`](../../../.claude/scripts/bootstrap_harness/plans/paths/stale_plan_paths.py#L192)), so a path a brace entry expands to is no longer stale.
@@ -22,7 +22,7 @@
 8. **Own files:** `ownOnly` turns a fixer blocked only by its own files into `done` ([`:646`](../../../.claude/workflows/ticket-run.js#L646)), used by `runFixers` ([`:769`](../../../.claude/workflows/ticket-run.js#L769)).
 9. **Unfinished agents:** `endCauseOf` names why a reply has no result ([`:316`](../../../.claude/workflows/ticket-run.js#L316)); `askOnce` retries once with `earlierWorkOf` and returns `failedResult` after a second empty reply ([`:333`](../../../.claude/workflows/ticket-run.js#L333)). `runTasks` ([`:345`](../../../.claude/workflows/ticket-run.js#L345)) and `runFixers` both use it.
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -68,13 +68,13 @@ uv run pytest tests/conventions -n 2
 
 The first runs this ticket's tests, the second the whole harness suite, the third the convention rules.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [Harness tests](tests-evidences/pytest-harness.txt): 2774 passed.
 - [Convention tests](tests-evidences/pytest-conventions.txt), [ruff check](tests-evidences/ruff-check.txt), [ruff format](tests-evidences/ruff-format.txt).
 - [Merged onto develop](tests-evidences/onto-develop.txt), [structure with open tickets](tests-evidences/structure-with-open-tickets.txt), [ticket references](tests-evidences/ticket-refs.txt), [plan view](tests-evidences/plan-view.txt), [planner facts](tests-evidences/planner-facts.md).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - REQ-T06-10 criteria 4, 5 and 6, and REQ-T06-11 criterion 4, are left out: the roadmap row does not name them and T3.15 owns the worktree.
 - The 12 routing cases are fixed by the plan from the owner's request of 2026-12-11.

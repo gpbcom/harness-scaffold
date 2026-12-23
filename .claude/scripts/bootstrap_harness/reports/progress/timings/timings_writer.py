@@ -53,7 +53,7 @@ class TimingsWriter:
             are made when missing.
         """
         path = path if path is not None else self.paths.ticket_folder(ticket) / "PROGRESS.md"
-        current = path.read_text(encoding="utf-8") if path.exists() else f"# {ticket}: Progress\n"
+        current = path.read_text(encoding="utf-8") if path.exists() else f"# 🎫 {ticket}: Progress\n\n## ⏱️ Timings\n"
         block = f"{self.START}\n{text}\n{self.END}"
         if self.START in current:
             current = re.sub(f"{self.START}.*?{self.END}", lambda _: block, current, flags=re.DOTALL)

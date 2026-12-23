@@ -1,4 +1,4 @@
-## Review of T0.10 (round 2, confirm fixes)
+## 🔍 Review of T0.10 (round 2, confirm fixes)
 
 **Verdict:** Approve. No blocking finding is left.
 

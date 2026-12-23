@@ -1,15 +1,15 @@
-# T5.28: Progress
+# 🎫 T5.28: Progress
 
-**Status:** 🟡 Planned
+**Status:** 📋 Planned
 
 <!-- ticket:specs -->
 ## 📚 Specifications
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [UC-F11-08](../../specs/02-functional/f11-requirements-interview/use-cases/uc-f11-08-facilitate-the-interview.md)
-- [BR-F11-08](../../specs/02-functional/f11-requirements-interview/business-rules/br-f11-08-objectives-are-stated-in-three-bands.md)
-- [BR-F11-03](../../specs/02-functional/f11-requirements-interview/business-rules/br-f11-03-only-the-person-answers-a-proposal-stays-a-proposal-until-chosen.md)
+- [📝 UC-F11-08](../../specs/02-functional/f11-requirements-interview/use-cases/uc-f11-08-facilitate-the-interview.md)
+- [📏 BR-F11-08](../../specs/02-functional/f11-requirements-interview/business-rules/br-f11-08-objectives-are-stated-in-three-bands.md)
+- [📏 BR-F11-03](../../specs/02-functional/f11-requirements-interview/business-rules/br-f11-03-only-the-person-answers-a-proposal-stays-a-proposal-until-chosen.md)
 - [📏 BR-F11-04 One question at a time, with its options and the recommended one first](../../specs/02-functional/f11-requirements-interview/business-rules/br-f11-04-one-question-at-a-time-with-its-options-and-the-recommended-one-first.md)
 - [🗃️ E-F11-04 Answer](../../specs/02-functional/f11-requirements-interview/data/e-f11-04-answer.md)
 - [📜 D47 V2 keeps today's behaviour and asks when in doubt](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
@@ -17,7 +17,7 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [🖥️ S-F11-01 Interview question](../../specs/02-functional/f11-requirements-interview/screens/s-f11-01-interview-question.md)
 <!-- /ticket:specs -->
 
-## 📝 Events
+## 📆 Events
 
 | Time | Event | By | Result |
 | --- | --- | --- | --- |

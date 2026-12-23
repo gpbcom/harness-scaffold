@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 `hscaffold uninstall` removes exactly the files of the manifest of the scope it is given, and leaves every other file and the other scope untouched.
 
-## Why
+## 💭 Why
 
 A removal must never take a file the team or the tool's user wrote, and [D24](../../../06-decisions/product/d24-project-or-global-scope.md) says `uninstall` acts on the scope it is given.
 
-## Examples
+## 🔎 Examples
 
 | Case | Result |
 | --- | --- |
@@ -23,19 +23,19 @@ A removal must never take a file the team or the tool's user wrote, and [D24](..
 | `uninstall` with no scope | Refused: the scope is required |
 | Run twice | The second run does nothing |
 
-## Applies to
+## 📍 Applies to
 
 [UC-F3-06](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-06-uninstall-the-harness-from-a-scope.md), [UC-F3-07](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-07-add-or-remove-a-language-an-adapter-or-a-module.md), [E-F3-01](../../../02-functional/f03-harness-lifecycle/data/e-f3-01-manifest-of-managed-files.md), [E-F3-03](../../../02-functional/f03-harness-lifecycle/data/e-f3-03-installation-scope.md).
 
-## Exceptions
+## 🚧 Exceptions
 
 None.
 
-## Configurable
+## 🎛️ Configurable
 
 No. Only the overrides folder has an option to be removed too (Proposed `--purge-overrides`).
 
-## Open questions
+## ❓ Open questions
 
 None.
 

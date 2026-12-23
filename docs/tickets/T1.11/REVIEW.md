@@ -1,4 +1,4 @@
-## Review of T1.11, round 2 (confirm fixes)
+## 🔍 Review of T1.11, round 2 (confirm fixes)
 
 **Verdict:** Approved. No blocking findings.
 

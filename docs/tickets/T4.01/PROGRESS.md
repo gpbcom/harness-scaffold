@@ -1,27 +1,27 @@
-# T4.01: Progress
+# 🎫 T4.01: Progress
 
-**Status:** 🟡 Planned
+**Status:** 📋 Planned
 
 <!-- ticket:specs -->
 ## 📚 Specifications
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T08-01](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-01-credentials-in-the-operating-system-s-keyring.md)
-- [REQ-T08-02](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-02-environment-variables-override-the-keyring-in-ci.md)
-- [REQ-T08-03](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)
-- [D19](../../specs/06-decisions/technical/d19-os-keyring-and-environment-variables.md)
+- [📌 REQ-T08-01](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-01-credentials-in-the-operating-system-s-keyring.md)
+- [📌 REQ-T08-02](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-02-environment-variables-override-the-keyring-in-ci.md)
+- [📌 REQ-T08-03](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)
+- [📜 D19](../../specs/06-decisions/technical/d19-os-keyring-and-environment-variables.md)
 - [📏 BR-F1-06 No credential is ever written to `harness.yaml`](../../specs/02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md)
-- [🔐 T8 Credentials and safety](../../specs/03-technical/t08-credentials-and-safety/README.md)
+- [⚙️ T8 Credentials and safety](../../specs/03-technical/t08-credentials-and-safety/README.md)
 - [📌 REQ-T01-02 `harness.yaml` validated with clear errors](../../specs/03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md)
 - [📌 REQ-T01-03 Every command can run again and does nothing twice](../../specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)
 - [📌 REQ-T01-06 The engine's code follows SimpleERP's AGENT.md](../../specs/03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md)
 - [🔐 Security](../../specs/05-non-functional/security.md#measure)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
-- [REQ-T08-04](../../specs/00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md#epics)
+- [Platforms](../../specs/05-non-functional/platforms.md#measure)
+- [📌 REQ-T08-04](../../specs/00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md#epics)
 <!-- /ticket:specs -->
 
-## 📝 Events
+## 📆 Events
 
 | Time | Event | By | Result |
 | --- | --- | --- | --- |

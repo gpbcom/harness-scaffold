@@ -37,9 +37,9 @@ tool without changing the engine.
 
 **Capabilities**
 
-- [T3 Git host adapters](../../../03-technical/t03-git-host-adapters/README.md)
-- [T4 Project-management adapters](../../../03-technical/t04-project-management-adapters/README.md)
-- [T8 Credentials and safety](../../../03-technical/t08-credentials-and-safety/README.md)
+- [⚙️ T3 Git host adapters](../../../03-technical/t03-git-host-adapters/README.md)
+- [⚙️ T4 Project-management adapters](../../../03-technical/t04-project-management-adapters/README.md)
+- [⚙️ T8 Credentials and safety](../../../03-technical/t08-credentials-and-safety/README.md)
 
 **Technical requirements and interfaces touched**
 
@@ -60,10 +60,10 @@ tool without changing the engine.
 | REQ-T04-05 ([T4](../../../03-technical/t04-project-management-adapters/README.md)) | The columns mapped in `harness.yaml` to each tool's states, read by every adapter | P6, where cards are moved |
 | REQ-T04-06 ([T4](../../../03-technical/t04-project-management-adapters/README.md)) | A "no tool" adapter, so that the roadmap stays in files only | P4 |
 | I-T04-01 ([T4](../../../03-technical/t04-project-management-adapters/README.md)) | The project-management adapter interface | P4 |
-| [REQ-T04-07](../../../03-technical/t04-project-management-adapters/requirements/req-t04-07-assignees-of-the-board-items.md) | The assignee of an item, read and set, in the project-management interface (the claim of D44 uses it in P5) | P4 (T4.08) |
-| [REQ-T04-08](../../../03-technical/t04-project-management-adapters/requirements/req-t04-08-linear.md) to [REQ-T04-11](../../../03-technical/t04-project-management-adapters/requirements/req-t04-11-shortcut.md) | The Linear, Trello, Notion and Shortcut adapters | P4 (T4.12 to T4.15) |
-| [REQ-T08-06](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-06-skills-and-hooks-scanned-before-they-are-written.md) | Skills and hooks scanned before they are written | P4 (T4.16) |
-| [REQ-T03-08](../../../03-technical/t03-git-host-adapters/requirements/req-t03-08-pipelines-of-projects-with-images-an-api-or-front-ends.md) | The pipelines of projects with images, an API or front ends | P4 (T4.17) |
+| [📌 REQ-T04-07](../../../03-technical/t04-project-management-adapters/requirements/req-t04-07-assignees-of-the-board-items.md) | The assignee of an item, read and set, in the project-management interface (the claim of D44 uses it in P5) | P4 (T4.08) |
+| [📌 REQ-T04-08](../../../03-technical/t04-project-management-adapters/requirements/req-t04-08-linear.md) to [REQ-T04-11](../../../03-technical/t04-project-management-adapters/requirements/req-t04-11-shortcut.md) | The Linear, Trello, Notion and Shortcut adapters | P4 (T4.12 to T4.15) |
+| [📌 REQ-T08-06](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-06-skills-and-hooks-scanned-before-they-are-written.md) | Skills and hooks scanned before they are written | P4 (T4.16) |
+| [📌 REQ-T03-08](../../../03-technical/t03-git-host-adapters/requirements/req-t03-08-pipelines-of-projects-with-images-an-api-or-front-ends.md) | The pipelines of projects with images, an API or front ends | P4 (T4.17) |
 
 ## <a id="epics"></a>🪜 Epics
 
@@ -82,9 +82,9 @@ are numbered across the whole roadmap, so P4 holds S11 to S13.
 
 | Sprint | Tickets | Sprint goal | What can be shown |
 | --- | --- | --- | --- |
-| [S11](#s11) | T4.01 Credentials in the OS keyring, overridden by environment variables · T4.02 Git host adapter interface · T4.03 GitHub adapter · T4.08 Project-management adapter interface · T4.16 Skills and hooks scanned before they are written | The keyring and the two interfaces, with GitHub first | A token stored and read back on three systems, never in a log. GitHub contract tests pass. A skill that reads a secret is shown as a question before it is written |
-| [S12](#s12) | T4.04 GitLab adapter · T4.05 Bitbucket adapter · T4.09 GitHub Projects adapter · T4.10 Jira adapter · T4.12 Linear adapter · T4.13 Trello adapter · T4.14 Notion adapter · T4.15 Shortcut adapter | Two more hosts and six project-management tools | The same contract suite passes on GitLab, Bitbucket, GitHub Projects, Jira, Linear, Trello, Notion and Shortcut |
-| [S13](#s13) | T4.06 Plain Git adapter · T4.07 CI pipeline per Git host · T4.11 GitLab issues and boards adapter · T4.17 Pipelines of projects with images, an API or front ends | Plain Git, the pipelines and the last tool | The [demo](#demo) of this page |
+| [🗓️ S11](#s11) | T4.01 Credentials in the OS keyring, overridden by environment variables · T4.02 Git host adapter interface · T4.03 GitHub adapter · T4.08 Project-management adapter interface · T4.16 Skills and hooks scanned before they are written | The keyring and the two interfaces, with GitHub first | A token stored and read back on three systems, never in a log. GitHub contract tests pass. A skill that reads a secret is shown as a question before it is written |
+| [🗓️ S12](#s12) | T4.04 GitLab adapter · T4.05 Bitbucket adapter · T4.09 GitHub Projects adapter · T4.10 Jira adapter · T4.12 Linear adapter · T4.13 Trello adapter · T4.14 Notion adapter · T4.15 Shortcut adapter | Two more hosts and six project-management tools | The same contract suite passes on GitLab, Bitbucket, GitHub Projects, Jira, Linear, Trello, Notion and Shortcut |
+| [🗓️ S13](#s13) | T4.06 Plain Git adapter · T4.07 CI pipeline per Git host · T4.11 GitLab issues and boards adapter · T4.17 Pipelines of projects with images, an API or front ends | Plain Git, the pipelines and the last tool | The [demo](#demo) of this page |
 
 **Total: 17 tickets** (S11 5, S12 8, S13 4).
 
@@ -120,7 +120,7 @@ are numbered across the whole roadmap, so P4 holds S11 to S13.
 | T4.11 GitLab issues and boards adapter | [REQ-T04-04](../../../03-technical/t04-project-management-adapters/README.md): issues with their labels and links, and a board whose lists follow the mapped columns | `src/hscaffold/extension/adapter/pm/gitlab/`, `tests/contract/pm/gitlab/` | The contract suite passes against a recorded GitLab API on three systems. It shares the GitLab token of T4.04 through the store |
 | T4.17 Pipelines of projects with images, an API or front ends | [REQ-T03-08](../../../03-technical/t03-git-host-adapters/requirements/req-t03-08-pipelines-of-projects-with-images-an-api-or-front-ends.md): the generated pipelines give one image tag per CI run with its signing retried, run Playwright only when a front end, an API document or the stack changed, export each `openapi.json` under two hash seeds and compare them byte for byte, and make the local image scan force a fresh package layer | `src/hscaffold/extension/adapter/git/github/templates/`, `src/hscaffold/extension/adapter/git/gitlab/templates/`, `src/hscaffold/extension/adapter/git/bitbucket/templates/`, `tests/extension/adapter/git/` | A rendered pipeline for a project with images, an API and a front end shows each of the four behaviours, and passes its host's syntax check. A project with none of them gets the pipeline of T4.07 byte for byte. Today's behaviour is unchanged: the existing tests pass as they are. |
 
-## <a id="demo"></a>🎤 Demo
+## <a id="demo"></a>📽️ Demo
 
 At the end of S13, a [platform engineer](../../../01-users/personas/u04-platform-engineer.md) shows:
 

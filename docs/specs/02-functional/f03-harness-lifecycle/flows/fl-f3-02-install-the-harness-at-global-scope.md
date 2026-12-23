@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Summary
+## 📑 Summary
 
 A person installs the harness of Claude Code or Gemini CLI at global scope, so that its agents and skills serve every project, while what only makes sense in one repository stays in that project, and the project file wins over the global one of the same name.
 
-## Personas
+## 👤 Personas
 
 [U02 Developer](../../../01-users/personas/u02-developer.md), [U04 Platform engineer](../../../01-users/personas/u04-platform-engineer.md), [U01 Team lead](../../../01-users/personas/u01-team-lead.md).
 
-## Flowchart
+## 🔀 Flowchart
 
 ```mermaid
 flowchart TD
@@ -32,7 +32,7 @@ flowchart TD
     H -->|"same-named file not in the manifest"| E3["Error: conflict reported, file kept"]
 ```
 
-## Sequence diagram
+## 🎬 Sequence diagram
 
 ```mermaid
 sequenceDiagram
@@ -57,7 +57,7 @@ sequenceDiagram
     H-->>P: report with the file that wins
 ```
 
-## Steps
+## 👣 Steps
 
 1. The person sets the tool's scope to `global` in `harness.yaml` or in the wizard ([UC-F1-04](../../../02-functional/f01-project-setup/use-cases/uc-f1-04-choose-the-ai-coding-tools-and-their-scope.md)).
 2. The person runs `hscaffold upgrade --scope global` ([UC-F3-03](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-03-install-the-ai-coding-tool-files-at-project-or-global-scope.md), [UC-F3-01](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-01-upgrade-the-engine-and-the-managed-files.md)).
@@ -67,14 +67,14 @@ sequenceDiagram
 6. The person runs `hscaffold doctor`, which reports the files present in both scopes and the one that wins ([UC-F3-05](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-05-diagnose-an-installation.md), [BR-F3-04](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-04-a-project-file-wins-over-the-global-file-of-the-same-name.md)).
 7. To remove the global files later, the person runs `hscaffold uninstall --scope global` ([UC-F3-06](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-06-uninstall-the-harness-from-a-scope.md)).
 
-## Errors
+## 🚨 Errors
 
 - **The adapter does not declare the scope:** refused with the scope named ([REQ-T05-06](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-06-project-and-global-scopes.md)); nothing is written for it.
 - **The home folder is not writable:** the file is named and the global manifest keeps only what was written.
 - **A file of the same name exists in the global folder and is not in the manifest:** the engine reports a conflict and keeps the file ([BR-F3-01](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-01-a-managed-file-belongs-to-the-tool.md)).
 - **The configuration lists a repository-only kind at global scope:** it is written to the project and reported.
 
-## Open questions
+## ❓ Open questions
 
 None.
 

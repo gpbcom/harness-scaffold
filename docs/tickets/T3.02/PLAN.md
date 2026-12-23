@@ -1,4 +1,4 @@
-# T3.02: Rules rendered for each AI coding tool
+# 🎫 T3.02: Rules rendered for each AI coding tool
 
 **Plan:** 🟢 Approved
 
@@ -9,10 +9,10 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [BR-F7-04](../../specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-04-rules-are-rendered-for-each-ai-coding-tool.md)
-- [BR-F7-05](../../specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-05-language-rules-come-from-the-language-packs.md)
-- [D21](../../specs/06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md)
-- [UC-F7-03](../../specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-03-run-the-convention-tests-of-the-language-packs.md)
+- [📏 BR-F7-04](../../specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-04-rules-are-rendered-for-each-ai-coding-tool.md)
+- [📏 BR-F7-05](../../specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-05-language-rules-come-from-the-language-packs.md)
+- [📜 D21](../../specs/06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md)
+- [📝 UC-F7-03](../../specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-03-run-the-convention-tests-of-the-language-packs.md)
 - [🗃️ E-F7-01 Rule](../../specs/02-functional/f07-rules-and-enforcement/data/e-f7-01-rule.md)
 - [🗃️ E-F7-02 Enforcer](../../specs/02-functional/f07-rules-and-enforcement/data/e-f7-02-enforcer.md)
 - [📌 REQ-T05-01 One interface for every AI coding tool](../../specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-01-one-interface-for-every-ai-coding-tool.md)
@@ -21,7 +21,7 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📌 REQ-T02-01 A language is added by a pack, never by changing the engine](../../specs/03-technical/t02-language-packs/requirements/req-t02-01-a-language-is-added-by-a-pack-never-by-changing-the-engine.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T3.02 renders the rule index into the instruction file of each chosen AI coding tool, and has the Python pack ship SimpleERP's AGENT.md rules as convention tests in the projects it generates. The plan has 26 tasks.
 
@@ -47,7 +47,7 @@ T3.02 renders the rule index into the instruction file of each chosen AI coding 
 
 Every interface is pinned word for word, and is the same text for each test-writer and the implementers of its tests. No other ticket is open, so no file is held elsewhere. The container READMEs from the facts are left out. The relayed user request asked nothing of the planner, and nothing was changed for it.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The instruction file paths of BR-F7-04 (`CLAUDE.md` and `.claude/rules/`, `AGENTS.md`, `GEMINI.md`, `.cursor/rules/`) are Proposed there; this ticket takes them as written, to be confirmed by the owner.
 - The roadmap row names no ticket for the TypeScript pack's rules beyond its path `src/hscaffold/pack/typescript/rule/`; the rules it ships are those its pack chooses (UC-F7-03), and none is invented here.
@@ -89,7 +89,7 @@ No screen changes in this ticket.
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -129,7 +129,7 @@ No screen changes in this ticket.
 | 5 | [K25](#k25) READMEs of the Python and TypeScript packs | 📝 doc-writer | [K15](#k15), [K16](#k16), [K17](#k17), [K18](#k18), [K19](#k19), [K20](#k20), [K21](#k21) | none |
 | 6 | [K26](#k26) READMEs of module/setup and module/lifecycle | 📝 doc-writer | [K22](#k22) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -233,7 +233,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the RuleRendering model
 
@@ -843,7 +843,7 @@ Update the READMEs of src/hscaffold/module/setup/ and src/hscaffold/module/lifec
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

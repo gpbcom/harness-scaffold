@@ -1,41 +1,41 @@
 🏠 [Harness-Scaffold specifications](../README.md) › 🧱 [Templates](README.md) › 📌 Requirement template
 
-# 📌 Requirement template
+# 🧱 Requirement template
 
 **Status:** ✅ specified
 
 Copy this file for a new page of this kind. Keep every section, in this order; write "None" or link a question in
 `07-questions/` rather than leave one blank.
 
-## Statement
+## 🗣️ Statement
 
 _The requirement in one sentence, with "must"._
 
-## Why
+## 💭 Why
 
 _The functional capabilities or rules that need it._
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 _Numbered, measurable criteria._
 
-## Measure
+## 📊 Measure
 
 _How it is measured, and the target value._
 
-## Priority
+## 🚦 Priority
 
 _Must, should or could, within the first version._
 
-## Capabilities served
+## 🔗 Capabilities served
 
 _Links to the capabilities that rely on it._
 
-## Tests
+## 🧪 Tests
 
 _How it will be tested, on which platforms._
 
-## Open questions
+## ❓ Open questions
 
 _Links to open questions, or "None"._
 

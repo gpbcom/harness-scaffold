@@ -1,4 +1,4 @@
-# T4.04: GitLab adapter
+# 🎫 T4.04: GitLab adapter
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - Says plainly what GitLab cannot do (issue forms, pipeline template, required checks) as degradations.
 - Makes `hscaffold doctor` report the token scopes the adapter needs, and documents them.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Registration:** the adapter is a `hscaffold.git_hosts` entry point named `gitlab`, in [`pyproject.toml:24`](../../../pyproject.toml#L24), so the host resolver finds it by name.
 2. **Calls:** every request goes through `GitLabApi`, [`src/hscaffold/adapter/git/gitlab/api/client.py:31`](../../../src/hscaffold/adapter/git/gitlab/api/client.py#L31). `_send` ([line 302](../../../src/hscaffold/adapter/git/gitlab/api/client.py#L302)) sends a request with the stored token and retries after a rate limit, `_failure` ([line 195](../../../src/hscaffold/adapter/git/gitlab/api/client.py#L195)) turns an HTTP error into a typed Git host error, and `get`, `post`, `put`, `patch`, `delete` and `get_all` ([lines 394-464](../../../src/hscaffold/adapter/git/gitlab/api/client.py#L394-L464)) are the public surface.
@@ -21,7 +21,7 @@
 8. **Degradations:** `degradations` ([line 352](../../../src/hscaffold/adapter/git/gitlab/gitlab.py#L352)) lists the three standing ones. `issue_form_files` ([line 708](../../../src/hscaffold/adapter/git/gitlab/gitlab.py#L708)) gives the Markdown templates [`bug.md`](../../../src/hscaffold/adapter/git/gitlab/templates/issue/bug.md) and [`feature.md`](../../../src/hscaffold/adapter/git/gitlab/templates/issue/feature.md). `pipeline_files` ([line 720](../../../src/hscaffold/adapter/git/gitlab/gitlab.py#L720)) reports no pipeline template yet.
 9. **Doctor:** `hscaffold doctor` calls `_git_host_checks` once ([`doctor.py:380`](../../../src/hscaffold/module/lifecycle/doctor/doctor.py#L380), defined at [line 189](../../../src/hscaffold/module/lifecycle/doctor/doctor.py#L189)), which asks the adapter through the resolver and prints OK, WARN, INFO or FAIL lines with no token value.
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -100,13 +100,13 @@ uv run pytest tests/contract/git/host/gitlab -n 2
 uv run pytest tests/lifecycle/doctor/host -n 2
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 12660 passed, 16 skipped.
 - [ruff check](tests-evidences/ruff-check.txt), [ruff format](tests-evidences/ruff-format.txt), [mypy](tests-evidences/mypy.txt): pass.
 - [Harness tests](tests-evidences/pytest-harness.txt), [onto develop](tests-evidences/onto-develop.txt), [ticket refs](tests-evidences/ticket-refs.txt), [verdict](tests-evidences/verdict.json): pass.
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - The doctor's Git host lines sit in the Git host section under the host's subject (`gitlab`), not in the project-scope section the plan proposed. This keeps a single check and matches the section the doctor already had.
 - When GitLab gives no scopes (404 on `personal_access_tokens/self`), the line is INFO "not read: <reason> <instead>". This is the most conservative reading of REQ-T08-05 AC3 and AC4: nothing is guessed.

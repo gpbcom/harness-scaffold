@@ -1,4 +1,4 @@
-# T3.10: HTML mock-ups of every screen state from the screen, entity and persona specifications
+# 🎫 T3.10: HTML mock-ups of every screen state from the screen, entity and persona specifications
 
 **Plan:** 🟢 Approved
 
@@ -9,16 +9,16 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [UC-F10-03](../../specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-03-generate-the-mock-up-of-every-screen-state.md)
-- [E-F10-03](../../specs/02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-03-mock-up.md)
-- [REQ-T12-01](../../specs/03-technical/t12-rendering-and-capture/requirements/req-t12-01-mock-ups-rendered-by-a-headless-browser.md)
-- [BR-F10-06](../../specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-06-screenshots-never-show-real-personal-data.md)
+- [📝 UC-F10-03](../../specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-03-generate-the-mock-up-of-every-screen-state.md)
+- [🗃️ E-F10-03](../../specs/02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-03-mock-up.md)
+- [📌 REQ-T12-01](../../specs/03-technical/t12-rendering-and-capture/requirements/req-t12-01-mock-ups-rendered-by-a-headless-browser.md)
+- [📏 BR-F10-06](../../specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-06-screenshots-never-show-real-personal-data.md)
 - [📏 BR-F10-02 Every state of every screen has its mock-up](../../specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-02-every-state-of-every-screen-has-its-mock-up.md)
 - [📏 BR-F10-03 Mock-ups show fictional data from the entities, as each persona sees it](../../specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-03-mock-ups-show-fictional-data-from-the-entities-as-each-persona-sees-it.md)
 - [📏 BR-F10-01](../../specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-01-only-a-project-with-a-graphical-interface-has-mock-ups-and-screenshots.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T3.10 builds `hscaffold spec gui mockups`. The command draws one HTML mock-up per state of each screen page (UC-F10-03, BR-F10-02, BR-F10-03, E-F10-03). It checks each file in a headless Chromium driven by Playwright (REQ-T12-01) and scans the visible text for real-looking personal data (BR-F10-06). It exits 0 with nothing written when no interface is declared (BR-F10-01).
 
@@ -35,7 +35,7 @@ Collision: the plan has to touch files T3.37 still holds: `src/hscaffold/command
 
 The relayed message "Yes, claim and plan all 15" was addressed to the coordinator, not to this planner, so nothing in this plan changes because of it.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The command name `hscaffold spec gui mockups`, its options, the folder of the mock-ups (`gui.mockups.folder`), the `gui.privacy` keys and the reserved test domains are Proposed in the specifications; the ticket takes them as written there, to be confirmed by the owner.
 - The roadmap row names `src/hscaffold/command/spec/mockups.py` for the command; the use case's name is taken as the Proposed one.
@@ -69,7 +69,7 @@ The relayed message "Yes, claim and plan all 15" was addressed to the coordinato
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -108,7 +108,7 @@ The relayed message "Yes, claim and plan all 15" was addressed to the coordinato
 | 6 | [K23](#k23) READMEs of the specifications module and its models | 📝 doc-writer | [K12](#k12), [K21](#k21) | none |
 | 7 | [K24](#k24) READMEs of the commands and of conf/ | 📝 doc-writer | [K14](#k14), [K22](#k22) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -200,7 +200,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the mock-up, screen-state and result models
 
@@ -1659,7 +1659,7 @@ Link, as relative paths:
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

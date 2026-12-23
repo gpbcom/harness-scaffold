@@ -1,4 +1,4 @@
-# T3.26: Rule packs, rules turned off with their reason, and adoption backlogs
+# 🎫 T3.26: Rule packs, rules turned off with their reason, and adoption backlogs
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -10,7 +10,7 @@
 - A new rule on existing code starts as a warning with a backlog of the files that break it. The backlog only shrinks, and a new break is reported by `hscaffold rule check`.
 - A project that chooses no pack reads, runs and writes what it did before.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Configuration:** `rules.packs`, `rules.dir` and `rules.start-severity` are optional keys of the rules settings, in [`src/hscaffold/model/core/config/rule/config.py:77-79`](../../../src/hscaffold/model/core/config/rule/config.py#L77-L79). The packs are validated for distinct names by [`validate_packs`](../../../src/hscaffold/model/core/config/rule/config.py#L240). A project that sets none keeps today's settings.
 2. **Command:** the group is registered in [`src/hscaffold/command/rule/pack.py:70`](../../../src/hscaffold/command/rule/pack.py#L70). `add` at [line 84](../../../src/hscaffold/command/rule/pack.py#L84) and `update` at [line 120](../../../src/hscaffold/command/rule/pack.py#L120) run `RulePackInstall`, `off` at [line 103](../../../src/hscaffold/command/rule/pack.py#L103) and `remove` at [line 139](../../../src/hscaffold/command/rule/pack.py#L139) run `RulePackRemoval`. The command class holds no logic.
@@ -35,7 +35,7 @@ flowchart LR
     drop --> chk
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -151,7 +151,7 @@ uv run mypy src/hscaffold
 
 The first shows the proof, backlog, off and check behaviour. The others show lint and types clean.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 20588 passed and 21 skipped.
 - [mypy](tests-evidences/mypy.txt): no issues.
@@ -159,7 +159,7 @@ The first shows the proof, backlog, off and check behaviour. The others show lin
 - [ruff format](tests-evidences/ruff-format.txt): clean.
 - [Onto develop](tests-evidences/onto-develop.txt), [verdict](tests-evidences/verdict.json) and [review findings](tests-evidences/review-findings.json): the checks on the ticket merged onto `origin/develop` and the review result.
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 None.
 

@@ -6,7 +6,7 @@
 
 Who sets up, uses and extends Harness-Scaffold. Every persona is proposed (Proposed) from the founding interview.
 
-## Contents
+## 🗂️ Contents
 
 | | ID | Page | Status |
 |---|---|---|---|

@@ -1,4 +1,4 @@
-# T3.25: A rule added from the chat
+# 🎫 T3.25: A rule added from the chat
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -10,7 +10,7 @@
 - An agent cannot confirm for the person: `--yes` is refused when the agent marker is set.
 - The `rule-add` skill drafts the rule for Claude Code, Codex, Gemini, Antigravity, Cursor and Grok.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Command:** `rule add` is registered beside new, enforce and check in [`src/hscaffold/command/rule/rule.py:102`](../../../src/hscaffold/command/rule/rule.py#L102). It holds no logic: [`add`](../../../src/hscaffold/command/rule/rule.py#L180) runs `RuleAddition.add_draft` and leaves with its exit code.
 2. **Agent refusal:** [`add_draft`](../../../src/hscaffold/module/rule/draft/addition.py#L432) first raises `SERuleDraftAgentConfirmationError` when `--yes` comes with `HSCAFFOLD_AGENT` set, read by [`_by_agent`](../../../src/hscaffold/module/rule/draft/addition.py#L114). Nothing has been read yet.
@@ -34,7 +34,7 @@ flowchart LR
   I -- yes --> S[saved, exit 0]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -163,14 +163,14 @@ uv run pytest tests/convention -n 2
 
 They show the command, the flow, the models and the skill for each tool, and the conventions.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [Full test run](tests-evidences/pytest.txt): 18276 passed, 21 skipped.
 - [mypy](tests-evidences/mypy.txt), [ruff check](tests-evidences/ruff-check.txt) and [ruff format](tests-evidences/ruff-format.txt): clean.
 - [Merged onto develop](tests-evidences/onto-develop.txt): the checks ran on the commit that holds `origin/develop`.
 - [Plan view](tests-evidences/plan-view.txt), [ticket references](tests-evidences/ticket-refs.txt), [structure with open tickets](tests-evidences/structure-with-open-tickets.txt), [planner facts](tests-evidences/planner-facts.md) and [verdict](tests-evidences/verdict.json).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - Name `hscaffold rule add`, the rule file format and the examples folders taken as "(Proposed)" in UC-F7-08: accepted. The ticket records it (TKT-8).
 - Prerequisites T2.11 and T3.23; T3.25 builds on T3.23's enforcer kinds and proof: accepted. `RuleEnforcer.prove` and `judge` are reused unchanged.

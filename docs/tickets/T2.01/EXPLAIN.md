@@ -1,4 +1,4 @@
-# T2.01: Language pack interface
+# 🎫 T2.01: Language pack interface
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - Registers the kind `language-pack` with its contract, so the P0 registry finds and checks packs, third-party ones included.
 - Adds a contract suite that any pack must pass, and that names the operation a pack lacks.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **The interface:** `LanguagePack` is an abstract class holding `INTERFACE_VERSION = "1"`, the twelve operation names, the five command names and the contract, in [`src/hscaffold/packs/language_pack.py:40-60`](../../../src/hscaffold/packs/language_pack.py#L40-L60). Each operation is an abstract method, from [`describe`](../../../src/hscaffold/packs/language_pack.py#L75) to [`scan`](../../../src/hscaffold/packs/language_pack.py#L198).
 2. **The contract:** `CONTRACT` is a `RegistryContract` of kind `language-pack` that lists the operations, in [`src/hscaffold/packs/language_pack.py:56`](../../../src/hscaffold/packs/language_pack.py#L56). A caller builds `Registry(contracts=[LanguagePack.CONTRACT])`; the registry code is not changed.
@@ -22,7 +22,7 @@
 9. **Registration is proven:** a throw-away package declaring the group `hscaffold.language_packs` is found and loaded with no engine change ([`test_language_pack_registration.py:24`](../../../tests/contracts/language_packs/test_language_pack_registration.py#L24)).
 10. **No language name in the engine:** an AST scan of the engine's code outside the pack folders ([`tests/packs/test_language_name.py:102`](../../../tests/packs/test_language_name.py#L102)). It needed the `languages` message of `HarnessConfig` reworded, at [`harness_config.py:57`](../../../src/hscaffold/models/config/harness_config/harness_config.py#L57).
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -110,7 +110,7 @@ uv run pytest tests/contracts/language_packs tests/packs tests/models/language_p
 uv run ruff check src tests && uv run mypy src
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 4079 passed, 10 skipped.
 - [ruff check](tests-evidences/ruff-check.txt) and [ruff format](tests-evidences/ruff-format.txt): clean.
@@ -118,7 +118,7 @@ uv run ruff check src tests && uv run mypy src
 - [onto develop](tests-evidences/onto-develop.txt) and [reused verdict](tests-evidences/reused-verdict.txt): the checks on the ticket's own changes merged onto `origin/develop`.
 - [ticket refs](tests-evidences/ticket-refs.txt): the references of TICKET.md resolve.
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - The model names (PackDescription, ToolchainCommand, SkeletonFile, PackSetting, CodeItem) and SELanguagePackError are Proposed in I-T02-01 and are followed; the ticket adds only PackRecognition, PackRule and CiStep, which the operation table needs as outputs.
 - The roadmap row names no use case or business rule, so the criteria cite REQ-T02-01, I-T02-01 and I-T01-03 (TKT-8).

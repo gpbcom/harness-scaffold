@@ -1,4 +1,4 @@
-# T4.12: Linear adapter
+# 🎫 T4.12: Linear adapter
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - A missing state or a forbidden move raises an error that names the states, and a workspace that refuses projects gets a label with a degradation.
 - Assignees are found, set and kept on a move, and the token comes from the credential store and is never shown.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Registration:** the adapter is registered under the name `linear` in [`pyproject.toml:33`](../../../pyproject.toml#L33).
 2. **The adapter:** `LinearAdapter` implements the project-management interface in [`linear.py:34`](../../../src/hscaffold/adapter/pm/linear/linear.py#L34), with its capabilities at [`linear.py:64`](../../../src/hscaffold/adapter/pm/linear/linear.py#L64).
@@ -32,7 +32,7 @@ flowchart LR
   A --> E[LinearIssueReader]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -89,14 +89,14 @@ uv run pytest tests/adapter/pm/linear tests/contract/pm/linear -n 2
 uv run ruff check src tests && uv run mypy src
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 12,963 passed, 16 skipped.
 - [Harness tests](tests-evidences/pytest-harness.txt): passed.
 - [ruff check](tests-evidences/ruff-check.txt), [ruff format](tests-evidences/ruff-format.txt) and [mypy](tests-evidences/mypy.txt): clean.
 - [Merged onto develop](tests-evidences/onto-develop.txt), [ticket refs](tests-evidences/ticket-refs.txt), [verdict](tests-evidences/verdict.json).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - The recorded Linear API is a hand-written stand-in on Linear's public shapes, as no live recording or token is available. It honours each query's selection. A first run on a real workspace is still to do.
 - `project-management.project` is the Linear team key (proposed in REQ-T04-08).

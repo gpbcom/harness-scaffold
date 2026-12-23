@@ -1,4 +1,4 @@
-# T4.02: Git host adapter interface
+# 🎫 T4.02: Git host adapter interface
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - Lets a host without an equivalent answer with a reported degradation instead of dropping the call in silence.
 - Finds the adapter of `git.host` through the registry, naming no host, and ships a reusable contract suite that every adapter runs.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **The contract is declared:** `GitHostAdapter` holds `OPERATIONS`, the 27 names of I-T03-01, in [`src/hscaffold/adapters/git/git_host.py:56`](../../../src/hscaffold/adapters/git/git_host.py#L56). The registry checks each adapter of the group `hscaffold.git_hosts` against `CONTRACT`, which lists them ([`git_host.py:108-112`](../../../src/hscaffold/adapters/git/git_host.py#L108-L112)).
 2. **Reserved and capability maps:** `RESERVED_OPERATIONS` ([`git_host.py:85`](../../../src/hscaffold/adapters/git/git_host.py#L85)) lists merge, set branch protection, start workflow and create release. `LONG_LIVED_OPERATIONS` ([`git_host.py:91`](../../../src/hscaffold/adapters/git/git_host.py#L91)) lists push and delete of a branch. `CAPABILITY_OPERATIONS` ([`git_host.py:92`](../../../src/hscaffold/adapters/git/git_host.py#L92)) maps each capability to its operations.
@@ -33,7 +33,7 @@ flowchart LR
   S[GitHostContract] --> A
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -142,7 +142,7 @@ uv run mypy src/hscaffold
 
 The first runs the contract suite on the fakes and the unit tests, the second checks the file-shape and naming rules, the third the types.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 7351 passed, the convention tests included.
 - [mypy](tests-evidences/mypy.txt): the type check.
@@ -151,7 +151,7 @@ The first runs the contract suite on the fakes and the unit tests, the second ch
 - [verdict](tests-evidences/verdict.json): every check passed.
 - [ticket refs](tests-evidences/ticket-refs.txt), [structure with open tickets](tests-evidences/structure-with-open-tickets.txt), [plan view](tests-evidences/plan-view.txt) and [planner facts](tests-evidences/planner-facts.md).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - The roadmap row names no use case or business rule, so REQ-T03-01, I-T03-01, REQ-T08-04, REQ-T01-05 and D5 are linked instead: accepted, these are the pages the row cites.
 - docs/technical/ holds no design page for the Git host interface, so the T3 specification pages serve as the technical pages: accepted.

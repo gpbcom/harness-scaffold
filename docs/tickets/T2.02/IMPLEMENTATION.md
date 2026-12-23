@@ -1,8 +1,8 @@
-# T2.02: Implementation choices
+# 🎫 T2.02: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - Two toolchains, `default` first, and the five commands of each ([D39](../../specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md), [I-T02-01](../../specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md), [REQ-T02-05](../../specs/03-technical/t02-language-packs/requirements/req-t02-05-variants-of-a-pack-for-other-tools.md)).
 - A generated project passes its five commands for each toolchain ([REQ-T02-02](../../specs/03-technical/t02-language-packs/requirements/req-t02-02-python-pack-uv-ruff-mypy-pytest.md)).
@@ -11,19 +11,19 @@
 - AGENT.md: nothing at module level but classes, so data is `ClassVar`s, and files that are not Python are kebab-case.
 - Q1 (the Python version) is open, and the project name may be any string of 1 to 100 characters (E-F1-01).
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | The `[project] name` of the generated pyproject | Fixed `generated-project` | The pack supplies a normalised name | The generated file does not carry the project's name |
-| [D2](#d2) | Which toolchain the skeleton uses | `skeleton()` is `default`, plus `toolchain_skeleton()` | Add a toolchain argument to the interface | An extra public method, to be removed later |
-| [D3](#d3) | Where the toolchain data lives | `ClassVar`s of the pack | A YAML catalogue in the pack's folder | A code change to add a variant |
-| [D4](#d4) | How the generated project is tested | Parametrise one test over two names | A separate test for the awkward name | None beyond more runs |
-| [D5](#d5) | CI and Poetry | Install Poetry with `pipx`, fail when missing under `CI` | Skip the Poetry cases | A longer job |
-| [D6](#d6) | The Python version of the templates | `3.11`, written in each template | One shared value | Six places to change |
-| [D7](#d7) | Cost class of the commands | `install`, `typecheck`, `test` heavy | All light | Slow commands count as heavy |
+| [📜 D1](#d1) | The `[project] name` of the generated pyproject | Fixed `generated-project` | The pack supplies a normalised name | The generated file does not carry the project's name |
+| [📜 D2](#d2) | Which toolchain the skeleton uses | `skeleton()` is `default`, plus `toolchain_skeleton()` | Add a toolchain argument to the interface | An extra public method, to be removed later |
+| [📜 D3](#d3) | Where the toolchain data lives | `ClassVar`s of the pack | A YAML catalogue in the pack's folder | A code change to add a variant |
+| [📜 D4](#d4) | How the generated project is tested | Parametrise one test over two names | A separate test for the awkward name | None beyond more runs |
+| [📜 D5](#d5) | CI and Poetry | Install Poetry with `pipx`, fail when missing under `CI` | Skip the Poetry cases | A longer job |
+| [📜 D6](#d6) | The Python version of the templates | `3.11`, written in each template | One shared value | Six places to change |
+| [📜 D7](#d7) | Cost class of the commands | `install`, `typecheck`, `test` heavy | All light | Slow commands count as heavy |
 
-## <a id="d1"></a>D1: The `[project] name` of the generated pyproject
+## <a id="d1"></a>📜 D1: The `[project] name` of the generated pyproject
 
 **Chosen:** a fixed `generated-project` · **Where:** [`pyproject-default.toml.tpl:2`](../../../src/hscaffold/packs/python/templates/pyproject-default.toml.tpl#L2) and [`pyproject-poetry.toml.tpl:2`](../../../src/hscaffold/packs/python/templates/pyproject-poetry.toml.tpl#L2) · **Source:** task FIX-K07+K06+K04+K09, after the round 1 blocking finding
 
@@ -37,7 +37,7 @@
 
 **Revisit when:** a toolchain builds or publishes the generated project, or a specification fixes a distribution-name rule.
 
-## <a id="d2"></a>D2: Which toolchain the skeleton uses
+## <a id="d2"></a>📜 D2: Which toolchain the skeleton uses
 
 **Chosen:** `skeleton()` calls `toolchain_skeleton(..., "default")` · **Where:** [`python.py:142-195`](../../../src/hscaffold/packs/python/python.py#L142-L195) · **Source:** PLAN.md, and the review follow-up
 
@@ -50,7 +50,7 @@
 
 **Revisit when:** T2.06 adds the `{id, toolchain}` entry to `HarnessConfig`. T2.06 and T2.07 should then make `skeleton()` read it.
 
-## <a id="d3"></a>D3: Where the toolchain data lives
+## <a id="d3"></a>📜 D3: Where the toolchain data lives
 
 **Chosen:** `ClassVar`s · **Where:** [`python.py:52-81`](../../../src/hscaffold/packs/python/python.py#L52-L81) · **Source:** PLAN.md
 
@@ -63,7 +63,7 @@
 
 **Revisit when:** T2.03 adds the TypeScript toolchains.
 
-## <a id="d4"></a>D4: How the generated project is tested
+## <a id="d4"></a>📜 D4: How the generated project is tested
 
 **Chosen:** parametrise the five-commands test over `demo` and `My "Shop" \ Ltd`, and generate into a folder named `generated` · **Where:** [`test_generated_project.py:70-75`](../../../tests/packs/python/python/test_generated_project.py#L70-L75) · **Source:** task FIX-K07+K06+K04+K09
 
@@ -76,7 +76,7 @@
 
 **Revisit when:** the 20-minute job timeout is near (see the follow-ups of [EXPLAIN.md](EXPLAIN.md)).
 
-## <a id="d5"></a>D5: CI and Poetry
+## <a id="d5"></a>📜 D5: CI and Poetry
 
 **Chosen:** `pipx install poetry` in the `checks` job, and a failure rather than a skip under `CI` · **Where:** [`ci.yml:126-127`](../../../.github/workflows/ci.yml#L126-L127), [`test_generated_project.py:81-83`](../../../tests/packs/python/python/test_generated_project.py#L81-L83) · **Source:** PLAN.md (K08)
 
@@ -89,7 +89,7 @@
 
 **Revisit when:** the nightly Windows and macOS runs pick the wrong Python.
 
-## <a id="d6"></a>D6: The Python version of the templates
+## <a id="d6"></a>📜 D6: The Python version of the templates
 
 **Chosen:** `3.11` written in each template, six times · **Where:** [`pyproject-default.toml.tpl:4`](../../../src/hscaffold/packs/python/templates/pyproject-default.toml.tpl#L4), [`:16`](../../../src/hscaffold/packs/python/templates/pyproject-default.toml.tpl#L16), [`:22`](../../../src/hscaffold/packs/python/templates/pyproject-default.toml.tpl#L22) and the same lines of the Poetry one · **Source:** PLAN.md
 
@@ -102,7 +102,7 @@
 
 **Revisit when:** Q1 is answered.
 
-## <a id="d7"></a>D7: Cost class of the commands
+## <a id="d7"></a>📜 D7: Cost class of the commands
 
 **Chosen:** `install`, `typecheck` and `test` heavy, `format` and `lint` light · **Where:** [`python.py:72`](../../../src/hscaffold/packs/python/python.py#L72) · **Source:** PLAN.md
 
@@ -115,7 +115,7 @@
 
 **Revisit when:** BR-F5-09 or a measurement classifies the commands. No measurement was made in this ticket.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 - The generated project's `[project] name` is the fixed `generated-project`, since neither toolchain builds it: supports [D1](#d1).
 - The Python version is the lowest the engine supports, while Q1 is open: supports [D6](#d6).

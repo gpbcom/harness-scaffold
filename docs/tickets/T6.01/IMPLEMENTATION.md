@@ -1,34 +1,34 @@
-# T6.01: Implementation choices
+# 🎫 T6.01: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - Running the command again creates no item twice, and a failed run resumes where it stopped (acceptance criteria 2 and 5 of [TICKET.md](TICKET.md), the reliability budget of [`reliability-and-repeatability.md`](../../specs/05-non-functional/reliability-and-repeatability.md)).
 - The tracked board file is the same on Windows, macOS and Linux, and holds no credential (criteria 7 and 8, [`platforms.md`](../../specs/05-non-functional/platforms.md), [`security.md`](../../specs/05-non-functional/security.md)).
 - A command class holds no logic, and every `raise` is preceded by an `ERROR` log (AGENT.md, scanners `command-logic` and `raise-log`).
 - Models are Pydantic, never log and sit in `model/`; no nested or module-level function; enums are matched with `match` (AGENT.md).
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | When the register is written | After each item | Once at the end | One file write per item |
-| [D2](#d2) | How blocked-by links are made | Both directions when an item is created | A second pass | Each link is made by the later of its two ends |
-| [D3](#d3) | How the tool failure is raised | `_fail` helper, `_create` returns the failure | `raise` at each site | A `NoReturn` call instead of a `raise` |
-| [D4](#d4) | How a missing roadmap is detected | Glob the phases folder first | Read the exception text | A small duplicated glob |
-| [D5](#d5) | Roadmap faults | Collect all, raise once | Raise at the first | A separate pass over the rows |
-| [D6](#d6) | How the board file is written | Direct write, LF, UTF-8 | Temporary file and `os.replace` | A crash mid-write can leave a partial file |
-| [D7](#d7) | What the file reader catches | `OSError`, `ValueError`, `SEException` | `JSONDecodeError` and `ValidationError` only | A broad net |
-| [D8](#d8) | Cross-field checks of a record | One after-validator over `ClassVar` maps | `if`/`elif` per kind, or one validator per rule | The maps hold prefixes only |
-| [D9](#d9) | Updating the register | New register built by the constructor | `model_copy(update=...)` | Validation re-runs each time |
-| [D10](#d10) | The no-tool branch | `match` on `ProjectManagementTool` | An `if` | A dummy `case _: pass` |
-| [D11](#d11) | Test sample roadmap and stand-in | Own helpers and a `type()` stand-in | Reuse the roadmap tests' helpers, or one class per id | Some duplication, a dynamic class |
-| [D12](#d12) | Command tests | Literal strings | Import `CreateCommand` constants | Constants are checked less |
-| [D13](#d13) | Test shape | Parametrised cases and literal expected bytes | One test per case, or rebuilt expected text | The first mismatch hides later ones |
-| [D14](#d14) | Where the mechanism is documented | One numbered list in the module README | A README for `board/board/` | A long module README |
+| [📜 D1](#d1) | When the register is written | After each item | Once at the end | One file write per item |
+| [📜 D2](#d2) | How blocked-by links are made | Both directions when an item is created | A second pass | Each link is made by the later of its two ends |
+| [📜 D3](#d3) | How the tool failure is raised | `_fail` helper, `_create` returns the failure | `raise` at each site | A `NoReturn` call instead of a `raise` |
+| [📜 D4](#d4) | How a missing roadmap is detected | Glob the phases folder first | Read the exception text | A small duplicated glob |
+| [📜 D5](#d5) | Roadmap faults | Collect all, raise once | Raise at the first | A separate pass over the rows |
+| [📜 D6](#d6) | How the board file is written | Direct write, LF, UTF-8 | Temporary file and `os.replace` | A crash mid-write can leave a partial file |
+| [📜 D7](#d7) | What the file reader catches | `OSError`, `ValueError`, `SEException` | `JSONDecodeError` and `ValidationError` only | A broad net |
+| [📜 D8](#d8) | Cross-field checks of a record | One after-validator over `ClassVar` maps | `if`/`elif` per kind, or one validator per rule | The maps hold prefixes only |
+| [📜 D9](#d9) | Updating the register | New register built by the constructor | `model_copy(update=...)` | Validation re-runs each time |
+| [📜 D10](#d10) | The no-tool branch | `match` on `ProjectManagementTool` | An `if` | A dummy `case _: pass` |
+| [📜 D11](#d11) | Test sample roadmap and stand-in | Own helpers and a `type()` stand-in | Reuse the roadmap tests' helpers, or one class per id | Some duplication, a dynamic class |
+| [📜 D12](#d12) | Command tests | Literal strings | Import `CreateCommand` constants | Constants are checked less |
+| [📜 D13](#d13) | Test shape | Parametrised cases and literal expected bytes | One test per case, or rebuilt expected text | The first mismatch hides later ones |
+| [📜 D14](#d14) | Where the mechanism is documented | One numbered list in the module README | A README for `board/board/` | A long module README |
 
-## <a id="d1"></a>D1: When the register is written
+## <a id="d1"></a>📜 D1: When the register is written
 
 **Chosen:** write `board.json` after each created item · **Where:** [`creation.py:222`](../../../src/hscaffold/module/board/board/creation/creation.py#L222) · **Source:** K11
 
@@ -41,7 +41,7 @@
 
 **Revisit when:** a roadmap is so large that the writes are measured to matter.
 
-## <a id="d2"></a>D2: How blocked-by links are made
+## <a id="d2"></a>📜 D2: How blocked-by links are made
 
 **Chosen:** link a new item to the blockers already registered, and every registered item that waits on it · **Where:** [`creation.py:210-218`](../../../src/hscaffold/module/board/board/creation/creation.py#L210-L218) · **Source:** the review fix (FIX-K11+K05+K02)
 
@@ -55,7 +55,7 @@
 
 **Revisit when:** a tool offers a bulk link call.
 
-## <a id="d3"></a>D3: How the tool failure is raised
+## <a id="d3"></a>📜 D3: How the tool failure is raised
 
 **Chosen:** `_fail` logs at `ERROR` and raises, typed `NoReturn`; `_create` returns the failure · **Where:** [`creation.py:104`](../../../src/hscaffold/module/board/board/creation/creation.py#L104) · **Source:** K11
 
@@ -69,7 +69,7 @@
 
 **Revisit when:** the scanner accepts a raise through a helper.
 
-## <a id="d4"></a>D4: How a missing roadmap is detected
+## <a id="d4"></a>📜 D4: How a missing roadmap is detected
 
 **Chosen:** glob `*.md` in the phases folder before reading · **Where:** [`outline.py:54`](../../../src/hscaffold/module/board/board/outline/outline.py#L54) · **Source:** K09
 
@@ -82,7 +82,7 @@
 
 **Revisit when:** `Roadmap` raises a distinct exception for no page.
 
-## <a id="d5"></a>D5: Roadmap faults
+## <a id="d5"></a>📜 D5: Roadmap faults
 
 **Chosen:** collect every fault and raise one `SEBoardCreationRoadmapMalformed` · **Where:** [`outline.py:87`](../../../src/hscaffold/module/board/board/outline/outline.py#L87) · **Source:** K09
 
@@ -95,7 +95,7 @@
 
 **Revisit when:** the fault list becomes too long to read in the terminal.
 
-## <a id="d6"></a>D6: How the board file is written
+## <a id="d6"></a>📜 D6: How the board file is written
 
 **Chosen:** write directly with `newline="\n"` and UTF-8 · **Where:** [`file.py:93`](../../../src/hscaffold/module/board/board/file/file.py#L93) · **Source:** K10
 
@@ -108,7 +108,7 @@
 
 **Revisit when:** a partial file is seen in practice.
 
-## <a id="d7"></a>D7: What the file reader catches
+## <a id="d7"></a>📜 D7: What the file reader catches
 
 **Chosen:** `(OSError, ValueError, SEException)` · **Where:** [`file.py:68`](../../../src/hscaffold/module/board/board/file/file.py#L68) · **Source:** K10
 
@@ -121,7 +121,7 @@
 
 **Revisit when:** the register's validators raise a single known type.
 
-## <a id="d8"></a>D8: Cross-field checks of a record
+## <a id="d8"></a>📜 D8: Cross-field checks of a record
 
 **Chosen:** one after-validator, kind then parent then blockers, driven by `ClassVar` maps · **Where:** [`record.py:252`](../../../src/hscaffold/model/module/board/record/record.py#L252) · **Source:** K07
 
@@ -135,7 +135,7 @@
 
 **Revisit when:** a fourth kind of item exists.
 
-## <a id="d9"></a>D9: Updating the register
+## <a id="d9"></a>📜 D9: Updating the register
 
 **Chosen:** `added` and `located` build a new `BoardRegister` through the constructor · **Where:** [`register.py:119`](../../../src/hscaffold/model/module/board/register/register.py#L119) · **Source:** K07
 
@@ -148,7 +148,7 @@
 
 **Revisit when:** a very large board makes it slow. No measurement was made.
 
-## <a id="d10"></a>D10: The no-tool branch
+## <a id="d10"></a>📜 D10: The no-tool branch
 
 **Chosen:** `match` on the tool enum · **Where:** [`creation.py:248`](../../../src/hscaffold/module/board/board/creation/creation.py#L248) · **Source:** K11
 
@@ -161,7 +161,7 @@
 
 **Revisit when:** the adapter lookup moves into the `case _` arm.
 
-## <a id="d11"></a>D11: Test sample roadmap and stand-in tool
+## <a id="d11"></a>📜 D11: Test sample roadmap and stand-in tool
 
 **Chosen:** `SampleRoadmap` with its own page texts, and a stand-in made with `type()` that overrides `ID` and `DISPLAY_NAME` · **Where:** [`sample_roadmap.py`](../../../tests/module/board/board/sample_roadmap.py), [`conftest.py`](../../../tests/module/board/board/creation/conftest.py) · **Source:** K02, K05
 
@@ -176,7 +176,7 @@
 
 **Revisit when:** a shared roadmap sample is made for every board ticket.
 
-## <a id="d12"></a>D12: Command tests
+## <a id="d12"></a>📜 D12: Command tests
 
 **Chosen:** literal command and output strings · **Where:** [`test_create.py`](../../../tests/command/board/test_create.py) · **Source:** K06
 
@@ -189,7 +189,7 @@
 
 **Revisit when:** a constant is changed without its test noticing.
 
-## <a id="d13"></a>D13: Test shape
+## <a id="d13"></a>📜 D13: Test shape
 
 **Chosen:** parametrised cases, one table of expected records, a literal expected file text with a non-ASCII title, and separate tests for optional and required fields · **Where:** [`test_file.py`](../../../tests/module/board/board/file/test_file.py), [`test_outline.py`](../../../tests/module/board/board/outline/test_outline.py), [`test_record.py`](../../../tests/model/module/board/record/test_record.py) · **Source:** K01 to K04
 
@@ -202,7 +202,7 @@
 
 **Revisit when:** a field changes often.
 
-## <a id="d14"></a>D14: Where the mechanism is documented
+## <a id="d14"></a>📜 D14: Where the mechanism is documented
 
 **Chosen:** one numbered list in [`module/board/README.md`](../../../src/hscaffold/module/board/README.md), and a table of JSON keys in the model README · **Source:** K13
 
@@ -216,6 +216,6 @@
 
 **Revisit when:** `board/board/` gets its own README.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 None.

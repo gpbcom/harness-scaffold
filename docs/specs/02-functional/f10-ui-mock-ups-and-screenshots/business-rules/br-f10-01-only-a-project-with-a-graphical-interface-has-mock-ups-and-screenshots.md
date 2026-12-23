@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 Only a project that declares a graphical interface (web, mobile or desktop) in `harness.yaml` has screen templates, mock-ups, screenshots and their checks; a project that declares none has none of this capability, and no command of it changes a file.
 
-## Why
+## 💭 Why
 
 The owner decided on 2026-12-03 that the capability is for projects with a graphical interface only ([D28](../../../06-decisions/product/d28-gui-mock-ups-and-screenshots.md)). A command-line, library or back-end project has no screen to draw, and templates, empty folders or failing checks about screens would be noise. Declaring the interface is also what gives the tool the devices, themes and design tokens it needs.
 
-## Examples
+## 🔎 Examples
 
 | Case | Result |
 | --- | --- |
@@ -22,19 +22,19 @@ The owner decided on 2026-12-03 that the capability is for projects with a graph
 | `hscaffold adopt` on a command-line project | Reports "no graphical interface" and writes nothing for screens |
 | An interface is removed from `harness.yaml` later | Its mock-ups and screenshots are kept and no longer checked, and `hscaffold doctor` lists them as orphaned (Proposed) |
 
-## Applies to
+## 📍 Applies to
 
 [UC-F10-01](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-01-declare-the-graphical-interfaces-of-the-project.md), [UC-F10-02](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-02-specify-a-screen-and-its-states.md), [UC-F10-03](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-03-generate-the-mock-up-of-every-screen-state.md), [UC-F10-04](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-04-take-the-screenshots-of-the-mock-ups.md), [UC-F10-05](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-05-check-that-every-screen-state-has-a-fresh-mock-up-and-screenshot.md), [UC-F10-06](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-06-find-the-screens-of-an-existing-application.md), [UC-F10-07](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-07-take-the-screenshots-of-an-existing-application.md), [UC-F10-08](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-08-draw-the-screen-specifications-from-the-code-and-the-screenshots.md), [E-F10-01](../../../02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-01-graphical-interface.md).
 
-## Exceptions
+## 🚧 Exceptions
 
 None: no override turns the capability on for a project that declares no interface. A project that wants it declares one.
 
-## Configurable
+## 🎛️ Configurable
 
 The declaration is the switch: a project turns the capability on or off by adding or removing its interfaces in `gui.interfaces`. The kinds are fixed.
 
-## Open questions
+## ❓ Open questions
 
 None for the rule. How native desktop applications are captured is [Q13](../../../07-questions/q13-capture-of-native-desktop-applications.md).
 

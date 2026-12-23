@@ -1,15 +1,15 @@
-# T5.11: Groups of tickets and the start rule
+# 🎫 T5.11: Groups of tickets and the start rule
 
 **Status:** ✅ Done
 
-## Roadmap
+## 🛣️ Roadmap
 
 - **Ticket:** [T5.11](../../specs/00-vision/roadmap/phases/06-p5-orchestrator-and-tickets.md#s16) in [🛣️ P5: Orchestrator and tickets](../../specs/00-vision/roadmap/phases/06-p5-orchestrator-and-tickets.md)
 - **Phase:** [🛣️ P5: Orchestrator and tickets](../../specs/00-vision/roadmap/phases/06-p5-orchestrator-and-tickets.md)
 - **Sprint:** [S16](../../specs/00-vision/roadmap/phases/06-p5-orchestrator-and-tickets.md#s16), no fixed dates (sprints are ordering groups): The whole method, for one ticket and for a group, the flow as data, the specifications from the interview and parity with the bootstrap
 - **Epic:** [E5.2 Tickets](../../specs/00-vision/roadmap/phases/06-p5-orchestrator-and-tickets.md#epics): the ticket method on the orchestrator: open, plan, run, check, review, push approval, finish, groups, efficiency, plan questions, the verified assignee, fix routing, progress states, the documents' icons and parity
 
-## What it delivers
+## 🔭 What it delivers
 
 - `hscaffold ticket plan` and `hscaffold ticket run` with a group of references: a ticket, an epic or a phase, or several. The group is planned at once and approved once, as [UC-F5-09](../../specs/02-functional/f05-tickets/use-cases/uc-f5-09-plan-and-run-a-group-of-tickets.md) and [FL-F5-03](../../specs/02-functional/f05-tickets/flows/fl-f5-03-run-a-group-of-tickets.md) state.
 - The start rule: a ticket starts when each prerequisite is done and no open ticket or live run is on the same areas or files, as [BR-F5-08](../../specs/02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md) states. Done tickets are left out.
@@ -18,7 +18,7 @@
 - The ticket graph of the roadmap is read from the roadmap's files.
 - The code is in `src/hscaffold/module/ticket/group/`, `src/hscaffold/module/ticket/start/rule/`, `src/hscaffold/command/ticket.py`, `src/hscaffold/extension/pack/pack.py`, `src/hscaffold/extension/pack/python/python.py` and `src/hscaffold/extension/pack/typescript/typescript.py`, with its tests in `tests/module/ticket/group/`, `tests/module/ticket/start/rule/` and `tests/contract/language/pack/`, as the roadmap row says.
 
-## Features, use cases and business rules
+## 📚 Features, use cases and business rules
 
 - [📝 UC-F5-09 Plan and run a group of tickets](../../specs/02-functional/f05-tickets/use-cases/uc-f5-09-plan-and-run-a-group-of-tickets.md)
 - [🔀 FL-F5-03 Run a group of tickets](../../specs/02-functional/f05-tickets/flows/fl-f5-03-run-a-group-of-tickets.md)
@@ -30,21 +30,21 @@
 - [📜 D33 As many tickets at once as allowed, the cap set by the team](../../specs/06-decisions/product/d33-as-many-tickets-at-once-as-allowed.md)
 - [📜 D48 Each ticket names its real prerequisites](../../specs/06-decisions/product/d48-each-ticket-names-its-real-prerequisites.md)
 
-## Technical pages it builds on
+## 🏗️ Technical pages it builds on
 
 - [🔌 I-T02-01 Language pack interface](../../specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md): the optional `mergeable_files()` operation (Proposed), each file a `list` or `generated`, empty by default.
 - [📌 REQ-T06-08 Limits on agents, CPU and memory](../../specs/03-technical/t06-orchestrator/requirements/req-t06-08-limits-on-agents-cpu-and-memory.md): no new ticket starts while the machine is over its limits.
 - [🗂️ Repository layout](../../specs/03-technical/repository-layout.md): where the group and start rule code sit in the layers.
 
-## Screens touched
+## 🖥️ Screens touched
 
 - ➖ No screen: the group commands print terminal output and build no screen page of `docs/specs/`.
 
-## Budgets touched
+## 📊 Budgets touched
 
 - [⏱️ Performance](../../specs/05-non-functional/performance.md#measure): no more than 8 agents run at once across the running tickets, and heavy steps wait for a free slot (NFR-PERF-07).
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. **Given** a sample roadmap and a group of five tickets with two on the same source file, **when** the group runs, **then** the two are never running together. ([📏 BR-F5-08](../../specs/02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md), [📝 UC-F5-09](../../specs/02-functional/f05-tickets/use-cases/uc-f5-09-plan-and-run-a-group-of-tickets.md))
 2. **Given** two tickets that share only the manifest, **when** the group runs, **then** both run at once, each in its own worktree, each ends in its own commit and pull request, and the manifest holds the lines of both once both are merged. ([📏 BR-F5-08](../../specs/02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md), [📝 UC-F5-09](../../specs/02-functional/f05-tickets/use-cases/uc-f5-09-plan-and-run-a-group-of-tickets.md))
@@ -56,7 +56,7 @@
 8. **Given** a group of tickets, **when** `hscaffold ticket approve <refs>` runs, **then** only plans that pass their check are approved, after the person confirms. ([📏 BR-F5-08](../../specs/02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md), [📝 UC-F5-09](../../specs/02-functional/f05-tickets/use-cases/uc-f5-09-plan-and-run-a-group-of-tickets.md))
 9. **Given** a language pack that declares no mergeable file, **when** the start rule runs, **then** its manifest keeps the lock, and a `README.md` and a generated file are mergeable in every project. ([📏 BR-F5-08](../../specs/02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md), [📝 UC-F5-09](../../specs/02-functional/f05-tickets/use-cases/uc-f5-09-plan-and-run-a-group-of-tickets.md))
 
-## Out of scope
+## 🚫 Out of scope
 
 - The verified assignee before a ticket is planned or run, see [T5.23](../../specs/00-vision/roadmap/phases/06-p5-orchestrator-and-tickets.md#s16).
 - Opening and planning one ticket, see [T5.06](../../specs/00-vision/roadmap/phases/06-p5-orchestrator-and-tickets.md#s15).
@@ -64,7 +64,7 @@
 - One commit and its pull request, see [T5.10](../../specs/00-vision/roadmap/phases/06-p5-orchestrator-and-tickets.md#s16).
 - The limits on agents, CPU and memory themselves, see [T5.05](../../specs/00-vision/roadmap/phases/06-p5-orchestrator-and-tickets.md#s15).
 
-## Assumptions
+## 🧐 Assumptions
 
 - UC-F5-09, BR-F5-08, FL-F5-03 and I-T02-01 are Proposed, so the ticket keeps their wording until the owner confirms it, and `mergeable_files()` is a Proposed name.
 - The roadmap row names UC-F5-09, FL-F5-03, BR-F5-08, D52 and I-T02-01. BR-F5-09, BR-F5-05, E-F5-01, D33, D48 and REQ-T06-08 are linked because those pages cite them for the start rule, the machine limits and one commit per ticket.

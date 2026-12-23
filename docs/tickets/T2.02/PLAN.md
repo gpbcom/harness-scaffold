@@ -1,4 +1,4 @@
-# T2.02 plan: Python pack (uv, ruff, mypy, pytest)
+# 🎫 T2.02 plan: Python pack (uv, ruff, mypy, pytest)
 
 **Plan:** 🟢 Approved
 
@@ -9,21 +9,21 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T02-02 Python pack: uv, ruff, mypy, pytest](../../specs/03-technical/t02-language-packs/requirements/req-t02-02-python-pack-uv-ruff-mypy-pytest.md#acceptance-criteria)
-- [D39 The toolchain of each language pack is chosen in the wizard](../../specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md#choice)
-- [I-T02-01 Language pack interface](../../specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md#operations)
-- [REQ-T02-05 Variants of a pack for other tools](../../specs/03-technical/t02-language-packs/requirements/req-t02-05-variants-of-a-pack-for-other-tools.md#tests)
+- [📌 REQ-T02-02 Python pack: uv, ruff, mypy, pytest](../../specs/03-technical/t02-language-packs/requirements/req-t02-02-python-pack-uv-ruff-mypy-pytest.md#acceptance-criteria)
+- [📜 D39 The toolchain of each language pack is chosen in the wizard](../../specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md#choice)
+- [🔌 I-T02-01 Language pack interface](../../specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md#operations)
+- [📌 REQ-T02-05 Variants of a pack for other tools](../../specs/03-technical/t02-language-packs/requirements/req-t02-05-variants-of-a-pack-for-other-tools.md#tests)
 - [📌 REQ-T02-02 Python pack: uv, ruff, mypy, pytest](../../specs/03-technical/t02-language-packs/requirements/req-t02-02-python-pack-uv-ruff-mypy-pytest.md)
 - [📌 REQ-T02-05 Variants of a pack for other tools](../../specs/03-technical/t02-language-packs/requirements/req-t02-05-variants-of-a-pack-for-other-tools.md)
 - [🔌 I-T02-01 Language pack interface](../../specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md)
 - [📜 D39 The toolchain of each language pack is chosen in the wizard](../../specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md)
 - [📜 D3 Language packs](../../specs/06-decisions/product/d3-language-packs.md)
-- [🧩 T2 Language packs](../../specs/03-technical/t02-language-packs/README.md)
+- [⚙️ T2 Language packs](../../specs/03-technical/t02-language-packs/README.md)
 - [🔌 I-T02-01 Language pack interface](../../specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md#tests)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
+- [Platforms](../../specs/05-non-functional/platforms.md#measure)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T2.02 builds the Python language pack, `PythonPack(LanguagePack)`, in `src/hscaffold/packs/python/python.py`. It declares two toolchains, `default` (uv, ruff, mypy, pytest) and `poetry` (Poetry, ruff, mypy, pytest), with `default` first. `commands(toolchain)` gives the five commands of each toolchain and refuses an undeclared toolchain, naming the declared ones. The skeleton holds three files per folder: `pyproject.toml` (one template per toolchain, with the ruff, mypy and pytest configuration in it), `src/<package>/__init__.py` and `tests/test_project.py`. The four `.tpl` templates sit in the pack's `templates/` folder. The pack is registered through the entry-point group `hscaffold.language_packs` in `pyproject.toml`, so the T2.01 contract suite picks it up unchanged.
 
@@ -35,7 +35,7 @@ Plan:
 
 Every test-writer task and the two pack tasks pin the same interface. `src/hscaffold/packs/README.md` and `src/hscaffold/README.md` belong to container folders, so no task holds them and the run redraws their graphs. The planner facts report no open ticket holding any file and no folder near the five-file limit; the new test folder holds exactly five test files.
 
-## Assumptions
+## 🧐 Assumptions
 
 - D39 supersedes D22: the ticket builds both the default (uv) and poetry toolchains; the poetry toolchain and the names default and poetry are Proposed.
 - The Python version the generated project targets is not fixed (Q1 open): it is one value in the pack's data, the most conservative one the engine supports, changed once the owner answers.
@@ -64,7 +64,7 @@ Every test-writer task and the two pack tasks pin the same interface. `src/hscaf
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -86,7 +86,7 @@ Every test-writer task and the two pack tasks pin the same interface. `src/hscaf
 | 3 | [K10](#k10) README of the workflows: the Poetry step | 📝 doc-writer | [K08](#k08) | none |
 | 4 | [K09](#k09) README of the Python pack and its graph | 📝 doc-writer | [K06](#k06), [K07](#k07) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -127,7 +127,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests: the Python pack's description and its registration
 
@@ -926,7 +926,7 @@ State only what the code and these pages say, in plain British English with no e
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

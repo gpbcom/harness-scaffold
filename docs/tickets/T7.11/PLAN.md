@@ -1,4 +1,4 @@
-# T7.11: Importers from BMAD and OpenSpec
+# 🎫 T7.11: Importers from BMAD and OpenSpec
 
 **Plan:** 🟢 Approved
 
@@ -9,9 +9,9 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [UC-F2-08 Import a BMAD or OpenSpec project](../../specs/02-functional/f02-project-adoption/use-cases/uc-f2-08-import-a-bmad-or-openspec-project.md)
-- [D47 V2 keeps today's behaviour and asks when in doubt](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
-- [BR-F2-01 Adoption changes no existing file without a backup and a confirmation](../../specs/02-functional/f02-project-adoption/business-rules/br-f2-01-adoption-changes-no-existing-file-without-a-backup-and-a-confirmation.md)
+- [📝 UC-F2-08 Import a BMAD or OpenSpec project](../../specs/02-functional/f02-project-adoption/use-cases/uc-f2-08-import-a-bmad-or-openspec-project.md)
+- [📜 D47 V2 keeps today's behaviour and asks when in doubt](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
+- [📏 BR-F2-01 Adoption changes no existing file without a backup and a confirmation](../../specs/02-functional/f02-project-adoption/business-rules/br-f2-01-adoption-changes-no-existing-file-without-a-backup-and-a-confirmation.md)
 - [📏 BR-F4-04 Nothing is invented](../../specs/02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md)
 - [📏 BR-F4-01 One page per item, with its ID](../../specs/02-functional/f04-specifications/business-rules/br-f4-01-one-page-per-item-with-its-id.md)
 - [🗃️ E-F4-05 Change proposal](../../specs/02-functional/f04-specifications/data/e-f4-05-change-proposal.md)
@@ -21,13 +21,13 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [Repository layout](../../technical/layout.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T7.11 adds a BMAD and OpenSpec importer as a new `adopt` step, `AdoptStage.IMPORTER`, which the step registry of T7.01 finds at `hscaffold.module.adoption.importer.step.step`. It runs only with `hscaffold adopt --from bmad|openspec`. Without the flag the step does nothing, so `adopt` behaves as before (D47). Source readers turn what the source's structure states into `ImportItem`s: PRD FR/NFR lines, OpenSpec requirements, and OpenSpec changes as deltas. Anything else is listed as "not imported", with its reason. A planner sorts the items into create, replace, unchanged and not-imported. The importer previews the result and asks for confirmation. New pages are created through T3.06's `SpecPageCreation` (next free ID), filled with the source text and "(Proposed)". A replaced page is backed up with `BackupFolder` and needs its own confirmation (BR-F2-01). The import map `.hscaffold/imports/<source>.json` is written with every alias. `spec check` then runs: its findings become questions and the import's exit code does not change. Running the import again writes nothing.
 
 The plan has 12 tasks. Five test-writer tasks run first: models, readers and exceptions, map/page/planner, importer/view/step acceptance, and flow/command. Six implementer tasks follow, layer by layer, then one doc-writer task for the three READMEs. The relayed user request ("claim all the tickets, plan only those that will run simultaneously") was addressed to the coordinator, not to this planner, so nothing was claimed or changed for it (TKT-19). `src/hscaffold/command/README.md` is held by the open ticket T6.08. K12 needs it, so T7.11 waits for T6.08 at that task.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The flags `--from bmad` and `--from openspec` are Proposed in the roadmap row; they are used as written. UC-F2-08 names a separate `hscaffold import` command (Proposed); this ticket follows the roadmap row, a step of `adopt`.
 - The import map location `.hscaffold/imports/<source>.json` and the backup folder `.hscaffold/backups/<timestamp>/` are Proposed in UC-F2-08 and used as the most conservative option.
@@ -54,7 +54,7 @@ The plan has 12 tasks. Five test-writer tasks run first: models, readers and exc
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -79,7 +79,7 @@ The plan has 12 tasks. Five test-writer tasks run first: models, readers and exc
 | 4 | [K10](#k10) The import orchestration, its view and the IMPORTER step of adopt | 🐍 implementer | [K04](#k04), [K06](#k06), [K08](#k08), [K09](#k09) | [K12](#k12) |
 | 5 | [K12](#k12) READMEs of adoption, its models and the command layer | 📝 doc-writer | [K06](#k06), [K07](#k07), [K08](#k08), [K09](#k09), [K10](#k10), [K11](#k11) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -135,7 +135,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the importer models and of the new AdoptStage member and AdoptState field
 
@@ -968,7 +968,7 @@ British English, no em dash, every link relative and working.
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

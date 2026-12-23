@@ -1,4 +1,4 @@
-# T9.01: Binaries for every platform
+# 🎫 T9.01: Binaries for every platform
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - Packs the build into one archive per system and uploads it as a CI artefact kept for 7 days.
 - Tests the frozen build and the archive end to end: `--version`, `init`, templates, and where the binary writes.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Trigger:** the workflow runs on pull requests and pushes to `develop` and `master` that touch the packaging, `src/`, the lock or itself, and by hand, in [`.github/workflows/package-binaries.yml:3-15`](../../../.github/workflows/package-binaries.yml#L3-L15).
 2. **Matrix:** one `binary` job runs on `ubuntu-latest`, `windows-latest` and `macos-latest`, without `fail-fast`, in [`.github/workflows/package-binaries.yml:23-30`](../../../.github/workflows/package-binaries.yml#L23-L30).
@@ -19,7 +19,7 @@
 6. **Tests on the binary:** with `HSCAFFOLD_FROZEN_BUILD` and `HSCAFFOLD_FROZEN_ARCHIVE` set, the whole `tests/packaging/freeze` folder runs, in [`.github/workflows/package-binaries.yml:47-51`](../../../.github/workflows/package-binaries.yml#L47-L51). They skip when these are unset.
 7. **Upload:** the archive is uploaded even after a failed test, once the archive step succeeded, in [`.github/workflows/package-binaries.yml:52-59`](../../../.github/workflows/package-binaries.yml#L52-L59).
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -60,13 +60,13 @@ HSCAFFOLD_FROZEN_BUILD=build/freeze HSCAFFOLD_FROZEN_ARCHIVE=build/archive uv ru
 
 The first command runs the unit tests and skips the frozen ones. The last two freeze, add licences, pack, and run the tests on the real build.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 22307 passed, 30 skipped. The frozen-binary tests skip locally and run in the `binary` job on each system.
 - [ruff check](tests-evidences/ruff-check.txt) and [ruff format](tests-evidences/ruff-format.txt): run on the new test files only.
 - [mypy](tests-evidences/mypy.txt), [onto develop](tests-evidences/onto-develop.txt), [ticket refs](tests-evidences/ticket-refs.txt), [verdict](tests-evidences/verdict.json).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - Only the three systems of the roadmap are built (no separate macOS arm64/x86-64 or Linux arm64 archives): accepted. REQ-T10-01 marks the split as Proposed, so the roadmap row decides.
 - The 2-second timing target for `--version` and loading third-party packs from the frozen binary are not acceptance criteria: accepted. Both are Proposed in REQ-T10-01.

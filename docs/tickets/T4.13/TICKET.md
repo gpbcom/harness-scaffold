@@ -1,22 +1,22 @@
-# T4.13: Trello adapter
+# 🎫 T4.13: Trello adapter
 
 **Status:** ✅ Done
 
-## Roadmap
+## 🛣️ Roadmap
 
 - **Ticket:** [T4.13](../../specs/00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md#s12) in [🛣️ P4: Git hosts, project management and credentials](../../specs/00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md)
 - **Phase:** [🛣️ P4: Git hosts, project management and credentials](../../specs/00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md)
 - **Sprint:** [S12](../../specs/00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md#s12), no fixed dates (sprints are ordering groups): Two more hosts and six project-management tools
 - **Epic:** [E4.3 Project management](../../specs/00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md#epics): the project-management interface and seven adapters
 
-## What it delivers
+## 🔭 What it delivers
 
 - The Trello adapter, in `src/hscaffold/adapter/pm/trello/`: the interface of T4.08 implemented on Trello, one card per phase, epic and ticket, moved between its lists and read back, as [REQ-T04-09](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-09-trello.md) states.
 - A list the board does not have is reported and never a crash, as [I-T04-01](../../specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md) names its errors.
 - The contract suite of the interface run against a recorded Trello API, in `tests/contract/pm/trello/`, including a workflow that forbids a move, as [REQ-T04-09](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-09-trello.md) states.
 - The assignee of a card read and set, as [REQ-T04-07](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-07-assignees-of-the-board-items.md) states, and the credentials read from the store of T4.01, never written to a file or a log, as [REQ-T08-03](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md) states.
 
-## Features, use cases and business rules
+## 📚 Features, use cases and business rules
 
 - [📌 REQ-T04-09 Trello](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-09-trello.md)
 - [📌 REQ-T04-01 One interface for every project-management tool](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-01-one-interface-for-every-project-management-tool.md)
@@ -31,21 +31,21 @@
 - [📜 D44 A verified assignee before a ticket is planned or run](../../specs/06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md)
 - [📜 D47 V2 keeps today's behaviour and asks when in doubt](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
 
-## Technical pages it builds on
+## 🏗️ Technical pages it builds on
 
 - [🔌 I-T04-01 Project-management adapter interface](../../specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md): the operations, the data exchanged, the errors and the contract suite the adapter implements, in `src/hscaffold/adapter/pm/<tool>/`.
-- [🗂️ T4 Project-management adapters](../../specs/03-technical/t04-project-management-adapters/README.md): the capability the adapter belongs to.
+- [⚙️ T4 Project-management adapters](../../specs/03-technical/t04-project-management-adapters/README.md): the capability the adapter belongs to.
 - [🗂️ Repository layout](../../specs/03-technical/repository-layout.md): an adapter imports the engine's interfaces and never another adapter.
 
-## Screens touched
+## 🖥️ Screens touched
 
 - ➖ No screen: the ticket builds an adapter and its contract tests, and no front end.
 
-## Budgets touched
+## 📊 Budgets touched
 
 - [💻 Platforms](../../specs/05-non-functional/platforms.md#measure): the contract suite passes against the recorded Trello API on Windows, macOS and Linux.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. **Given** a recorded Trello API, **when** the contract suite runs, **then** the adapter passes it on Windows, macOS and Linux. ([📌 REQ-T04-09](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-09-trello.md), [📝 UC-F6-01](../../specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-01-create-the-board-from-the-roadmap.md))
 2. **Given** `project-management.tool: trello` and `project-management.project`, **when** the board is created, **then** one card exists per phase, epic and ticket, titled with its roadmap ID, and creating an item again makes no second one. ([📌 REQ-T04-09](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-09-trello.md), [📝 UC-F6-01](../../specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-01-create-the-board-from-the-roadmap.md))
@@ -56,7 +56,7 @@
 7. **Given** the credentials, **when** the token is missing, **then** the error names the credential and never its value, and no value appears in an answer, a log line or an error. ([📌 REQ-T08-03](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md), [📝 UC-F6-01](../../specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-01-create-the-board-from-the-roadmap.md))
 8. **Given** a project that does not choose Trello, **when** it runs, **then** it sees no change and the existing tests pass as they are. ([📌 REQ-T04-09](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-09-trello.md), [📝 UC-F6-01](../../specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-01-create-the-board-from-the-roadmap.md))
 
-## Out of scope
+## 🚫 Out of scope
 
 - The project-management interface and its contract suite, see [T4.08](../../specs/00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md#s11).
 - The credential store the adapter reads its credentials from, see [T4.01](../../specs/00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md#s11).
@@ -64,7 +64,7 @@
 - The columns mapped in `harness.yaml` and the moves of cards by the workflow, see [P6](../../specs/00-vision/roadmap/phases/07-p6-board-gitflow-and-release.md).
 - The claim of a ticket that uses the assignee, see [P5](../../specs/00-vision/roadmap/phases/06-p5-orchestrator-and-tickets.md).
 
-## Assumptions
+## 🧐 Assumptions
 
 - The roadmap row names no use case or business rule; those of the board (F6) that REQ-T04-09 cites are linked.
 - [`docs/technical/`](../../technical/README.md) holds no Trello design page; the specification pages of T4 are the technical pages.

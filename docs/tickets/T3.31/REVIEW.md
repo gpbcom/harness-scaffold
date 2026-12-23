@@ -1,4 +1,4 @@
-## Review of T3.31, round 3 (confirm fixes)
+## 🔍 Review of T3.31, round 3 (confirm fixes)
 
 **Verdict:** 🟢 Approve. The previous blocking finding is fixed, and the fix diff brings in no blocking defect.
 

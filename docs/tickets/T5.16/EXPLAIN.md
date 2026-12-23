@@ -1,4 +1,4 @@
-# T5.16: One model catalogue per provider, and generic reasoning levels
+# 🎫 T5.16: One model catalogue per provider, and generic reasoning levels
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - A request may carry a reasoning level and a turn limit. Claude Code passes both, Codex passes the level only, and Gemini CLI and Cursor pass neither.
 - What a tool cannot take is reported as a lack, with the engine's time limit standing in for the turns. A request that sets neither new key builds the command it built before.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **The catalogue files:** one YAML file per provider holds the tiers, the level-to-setting table and one entry per model, with every unknown figure written `not-known`: [`src/hscaffold/catalog/data/anthropic.yaml`](../../../src/hscaffold/catalog/data/anthropic.yaml), [`openai.yaml`](../../../src/hscaffold/catalog/data/openai.yaml), [`google.yaml`](../../../src/hscaffold/catalog/data/google.yaml) and [`cursor.yaml`](../../../src/hscaffold/catalog/data/cursor.yaml).
 2. **The models:** [`ProviderCatalog`](../../../src/hscaffold/model/catalog/provider/provider.py#L26) validates the file's fields and, in [`validate_catalog`](../../../src/hscaffold/model/catalog/provider/provider.py#L239), that the reasoning table goes with its kind and that every tier names a listed model. [`ModelEntry`](../../../src/hscaffold/model/catalog/entry/entry.py#L18) holds one model's turn limit, context and prices, and [`ReasoningSetting`](../../../src/hscaffold/model/catalog/setting/setting.py#L15) is a level turned into its provider's value. Their enums are in [`src/hscaffold/model/catalog/enums.py`](../../../src/hscaffold/model/catalog/enums.py).
@@ -36,7 +36,7 @@ flowchart LR
     Q --> L[lacks_for]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -153,7 +153,7 @@ uv run mypy src
 
 The first runs the contract suite over every adapter, tier and level. The second runs the unit tests of the changed layers.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [Full test run](tests-evidences/pytest.txt): 13503 passed, 19 skipped, on the ticket's changes merged onto `origin/develop`.
 - [Ruff check](tests-evidences/ruff-check.txt) and [Ruff format](tests-evidences/ruff-format.txt): pass.
@@ -162,7 +162,7 @@ The first runs the contract suite over every adapter, tier and level. The second
 - [Structure with open tickets](tests-evidences/structure-with-open-tickets.txt): skipped, no other ticket is open.
 - [Verdict](tests-evidences/verdict.json): every check passed.
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - The `catalogues` pin of `harness.yaml` and `ai-tools[].tiers` are not built: both are Proposed and the roadmap row does not list them.
 - Fetching and previewing a newer catalogue is left to T5.19.

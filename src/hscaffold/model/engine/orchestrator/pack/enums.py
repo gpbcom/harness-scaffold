@@ -5,6 +5,25 @@ from enum import StrEnum, unique
 
 
 @unique
+class ReviewLens(StrEnum):
+    """Lens a review looks through (REQ-T06-17, UC-F5-06).
+
+    Attributes:
+        SPECIFICATIONS: Whether the change does what the specifications say.
+        TESTS: Whether the tests cover the change.
+        SECURITY: Whether the change is secure.
+        PERFORMANCE: Whether the change performs well enough.
+        READABILITY: Whether the change is easy to read.
+    """
+
+    SPECIFICATIONS = "specifications"
+    TESTS = "tests"
+    SECURITY = "security"
+    PERFORMANCE = "performance"
+    READABILITY = "readability"
+
+
+@unique
 class StepKind(StrEnum):
     """Kind of step of a workflow pack that the engine's code knows (D43, REQ-T06-14).
 

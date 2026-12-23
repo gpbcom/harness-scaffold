@@ -24,6 +24,10 @@ class SEWorkflowStepInvalidKind(SEInvalidWorkflowStepException):
     """Raised when the ``kind`` of a workflow step is invalid."""
 
 
+class SEWorkflowStepInvalidLenses(SEInvalidWorkflowStepException):
+    """Exception raised when an invalid ``lenses`` is provided."""
+
+
 class SEWorkflowStepInvalidMaxAgents(SEInvalidWorkflowStepException):
     """Raised when the ``max-agents`` of a workflow step is invalid."""
 

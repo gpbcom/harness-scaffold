@@ -80,6 +80,16 @@ classDiagram
         +reasoning ReasoningLevel
         +tools List~AgentTool~
         +capabilities List~AdapterCapability~
+        +lenses List~ReviewLens~
+        +review_lenses() List~ReviewLens~
+    }
+    class ReviewLens {
+        <<enumeration>>
+        specifications
+        tests
+        security
+        performance
+        readability
     }
     class StepKind {
         <<enumeration>>
@@ -92,25 +102,38 @@ classDiagram
     }
     class SEInvalidWorkflowPackException
     class SEInvalidWorkflowStepException
+    class SEWorkflowStepInvalidLenses
+    class SEWorkflowStepFieldMisplaced
     WorkflowPack *-- WorkflowStep
     WorkflowStep --> StepKind
+    WorkflowStep --> ReviewLens
     WorkflowPack ..> SEInvalidWorkflowPackException : raises
     WorkflowStep ..> SEInvalidWorkflowStepException : raises
+    WorkflowStep ..> SEWorkflowStepInvalidLenses : raises
+    WorkflowStep ..> SEWorkflowStepFieldMisplaced : raises
 ```
 
 1. **The kinds of step are fixed.** [`enums.py`](enums.py) lists the six `StepKind` values the engine knows, each
-   kebab-case. A step of any other kind is refused before the pack is built.
+   kebab-case, and the five `ReviewLens` values a review looks through (specifications, tests, security, performance
+   and readability). A step of any other kind is refused before the pack is built.
 2. **A step is checked field by field.** `WorkflowStep` ([`step/step.py`](step/step.py)) reads its name in kebab-case,
    its kind, and each optional field: the agent kind, tier, reasoning, turn, agent and round limits, the timeout, the
-   tests-first mark, the tools and the capabilities. Each limit is an integer of at least its minimum, a boolean is
+   tests-first mark, the tools, the capabilities and the lenses. Each limit is an integer of at least its minimum, a boolean is
    refused for a number, and `None` takes the default. Each failure raises its own `SEWorkflowStepInvalid...` exception.
 3. **A step of another kind holds no agent field.** `validate_step` refuses a field of `AGENT_FIELDS` set on a step
    whose kind is not `run-agent`, with `SEWorkflowStepFieldMisplaced`.
-4. **A pack is checked as a whole.** `WorkflowPack` ([`pack.py`](pack.py)) reads its name, its version and its engine
+4. **Lenses belong to a reviewer only.** The optional `lenses` key lists the `ReviewLens` values a review runs, each
+   given once, or `SEWorkflowStepInvalidLenses` names the list to write. It is allowed only on a `run-agent` step whose
+   agent kind is `reviewer`; any other step that sets it is refused by `validate_step` with
+   `SEWorkflowStepFieldMisplaced`. An absent or empty `lenses` means the specifications lens alone, which is the single
+   review of the shipped `default` pack. `review_lenses()` returns the lenses a review runs, that default included, so
+   the engine never reads an empty list. An empty `lenses` is left out of a dump, so a pack written without lenses
+   stays unchanged (D47).
+5. **A pack is checked as a whole.** `WorkflowPack` ([`pack.py`](pack.py)) reads its name, its version and its engine
    range (through `EngineRange` of [`extension/registry/`](../../../extension/registry/)), then its steps, which must be
    a non-empty list.
-5. **The names are unique.** No two steps share a name, or `SEWorkflowPackDuplicateStep` names the one that repeats.
-6. **The controls are kept by the order of the steps and by the tools.** `validate_pack` checks, in this order:
+6. **The names are unique.** No two steps share a name, or `SEWorkflowPackDuplicateStep` names the one that repeats.
+7. **The controls are kept by the order of the steps and by the tools.** `validate_pack` checks, in this order:
    - **Read-only controls:** a step of an agent in `READ_ONLY_CONTROLS` (the planner and the reviewer) takes none of
      the `WRITE_TOOLS` (edit, write and shell), or the pack would remove the plan's approval or the project's checks;
    - the last step is the one and only `commit-and-publish`, so a ticket makes one commit;
@@ -125,7 +148,7 @@ classDiagram
    A `run-agent` step of an agent in `UNGATED_KINDS` (planner, reviewer, explainer) needs no gate after it only when it
    takes no write tool, so the shipped `default` pack reviews and explains the work after its last gate. Each refusal
    raises `SEWorkflowPackRemovesControl`, which names the step to add.
-7. **The engine range is read, never run.** `engine_range()` returns the `EngineRange` of the pack, so that the engine can
+8. **The engine range is read, never run.** `engine_range()` returns the `EngineRange` of the pack, so that the engine can
    refuse a pack built for another engine version.
 
 ## 🕸️ Code graph
@@ -137,7 +160,7 @@ classDiagram
 ```text
 pack/
 ├── __init__.py             # Empty: the package holds no re-export
-├── enums.py                # StepKind, the kinds of step the engine knows
+├── enums.py                # StepKind, the kinds of step the engine knows, and ReviewLens, the review lenses
 ├── pack.py                 # WorkflowPack, a versioned pack and its order checks
 ├── exception/              # The errors of a workflow pack
 │   ├── __init__.py         # Re-exports the pack's exceptions in a sorted __all__

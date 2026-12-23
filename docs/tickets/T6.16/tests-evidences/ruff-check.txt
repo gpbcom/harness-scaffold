@@ -1,0 +1,10 @@
+$ uv run ruff check src/hscaffold/model/core/config/git/config.py src/hscaffold/model/core/config/git/exception/__init__.py src/hscaffold/model/core/config/git/exception/git_config_exceptions.py src/hscaffold/module/setup/generation/pipeline/render.py tests/extension/adapter/git/rebase/helpers.py tests/extension/adapter/git/rebase/run/stand_in_gh.py tests/extension/adapter/git/rebase/run/stand_in_gitlab.py tests/extension/adapter/git/rebase/run/test_github.py tests/extension/adapter/git/rebase/run/test_gitlab.py tests/extension/adapter/git/rebase/test_lack.py tests/extension/adapter/git/rebase/test_manifest.py tests/extension/adapter/git/rebase/test_render.py tests/extension/adapter/git/rebase/test_syntax.py tests/model/core/config/git/test_config.py
+(cwd ., on the main checkout)
+
+All checks passed!
+warning: `VIRTUAL_ENV=/home/guillaume/Documents/Projects/Others/harness-scaffold/.venv` does not match the project environment path `.venv` and will be ignored; use `--active` to target the active environment instead
+Using CPython 3.13.15
+Creating virtual environment at: .venv
+   Building harness-scaffold @ file:///home/guillaume/Documents/Projects/Others/harness-scaffold-tickets/T6.16
+      Built harness-scaffold @ file:///home/guillaume/Documents/Projects/Others/harness-scaffold-tickets/T6.16
+Installed 77 packages in 198ms

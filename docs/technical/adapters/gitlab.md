@@ -74,10 +74,20 @@ opens a merge request to the main branch with the `automerge` label, waits for i
 then opens the merge request that brings the main branch back into the development branch. Only the person starts it, through
 `hscaffold release`, never an agent ([REQ-T08-04](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)).
 
+**The rebase job.** When `git.rebase-after-merge` is true, which is false by default, the pipeline gets a `rebase` job,
+rendered from `templates/adapter/git/gitlab/pipeline/rebase.yml`, in the `.post` stage on the `python:3.13-slim` image. It
+runs only on a push to the development branch. It lists the open merge requests whose target is that branch, and for each
+one it asks GitLab to rebase it with `PUT /merge_requests/:iid/rebase`, authenticated by the `REBASE_TOKEN` CI/CD variable.
+A merge request that is up to date is skipped. A merge request that has conflicts, or that GitLab refuses to rebase, is
+commented on with a request to rebase it by hand: the job never forces a branch
+([REQ-T03-06](../../specs/03-technical/t03-git-host-adapters/requirements/req-t03-06-the-ci-pipeline-of-each-host.md),
+[D47](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md),
+[BR-F6-01](../../specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-01-long-lived-branches-change-only-through-pull-requests.md)).
+Bitbucket and plain Git have no such job: their pipeline render reports the lack through `PipelineRender.rebase_lack`.
+
 **Not in it yet.** These are Proposed in the specifications and are not rendered:
 
 - the run only for what changed;
-- the rebase of open merge requests after a merge, `git.rebase-after-merge`;
 - the safeguards of projects with images, an API or front ends, of [REQ-T03-08](../../specs/03-technical/t03-git-host-adapters/requirements/req-t03-08-pipelines-of-projects-with-images-an-api-or-front-ends.md);
 - the names of the secrets the pipeline reads, which are the GitLab variables of the project.
 

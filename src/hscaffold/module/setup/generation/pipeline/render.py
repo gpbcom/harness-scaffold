@@ -17,6 +17,7 @@ from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.extension.pack.pack import LanguagePack
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.file.enums import ManagedFileKind
+from hscaffold.model.extension.adapter.git.degradation.degradation import Degradation
 from hscaffold.model.extension.adapter.git.pipeline.file.file import PipelineFile
 from hscaffold.model.extension.pack.ci.step.step import CiStep
 from hscaffold.module.board.release.document.document import ReleaseDocuments
@@ -33,6 +34,8 @@ class PipelineRender:
         RELEASE_PART (str): The part that holds the release job, in the same folder.
         NOTES_FOLDER (str): The folder of the release notes.
         RELEASE_IMAGE_PART (str): The part, in the image folder, that names the release job's image.
+        REBASE_PART (str): The part that holds the rebase job, in the same folder.
+        REBASE_OPERATION (str): The operation a degradation names when the host cannot rebase.
         NODE_DEFAULT_VERSION (str): The Node.js release the release job installs when no step names one.
         JOB_ID_PATTERN (Pattern[str]): The first line of a keyed job, its id followed by a colon.
         lookup (AdapterLookup): The adapters of the configuration.
@@ -50,6 +53,8 @@ class PipelineRender:
     RELEASE_PART: ClassVar[str] = "release.yml"
     NOTES_FOLDER: ClassVar[str] = "docs/releases"
     RELEASE_IMAGE_PART: ClassVar[str] = "release.txt"
+    REBASE_PART: ClassVar[str] = "rebase.yml"
+    REBASE_OPERATION: ClassVar[str] = "rebase-after-merge"
     NODE_DEFAULT_VERSION: ClassVar[str] = "lts"
     JOB_ID_PATTERN: ClassVar[Pattern[str]] = re.compile(r"^\s*([A-Za-z0-9_-]+):\s*$")
 
@@ -336,6 +341,30 @@ class PipelineRender:
         self.logger.debug("Filled the release job after %d jobs.", len(job_ids))
         return self._fill(part, values)
 
+    def _rebase(self, config: HarnessConfig, parts: Path) -> str:
+        """Fill the job of the host that rebases the open pull requests after a merge.
+
+        Args:
+            config (HarnessConfig): The validated ``harness.yaml``.
+            parts (Path): The folder of the pipeline template's parts.
+
+        Returns:
+            str: The filled rebase job, empty when the key is off or the host has no rebase part.
+        """
+        if not config.git.rebase_after_merge:
+            self.logger.debug("The rebase after a merge is off.")
+            return ""
+        part = parts / self.REBASE_PART
+        if not part.is_file():
+            self.logger.warning("The host has no %s part, so its pipeline holds no rebase job.", self.REBASE_PART)
+            return ""
+        values = {
+            "development-branch": config.git.development_branch,
+            "main-branch": config.git.main_branch,
+        }
+        self.logger.debug("Filled the rebase job.")
+        return self._fill(part, values)
+
     ############################
     # Publicly Exposed Methods #
     ############################
@@ -374,14 +403,43 @@ class PipelineRender:
             if not jobs:
                 return {}, {}
             jobs.extend(self._project_jobs(config, parts))
+            release = self._release(config, parts, self._job_ids(jobs))
+            rebase = self._rebase(config, parts)
+            if rebase:
+                jobs.append(rebase)
             values = {
                 "main-branch": config.git.main_branch,
                 "development-branch": config.git.development_branch,
                 "jobs": "\n".join(jobs),
-                "release": self._release(config, parts, self._job_ids(jobs)),
+                "release": release,
             }
             text = self._fill(folder / file.template, values) + "\n"
             texts[file.path] = TextFile().normalise(text)
             origins[file.path] = (host, file.template, file.kind)
             self.logger.debug("Rendered %s.", file.path)
         return texts, origins
+
+    def rebase_lack(self, config: HarnessConfig) -> Optional[Degradation]:
+        """Say what the host lacks to rebase the open pull requests after a merge (REQ-T03-06).
+
+        Args:
+            config (HarnessConfig): The validated ``harness.yaml``.
+
+        Returns:
+            Optional[Degradation]: The lack, ``None`` when the key is off or the pipeline of the host holds the job.
+        """
+        if not config.git.rebase_after_merge:
+            self.logger.debug("The rebase after a merge is off, so nothing is lacking.")
+            return None
+        files, folder, _ = self._files(config)
+        if files and all(((folder / file.template).parent / self.REBASE_PART).is_file() for file in files):
+            self.logger.debug("The pipeline of the host holds the rebase job.")
+            return None
+        adapter = self.lookup.git_host(config)
+        name = adapter.DISPLAY_NAME or adapter.ID
+        self.logger.warning("The host %s cannot rebase the open pull requests after a merge.", name)
+        return Degradation(
+            operation=self.REBASE_OPERATION,
+            reason=f"The Git host {name} cannot rebase the open pull requests after a merge.",
+            instead=f"A person rebases the open pull requests onto {config.git.development_branch} after each merge.",
+        )

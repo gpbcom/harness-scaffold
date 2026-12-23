@@ -28,6 +28,10 @@ class SEGitConfigInvalidPipeline(SEInvalidGitConfigException):
     """Raised when the ``git.pipeline`` of harness.yaml is invalid."""
 
 
+class SEGitConfigInvalidRebaseAfterMerge(SEInvalidGitConfigException):
+    """Exception raised when an invalid ``rebase-after-merge`` is provided."""
+
+
 class SEGitConfigInvalidRepository(SEInvalidGitConfigException):
     """Raised when the ``git.repository`` of harness.yaml is invalid."""
 

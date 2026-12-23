@@ -169,9 +169,23 @@ gives CI steps, and the engine records the file and its hash in the manifest.
 - **Managed:** a hand edit of `.gitlab-ci.yml` is drift, flagged by `hscaffold doctor --drift-only`. The change is an
   override in the configuration and the overrides folder, merged in at each render
   ([D15](../../../../../../docs/specs/06-decisions/product/d15-managed-files-plus-overrides.md)).
-- **Not in it yet:** the run only for what changed, the rebase of open merge requests after a merge, the release job,
+- **Not in it yet:** the run only for what changed, the release job,
   and the safeguards of projects with images, an API or front ends. The page
   [GitLab adapter](../../../../../../docs/technical/adapters/gitlab.md#ci-pipeline) lists them.
+
+## 🔁 Rebase after a merge
+
+With `git.rebase-after-merge` true, the pipeline gets a `rebase` job, rendered from `conf/templates/adapter/git/gitlab/pipeline/rebase.yml`
+([REQ-T03-06](../../../../../../docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-06-the-ci-pipeline-of-each-host.md), criterion 8).
+It runs once per merge into the development branch, and not once per open merge request, so that the CI minutes stay low
+([D42](../../../../../../docs/specs/06-decisions/technical/d42-ci-minutes-spent-where-they-find-faults.md)).
+
+- **The job.** It rebases each open merge request onto the development branch. A merge request that is already up to date
+  is skipped, and a conflict is commented on the merge request, never forced
+  ([BR-F6-01](../../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-01-long-lived-branches-change-only-through-pull-requests.md)).
+- **The token.** The job reads the secret `REBASE_TOKEN`.
+- **Off by default.** With the key false or absent, nothing changes
+  ([D47](../../../../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
 
 ## 🧾 Operations
 

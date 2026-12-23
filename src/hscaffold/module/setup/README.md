@@ -467,6 +467,7 @@ classDiagram
     class PipelineRender {
         +render(config) Tuple
         +paths(config) List
+        +rebase_lack(config) Optional
     }
     class ProgressTracker
     SetupGeneration --> SetupSequence : plans the steps, then plays them
@@ -671,6 +672,34 @@ flowchart LR
     ids --> release[_release, the values]
     part[release.yml part of the host] --> release
     release --> ci[ci.yml, the release place before the jobs]
+```
+
+### The rebase job of the pipeline
+
+[`PipelineRender`](generation/pipeline/render.py) can add one more job, the rebase of the open pull requests after a
+merge (REQ-T03-06, [D47](../../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
+It is switched on by the `git.rebase-after-merge` key of `harness.yaml`. `PipelineRender._rebase()` fills the host's
+`rebase.yml` part, in `REBASE_PART`, with the development and the main branch of `harness.yaml`, and
+`PipelineRender.render()` appends the job after the other jobs, the project jobs included. The release job waits only
+for the jobs before it, so the release never waits for the rebase ([D42](../../../../docs/specs/06-decisions/technical/d42-ci-minutes-spent-where-they-find-faults.md)).
+
+- **Key off or absent.** Nothing is added, and the rendered pipeline is byte for byte the one of today (D47).
+- **Key on, host with a part.** The job runs on each push to the development branch, and only one run is kept at a
+  time for that branch. The host's own tools rebase each open pull request onto the development branch; a pull request
+  that is up to date is skipped, and a conflict gets a comment, so nothing is forced.
+- **Key on, host with no part.** `_rebase()` logs a `WARNING` and adds no job. Bitbucket has no part, and a plain Git
+  host has no pipeline at all.
+- **Degradation.** `PipelineRender.rebase_lack(config)` returns the `Degradation` named `rebase-after-merge` when the
+  key is on and a host's pipeline lacks the job, and logs a `WARNING`. It returns `None` otherwise, so the setup can
+  report the lack on its done screen.
+
+```mermaid
+flowchart LR
+    key{git.rebase-after-merge} -- off or absent --> same[pipeline as today]
+    key -- on --> part{host has rebase.yml?}
+    part -- yes --> job[rebase job, after the other jobs]
+    part -- no --> warn[WARNING, no job]
+    warn --> lack[rebase_lack: Degradation]
 ```
 
 ### Errors and exit codes

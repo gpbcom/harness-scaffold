@@ -1,0 +1,35 @@
+  rebase:
+    name: Rebase the open pull requests
+    if: "github.event_name == 'push' && github.ref == 'refs/heads/{{ development-branch }}'"
+    runs-on: ubuntu-latest
+    concurrency:
+      group: "rebase-{{ development-branch }}"
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      pull-requests: write
+    env:
+      GH_TOKEN: ${{ secrets.REBASE_TOKEN || secrets.GITHUB_TOKEN }}
+      GH_REPO: ${{ github.repository }}
+      BASE: "{{ development-branch }}"
+    steps:
+      - name: Rebase the open pull requests onto the development branch
+        run: |
+          set -e
+          pulls=$(gh pr list --repo "$GH_REPO" --base "$BASE" --state open --limit 1000 --json number,headRefOid,mergeable --jq '.[] | "\(.number) \(.headRefOid) \(.mergeable)"')
+          report() {
+            text="This pull request conflicts with $BASE, or could not be rebased onto it. Please rebase it by hand."
+            gh pr comment "$1" --repo "$GH_REPO" --body "$text" || echo "::warning::Pull request $1 could not be commented on."
+          }
+          while read -r -u 3 number sha mergeable; do
+            if [ -z "$number" ]; then continue; fi
+            if [ "$mergeable" = "CONFLICTING" ]; then
+              report "$number"
+            elif ! behind=$(gh api "repos/$GH_REPO/compare/$BASE...$sha" --jq .behind_by); then
+              echo "::warning::Pull request $number could not be compared with $BASE and was not rebased."
+            elif [ "$behind" = "0" ]; then
+              echo "Pull request $number is up to date, skipped."
+            elif ! gh pr update-branch "$number" --repo "$GH_REPO" --rebase; then
+              report "$number"
+            fi
+          done 3<<< "$pulls"

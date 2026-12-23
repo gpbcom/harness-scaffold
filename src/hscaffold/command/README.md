@@ -54,11 +54,15 @@
 > runs the waves of the plan and leaves the files uncommitted. The sub-group `board`, built by T6.05, gives each branch
 > its verdict with `board branches` and deletes the finished ones with `board prune`, in [`board/`](board/board.py). The
 > command `board create [--dry-run]`, built by T6.01, puts the roadmap on the project-management tool, in
-> [`board/create.py`](board/create.py). The
+> [`board/create.py`](board/create.py). The command `board publish [--title <title>] [--body-file <file>]`, built by T6.04,
+> pushes the current branch and opens or labels its automerge pull request through the Git host adapter, in
+> [`board/publish.py`](board/publish.py), and refuses the long-lived and non-GitFlow branches before any push
+> ([UC-F6-04](../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-04-publish-a-branch-with-its-automerge-pull-request.md),
+> [BR-F6-01](../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-01-long-lived-branches-change-only-through-pull-requests.md)). The
 > top-level command `release`, built by T6.06, cuts a version with `hscaffold release [<version>] [--dry-run]`, and its
 > hidden `--local` option is the one the host's release job runs. It is registered by `BoardCommand`, in
 > [`board/release.py`](board/release.py).
-> Only these three commands of the group are built, and their names are Proposed, so they may change before the roadmap
+> Only these four commands of the group are built, and their names are Proposed, so they may change before the roadmap
 > settles them. The sub-group `telemetry`, built by T9.14, turns the anonymous usage telemetry on with
 > `telemetry on` and off with `telemetry off`, in [`telemetry/`](telemetry/telemetry.py). The sub-command `adopt` scans an existing project and stops after the scan, with its `--scan-only` option, and
 > `adopt --from bmad|openspec` imports a BMAD or OpenSpec project into the specifications (T7.11), in
@@ -288,8 +292,11 @@ flowchart LR
     boardbranches --> listing[BranchListing.branches in module/board/branch/listing]
     board --> boardprune[BranchesCommand.prune]
     boardprune --> pruneflow[BranchPrune.prune in module/board/branch/prune]
+    board --> boardpublish[PublishCommand.publish]
+    boardpublish --> publication[BranchPublication.publish in module/board/publication]
     listing --> leave
     pruneflow --> leave
+    publication --> leave
     app --> claim[ClaimCommand.register, claim group]
     claim --> claimtake[ClaimCommand.take, one or more tickets]
     claimtake --> claimmod[TicketClaim.take in module/board/claim]
@@ -697,6 +704,11 @@ each command in the order `HscaffoldCommand.application()` registers it.
     - `1`: a failed backup, a deletion or a rebase that failed, or `--force`;
     - `2`: a `harness.yaml` that cannot be used, or the board module switched off.
 
+    `publish`, `PublishCommand.publish`, calls `BranchPublication` in
+    [`module/board/publication/`](../module/board/publication/publication.py) with `--title` and `--body-file` when given.
+    It pushes the current branch and opens or labels its automerge pull request, after refusing the long-lived and
+    non-GitFlow branches (UC-F6-04, BR-F6-01). It runs once with `asyncio.run` and leaves with the code the module returns.
+
     `create`, `CreateCommand.create`, calls `BoardCreation` in
     [`module/board/board/creation/`](../module/board/board/creation/creation.py) with `--dry-run` when given. It creates
     the phases, epics and tickets the board lacks, each recorded in `.hscaffold/board.json` as it is made, so a second
@@ -788,6 +800,7 @@ The exit codes of `qa doctor`, from the result of the three checks:
 | `BoardCommand` | [`board/board.py`](board/board.py) | `LifecycleCommand` | `callback()`, `register(app)`, which adds the group `board` |
 | `BranchesCommand` | [`board/branches.py`](board/branches.py) | `LifecycleCommand` | `callback()`, `register(app)`, `branches(ctx)`, `prune(ctx, dry_run, rebase_live, force)` |
 | `CreateCommand` | [`board/create.py`](board/create.py) | `LifecycleCommand` | `callback()`, `register(app)`, `create(ctx, dry_run)` |
+| `PublishCommand` | [`board/publish.py`](board/publish.py) | `LifecycleCommand` | `callback()`, `register(app)`, `publish(ctx, title, body_file)` |
 | `ReleaseCommand` | [`board/release.py`](board/release.py) | `LifecycleCommand` | `callback()`, `register(app)`, `release(ctx, version, dry_run, local)` |
 | `QaCommand` | [`qa/qa.py`](qa/qa.py) | None | `register(app)`, which adds the group `qa` with its sub-commands |
 | `QaPersonasCommand` | [`qa/personas.py`](qa/personas.py) | `LifecycleCommand` | `callback()`, `personas(ctx, dry_run)` |
@@ -827,6 +840,7 @@ src/hscaffold/command/
 │   ├── board.py       # BoardCommand: the board group, which registers branches, prune and create
 │   ├── branches.py    # BranchesCommand: the branches and prune commands, with --dry-run, --rebase-live and --force
 │   ├── create.py      # CreateCommand: the create command, with --dry-run, which creates the board of the roadmap
+│   ├── publish.py     # PublishCommand: the publish command, with --title and --body-file, which opens the automerge pull request
 │   └── release.py     # ReleaseCommand: the top-level release command, with --dry-run and the hidden --local
 ├── adoption/          # The adopt command
 │   ├── __init__.py    # Makes the folder a package
@@ -947,6 +961,7 @@ uv run hscaffold board prune --dry-run
 uv run hscaffold board prune --rebase-live
 uv run hscaffold board create --dry-run
 uv run hscaffold board create
+uv run hscaffold board publish --title "Add the publish command"
 HSCAFFOLD_LOG_LEVEL=DEBUG uv run hscaffold --version
 uv run hscaffold hook --list
 uv run hscaffold hook format-edited --tool claude-code --mode local
@@ -1070,6 +1085,11 @@ it is done or nothing is to do, `1` for a failed backup, a deletion or a rebase,
 to parent, each recorded in `.hscaffold/board.json` as soon as it is created, so that a failed run resumes where it
 stopped and never creates an item twice. `--dry-run` prints how many phases, epics and tickets would be created, and
 writes nothing. With no tool set, it prints that the roadmap stays in files only, and succeeds.
+
+`board publish [--title <title>] [--body-file <file>]` pushes the current branch and opens or labels its pull request
+with the `automerge` label, through the Git host adapter. The title is the branch name when `--title` is left out, and
+the body is read from the UTF-8 file of `--body-file`. It refuses the long-lived and non-GitFlow branches before any
+push (UC-F6-04, BR-F6-01).
 
 `release [<version>]` cuts a version. Without a version it takes the next minor one after the last `v<x.y.z>` tag, and a
 version at or below an existing tag is refused. `--dry-run` prints the last tag, the version and the number of changes,
@@ -1199,6 +1219,7 @@ The tests of the credentials group are in [`tests/command/credential/`](../../..
 - [module/board](../module/board/README.md), the board modules that `board branches`, `board prune` and `release` call, with
   [UC-F6-06, release a version](../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-06-release-a-version.md),
   [FL-F6-02, release a version](../../../docs/specs/02-functional/f06-board-gitflow-and-release/flows/fl-f6-02-release-a-version.md),
+  [UC-F6-04, publish a branch with its automerge pull request](../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-04-publish-a-branch-with-its-automerge-pull-request.md),
   [UC-F6-05, give each branch its verdict and prune](../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-05-give-each-branch-its-verdict-and-prune.md),
   [BR-F6-04, a branch is deleted only after a backup](../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-04-a-branch-is-deleted-only-after-a-backup.md)
   and [BR-F6-01, long-lived branches change only through pull requests](../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-01-long-lived-branches-change-only-through-pull-requests.md).

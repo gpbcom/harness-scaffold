@@ -22,6 +22,10 @@
 > the run of a ticket (T5.07). The screen that shows it is [S-F5-01](../../../../../../../docs/specs/02-functional/f05-tickets/screens/s-f5-01-progress-report.md),
 > specified by [REQ-T06-06](../../../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-06-progress-report-every-two-minutes.md).
 > The models do not read the journal nor the machine themselves: that work belongs to the orchestrator, not to this folder.
+> T5.25 adds `AgentEvidence` and `RunEvidence`, what the journal says of an agent and of a run beyond their lines and
+> snapshot, the states `CAPPED`, `DEADLOCKED`, `FAILED`, `SILENT` and `STOPPED` of `AgentLineState`, and the `stopped` flag
+> of `RunSnapshot`. The orchestrator's [`AgentStateJudge`](../../../../../engine/orchestrator/run/progress/state/state.py)
+> sets the states from the evidence.
 
 ## 📑 Table of contents
 
@@ -42,8 +46,10 @@ holds the models of that report. Each part has its own folder, and one entity pe
 | Folder | Entity | Part of the report |
 | --- | --- | --- |
 | [`agent/line/`](agent/line/) | `ProgressAgentLine`, with its `AgentLineState` | one agent's line |
+| [`agent/evidence/`](agent/evidence/) | `AgentEvidence` | what the journal says of one agent beyond its line |
 | [`machine/reading/`](machine/reading/) | `MachineReading` | the CPU and the memory of the machine |
 | [`run/snapshot/`](run/snapshot/) | `RunSnapshot` | what the journal says of the run |
+| [`run/evidence/`](run/evidence/) | `RunEvidence` | whether the run's process is live, and the evidence of its agents |
 | [`report/`](report/) | `ProgressReport` | one whole report, numbered |
 
 The models deliver the following specifications:
@@ -70,6 +76,9 @@ The limits the report shows come from the `orchestrator` section of `harness.yam
 - **Not known is not invented.** A figure that could not be read is `None`, which the screen shows as `-` or as a
   missing block. A machine that does not report its memory, or a journal that cannot be read, never shows a
   made-up value ([TKT-8](../../../../../../../docs/harness/rules/tkt-8.md)).
+- **A stuck agent is named, not hidden.** A line says whether its agent is capped, deadlocked, failed, silent or stopped,
+  with the reason in its `doing` text, so a person sees the state a run is in without reading its journal
+  ([REQ-T06-13](../../../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-13-the-progress-report-tells-every-agent-state-apart.md)).
 - **The limits are the person's.** A report carries the `orchestrator` limits the run used, the defaults when the file
   does not write the section, so that a report always states the limits it was checked against.
 
@@ -98,6 +107,7 @@ classDiagram
         +List~ProgressAgentLine~ agents
         +int integrated
         +int tasks
+        +bool stopped
     }
     class ProgressAgentLine {
         +str task_id
@@ -112,6 +122,25 @@ classDiagram
         <<enumeration>>
         RUNNING
         WAITING
+        CAPPED
+        DEADLOCKED
+        FAILED
+        SILENT
+        STOPPED
+    }
+    class RunEvidence {
+        +bool live
+        +List~AgentEvidence~ agents
+    }
+    class AgentEvidence {
+        +str task_id
+        +datetime last_row_at
+        +datetime call_started_at
+        +int call_timeout_s
+        +int turns
+        +int turn_limit
+        +bool failed
+        +List~str~ blocked_by
     }
     class MachineReading {
         +float cpu_percent
@@ -127,6 +156,7 @@ classDiagram
     ProgressReport --> OrchestratorConfig : limits
     RunSnapshot --> ProgressAgentLine : agents
     ProgressAgentLine --> AgentLineState : state
+    RunEvidence --> AgentEvidence : agents, read by the judge beside the snapshot
 ```
 
 How a report is built, step by step:
@@ -134,10 +164,18 @@ How a report is built, step by step:
 1. **The journal is read.** The orchestrator will read the run journal of the ticket and fill a
    [`RunSnapshot`](run/snapshot/snapshot.py): the ticket, its title, the wave and the number of waves, the time since
    the run started, the tasks integrated and the tasks of the plan, and one line per agent. A journal that cannot be read
-   leaves the snapshot `None`. No code reads the journal into a snapshot yet: that is left to T5.07.
+   leaves the snapshot `None`. No code reads the journal into a snapshot yet: that is left to T5.07. The snapshot's
+   `stopped` flag (`False` by default) says that the run of an open ticket is not live, so the printer can end its
+   header with `stopped`.
 2. **Each agent gets a line.** A [`ProgressAgentLine`](agent/line/line.py) holds the task, the agent kind, the tier,
-   its state, what it is doing, its result so far and the tokens it has spent. Its state is either
-   [`AgentLineState.RUNNING`](agent/line/enums.py) or `WAITING`.
+   its state, what it is doing, its result so far and the tokens it has spent. Its state is one of the members of
+   [`AgentLineState`](agent/line/enums.py): `RUNNING` or `WAITING` for an agent that works or waits for a slot, and
+   `CAPPED`, `DEADLOCKED`, `FAILED`, `SILENT` or `STOPPED` when the orchestrator's
+   [`AgentStateJudge`](../../../../../engine/orchestrator/run/progress/state/state.py) finds it so.
+2a. **The evidence of the agents.** A [`RunEvidence`](run/evidence/evidence.py) holds whether the run's process is
+   live and one [`AgentEvidence`](agent/evidence/evidence.py) per agent: the time of its last journal row, its open
+   tool call and that call's timeout in seconds, its turns and turn limit, whether it failed, and the task ids it waits
+   on. The models only hold these facts. The judge reads them, and no model decides a state.
 3. **The machine is read.** A [`MachineReading`](machine/reading/reading.py) holds the CPU in use, in percent, and
    the memory in use and the memory total, in bytes. Each figure is `None` when the machine did not give it. The memory
    percentage is `None` as soon as one of the two memory figures is missing.
@@ -155,7 +193,15 @@ How a report is built, step by step:
 | --- | --- | --- | --- | --- |
 | `ProgressAgentLine` | `task_id`, `agent`, `doing` | `str` | required | Stripped, non-empty |
 | `ProgressAgentLine` | `tier`, `result` | `str` | `-` | `None` becomes `-`. Otherwise stripped and non-empty |
-| `ProgressAgentLine` | `state` | `AgentLineState` | required | A state or its value, `running` or `waiting` |
+| `ProgressAgentLine` | `state` | `AgentLineState` | required | A state or its value: `running`, `waiting`, `capped`, `deadlocked`, `failed`, `silent` or `stopped` |
+| `AgentEvidence` | `task_id` | `str` | required | Stripped, non-empty |
+| `AgentEvidence` | `last_row_at`, `call_started_at` | `Optional[datetime]` | `None` | `None`, or a timezone-aware datetime |
+| `AgentEvidence` | `call_timeout_s` | `Optional[int]` | `None` | `None`, or a whole number of 1 or more, never a bool |
+| `AgentEvidence` | `turns`, `turn_limit` | `Optional[int]` | `None` | `None`, or a whole number of 0 or more, never a bool |
+| `AgentEvidence` | `failed` | `bool` | `False` | A bool |
+| `AgentEvidence` | `blocked_by` | `List[str]` | `[]` | The task ids the agent waits on |
+| `RunEvidence` | `live` | `bool` | `True` | `None` becomes `True`. Otherwise a bool |
+| `RunEvidence` | `agents` | `List[AgentEvidence]` | `[]` | `None` becomes `[]`. Each item evidence, or a mapping it accepts, with no task id twice |
 | `ProgressAgentLine` | `tokens` | `Optional[int]` | `None` | A whole number of 0 or more, never a bool |
 | `MachineReading` | `cpu_percent` | `Optional[float]` | `None` | A number from `CPU_PERCENT_MIN` (0.0) to `CPU_PERCENT_MAX` (100.0), kept as a float |
 | `MachineReading` | `memory_used_bytes` | `Optional[int]` | `None` | A whole number of 0 or more |
@@ -165,6 +211,7 @@ How a report is built, step by step:
 | `RunSnapshot` | `elapsed_s` | `Optional[float]` | `None` | 0 or more |
 | `RunSnapshot` | `agents` | `List[ProgressAgentLine]` | `[]` | `None` becomes `[]`. Each item a line or a mapping a line accepts |
 | `RunSnapshot` | `integrated`, `tasks` | `int` | `0` | 0 or more, `None` becomes `0`, and `integrated` not above `tasks` |
+| `RunSnapshot` | `stopped` | `bool` | `False` | `None` becomes `False`. Otherwise a bool |
 | `ProgressReport` | `number` | `int` | required | `NUMBER_MIN` (1) or more |
 | `ProgressReport` | `snapshot` | `Optional[RunSnapshot]` | `None` | A snapshot or a mapping it accepts |
 | `ProgressReport` | `machine` | `MachineReading` | required | A reading or a mapping it accepts |
@@ -176,6 +223,7 @@ How a report is built, step by step:
 | --- | --- | --- |
 | `MachineReading` | `cpu_percent`, `memory_used_bytes`, `memory_total_bytes` | the figure could not be read |
 | `ProgressAgentLine` | `tokens` | the tokens spent are not known. `tier` and `result` use `-` instead |
+| `AgentEvidence` | `last_row_at`, `call_started_at`, `call_timeout_s`, `turns`, `turn_limit` | the journal does not say: no row, no open call, no limit or no count |
 | `RunSnapshot` | `elapsed_s` | the time since the start is not known |
 | `ProgressReport` | `snapshot` | the journal could not be read, so the report shows the machine only |
 
@@ -185,6 +233,29 @@ The models do not log. They raise, and the orchestrator logs the failure before 
 ### The exceptions
 
 Each model has a base that derives from `SEInvalidModelException` and one subclass per refused field or rule. The rules are in the tables above.
+
+[`agent/evidence/exception/agent_evidence_exceptions.py`](agent/evidence/exception/agent_evidence_exceptions.py):
+
+| Exception | Raised when |
+| --- | --- |
+| `SEInvalidAgentEvidenceException` | An invalid AgentEvidence is provided. |
+| `SEAgentEvidenceInvalidBlockedBy` | An invalid ``blocked_by`` is provided. |
+| `SEAgentEvidenceInvalidCallStartedAt` | An invalid ``call_started_at`` is provided. |
+| `SEAgentEvidenceInvalidCallTimeoutS` | An invalid ``call_timeout_s`` is provided. |
+| `SEAgentEvidenceInvalidFailed` | An invalid ``failed`` is provided. |
+| `SEAgentEvidenceInvalidLastRowAt` | An invalid ``last_row_at`` is provided. |
+| `SEAgentEvidenceInvalidTaskId` | An invalid ``task_id`` is provided. |
+| `SEAgentEvidenceInvalidTurnLimit` | An invalid ``turn_limit`` is provided. |
+| `SEAgentEvidenceInvalidTurns` | An invalid ``turns`` is provided. |
+
+[`run/evidence/exception/run_evidence_exceptions.py`](run/evidence/exception/run_evidence_exceptions.py):
+
+| Exception | Raised when |
+| --- | --- |
+| `SEInvalidRunEvidenceException` | An invalid RunEvidence is provided. |
+| `SERunEvidenceDuplicateTask` | Two agents have the same task id. |
+| `SERunEvidenceInvalidAgents` | An invalid ``agents`` is provided. |
+| `SERunEvidenceInvalidLive` | An invalid ``live`` is provided. |
 
 [`agent/line/exception/progress_agent_line_exceptions.py`](agent/line/exception/progress_agent_line_exceptions.py):
 
@@ -250,8 +321,11 @@ with `python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/model
 progress/
 ├── __init__.py          # the package, no code
 ├── agent/
+│   ├── evidence/        # AgentEvidence, what the journal says of one agent
+│   │   ├── evidence.py  # the evidence: last row, open call, turns, failure, blockers
+│   │   └── exception/   # SEAgentEvidenceInvalid... and their base
 │   └── line/            # ProgressAgentLine, one agent's line
-│       ├── enums.py     # AgentLineState, running or waiting
+│       ├── enums.py     # AgentLineState: running, waiting, capped, deadlocked, failed, silent, stopped
 │       ├── line.py      # the line of one agent
 │       └── exception/   # SEProgressAgentLineInvalid... and their base
 ├── machine/
@@ -262,8 +336,11 @@ progress/
 │   ├── report.py        # the numbered report and running_agents()
 │   └── exception/       # SEProgressReportInvalid... and their base
 └── run/
+    ├── evidence/        # RunEvidence, whether the run is live and its agents' evidence
+    │   ├── evidence.py  # the run evidence, with no task id twice
+    │   └── exception/   # SERunEvidenceInvalid... and their base
     └── snapshot/        # RunSnapshot, what the journal says of the run
-        ├── snapshot.py  # the run, its waves and its agents
+        ├── snapshot.py  # the run, its waves, its agents and whether it is stopped
         └── exception/   # SERunSnapshotInvalid... and their base
 ```
 

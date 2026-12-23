@@ -1,0 +1,78 @@
+{
+ "ticket": "T5.25",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T5.25/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/core/terminal/progress/report.py src/hscaffold/engine/orchestrator/run/agent/request.py src/hscaffold/engine/orchestrator/run/progress/deadlock/__init__.py src/hscaffold/engine/orchestrator/run/progress/deadlock/deadlock.py src/hscaffold/engine/orchestrator/run/progress/progress.py src/hscaffold/engine/orchestrator/run/progress/source/source.py src/hscaffold/engine/orchestrator/run/progress/state/__init__.py src/hscaffold/engine/orchestrator/run/progress/state/state.py src/hscaffold/model/engine/orchestrator/run/progress/agent/evidence/__init__.py src/hscaffold/model/engine/orchestrator/run/progress/agent/evidence/evidence.py src/hscaffold/model/engine/orchestrator/run/progress/agent/evidence/exception/__init__.py src/hscaffold/model/engine/orchestrator/run/progress/agent/evidence/exception/agent_evidence_exceptions.py src/hscaffold/model/engine/orchestrator/run/progress/agent/line/enums.py src/hscaffold/model/engine/orchestrator/run/progress/run/evidence/__init__.py src/hscaffold/model/engine/orchestrator/run/progress/run/evidence/evidence.py src/hscaffold/model/engine/orchestrator/run/progress/run/evidence/exception/__init__.py src/hscaffold/model/engine/orchestrator/run/progress/run/evidence/exception/run_evidence_exceptions.py src/hscaffold/model/engine/orchestrator/run/progress/run/snapshot/exception/__init__.py src/hscaffold/model/engine/orchestrator/run/progress/run/snapshot/exception/run_snapshot_exceptions.py src/hscaffold/model/engine/orchestrator/run/progress/run/snapshot/snapshot.py src/hscaffold/model/module/ticket/timing/step/__init__.py src/hscaffold/model/module/ticket/timing/step/exception/__init__.py src/hscaffold/model/module/ticket/timing/step/exception/agent_step_exceptions.py src/hscaffold/model/module/ticket/timing/step/step.py src/hscaffold/module/ticket/run/worker/worker.py src/hscaffold/module/ticket/timing/step/__init__.py src/hscaffold/module/ticket/timing/step/step.py tests/core/terminal/progress/test_report.py tests/engine/orchestrator/run/agent/stand_in_catalog_tool.py tests/engine/orchestrator/run/agent/test_request.py tests/engine/orchestrator/run/progress/deadlock/test_deadlock.py tests/engine/orchestrator/run/progress/evidence_stand_in.py tests/engine/orchestrator/run/progress/state/test_state.py tests/engine/orchestrator/run/progress/test_reporter.py tests/model/engine/orchestrator/run/progress/agent/evidence/test_evidence.py tests/model/engine/orchestrator/run/progress/agent/line/test_enums.py tests/model/engine/orchestrator/run/progress/run/evidence/test_evidence.py tests/model/engine/orchestrator/run/progress/run/snapshot/test_snapshot.py tests/model/module/ticket/timing/step/test_step.py tests/module/ticket/run/worker/test_worker.py tests/module/ticket/timing/step/test_step.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.25/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/core/terminal/progress/report.py src/hscaffold/engine/orchestrator/run/agent/request.py src/hscaffold/engine/orchestrator/run/progress/deadlock/__init__.py src/hscaffold/engine/orchestrator/run/progress/deadlock/deadlock.py src/hscaffold/engine/orchestrator/run/progress/progress.py src/hscaffold/engine/orchestrator/run/progress/source/source.py src/hscaffold/engine/orchestrator/run/progress/state/__init__.py src/hscaffold/engine/orchestrator/run/progress/state/state.py src/hscaffold/model/engine/orchestrator/run/progress/agent/evidence/__init__.py src/hscaffold/model/engine/orchestrator/run/progress/agent/evidence/evidence.py src/hscaffold/model/engine/orchestrator/run/progress/agent/evidence/exception/__init__.py src/hscaffold/model/engine/orchestrator/run/progress/agent/evidence/exception/agent_evidence_exceptions.py src/hscaffold/model/engine/orchestrator/run/progress/agent/line/enums.py src/hscaffold/model/engine/orchestrator/run/progress/run/evidence/__init__.py src/hscaffold/model/engine/orchestrator/run/progress/run/evidence/evidence.py src/hscaffold/model/engine/orchestrator/run/progress/run/evidence/exception/__init__.py src/hscaffold/model/engine/orchestrator/run/progress/run/evidence/exception/run_evidence_exceptions.py src/hscaffold/model/engine/orchestrator/run/progress/run/snapshot/exception/__init__.py src/hscaffold/model/engine/orchestrator/run/progress/run/snapshot/exception/run_snapshot_exceptions.py src/hscaffold/model/engine/orchestrator/run/progress/run/snapshot/snapshot.py src/hscaffold/model/module/ticket/timing/step/__init__.py src/hscaffold/model/module/ticket/timing/step/exception/__init__.py src/hscaffold/model/module/ticket/timing/step/exception/agent_step_exceptions.py src/hscaffold/model/module/ticket/timing/step/step.py src/hscaffold/module/ticket/run/worker/worker.py src/hscaffold/module/ticket/timing/step/__init__.py src/hscaffold/module/ticket/timing/step/step.py tests/core/terminal/progress/test_report.py tests/engine/orchestrator/run/agent/stand_in_catalog_tool.py tests/engine/orchestrator/run/agent/test_request.py tests/engine/orchestrator/run/progress/deadlock/test_deadlock.py tests/engine/orchestrator/run/progress/evidence_stand_in.py tests/engine/orchestrator/run/progress/state/test_state.py tests/engine/orchestrator/run/progress/test_reporter.py tests/model/engine/orchestrator/run/progress/agent/evidence/test_evidence.py tests/model/engine/orchestrator/run/progress/agent/line/test_enums.py tests/model/engine/orchestrator/run/progress/run/evidence/test_evidence.py tests/model/engine/orchestrator/run/progress/run/snapshot/test_snapshot.py tests/model/module/ticket/timing/step/test_step.py tests/module/ticket/run/worker/test_worker.py tests/module/ticket/timing/step/test_step.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.25/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.25/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-1794-T5.25-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.25/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T5.25/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T5.25",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.25/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T5.25",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.25/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

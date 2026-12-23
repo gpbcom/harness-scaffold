@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from typing import Callable, List, Optional
 
 import pytest
@@ -17,6 +18,13 @@ from tests.core.terminal.progress.conftest import ConsoleKit
 
 KitBuilder = Callable[..., ConsoleKit]
 GIB = 1073741824
+NEW_STATE_KINDS = [
+    ("capped", LineKind.REFUSED),
+    ("deadlocked", LineKind.FAILED),
+    ("failed", LineKind.FAILED),
+    ("silent", LineKind.WARNING),
+    ("stopped", LineKind.SKIPPED),
+]
 
 
 def an_agent(
@@ -73,6 +81,13 @@ def plain_text(make_console: KitBuilder, report: ProgressReport, columns: Option
     console, out = make_console(tty=False, columns=columns)
     ProgressReportPrinter(console).print_report(report)
     return out.getvalue()
+
+
+def a_report_marked(stopped: bool) -> ProgressReport:
+    report = a_report()
+    assert report.snapshot is not None
+    snapshot = RunSnapshot.model_validate({**report.snapshot.model_dump(), "stopped": stopped})
+    return ProgressReport(number=report.number, snapshot=snapshot, machine=report.machine, limits=report.limits)
 
 
 class TestProgressReportPrinter:
@@ -204,3 +219,30 @@ class TestProgressReportPrinter:
     def test_the_printer_stores_its_console(self, make_console: KitBuilder) -> None:
         console: TerminalConsole = make_console().console
         assert ProgressReportPrinter(console).console is console
+
+    @pytest.mark.parametrize(("state", "kind"), NEW_STATE_KINDS)
+    def test_a_new_state_prints_its_badge_beside_the_doing_text_in_plain_mode(
+        self, make_console: KitBuilder, state: str, kind: LineKind
+    ) -> None:
+        console, out = make_console(tty=False, columns=120)
+        ProgressReportPrinter(console).print_report(a_report(agents=[an_agent(state=AgentLineState(state))]))
+        line = next(line for line in out.getvalue().splitlines() if line.startswith("K01"))
+        assert f"{console.theme.badge(kind, True)} writing the tests" in line
+
+    @pytest.mark.parametrize(("state", "kind"), NEW_STATE_KINDS)
+    def test_a_new_state_prints_its_badge_beside_the_doing_text_in_rich_mode(
+        self, make_console: KitBuilder, state: str, kind: LineKind
+    ) -> None:
+        console, out = make_console(tty=True, columns=120)
+        ProgressReportPrinter(console).print_report(a_report(agents=[an_agent(state=AgentLineState(state))]))
+        text = re.sub("\x1b\\[[0-9;]*m", "", out.getvalue())
+        assert f"{console.theme.badge(kind, False)} writing the tests" in text
+
+    def test_a_stopped_run_ends_its_header_with_stopped(self, make_console: KitBuilder) -> None:
+        header = plain_text(make_console, a_report_marked(stopped=True)).splitlines()[0]
+        assert header.endswith("report 7   stopped")
+
+    def test_a_run_that_is_not_stopped_keeps_its_header(self, make_console: KitBuilder) -> None:
+        header = plain_text(make_console, a_report_marked(stopped=False)).splitlines()[0]
+        assert header == plain_text(make_console, a_report()).splitlines()[0]
+        assert header.endswith("report 7")

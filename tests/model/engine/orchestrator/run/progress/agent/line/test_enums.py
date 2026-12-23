@@ -12,6 +12,11 @@ class TestEnums:
         assert [(state.name, state.value) for state in AgentLineState] == [
             ("RUNNING", "running"),
             ("WAITING", "waiting"),
+            ("CAPPED", "capped"),
+            ("DEADLOCKED", "deadlocked"),
+            ("FAILED", "failed"),
+            ("SILENT", "silent"),
+            ("STOPPED", "stopped"),
         ]
 
     def test_every_value_is_kebab_case(self) -> None:
@@ -23,9 +28,20 @@ class TestEnums:
         assert len(set(values)) == len(values)
         assert len(AgentLineState.__members__) == len(values)
 
-    def test_a_member_is_built_from_its_value(self) -> None:
-        assert AgentLineState("running") is AgentLineState.RUNNING
-        assert AgentLineState("waiting") is AgentLineState.WAITING
+    @pytest.mark.parametrize(
+        ("value", "name"),
+        [
+            ("running", "RUNNING"),
+            ("waiting", "WAITING"),
+            ("capped", "CAPPED"),
+            ("deadlocked", "DEADLOCKED"),
+            ("failed", "FAILED"),
+            ("silent", "SILENT"),
+            ("stopped", "STOPPED"),
+        ],
+    )
+    def test_a_member_is_built_from_its_value(self, value: str, name: str) -> None:
+        assert AgentLineState(value).name == name
 
     def test_an_unknown_value_is_refused(self) -> None:
         with pytest.raises(ValueError, match="paused"):

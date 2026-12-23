@@ -10,8 +10,10 @@ from hscaffold.core.terminal.progress.report import ProgressReportPrinter
 from hscaffold.engine.orchestrator.limit.machine.meter import MachineMeter
 from hscaffold.engine.orchestrator.run.progress.exception import SEProgressError
 from hscaffold.engine.orchestrator.run.progress.source.source import ProgressSource
+from hscaffold.engine.orchestrator.run.progress.state.state import AgentStateJudge
 from hscaffold.model.core.config.orchestrator.config import OrchestratorConfig
 from hscaffold.model.engine.orchestrator.run.progress.report.report import ProgressReport
+from hscaffold.model.engine.orchestrator.run.progress.run.evidence.evidence import RunEvidence
 from hscaffold.model.engine.orchestrator.run.progress.run.snapshot.snapshot import RunSnapshot
 
 
@@ -24,6 +26,7 @@ class ProgressReporter:
         printer (ProgressReportPrinter): Prints each report.
         config (OrchestratorConfig): The limits and the report interval.
         clock (Callable[[], float]): Gives the time in seconds.
+        judge (AgentStateJudge): Tells the state of each agent from the evidence.
         logger (Logger): The logger of the reporter.
         reports_built (int): How many reports were built.
         last_report_at (Optional[float]): The clock reading of the last report, ``None`` until armed.
@@ -39,6 +42,7 @@ class ProgressReporter:
         printer: ProgressReportPrinter,
         config: Optional[OrchestratorConfig] = None,
         clock: Optional[Callable[[], float]] = None,
+        judge: Optional[AgentStateJudge] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the reporter.
@@ -49,6 +53,7 @@ class ProgressReporter:
             printer (ProgressReportPrinter): Prints each report.
             config (Optional[OrchestratorConfig]): The limits and the interval, the defaults when ``None``.
             clock (Optional[Callable[[], float]]): Gives the time in seconds, ``time.monotonic`` when ``None``.
+            judge (Optional[AgentStateJudge]): Judges the agents, a default one when ``None``.
             logger (Optional[Logger]): Logger to use, a default one when ``None``.
         """
         self.source = source
@@ -56,6 +61,7 @@ class ProgressReporter:
         self.printer = printer
         self.config = config if config else OrchestratorConfig()
         self.clock = clock if clock else monotonic
+        self.judge = judge if judge else AgentStateJudge()
         self.logger = logger if logger else getLogger(__name__)
         self.reports_built: int = 0
         self.last_report_at: Optional[float] = None
@@ -81,6 +87,13 @@ class ProgressReporter:
             snapshot = self.source.read()
         except SEProgressError as error:
             self.logger.warning("The journal could not be read for the report: %s.", type(error).__name__)
+        if snapshot is not None:
+            evidence: Optional[RunEvidence] = None
+            try:
+                evidence = self.source.evidence()
+            except SEProgressError as error:
+                self.logger.warning("The evidence could not be read for the report: %s.", type(error).__name__)
+            snapshot = self.judge.judge(snapshot, evidence)
         return ProgressReport(
             number=self.reports_built, snapshot=snapshot, machine=self.meter.read(), limits=self.config
         )

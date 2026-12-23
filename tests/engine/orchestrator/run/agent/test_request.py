@@ -8,6 +8,7 @@ import pytest
 
 # First-party imports
 from hscaffold.engine.orchestrator.run.agent.request import AgentRunRequestBuilder
+from hscaffold.extension.adapter.ai.claude.claude import ClaudeCodeAdapter
 from hscaffold.model.extension.adapter.ai.run.enums import AgentKind, AgentTier, AgentTool
 from hscaffold.model.extension.adapter.ai.run.request.exception import (
     SEAgentRequestInvalidPrompt,
@@ -15,9 +16,20 @@ from hscaffold.model.extension.adapter.ai.run.request.exception import (
     SEAgentRequestInvalidTimeout,
 )
 from hscaffold.model.extension.adapter.ai.run.request.request import AgentRequest
+from hscaffold.model.extension.catalog.entry.entry import ModelEntry
+from hscaffold.model.extension.catalog.provider.provider import ProviderCatalog
+from tests.engine.orchestrator.run.agent.stand_in_catalog_tool import StandInCatalogToolAdapter
 
 READ_ONLY = [AgentTool.READ, AgentTool.SEARCH]
 EDITING = [AgentTool.READ, AgentTool.SEARCH, AgentTool.EDIT, AgentTool.WRITE, AgentTool.SHELL]
+TIER_MODELS = {AgentTier.STRONG: "big-model", AgentTier.MID: "mid-model", AgentTier.LIGHT: "small-model"}
+TURN_LIMITS = {AgentTier.STRONG: 40, AgentTier.MID: 25, AgentTier.LIGHT: 10}
+CATALOG = ProviderCatalog(
+    provider="stand-in",
+    version="1",
+    tiers=dict(TIER_MODELS),
+    models=[ModelEntry(name=TIER_MODELS[tier], turn_limit=TURN_LIMITS[tier]) for tier in AgentTier],
+)
 
 
 class TestAgentRunRequestBuilder:
@@ -93,3 +105,48 @@ class TestAgentRunRequestBuilder:
     def test_build_refuses_an_empty_task_id(self) -> None:
         with pytest.raises(SEAgentRequestInvalidTaskId):
             AgentRunRequestBuilder().build("", AgentKind.IMPLEMENTER, "Do it.", "/work/tree", 600)
+
+    @pytest.mark.parametrize("kind", list(AgentKind))
+    def test_every_agent_kind_is_told_the_turn_limit_of_its_setting(self, kind: AgentKind) -> None:
+        builder = AgentRunRequestBuilder()
+        request = builder.build("K01", kind, "Do it.", "/work/tree", 600, max_turns=17)
+        assert request.max_turns == 17
+        assert request.prompt.startswith("Do it.")
+        assert request.prompt.endswith(builder.TURN_LIMIT_LINE.format(max_turns=request.max_turns))
+
+    def test_build_without_a_turn_limit_leaves_the_prompt_as_given(self) -> None:
+        request = AgentRunRequestBuilder().build("K01", AgentKind.IMPLEMENTER, "Do it.", "/work/tree", 600)
+        assert request.prompt == "Do it."
+        assert request.max_turns is None
+
+    def test_an_instruction_without_a_turn_limit_is_the_prompt(self) -> None:
+        assert AgentRunRequestBuilder().instruction("Do it.\n", None) == "Do it.\n"
+
+    def test_an_instruction_with_a_turn_limit_ends_with_the_line_naming_it(self) -> None:
+        builder = AgentRunRequestBuilder()
+        instruction = builder.instruction("Do it.\n", 12)
+        assert instruction == "Do it.\n\n" + builder.TURN_LIMIT_LINE.format(max_turns=12)
+        assert instruction.endswith("Turn limit: 12 turns. Give your answer before you reach it.")
+
+    @pytest.mark.parametrize("tier", list(AgentTier))
+    def test_the_turn_limit_is_that_of_the_catalogue_entry_of_the_tiers_model(self, tier: AgentTier) -> None:
+        adapter = StandInCatalogToolAdapter(CATALOG)
+        assert AgentRunRequestBuilder().turn_limit(adapter, tier) == TURN_LIMITS[tier]
+
+    def test_an_adapter_without_a_catalogue_has_no_turn_limit(self) -> None:
+        adapter = StandInCatalogToolAdapter(None)
+        assert AgentRunRequestBuilder().turn_limit(adapter, AgentTier.MID) is None
+
+    @pytest.mark.parametrize("tier", list(AgentTier))
+    def test_a_model_whose_limit_is_not_known_has_no_turn_limit(self, tier: AgentTier) -> None:
+        adapter = ClaudeCodeAdapter()
+        assert adapter.catalog() is not None
+        assert AgentRunRequestBuilder().turn_limit(adapter, tier) is None
+
+    def test_a_model_without_a_catalogue_entry_has_no_turn_limit(self) -> None:
+        adapter = StandInCatalogToolAdapter(CATALOG, tier_models={AgentTier.MID: "other-model"})
+        assert AgentRunRequestBuilder().turn_limit(adapter, AgentTier.MID) is None
+
+    def test_a_tier_without_a_model_has_no_turn_limit(self) -> None:
+        adapter = StandInCatalogToolAdapter(CATALOG, tier_models={AgentTier.MID: "mid-model"})
+        assert AgentRunRequestBuilder().turn_limit(adapter, AgentTier.STRONG) is None

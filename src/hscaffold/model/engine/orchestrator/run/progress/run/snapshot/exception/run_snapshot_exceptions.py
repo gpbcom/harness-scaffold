@@ -23,6 +23,10 @@ class SERunSnapshotInvalidIntegrated(SEInvalidRunSnapshotException):
     """Exception raised when an invalid ``integrated`` is provided."""
 
 
+class SERunSnapshotInvalidStopped(SEInvalidRunSnapshotException):
+    """Exception raised when an invalid ``stopped`` is provided."""
+
+
 class SERunSnapshotInvalidTasks(SEInvalidRunSnapshotException):
     """Exception raised when an invalid ``tasks`` is provided."""
 

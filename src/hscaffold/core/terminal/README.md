@@ -22,6 +22,8 @@
 > wrapping ([t09-terminal-experience](../../../../docs/specs/03-technical/t09-terminal-experience/README.md)).
 > T5.05 adds `progress/report.py` (`ProgressReportPrinter`), which prints the progress report of a run, every two
 > minutes, as one block that is never redrawn ([S-F5-01](../../../../docs/specs/02-functional/f05-tickets/screens/s-f5-01-progress-report.md)).
+> T5.25 gives the printer the states of an agent's line that the judge sets: capped, deadlocked, failed, silent and stopped,
+> each with its badge, and the header word `stopped` for a run that is not live.
 
 ## 📑 Table of contents
 
@@ -87,8 +89,8 @@ goes with it. Its users are the people who run the command line and the scripts 
   as two columns. A terminal narrower than 40 columns is treated as of unknown width, so no wrapping is added
   ([REQ-T09-05](../../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-05-narrow-terminals.md)).
 - **A progress report is one block, never redrawn.** Each report is printed once, with its header, its agent table,
-  its machine line and no cursor movement. The tier and the tokens leave the table under 80 columns, and a figure that
-  cannot be read prints `not known` ([S-F5-01](../../../../docs/specs/02-functional/f05-tickets/screens/s-f5-01-progress-report.md),
+  its machine line and no cursor movement. Each agent's state has its own badge, so a person sees a stuck agent at a
+  glance. The tier and the tokens leave the table under 80 columns, and a figure that cannot be read prints `not known` ([S-F5-01](../../../../docs/specs/02-functional/f05-tickets/screens/s-f5-01-progress-report.md),
   [UC-F5-10](../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-10-follow-the-progress-of-the-runs.md)).
 - **Typer and rich for the terminal** ([D2](../../../../docs/specs/06-decisions/vision/d2-python-with-rich-and-typer.md)).
 
@@ -200,9 +202,22 @@ The steps follow a run: the logs are set up, a command runs and reports, then th
 13. **The progress report.** [`ProgressReportPrinter`](progress/report.py) builds the lines of a `ProgressReport`: a
     header with the ticket, title, wave, elapsed time and report number, a rule, one line per agent (task, agent,
     tier, doing now cut to 34 characters, result so far, tokens as `41k` from a thousand), a rule, and a machine line
-    with agents, CPU, RAM and integrated tasks. `lines(report)` gives them with no style code and `print_report`
-    writes them as one block. In rich mode the badge of each agent takes the colour of its state (`running` or
-    `waiting`), and in plain mode each line is written as it is, with ASCII markers. The tier and the tokens leave the
+    with agents, CPU, RAM and integrated tasks. The header ends with the word `stopped` when the snapshot says the run is
+    not live. `lines(report)` gives them with no style code and `print_report` writes them as one block. Each agent's
+    state has a badge, its icon and word in rich mode and its marker in plain mode, and the badge takes the colour of
+    the state's kind:
+
+    | `AgentLineState` | Line kind | Rich badge | Plain marker | Colour role |
+    | --- | --- | --- | --- | --- |
+    | `running` | `RUNNING` | 🔄 running | `[>]` | running |
+    | `waiting` | `WAITING` | ⏳ waiting | `[..]` | muted |
+    | `capped` | `REFUSED` | 🔒 refused | `[lock]` | warning |
+    | `deadlocked` | `FAILED` | ❌ failed | `[x]` | error |
+    | `failed` | `FAILED` | ❌ failed | `[x]` | error |
+    | `silent` | `WARNING` | ⚠️ warning | `[!]` | warning |
+    | `stopped` | `SKIPPED` | ⏭️ skipped | `[skip]` | muted |
+
+    In plain mode each line is written as it is, with ASCII markers. The tier and the tokens leave the
     table under 80 columns. A figure that cannot be read prints `not known`, and a report with no snapshot says `Run
     not known: the journal could not be read.` The orchestrator's progress loop is its caller.
 14. **The errors of the kit.** [`SETerminalError`](exception/terminal_errors.py) derives from `SEError`, and has three

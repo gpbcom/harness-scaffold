@@ -11,6 +11,7 @@ from pydantic import JsonValue, ValidationError
 from hscaffold.core.exception import SEInvalidModelException
 from hscaffold.model.engine.orchestrator.run.progress.agent.line.enums import AgentLineState
 from hscaffold.model.engine.orchestrator.run.progress.agent.line.line import ProgressAgentLine
+from hscaffold.model.engine.orchestrator.run.progress.run.snapshot import exception as snapshot_exception
 from hscaffold.model.engine.orchestrator.run.progress.run.snapshot.exception import (
     SEInvalidRunSnapshotException,
     SERunSnapshotIntegratedAboveTasks,
@@ -199,3 +200,39 @@ class TestRunSnapshot:
         snapshot = RunSnapshot.model_validate(data)
 
         assert RunSnapshot.model_validate(snapshot.model_dump(mode="json")) == snapshot
+
+    def test_a_run_is_not_stopped_by_default(self) -> None:
+        assert RunSnapshot.model_validate(valid_data()).stopped is False
+
+    def test_a_stopped_run_is_kept(self) -> None:
+        data = valid_data()
+        data["stopped"] = True
+
+        assert RunSnapshot.model_validate(data).stopped is True
+
+    def test_a_stopped_flag_of_none_becomes_false(self) -> None:
+        data = valid_data()
+        data["stopped"] = None
+
+        assert RunSnapshot.model_validate(data).stopped is False
+
+    @pytest.mark.parametrize("value", [0, 1, "true", "", 1.0, []])
+    def test_a_stopped_flag_that_is_not_a_bool_is_refused(self, value: JsonValue) -> None:
+        data = valid_data()
+        data["stopped"] = value
+
+        with pytest.raises(snapshot_exception.SERunSnapshotInvalidStopped):
+            RunSnapshot.model_validate(data)
+
+    def test_the_stopped_exception_is_an_invalid_run_snapshot_exception(self) -> None:
+        assert issubclass(snapshot_exception.SERunSnapshotInvalidStopped, SEInvalidRunSnapshotException)
+
+    def test_the_stopped_flag_survives_a_round_trip(self) -> None:
+        data = valid_data()
+        data["stopped"] = True
+        snapshot = RunSnapshot.model_validate(data)
+
+        restored = RunSnapshot.model_validate(snapshot.model_dump(mode="json"))
+
+        assert restored == snapshot
+        assert restored.stopped is True

@@ -27,11 +27,13 @@ from hscaffold.model.engine.orchestrator.worktree.handoff.exception import SEInv
 from hscaffold.model.engine.orchestrator.worktree.handoff.handoff import Handoff
 from hscaffold.model.engine.orchestrator.worktree.worktree import Worktree
 from hscaffold.model.extension.adapter.ai.run.enums import AgentKind, AgentStatus
+from hscaffold.model.extension.adapter.ai.run.request.request import AgentRequest
 from hscaffold.model.extension.adapter.ai.run.result.result import AgentResult
 from hscaffold.model.module.ticket.timing.call.call import AgentCall
 from hscaffold.module.ticket.flow import TicketFlow
 from hscaffold.module.ticket.run.load.load import TicketTestLoad
 from hscaffold.module.ticket.run.prompt.prompt import WorkerPrompt
+from hscaffold.module.ticket.timing.step.step import TicketSteps
 from hscaffold.module.ticket.timing.timing import TicketTimings
 
 
@@ -54,6 +56,7 @@ class TaskWorker(AsyncRunnable):
         worktree (Optional[Worktree]): The worktree, ``None`` until ``initialize()`` creates it.
         handoff (Optional[Handoff]): The saved hand-off, of status done or blocked, ``None`` otherwise.
         call (Optional[AgentCall]): The agent call of the task, ``None`` until the agent has run.
+        request (Optional[AgentRequest]): The request the agent ran with, ``None`` until the run is prepared.
         problem (str): Why there is no hand-off, empty when there is one.
         cause (Optional[AgentEndCause]): The cause named when the agent ended without its result, ``None`` otherwise.
         final (bool): ``True`` when the agent was retried once and still ended without its result.
@@ -103,6 +106,7 @@ class TaskWorker(AsyncRunnable):
         self.worktree: Optional[Worktree] = None
         self.handoff: Optional[Handoff] = None
         self.call: Optional[AgentCall] = None
+        self.request: Optional[AgentRequest] = None
         self.problem = ""
         self.cause: Optional[AgentEndCause] = None
         self.final = False
@@ -158,9 +162,11 @@ class TaskWorker(AsyncRunnable):
             SEAgentRunError: If the agent cannot run or answer.
         """
         prompt = WorkerPrompt().worker(self.ticket_id, self.task, self.instruction)
-        request = AgentRunRequestBuilder().build(
-            self.task.id, AgentKind(self.task.agent), prompt, str(worktree.path), self.TIMEOUT_S
-        )
+        builder = AgentRunRequestBuilder()
+        kind = AgentKind(self.task.agent)
+        limit = builder.turn_limit(self.adapter, builder.tier_for(kind))
+        request = builder.build(self.task.id, kind, prompt, str(worktree.path), self.TIMEOUT_S, max_turns=limit)
+        self.request = request
         self.logger.debug("Running the agent of task %s on tier %s.", self.task.id, request.tier.value)
         run = AgentRetryFactory(self.adapter, request, worktree).create()
         await run.execute()
@@ -214,8 +220,13 @@ class TaskWorker(AsyncRunnable):
                 "tokens": outcome.output.tokens if outcome is not None else None,
             }
         )
-        TicketTimings(self.root / TicketFlow.TICKETS_FOLDER / self.ticket_id).record(self.call)
+        folder = self.root / TicketFlow.TICKETS_FOLDER / self.ticket_id
+        TicketTimings(folder).record(self.call)
         self.logger.debug("Recorded the agent call of task %s.", self.task.id)
+        if self.request is not None:
+            steps = TicketSteps(folder)
+            steps.record(steps.step(self.call, self.request, self.adapter, None))
+            self.logger.debug("Recorded the step of task %s.", self.task.id)
         if self.final:
             return
         if failure:

@@ -177,7 +177,7 @@ class TicketRun(AsyncRunnable):
             self.recorder.adopt_plan([*kept, *[name for name in own if name not in kept]], payload)
         await WorktreeFolder(self.root, identifier).remove_all()
         done = len(self._integrated())
-        self.push_approved = PushApprovalGate(self.root, self.console).check(
+        self.push_approved = await PushApprovalGate(self.root, self.console).check(
             identifier, complete=done >= len(self.plan_tasks)
         )
         if existed and done < len(self.plan_tasks):

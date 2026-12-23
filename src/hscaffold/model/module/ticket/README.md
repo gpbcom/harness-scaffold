@@ -23,7 +23,9 @@
 > `PlanQuestionCatalog`, the patterns that the check looks for, with their exceptions. The start rule adds `StartState`,
 > `StartPlace` and `StartVerdict`, the verdict of the rule for one ticket (done, held, in review or ready, and where it
 > starts), with their exceptions. T5.12 adds `AgentCall`, one agent call of a ticket run with its times and its tokens,
-> with its exceptions. The ticket module reads them and writes `TICKET.md`. The ticket is specified by
+> with its exceptions. T6.11 adds `ApprovalKind`, what an approval lets go ahead (a plan, a push or a release), and
+> `ApprovalRecord`, one approval with who gave it and when, with its exceptions. The ticket module reads them and writes
+> `TICKET.md`. The ticket is specified by
 > [E-F5-01](../../../../../docs/specs/02-functional/f05-tickets/data/e-f5-01-ticket.md), the opening of a ticket from the
 > roadmap by [UC-F5-01](../../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-01-open-a-ticket-from-the-roadmap.md),
 > and the done check by [UC-F5-05](../../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md).
@@ -43,7 +45,9 @@ A roadmap ticket is one unit of work of the roadmap, with an id such as `T5.06`,
 to, and the tickets that must be done before it. Its statement lives on the page of its phase in
 `docs/specs/00-vision/roadmap/phases/`. Opening a ticket reads that row, asks the ticket-writer for the prose that the
 ticket file needs, and writes `TICKET.md`. The done check then reports, for each of its checks, whether the work of the
-ticket passed, failed or does not apply. This folder holds the Python models of those flows, the planning's included.
+ticket passed, failed or does not apply. This folder holds the Python models of those flows, the planning's included. T6.11 adds the approval record
+(E-F9-04): `ApprovalKind`, the kind of an approval, and `ApprovalRecord`, the one approval of a person with its
+subject and the time it was given, with their exceptions.
 Each entity has its own folder, as the one folder per entity (D580) rule asks. T5.09 adds the models of the code review
 (UC-F5-06): `ReviewFinding`, one finding of the reviewer, `ReviewAnswer`, the reviewer's verdict with its findings, and
 `ReviewRecord`, the record of the last review, with their enums and exceptions. The ticket module reads them and writes
@@ -125,6 +129,14 @@ The task of a plan, `PlanTask`, is not in this folder: it is in
   none when the tool reports no count. A none is written `not known` and is never estimated (REQ-T06-07).
 - **A ticket passes when no check failed.** The report of the done check passes when none of its verdicts is `failed`.
   A check that does not apply does not fail the ticket.
+- **An approval names who gave it and when.** `ApprovalRecord` holds the `kind` (`plan`, `push` or `release`), the
+  `subject`, the `person` and the `role` that made the approval valid, the `at` time, the `account` and the
+  `subject-hash` of what was approved. Each field is required, so that every approval can be traced to a person and
+  a moment (BR-F9-03).
+- **Only a person named for an approval gives it.** The record keeps the `role` the person gave it as, so that a
+  check can compare it with the roles the team names for that kind of approval (BR-F9-02).
+- **An approval is never rewritten.** A record is frozen once it is built, and a later approval is a new record. A
+  plan changed after its approval has another `subject-hash`, so the earlier record no longer covers it.
 
 ## ⚙️ How it works
 
@@ -144,6 +156,8 @@ flowchart LR
     Worker["TaskWorker, after its agent runs"] -->|call id, task, agent, times, tokens| Call["AgentCall"]
     Call -->|duration, tokens| Timings["PROGRESS.md timings, written by the module"]
     Call -. "refuses a bad value" .-> Errors
+    Kind["ApprovalKind<br/>plan, push or release"] -->|kind| Approval["ApprovalRecord<br/>subject, person, role, at, account, subject-hash"]
+    Approval -. "refuses a bad value" .-> Errors
     Row -. "refuses a bad value" .-> Errors["SERoadmapTicketRow...<br/>SEDone...Exception"]
     Draft -. "refuses a bad value" .-> Errors
     Verdict -. "refuses a bad value" .-> Errors
@@ -188,6 +202,28 @@ flowchart LR
     `agent`, `started`, `ended` and `tokens` of one agent call. It reads the times in UTC, refuses an `ended` before
     the `started`, and gives the `duration_s` the module writes in the timings. The `call-id` is the task and the start
     time, so one call is recorded once. The model is frozen and forbids an unknown key, with kebab-case keys.
+14. **An approval is checked when it is built.** [`approval/record/record.py`](approval/record/record.py) holds the
+    `kind`, the `subject`, the `person`, the `role`, the `at` time, the `account` and the `subject-hash` of one
+    approval. The `kind` is an `ApprovalKind` from [`approval/enums.py`](approval/enums.py). The `at` time is read as an
+    aware time and written in UTC to the second, and the `subject-hash` must be `sha256:` and 64 lowercase hexadecimal
+    digits. The record is frozen and forbids an unknown key, and its key `subject-hash` is written in kebab-case.
+
+    The approvals of a ticket are kept in `docs/tickets/<ID>/approvals.json`, an append-only list of such records,
+    one per approval, shaped as follows (the hash is shortened here):
+
+    ```json
+    [
+      {
+        "kind": "plan",
+        "subject": "T6.09",
+        "person": "ana",
+        "role": "lead",
+        "at": "2026-12-03T10:42:00Z",
+        "account": "ana-martin",
+        "subject-hash": "sha256:9f2c..."
+      }
+    ]
+    ```
 
 The models are read by the ticket module, [`module/ticket/`](../../../module/ticket/): `opening/roadmap/roadmap.py` builds
 a `RoadmapTicketRow` from its phase page, and `opening/opening.py` validates the ticket-writer's answer into
@@ -235,6 +271,13 @@ models are in
 | `AgentCall` | `call-id`, `task`, `agent` | A non-empty string, stripped | none, required |
 | | `started`, `ended` | A UTC time, `ended` not before `started` | none, required |
 | | `tokens` | A mapping of model name to a count, `{}` for none, or none when not known | `None` |
+| `ApprovalRecord` | `kind` | An `ApprovalKind`: `plan`, `push` or `release` | none, required |
+| | `subject` | A non-empty string, stripped: the ticket ID or the release version | none, required |
+| | `person` | A non-empty string, stripped: the person's `id` | none, required |
+| | `role` | A non-empty string, stripped: the role's `name` | none, required |
+| | `at` | An aware time, written in UTC to the second | none, required |
+| | `account` | A non-empty string, stripped: the host login, or `git config` | none, required |
+| | `subject-hash` | `sha256:` and 64 lowercase hexadecimal digits | none, required |
 
 ### The exceptions
 
@@ -253,6 +296,7 @@ and each other class is named after one field and raised by its validator.
 | `DoneVerdict` | [`SEInvalidDoneVerdictException`](done/verdict/exception/done_verdict_exceptions.py) and `SEDoneVerdictInvalidEvidence`, `SEDoneVerdictInvalidExitCode`, `SEDoneVerdictInvalidFailures`, `SEDoneVerdictInvalidName`, `SEDoneVerdictInvalidReason`, `SEDoneVerdictInvalidStatus`, `SEDoneVerdictReasonMissing`, `SEDoneVerdictStatusMismatch` |
 | `DoneReport` | [`SEInvalidDoneReportException`](done/report/exception/done_report_exceptions.py) and `SEDoneReportInvalidBase`, `SEDoneReportInvalidChanged`, `SEDoneReportInvalidTicket`, `SEDoneReportInvalidVerdicts` |
 | `AgentCall` | [`SEInvalidAgentCallException`](timing/call/exception/agent_call_exceptions.py) and `SEAgentCallEndedBeforeStarted`, `SEAgentCallInvalidAgent`, `SEAgentCallInvalidCallId`, `SEAgentCallInvalidEnded`, `SEAgentCallInvalidStarted`, `SEAgentCallInvalidTask`, `SEAgentCallInvalidTokens` |
+| `ApprovalRecord` | [`SEInvalidApprovalRecordException`](approval/record/exception/approval_record_exceptions.py) and `SEApprovalRecordInvalidAccount`, `SEApprovalRecordInvalidAt`, `SEApprovalRecordInvalidKind`, `SEApprovalRecordInvalidPerson`, `SEApprovalRecordInvalidRole`, `SEApprovalRecordInvalidSubject`, `SEApprovalRecordInvalidSubjectHash` |
 
 The planner's answer is validated by `TicketPlanning` in [`module/ticket/plan/planning.py`](../../../module/ticket/plan/planning.py), which sends a refused answer back once.
 
@@ -361,6 +405,15 @@ ticket/
 │       └── exception/                        # The exceptions of the question
 │           ├── __init__.py                   # Re-exports the exceptions of the question
 │           └── plan_question_exceptions.py   # SEInvalidPlanQuestionException and its fields
+├── approval/                                 # The models of an approval of a person (E-F9-04)
+│   ├── __init__.py                           # Package marker, no code
+│   ├── enums.py                              # ApprovalKind, what an approval lets go ahead
+│   └── record/                               # ApprovalRecord, one approval, never rewritten
+│       ├── __init__.py                       # Package marker, no code
+│       ├── record.py                         # ApprovalRecord and its validators
+│       └── exception/                        # The exceptions of the record
+│           ├── __init__.py                   # Re-exports the exceptions of the record
+│           └── approval_record_exceptions.py # SEInvalidApprovalRecordException and its fields
 ├── timing/                                   # The models of the timings of agent calls
 │   ├── __init__.py                           # Package marker, no code
 │   └── call/                                 # AgentCall, one agent call of a ticket run
@@ -389,4 +442,7 @@ ticket/
 - [The rule that every README explains its folder, TKT-29](../../../../../docs/harness/rules/tkt-29.md)
 - [`PlanTask` and the task graph models](../../engine/orchestrator/run/graph/)
 - [The timings of an agent call, REQ-T06-07](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-07-timings-tokens-and-costs-of-each-run.md)
+- [The approval record, E-F9-04](../../../../../docs/specs/02-functional/f09-team-collaboration/data/e-f9-04-approval.md)
+- [Every approval records who gave it and when, BR-F9-03](../../../../../docs/specs/02-functional/f09-team-collaboration/business-rules/br-f9-03-every-approval-records-who-gave-it-and-when.md)
+- [Only the people named for an approval may give it, BR-F9-02](../../../../../docs/specs/02-functional/f09-team-collaboration/business-rules/br-f9-02-only-the-people-named-for-an-approval-may-give-it.md)
 - [The rule models, in `model/rule/`](../rule/), the sibling folder written the same way

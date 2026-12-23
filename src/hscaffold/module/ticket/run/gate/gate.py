@@ -147,7 +147,7 @@ class TicketRunGate(TicketFlow):
             SETicketToolMissing: When no tool is configured, or the tool is not installed or has no headless mode.
         """
         identifier = self.ticket_id(ticket_id)
-        PlanApprovalGate(self.root, self.console).check(identifier)
+        await PlanApprovalGate(self.root, self.console).check(identifier)
         tasks = TicketPlanFile(self.folder(identifier)).tasks()
         missing = self.missing_paths(identifier, tasks)
         if missing:

@@ -116,3 +116,42 @@ def released() -> List[str]:
     """The files a release of 1.2.0 writes, sorted."""
     base = "docs/releases/v1.2.0"
     return sorted(["CHANGELOG.md", f"{base}/RELEASE_NOTES.md", f"{base}/TEST_REPORT.md", f"{base}/tests/python.xml"])
+
+
+@pytest.fixture
+def team_of(git: Callable[..., str]) -> Callable[[Path, str], str]:
+    """Name a team in ``harness.yaml`` on ``develop`` and set the Git user of the repository to the given email."""
+
+    def name(root: Path, email: str) -> str:
+        harness = root / "harness.yaml"
+        harness.write_text(
+            harness.read_text(encoding="utf-8") + "team:\n"
+            "  people:\n"
+            "    - {id: rita, name: Rita Moss, git-account: rita-moss, roles: [release-manager],"
+            " email: rita@example.com}\n"
+            "    - {id: ben, name: Ben Stone, git-account: ben-stone, roles: [developer], email: ben@example.com}\n"
+            "  roles:\n"
+            "    - {name: release-manager}\n"
+            "    - {name: developer}\n"
+            "  approvers:\n"
+            "    plan: [release-manager]\n"
+            "    push: [release-manager]\n"
+            "    release: [release-manager]\n",
+            encoding="utf-8",
+        )
+        git(root, "add", "-A")
+        git(root, "commit", "-q", "-m", "Name the team")
+        git(root, "config", "user.email", email)
+        return git(root, "rev-parse", "develop")
+
+    return name
+
+
+@pytest.fixture
+def pushed_remote(git: Callable[..., str]) -> Callable[[Path], None]:
+    """Push ``develop`` again, after the team was named."""
+
+    def push(root: Path) -> None:
+        git(root, "push", "-q", "origin", "develop")
+
+    return push

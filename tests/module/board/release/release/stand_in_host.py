@@ -35,6 +35,7 @@ class StandInHost(GitHostAdapter):
     )
     PIPELINE_PATH: ClassVar[str] = ".github/workflows/ci.yml"
     RUN_ADDRESS: ClassVar[str] = "https://stand-in.example/runs/42"
+    CI_FLAG: ClassVar[str] = "STAND_IN_CI"
 
     def __init__(
         self,

@@ -25,6 +25,13 @@ git:
 project-management:
   tool: github-projects
   project: Harness-Scaffold roadmap
+  columns:
+    backlog: Backlog
+    ready: Ready
+    planned: Planned
+    running: Running
+    in-review: In review
+    done: Done
 ai-tools:
   - id: claude-code
     scope: project
@@ -34,6 +41,8 @@ modules:
   board: true
   rules: true
   qa: false
+board:
+  close-done: true
 telemetry: false
 ```
 
@@ -79,6 +88,13 @@ Names the project management tool. It is required, and its `tool` is required to
 `tool` is one of the values of `ProjectManagementTool`, from `github-projects` to `none`. `site` and `project`, the
 address of the tool and the name of the project in it, default to none.
 
+`columns` is an optional section that maps each ticket state to the column of the tool that shows it. Its keys are
+`backlog`, `ready`, `planned`, `running`, `in-review` and `done`, and each value is a non-empty column name. The
+defaults are `Backlog`, `Ready`, `Planned`, `Running`, `In review` and `Done`, used when the section is absent or a key
+is not written. Two states may share one column, and a key that names no state is refused. The model is
+`ProjectManagementColumnsConfig`, in
+[`pm/column/config.py`](https://github.com/gpbcom/harness-scaffold/blob/develop/src/hscaffold/model/core/config/pm/column/config.py).
+
 ### `ai-tools`
 
 Lists the AI coding tools the engine sets up, each as a mapping with an `id` and a `scope`. It is required, but may be
@@ -95,6 +111,16 @@ Its keys are:
 
 - `tickets`, `specs`, `board` and `rules`: each defaults to `true`.
 - `qa`: defaults to `false`.
+
+### `board`
+
+Holds the settings of the board, the tool's view of the tickets. It is absent unless the file writes it, and the model is
+`BoardConfig`, in
+[`board/config.py`](https://github.com/gpbcom/harness-scaffold/blob/develop/src/hscaffold/model/core/config/board/config.py).
+Its only key is:
+
+- `close-done`: whether the items of what is done are closed on the tool, `true` by default. It must be `true` or
+  `false` ([UC-F6-02](../specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-02-move-a-card-as-its-ticket-progresses.md)).
 
 ### `rules`
 

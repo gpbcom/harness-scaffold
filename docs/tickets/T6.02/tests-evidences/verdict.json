@@ -1,0 +1,78 @@
+{
+ "ticket": "T6.02",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T6.02/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/model/core/config/board/__init__.py src/hscaffold/model/core/config/board/config.py src/hscaffold/model/core/config/board/exception/__init__.py src/hscaffold/model/core/config/board/exception/board_config_exceptions.py src/hscaffold/model/core/config/harness/config/config.py src/hscaffold/model/core/config/pm/column/__init__.py src/hscaffold/model/core/config/pm/column/config.py src/hscaffold/model/core/config/pm/column/exception/__init__.py src/hscaffold/model/core/config/pm/column/exception/project_management_columns_config_exceptions.py src/hscaffold/model/core/config/pm/config.py src/hscaffold/model/module/board/cache/__init__.py src/hscaffold/model/module/board/cache/cache.py src/hscaffold/model/module/board/cache/entry/__init__.py src/hscaffold/model/module/board/cache/entry/entry.py src/hscaffold/model/module/board/cache/entry/exception/__init__.py src/hscaffold/model/module/board/cache/entry/exception/cache_entry_exceptions.py src/hscaffold/model/module/board/cache/exception/__init__.py src/hscaffold/model/module/board/cache/exception/board_cache_exceptions.py src/hscaffold/model/module/board/cache/pending/__init__.py src/hscaffold/model/module/board/cache/pending/exception/__init__.py src/hscaffold/model/module/board/cache/pending/exception/pending_move_exceptions.py src/hscaffold/model/module/board/cache/pending/pending.py src/hscaffold/model/module/board/move/__init__.py src/hscaffold/model/module/board/move/enums.py src/hscaffold/module/board/column/__init__.py src/hscaffold/module/board/column/column.py src/hscaffold/module/board/column/parent/__init__.py src/hscaffold/module/board/column/parent/parent.py src/hscaffold/module/board/move/__init__.py src/hscaffold/module/board/move/cache/__init__.py src/hscaffold/module/board/move/cache/cache.py src/hscaffold/module/board/move/closing/__init__.py src/hscaffold/module/board/move/closing/closing.py src/hscaffold/module/board/move/exception/__init__.py src/hscaffold/module/board/move/exception/board_move_errors.py src/hscaffold/module/board/move/move.py src/hscaffold/module/board/move/parent/__init__.py src/hscaffold/module/board/move/parent/parent.py src/hscaffold/module/board/move/replay/__init__.py src/hscaffold/module/board/move/replay/replay.py tests/model/core/config/board/test_config.py tests/model/core/config/harness/config/test_config.py tests/model/core/config/pm/column/test_config.py tests/model/core/config/pm/test_config.py tests/model/module/board/cache/entry/test_entry.py tests/model/module/board/cache/pending/test_pending.py tests/model/module/board/cache/test_cache.py tests/model/module/board/move/test_enums.py tests/module/board/column/parent/test_parent.py tests/module/board/column/stand_in_tool.py tests/module/board/column/test_column.py tests/module/board/move/cache/test_cache.py tests/module/board/move/closing/test_closing.py tests/module/board/move/conftest.py tests/module/board/move/exception/test_board_move_errors.py tests/module/board/move/move/test_column.py tests/module/board/move/move/test_no_tool.py tests/module/board/move/move/test_order.py tests/module/board/move/move/test_tracking.py tests/module/board/move/move/test_unreachable.py tests/module/board/move/parent/test_parent.py tests/module/board/move/replay/test_replay.py tests/module/board/move/stand_in_tool.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T6.02/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/model/core/config/board/__init__.py src/hscaffold/model/core/config/board/config.py src/hscaffold/model/core/config/board/exception/__init__.py src/hscaffold/model/core/config/board/exception/board_config_exceptions.py src/hscaffold/model/core/config/harness/config/config.py src/hscaffold/model/core/config/pm/column/__init__.py src/hscaffold/model/core/config/pm/column/config.py src/hscaffold/model/core/config/pm/column/exception/__init__.py src/hscaffold/model/core/config/pm/column/exception/project_management_columns_config_exceptions.py src/hscaffold/model/core/config/pm/config.py src/hscaffold/model/module/board/cache/__init__.py src/hscaffold/model/module/board/cache/cache.py src/hscaffold/model/module/board/cache/entry/__init__.py src/hscaffold/model/module/board/cache/entry/entry.py src/hscaffold/model/module/board/cache/entry/exception/__init__.py src/hscaffold/model/module/board/cache/entry/exception/cache_entry_exceptions.py src/hscaffold/model/module/board/cache/exception/__init__.py src/hscaffold/model/module/board/cache/exception/board_cache_exceptions.py src/hscaffold/model/module/board/cache/pending/__init__.py src/hscaffold/model/module/board/cache/pending/exception/__init__.py src/hscaffold/model/module/board/cache/pending/exception/pending_move_exceptions.py src/hscaffold/model/module/board/cache/pending/pending.py src/hscaffold/model/module/board/move/__init__.py src/hscaffold/model/module/board/move/enums.py src/hscaffold/module/board/column/__init__.py src/hscaffold/module/board/column/column.py src/hscaffold/module/board/column/parent/__init__.py src/hscaffold/module/board/column/parent/parent.py src/hscaffold/module/board/move/__init__.py src/hscaffold/module/board/move/cache/__init__.py src/hscaffold/module/board/move/cache/cache.py src/hscaffold/module/board/move/closing/__init__.py src/hscaffold/module/board/move/closing/closing.py src/hscaffold/module/board/move/exception/__init__.py src/hscaffold/module/board/move/exception/board_move_errors.py src/hscaffold/module/board/move/move.py src/hscaffold/module/board/move/parent/__init__.py src/hscaffold/module/board/move/parent/parent.py src/hscaffold/module/board/move/replay/__init__.py src/hscaffold/module/board/move/replay/replay.py tests/model/core/config/board/test_config.py tests/model/core/config/harness/config/test_config.py tests/model/core/config/pm/column/test_config.py tests/model/core/config/pm/test_config.py tests/model/module/board/cache/entry/test_entry.py tests/model/module/board/cache/pending/test_pending.py tests/model/module/board/cache/test_cache.py tests/model/module/board/move/test_enums.py tests/module/board/column/parent/test_parent.py tests/module/board/column/stand_in_tool.py tests/module/board/column/test_column.py tests/module/board/move/cache/test_cache.py tests/module/board/move/closing/test_closing.py tests/module/board/move/conftest.py tests/module/board/move/exception/test_board_move_errors.py tests/module/board/move/move/test_column.py tests/module/board/move/move/test_no_tool.py tests/module/board/move/move/test_order.py tests/module/board/move/move/test_tracking.py tests/module/board/move/move/test_unreachable.py tests/module/board/move/parent/test_parent.py tests/module/board/move/replay/test_replay.py tests/module/board/move/stand_in_tool.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T6.02/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T6.02/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-3958987-T6.02-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T6.02/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T6.02/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T6.02",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T6.02/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T6.02",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T6.02/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

@@ -22,8 +22,8 @@
 > builds the release (`hscaffold release`), T6.01 builds the creation of the board (`hscaffold board create`), and
 > T6.07 builds the customer issue forms and the approval label of an agent's issue, with the models of
 > [`model/module/board/`](../../model/module/board/README.md), and T6.09 builds the claims of a ticket, the flow
-> [`claim/`](claim/) (take, hand over, release and release when idle), which the [`claim` command](../../command/claim.py) calls as `hscaffold claim take|handover|release|idle`, and T6.04 builds the publication of a branch with its automerge pull request, `hscaffold board publish`, in the folder [`publication/`](publication/). The other tickets of P6 (the column mapping and the
-> work in progress) are still to come, in the sprints S17 and S18. What the adapters
+> [`claim/`](claim/) (take, hand over, release and release when idle), which the [`claim` command](../../command/claim.py) calls as `hscaffold claim take|handover|release|idle`, and T6.04 builds the publication of a branch with its automerge pull request, `hscaffold board publish`, in the folder [`publication/`](publication/). T6.02 builds the columns of the ticket states and the card moves of a ticket, which the ticket commands
+> call once T5.24 is released, and the other tickets of P6 (the work in progress) are still to come, in the sprints S17 and S18. What the adapters
 > those tickets will call can do today is listed in the overview.
 
 ## 📑 Table of contents
@@ -31,6 +31,7 @@
 - [🔭 Overview](#-overview)
 - [💼 Business logic](#-business-logic)
 - [⚙️ How it works](#️-how-it-works)
+  - [How a card moves](#how-a-card-moves)
 - [🕸️ Code graph](#️-code-graph)
 - [📁 Structure](#-structure)
 - [🧪 Testing](#-testing)
@@ -232,6 +233,52 @@ flowchart TD
 7. **Rebase.** With `--rebase-live`, `BranchRebase` rebases each live branch onto the base, one after the other. A
    branch with a worktree is rebased there, another in a temporary worktree beside the checkout, so the main checkout
    is never touched. A dirty worktree or a conflict is left as it was.
+
+### How a card moves
+
+The board moves the card of a ticket as the ticket progresses, through the `board/column/` and `board/move/` folders
+([UC-F6-02](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-02-move-a-card-as-its-ticket-progresses.md),
+[FL-F6-01](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/flows/fl-f6-01-a-ticket-from-backlog-to-done.md)).
+The steps of a move are these:
+
+1. **The state.** Each step of a ticket command is named as a state: `BoardMove.state_of` turns a `TicketStep` into a
+   `TicketState` (backlog, ready, planned, running, in-review or done). `BoardColumn` ([`column.py`](column/column.py))
+   then gives the column of that state from `project-management.columns` in `harness.yaml`, with the six defaults for
+   the states that are not written. The mapping is kept to the tool's own columns ([BR-F6-06](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-06-columns-map-to-each-tool-s-own-states.md),
+   [REQ-T04-05](../../../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-05-columns-mapped-in-harness-yaml.md)).
+   A tool that lacks the column is reported, and no move is made.
+2. **The item.** The item of the ticket is read from the tracked board file, which is only read. The adapter's
+   `move_item` moves the item to the column, and `BoardCacheFile` ([`cache.py`](move/cache/cache.py)) records the column
+   in the untracked cache, `<git-dir>/hscaffold/board-items.json`. No tracked file changes
+   ([BR-F6-02](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-02-moving-a-card-never-changes-a-tracked-file.md)).
+3. **The epic and the phase.** `ParentMove` ([`parent.py`](move/parent/parent.py)) moves the epic, then the phase, of the
+   ticket to the column their children give. `ParentColumn` ([`parent.py`](column/parent/parent.py)) works the state out
+   from the children: done when every child is done, running when a child is planned, running or in review, or when one
+   is done, ready when a child is ready, else backlog. **A parent whose children only wait never shows as running.**
+4. **Done.** `BoardClosing` ([`closing.py`](move/closing/closing.py)) closes the item of a done ticket first, then the
+   epic, the phase and the milestone left with nothing open.
+5. **A tool that is down.** The move stays pending in the cache, and the next move replays it, in order, through
+   `PendingReplay` ([`replay.py`](move/replay/replay.py)). A failure is reported on the console and never stops a run.
+6. **No tool.** When no project tool is set, or the item is missing, no move is made and the outcome says so.
+
+`BoardMove.step(ticket_id, TicketStep)` is the one call each ticket command makes. The plan, run and finish commands
+of the ticket module are not wired to it yet: that comes after T5.24 releases
+[`module/ticket/README.md`](../ticket/README.md).
+
+```mermaid
+flowchart TD
+    step[BoardMove.step: ticket id and TicketStep] --> state[state_of: TicketState]
+    state --> column[BoardColumn.mapping: column of the state]
+    column -->|no tool| none[NO_TOOL: no move]
+    column -->|column missing| missing[COLUMN_MISSING: no move]
+    column --> send[ProjectToolAdapter.move_item]
+    send -->|tool down| pending[PENDING: kept in the cache]
+    send -->|moved| cache[BoardCacheFile: column recorded, untracked]
+    cache --> parents[ParentMove.follow: epic, then phase]
+    parents --> done{state is done?}
+    done -->|yes| closing[BoardClosing.close: item, epic, phase, milestone]
+    pending --> replay[PendingReplay: next move replays it]
+```
 
 ### How a claim is taken
 
@@ -469,6 +516,39 @@ classDiagram
     }
     CustomerIssueFiling --> IssueLabels
     IssueApproval --> ApprovalLabelGuard
+    BoardFlow <|-- BoardMove
+    BoardMove --> BoardColumn
+    BoardMove --> BoardCacheFile
+    BoardMove --> PendingReplay
+    BoardMove --> ParentMove
+    BoardMove --> BoardClosing
+    ParentMove --> ParentColumn
+    class BoardColumn {
+        +mapping(config) ColumnMapping
+        +missing(adapter, mapping, state) Optional~str~
+    }
+    class ParentColumn {
+        +state(children) TicketState
+    }
+    class BoardCacheFile {
+        +path() Path
+        +read() BoardCache
+        +write(cache)
+    }
+    class PendingReplay {
+        +replay(cache, register, skip) BoardCache
+    }
+    class ParentMove {
+        +follow(cache, register, record) BoardCache
+    }
+    class BoardClosing {
+        +close(cache, register, record) BoardCache
+    }
+    class BoardMove {
+        +state_of(step) TicketState
+        +step(ticket_id, step) BoardMoveOutcome
+        +move(ticket_id, state) BoardMoveOutcome
+    }
 ```
 
 ### How `board create` works
@@ -624,12 +704,22 @@ board/
 │   ├── person/        # Claimant: the verified person who claims, and who may take over
 │   └── claim.py       # TicketClaim: take, hand over, release and release when idle
 ├── exception/         # The SEBoard errors
+├── column/            # The columns of the ticket states and the column of an epic or a phase
+│   ├── parent/        # ParentColumn: the state of an epic or a phase, from its children
+│   └── column.py      # BoardColumn: the column of each state, from project-management.columns
 ├── flow.py            # BoardFlow: the project root and its harness.yaml, shared by the commands
 ├── issue/             # The customer issues: their forms, their filing and their approval label
 │   ├── approval/      # IssueApproval: the approval label, removed by a person only
 │   ├── exception/     # The SEIssue errors: filing failed or unavailable
 │   ├── filing/        # CustomerIssueFiling: the issue on the host, then the first column
 │   └── form/          # IssueFormRender: the issue forms rendered from the host's templates
+├── move/              # The move of a card as its ticket progresses, and the untracked board cache
+│   ├── cache/         # BoardCacheFile: the untracked cache of the items and their columns
+│   ├── closing/       # BoardClosing: the items, epics, phases and milestones closed on Done
+│   ├── exception/     # The SEBoardMove errors
+│   ├── parent/        # ParentMove: the epic and the phase follow their children
+│   ├── replay/        # PendingReplay: the moves kept pending while the tool was down
+│   └── move.py        # BoardMove: the one call each ticket command makes, step(ticket_id, TicketStep)
 ├── publication/       # The publication of a branch with its automerge pull request
 │   ├── branch/        # PublicationBranch: the GitFlow rule of the branch, its base and its refusals
 │   ├── exception/     # The SEPublication errors

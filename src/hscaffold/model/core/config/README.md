@@ -41,6 +41,8 @@
 
 ## 🔭 Overview
 
+T6.02 documents the `columns` section of `project-management`, which maps each ticket state (`backlog`, `ready`, `planned`, `running`, `in-review` and `done`) to a column of the tool, with the defaults Backlog, Ready, Planned, Running, In review and Done ([`ProjectManagementColumnsConfig`](pm/column/config.py)). Two states may share one column, and an unknown state is refused. It documents the `board` section and its `close-done` key, `true` by default, which closes the items of what is done ([`BoardConfig`](board/config.py)).
+
 T3.37 documents the `change-format` key of `specs`, which chooses how a change to the specifications is proposed: `in-place`, the default, or `delta` ([`SpecChangeFormat`](spec/enums.py)).
 
 T3.09 documents the `gui` section, with its `interfaces` and their `devices`, its `states` and its `default-language`, and the folders of its mock-ups and screenshots ([`GuiConfig`](interface/gui/config.py)). T3.11 documents the `engine` key of each interface ([`InterfaceEngine`](interface/enums.py)) and the `capture` section, which pins the clock, the locale, the time zone and the timeout of a screenshot ([`CaptureConfig`](interface/capture/config.py)). The loader that reads the file and the commands that write it come with the tickets that use them.
@@ -56,6 +58,8 @@ that read that file. Each section of the file has its own folder, and one entity
 | [`project/`](project/) | `ProjectConfig` | `project` |
 | [`git/`](git/) | `GitConfig` | `git` |
 | [`pm/`](pm/) | `ProjectManagementConfig` | `project-management` |
+| [`pm/column/`](pm/column/) | `ProjectManagementColumnsConfig`, the tool's column of each ticket state | `project-management.columns`, optional |
+| [`board/`](board/) | `BoardConfig`, the settings of the board | `board`, optional |
 | [`language/`](language/) | `LanguageConfig`, one per language pack, and `LanguageCommandConfig`, one per command it sets | `languages` (each entry) |
 | [`ai/tool/`](ai/tool/) | `AiToolConfig`, one per AI tool | `ai-tools` |
 | [`module/`](module/) | `ModulesConfig` | `modules` |
@@ -97,6 +101,7 @@ The models deliver the following specifications:
 | The graphical interfaces a project declares, with their devices, themes and owner | [E-F10-01](../../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-01-graphical-interface.md), [UC-F10-01](../../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-01-declare-the-graphical-interfaces-of-the-project.md) |
 | The states a screen is specified in | [UC-F10-02](../../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-02-specify-a-screen-and-its-states.md) |
 | Only a project with a graphical interface has mock-ups and screenshots | [BR-F10-01](../../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-01-only-a-project-with-a-graphical-interface-has-mock-ups-and-screenshots.md) |
+| The column of each ticket state in the tool, and the closing of the done items | [REQ-T04-05](../../../../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-05-columns-mapped-in-harness-yaml.md), [BR-F6-06](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-06-columns-map-to-each-tool-s-own-states.md), [UC-F6-02](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-02-move-a-card-as-its-ticket-progresses.md) |
 | The layer rule of the models | [D37](../../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md) |
 
 ## 💼 Business logic
@@ -204,6 +209,8 @@ The fields, their values and their defaults:
 | `project-management` | `tool` | One of `github-projects`, `jira`, `gitlab`, `linear`, `notion`, `shortcut`, `trello`, `none` | none, required |
 | `project-management` | `site` | An `http` or `https` address with no space | none |
 | `project-management` | `project` | The name of the project in the tool, one non-empty line, stripped. For `notion`, the database the integration is shared with (Proposed, [REQ-T04-10](../../../../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-10-notion.md)) | none |
+| `project-management` | `columns` | An optional mapping from `backlog`, `ready`, `planned`, `running`, `in-review` and `done` to a non-empty column name of the tool. Two states may share one column, and an unknown key is refused ([REQ-T04-05](../../../../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-05-columns-mapped-in-harness-yaml.md), [BR-F6-06](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-06-columns-map-to-each-tool-s-own-states.md)) | `Backlog`, `Ready`, `Planned`, `Running`, `In review`, `Done` |
+| `board` | `close-done` | A boolean. When true, the items of what is done are closed on the tool ([UC-F6-02](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-02-move-a-card-as-its-ticket-progresses.md)) | `true` |
 | `languages` item | `id`, `toolchain` | A bare pack id, or a mapping with `id` and an optional `toolchain`, a non-empty name the pack declares ([D39](../../../../../docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md)) | none, `toolchain` defaults to the pack's first |
 | `ai-tools` item | `id` | One of `claude-code`, `codex`, `gemini`, `cursor`, `antigravity` (Antigravity CLI, Proposed until [Q14](../../../../../docs/specs/07-questions/q14-gemini-cli-and-cursor-changed-in-2026.md) is answered, see [REQ-T05-08](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-08-antigravity-cli.md)), or `agents-md`, the common layer for any other tool | none, required |
 | `ai-tools` item | `scope` | `project` (in the project) or `global` (in the user's home), as [E-F3-03](../../../../../docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-03-installation-scope.md) sets them | none, required |
@@ -328,6 +335,7 @@ classDiagram
         +without_default_toolchains(toolchains) HarnessConfig
         +git GitConfig
         +project_management ProjectManagementConfig
+        +board BoardConfig
         +ai_tools list
         +modules ModulesConfig
         +orchestrator OrchestratorConfig
@@ -407,6 +415,17 @@ classDiagram
         +rebase_after_merge bool
     }
     class ProjectManagementConfig
+    class ProjectManagementColumnsConfig {
+        +backlog str
+        +ready str
+        +planned str
+        +running str
+        +in_review str
+        +done str
+    }
+    class BoardConfig {
+        +close_done bool
+    }
     class AiToolConfig
     class ModulesConfig
     class RulesConfig
@@ -425,6 +444,10 @@ classDiagram
     HarnessSection <|-- ProjectConfig
     HarnessSection <|-- GitConfig
     HarnessSection <|-- ProjectManagementConfig
+    HarnessSection <|-- ProjectManagementColumnsConfig
+    HarnessSection <|-- BoardConfig
+    ProjectManagementConfig o-- ProjectManagementColumnsConfig : columns, optional
+    HarnessConfig *-- BoardConfig
     HarnessSection <|-- AiToolConfig
     HarnessSection <|-- ModulesConfig
     HarnessSection <|-- RulesConfig
@@ -794,6 +817,9 @@ config/
 │       │   └── config.py
 │       └── screenshot/ # ScreenshotConfig, the gui.screenshots section
 │           └── config.py
+├── board/              # BoardConfig, the board section
+│   ├── config.py       # The close-done flag, true by default
+│   └── exception/      # The errors of the board section
 ├── language/           # LanguageConfig, one entry of the languages list
 │   ├── config.py       # Pack id, toolchain and commands, their checks and their written form
 │   ├── enums.py        # LanguageCommand, the five commands a generic language sets
@@ -808,8 +834,11 @@ config/
 │   ├── config.py       # The agent, CPU, memory and report limits, the CI roles, the workflow and the routing
 │   └── exception/      # The errors of the orchestrator section
 ├── pm/                 # ProjectManagementConfig, the project management section
-│   ├── config.py       # Tool, site and project
+│   ├── config.py       # Tool, site, project and columns
 │   ├── enums.py        # ProjectManagementTool, the tools the engine knows
+│   ├── column/         # ProjectManagementColumnsConfig, the columns section under project-management
+│   │   ├── config.py   # The column of each ticket state, with its defaults
+│   │   └── exception/  # The errors of the columns section
 │   └── exception/      # The errors of the project management section
 ├── project/            # ProjectConfig, the project section
 │   ├── config.py       # Name and description, with their bounds

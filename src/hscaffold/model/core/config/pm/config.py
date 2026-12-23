@@ -9,6 +9,7 @@ from pydantic import Field, JsonValue, field_validator
 
 # First-party imports
 from hscaffold.model.core.config.harness_section import HarnessSection
+from hscaffold.model.core.config.pm.column.config import ProjectManagementColumnsConfig
 from hscaffold.model.core.config.pm.enums import ProjectManagementTool
 from hscaffold.model.core.config.pm.exception import (
     SEProjectManagementConfigInvalidProject,
@@ -26,6 +27,7 @@ class ProjectManagementConfig(HarnessSection):
         tool (ProjectManagementTool): The project management tool.
         site (Optional[str]): The address of its site, if it has one.
         project (Optional[str]): The name of the project in the tool.
+        columns (Optional[ProjectManagementColumnsConfig]): The column of each ticket state, absent unless written.
     """
 
     SECTION: ClassVar[str] = "project-management"
@@ -34,6 +36,9 @@ class ProjectManagementConfig(HarnessSection):
     tool: ProjectManagementTool = Field(description="The project management tool.")
     site: Optional[str] = Field(default=None, description="The http or https address of the tool's site.")
     project: Optional[str] = Field(default=None, description="The name of the project in the tool.")
+    columns: Optional[ProjectManagementColumnsConfig] = Field(
+        default=None, description="The column of each ticket state, absent unless written."
+    )
 
     @field_validator("tool", mode="before")
     def validate_tool(cls, value: JsonValue) -> JsonValue:

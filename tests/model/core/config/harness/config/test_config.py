@@ -9,6 +9,8 @@ import yaml
 from pydantic import JsonValue, ValidationError
 
 # First-party imports
+from hscaffold.model.core.config.board.config import BoardConfig
+from hscaffold.model.core.config.board.exception import SEBoardConfigInvalidCloseDone
 from hscaffold.model.core.config.git.exception import SEGitConfigInvalidHost
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.config.harness.config.exception import (
@@ -142,7 +144,7 @@ modules:
         with pytest.raises(error_type):
             HarnessConfig.model_validate(data)
 
-    @pytest.mark.parametrize("key", ["board", "colour"])
+    @pytest.mark.parametrize("key", ["boards", "colour"])
     def test_rejects_unknown_keys(self, key: str) -> None:
         data = self.minimal()
         data[key] = {}
@@ -320,6 +322,7 @@ modules:
             "orchestrator",
             "gui",
             "team",
+            "board",
         ]
 
     def test_a_config_without_a_rules_key_has_no_rules(self) -> None:
@@ -596,3 +599,24 @@ modules:
             HarnessConfig.model_validate(data)
 
         assert "colour" in caught.value.cause
+
+    def test_a_config_without_a_board_key_has_no_board(self) -> None:
+        config = HarnessConfig.model_validate(self.minimal())
+
+        assert config.board is None
+
+    def test_a_board_mapping_becomes_a_board_config(self) -> None:
+        data = self.minimal()
+        data["board"] = {"close-done": False}
+
+        config = HarnessConfig.model_validate(data)
+
+        assert isinstance(config.board, BoardConfig)
+        assert config.board.close_done is False
+
+    def test_a_bad_close_done_is_refused_through_the_config(self) -> None:
+        data = self.minimal()
+        data["board"] = {"close-done": "yes"}
+
+        with pytest.raises(SEBoardConfigInvalidCloseDone):
+            HarnessConfig.model_validate(data)

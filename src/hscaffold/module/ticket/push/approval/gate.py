@@ -7,6 +7,8 @@ from typing import ClassVar, Optional
 
 # First-party imports
 from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.model.module.ticket.approval.enums import ApprovalKind
+from hscaffold.module.ticket.approval.guard import ApprovalGuard
 from hscaffold.module.ticket.exception import SETicketPlanMissing
 from hscaffold.module.ticket.flow import TicketFlow
 from hscaffold.module.ticket.plan.document.document import TicketPlanFile
@@ -25,10 +27,13 @@ class PushApprovalGate(TicketFlow):
         EARLY_EVENT (ClassVar[str]): The event recorded when an approval was written too early.
         REFUSED_EVENT (ClassVar[str]): The event recorded when an agent wrote an approval.
         NEXT_STEP (ClassVar[str]): The line printed when the run ends awaiting the code review.
+        guard (Optional[ApprovalGuard]): The guard that checks the people named for pushes, built when ``None``.
         logger (Logger): The logger of the gate.
 
     Notes:
         - **The gate never writes the approval**: only a person does.
+        - With a team, the approved line passes only for a person named in ``team.approvers.push``, and the event
+          recorded names its author, their role and the time.
         - Nothing here commits, stages or pushes.
     """
 
@@ -47,6 +52,7 @@ class PushApprovalGate(TicketFlow):
         self,
         root: Path,
         console: Optional[TerminalConsole] = None,
+        guard: Optional[ApprovalGuard] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the gate.
@@ -54,9 +60,11 @@ class PushApprovalGate(TicketFlow):
         Args:
             root (Path): The project root.
             console (Optional[TerminalConsole]): The console to use, a new one when ``None``.
+            guard (Optional[ApprovalGuard]): The approval guard to use, a new one when ``None``.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
         """
         super().__init__(root, console)
+        self.guard = guard
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -115,11 +123,59 @@ class PushApprovalGate(TicketFlow):
         self.logger.error("An agent wrote the approval of the push of %s.", ticket_id)
         progress.add_event(self.REFUSED_EVENT)
 
+    async def _author(self, ticket_id: str, plan: TicketPlanFile) -> str:
+        """Find the event that records an approval, checking the person who gave it with a team.
+
+        Args:
+            ticket_id (str): The ID of the ticket.
+            plan (TicketPlanFile): The plan of the ticket.
+
+        Returns:
+            str: The event to record.
+
+        Raises:
+            SEApprovalError: When the author is not a person named for pushes.
+        """
+        guard = self.guard or ApprovalGuard(self.root, self.harness(), self.console)
+        if not guard.active():
+            self.logger.debug("The project has no team, the approval of %s is not attributed.", ticket_id)
+            return self.APPROVED_EVENT
+        subject_hash = "sha256:" + plan.digest()
+        folder = self.folder(ticket_id)
+        record = guard.covering(ApprovalKind.PUSH, ticket_id, subject_hash, folder)
+        if record is None:
+            record = await guard.approve(ApprovalKind.PUSH, ticket_id, subject_hash, folder)
+        if record is None:
+            return self.APPROVED_EVENT
+        return guard.event(record)
+
     ############################
     # Publicly Exposed Methods #
     ############################
 
-    def check(self, ticket_id: str, complete: bool) -> bool:
+    def await_review(self, ticket_id: str) -> None:
+        """End a run awaiting the code review: write the push line, record it and print the next step.
+
+        Args:
+            ticket_id (str): The ID of the ticket.
+
+        Raises:
+            SETicketIdInvalid: When the ID is not valid.
+            SETicketPlanMissing: When the ticket has no plan.
+        """
+        identifier = self.ticket_id(ticket_id)
+        plan = self._plan(identifier)
+        progress = TicketProgressFile(self.folder(identifier))
+        if plan.push() == "APPROVED":
+            self._refuse(identifier, progress)
+        plan.write_push(plan.push_awaiting_line())
+        progress.add_event(self.AWAITING_EVENT)
+        self.console.text(
+            self.NEXT_STEP.format(ticket=identifier, line=plan.push_approved_line(), path=self.relative(plan.path))
+        )
+        self.logger.info("The push of %s awaits its code review.", identifier)
+
+    async def check(self, ticket_id: str, complete: bool) -> bool:
         """Say whether a person approved the push of a ticket.
 
         Args:
@@ -134,6 +190,7 @@ class PushApprovalGate(TicketFlow):
             SETicketPlanMissing: When the ticket has no plan.
             SETicketPushAwaiting: When the ticket is complete and its push line is not approved.
             SETicketPushRefused: When an agent wrote the approval.
+            SEApprovalError: When the author of the approval is not a person named for pushes.
         """
         identifier = self.ticket_id(ticket_id)
         plan = self._plan(identifier)
@@ -164,29 +221,9 @@ class PushApprovalGate(TicketFlow):
             progress.add_event(self.EARLY_EVENT)
             self.logger.warning("The approval of %s was written before every task was integrated.", identifier)
             return False
-        if self._last_event(progress) != self.APPROVED_EVENT:
-            progress.add_event(self.APPROVED_EVENT)
-            self.logger.info("Recorded the approval of the push of %s.", identifier)
+        if self._last_event(progress).startswith(self.APPROVED_EVENT):
+            return True
+        event = await self._author(identifier, plan)
+        progress.add_event(event)
+        self.logger.info("Recorded the approval of the push of %s.", identifier)
         return True
-
-    def await_review(self, ticket_id: str) -> None:
-        """End a run awaiting the code review: write the push line, record it and print the next step.
-
-        Args:
-            ticket_id (str): The ID of the ticket.
-
-        Raises:
-            SETicketIdInvalid: When the ID is not valid.
-            SETicketPlanMissing: When the ticket has no plan.
-        """
-        identifier = self.ticket_id(ticket_id)
-        plan = self._plan(identifier)
-        progress = TicketProgressFile(self.folder(identifier))
-        if plan.push() == "APPROVED":
-            self._refuse(identifier, progress)
-        plan.write_push(plan.push_awaiting_line())
-        progress.add_event(self.AWAITING_EVENT)
-        self.console.text(
-            self.NEXT_STEP.format(ticket=identifier, line=plan.push_approved_line(), path=self.relative(plan.path))
-        )
-        self.logger.info("The push of %s awaits its code review.", identifier)

@@ -7,6 +7,9 @@ from typing import ClassVar, Optional
 
 # First-party imports
 from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.module.ticket.approval.enums import ApprovalKind
+from hscaffold.module.ticket.approval.guard import ApprovalGuard
 from hscaffold.module.ticket.exception import SETicketPlanMissing, SETicketPlanNotApproved, SETicketPlanStale
 from hscaffold.module.ticket.flow import TicketFlow
 from hscaffold.module.ticket.plan.document.document import TicketPlanFile
@@ -20,12 +23,15 @@ class PlanApprovalGate(TicketFlow):
         APPROVED_EVENT (ClassVar[str]): The start of the event recorded when an approved plan passes.
         DIGEST_MARK (ClassVar[str]): The text before the fingerprint of the approved graph, in that event.
         VOID_EVENT (ClassVar[str]): The event recorded when an approval is void.
+        guard (Optional[ApprovalGuard]): The guard that checks the people named for plans, built when ``None``.
         logger (Logger): The logger of the gate.
 
     Notes:
         - **The gate never writes the approval**: only a person does.
         - It writes the status line in one case, back to awaiting approval, for a plan that changed after its view.
-        - The approval event holds its time, the fingerprint of the approved task graph and no name.
+        - Without a team, the approval event holds its time, the fingerprint of the approved task graph and no name.
+        - With a team, the approved line passes only for a person named in ``team.approvers.plan``, and the event
+          also holds that person, their role and the time they approved.
         - Each check compares that fingerprint with the graph now: an edit after approval voids it, even when the
           json block and the view were edited together.
     """
@@ -38,6 +44,7 @@ class PlanApprovalGate(TicketFlow):
         self,
         root: Path,
         console: Optional[TerminalConsole] = None,
+        guard: Optional[ApprovalGuard] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the gate.
@@ -45,9 +52,11 @@ class PlanApprovalGate(TicketFlow):
         Args:
             root (Path): The project root.
             console (Optional[TerminalConsole]): The console to use, a new one when ``None``.
+            guard (Optional[ApprovalGuard]): The approval guard to use, a new one when ``None``.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
         """
         super().__init__(root, console)
+        self.guard = guard
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -95,11 +104,44 @@ class PlanApprovalGate(TicketFlow):
             f"Render the plan again, read it, then write {plan.approved_line()} on its first line.",
         )
 
+    async def _author(self, ticket_id: str, config: HarnessConfig, digest: str) -> str:
+        """Find the start of the event that records an approval, checking the person who gave it with a team.
+
+        Args:
+            ticket_id (str): The ID of the ticket.
+            config (HarnessConfig): The configuration of the project.
+            digest (str): The fingerprint of the task graph approved.
+
+        Returns:
+            str: The event, without the fingerprint.
+
+        Raises:
+            SEApprovalByAgent: When an agent asks.
+            SEApprovalCredentialMissing: When the host credential is missing or refused.
+            SEApprovalNotInTeam: When the identity is no active person.
+            SEApprovalNotNamed: When the person holds none of the roles that approve a plan.
+            SEApprovalUnreadable: When ``approvals.json`` cannot be read.
+            SEApprovalUnwritable: When ``approvals.json`` cannot be written.
+        """
+        guard = self.guard or ApprovalGuard(self.root, config, self.console)
+        if not guard.active():
+            self.logger.debug("The project has no team, the approval of %s is not attributed.", ticket_id)
+            return self.APPROVED_EVENT
+        subject_hash = "sha256:" + digest
+        folder = self.folder(ticket_id)
+        record = guard.covering(ApprovalKind.PLAN, ticket_id, subject_hash, folder)
+        if record is None:
+            record = await guard.approve(ApprovalKind.PLAN, ticket_id, subject_hash, folder)
+        if record is None:
+            self.logger.debug("The guard recorded nothing for %s.", ticket_id)
+            return self.APPROVED_EVENT
+        return guard.event(record)
+
     ############################
     # Publicly Exposed Methods #
     ############################
 
-    def check(self, ticket_id: str) -> None:
+    async def check(self, ticket_id: str) -> None:
         """Pass for an approved and current plan, and record its approval once.
 
         Args:
@@ -113,9 +155,15 @@ class PlanApprovalGate(TicketFlow):
             SETicketPlanNotApproved: When the person has not approved the plan.
             SETicketPlanStale: When the plan changed after its view, once its approval is void.
             SETicketPlanUnreadable: When the plan cannot be read.
+            SEApprovalByAgent: When an agent asks, with a team.
+            SEApprovalCredentialMissing: When the host credential is missing or refused.
+            SEApprovalNotInTeam: When the identity is no active person.
+            SEApprovalNotNamed: When the person holds none of the roles that approve a plan.
+            SEApprovalUnreadable: When ``approvals.json`` cannot be read.
+            SEApprovalUnwritable: When ``approvals.json`` cannot be written.
         """
         identifier = self.ticket_id(ticket_id)
-        self.harness()
+        config = self.harness()
         folder = self.folder(identifier)
         plan = TicketPlanFile(folder)
         if not plan.exists():
@@ -142,5 +190,6 @@ class PlanApprovalGate(TicketFlow):
                 raise self._void(identifier, plan, progress)
             self.logger.debug("The approval of %s is already recorded.", identifier)
             return
-        progress.add_event(f"{self.APPROVED_EVENT}{self.DIGEST_MARK}{digest})")
+        event = await self._author(identifier, config, digest)
+        progress.add_event(f"{event}{self.DIGEST_MARK}{digest})")
         self.logger.info("Recorded the approval of %s.", identifier)

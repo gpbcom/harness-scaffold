@@ -56,7 +56,7 @@ class TestTicketRunResume:
     def _approve_again(self, root: Path, tasks: List[PlanTask]) -> None:
         write_approved_plan(root, tasks)
         with pytest.raises(SETicketPlanStale):
-            PlanApprovalGate(root).check(TICKET)
+            asyncio.run(PlanApprovalGate(root).check(TICKET))
         write_approved_plan(root, tasks)
 
     def _started(self, adapter: StandInWorkerAdapter) -> List[JsonValue]:

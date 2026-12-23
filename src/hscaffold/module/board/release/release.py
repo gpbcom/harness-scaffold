@@ -30,6 +30,7 @@ from hscaffold.model.extension.adapter.git.run.workflow.run import WorkflowRun
 from hscaffold.model.module.board.release.change.change import ReleaseChange
 from hscaffold.model.module.board.release.enums import ReleaseState
 from hscaffold.model.module.board.release.record.record import ReleaseRecord
+from hscaffold.model.module.ticket.approval.enums import ApprovalKind
 from hscaffold.module.board.flow import BoardFlow
 from hscaffold.module.board.release.document.document import ReleaseDocuments
 from hscaffold.module.board.release.exception import (
@@ -44,6 +45,8 @@ from hscaffold.module.board.release.report.report import ReleaseReports
 from hscaffold.module.board.release.suite.factory.factory import ReleaseSuitesFactory
 from hscaffold.module.board.release.version.version import ReleaseVersions
 from hscaffold.module.setup.generation.pack.set import PackSet
+from hscaffold.module.ticket.approval.file.file import ApprovalFile
+from hscaffold.module.ticket.approval.guard import ApprovalGuard
 
 
 class ReleaseFlow(BoardFlow):
@@ -65,18 +68,25 @@ class ReleaseFlow(BoardFlow):
         COMMANDS (ClassVar[Tuple[str, ...]]): The Git commands a person types, with their placeholders.
         COMMANDS_TITLE (ClassVar[str]): The line that introduces the Git commands.
         STATE_LINE (ClassVar[str]): The line printed for the state of a followed run.
+        KEEP_APPROVAL (ClassVar[str]): The line that asks the person to keep the approval of a release on the host.
         TIMED_OUT (ClassVar[str]): The line printed when the follow time is over.
         version (Optional[str]): The version asked for, ``None`` for the next minor one.
         dry_run (bool): Whether nothing is started or written.
         local (bool): Whether the release is made on this machine even on a host with workflows.
         host (Optional[GitHostAdapter]): The host given, ``None`` until the flow asks for it.
         packs (Optional[PackSet]): The language packs, ``None`` for a new set.
+        guard (Optional[ApprovalGuard]): The approval guard, ``None`` for one built from the configuration.
         logger (Logger): The logger of the flow.
 
     Notes:
         - **An agent never starts a release**, and the person confirms a release on the host (REQ-T08-04).
         - **The flow never commits, merges, tags, pushes or creates a branch** (BR-F6-03).
         - No credential is logged or printed.
+        - **A release asks the person named for it** in ``team.approvers.release`` before any suite runs or any
+          workflow starts (UC-F9-05, BR-F9-02).
+        - **A release on the host is approved once, by the person who starts it.** The host's release job, a
+          ``--local`` run in the host's CI, asks and records nothing, as its identity is never that person
+          (BR-F9-03).
     """
 
     AGENT_VARIABLE: ClassVar[str] = "HSCAFFOLD_AGENT"
@@ -105,6 +115,7 @@ class ReleaseFlow(BoardFlow):
     )
     STATE_LINE: ClassVar[str] = "Release run {state}: {address}"
     TIMED_OUT: ClassVar[str] = "The release continues on the host: {address}"
+    KEEP_APPROVAL: ClassVar[str] = "Commit {path} to keep the approval with the release."
 
     def __init__(
         self,
@@ -115,6 +126,7 @@ class ReleaseFlow(BoardFlow):
         host: Optional[GitHostAdapter] = None,
         packs: Optional[PackSet] = None,
         console: Optional[TerminalConsole] = None,
+        guard: Optional[ApprovalGuard] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the flow.
@@ -127,6 +139,7 @@ class ReleaseFlow(BoardFlow):
             host (Optional[GitHostAdapter]): The Git host, built from the configuration when ``None``.
             packs (Optional[PackSet]): The language packs, a new set when ``None``.
             console (Optional[TerminalConsole]): The console to use, a new one when ``None``.
+            guard (Optional[ApprovalGuard]): The approval guard, built from the configuration when ``None``.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
         """
         super().__init__(root, console)
@@ -135,6 +148,7 @@ class ReleaseFlow(BoardFlow):
         self.local = local
         self.host = host
         self.packs = packs
+        self.guard = guard
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -161,6 +175,17 @@ class ReleaseFlow(BoardFlow):
                 "A release is reserved to a person.",
                 "Run hscaffold release yourself, from your own terminal.",
             )
+
+    def _in_host_job(self, adapter: GitHostAdapter) -> bool:
+        """Tell whether this run is the release job of the host.
+
+        Args:
+            adapter (GitHostAdapter): The Git host.
+
+        Returns:
+            bool: ``True`` for a ``--local`` run where the variable that the host's CI sets is not empty.
+        """
+        return self.local and bool(self.console.probe.environment.get(adapter.CI_FLAG))
 
     def _print_commands(self, config: HarnessConfig, version: str) -> None:
         """Print what a local release does not do, and the Git commands a person types.
@@ -201,15 +226,50 @@ class ReleaseFlow(BoardFlow):
         """
         return sorted({change.number for change in changes if change.number is not None})
 
-    async def _local(self, config: HarnessConfig, version: str, last_tag: Optional[str], head: str) -> None:
+    async def _approve(self, config: HarnessConfig, adapter: GitHostAdapter, version: str, head: str) -> Optional[Path]:
+        """Ask the person named for releases, and print the line of the approval.
+
+        Args:
+            config (HarnessConfig): The validated ``harness.yaml``.
+            adapter (GitHostAdapter): The Git host.
+            version (str): The version.
+            head (str): The head commit of the development branch.
+
+        Returns:
+            Optional[Path]: The file that holds the record, from the project root, ``None`` without a team.
+
+        Raises:
+            SEApprovalError: When the approval is refused or cannot be recorded.
+        """
+        guard = self.guard if self.guard else ApprovalGuard(self.root, config, self.console, adapter)
+        folder = self.root / ReleaseDocuments.NOTES_FOLDER / f"v{version}"
+        record = await guard.approve(ApprovalKind.RELEASE, version, guard.hash_of(head), folder)
+        if record is None:
+            self.logger.debug("No approval is recorded for the release %s.", version)
+            return None
+        self.console.line(LineKind.DONE, guard.line(record))
+        self.logger.info("Approved the release %s.", version)
+        return (folder / ApprovalFile.FILE_NAME).relative_to(self.root)
+
+    async def _local(
+        self, config: HarnessConfig, adapter: GitHostAdapter, version: str, last_tag: Optional[str], head: str
+    ) -> None:
         """Run the suites here, write the documents and print what is left to the person.
 
         Args:
             config (HarnessConfig): The validated ``harness.yaml``.
+            adapter (GitHostAdapter): The Git host.
             version (str): The version.
             last_tag (Optional[str]): The last tag, if any.
             head (str): The head commit of the development branch.
+
+        Raises:
+            SEApprovalError: When the approval is refused or cannot be recorded.
         """
+        if self._in_host_job(adapter):
+            self.logger.info("The release job of the host asks no approval, the person gave it when starting it.")
+        else:
+            await self._approve(config, adapter, version, head)
         history = ReleaseHistory(self.root)
         changes = await history.changes(last_tag, config.git.development_branch)
         folder = Path(tempfile.mkdtemp(prefix="hscaffold-release-"))
@@ -359,6 +419,7 @@ class ReleaseFlow(BoardFlow):
 
         Raises:
             SEReleaseBranchNotPushed: When the development branch is not on the remote.
+            SEApprovalError: When the approval is refused or cannot be recorded.
         """
         await self._check_access(adapter)
         if not await ReleaseHistory(self.root).pushed(config.git.development_branch):
@@ -370,6 +431,10 @@ class ReleaseFlow(BoardFlow):
         if not await self._confirmed():
             self.console.line(LineKind.INFORMATION, self.DECLINED)
             return
+        head = await ReleaseHistory(self.root).head(config.git.development_branch)
+        approvals = await self._approve(config, adapter, version, head)
+        if approvals is not None:
+            self.console.line(LineKind.NEXT_STEP, self.KEEP_APPROVAL.format(path=approvals.as_posix()))
         run = await self._start(adapter, config, version)
         if run is None:
             return
@@ -396,6 +461,12 @@ class ReleaseFlow(BoardFlow):
             SEReleaseReportMissing: If a suite left no report.
             SEBoardConfigRefused: If ``harness.yaml`` cannot be used.
             SEBoardModuleOff: If the board module is off.
+            SEApprovalByAgent: If an agent asks for the approval.
+            SEApprovalCredentialMissing: If the person's credential is missing.
+            SEApprovalNotInTeam: If the person is not in the team.
+            SEApprovalNotNamed: If the person is not named for releases.
+            SEApprovalUnreadable: If the approvals file cannot be read.
+            SEApprovalUnwritable: If the approvals file cannot be written.
         """
         config = self.harness()
         self._refuse_agent()
@@ -413,7 +484,7 @@ class ReleaseFlow(BoardFlow):
             self.logger.info("Dry run of the release %s.", version)
             return ExitCode.SUCCESS
         if self.local or GitHostCapability.WORKFLOWS not in adapter.CAPABILITIES:
-            await self._local(config, version, last_tag, await history.head(development))
+            await self._local(config, adapter, version, last_tag, await history.head(development))
         else:
             await self._on_host(adapter, config, version)
         self.logger.info("Released %s.", version)

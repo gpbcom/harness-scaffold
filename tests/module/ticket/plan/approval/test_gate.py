@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import io
 from pathlib import Path
 from typing import Dict, List
@@ -95,7 +96,7 @@ class TestPlanApprovalGate:
         before = self._snapshot(root)
         gate = self._gate(root)
         with pytest.raises(SETicketPlanNotApproved) as caught:
-            gate.check(TICKET)
+            asyncio.run(gate.check(TICKET))
         message = str(caught.value)
         assert "not approved" in message
         assert TicketPlanFile(root / "docs" / "tickets" / TICKET).approved_line() in message
@@ -105,15 +106,15 @@ class TestPlanApprovalGate:
         root = self._project(tmp_path)
         gate = self._gate(root)
         with pytest.raises(SETicketPlanMissing):
-            gate.check(TICKET)
+            asyncio.run(gate.check(TICKET))
 
     def test_an_approved_and_unchanged_plan_passes_and_is_recorded_once(self, tmp_path: Path) -> None:
         root = self._project(tmp_path)
         self._write(root)
         self._approve(root)
         gate = self._gate(root)
-        gate.check(TICKET)
-        gate.check(TICKET)
+        asyncio.run(gate.check(TICKET))
+        asyncio.run(gate.check(TICKET))
         assert len(self._events(root, PlanApprovalGate.APPROVED_EVENT)) == 1
 
     def test_an_approved_plan_whose_json_block_changed_is_stale_and_its_approval_void(self, tmp_path: Path) -> None:
@@ -123,7 +124,7 @@ class TestPlanApprovalGate:
         self._edit_block(path, "Do something else.")
         gate = self._gate(root)
         with pytest.raises(SETicketPlanStale):
-            gate.check(TICKET)
+            asyncio.run(gate.check(TICKET))
         assert not plan.approved()
         assert path.read_text(encoding="utf-8").splitlines()[0] == TicketPlanFile(path.parent).awaiting_line()
         assert len(self._events(root, PlanApprovalGate.VOID_EVENT)) == 1
@@ -134,13 +135,13 @@ class TestPlanApprovalGate:
         self._write(root)
         path = self._approve(root)
         gate = self._gate(root)
-        gate.check(TICKET)
+        asyncio.run(gate.check(TICKET))
         self._edit_block(path, "Do something else.")
         with pytest.raises(SETicketPlanStale):
-            gate.check(TICKET)
+            asyncio.run(gate.check(TICKET))
         self._write(root)
         self._approve(root)
-        gate.check(TICKET)
+        asyncio.run(gate.check(TICKET))
         assert len(self._events(root, PlanApprovalGate.APPROVED_EVENT)) == 2
 
     def test_a_plan_edited_in_its_block_and_its_view_after_approval_is_void(self, tmp_path: Path) -> None:
@@ -148,12 +149,12 @@ class TestPlanApprovalGate:
         plan = self._write(root)
         path = self._approve(root)
         gate = self._gate(root)
-        gate.check(TICKET)
+        asyncio.run(gate.check(TICKET))
         plan.write("Sample", [a_task("K01", "test-writer", []), a_task("K02", "implementer", ["K01"])][:1])
         self._approve(root)
         assert plan.current()
         with pytest.raises(SETicketPlanStale):
-            gate.check(TICKET)
+            asyncio.run(gate.check(TICKET))
         assert not plan.approved()
         assert path.read_text(encoding="utf-8").splitlines()[0] == TicketPlanFile(path.parent).awaiting_line()
         assert len(self._events(root, PlanApprovalGate.VOID_EVENT)) == 1
@@ -167,7 +168,7 @@ class TestPlanApprovalGate:
         path.write_text(text.replace(BRIEF, "Do something else."), encoding="utf-8")
         gate = self._gate(root)
         with pytest.raises(SETicketPlanStale):
-            gate.check(TICKET)
+            asyncio.run(gate.check(TICKET))
         assert not plan.approved()
         assert len(self._events(root, PlanApprovalGate.VOID_EVENT)) == 1
         assert self._events(root, PlanApprovalGate.APPROVED_EVENT) == []
@@ -182,4 +183,4 @@ class TestPlanApprovalGate:
         root = self._project(tmp_path)
         gate = self._gate(root)
         with pytest.raises(SETicketIdInvalid):
-            gate.check(text)
+            asyncio.run(gate.check(text))

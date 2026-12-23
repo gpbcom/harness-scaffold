@@ -21,8 +21,9 @@
 > a plan raises (`PlanQuestionReview`), and by T5.11 for the groups of tickets (`TicketGroup`, `TicketGroupRun`) and
 > the start rule (`StartRule`), by T5.12 for the timings of each agent call (`TicketTimings`, recorded by `TaskWorker`),
 > the code graphs of a phase that ends (`PhaseGraphDrawing`, `PhaseEnd`) and the refusal of hand-offs that hold a code
-> graph (`TicketIntegration`). What comes later, in other tickets of phase P5: the review, the commit and the claim of
-> a ticket.
+> graph (`TicketIntegration`), and by T6.11 for the approvals given by the people named for them (`approval/`, with
+> `ApprovalGuard`, `Approver` and `ApprovalFile`), used by the plan approval, the push approval and `ticket approve`.
+> What comes later, in other tickets of phase P5 and P6: the review, the commit and the claim of a ticket.
 
 ## 📑 Table of contents
 
@@ -48,6 +49,11 @@ module are in [`exception/ticket_errors.py`](exception/ticket_errors.py), and th
 
 T5.09 adds the review of the code of a ticket, at the end of its run ([`TicketReview`](review/review.py)), and the push
 approval gate ([`PushApprovalGate`](push/approval/gate.py)), which holds the push until the person approves the code.
+
+T6.11 adds the approvals by the people named for them ([`approval/`](approval/guard.py)). A plan, a push or a group of
+plans is approved only by a person whose role the team names for that kind of approval, and every approval is recorded
+with who gave it and when. A project without a `team` section keeps the F5 behaviour: nothing is checked and nothing is
+recorded. An agent never approves anything.
 
 It is used by the person who starts a ticket, and by the agents that the flows ask for a structured answer: the
 ticket-writer and the planner. It reads the roadmap, the specification pages and the configuration, and writes the
@@ -77,6 +83,10 @@ files of one ticket folder, `docs/tickets/<ID>/`.
 | Code graphs are drawn only when a phase ends, never during a ticket | [D57](../../../../docs/specs/06-decisions/product/d57-code-graphs-are-drawn-only-when-a-phase-ends.md) |
 | Write the efficiency report of a phase, once its code graphs are drawn | [UC-F7-06](../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-06-write-the-efficiency-report-of-a-phase.md) |
 | One commit per ticket, with only its own files, and no code graph in it | [BR-F5-05](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-05-one-commit-per-ticket-with-only-its-own-files.md) |
+| The person named for an approval approves it, from their own terminal, and an agent never does | [UC-F9-05](../../../../docs/specs/02-functional/f09-team-collaboration/use-cases/uc-f9-05-approve-as-the-person-named-for-it.md), [BR-F9-02](../../../../docs/specs/02-functional/f09-team-collaboration/business-rules/br-f9-02-only-the-people-named-for-an-approval-may-give-it.md) |
+| Every approval records who gave it, in which role and when | [BR-F9-03](../../../../docs/specs/02-functional/f09-team-collaboration/business-rules/br-f9-03-every-approval-records-who-gave-it-and-when.md), [E-F9-04](../../../../docs/specs/02-functional/f09-team-collaboration/data/e-f9-04-approval.md) |
+| The approver is the person behind the host account, or the person of the Git user | [REQ-T03-07](../../../../docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-07-the-person-behind-each-account.md) |
+| Agents never take the actions reserved to a person, such as an approval | [REQ-T08-04](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md) |
 
 ## 💼 Business logic
 
@@ -154,6 +164,16 @@ files of one ticket folder, `docs/tickets/<ID>/`.
   of the timings of `PROGRESS.md`, with its task, its agent kind, its start and end in UTC and its tokens per model. A
   call whose tokens the tool does not report is written `not known`, never estimated, and a call id is never written
   twice ([REQ-T06-07](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-07-timings-tokens-and-costs-of-each-run.md)).
+- **Only the person named for an approval gives it.** A plan, a push or a group of plans is approved by a person whose
+  role the team names for that kind of approval. An agent is refused, and a person with none of the named roles is
+  refused, with the people who hold them listed by ID
+  ([UC-F9-05](../../../../docs/specs/02-functional/f09-team-collaboration/use-cases/uc-f9-05-approve-as-the-person-named-for-it.md),
+  [BR-F9-02](../../../../docs/specs/02-functional/f09-team-collaboration/business-rules/br-f9-02-only-the-people-named-for-an-approval-may-give-it.md)).
+- **Every approval records who gave it and when.** The record names the person, the role, the time and the subject
+  it covers, and a change of the plan makes the record stop covering it: a plan approval covers the plan's task graph,
+  and a push approval covers the same task-graph digest (`plan.digest()`), not the text of the push line
+  ([BR-F9-03](../../../../docs/specs/02-functional/f09-team-collaboration/business-rules/br-f9-03-every-approval-records-who-gave-it-and-when.md),
+  [E-F9-04](../../../../docs/specs/02-functional/f09-team-collaboration/data/e-f9-04-approval.md)).
 - **Code graphs are drawn once, when a phase ends.** No ticket redraws a `.graphify/` graph, and an integrated hand-off
   that holds one is refused, so a ticket's commit carries only its own files
   ([D57](../../../../docs/specs/06-decisions/product/d57-code-graphs-are-drawn-only-when-a-phase-ends.md),
@@ -211,6 +231,18 @@ flowchart TD
         G7 -- no --> G4
         G7 -- yes --> G5[Record the approval once, then the run goes on]
     end
+    subgraph Approval["approval by a named person (ApprovalGuard)"]
+        A0{Team section?} -- no --> A1[Nothing checked, nothing recorded]
+        A0 -- yes --> A2{Agent variable set?}
+        A2 -- yes --> A3[Refuse: an agent never approves]
+        A2 -- no --> A4[Find the person: verified host account, else git config user.email]
+        A4 --> A5{Active person of the team?}
+        A5 -- no --> A6[Refuse: identity is no active person]
+        A5 -- yes --> A7{Holds a role that approves the kind?}
+        A7 -- no --> A8[Refuse: list the roles and their holders]
+        A7 -- yes --> A9[Append the record to approvals.json, event in PROGRESS.md]
+    end
+    G5 -.->|approval of a plan not yet covered| A0
     subgraph Run["run of the tasks (TicketRun)"]
         R0[Gate: approval, paths and tool] --> R1[Begin or resume the journal]
         R1 --> R2[Remove the worktrees a killed run left]
@@ -321,11 +353,58 @@ that line, except to void it. [`PlanApprovalGate`](plan/approval/gate.py) is the
 2. The plan must be current: its view must be what its json block renders now, and the fingerprint written in
    `PLAN.md` with the plan must be that of its tasks, so that a brief edited in both places is seen too. If either is
    not, the gate writes the awaiting status back, records the void event and refuses.
-3. The approval is recorded once in `PROGRESS.md`, with its time, the fingerprint (SHA-256) of the task graph and no
-   name. At each later check the fingerprint must still match the graph: if the json block and the view were both
-   edited after the approval, the gate writes the awaiting status back, records the void event and refuses.
-4. The run of the ticket meets the same gate first ([`TicketRunGate`](run/gate/gate.py)), and goes on only when the
-   approval passes.
+3. The approval is recorded once in `PROGRESS.md`, as `Plan approved by ana (lead) at <time> (graph <digest>)` when the
+   project has a team, with the person, their role, the time in UTC and the fingerprint (SHA-256) of the task graph. The
+   person is found as described in [Approving by name](#approving-by-name). Without a team the event is the F5 line,
+   `Plan approved`, with no name. At each later check the fingerprint must still match the graph: if the json block and
+   the view were both edited after the approval, the gate writes the awaiting status back, records the void event and
+   refuses.
+4. The check is a coroutine (`PlanApprovalGate.check`), since it may ask the host for the account. The run of the ticket
+   meets the same gate first ([`TicketRunGate`](run/gate/gate.py)), and goes on only when the approval passes.
+
+### Approving by name
+
+`hscaffold ticket approve <refs>` ([`TicketGroupApproval`](group/approval/approval.py)) approves the awaiting plans of a
+group once the person answers yes, and never runs for an agent. The same [`ApprovalGuard`](approval/guard.py) is
+used by the plan gate and by the push gate ([`PushApprovalGate`](push/approval/gate.py), also a coroutine), each
+with its own kind: a plan or a push.
+
+```mermaid
+sequenceDiagram
+    participant P as Person
+    participant F as Approval flow
+    participant G as ApprovalGuard
+    participant A as Approver
+    participant H as Git host and git config
+    participant J as approvals.json
+    P->>F: Approve, or the gate asks
+    F->>G: approve(kind, subject, hash, folder)
+    G->>G: Refuse when HSCAFFOLD_AGENT is set
+    G->>A: find()
+    A->>H: Verified host account, else git config user.email
+    H-->>A: Login or email
+    A-->>G: Active person and the account used
+    G->>G: Role of the person that approves the kind?
+    G->>J: Append the record (person, role, time, subject hash)
+    G-->>F: Record, written as an event in PROGRESS.md
+```
+
+- **The identity.** [`Approver`](approval/approver/approver.py) takes the verified account of the person's own host
+  credential ([REQ-T03-07](../../../../docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-07-the-person-behind-each-account.md)).
+  When the host cannot tell the account, the email of `git config user.email` decides, and the person is the active
+  member of the team with that email. A host credential that is missing or refused is refused, never replaced by the
+  Git user.
+- **The agent refusal.** An agent is refused before anything else, when the environment variable `HSCAFFOLD_AGENT` is
+  set and not empty ([REQ-T08-04](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)).
+- **The roles.** A kind of approval is named by the roles of `team.approvers`. A person with none of them is refused
+  with a message that lists each role and the IDs of its active holders, so the person knows whom to ask.
+- **The record.** [`ApprovalFile`](approval/file/file.py) appends one record to `docs/tickets/<ID>/approvals.json`
+  ([E-F9-04](../../../../docs/specs/02-functional/f09-team-collaboration/data/e-f9-04-approval.md)): the kind, the subject,
+  the person, the role, the time, the account used and the hash of the subject. A record covers the subject only while
+  its hash is the current one, and only while its person is still active and still holds the role. The refusals name
+  people by ID, never by a token, an email or a login.
+- **No team.** A project whose `harness.yaml` has no `team` section is unchanged from F5: the guard checks nothing and
+  records nothing.
 
 ### Running a ticket
 
@@ -555,7 +634,7 @@ is committed or pushed.
 The person reviews the uncommitted code, then writes `**Push:** 🟢 Approved` under the plan line
 ([UC-F5-07](../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-07-review-the-code-and-approve-the-push.md),
 [BR-F5-07](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-07-a-person-reviews-the-code-before-the-push.md)).
-`PushApprovalGate.check` reads that line and decides:
+`PushApprovalGate.check` is a coroutine that reads that line and decides:
 
 - **No push line:** nothing to gate, the check returns `False`.
 - **Awaiting, tasks left:** the check waits and returns `False`.
@@ -566,7 +645,9 @@ The person reviews the uncommitted code, then writes `**Push:** 🟢 Approved` u
   check returns `False`.
 - **Approved and complete:** the approval event is recorded once, and the check returns `True`.
 
-The gate never writes the approval itself, and nothing here commits, stages or pushes.
+The gate never writes the approval line itself, and nothing here commits, stages or pushes. With a team, the approval
+event names the person who gave it, through the same [approval by name](#approving-by-name) as a plan, with the role
+that approves a push; the event is written only once the record is written.
 
 ```mermaid
 flowchart TD
@@ -663,6 +744,11 @@ ticket/
 ├── __init__.py                     # The module's package marker
 ├── flow.py                         # TicketFlow: the root, harness.yaml, the paths and the ID check
 ├── agent/agent.py                  # TicketAgent: asks one agent for a structured answer
+├── approval/                       # Approvals by the people named for them (BR-F9-02, BR-F9-03), see Approving by name
+│   ├── guard.py                    # ApprovalGuard: refuses an agent, finds the roles, records and covers an approval
+│   ├── approver/approver.py        # Approver: the person behind the host account, else the Git user
+│   ├── file/file.py                # ApprovalFile: reads and appends docs/tickets/<ID>/approvals.json
+│   └── exception/approval_errors.py # SEApprovalError and its family, each refusal of an approval
 ├── exception/
 │   ├── __init__.py                 # Re-exports the exceptions
 │   └── ticket_errors.py            # SETicketError and its family, each with its exit code
@@ -750,14 +836,16 @@ ticket ID:
 ```python
 await TicketOpening(root).open_ticket("T5.06")  # writes docs/tickets/T5.06/TICKET.md and PROGRESS.md
 await TicketPlanning(root).plan("T5.06")  # writes PLAN.md, awaiting approval, and prints its view
-PlanApprovalGate(root).check("T5.06")  # passes an approved and current plan, records its approval once
+await PlanApprovalGate(root, console).check("T5.06")  # passes an approved and current plan, records its approval once
 await TicketRunFactory(root, "T5.06").create().execute()  # runs the approved plan wave by wave
 await TicketGroup(root).resolve(["E5.2"])  # the tickets of the epic that are not done, prerequisites first
 await TicketGroupRunFactory(root, ["E5.2"]).create().execute()  # starts each ticket as the start rule allows
 ```
 
 The person approves a plan by writing `**Plan:** 🟢 Approved` on the first line of `PLAN.md`. Then
-`PlanApprovalGate.check` accepts it, once its view is current, and the run of the ticket passes the same check first.
+`await PlanApprovalGate(root, console).check("T5.06")` accepts it, once its view is current, and the run of the ticket
+passes the same check first. The person named for the approval runs `hscaffold ticket approve T5.06` from their own
+terminal, and `await TicketGroupApproval(root).approve(refs)` is its flow. Both refuse an agent.
 
 ### Files each class owns
 
@@ -769,7 +857,11 @@ The person approves a plan by writing `**Plan:** 🟢 Approved` on the first lin
 | `PlanQuestionReview` | `PLAN.md` (only when a confirmed answer changes the plan), `PROGRESS.md` (the applied and kept events) |
 | `PlanQuestionDetection` | `TICKET.md`, the pages below `docs/`, the Compose files at the root and `app.yaml`, read only |
 | `TicketProgressFile` | `PROGRESS.md` |
-| `PlanApprovalGate` | `PLAN.md` (only to void an approval), `PROGRESS.md` (the approval and void events) |
+| `PlanApprovalGate` | `PLAN.md` (only to void an approval), `PROGRESS.md` (the approval and void events), `approvals.json` (through `ApprovalFile`, with a team) |
+| `ApprovalGuard` | `approvals.json` (through `ApprovalFile`, appended only), read only otherwise: the team of `harness.yaml` |
+| `ApprovalFile` | `docs/tickets/<ID>/approvals.json`, read and appended, never rewritten |
+| `Approver` | nothing written: it asks the host for the account, or runs `git config user.email` |
+| `TicketGroupApproval` | `PLAN.md` (only to approve), `approvals.json` (through `ApprovalGuard`), `PROGRESS.md` (the approval events) |
 | `TicketRun` | `PROGRESS.md` (the events of the run), the run journal, the worktrees of the ticket (removed) |
 | `TicketRunGate` | `PLAN.md` and the files the briefs link, read only |
 | `TicketWave` | `PROGRESS.md` (the retries, the fixes and the waves), the hand-offs of the ticket (through `HandoffFile`) |
@@ -875,6 +967,18 @@ Every exception of the module derives from `SETicketError`, which holds the exit
 | `SETicketPhaseNotDone` | failure | A ticket of the phase is not done, so the phase cannot end |
 | `SETicketPhaseGraphFailed` | failure | The code graphs of a phase cannot be drawn |
 | `SETicketPhasePublishFailed` | failure | The drawn graphs of a phase cannot be committed on their branch |
+
+The approvals of [`approval/`](approval/exception/approval_errors.py) derive from `SEApprovalError`, which is an `SEError`
+and not a `SETicketError`, so the flows report them as their own family:
+
+| Exception | Raised when |
+| --- | --- |
+| `SEApprovalByAgent` | An agent asks for an approval (`HSCAFFOLD_AGENT` is set) |
+| `SEApprovalCredentialMissing` | The host credential is missing or refused, so the account cannot be verified |
+| `SEApprovalNotInTeam` | The identity is no active person of the team |
+| `SEApprovalNotNamed` | The person holds none of the roles that approve the kind; the message lists the roles and their holders |
+| `SEApprovalUnreadable` | `approvals.json` cannot be read |
+| `SEApprovalUnwritable` | `approvals.json` cannot be written |
 
 `SETemplateVariableMissing` is not in this family. It is defined in [`template_errors.py`](../../engine/managed/exception/template_errors.py) and raised by `TemplateRenderer.fill` ([`template.py`](../../engine/managed/file/template/template.py)) when a `{{name}}` placeholder has no value. The module meets it through `TicketAgent.ask` and `TicketOpening.render`, which call `fill`.
 

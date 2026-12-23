@@ -93,6 +93,7 @@ come. `board sync` is not yet given to a ticket, so it is not built here.
 | A branch is deleted only after a backup | A pruned branch can always be recovered with the command the prune prints | [BR-F6-04](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-04-a-branch-is-deleted-only-after-a-backup.md) |
 | Moving a card never changes a tracked file | The board can move at any time without dirtying a ticket's commit | [BR-F6-02](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-02-moving-a-card-never-changes-a-tracked-file.md) |
 | A release reaches the main branch by itself | No release commit or merge is made by hand | [BR-F6-03](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-03-a-release-reaches-the-main-branch-by-itself.md) |
+| A release is approved by the person named for it | The approval is asked before any suite or workflow, and is recorded in `approvals.json` | [BR-F9-02](../../../../docs/specs/02-functional/f09-team-collaboration/business-rules/br-f9-02-only-the-people-named-for-an-approval-may-give-it.md) |
 | One board item per phase, epic and ticket | Creating the board twice makes no duplicate | [BR-F6-05](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-05-one-board-item-per-phase-epic-and-ticket.md) |
 | Columns map to each tool's own states | The same six ticket states fit GitHub Projects, Jira, GitLab and the rest | [BR-F6-06](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-06-columns-map-to-each-tool-s-own-states.md) |
 | A card move updates the tickets that waited on it | A ticket blocked by a finished one becomes ready at once | [BR-F6-07](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-07-a-card-move-updates-the-tickets-that-waited-on-it.md) |
@@ -436,12 +437,18 @@ flowchart TD
     plan --> dry{--dry-run?}
     dry -->|yes| stop[print the plan, change nothing]
     dry -->|no| where{--local, or no workflows on the host?}
-    where -->|yes| local[ReleaseSuites: run the CI steps of the packs]
+    where -->|yes| job{the release job of the host?}
+    job -->|yes| local
+    job -->|no| approve[ApprovalGuard: the person named in team.approvers.release]
+    approve -->|refused| nothing[nothing started]
+    approve --> local[ReleaseSuites: run the CI steps of the packs]
     local --> reports[ReleaseReports: one JUnit report per suite, one verdict]
     reports --> docs[ReleaseDocuments: changelog, notes, test report, raw reports]
     docs --> print[print the Git commands that finish by hand]
     where -->|no| host[check the credential, the pushed branch, then the person's yes]
-    host --> start[GitHostAdapter.start_workflow: the release.yml of the host]
+    host --> approveh[ApprovalGuard: the approval, after the confirmation]
+    approveh -->|refused| nothing
+    approveh --> start[GitHostAdapter.start_workflow: the release.yml of the host]
     start --> follow[follow the run every 10 s, for at most one hour]
     follow --> hostjob[host job: hscaffold release --local, then a pull request to main]
     hostjob --> merged[automerge merges, the tag and the release are published, main is merged back]
@@ -468,6 +475,21 @@ flowchart TD
    and that the person answered yes to the question (a missing answer, or no terminal, is read as no). It then
    starts the workflow of the host's pipeline with the `version` input, and follows the run. A failed run raises
    `SEReleaseSuiteFailed`; a time-out prints the address of the run, which goes on without the flow.
+
+**The approval.** A release asks for one approval, from a person. `ReleaseFlow` asks the person named in
+`team.approvers.release` to approve it ([UC-F9-05](../../../../docs/specs/02-functional/f09-team-collaboration/use-cases/uc-f9-05-approve-as-the-person-named-for-it.md),
+alternative 1c). With `--local` on a person's machine, or on a host without workflows, the approval comes before any
+suite runs; on the host, it comes after the person's yes to the question and before the workflow starts. Only a person
+named for the approval may give it ([BR-F9-02](../../../../docs/specs/02-functional/f09-team-collaboration/business-rules/br-f9-02-only-the-people-named-for-an-approval-may-give-it.md)).
+The approval is recorded in `docs/releases/v<version>/approvals.json`, and the flow prints `release approved by <person>
+(<role>)`. A refused approval starts nothing: no suite runs, no document is written and no workflow is started.
+
+The host's release job asks and records nothing: it is a `--local` run in which the variable of the host's CI
+(`GITHUB_ACTIONS`, `GITLAB_CI` or `BITBUCKET_BUILD_NUMBER`) is set, and its identity is a token or a release user, never
+the person who approved. So the record of a release on the host is written in the person's working tree only. The job
+does not receive it, and the flow never commits (BR-F6-03): it prints the path, and the person commits that file to keep
+the approval with the release. A workflow started by hand on the host asks no approval here, so who may start it is
+for the rights of the host to decide.
 
 **The host's release job** is rendered from `templates/adapter/git/<host>/pipeline/release.yml` by
 [`PipelineRender`](../setup/generation/pipeline/render.py), after the jobs it waits for. The job runs

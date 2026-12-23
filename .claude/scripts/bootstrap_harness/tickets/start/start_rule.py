@@ -11,6 +11,7 @@ from bootstrap_harness.layout.model_importer_areas import ModelImporterAreas
 from bootstrap_harness.models.json_types import JsonTypes
 from bootstrap_harness.reports.phases.phase_gate import PhaseGate
 from bootstrap_harness.tickets.group.done_tickets import DoneTickets
+from bootstrap_harness.tickets.start.checkout.missing_prerequisites import MissingPrerequisites
 from bootstrap_harness.tickets.start.live_workflows import LiveWorkflows
 from bootstrap_harness.tickets.start.ticket_graph_file import TicketGraphFile
 from bootstrap_harness.tickets.start.ticket_ledger import TicketLedger
@@ -31,6 +32,7 @@ class StartRule:
         workflows (LiveWorkflows): Reads the ``ticket-run`` workflows live now, whose tickets are not recorded yet.
         model_areas (ModelImporterAreas): The areas a change to a module of ``erp_models`` reaches.
         mergeable (MergeableFiles): Says which files two tickets in two worktrees may both change.
+        missing (MissingPrerequisites): Reads the merged prerequisites the ticket's checkout does not hold yet.
         logger (Logger): Logger instance.
 
     Notes:
@@ -39,6 +41,10 @@ class StartRule:
           for an open ticket that changes one of the same areas (area
           lock), for a ticket open or committed and not merged yet whose plan changes one of the files of its plan
           (file lock), and for the external item its ``field`` entry follows.
+        - **A ticket never starts in a checkout that lacks one of its merged prerequisites** (``MissingPrerequisites``,
+          stale base): T3.12 passed ``check`` once T3.11 was merged, while ``feature/tickets`` still lacked it, and its
+          workers started without T3.11. The sentence names ``ticket_tree.py refresh --ticket <ID>``, and the rule
+          moves no branch.
         - **A mergeable file does not lock** (``MergeableFiles``: ``pyproject.toml``, ``uv.lock``, ``mkdocs.yml``, a
           README, a graph): the second ticket starts in its own worktree (``OwnHome``). It still waits while one of its
           prerequisites is committed on ``feature/tickets`` only, since a worktree of ``develop`` would lack it.
@@ -81,6 +87,7 @@ class StartRule:
         self.workflows = workflows if workflows else LiveWorkflows()
         self.model_areas = ModelImporterAreas()
         self.mergeable = MergeableFiles()
+        self.missing = MissingPrerequisites(self.ledger.git, self.ledger.states)
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -267,13 +274,15 @@ class StartRule:
             done = merged | self.ledger.finished_tickets(main, ref) if done is None else done
         found: List[str] = []
         finished = set(self.done.done_tickets(main)) if finished is None else finished
-        waiting = [dep for dep in self.graph_file.deps_of(tickets, ticket) if dep not in done | finished]
+        deps = self.graph_file.deps_of(tickets, ticket)
+        waiting = [dep for dep in deps if dep not in done | finished]
         if waiting:
             self.logger.debug("%s waits for %s.", ticket, ", ".join(waiting))
             found.append(
                 f"{', '.join(waiting)} not done yet (merged, committed on {shared_branch}, or its issue closed): "
                 f"{ticket} builds on {'it' if len(waiting) == 1 else 'them'}."
             )
+        found.extend(self.missing.problems(main, ticket, deps, merged, self.ledger.develop_ref(main)))
         field = info.get("field")
         if isinstance(field, dict):
             found.append(

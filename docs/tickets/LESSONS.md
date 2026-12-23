@@ -163,6 +163,7 @@ happened, so that each problem is closed once and never met twice
 | [L-161](#l-161) | 2026-12-23 | A run stopped by hand left its agents' API throttle slots held | 🟢 Closed |
 | [L-162](#l-162) | 2026-12-23 | An unawaited coroutine used as a condition passed mypy | 🟢 Closed |
 | [L-163](#l-163) | 2026-12-23 | The suite outgrew a third of the check cap, and every harness pull request failed | 🟢 Closed |
+| [L-164](#l-164) | 2026-12-23 | A ticket started in a checkout that lacked its merged prerequisite | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -2367,3 +2368,22 @@ happened, so that each problem is closed once and never met twice
   past 1200 s needs the suite split, not a larger cap.
 - **Test:** `tests/harness/checks/load/test_timeout_room.py`
 - **Rule:** [TKT-6](../../.claude/rules/tickets.md#tkt-6)
+
+### <a id="l-164"></a>L-164: A ticket started in a checkout that lacked its merged prerequisite
+
+- **Status:** 🟢 Closed
+- **Seen:** /ticket-run T3.12 in the main checkout on feature/tickets, 2026-12-23 09:51
+- **What happened:** T3.11 was merged into develop by #473 (be77065fa), so tickets.py check --ticket T3.12 printed
+  nothing and the gate passed. But feature/tickets sat at cf4e4bfd0 (#472), 11 commits behind origin/develop with no
+  commit of its own, so the workers' worktrees were made without T3.11 and test-writer K07 stopped, blocked_by
+  src/hscaffold/module/spec/screenshot/screenshot.py.
+- **Cause:** done_tickets() counts a prerequisite done once it is merged on origin/develop, and the start rule never
+  asked whether the checkout the ticket would start in holds it. prepare fast-forwards feature/tickets only when no
+  other ticket is recorded there, and nothing made a start wait for ticket_tree.py refresh, or call it.
+- **Fix:** The start rule (MissingPrerequisites) judges the checkout the ticket would start in, its own home or the main
+  checkout on feature/tickets, as prepare leaves it: for each prerequisite merged on origin/develop, the commit that
+  added its EXPLAIN.md must be an ancestor of that HEAD, or check prints the prerequisite, the checkout and
+  ticket_tree.py refresh --ticket <ID> and exits 1. It moves no branch; a prerequisite done only by its closed issue is
+  not looked for.
+- **Test:** `tests/harness/tickets/start_rule/test_start_rule_stale_base.py`
+- **Rule:** [TKT-16](../../.claude/rules/tickets.md#tkt-16)

@@ -1014,6 +1014,11 @@
    },
    {
     "kind": "test",
+    "path": "tests/harness/tickets/start_rule/test_start_rule_stale_base.py",
+    "what": "check refuses a ticket whose checkout lacks a prerequisite merged on origin/develop, naming the prerequisite, the checkout and ticket_tree.py refresh --ticket <ID> (stale base); it lets it start once the checkout follows develop, when prepare fast-forwards the shared branch itself, when the prerequisite is done only by its closed issue, and judges a ticket in its own home on that home"
+   },
+   {
+    "kind": "test",
     "path": "tests/harness/tickets/file_lock/test_tickets_file_lock_derived.py",
     "what": "a plan that changes a module of erp_models locks the areas of the packages backend/models/importers.yaml says import it (a module no package imports, or one not listed yet, locks none); importers.yaml and every README graph hold no plan; a service folder of either layout (D576) holds uv.lock"
    },

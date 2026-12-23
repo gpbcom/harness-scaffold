@@ -21,6 +21,7 @@ from hscaffold.model.module.ticket.plan.answer.answer import PlanAnswer
 from hscaffold.model.module.ticket.plan.answer.exception import SEInvalidPlanAnswerException
 from hscaffold.model.module.ticket.row.row import RoadmapTicketRow
 from hscaffold.module.ticket.agent.agent import TicketAgent
+from hscaffold.module.ticket.assignee.assignee import TicketAssignee
 from hscaffold.module.ticket.exception import (
     SETicketAgentAnswerInvalid,
     SETicketCheckFailed,
@@ -49,11 +50,13 @@ class TicketPlanning(TicketFlow):
         PLAN_FILE (ClassVar[str]): The plan, in the ticket's folder.
         NO_PROBLEM (ClassVar[str]): The ``problem`` of the first prompt.
         adapter (Optional[AiToolAdapter]): The adapter of the agent, or ``None`` for the configured tool.
+        assignee (TicketAssignee): Claims the ticket for the verified person before it is planned (BR-F5-11).
         logger (Logger): The logger of the flow.
 
     Notes:
-        - The order is: the ID, the configuration, the page of the ticket, its check, the plan already there, the
-          facts, the planner, the answer, the plan, its progress, then its view and its questions.
+        - The order is: the ID, the configuration, the roadmap row, the page of the ticket, its claim, its check, the
+          plan already there, the facts, the planner, the answer, the plan, its progress, then its view and its
+          questions.
         - **Nothing is written to ``PLAN.md`` before the graph is valid**, and no task of the plan is run.
         - The questions come after the view: they never refuse the plan and never change the exit code.
         - **No ticket text or answer is logged**, only the ID, paths and counts.
@@ -71,6 +74,7 @@ class TicketPlanning(TicketFlow):
         root: Path,
         console: Optional[TerminalConsole] = None,
         adapter: Optional[AiToolAdapter] = None,
+        assignee: Optional[TicketAssignee] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the flow.
@@ -79,10 +83,12 @@ class TicketPlanning(TicketFlow):
             root (Path): The project root.
             console (Optional[TerminalConsole]): The console to use, a new one when ``None``.
             adapter (Optional[AiToolAdapter]): The adapter of the agent, the first configured tool when ``None``.
+            assignee (Optional[TicketAssignee]): The claim of the ticket, one of ``root`` when ``None``.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
         """
         super().__init__(root, console)
         self.adapter = adapter
+        self.assignee = assignee if assignee else TicketAssignee(root, self.console)
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -233,6 +239,10 @@ class TicketPlanning(TicketFlow):
             SETicketConfigRefused: When ``harness.yaml`` cannot be used.
             SETicketModuleOff: When the tickets module is off.
             SETicketUnknown: When the roadmap has no row for the ticket.
+            SETicketAssigneeHeld: When the ticket is someone else's.
+            SETicketAssigneeUnverified: When the account is not the one of an active person.
+            SETicketAssigneeUnattended: When a question is needed and nobody can answer.
+            SETicketAssigneeDeclined: When the person does not confirm the claim.
             SETicketCheckFailed: When ``TICKET.md`` fails its check.
             SETicketPlanApproved: When the plan is approved, which is never replaced.
             SETicketPlanInvalid: When the last answer of the planner is refused.
@@ -241,9 +251,11 @@ class TicketPlanning(TicketFlow):
         config = self.harness()
         row = Roadmap(self.root).find(identifier)
         folder = self.folder(identifier)
+        self.assignee.require(identifier)
         if not (folder / self.TICKET_FILE).is_file():
             self.logger.info("%s has no page, opening it first.", identifier)
             await TicketOpening(self.root, self.console, self.adapter).open_ticket(identifier)
+        self.assignee.write_line(identifier)
         self._check(config, identifier, folder)
         plan = TicketPlanFile(folder, console=self.console)
         if plan.exists():

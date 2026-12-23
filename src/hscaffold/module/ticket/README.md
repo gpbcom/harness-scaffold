@@ -23,10 +23,11 @@
 > the code graphs of a phase that ends (`PhaseGraphDrawing`, `PhaseEnd`) and the refusal of hand-offs that hold a code
 > graph (`TicketIntegration`), by T6.11 for the approvals given by the people named for them (`approval/`, with
 > `ApprovalGuard`, `Approver` and `ApprovalFile`), used by the plan approval, the push approval and `ticket approve`,
-> and by T5.10 for the finish of a ticket (`TicketFinish`): its one commit, its push and its pull request, and by T5.25
+> and by T5.10 for the finish of a ticket (`TicketFinish`): its one commit, its push and its pull request, by T5.25
 > for the steps of each agent call (`TicketSteps`, recorded by `TaskWorker`): the provider, the model, the reasoning
-> level and the turns, each `not known` when it cannot be read. What comes
-> later, in other tickets of phase P5 and P6: the claim of a ticket.
+> level and the turns, each `not known` when it cannot be read, and by T5.23 for the claim of a ticket by the verified
+> person (`TicketAssignee`, `TicketAssigneePage` and the `SETicketAssignee*` errors, in `assignee/`) and the assignee
+> condition of the start rule (`StartAssignee`).
 
 ## 📑 Table of contents
 
@@ -114,6 +115,13 @@ files of one ticket folder, `docs/tickets/<ID>/`.
   ([BR-F5-14](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-14-the-plan-check-asks-about-what-a-plan-seems-to-miss.md),
   [D47](../../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md),
   [E-F5-02](../../../../docs/specs/02-functional/f05-tickets/data/e-f5-02-plan-and-task.md)).
+- **A ticket is claimed for the verified person before it is planned or run.** Only an active person of the team who is
+  verified by the host account, or stated with `hscaffold whoami --set`, claims a ticket, and an automation account never
+  does. Tickets of someone else are left to them, and the unassigned ones are claimed after one confirmation, never by
+  reading `git config`
+  ([BR-F5-11](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-11-a-verified-assignee-before-a-ticket-is-planned-or-run.md),
+  [D44](../../../../docs/specs/06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md),
+  [UC-F9-03](../../../../docs/specs/02-functional/f09-team-collaboration/use-cases/uc-f9-03-claim-a-ticket.md)).
 - **Nothing is built before a person approves the plan** ([BR-F5-01](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-01-nothing-is-built-before-a-person-approves-the-plan.md)).
   Only the person writes the approval on the first line of `PLAN.md`. The gate records the approval in `PROGRESS.md`
   once with a fingerprint of the task graph, and voids it when the plan changed after its view was written or after its
@@ -210,7 +218,7 @@ flowchart TD
         O10 --> O9
     end
     subgraph Plan["hscaffold ticket plan (TicketPlanning)"]
-        P0[Check the ID and harness.yaml, read the roadmap row] --> P1[Open the ticket when TICKET.md is missing, then check TICKET.md] --> P2{PLAN.md already there?}
+        P0[Check the ID and harness.yaml, read the roadmap row] --> P1b[Claim the ticket, see the claim] --> P1[Open the ticket when TICKET.md is missing] --> P1a[Write the assignee line a claim left] --> P1c[Check TICKET.md] --> P2{PLAN.md already there?}
         P2 -- approved --> P8[Refuse: approved plans are never replaced]
         P2 -- awaiting --> P9[Show the plan view]
         P2 -- no --> P3[Write the planner facts]
@@ -227,6 +235,24 @@ flowchart TD
         P14 -- yes --> P16[Write PLAN.md, still awaiting approval]
         P13 -- keep --> P17[Reason to PROGRESS.md, not raised again]
     end
+    subgraph Claim["claim of the ticket (TicketAssignee)"]
+        C0{Team section?} -- no --> C1[No claim, the ticket is kept]
+        C0 -- yes --> C2{Account verified as an active person?}
+        C2 -- no --> C3[Refuse: run hscaffold whoami --set]
+        C2 -- yes --> C4{Held by someone else?}
+        C4 -- yes --> C5[Ask to leave it, then left to its holder]
+        C4 -- no --> C6{Unassigned?}
+        C6 -- no --> C7[Kept: already the person's]
+        C6 -- yes --> C8{One confirmation, Yes?}
+        C8 -- no --> C9[Refuse: not confirmed]
+        C8 -- unattended --> C10[Refuse: nobody can answer, run hscaffold claim take]
+        C8 -- yes --> C11[Assign on the board item, else the TICKET.md line once the page exists, record the claim]
+        C7 --> C12[Ticket held by the person]
+        C11 --> C12
+        C5 --> C12
+    end
+    C12 -.->|before any agent starts| P1b
+    C12 -.->|before the run starts| R0
     subgraph Gate["approval gate (PlanApprovalGate)"]
         G0{PLAN.md exists?} -- no --> G6[Refuse: no plan]
         G0 -- yes --> G1{PLAN.md approved?}
@@ -299,10 +325,43 @@ flowchart TD
    previous page, if any, is kept as `TICKET.md.rejected`. [`TicketProgressFile`](progress/progress.py) then creates
    `PROGRESS.md` and records the assumptions of the draft.
 
+### Claiming a ticket
+
+`TicketAssignee` ([`assignee/assignee.py`](assignee/assignee.py)) makes sure the verified person holds each ticket
+before it is planned or run ([BR-F5-11](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-11-a-verified-assignee-before-a-ticket-is-planned-or-run.md)).
+`TicketPlanning` calls `require` for one ticket, which refuses a ticket of someone else. `TicketGroupPlanning` calls
+`ensure` once for the whole group, then plans each ticket, and `TicketGroupRun` calls `ensure` before the start rule
+judges the group, so that the start rule's assignee condition knows the tickets the person holds. Its steps are:
+
+1. **The team.** Without a team section in `harness.yaml`, no ticket is claimed: every ticket is kept, and a warning is
+   logged. With a team, the verified person is found ([`Claimant`](../board/claim/person/person.py)). The account must be
+   the one of an active person, else the claim is refused, with `hscaffold whoami --set <id>` as the fix
+   (`SETicketAssigneeUnverified`). An automation account never claims. No `git config` value is read, and no email or
+   token is logged.
+2. **Every ticket first.** Each ticket is read before any question is asked. Its assignee is the one of its board item,
+   or, when there is no item or the tool has no assignee field, the assignee line of its `TICKET.md`, read through
+   [`TicketAssigneePage`](assignee/page/page.py). A ticket with no assignee in either place is unassigned, unless the
+   local claims file already holds the person's claim of it, which is then kept.
+3. **The tickets of others.** A ticket held by someone else is left to them. The person is asked whether to leave it,
+   with leaving as the recommended answer, and the line `assigned to <holder>, left to them` is printed. The ticket is
+   not changed, and the holder is named in the refusal of `require`.
+4. **One confirmation.** The unassigned tickets are claimed after one question that lists them, with a yes by default.
+   A team of one active person who already holds a claim is not asked again. A no refuses the claim
+   (`SETicketAssigneeDeclined`).
+5. **Nobody can answer.** When no terminal can answer, the claim stops with `SETicketAssigneeUnattended`, and the fix is
+   `hscaffold claim take <tickets>`, run in a terminal.
+6. **The claim.** Each confirmed ticket is assigned to the person, on its board item or in its `TICKET.md` line, and
+   the claim is recorded in the local claims file. A ticket with no `TICKET.md` yet is recorded all the same, and
+   `write_line` writes its line once the page is opened. A ticket the person already holds is kept, and nothing new is
+   claimed for it.
+7. **Refused tickets.** `TicketPlanning` raises `SETicketAssigneeHeld` for a ticket of someone else, before its page is
+   opened or checked. No agent is called for a ticket the person does not hold.
+
 ### Planning a ticket
 
-1. **The page.** A ticket with no `TICKET.md` is opened first. The page is checked again, so a planner never sees a page
-   that fails.
+1. **The page.** The ticket is claimed first ([Claiming a ticket](#claiming-a-ticket)). A ticket with no `TICKET.md`
+   is then opened, and the assignee line its claim left to the page is written. The page is checked again, so a planner
+   never sees a page that fails.
 2. **A plan already there.** An approved `PLAN.md` is refused. An awaiting one is only shown.
 3. **The facts.** [`PlannerFacts`](plan/fact/fact.py) writes `tests-evidences/planner-facts.md` in the ticket's folder,
    the file the planner reads, with four sections. **Open tickets**: every other ticket folder with a readable
@@ -610,12 +669,21 @@ run still going ([`group/run/run.py`](group/run/run.py)).
    ([`start/rule/mergeable/set.py`](start/rule/mergeable/set.py)). A pair that is not mergeable on both sides holds the
    ticket. A ticket that shares only mergeable files is ready in a worktree, on its own branch.
 8. **Machine limit.** A machine over its limits holds the ticket.
+9. **Assignee.** [`StartAssignee`](start/rule/assignee/assignee.py) holds a ticket that the person starting does not
+   hold after the claim of [Claiming a ticket](#claiming-a-ticket). Its reason is the one of `REASON`, and the
+   condition is off, and never holds, when the project has no team section.
 
 Otherwise the ticket is `READY`, in the main checkout or in a worktree. Two paths overlap when they are equal, or when one
 is a folder (ending with `/`) that holds the other. The mergeable files come from the language packs and `app.yaml`.
 A merge of a mergeable file is written by `MergeableMerge`: a generated file takes the development branch's text, and a
 list keeps the lines that both sides added
 ([`group/merge/merge.py`](group/merge/merge.py)).
+
+The assignee reason is one that `--force` never skips: `StartRule.unforceable` gives the reasons of a verdict that are
+those of the assignee condition, in order, and an empty list when the rule has no assignee condition. A ticket held
+only by other reasons can still be forced, but a ticket of someone else cannot be started by forcing the rule
+([BR-F5-08](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md),
+[BR-F5-11](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-11-a-verified-assignee-before-a-ticket-is-planned-or-run.md)).
 
 ### Reviewing a ticket
 
@@ -866,6 +934,10 @@ ticket/
 │   ├── approver/approver.py        # Approver: the person behind the host account, else the Git user
 │   ├── file/file.py                # ApprovalFile: reads and appends docs/tickets/<ID>/approvals.json
 │   └── exception/approval_errors.py # SEApprovalError and its family, each refusal of an approval
+├── assignee/                       # Claiming a ticket for the verified person (BR-F5-11), see Claiming a ticket
+│   ├── assignee.py                 # TicketAssignee: checks every ticket, leaves others', asks once, claims the rest
+│   ├── page/page.py                # TicketAssigneePage: the assignee line of TICKET.md, read and written
+│   └── exception/ticket_assignee_errors.py # SETicketAssigneeError and its family, each refusal of a claim
 ├── exception/
 │   ├── __init__.py                 # Re-exports the exceptions
 │   └── ticket_errors.py            # SETicketError and its family, each with its exit code
@@ -915,6 +987,7 @@ ticket/
 │   └── exception/ticket_review_errors.py # SETicketReviewError and its family, each with its exit code
 ├── start/rule/                     # The start rule (BR-F5-08), see Judging a ticket with the start rule
 │   ├── rule.py                     # StartRule: judges one ticket, done, in review, held or ready, with its place
+│   ├── assignee/assignee.py        # StartAssignee: holds a ticket the person starting does not hold after the claim
 │   ├── done/done.py                # DoneTickets: the one definition of done of the start rule
 │   ├── mergeable/set.py            # MergeableFileSet: the files tickets may change at once, from the packs and app.yaml
 │   └── record/record.py            # TicketRunRecord: reads the run journal, whether a run started or is complete
@@ -986,6 +1059,9 @@ terminal, and `await TicketGroupApproval(root).approve(refs)` is its flow. Both 
 | `TicketOpening` | `TICKET.md`, `TICKET.md.rejected`, `TICKET.md.tmp`, `PROGRESS.md` |
 | `TicketPlanning` | `PLAN.md` (through `TicketPlanFile`), `PROGRESS.md`, the planner's facts file |
 | `TicketPlanFile` | `PLAN.md` |
+| `TicketAssignee` | the board item of each claimed ticket (through `ClaimItem`), or its `TICKET.md` assignee line (through `TicketAssigneePage`), and the local claims file (through `ClaimFile`) |
+| `TicketAssigneePage` | `TICKET.md`, the assignee line only, read and written |
+| `StartAssignee` | nothing: it calls no adapter, it is given the tickets the person holds |
 | `PlanQuestionReview` | `PLAN.md` (only when a confirmed answer changes the plan), `PROGRESS.md` (the applied and kept events) |
 | `PlanQuestionDetection` | `TICKET.md`, the pages below `docs/`, the Compose files at the root and `app.yaml`, read only |
 | `TicketProgressFile` | `PROGRESS.md` |
@@ -1025,15 +1101,21 @@ terminal, and `await TicketGroupApproval(root).approve(refs)` is its flow. Both 
 | `TicketGroup` | `members(refs)` | Names every ticket the references name, done ones included, in prerequisite order. It raises `SETicketGroupEmpty` or `SETicketGroupReferenceUnknown` |
 | | `resolve(refs)` | Gives `members` without the done tickets, which go to `left_out` |
 | | `is_single(refs)` | Tells whether the references are one ticket ID |
-| `TicketGroupRun` | `initialize()`, `run()`, `close()` | Resolves the group and builds the start rule, then starts each ticket as the rule allows. `close` cancels the runs still going |
+| `TicketGroupRun` | `initialize()`, `run()`, `close()` | Claims the group, resolves it and builds the start rule, then starts each ticket as the rule allows. `close` cancels the runs still going |
 | `StartRule` | `judge(row, group, running)` | Gives the verdict of one ticket: `DONE`, `REVIEW`, `HELD` with its reasons, or `READY` with its place |
+| `StartRule` | `unforceable(verdict)` | Gives the reasons of a verdict that `--force` never skips: those of the assignee condition |
+| `StartAssignee` | `reason(id)`, `is_reason(reason)` | Gives the reason of a ticket the person starting does not hold, or tells whether a reason is that one |
 | | `shared(own, held)` | Pairs the paths that overlap, equal or inside a folder |
 | `TicketCheckout` | `create()` | Creates the worktree of one ticket on its own branch, from the development branch |
 | `TicketCheck` | `problems(text, folder, specs)` | Gives one sentence per problem: a missing section heading, a relative link that leads to no file (links starting `http://`, `https://`, `mailto:` or `#` are left alone). With `specs` on, also a cited item with no page, and the absence of any link to a specification page outside the roadmap |
 | | `cited(text)`, `page(item)`, `missing(items)` | Find the item IDs a text cites (`UC`, `FL`, `BR`, `E`, `S`, `REQ`, `I`, `NFR`, `D` and `Q` IDs, a range `X to Y` expanded), the page of an ID, and the IDs with no page. A page is found by the ID that starts its file name, `_templates` left out. An `NFR-` ID is found in the text of the pages of `05-non-functional/` |
 | `PlanArrangement` | `waves(tasks)` | Splits the tasks into waves |
 | | `arrange(tasks)` | Makes a task that shares a file with an earlier task of its wave depend on it, and returns the tasks and one sentence per move |
-| `TicketPlanning` | `plan(id)` | Is `ticket plan`: writes `PLAN.md` awaiting approval and prints its view |
+| `TicketPlanning` | `plan(id)` | Is `ticket plan`: claims the ticket (`require`), writes `PLAN.md` awaiting approval and prints its view |
+| `TicketAssignee` | `active()` | Tells whether the project has a team section, so that tickets are claimed |
+| `TicketAssignee` | `ensure(ids)` | Makes the verified person hold the tickets: leaves others', asks once, claims the unassigned, returns the ones held |
+| `TicketAssignee` | `require(id)` | Makes the verified person hold one ticket, else raises `SETicketAssigneeHeld` with its holder |
+| `TicketAssignee` | `write_line(id)` | Writes the assignee line a claim left to a `TICKET.md` that did not exist yet |
 | `TicketPlanFile` | `exists()`, `write(title, tasks)` | Tell whether `PLAN.md` exists, and write it awaiting approval once the graph is accepted |
 | | `tasks()`, `waves()` | Read the tasks from the single json block, and split them into waves |
 | | `approved()`, `push()` | Say whether the status line is exactly the approved one, and read the push line (`-` when none) |
@@ -1079,6 +1161,11 @@ Every exception of the module derives from `SETicketError`, which holds the exit
 | `SETicketIdInvalid` | usage | The ID is not `T<phase>.<nn>` |
 | `SETicketConfigRefused` | usage | `harness.yaml` is missing, unreadable, unparsable or invalid |
 | `SETicketModuleOff` | usage | `modules.tickets` is false |
+| `SETicketAssigneeUnverified` | failure | The account is not the one of an active person (`hscaffold whoami --set <id>`) |
+| `SETicketAssigneeHeld` | failure | The ticket is assigned to someone else |
+| `SETicketAssigneeUnattended` | failure | A question is needed and nobody can answer (`hscaffold claim take <tickets>`) |
+| `SETicketAssigneeDeclined` | failure | The person does not confirm the claim |
+| `SETicketAssigneePageMissing` | failure | The page must hold the assignee and has no `TICKET.md` |
 | `SETicketToolMissing` | usage | A tool the ticket needs is not installed |
 | `SETicketUnknown` | usage | The roadmap has no row for the ticket |
 | `SETicketRoadmapUnreadable` | failure | The roadmap cannot be read or parsed |

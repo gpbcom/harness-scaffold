@@ -1,0 +1,78 @@
+{
+ "ticket": "T5.23",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T5.23/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/module/ticket/assignee/__init__.py src/hscaffold/module/ticket/assignee/assignee.py src/hscaffold/module/ticket/assignee/exception/__init__.py src/hscaffold/module/ticket/assignee/exception/ticket_assignee_errors.py src/hscaffold/module/ticket/assignee/page/__init__.py src/hscaffold/module/ticket/assignee/page/page.py src/hscaffold/module/ticket/group/planning/planning.py src/hscaffold/module/ticket/group/run/run.py src/hscaffold/module/ticket/plan/planning.py src/hscaffold/module/ticket/start/rule/assignee/__init__.py src/hscaffold/module/ticket/start/rule/assignee/assignee.py src/hscaffold/module/ticket/start/rule/rule.py tests/module/ticket/assignee/assignee/conftest.py tests/module/ticket/assignee/assignee/group/test_group.py tests/module/ticket/assignee/assignee/test_claim.py tests/module/ticket/assignee/assignee/test_other.py tests/module/ticket/assignee/assignee/test_plain.py tests/module/ticket/assignee/assignee/test_unattended.py tests/module/ticket/assignee/assignee/test_unverified.py tests/module/ticket/assignee/exception/test_ticket_assignee_errors.py tests/module/ticket/assignee/flow/stand_in_assignee.py tests/module/ticket/assignee/helpers.py tests/module/ticket/assignee/host/stand_in_host.py tests/module/ticket/assignee/lookup/stand_in_lookup.py tests/module/ticket/assignee/page/test_page.py tests/module/ticket/assignee/tool/stand_in_tool.py tests/module/ticket/group/planning/test_assignee.py tests/module/ticket/group/run/test_assignee.py tests/module/ticket/plan/planning/test_assignee.py tests/module/ticket/start/rule/assignee/test_assignee.py tests/module/ticket/start/rule/rule/assignee/test_assignee.py tests/module/ticket/start/rule/rule/assignee/test_force.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.23/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/module/ticket/assignee/__init__.py src/hscaffold/module/ticket/assignee/assignee.py src/hscaffold/module/ticket/assignee/exception/__init__.py src/hscaffold/module/ticket/assignee/exception/ticket_assignee_errors.py src/hscaffold/module/ticket/assignee/page/__init__.py src/hscaffold/module/ticket/assignee/page/page.py src/hscaffold/module/ticket/group/planning/planning.py src/hscaffold/module/ticket/group/run/run.py src/hscaffold/module/ticket/plan/planning.py src/hscaffold/module/ticket/start/rule/assignee/__init__.py src/hscaffold/module/ticket/start/rule/assignee/assignee.py src/hscaffold/module/ticket/start/rule/rule.py tests/module/ticket/assignee/assignee/conftest.py tests/module/ticket/assignee/assignee/group/test_group.py tests/module/ticket/assignee/assignee/test_claim.py tests/module/ticket/assignee/assignee/test_other.py tests/module/ticket/assignee/assignee/test_plain.py tests/module/ticket/assignee/assignee/test_unattended.py tests/module/ticket/assignee/assignee/test_unverified.py tests/module/ticket/assignee/exception/test_ticket_assignee_errors.py tests/module/ticket/assignee/flow/stand_in_assignee.py tests/module/ticket/assignee/helpers.py tests/module/ticket/assignee/host/stand_in_host.py tests/module/ticket/assignee/lookup/stand_in_lookup.py tests/module/ticket/assignee/page/test_page.py tests/module/ticket/assignee/tool/stand_in_tool.py tests/module/ticket/group/planning/test_assignee.py tests/module/ticket/group/run/test_assignee.py tests/module/ticket/plan/planning/test_assignee.py tests/module/ticket/start/rule/assignee/test_assignee.py tests/module/ticket/start/rule/rule/assignee/test_assignee.py tests/module/ticket/start/rule/rule/assignee/test_force.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.23/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.23/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-750943-T5.23-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.23/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T5.23/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T5.23",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.23/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T5.23",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.23/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

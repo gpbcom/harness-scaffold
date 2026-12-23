@@ -11,14 +11,16 @@ from pydantic import JsonValue
 
 # First-party imports
 from hscaffold.core.runnable.asynchronous import AsyncRunnable
+from hscaffold.engine.orchestrator.fix.router.router import FixRouter
 from hscaffold.engine.orchestrator.run.agent.agent import AgentRun
 from hscaffold.engine.orchestrator.run.agent.exception import SEAgentRunError
-from hscaffold.engine.orchestrator.run.agent.factory.factory import AgentRunFactory
 from hscaffold.engine.orchestrator.run.agent.request import AgentRunRequestBuilder
+from hscaffold.engine.orchestrator.run.agent.retry.factory.factory import AgentRetryFactory
 from hscaffold.engine.orchestrator.worktree.handoff.exception import SEHandoffCommittedError
 from hscaffold.engine.orchestrator.worktree.handoff.handoff import HandoffFile
 from hscaffold.engine.orchestrator.worktree.worktree import WorktreeFolder
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
+from hscaffold.model.engine.orchestrator.run.agent.enums import AgentEndCause
 from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
 from hscaffold.model.engine.orchestrator.worktree.handoff.enums import HandoffStatus
 from hscaffold.model.engine.orchestrator.worktree.handoff.exception import SEInvalidHandoffException
@@ -42,6 +44,7 @@ class TaskWorker(AsyncRunnable):
         BLOCKED_KEY (ClassVar[str]): The key of the answer that lists what blocks the task.
         ASSUMPTIONS_KEY (ClassVar[str]): The key of the answer that lists the assumptions.
         PROBLEM_KEY (ClassVar[str]): The key of the answer that says why the task failed.
+        RETRY_PROBLEM (ClassVar[str]): The problem of an agent that ended without its result twice.
         root (Path): The main checkout.
         ticket_id (str): The identifier of the ticket.
         task (PlanTask): The task to run.
@@ -52,6 +55,8 @@ class TaskWorker(AsyncRunnable):
         handoff (Optional[Handoff]): The saved hand-off, of status done or blocked, ``None`` otherwise.
         call (Optional[AgentCall]): The agent call of the task, ``None`` until the agent has run.
         problem (str): Why there is no hand-off, empty when there is one.
+        cause (Optional[AgentEndCause]): The cause named when the agent ended without its result, ``None`` otherwise.
+        final (bool): ``True`` when the agent was retried once and still ended without its result.
         logger (Logger): The logger of the worker.
 
     Notes:
@@ -65,6 +70,7 @@ class TaskWorker(AsyncRunnable):
     BLOCKED_KEY: ClassVar[str] = "blocked-by"
     ASSUMPTIONS_KEY: ClassVar[str] = "assumptions"
     PROBLEM_KEY: ClassVar[str] = "problem"
+    RETRY_PROBLEM: ClassVar[str] = "The agent of task {task} ended without its result twice ({cause})."
 
     def __init__(
         self,
@@ -98,6 +104,8 @@ class TaskWorker(AsyncRunnable):
         self.handoff: Optional[Handoff] = None
         self.call: Optional[AgentCall] = None
         self.problem = ""
+        self.cause: Optional[AgentEndCause] = None
+        self.final = False
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -154,8 +162,15 @@ class TaskWorker(AsyncRunnable):
             self.task.id, AgentKind(self.task.agent), prompt, str(worktree.path), self.TIMEOUT_S
         )
         self.logger.debug("Running the agent of task %s on tier %s.", self.task.id, request.tier.value)
-        run = AgentRunFactory(self.adapter, request).create()
+        run = AgentRetryFactory(self.adapter, request, worktree).create()
         await run.execute()
+        self.cause = run.cause
+        if run.failed and run.cause is not None:
+            self.final = True
+            self.problem = self.RETRY_PROBLEM.format(task=self.task.id, cause=run.cause.value)
+            self.logger.warning(
+                "The agent of task %s ended without its result twice: %s.", self.task.id, run.cause.value
+            )
         return run.result
 
     ############################
@@ -201,6 +216,8 @@ class TaskWorker(AsyncRunnable):
         )
         TicketTimings(self.root / TicketFlow.TICKETS_FOLDER / self.ticket_id).record(self.call)
         self.logger.debug("Recorded the agent call of task %s.", self.task.id)
+        if self.final:
+            return
         if failure:
             self.problem = failure
             return
@@ -222,6 +239,15 @@ class TaskWorker(AsyncRunnable):
                 self.problem = self._failure(answer)
                 self.logger.warning("The agent of task %s failed.", self.task.id)
                 return
+        if (
+            status == HandoffStatus.BLOCKED
+            and self.instruction
+            and FixRouter([self.task]).only_own(self.task.id, self._strings(self.BLOCKED_KEY, answer))
+        ):
+            status = HandoffStatus.DONE
+            self.logger.info(
+                "The fixer of task %s is blocked only by its own files, so it hands off as done.", self.task.id
+            )
         files = HandoffFile(self.root, self.ticket_id)
         try:
             self.handoff = await files.save(
@@ -243,6 +269,12 @@ class TaskWorker(AsyncRunnable):
                 self.logger.warning("The tests of task %s do not load.", self.task.id)
 
     async def close(self) -> None:
-        """Remove the worktree, safely when there is none."""
-        if self.worktree is not None:
-            await WorktreeFolder(self.root, self.ticket_id).remove(self.worktree)
+        """Remove the worktree, or keep it when no hand-off was saved, safely when there is none."""
+        if self.worktree is None:
+            return
+        folder = WorktreeFolder(self.root, self.ticket_id)
+        if self.handoff is None:
+            path = folder.keep.keep(self.worktree)
+            self.logger.warning("Kept the worktree %s of task %s, which has no hand-off.", path, self.task.id)
+            return
+        await folder.remove(self.worktree)

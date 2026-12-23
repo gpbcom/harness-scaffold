@@ -33,6 +33,7 @@ class TicketIntegration:
         APPENDED_EVENT (ClassVar[str]): The event of a file appended to its task.
         CONFLICT_EVENT (ClassVar[str]): The event of a conflict the integrator resolved.
         GRAPH_EVENT (ClassVar[str]): The event of a hand-off refused for holding code graphs.
+        TESTS_AGENT (ClassVar[str]): The agent kind of the tasks that write the tests first.
         root (Path): The main checkout.
         ticket_id (str): The ticket.
         tasks (List[PlanTask]): Every task of the plan.
@@ -57,6 +58,7 @@ class TicketIntegration:
     GRAPH_EVENT: ClassVar[str] = (
         "{task} handed off the code graphs {paths}, refused: no ticket step writes a code graph"
     )
+    TESTS_AGENT: ClassVar[str] = "test-writer"
 
     def __init__(
         self,
@@ -136,6 +138,14 @@ class TicketIntegration:
                     self.recorder.save(journal.model_copy(update={"own_files": [*journal.own_files, path]}))
                 self.progress.add_event(self.APPENDED_EVENT.format(task=task_id, path=path))
                 self.logger.info("Appended %s to the files of %s.", path, task_id)
+
+    def _protected(self) -> List[str]:
+        """List the files of the test-writer tasks, which no hand-off may delete or move.
+
+        Returns:
+            List[str]: Every file of those tasks, in plan order.
+        """
+        return [path for task in self.tasks if task.agent == self.TESTS_AGENT for path in task.files]
 
     def _escape(self, name: str) -> str:
         """Escape the glob characters of a file name, so that ``--include`` matches it literally.
@@ -258,7 +268,7 @@ class TicketIntegration:
         for task_id, files in result.refused.items():
             refused[task_id] = files
             await self.handoffs.remove(task_id)
-            self.logger.warning("Refused the hand-off of %s, its files are outside its task.", task_id)
+            self.logger.warning("Refused the hand-off of %s, it breaks the ownership rules.", task_id)
 
     async def _refuse_graphs(self, task_ids: List[str], refused: Dict[str, List[str]]) -> List[str]:
         """Refuse the hand-offs that hold a code graph.
@@ -306,8 +316,9 @@ class TicketIntegration:
         """
         refused: Dict[str, List[str]] = {}
         pending = await self._refuse_graphs(task_ids, refused)
+        protected = self._protected()
         while pending:
-            result = await self.handoffs.integrate(pending, self.ownership)
+            result = await self.handoffs.integrate(pending, self.ownership, protected)
             await self._settle(result, refused)
             if result.conflict_task is None:
                 break

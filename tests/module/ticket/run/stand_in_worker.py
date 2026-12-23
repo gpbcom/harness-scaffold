@@ -78,7 +78,7 @@ if step.get("commit"):
     subprocess.run(["git", "add", "-A"], check=True, capture_output=True)
     subprocess.run(
         ["git", "-c", "user.name=Stand In", "-c", "user.email=stand-in@example.com",
-         "commit", "-q", "-m", "Work of " + key],
+         "commit", "-q", "--allow-empty", "-m", "Work of " + key],
         check=True,
         capture_output=True,
     )

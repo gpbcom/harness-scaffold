@@ -1,0 +1,78 @@
+{
+ "ticket": "T5.24",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T5.24/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/engine/orchestrator/fix/__init__.py src/hscaffold/engine/orchestrator/fix/router/__init__.py src/hscaffold/engine/orchestrator/fix/router/router.py src/hscaffold/engine/orchestrator/run/agent/ending/__init__.py src/hscaffold/engine/orchestrator/run/agent/ending/ending.py src/hscaffold/engine/orchestrator/run/agent/retry/__init__.py src/hscaffold/engine/orchestrator/run/agent/retry/factory/__init__.py src/hscaffold/engine/orchestrator/run/agent/retry/factory/factory.py src/hscaffold/engine/orchestrator/run/agent/retry/retry.py src/hscaffold/engine/orchestrator/worktree/handoff/handoff.py src/hscaffold/engine/orchestrator/worktree/keep/__init__.py src/hscaffold/engine/orchestrator/worktree/keep/keep.py src/hscaffold/engine/orchestrator/worktree/ownership/__init__.py src/hscaffold/engine/orchestrator/worktree/ownership/ownership.py src/hscaffold/engine/orchestrator/worktree/work/__init__.py src/hscaffold/engine/orchestrator/worktree/work/work.py src/hscaffold/engine/orchestrator/worktree/worktree.py src/hscaffold/model/engine/orchestrator/fix/__init__.py src/hscaffold/model/engine/orchestrator/fix/blocker/__init__.py src/hscaffold/model/engine/orchestrator/fix/blocker/blocker.py src/hscaffold/model/engine/orchestrator/fix/blocker/exception/__init__.py src/hscaffold/model/engine/orchestrator/fix/blocker/exception/fix_blocker_exceptions.py src/hscaffold/model/engine/orchestrator/fix/routing/__init__.py src/hscaffold/model/engine/orchestrator/fix/routing/exception/__init__.py src/hscaffold/model/engine/orchestrator/fix/routing/exception/fix_routing_exceptions.py src/hscaffold/model/engine/orchestrator/fix/routing/routing.py src/hscaffold/model/engine/orchestrator/run/agent/__init__.py src/hscaffold/model/engine/orchestrator/run/agent/enums.py src/hscaffold/model/module/ticket/verdict/__init__.py src/hscaffold/model/module/ticket/verdict/check/__init__.py src/hscaffold/model/module/ticket/verdict/check/check.py src/hscaffold/model/module/ticket/verdict/check/exception/__init__.py src/hscaffold/model/module/ticket/verdict/check/exception/verdict_check_exceptions.py src/hscaffold/model/module/ticket/verdict/enums.py src/hscaffold/model/module/ticket/verdict/page/__init__.py src/hscaffold/model/module/ticket/verdict/page/exception/__init__.py src/hscaffold/model/module/ticket/verdict/page/exception/verdict_page_exceptions.py src/hscaffold/model/module/ticket/verdict/page/page.py src/hscaffold/model/module/ticket/verdict/record/__init__.py src/hscaffold/model/module/ticket/verdict/record/exception/__init__.py src/hscaffold/model/module/ticket/verdict/record/exception/verdict_record_exceptions.py src/hscaffold/model/module/ticket/verdict/record/record.py src/hscaffold/module/rule/hook/guard/ownership/ownership.py src/hscaffold/module/ticket/done/check/check.py src/hscaffold/module/ticket/run/integration/integration.py src/hscaffold/module/ticket/run/wave/wave.py src/hscaffold/module/ticket/run/worker/worker.py src/hscaffold/module/ticket/verdict/__init__.py src/hscaffold/module/ticket/verdict/exception/__init__.py src/hscaffold/module/ticket/verdict/exception/verdict_errors.py src/hscaffold/module/ticket/verdict/record/__init__.py src/hscaffold/module/ticket/verdict/record/record.py src/hscaffold/module/ticket/verdict/verdict.py tests/engine/orchestrator/fix/router/stand_in_review.py tests/engine/orchestrator/fix/router/test_files_named.py tests/engine/orchestrator/fix/router/test_only_own.py tests/engine/orchestrator/fix/router/test_route.py tests/engine/orchestrator/run/agent/ending/test_ending.py tests/engine/orchestrator/run/agent/retry/conftest.py tests/engine/orchestrator/run/agent/retry/factory/test_factory.py tests/engine/orchestrator/run/agent/retry/stand_in_ending.py tests/engine/orchestrator/run/agent/retry/stand_in_tool.py tests/engine/orchestrator/run/agent/retry/test_retry.py tests/engine/orchestrator/worktree/handoff/test_glob.py tests/engine/orchestrator/worktree/handoff/test_tests_first.py tests/engine/orchestrator/worktree/keep/test_cleanup.py tests/engine/orchestrator/worktree/keep/test_keep.py tests/engine/orchestrator/worktree/ownership/test_ownership.py tests/engine/orchestrator/worktree/work/test_work.py tests/model/engine/orchestrator/fix/blocker/test_blocker.py tests/model/engine/orchestrator/fix/routing/test_routing.py tests/model/engine/orchestrator/run/agent/test_enums.py tests/model/module/ticket/verdict/check/test_check.py tests/model/module/ticket/verdict/page/test_page.py tests/model/module/ticket/verdict/record/test_record.py tests/model/module/ticket/verdict/test_enums.py tests/module/rule/hook/guard/ownership/test_glob.py tests/module/ticket/done/check/verdict/test_verdict.py tests/module/ticket/run/integration/test_reading.py tests/module/ticket/run/integration/test_tests_first.py tests/module/ticket/run/run/test_refusal.py tests/module/ticket/run/stand_in_worker.py tests/module/ticket/run/wave/test_final.py tests/module/ticket/run/worker/stand_in_ending.py tests/module/ticket/run/worker/test_fixer.py tests/module/ticket/run/worker/test_keep.py tests/module/ticket/run/worker/test_retry.py tests/module/ticket/run/worker/test_worker.py tests/module/ticket/verdict/exception/test_verdict_errors.py tests/module/ticket/verdict/record/test_record.py tests/module/ticket/verdict/verdict/helpers.py tests/module/ticket/verdict/verdict/test_blockers.py tests/module/ticket/verdict/verdict/test_page.py tests/module/ticket/verdict/verdict/test_route.py tests/module/ticket/verdict/verdict/test_write.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.24/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/engine/orchestrator/fix/__init__.py src/hscaffold/engine/orchestrator/fix/router/__init__.py src/hscaffold/engine/orchestrator/fix/router/router.py src/hscaffold/engine/orchestrator/run/agent/ending/__init__.py src/hscaffold/engine/orchestrator/run/agent/ending/ending.py src/hscaffold/engine/orchestrator/run/agent/retry/__init__.py src/hscaffold/engine/orchestrator/run/agent/retry/factory/__init__.py src/hscaffold/engine/orchestrator/run/agent/retry/factory/factory.py src/hscaffold/engine/orchestrator/run/agent/retry/retry.py src/hscaffold/engine/orchestrator/worktree/handoff/handoff.py src/hscaffold/engine/orchestrator/worktree/keep/__init__.py src/hscaffold/engine/orchestrator/worktree/keep/keep.py src/hscaffold/engine/orchestrator/worktree/ownership/__init__.py src/hscaffold/engine/orchestrator/worktree/ownership/ownership.py src/hscaffold/engine/orchestrator/worktree/work/__init__.py src/hscaffold/engine/orchestrator/worktree/work/work.py src/hscaffold/engine/orchestrator/worktree/worktree.py src/hscaffold/model/engine/orchestrator/fix/__init__.py src/hscaffold/model/engine/orchestrator/fix/blocker/__init__.py src/hscaffold/model/engine/orchestrator/fix/blocker/blocker.py src/hscaffold/model/engine/orchestrator/fix/blocker/exception/__init__.py src/hscaffold/model/engine/orchestrator/fix/blocker/exception/fix_blocker_exceptions.py src/hscaffold/model/engine/orchestrator/fix/routing/__init__.py src/hscaffold/model/engine/orchestrator/fix/routing/exception/__init__.py src/hscaffold/model/engine/orchestrator/fix/routing/exception/fix_routing_exceptions.py src/hscaffold/model/engine/orchestrator/fix/routing/routing.py src/hscaffold/model/engine/orchestrator/run/agent/__init__.py src/hscaffold/model/engine/orchestrator/run/agent/enums.py src/hscaffold/model/module/ticket/verdict/__init__.py src/hscaffold/model/module/ticket/verdict/check/__init__.py src/hscaffold/model/module/ticket/verdict/check/check.py src/hscaffold/model/module/ticket/verdict/check/exception/__init__.py src/hscaffold/model/module/ticket/verdict/check/exception/verdict_check_exceptions.py src/hscaffold/model/module/ticket/verdict/enums.py src/hscaffold/model/module/ticket/verdict/page/__init__.py src/hscaffold/model/module/ticket/verdict/page/exception/__init__.py src/hscaffold/model/module/ticket/verdict/page/exception/verdict_page_exceptions.py src/hscaffold/model/module/ticket/verdict/page/page.py src/hscaffold/model/module/ticket/verdict/record/__init__.py src/hscaffold/model/module/ticket/verdict/record/exception/__init__.py src/hscaffold/model/module/ticket/verdict/record/exception/verdict_record_exceptions.py src/hscaffold/model/module/ticket/verdict/record/record.py src/hscaffold/module/rule/hook/guard/ownership/ownership.py src/hscaffold/module/ticket/done/check/check.py src/hscaffold/module/ticket/run/integration/integration.py src/hscaffold/module/ticket/run/wave/wave.py src/hscaffold/module/ticket/run/worker/worker.py src/hscaffold/module/ticket/verdict/__init__.py src/hscaffold/module/ticket/verdict/exception/__init__.py src/hscaffold/module/ticket/verdict/exception/verdict_errors.py src/hscaffold/module/ticket/verdict/record/__init__.py src/hscaffold/module/ticket/verdict/record/record.py src/hscaffold/module/ticket/verdict/verdict.py tests/engine/orchestrator/fix/router/stand_in_review.py tests/engine/orchestrator/fix/router/test_files_named.py tests/engine/orchestrator/fix/router/test_only_own.py tests/engine/orchestrator/fix/router/test_route.py tests/engine/orchestrator/run/agent/ending/test_ending.py tests/engine/orchestrator/run/agent/retry/conftest.py tests/engine/orchestrator/run/agent/retry/factory/test_factory.py tests/engine/orchestrator/run/agent/retry/stand_in_ending.py tests/engine/orchestrator/run/agent/retry/stand_in_tool.py tests/engine/orchestrator/run/agent/retry/test_retry.py tests/engine/orchestrator/worktree/handoff/test_glob.py tests/engine/orchestrator/worktree/handoff/test_tests_first.py tests/engine/orchestrator/worktree/keep/test_cleanup.py tests/engine/orchestrator/worktree/keep/test_keep.py tests/engine/orchestrator/worktree/ownership/test_ownership.py tests/engine/orchestrator/worktree/work/test_work.py tests/model/engine/orchestrator/fix/blocker/test_blocker.py tests/model/engine/orchestrator/fix/routing/test_routing.py tests/model/engine/orchestrator/run/agent/test_enums.py tests/model/module/ticket/verdict/check/test_check.py tests/model/module/ticket/verdict/page/test_page.py tests/model/module/ticket/verdict/record/test_record.py tests/model/module/ticket/verdict/test_enums.py tests/module/rule/hook/guard/ownership/test_glob.py tests/module/ticket/done/check/verdict/test_verdict.py tests/module/ticket/run/integration/test_reading.py tests/module/ticket/run/integration/test_tests_first.py tests/module/ticket/run/run/test_refusal.py tests/module/ticket/run/stand_in_worker.py tests/module/ticket/run/wave/test_final.py tests/module/ticket/run/worker/stand_in_ending.py tests/module/ticket/run/worker/test_fixer.py tests/module/ticket/run/worker/test_keep.py tests/module/ticket/run/worker/test_retry.py tests/module/ticket/run/worker/test_worker.py tests/module/ticket/verdict/exception/test_verdict_errors.py tests/module/ticket/verdict/record/test_record.py tests/module/ticket/verdict/verdict/helpers.py tests/module/ticket/verdict/verdict/test_blockers.py tests/module/ticket/verdict/verdict/test_page.py tests/module/ticket/verdict/verdict/test_route.py tests/module/ticket/verdict/verdict/test_write.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.24/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.24/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-61960-2y_uqndd-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.24/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T5.24/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T5.24",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.24/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T5.24",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.24/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

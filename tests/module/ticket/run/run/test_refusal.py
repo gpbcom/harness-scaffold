@@ -9,6 +9,7 @@ from pydantic import JsonValue
 
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.engine.orchestrator.run.journal.journal import JournalRecorder
+from hscaffold.engine.orchestrator.worktree.worktree import WorktreeFolder
 from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
 from hscaffold.module.ticket.exception import SETicketPlanNotApproved
 from hscaffold.module.ticket.run.exception import SETicketRunPathMissing, SETicketRunTaskFailed
@@ -104,4 +105,6 @@ class TestTicketRunRefusal:
         assert states["K01"] == "integrated"
         assert states["K03"] == "pending"
         assert runner.exit_code == ExitCode.FAILURE
-        assert len(worktrees(root)) == 1
+        kept = WorktreeFolder(root, TICKET).keep.kept()
+        assert [path.name for path in kept] == [f"{TICKET}-K02"]
+        assert len(worktrees(root)) == 2

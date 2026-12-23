@@ -7,6 +7,7 @@ from typing import ClassVar, Optional, Tuple
 
 # First-party imports
 from hscaffold.engine.orchestrator.run.graph.exception import SEGraphError
+from hscaffold.engine.orchestrator.worktree.ownership.ownership import FileOwnership
 from hscaffold.engine.orchestrator.worktree.worktree import WorktreeFolder
 from hscaffold.model.core.config.rule.hook.config import RuleHooksConfig
 from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
@@ -107,17 +108,12 @@ class GuardOwnershipHook(GuardHook):
             relative (str): The POSIX path, relative to the root.
 
         Returns:
-            bool: ``True`` when an entry of the task's files is the path or a folder above it.
+            bool: ``True`` when an entry of the task's files, read through ``FileOwnership``, owns the path.
         """
-        target = relative.casefold()
-        for entry in task.files:
-            owned = entry.replace("\\", "/").strip().casefold().rstrip("/")
-            while owned.startswith("./"):
-                owned = owned[2:]
-            if owned and (target == owned or target.startswith(f"{owned}/")):
-                self.logger.debug("The task %s owns a path.", task.id)
-                return True
-        return False
+        owned = FileOwnership({task.id: list(task.files)}).owns(task.id, relative)
+        if owned:
+            self.logger.debug("The task %s owns a path.", task.id)
+        return owned
 
     def _unreadable(self, plan: TicketPlanFile) -> HookDecision:
         """Build the refusal of a plan that cannot be read.

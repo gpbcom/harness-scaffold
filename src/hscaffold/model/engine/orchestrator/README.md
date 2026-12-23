@@ -20,7 +20,9 @@
 > (T5.01), the worktree, the hand-off, the integration result and the Git refusal (T5.03), the run journal (T5.04), the
 > progress report (T5.05) and the credit check (T5.14). The code that uses them is in
 > [`engine/orchestrator/`](../../../engine/orchestrator/README.md). The models of the agent run itself (request,
-> result, output) are not here: they are in the adapters' models, `model/extension/adapter/ai/run/`.
+> result, output) are not here: they are in the adapters' models, `model/extension/adapter/ai/run/`. T5.24 adds
+> `FixBlocker` and `FixRouting`, the blocking problems routed to the owners of their files, and `AgentEndCause`, the
+> cause of an agent run that ends without its result, with their exceptions.
 
 ## 📑 Table of contents
 
@@ -324,7 +326,12 @@ orchestrator/
 ├── __init__.py                        # Package marker, no code
 ├── limit/
 │   └── credit/                        # The credit models: budget, policy, share, grant, hold, wait (own README)
+├── fix/
+│   ├── blocker/                       # FixBlocker: one blocking problem, with its file, line and text, with exception/
+│   └── routing/                       # FixRouting: the blockers of one fix round per owner, with exception/
 ├── run/
+│   ├── agent/
+│   │   └── enums.py                   # AgentEndCause: no-answer, out-of-context, turn-limit
 │   ├── command/
 │   │   ├── enums.py                   # FixedCommandStatus: done, failed
 │   │   └── result/                    # FixedCommandResult and its exception

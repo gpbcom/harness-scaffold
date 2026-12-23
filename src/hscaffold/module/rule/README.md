@@ -592,6 +592,13 @@ The hook sets come from [`HookSetFile.installed`](hook/set/set.py): for each lan
 `pack.<pack>.hook-set` of [`conf/app.yaml`](../../conf/app.yaml) for a pack shipped with the engine, or the
 `hook/hook-set.yaml` beside the module of a pack that is not shipped. A pack without one has no set.
 
+### Reading the file ownership
+
+The ownership guard reads the `files` globs of the wave plan through
+[`FileOwnership`](../../engine/orchestrator/worktree/ownership/ownership.py), the same reading the integration of the
+engine uses. A brace group such as `src/{a,b}/*.py` therefore means the same to the guard and to the integration, and
+the paths are compared case-folded ([BR-F5-03](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-03-a-file-is-owned-by-one-task-per-wave.md)).
+
 ### The status line
 
 `hscaffold status-line` ([`StatusLineCommand`](../../command/rule/status.py)) calls

@@ -30,6 +30,8 @@
 > roadmap by [UC-F5-01](../../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-01-open-a-ticket-from-the-roadmap.md),
 > and the done check by [UC-F5-05](../../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md).
 
+T5.24 adds `VerdictRecord`, the whole verdict of a done check (the content of `verdict.json`), `VerdictCheck`, one check of it, `VerdictPage`, one page of whole checks, and `CheckStatus`, the status of a check, with their exceptions.
+
 ## 📑 Table of contents
 
 - [🔭 Overview](#-overview)
@@ -422,6 +424,11 @@ ticket/
 │       └── exception/                        # The exceptions of the call
 │           ├── __init__.py                   # Re-exports the exceptions of the call
 │           └── agent_call_exceptions.py      # SEInvalidAgentCallException and its fields
+├── verdict/                                  # The verdict file of a done check (REQ-T06-12)
+│   ├── enums.py                              # CheckStatus: failed, passed, skipped, timed-out
+│   ├── check/                                # VerdictCheck, one check of the verdict, with exception/
+│   ├── page/                                 # VerdictPage, one page of whole checks, with exception/
+│   └── record/                               # VerdictRecord, the whole verdict, with exception/
 └── row/                                      # RoadmapTicketRow, one row of the roadmap
     ├── __init__.py                           # Package marker, no code
     ├── row.py                                # RoadmapTicketRow, its ID_PATTERN and its validators

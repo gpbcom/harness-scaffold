@@ -160,6 +160,7 @@ happened, so that each problem is closed once and never met twice
 | [L-158](#l-158) | 2026-12-22 | pytest's shared temporary folder deleted under a long check run | 🟢 Closed |
 | [L-159](#l-159) | 2026-12-22 | A script develop added reached the ticket homes without its executable bit | 🟢 Closed |
 | [L-160](#l-160) | 2026-12-22 | fixup run from the main checkout refused a ticket with its own home | 🟢 Closed |
+| [L-161](#l-161) | 2026-12-23 | A run stopped by hand left its agents' API throttle slots held | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -2321,3 +2322,18 @@ happened, so that each problem is closed once and never met twice
   to feature/<ID>.
 - **Test:** `tests/harness/ticket_tree/fixups/test_ticket_tree_fixup.py`
 - **Rule:** [TKT-5](../../.claude/rules/tickets.md#tkt-5)
+
+### <a id="l-161"></a>L-161: A run stopped by hand left its agents' API throttle slots held
+
+- **Status:** 🟢 Closed
+- **Seen:** the paused ticket workflows of 2026-12-23
+- **What happened:** Four agents of workflow runs paused by hand held 4 of the 10 API throttle slots after their run
+  stopped, until each was released by hand by piping its agent id into throttle.py stop.
+- **Cause:** Stopping a Workflow task kills its agents with no SubagentStop hook, so their throttle.py hold processes
+  kept the slots until max_hold_s or the end of the session, and progress.py stop only wrote the hand stop in the
+  journal.
+- **Fix:** progress.py stop gives back, through ApiThrottle.release, the slot of every agent that the run's journal
+  shows started and never finished (RunJournal.unfinished_agents), on every call, so a second call finds no holder and
+  releases nothing.
+- **Test:** `tests/harness/progress/test_progress_stop.py`
+- **Rule:** [TKT-35](../../.claude/rules/tickets.md#tkt-35)

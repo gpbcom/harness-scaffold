@@ -23,6 +23,7 @@ from bootstrap_harness.reports.progress.report.progress_report import ProgressRe
 from bootstrap_harness.reports.progress.timings.timings_report import TimingsReport
 from bootstrap_harness.reports.progress.timings.timings_writer import TimingsWriter
 from bootstrap_harness.reports.progress.transcripts.transcript_reader import TranscriptReader
+from bootstrap_harness.throttle.api_throttle import ApiThrottle
 
 
 class ProgressCommand(HarnessCommand):
@@ -112,8 +113,9 @@ on (harness and fix branches, the tickets' branch, the rest). The window starts 
     python3 .claude/scripts/reports/progress.py stop --run <run id> [--reason <text>]
 
 ``stop`` records in the journal of the run that the person stopped it by hand (a ``stopped-by-hand`` line with
-its time and ``--reason``), so that the report shows ⏹️ stopped by hand. Run twice, it prints ``already recorded``
-and adds nothing (TKT-23). It exits 2 without ``--run`` and 1 when the run is not found.
+its time and ``--reason``), so that the report shows ⏹️ stopped by hand, and gives back the API throttle slots its
+agents that never finished still hold, since a stopped agent gets no SubagentStop hook (TKT-35). Run twice, it prints
+``already recorded`` and adds nothing (TKT-23). It exits 2 without ``--run`` and 1 when the run is not found.
 
 Tokens count each API call once: a transcript writes one row per content block of a reply, each with the reply's
 whole usage, so the rows of one message id are counted once.
@@ -274,8 +276,35 @@ bars 🟦 in progress 🟩 complete ▫️ left |
         print("\n".join(added) if added else "already recorded")
         return 0
 
+    def _release_slots(self, run: Path) -> int:
+        """Give back the API throttle slots that the agents of a run stopped by hand still hold.
+
+        Args:
+            run (Path): The folder of the run.
+
+        Returns:
+            int: The number of slots released, 0 when none is held or the throttle cannot be reached.
+
+        Notes:
+            - **Only the run's own agents are released**: the ids its journal shows started and never finished, so an
+              agent of another run keeps its slot.
+            - A stopped agent gets no SubagentStop hook, so without this its slot stays held until ``max_hold_s`` or
+              the end of the session (TKT-35). Run again, it finds no holder left and releases nothing (TKT-23).
+        """
+        agent_ids = RunJournal(self.logger).unfinished_agents(run)
+        released = 0
+        try:
+            throttle = ApiThrottle()
+            root = self.paths.main_checkout()
+            for agent_id in agent_ids:
+                released += throttle.release(root, agent_id)
+        except OSError as error:
+            self.logger.warning("The API throttle slots of run %s are not released (%s).", run.name, error)
+        self.logger.info("Released %d running slots of the agents of run %s.", released, run.name)
+        return released
+
     def _stop(self, args: List[str]) -> int:
-        """Record that the person stopped a run by hand.
+        """Record that the person stopped a run by hand, and give back its unfinished agents' API throttle slots.
 
         Args:
             args (List[str]): The command line arguments, ``stop`` first.
@@ -295,6 +324,9 @@ bars 🟦 in progress 🟩 complete ▫️ left |
             print(f"recorded the stop of run {run_id}")
         else:
             print("already recorded")
+        released = self._release_slots(run)
+        if released:
+            print(f"released {released} API throttle slots of its unfinished agents")
         return 0
 
     def _follow(self, run: Path, every: int, once: bool) -> int:

@@ -37,6 +37,9 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   error (`StopFailure`, after which no `SubagentStop` comes), when the session that started it ends, after `max_hold_s`,
   or when its holder dies: the kernel releases a `flock` when its process ends, `SIGKILL` included, so no lock outlives
   its holder (TKT-27).
+- **A run stopped by hand gives its agents' slots back when the stop is recorded**: its agents are killed with no
+  `SubagentStop`, so `progress.py stop --run <run id>` releases the slot of every agent that the run's journal shows
+  started and not finished, and of no other run's agent; run again, it releases nothing (TKT-23).
 - **The throttle never blocks the work by its own failure**: every hook exits 0; an agent held past `wait_limit_s`
   (below the hook's timeout of 1,800 s) starts anyway with a warning, as does one whose holder cannot start.
   `HS_THROTTLE=0` turns it off.
@@ -72,4 +75,5 @@ slot, another error releases the slot and holds nothing, a running agent is neve
 limit starts anyway, and the report names a waiting agent and why. `tests/harness/wiring/test_harness_settings.py`
 fails when `.claude/settings.json` does not run the three hooks for every agent, and
 `tests/harness/progress/report/test_progress_report.py` when the report does not show an agent waiting for the
-throttle.
+throttle, and `tests/harness/progress/test_progress_stop.py` when recording a hand stop leaves the slots of the run's
+unfinished agents held, or releases another run's.

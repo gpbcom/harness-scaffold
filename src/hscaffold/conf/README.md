@@ -161,6 +161,36 @@ serves each agent kind comes from `orchestrator.routing` ([BR-F5-13](../../../do
 A pack cannot remove the plan's approval, the person's code review or the other controls of the person
 ([BR-F5-12](../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-12-no-workflow-pack-removes-the-person-s-controls.md)).
 
+#### The quick and thorough packs
+
+Two packs ship beside `default`, both of them data in the same `workflow-pack` section
+([REQ-T06-15](../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-15-quick-and-thorough-packs-beside-the-default.md)):
+
+| Pack | What it adds to or removes from `default` | Its steps, in order |
+| --- | --- | --- |
+| `quick` | Removes the reviewer and explainer agent steps of `default`, and replaces its waves with one implementing agent at a time (`max-agents: 1`), with the tests written first. The two rounds of the done check are kept | Plan, plan approval, start gate, implement (one agent), integrate, done check, code review, finish |
+| `thorough` | A second planner's reading of the plan, five review lenses (specifications, tests, security, performance and readability) and a third round of review and checks | Plan, plan reading, plan approval, start gate, waves, integrate, done check (three rounds), five reviews, explain, code review, finish |
+
+Both keep the person's controls: the plan's approval and the code review stop for the person, as in `default`
+([BR-F5-12](../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-12-no-workflow-pack-removes-the-person-s-controls.md)).
+Neither names a provider, an AI coding tool or a model: each asks for an agent kind, a tier and a reasoning level only
+([BR-F5-13](../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-13-a-workflow-pack-names-no-provider-tool-or-model.md)).
+
+#### The size proposal
+
+The `workflow-proposal` section of [`app.yaml`](app.yaml) maps the size of a ticket in the ticket graph to the pack it
+proposes ([UC-F5-12](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-12-choose-the-workflow-pack-of-a-ticket.md)):
+
+| Size | Proposed pack |
+| --- | --- |
+| `S` | `quick` |
+| `L` | `thorough` |
+| Any other size | `default` |
+
+The person confirms the proposal: an agent never changes the pack of a ticket, and a project that pins nothing keeps
+`default` ([D43](../../../docs/specs/06-decisions/technical/d43-workflows-as-provider-neutral-data.md)). The
+`workflow-proposal` section has no `default` entry, so `default` applies to every size it does not name.
+
 ### The document icons
 
 The `document-icons` section holds the one list of icons that every generated document takes its icons from

@@ -153,6 +153,14 @@ setup, rule, spec, ticket and board. Nothing imports it except the console scrip
   does not prove itself on its examples stops the install, and a rule is turned off only with its reason
   ([UC-F7-09](../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-09-choose-the-rule-packs-of-a-project.md),
   [BR-F7-06](../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-06-every-rule-proves-itself-on-its-examples.md)).
+- **The person chooses the workflow pack of a ticket.** `ticket plan ID --workflow <pack>` plans the ticket with the named
+  pack, such as `quick` or `thorough`. Without the option, the pack is proposed from the ticket's size, and the person is
+  asked in a terminal, the recommended option first. A ticket keeps `default`, or the pack that `orchestrator.workflow`
+  pins, unless the person confirms ([UC-F5-12](../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-12-choose-the-workflow-pack-of-a-ticket.md),
+  [BR-F5-12](../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-12-no-workflow-pack-removes-the-person-s-controls.md),
+  [REQ-T06-15](../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-15-quick-and-thorough-packs-beside-the-default.md)).
+  A named pack that is missing or fails its check ends the command with a message naming the pack and a non-zero exit
+  code, and nothing is planned. A pack names no provider, tool or model ([BR-F5-13](../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-13-a-workflow-pack-names-no-provider-tool-or-model.md)).
 - **Scripts can rely on the output.** Standard output and the exit codes are the contract, so a CI step or a hook can
   parse them ([I-T01-01](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md)).
   Standard output is the same at every log level: `HSCAFFOLD_LOG_LEVEL` only changes what goes to stderr
@@ -681,7 +689,9 @@ each command in the order `HscaffoldCommand.application()` registers it.
       `asyncio.run`;
     - `plan ID`, `plan_ticket`, calls `TicketPlanning` in [`module/ticket/plan/`](../module/ticket/plan/planning.py),
       which writes the `PLAN.md` of the ticket as a task graph, awaiting approval (UC-F5-02). Its coroutine `plan` runs
-      once with `asyncio.run`;
+      once with `asyncio.run`. The option `--workflow <pack>` names the workflow pack the ticket is planned with, such as
+      `quick` or `thorough`; without it the pack is proposed and asked for in a terminal, as described in the business logic.
+      The command class holds no logic: it only passes the option to `TicketGroupPlanning.plan`;
     - `run ID`, `run_ticket`, builds a `TicketRun` with `TicketRunFactory` in
       [`module/ticket/run/factory/`](../module/ticket/run/factory/factory.py), executes it with `asyncio.run` and leaves
       with its exit code. The run walks the waves of the approved plan, and its files are left uncommitted: nothing is
@@ -981,6 +991,7 @@ uv run hscaffold credentials show github
 uv run hscaffold credentials remove github
 uv run hscaffold ticket open T5.06
 uv run hscaffold ticket plan T5.06
+uv run hscaffold ticket plan T5.06 --workflow quick
 uv run hscaffold ticket run T5.06
 uv run hscaffold ticket approve E1.1
 uv run hscaffold board branches

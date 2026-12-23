@@ -28,7 +28,9 @@
 > level and the turns, each `not known` when it cannot be read, and by T5.23 for the claim of a ticket by the verified
 > person (`TicketAssignee`, `TicketAssigneePage` and the `SETicketAssignee*` errors, in `assignee/`) and the assignee
 > condition of the start rule (`StartAssignee`), and by T6.10 for the team condition of the start rule across every
-> person's open tickets, pull requests and records (`StartTeam`, `PullRequestChanges`, `StartPublication`).
+> person's open tickets, pull requests and records (`StartTeam`, `PullRequestChanges`, `StartPublication`), and by
+> T5.18 for the workflow pack a ticket is planned with (`WorkflowPackProposal` and `TicketPackSelection`, in `pack/`),
+> with the `**Workflow:**` line of `PLAN.md`.
 
 ## 📑 Table of contents
 
@@ -69,9 +71,11 @@ files of one ticket folder, `docs/tickets/<ID>/`.
 | Open a ticket from its roadmap row, and write its page | [UC-F5-01](../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-01-open-a-ticket-from-the-roadmap.md) |
 | Plan a ticket as a task graph, for the person to approve | [UC-F5-02](../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-02-plan-a-ticket-as-a-task-graph.md) |
 | Approve a plan before anything is built | [UC-F5-03](../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-03-approve-a-plan.md) |
+| Choose the workflow pack of a ticket, `default` unless the person chooses | [UC-F5-12](../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-12-choose-the-workflow-pack-of-a-ticket.md) |
 | Nothing is built before a person approves the plan | [BR-F5-01](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-01-nothing-is-built-before-a-person-approves-the-plan.md) |
 | A plan that seems to miss something is asked about, never refused | [BR-F5-14](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-14-the-plan-check-asks-about-what-a-plan-seems-to-miss.md) |
 | A ticket states nothing the specifications and the roadmap do not state | [BR-F5-06](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-06-a-ticket-states-nothing-the-specifications-and-the-roadmap-do-not-state.md) |
+| No workflow pack removes the person's controls: a pack never changes a ticket without confirmation | [BR-F5-12](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-12-no-workflow-pack-removes-the-person-s-controls.md) |
 | The plan view that the person reads | [S-F5-02](../../../../docs/specs/02-functional/f05-tickets/screens/s-f5-02-plan-view.md) |
 | Run an approved plan wave by wave, until every task is integrated | [UC-F5-04](../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md) |
 | Tests come first: a test-writer's tests load before its hand-off | [BR-F5-02](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-02-tests-come-first.md) |
@@ -409,6 +413,55 @@ judges the group, so that the start rule's assignee condition knows the tickets 
    Without a terminal, or when the plan is already approved, each question is printed as one warning line and nothing
    is asked. When the input ends during the questions, the rest become warnings. The questions never refuse the plan,
    and the command keeps its exit code.
+
+### Choosing a workflow pack
+
+A ticket is planned with a workflow pack: `default`, which is today's plan, `quick` for a small ticket or `thorough` for
+a risky one ([UC-F5-12](../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-12-choose-the-workflow-pack-of-a-ticket.md),
+[REQ-T06-15](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-15-quick-and-thorough-packs-beside-the-default.md)).
+The packs are data: each one is a provider-neutral file of its steps ([D43](../../../../docs/specs/06-decisions/technical/d43-workflows-as-provider-neutral-data.md)).
+
+```mermaid
+flowchart TD
+    A["hscaffold ticket plan ID"] --> B{"Pack named?"}
+    B -->|"yes"| C{"Pack installed and valid?"}
+    C -->|"no"| E1["Error: pack and problem named, nothing planned"]
+    C -->|"yes"| G["Plan with the pack"]
+    B -->|"no"| D["Read the ticket size, propose a pack"]
+    D --> F{"A terminal to ask?"}
+    F -->|"no"| W["Warning: use the set pack or default"]
+    W --> G
+    F -->|"yes"| H["Ask, recommended option first"]
+    H --> G
+    G --> I["Write PLAN.md with the pack and its version"]
+```
+
+1. **The proposal.** [`WorkflowPackProposal`](pack/proposal/proposal.py) reads the size of the ticket from the ticket
+   graph, through the roadmap reader, and maps it to a pack with the `workflow-proposal` section of `app.yaml`: `S` gives
+   `quick` and `L` gives `thorough`. A ticket with no size, or a size with no pack, proposes nothing. The proposal costs
+   no AI call.
+2. **The selection.** [`TicketPackSelection`](pack/selection/selection.py) decides the pack of one plan, in this order:
+   - **A named pack** (`--workflow <pack>`) is used as it is. It is checked first: a pack that is missing, unreadable,
+     invalid or whose `engine` range excludes the running engine is refused by `SETicketPackRefused`, which names the
+     pack and the problem, and nothing is planned.
+   - **A proposal** is asked with the recommended option first, the proposed pack, then the pack the ticket keeps.
+     The person's answer is the pack.
+   - **No terminal** to ask: the pack already set for the ticket, or `default`, is used, and the proposal is printed as
+     a warning. This is today's behaviour, so a script never blocks.
+   - **The pack recorded by a plan** is read back by `TicketPackSelection.recorded`, so that the run follows the pack the
+     plan names ([FL-F5-02](../../../../docs/specs/02-functional/f05-tickets/flows/fl-f5-02-run-a-ticket.md)).
+3. **The plan.** [`TicketPlanning`](plan/planning.py) plans the ticket with the chosen pack, and
+   [`TicketPlanFile`](plan/document/document.py) writes the line `**Workflow:** `<pack>` version <version>` into
+   `PLAN.md`, outside the view, so that the fingerprint and the json block do not hold it. The plan view of
+   [S-F5-02](../../../../docs/specs/02-functional/f05-tickets/screens/s-f5-02-plan-view.md) prints the same line as
+   `Workflow: <pack> <version>`.
+4. **A plan already there.** An approved plan is refused with `SETicketPlanApproved`, and is never replaced. A plan
+   awaiting approval is shown as it is and keeps its recorded pack: when another pack is named with `--workflow`, the
+   warning `KEPT_PACK_LINE` says so and nothing is written. Replacing the plan's pack (UC-F5-12, alternative 4) is not
+   delivered by this ticket.
+
+The rules are those of [BR-F5-12](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-12-no-workflow-pack-removes-the-person-s-controls.md):
+a ticket never changes pack without the person's confirmation, and a pack never removes an approval, a check or a review.
 
 ### Approving a plan
 
@@ -1055,6 +1108,10 @@ ticket/
 │   ├── opening.py                  # TicketOpening: renders and writes TICKET.md, and writes PROGRESS.md
 │   ├── check/check.py              # TicketCheck: the problems of a TICKET.md, the specification IDs and their pages
 │   └── roadmap/roadmap.py          # Roadmap: the ticket rows of the phase pages and their prerequisites
+├── pack/                           # The workflow pack of a ticket (UC-F5-12), see Choosing a workflow pack
+│   ├── proposal/proposal.py        # WorkflowPackProposal: the pack that the size of a ticket proposes
+│   ├── selection/selection.py      # TicketPackSelection: the named, proposed or kept pack, and the recorded one
+│   └── exception/ticket_pack_errors.py # SETicketPackError and its family, each refusal of a pack
 ├── plan/                           # Planning a ticket (UC-F5-02) and approving it (UC-F5-03)
 │   ├── planning.py                 # TicketPlanning: asks the planner, arranges, writes PLAN.md, shows the view
 │   ├── approval/gate.py            # PlanApprovalGate: the approval check that run meets first
@@ -1208,6 +1265,9 @@ terminal, and `await TicketGroupApproval(root).approve(refs)` is its flow. Both 
 | | `harness()` | Loads `harness.yaml`, and refuses a project whose `modules.tickets` is false |
 | `TicketAgent` | `adapter_for(config)` | Gives the adapter injected, else the one of the first tool of `ai-tools`, or raises `SETicketToolMissing` |
 | | `ask(config, kind, id, template, values)` | Fills the template, runs one agent of that kind through `AgentRunFactory`, limited to the read-only tools of `AgentRunRequestBuilder`, and returns its structured answer. A run may last `TIMEOUT_S`, 1800 seconds. A run that does not end `done`, or has no result, raises `SETicketAgentAnswerInvalid` |
+| `WorkflowPackProposal` | `propose(ticket_id)` | Gives the pack that the size of a ticket proposes, or `None` when it has no size or no pack |
+| `TicketPackSelection` | `select(ticket_id, config, named, ask)` | Gives the pack to plan a ticket with: the named one, the answered proposal, or the kept one with a warning, or raises `SETicketPackRefused` |
+| | `recorded(plan)` | Reads the pack that a plan records, as its run does |
 | `TicketOpening` | `open_ticket(id)` | Is `ticket open`: writes `TICKET.md` and `PROGRESS.md`, and returns `SUCCESS` |
 | | `render(row, roadmap_link, items, draft)` | Writes the page, its sections in order |
 | | `prompt_path()` | Gives the prompt of the ticket-writer |

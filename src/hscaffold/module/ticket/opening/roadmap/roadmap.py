@@ -10,6 +10,9 @@ from re import Pattern
 from re import compile as compile_pattern
 from typing import ClassVar, Dict, List, Optional, Tuple
 
+# Third-party imports
+from pydantic import JsonValue
+
 # First-party imports
 from hscaffold.core.file.text.exception import SETextFileUnreadable
 from hscaffold.core.file.text.text import TextFile
@@ -241,14 +244,14 @@ class Roadmap:
         self.logger.debug("Sorting %s as phase %s, number %s.", ticket_id, phase, number)
         return int(phase), int(number)
 
-    def _graph(self) -> Dict[str, List[str]]:
-        """Read the ticket graph once.
+    def _entries(self) -> Dict[str, JsonValue]:
+        """Load the ticket graph and give its entries.
 
         Returns:
-            Dict[str, List[str]]: The prerequisites of each ticket that has a valid entry, by ticket ID.
+            Dict[str, JsonValue]: The entry of each ticket, by ticket ID, empty when the graph holds no ``tickets`` map.
 
         Raises:
-            SETicketRoadmapUnreadable: If the graph is missing or malformed.
+            SETicketRoadmapUnreadable: If the graph is missing or not JSON.
         """
         path = self.root / self.PHASES_FOLDER / self.GRAPH_FILE
         try:
@@ -260,8 +263,21 @@ class Roadmap:
                 f"Check {self.GRAPH_FILE} in {self.PHASES_FOLDER}.",
             ) from error
         tickets = data.get("tickets") if isinstance(data, dict) else None
+        entries = tickets if isinstance(tickets, dict) else {}
+        self.logger.debug("Loaded %d entries of the ticket graph.", len(entries))
+        return entries
+
+    def _graph(self) -> Dict[str, List[str]]:
+        """Read the ticket graph once.
+
+        Returns:
+            Dict[str, List[str]]: The prerequisites of each ticket that has a valid entry, by ticket ID.
+
+        Raises:
+            SETicketRoadmapUnreadable: If the graph is missing or malformed.
+        """
         graph: Dict[str, List[str]] = {}
-        for ticket_id, entry in tickets.items() if isinstance(tickets, dict) else []:
+        for ticket_id, entry in self._entries().items():
             deps = entry.get("deps") if isinstance(entry, dict) else None
             if isinstance(deps, list) and all(isinstance(item, str) for item in deps):
                 graph[str(ticket_id)] = [str(item) for item in deps]
@@ -325,6 +341,27 @@ class Roadmap:
             raise SETicketUnknown(f"Unknown ticket {ticket_id}.", action)
         self.logger.info("Found the row of %s.", ticket_id)
         return RoadmapTicketRow(**fields, prerequisites=self._prerequisites(ticket_id))
+
+    def size(self, ticket_id: str) -> Optional[str]:
+        """Read the size of a ticket from the ticket graph.
+
+        Args:
+            ticket_id (str): The ticket ID, as ``T5.06``.
+
+        Returns:
+            Optional[str]: The size, stripped, or ``None`` when the graph holds no entry or no text size for the ticket.
+
+        Raises:
+            SETicketRoadmapUnreadable: If the graph is missing or not JSON.
+        """
+        entry = self._entries().get(ticket_id)
+        size = entry.get("size") if isinstance(entry, dict) else None
+        found = size.strip() if isinstance(size, str) else ""
+        if not found:
+            self.logger.debug("The ticket graph holds no size for %s.", ticket_id)
+            return None
+        self.logger.debug("%s has size %s.", ticket_id, found)
+        return found
 
     def rows(self) -> List[RoadmapTicketRow]:
         """Read every ticket row, with its prerequisites, the graph read once.

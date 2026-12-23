@@ -188,3 +188,6 @@ class TestCiWorkflow:
     @pytest.mark.parametrize("name", ["ci.yml", "gitflow.yml", "automerge.yml"])
     def test_every_job_has_a_time_limit(self, name: str) -> None:
         assert all("timeout-minutes" in body for body in jobs(name).values())
+
+    def test_the_test_job_leaves_room_above_its_slowest_runs(self) -> None:
+        assert cast(int, jobs("ci.yml")["checks"]["timeout-minutes"]) >= 30

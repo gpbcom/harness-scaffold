@@ -168,6 +168,7 @@ happened, so that each problem is closed once and never met twice
 | [L-166](#l-166) | 2026-12-23 | A changed integrated task was skipped on re-run | 🟢 Closed |
 | [L-167](#l-167) | 2026-12-23 | The start rule let a second run start on a live ticket | 🟢 Closed |
 | [L-168](#l-168) | 2026-12-23 | The plan check refused a plan past 99 tasks | 🟢 Closed |
+| [L-169](#l-169) | 2026-12-23 | The Python test job's 20-minute limit cut a passing run | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -2449,3 +2450,16 @@ happened, so that each problem is closed once and never met twice
   K1, K, k01 and T01 are still refused.
 - **Test:** `tests/harness/check_plan/test_check_plan.py`, `tests/harness/check_plan/order/test_task_order.py`
 - **Rule:** [TKT-3](../../.claude/rules/tickets.md#tkt-3)
+
+### <a id="l-169"></a>L-169: The Python test job's 20-minute limit cut a passing run
+
+- **Status:** 🟢 Closed
+- **Seen:** #500 (T9.07, T7.09, T5.20)
+- **What happened:** The ubuntu-latest Python 3.11 job of ci.yml was cancelled at its 20-minute limit while its tests
+  were still passing: recent runs took 15 to 19 minutes, so a slow runner held the merge until a re-run.
+- **Cause:** The checks job's timeout-minutes was set when the suite was smaller and nothing checked that it stays above
+  the slowest runs.
+- **Fix:** ci.yml gives the checks job 30 minutes, and a test of tests/ci/workflows/test_ci_workflow.py keeps it at 30
+  at least.
+- **Test:** `tests/ci/workflows/test_ci_workflow.py`
+- **Rule:** [TKT-15](../../.claude/rules/tickets.md#tkt-15)

@@ -1,0 +1,78 @@
+{
+ "ticket": "T6.04",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T6.04/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/command/board/board.py src/hscaffold/command/board/publish.py src/hscaffold/module/board/publication/__init__.py src/hscaffold/module/board/publication/branch/__init__.py src/hscaffold/module/board/publication/branch/branch.py src/hscaffold/module/board/publication/exception/__init__.py src/hscaffold/module/board/publication/exception/publication_errors.py src/hscaffold/module/board/publication/publication.py tests/command/board/publish/test_publish.py tests/module/board/publication/branch/test_branch.py tests/module/board/publication/exception/test_publication_errors.py tests/module/board/publication/publication/conftest.py tests/module/board/publication/publication/stand_in_host.py tests/module/board/publication/publication/test_failure.py tests/module/board/publication/publication/test_host.py tests/module/board/publication/publication/test_plain.py tests/module/board/publication/publication/test_refusal.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T6.04/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/command/board/board.py src/hscaffold/command/board/publish.py src/hscaffold/module/board/publication/__init__.py src/hscaffold/module/board/publication/branch/__init__.py src/hscaffold/module/board/publication/branch/branch.py src/hscaffold/module/board/publication/exception/__init__.py src/hscaffold/module/board/publication/exception/publication_errors.py src/hscaffold/module/board/publication/publication.py tests/command/board/publish/test_publish.py tests/module/board/publication/branch/test_branch.py tests/module/board/publication/exception/test_publication_errors.py tests/module/board/publication/publication/conftest.py tests/module/board/publication/publication/stand_in_host.py tests/module/board/publication/publication/test_failure.py tests/module/board/publication/publication/test_host.py tests/module/board/publication/publication/test_plain.py tests/module/board/publication/publication/test_refusal.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T6.04/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T6.04/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-1965331-T6.04-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T6.04/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T6.04/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T6.04",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T6.04/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T6.04",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T6.04/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

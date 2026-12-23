@@ -27,7 +27,8 @@
 > for the steps of each agent call (`TicketSteps`, recorded by `TaskWorker`): the provider, the model, the reasoning
 > level and the turns, each `not known` when it cannot be read, and by T5.23 for the claim of a ticket by the verified
 > person (`TicketAssignee`, `TicketAssigneePage` and the `SETicketAssignee*` errors, in `assignee/`) and the assignee
-> condition of the start rule (`StartAssignee`).
+> condition of the start rule (`StartAssignee`), and by T6.10 for the team condition of the start rule across every
+> person's open tickets, pull requests and records (`StartTeam`, `PullRequestChanges`, `StartPublication`).
 
 ## 📑 Table of contents
 
@@ -673,6 +674,10 @@ run still going ([`group/run/run.py`](group/run/run.py)).
    hold after the claim of [Claiming a ticket](#claiming-a-ticket). Its reason is the one of `REASON`, and the
    condition is off, and never holds, when the project has no team section.
 
+10. **Team.** With a team section, [`StartTeam`](start/rule/team/team.py) holds a ticket whose files overlap the open
+    tickets and pull requests of other people, or whose prerequisite another person has not finished. It is described in
+    [The start rule across the team](#the-start-rule-across-the-team).
+
 Otherwise the ticket is `READY`, in the main checkout or in a worktree. Two paths overlap when they are equal, or when one
 is a folder (ending with `/`) that holds the other. The mergeable files come from the language packs and `app.yaml`.
 A merge of a mergeable file is written by `MergeableMerge`: a generated file takes the development branch's text, and a
@@ -684,6 +689,87 @@ those of the assignee condition, in order, and an empty list when the rule has n
 only by other reasons can still be forced, but a ticket of someone else cannot be started by forcing the rule
 ([BR-F5-08](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md),
 [BR-F5-11](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-11-a-verified-assignee-before-a-ticket-is-planned-or-run.md)).
+
+### The start rule across the team
+
+The start rule of one clone sees only that clone. With a `team` section in `harness.yaml`, `StartTeam`
+([`start/rule/team/team.py`](start/rule/team/team.py)) extends it to every person's open work, so that two people do not
+start on the same folder and meet at merge ([BR-F9-04](../../../../docs/specs/02-functional/f09-team-collaboration/business-rules/br-f9-04-the-start-rule-holds-across-every-person-s-open-tickets.md),
+[UC-F9-04](../../../../docs/specs/02-functional/f09-team-collaboration/use-cases/uc-f9-04-run-tickets-from-several-machines-at-once.md),
+[FL-F9-01](../../../../docs/specs/02-functional/f09-team-collaboration/flows/fl-f9-01-two-people-work-the-same-phase.md)).
+Without a team section the condition is off and never holds a ticket.
+
+It reads three shared places, and nothing else:
+
+- **The board.** `ProjectToolAdapter.list_items` gives the open items and their claimants. An item that is done or closed
+  is no holder.
+- **The records.** Each open item of another person carries a comment, written by `StartPublication`, that names the
+  areas and plan files of its ticket. The last record of the ticket is the paths it holds.
+- **The open pull requests.** `GitHostAdapter.list_pull_requests` gives the open ones. `PullRequestChanges` reads the
+  files each one changes with Git, in the person's own clone: it fetches the two branches as remote-tracking references
+  and diffs them against the base. No local branch and no file of the clone changes.
+
+The package has three classes:
+
+| Class | Does |
+| --- | --- |
+| `StartTeam` | Reads the holders, judges the lines of refusal and publishes the record of the started ticket |
+| `PullRequestChanges` | Gives the changed files of one open pull request, or `None` when Git cannot read them |
+| `StartPublication` | Writes the record comment (its marker, its heading and one line per path) and reads the last one back |
+
+Each holder is a label and a list of paths. A ticket of another person is held when one of its paths is the same as one of
+the ticket's own paths, or when one is a folder of the other, as in the file lock of the rule. The same mergeable-file
+exemption as [Judging a ticket with the start rule](#judging-a-ticket-with-the-start-rule) applies, so a mergeable file
+is no overlap ([D52](../../../../docs/specs/06-decisions/product/d52-tickets-that-share-only-mergeable-files-run-at-once.md)).
+
+```mermaid
+flowchart TD
+    start[Start a ticket] --> team{Team section?}
+    team -->|no| skip[No team condition]
+    team -->|yes| board{Board reachable?}
+    board -->|no| refuse1[Refused: the project-management tool cannot be reached]
+    board -->|yes| records[Read each other person's record comment]
+    records --> unread{Record readable?}
+    unread -->|no| refuse2[Refused: the record of the ticket cannot be read]
+    unread -->|yes| prs[Read the open pull requests of the others]
+    prs --> host{Git host reachable?}
+    host -->|no| refuse3[Refused: the Git host cannot be reached]
+    host -->|yes| files[Read the changed files in the own clone]
+    files --> diff{Files readable?}
+    diff -->|no| refuse4[Refused: the changed files of the pull request cannot be read]
+    diff -->|yes| overlap{Overlap with the paths of this ticket?}
+    overlap -->|yes| held[Held, naming the person, the ticket or the pull request]
+    overlap -->|no| publish[Publish the paths of this ticket on its item]
+    publish --> ok{Published?}
+    ok -->|no| refuse5[Refused: the record cannot be published]
+    ok -->|yes| ready[Ready]
+```
+
+What it refuses, and how each line names its source:
+
+- **Another person's ticket that holds a shared path.** The line is `{ticket} of {person}`, the ticket and the person's
+  display name. A prerequisite not done is named the same way.
+- **An open pull request that holds a shared path.** The line is `open pull request #{number}`. A pull request of the
+  person starting, or of one of their tickets, is no holder.
+- **The mergeable files left out.** A path that is mergeable on both sides is no holder, so it never appears in a line.
+- **A place that cannot be reached.** The board or the Git host that does not answer refuses the start, with a line
+  naming the place (`project-management tool` or `Git host`). A host that lists no pull requests at all is read as none.
+- **A file that cannot be read.** The changed files of a pull request that Git cannot read, or a record that a comment
+  cannot be read from, refuse the start. Nothing is allowed by guess.
+- **A record that cannot be published.** When the start is allowed, the areas and plan files of the ticket are written
+  on its item, so that the others can read them. If the write fails, the start is refused with a line that names the
+  ticket.
+
+A publication that finds the same record already on the item writes nothing. Without a project-management tool, nothing is
+published and the start reads only the pull requests the Git host shows. The note that `StartRule.notes` holds says so:
+other people's local work is not visible to such a project. No line prints that note yet, since `group/run/run.py` never
+reads `rule.notes`.
+
+`StartRule.force` is the rule's entry for a forced start. Nothing calls it yet, and no command or run passes `--force`
+to it. A forced start still names the people it overlaps: `StartTeam.forced` comments on the
+item of each other ticket it overlaps, with the reasons. The record of the forced ticket is published as for any start,
+and **a record that cannot be published still refuses the start**. The assignee reason stays unforceable, as in
+[Judging a ticket with the start rule](#judging-a-ticket-with-the-start-rule).
 
 ### Reviewing a ticket
 
@@ -1016,7 +1102,11 @@ ticket/
 │   ├── assignee/assignee.py        # StartAssignee: holds a ticket the person starting does not hold after the claim
 │   ├── done/done.py                # DoneTickets: the one definition of done of the start rule
 │   ├── mergeable/set.py            # MergeableFileSet: the files tickets may change at once, from the packs and app.yaml
-│   └── record/record.py            # TicketRunRecord: reads the run journal, whether a run started or is complete
+│   ├── record/record.py            # TicketRunRecord: reads the run journal, whether a run started or is complete
+│   └── team/                       # The team condition across every person's open work (BR-F9-04)
+│       ├── team.py                 # StartTeam: reads the board, the records and the pull requests, refuses or publishes
+│       ├── change/change.py        # PullRequestChanges: the files an open pull request changes, read with Git
+│       └── publication/publication.py # StartPublication: writes and reads the record comment of a ticket's paths
 ├── done/check/                     # The done check of a ticket (UC-F5-05), see Checking a ticket
 │   ├── check.py                    # DoneCheck: the flow, from the own files to the report
 │   ├── tree/tree.py                # DoneTree: the clean tree beside the checkout, merged onto the development branch

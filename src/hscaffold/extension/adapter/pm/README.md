@@ -165,6 +165,16 @@ item may be taken, an item the same account holds already is kept, and an item a
 `SEProjectToolClaimedError`, which names the holder by display name and ID. So `assign` refuses a second holder and
 names them, while `update_item`, `move_item`, `close_item` and `link` never clear an assignee.
 
+### The comments of an item
+
+`comment` and `comments` are two optional operations, outside the 21. They are concrete in
+[`tool.py`](tool.py): the base class degrades both, under the operation names `comment` and `comments`, so an adapter
+without comments still works. An adapter that has them overrides the two methods. The start rule uses them to publish
+the areas and plan files of a ticket on its item, and to read the other people's records
+([UC-F9-04](../../../../../docs/specs/02-functional/f09-team-collaboration/use-cases/uc-f9-04-run-tickets-from-several-machines-at-once.md),
+[BR-F9-04](../../../../../docs/specs/02-functional/f09-team-collaboration/business-rules/br-f9-04-the-start-rule-holds-across-every-person-s-open-tickets.md)).
+The rule's own behaviour when a degradation comes back is in [the interface page](../../../../../docs/technical/interfaces/pm-tool.md#comments).
+
 ### The adapters of this folder
 
 | Adapter | ID (`project-management.tool`) | Folder | State | Capabilities | Credential variable |

@@ -20,10 +20,11 @@ from hscaffold.module.ticket.start.rule.assignee.assignee import StartAssignee
 from hscaffold.module.ticket.start.rule.done.done import DoneTickets
 from hscaffold.module.ticket.start.rule.mergeable.set import MergeableFileSet
 from hscaffold.module.ticket.start.rule.record.record import TicketRunRecord
+from hscaffold.module.ticket.start.rule.team.team import StartTeam
 
 
 class StartRule:
-    """The start rule of one ticket (BR-F5-08, D52, BR-F5-09).
+    """The start rule of one ticket (BR-F5-08, D52, BR-F5-09, BR-F9-04).
 
     Attributes:
         PLAN_REASON (ClassVar[str]): The reason of a plan that is missing or not approved.
@@ -40,7 +41,14 @@ class StartRule:
         mergeable (MergeableFileSet): The mergeable files of the configured packs.
         record (TicketRunRecord): The record of the runs.
         assignee (Optional[StartAssignee]): The assignee condition, no condition when ``None``.
+        team (Optional[StartTeam]): The team condition, no condition when ``None``.
+        notes (List[str]): The notes of the team condition from the last judgement.
         logger (Logger): The logger of the class.
+
+    Notes:
+        - The team condition holds a ticket against every person's open tickets and pull requests, and an allowed
+          start publishes its areas and plan files. It exists when the configuration has a team section or a team
+          condition is given.
     """
 
     PLAN_REASON: ClassVar[str] = "The plan of {ticket} is not approved."
@@ -62,6 +70,7 @@ class StartRule:
         mergeable: Optional[MergeableFileSet] = None,
         record: Optional[TicketRunRecord] = None,
         assignee: Optional[StartAssignee] = None,
+        team: Optional[StartTeam] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the rule.
@@ -74,6 +83,8 @@ class StartRule:
             mergeable (Optional[MergeableFileSet]): The mergeable files, those of the packs when ``None``.
             record (Optional[TicketRunRecord]): The run record, a new one when ``None``.
             assignee (Optional[StartAssignee]): The assignee condition, no condition when ``None``.
+            team (Optional[StartTeam]): The team condition, when ``None`` one built from a configuration with a
+                team section, and no condition otherwise.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
         """
         self.root = root
@@ -83,6 +94,8 @@ class StartRule:
         self.mergeable = mergeable if mergeable else MergeableFileSet(PackSet().packs(config))
         self.record = record if record else TicketRunRecord(root)
         self.assignee = assignee
+        self.team = team if team or config.team is None else StartTeam(root, config)
+        self.notes: List[str] = []
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -108,6 +121,44 @@ class StartRule:
             self.logger.warning("Skipping the unreadable plan of %s: %s", ticket_id, type(error).__name__)
             return []
         return sorted({path for task in tasks for path in task.files})
+
+    def _areas(self, row: RoadmapTicketRow) -> List[str]:
+        """Read the areas of one ticket, the paths between backticks in its ``where``.
+
+        Args:
+            row (RoadmapTicketRow): The ticket.
+
+        Returns:
+            List[str]: The sorted areas, written with ``/``.
+        """
+        return sorted({path.replace("\\", "/") for path in PlannerFacts.WHERE_PATH.findall(row.where)})
+
+    def _paths(self, row: RoadmapTicketRow) -> List[str]:
+        """Give the paths one ticket holds against other people: its plan files and its areas.
+
+        Args:
+            row (RoadmapTicketRow): The ticket.
+
+        Returns:
+            List[str]: The sorted paths, once each.
+        """
+        return sorted({*self._files(row.id), *self._areas(row)})
+
+    def _prerequisite(self, ticket_id: str) -> str:
+        """Give the reason of one prerequisite that is not done, naming its person when the team knows one.
+
+        Args:
+            ticket_id (str): The prerequisite.
+
+        Returns:
+            str: The reason.
+        """
+        person = self.team.owner(ticket_id) if self.team is not None else None
+        if person is None:
+            self.logger.debug("The prerequisite %s is not done, and no other person holds it.", ticket_id)
+            return self.PREREQUISITE_REASON.format(ticket=ticket_id)
+        self.logger.debug("The prerequisite %s is not done, and another person holds it.", ticket_id)
+        return StartTeam.PREREQUISITE_REASON.format(ticket=ticket_id, person=person)
 
     def _unmerged(self, own: Sequence[str], finished: Set[str], merged: Set[str], row: RoadmapTicketRow) -> List[str]:
         """Give the reasons of the finished but unmerged prerequisites sharing a mergeable file.
@@ -230,6 +281,33 @@ class StartRule:
         self.logger.debug("%d reasons of %s are never forced.", len(reasons), verdict.ticket)
         return reasons
 
+    def force(self, row: RoadmapTicketRow, verdict: StartVerdict) -> List[str]:
+        """Start a held ticket on the person's word, after the judgement of the same row.
+
+        Args:
+            row (RoadmapTicketRow): The ticket forced.
+            verdict (StartVerdict): Its verdict.
+
+        Returns:
+            List[str]: The reasons that still refuse the start, empty when the ticket starts.
+
+        Notes:
+            - With a team, the people overlapped are told and the record is published, and **a record that cannot be
+              published still refuses the start**.
+        """
+        for reason in verdict.reasons:
+            self.logger.warning("Forcing %s past: %s", row.id, reason)
+        refusals = self.unforceable(verdict)
+        if self.team is None:
+            self.logger.debug("No team condition, nobody to tell about %s.", row.id)
+            return refusals
+        self.team.forced(row.id, verdict.reasons)
+        unpublished = self.team.publish(row.id, self._paths(row))
+        if unpublished is not None:
+            refusals.append(unpublished)
+        self.logger.info("The forced start of %s is refused by %d reasons.", row.id, len(refusals))
+        return refusals
+
     async def judge(self, row: RoadmapTicketRow, group: Sequence[str], running: Set[str]) -> StartVerdict:
         """Judge whether one ticket may start.
 
@@ -240,7 +318,11 @@ class StartRule:
 
         Returns:
             StartVerdict: Done, in review, held with its reasons, or ready with its place.
+
+        Notes:
+            - With a team, a ready verdict has published the record of the ticket.
         """
+        self.notes = []
         merged = await self.done.merged()
         finished = self.done.finished()
         done = merged | finished
@@ -260,19 +342,28 @@ class StartRule:
             own = self._files(row.id)
             if await self.record.started(row.id) and row.id not in running:
                 reasons.append(self.STARTED_REASON.format(ticket=row.id))
-            reasons.extend(
-                self.PREREQUISITE_REASON.format(ticket=name) for name in sorted(row.prerequisites) if name not in done
-            )
+            unread: List[str] = []
+            if self.team is not None:
+                unread = await self.team.read(row.id)
+                self.notes = list(self.team.notes)
+            reasons.extend(self._prerequisite(name) for name in sorted(row.prerequisites) if name not in done)
             reasons.extend(self._unmerged(own, finished, merged, row))
             locks, mergeable_only = self._locks(own, await self._kept(row, group, running))
             reasons.extend(locks)
             if mergeable_only:
                 place = StartPlace.WORKTREE
+            if self.team is not None:
+                reasons.extend(unread)
+                reasons.extend(self._locks(self._paths(row), self.team.holders)[0])
             if self.limit.over_machine_limit():
                 reasons.append(self.LIMIT_REASON)
         unassigned = self.assignee.reason(row.id) if self.assignee is not None else None
         if unassigned is not None:
             reasons.append(unassigned)
+        if not reasons and self.team is not None:
+            unpublished = self.team.publish(row.id, self._paths(row))
+            if unpublished is not None:
+                reasons.append(unpublished)
         if reasons:
             self.logger.info("The ticket %s is held by %d reasons.", row.id, len(reasons))
             return StartVerdict(ticket=row.id, state=StartState.HELD, reasons=reasons)

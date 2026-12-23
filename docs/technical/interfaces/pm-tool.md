@@ -39,6 +39,29 @@ adapter gets from `read_item`: it returns the `ToolAccount` holding the item, `N
 `Degradation` of the read. `assign` refuses an item another account holds and names that holder, and `update_item`,
 `move_item`, `close_item` and `link` never clear an assignee ([REQ-T04-07](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-07-assignees-of-the-board-items.md)).
 
+### Comments
+
+`comment` and `comments` are the two optional operations of the interface. They are concrete methods of
+`ProjectToolAdapter`, and they are not in `OPERATIONS`, so an adapter that has no comments is still a complete adapter.
+
+- `comment(tool_id, body)` writes one comment on an item. It returns `None` once the comment is written, or a
+  `Degradation` when the tool has no comments.
+- `comments(tool_id)` reads the comments of an item, oldest first, as their bodies. It returns the list, or a
+  `Degradation` when the tool has no comments.
+
+**Default degradation:** the base class degrades both operations, with the operation names `comment` and `comments`,
+so that every adapter works without them. An adapter that writes or reads comments overrides the method. The
+GitHub Projects adapter overrides both: it writes through the REST comments endpoint of the issue and reads every page
+of 100 comments, so `comments` never degrades there.
+
+**What the start rule does:** the start rule of a ticket publishes the ticket's areas and plan files as a comment on
+its item, and reads the comments of the other people's items to see their locks
+([UC-F9-04](../../specs/02-functional/f09-team-collaboration/use-cases/uc-f9-04-run-tickets-from-several-machines-at-once.md),
+[BR-F9-04](../../specs/02-functional/f09-team-collaboration/business-rules/br-f9-04-the-start-rule-holds-across-every-person-s-open-tickets.md)).
+When `comment` degrades, the start is refused, since the other people could not see the lock. When `comments` degrades,
+the other people's locks cannot be read; the specification does not settle what the rule does then, so the rule
+reports the degradation and holds the start, the most conservative choice, until a person decides.
+
 ## Signatures
 
 The class and its compared methods, as the source states them, with bodies left out.
@@ -97,6 +120,10 @@ class ProjectToolAdapter(ABC):
     def file_issue(
         self, title: str, body: str, labels: List[str], fingerprint: str, kind: FiledIssueKind
     ) -> Union[FiledIssue, Degradation]: ...
+
+    def comment(self, tool_id: str, body: str) -> Optional[Degradation]: ...
+
+    def comments(self, tool_id: str) -> Union[List[str], Degradation]: ...
 
     def board_url(self) -> Optional[str]: ...
 ```

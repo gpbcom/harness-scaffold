@@ -1,0 +1,78 @@
+{
+ "ticket": "T3.38",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T3.38/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/model/module/spec/clarification/enums.py src/hscaffold/model/module/spec/clarification/option/exception/__init__.py src/hscaffold/model/module/spec/clarification/option/exception/clarification_option_exceptions.py src/hscaffold/model/module/spec/clarification/option/option.py src/hscaffold/model/module/spec/duplicate/__init__.py src/hscaffold/model/module/spec/duplicate/enums.py src/hscaffold/model/module/spec/duplicate/pair/__init__.py src/hscaffold/model/module/spec/duplicate/pair/exception/__init__.py src/hscaffold/model/module/spec/duplicate/pair/exception/duplicate_pair_exceptions.py src/hscaffold/model/module/spec/duplicate/pair/pair.py src/hscaffold/module/spec/check/check.py src/hscaffold/module/spec/clarification/clarification.py src/hscaffold/module/spec/clarification/edit/edit.py src/hscaffold/module/spec/duplicate/__init__.py src/hscaffold/module/spec/duplicate/agent/__init__.py src/hscaffold/module/spec/duplicate/agent/agent.py src/hscaffold/module/spec/duplicate/candidate/__init__.py src/hscaffold/module/spec/duplicate/candidate/candidate.py src/hscaffold/module/spec/duplicate/duplicate.py src/hscaffold/module/spec/duplicate/edit/__init__.py src/hscaffold/module/spec/duplicate/edit/edit.py src/hscaffold/module/spec/duplicate/exception/__init__.py src/hscaffold/module/spec/duplicate/exception/duplicate_errors.py src/hscaffold/module/spec/duplicate/field/__init__.py src/hscaffold/module/spec/duplicate/field/field.py src/hscaffold/module/spec/usage/__init__.py src/hscaffold/module/spec/usage/graph/__init__.py src/hscaffold/module/spec/usage/graph/graph.py src/hscaffold/module/spec/usage/name/__init__.py src/hscaffold/module/spec/usage/name/name.py src/hscaffold/module/spec/usage/scope/__init__.py src/hscaffold/module/spec/usage/scope/scope.py src/hscaffold/module/spec/usage/usage.py tests/model/module/spec/clarification/option/test_more.py tests/model/module/spec/clarification/test_enums.py tests/model/module/spec/duplicate/pair/test_pair.py tests/model/module/spec/duplicate/test_enums.py tests/module/spec/check/helpers.py tests/module/spec/check/refusal/helpers.py tests/module/spec/check/refusal/test_answered.py tests/module/spec/check/refusal/test_duplicate.py tests/module/spec/check/refusal/test_json.py tests/module/spec/check/refusal/test_usage.py tests/module/spec/clarification/clarification/merge/test_merge.py tests/module/spec/clarification/edit/test_all.py tests/module/spec/duplicate/agent/test_agent.py tests/module/spec/duplicate/candidate/candidate/helpers.py tests/module/spec/duplicate/candidate/candidate/test_alias.py tests/module/spec/duplicate/candidate/candidate/test_fields.py tests/module/spec/duplicate/candidate/candidate/test_name.py tests/module/spec/duplicate/candidate/candidate/test_use_case.py tests/module/spec/duplicate/candidate/test_speed.py tests/module/spec/duplicate/duplicate/helpers.py tests/module/spec/duplicate/duplicate/stand_in_tool.py tests/module/spec/duplicate/duplicate/test_confirm.py tests/module/spec/duplicate/duplicate/test_finding.py tests/module/spec/duplicate/duplicate/test_questions.py tests/module/spec/duplicate/edit/edit/helpers.py tests/module/spec/duplicate/edit/edit/test_alias.py tests/module/spec/duplicate/edit/edit/test_merge.py tests/module/spec/duplicate/exception/test_duplicate_errors.py tests/module/spec/duplicate/field/test_field.py tests/module/spec/usage/graph/test_graph.py tests/module/spec/usage/name/test_name.py tests/module/spec/usage/scope/test_scope.py tests/module/spec/usage/usage/helpers.py tests/module/spec/usage/usage/test_finding.py tests/module/spec/usage/usage/test_skip.py tests/module/spec/usage/usage/test_unused.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.38/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/model/module/spec/clarification/enums.py src/hscaffold/model/module/spec/clarification/option/exception/__init__.py src/hscaffold/model/module/spec/clarification/option/exception/clarification_option_exceptions.py src/hscaffold/model/module/spec/clarification/option/option.py src/hscaffold/model/module/spec/duplicate/__init__.py src/hscaffold/model/module/spec/duplicate/enums.py src/hscaffold/model/module/spec/duplicate/pair/__init__.py src/hscaffold/model/module/spec/duplicate/pair/exception/__init__.py src/hscaffold/model/module/spec/duplicate/pair/exception/duplicate_pair_exceptions.py src/hscaffold/model/module/spec/duplicate/pair/pair.py src/hscaffold/module/spec/check/check.py src/hscaffold/module/spec/clarification/clarification.py src/hscaffold/module/spec/clarification/edit/edit.py src/hscaffold/module/spec/duplicate/__init__.py src/hscaffold/module/spec/duplicate/agent/__init__.py src/hscaffold/module/spec/duplicate/agent/agent.py src/hscaffold/module/spec/duplicate/candidate/__init__.py src/hscaffold/module/spec/duplicate/candidate/candidate.py src/hscaffold/module/spec/duplicate/duplicate.py src/hscaffold/module/spec/duplicate/edit/__init__.py src/hscaffold/module/spec/duplicate/edit/edit.py src/hscaffold/module/spec/duplicate/exception/__init__.py src/hscaffold/module/spec/duplicate/exception/duplicate_errors.py src/hscaffold/module/spec/duplicate/field/__init__.py src/hscaffold/module/spec/duplicate/field/field.py src/hscaffold/module/spec/usage/__init__.py src/hscaffold/module/spec/usage/graph/__init__.py src/hscaffold/module/spec/usage/graph/graph.py src/hscaffold/module/spec/usage/name/__init__.py src/hscaffold/module/spec/usage/name/name.py src/hscaffold/module/spec/usage/scope/__init__.py src/hscaffold/module/spec/usage/scope/scope.py src/hscaffold/module/spec/usage/usage.py tests/model/module/spec/clarification/option/test_more.py tests/model/module/spec/clarification/test_enums.py tests/model/module/spec/duplicate/pair/test_pair.py tests/model/module/spec/duplicate/test_enums.py tests/module/spec/check/helpers.py tests/module/spec/check/refusal/helpers.py tests/module/spec/check/refusal/test_answered.py tests/module/spec/check/refusal/test_duplicate.py tests/module/spec/check/refusal/test_json.py tests/module/spec/check/refusal/test_usage.py tests/module/spec/clarification/clarification/merge/test_merge.py tests/module/spec/clarification/edit/test_all.py tests/module/spec/duplicate/agent/test_agent.py tests/module/spec/duplicate/candidate/candidate/helpers.py tests/module/spec/duplicate/candidate/candidate/test_alias.py tests/module/spec/duplicate/candidate/candidate/test_fields.py tests/module/spec/duplicate/candidate/candidate/test_name.py tests/module/spec/duplicate/candidate/candidate/test_use_case.py tests/module/spec/duplicate/candidate/test_speed.py tests/module/spec/duplicate/duplicate/helpers.py tests/module/spec/duplicate/duplicate/stand_in_tool.py tests/module/spec/duplicate/duplicate/test_confirm.py tests/module/spec/duplicate/duplicate/test_finding.py tests/module/spec/duplicate/duplicate/test_questions.py tests/module/spec/duplicate/edit/edit/helpers.py tests/module/spec/duplicate/edit/edit/test_alias.py tests/module/spec/duplicate/edit/edit/test_merge.py tests/module/spec/duplicate/exception/test_duplicate_errors.py tests/module/spec/duplicate/field/test_field.py tests/module/spec/usage/graph/test_graph.py tests/module/spec/usage/name/test_name.py tests/module/spec/usage/scope/test_scope.py tests/module/spec/usage/usage/helpers.py tests/module/spec/usage/usage/test_finding.py tests/module/spec/usage/usage/test_skip.py tests/module/spec/usage/usage/test_unused.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.38/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.38/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-37169-T3.38-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.38/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T3.38/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T3.38",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.38/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T3.38",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T3.38/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

@@ -23,8 +23,9 @@
 > proposals through the four sub-commands of `hscaffold spec change`, all wired in the command layer. The clarification flow that turns the findings of the semantic checks into questions
 > ([BR-F4-08](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md))
 > exists with its base class `SemanticCheck` and its tests. The glossary check and the drift check (`T3.34`) are built and
-> tested, but `spec check` still passes no semantic check: they run only when they are passed through
-> `SpecCheck(checks=[...])`, and the `specs.glossary` and `specs.checks` keys of `app.yaml` are not read yet, as the
+> tested. `spec check` now runs the contradiction, usage and duplicate checks by default; the glossary and drift checks
+> run only when they are passed through `SpecCheck(checks=[...])`. The `specs.checks` and `specs.duplicates` keys are not
+> read yet, and neither is the `specs.glossary` key of `app.yaml`, as the
 > [roadmap](../../../../docs/specs/00-vision/roadmap/README.md) orders the wiring.
 > The impact flow, `spec impact` (`T3.35`), lists what cites some IDs: the pages, the plan tasks and the other files.
 > It only reads. Its flow and its readers are built and tested; the command class of `spec impact` is task `K15` of the
@@ -680,6 +681,81 @@ flowchart TD
 or none could be checked because the adapter lookup failed. `SpecClarification` shows them beside the findings, and they
 never change the exit code.
 
+### The usage check
+
+The usage check finds the persona and entity pages that nothing uses. [`UsageCheck`](usage/usage.py) is a
+[`SemanticCheck`](check/semantic/semantic.py), so it asks and never changes a page
+([BR-F4-08](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)).
+It runs by default in `spec check`, and it is the check of
+[UC-F4-12](../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-12-check-that-every-persona-and-entity-is-used-and-named-once.md)
+and [BR-F4-13](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-13-every-persona-and-every-entity-is-used.md).
+
+The check reads the citations of the pages through [`CitationGraph`](usage/graph/graph.py), which lists the IDs each page
+cites and the pages that cite each ID. It judges only the pages of the persona (`u`) and entity (`e`) kinds, and a page
+that the [`OutOfScope`](usage/scope/scope.py) rules mark as out of scope is left out. A page is used when a use case
+(`uc`) or a business rule (`br`) cites its ID. [`PageName`](usage/name/name.py) gives the name of each page for its
+finding. When no use case page exists, the check judges nothing. A page whose IDs check fails is left out, and one
+notice names those pages.
+
+```mermaid
+flowchart TD
+    graph[CitationGraph of the pages] --> uc{A use case page exists?}
+    uc -- no --> none[No page judged]
+    uc -- yes --> scope[OutOfScope: out-of-scope IDs left out]
+    scope --> ids{The page's IDs check fails?}
+    ids -- yes --> skip[Left out, with a notice]
+    ids -- no --> cited{Cited by a use case or a business rule?}
+    cited -- yes --> used[Used: passes]
+    cited -- no --> finding["Finding with three options: cite it, remove its page, keep it"]
+```
+
+### The duplicate check
+
+The duplicate check finds two persona pages, or two entity pages, that may describe one thing
+([BR-F4-14](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-14-two-pages-never-describe-one-persona-or-one-entity.md)).
+[`DuplicateCheck`](duplicate/duplicate.py) is a [`SemanticCheck`](check/semantic/semantic.py) too, and it runs by default
+in `spec check`. It writes no file, and the agent it may call never picks an option (D58).
+
+[`CandidatePairs`](duplicate/candidate/candidate.py) finds the candidate pairs, the persona pages first and then the entity
+pages. A pair is a candidate when the two names are equal once case, plural and punctuation are set aside, when one name
+is a glossary alias of the other, when two entities share at least 80 % of their fields (`FIELD_SHARE_MIN`, read by
+[`EntityFields`](duplicate/field/field.py)), or when two personas are cited by the same use cases. A persona and an entity
+are never paired. Each candidate is a possible pair. When an AI coding tool is set up, [`DuplicateAgent`](duplicate/agent/agent.py)
+reviews each pair in order: a pair the agent clears is dropped, and a pair it confirms or fails to judge is kept, the agent
+failure being a warning. Without a tool, every candidate stays possible.
+
+Each kept pair becomes one finding with three options, the recommended one first. [`DuplicateEdits`](duplicate/edit/edit.py)
+writes the edits of two of them: the merge moves the links of the second page to the first, and the alias records the second
+name in the glossary. The third option keeps both pages and asks the person to say how they differ.
+
+```mermaid
+flowchart TD
+    pages[Pages whose IDs check passes] --> pairs["CandidatePairs: personas, then entities"]
+    pairs --> rules{"Same name, glossary alias, 80 % of fields or same use cases?"}
+    rules -- no --> dropped[Not a pair]
+    rules -- yes --> tool{An AI coding tool set up?}
+    tool -- no --> possible[Kept as possible]
+    tool -- yes --> agent[DuplicateAgent reviews the pair]
+    agent -- cleared --> gone[Dropped]
+    agent -- confirmed --> kept[Kept as confirmed]
+    agent -- failed --> possible
+    possible --> finding["Finding with three options: merge, keep both, record an alias"]
+    kept --> finding
+```
+
+### Refusals and approved merges
+
+A finding of the usage or the duplicate check refuses the change when no option is picked (D58), unlike the other semantic
+checks, whose answers never change the exit code ([BR-F4-08](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)).
+A question that is skipped, answered freely, or not asked because there is no terminal is written as a failure line,
+`FAIL: <n> unanswered findings. Exit code 1.`, and `spec check` exits `1`. An answered question never changes the
+structural exit code. In a terminal, the summary of the questions gives the exit code the command returns: `SpecCheck`
+passes `refusals` to `SpecClarification.settle`, so a refused question makes it read `Result FAIL. Exit code 1.`.
+
+A merge is one approved edit. The merge option carries its first move as `edit` and the others as `more_edits`, and
+[`SpecPageEdit.apply_all`](clarification/edit/edit.py) writes them together, once the person approves: every page must still
+hold the lines the person was shown, or nothing is written and the question is refused.
+
 ### The glossary checks
 
 The glossary page gives each term of the project once. [`GlossaryPage`](glossary/page/page.py) reads its first table with
@@ -924,7 +1000,7 @@ the merge again.
 | | `next_id(kind, owner, folder)` | Gives the highest number found plus one, or 1 |
 | `SpecClarification` | `raise_all(checks, config, asking)` | Runs the semantic checks, sorts their findings, numbers them `Q-001` on and drops the questions a record closed |
 | | `can_ask()` | Tells whether the input and the out stream are a terminal |
-| | `settle(questions, failure_count, code)` | Prints the list, asks each question in turn and records the answers; nothing when no question is asked |
+| | `settle(questions, failure_count, code, refusals)` | Prints the list, asks each question in turn, records the answers and prints the summary, which reads `FAIL` when `refusals` lists a question; nothing when no question is asked |
 | `SemanticCheck` | `questions(tree, config)` | The abstract method of a check: returns its findings, each with at least two options |
 | | `notices` | The lines a check gives beside its findings, emptied at each `questions` call and shown once by `SpecClarification` |
 | `ContradictionSearch` | `read()`, `write_json(questions)`, `search()` | Read every page of the folder, write the questions as one JSON object, and run the search that the Proposed `spec contradictions` command will call (not wired yet), which returns `SUCCESS` once the pages are read |
@@ -1483,6 +1559,18 @@ spec/
 │   └── base/
 │       ├── __init__.py
 │       └── base.py            # SpecGateBase: the Git base, its changed files and their text there
+├── usage/                     # The usage check: the personas and entities that nothing cites, one folder per part
+│   ├── usage.py               # UsageCheck: the semantic check that finds the unused persona and entity pages
+│   ├── graph/graph.py         # CitationGraph: the IDs each page cites and the pages that cite each ID
+│   ├── name/name.py           # PageName: the name of a page, without its icons, for a finding
+│   └── scope/scope.py         # OutOfScope: the IDs of the pages marked out of scope
+├── duplicate/                 # The duplicate check: persona or entity pages that may describe one thing
+│   ├── duplicate.py           # DuplicateCheck: the semantic check that asks what to do with each pair
+│   ├── agent/agent.py         # DuplicateAgent: asks the AI coding tool whether a pair describes one thing
+│   ├── candidate/candidate.py # CandidatePairs: the pairs of names, aliases, fields and use cases
+│   ├── edit/edit.py           # DuplicateEdits: the merge and the alias edits of a pair
+│   ├── field/field.py         # EntityFields: the field names of an entity page
+│   └── exception/duplicate_errors.py # SEDuplicateError and SEDuplicateAgentFailed
 ├── glossary/
 │   ├── __init__.py
 │   ├── check/

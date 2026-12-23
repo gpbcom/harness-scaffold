@@ -5,7 +5,9 @@ from hscaffold.model.module.spec.clarification.option.exception.clarification_op
     SEClarificationOptionInvalidEdit,
     SEClarificationOptionInvalidFree,
     SEClarificationOptionInvalidLabel,
+    SEClarificationOptionInvalidMoreEdits,
     SEClarificationOptionInvalidReason,
+    SEClarificationOptionMoreWithoutEdit,
     SEInvalidClarificationOptionException,
 )
 
@@ -14,6 +16,8 @@ __all__ = [
     "SEClarificationOptionInvalidEdit",
     "SEClarificationOptionInvalidFree",
     "SEClarificationOptionInvalidLabel",
+    "SEClarificationOptionInvalidMoreEdits",
     "SEClarificationOptionInvalidReason",
+    "SEClarificationOptionMoreWithoutEdit",
     "SEInvalidClarificationOptionException",
 ]

@@ -4,7 +4,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, List, Optional, Sequence
+from typing import Callable, ClassVar, List, Optional, Sequence
 
 # First-party imports
 from hscaffold.core.exception import SEInvalidModelException
@@ -47,7 +47,7 @@ class SpecClarification:
         console (TerminalConsole): The console it asks and prints through.
         record (ClarificationRecord): The record of the answers.
         report (ClarificationReport): The printed side of the flow.
-        page_edit (SpecPageEdit): The write of an approved edit.
+        page_edit (SpecPageEdit): The write of the approved edits.
         notices (List[str]): The notices to print, one per check passed over, then those of each check
             that ran, in order and never twice.
         unrecorded (bool): Whether the record could not be written, so that its notice is given once.
@@ -55,7 +55,9 @@ class SpecClarification:
 
     Notes:
         - **No page is written without a ``y`` to the edit shown**, and nothing is written or asked without a terminal.
-        - Nothing here raises to ``spec check`` or changes its exit code.
+        - The edits of one option are all shown, approved by one ``y`` and written all or none.
+        - Nothing here raises to ``spec check``. The caller's ``refusals`` decide whether an answer changes its exit
+          code.
         - **The text typed and the text of a page are never logged.**
         - Creating the flow writes nothing.
     """
@@ -231,22 +233,23 @@ class SpecClarification:
         self._notice(f"The edit was not written: {cause} The question stays open.")
 
     def _confirm(
-        self, question: ClarificationQuestion, number: int, edit: ClarificationEdit
+        self, question: ClarificationQuestion, number: int, edits: Sequence[ClarificationEdit]
     ) -> Optional[ClarificationQuestion]:
-        """Show an edit, ask to write it and write it on a yes.
+        """Show the edits, ask once to write them and write them all on a yes.
 
         Args:
             question (ClarificationQuestion): The question.
             number (int): The number of the chosen option.
-            edit (ClarificationEdit): The edit.
+            edits (Sequence[ClarificationEdit]): The edits, at least one.
 
         Returns:
-            Optional[ClarificationQuestion]: The answered question, or ``None`` when the edit was refused.
+            Optional[ClarificationQuestion]: The answered question, or ``None`` when the edits were refused.
 
         Notes:
             - Ctrl-C answers the number without applying it. A closed input reaches the caller.
         """
-        self.report.write_edit(edit, self.page_edit.lines(edit))
+        for edit in edits:
+            self.report.write_edit(edit, self.page_edit.lines(edit))
         prompt = ConfirmPrompt(self.console, self.WRITE_QUESTION, self.ANSWER_FROM, default=False)
         try:
             confirmed = prompt.ask() == ConfirmAnswer.YES
@@ -255,14 +258,16 @@ class SpecClarification:
             confirmed = False
         now = datetime.now(UTC)
         if not confirmed:
-            self.logger.info("The edit of %s, line %d, was not confirmed.", edit.page, edit.line)
+            self.logger.info(
+                "The %d edits of %s, line %d, were not confirmed.", len(edits), question.page, question.line
+            )
             return question.answered(number, now)
         try:
-            self.page_edit.apply(edit)
+            self.page_edit.apply_all(edits)
         except SEClarificationEditRefused as error:
             self._refused(self._reason(error.cause))
             return None
-        self.logger.info("Applied the edit of %s, line %d.", edit.page, edit.line)
+        self.logger.info("Applied %d edits for %s, line %d.", len(edits), question.page, question.line)
         return question.answered(number, now, applied=True)
 
     def _free(self, question: ClarificationQuestion, number: int) -> Optional[ClarificationQuestion]:
@@ -288,7 +293,7 @@ class SpecClarification:
         except SEInvalidModelException as error:
             self._refused(self._reason(error.cause))
             return None
-        return self._confirm(question, number, edit)
+        return self._confirm(question, number, [edit])
 
     def _ask(self, question: ClarificationQuestion, number: int, count: int) -> Optional[ClarificationQuestion]:
         """Ask one question.
@@ -320,7 +325,7 @@ class SpecClarification:
         if option.edit is None:
             self.logger.info("Option %d changes nothing.", chosen)
             return question.answered(chosen, datetime.now(UTC))
-        return self._confirm(question, chosen, option.edit)
+        return self._confirm(question, chosen, [option.edit, *option.more_edits])
 
     def _ask_all(self, questions: Sequence[ClarificationQuestion]) -> List[ClarificationQuestion]:
         """Ask each question in turn, recording after each answer.
@@ -408,20 +413,27 @@ class SpecClarification:
         return questions
 
     def settle(
-        self, questions: Sequence[ClarificationQuestion], failure_count: int, code: ExitCode
+        self,
+        questions: Sequence[ClarificationQuestion],
+        failure_count: int,
+        code: ExitCode,
+        refusals: Optional[Callable[[Sequence[ClarificationQuestion]], Sequence[ClarificationQuestion]]] = None,
     ) -> List[ClarificationQuestion]:
         """Print the questions and, in a terminal, ask them one by one and record the answers.
 
         Args:
             questions (Sequence[ClarificationQuestion]): The raised questions.
             failure_count (int): The number of failures they come from.
-            code (ExitCode): The exit code of the command, given to the summary and never changed.
+            code (ExitCode): The exit code of the command before the answers.
+            refusals (Optional[Callable[[Sequence[ClarificationQuestion]], Sequence[ClarificationQuestion]]]): Lists
+                the answered questions that fail the command, none when ``None``.
 
         Returns:
             List[ClarificationQuestion]: The questions in their last state.
 
         Notes:
             - It raises nothing for a refused edit, an unwritten record, a closed terminal or Ctrl-C.
+            - The summary gives ``FAILURE`` when ``refusals`` lists a question, else ``code``.
         """
         for notice in self.notices:
             self.report.write_notice(notice)
@@ -433,6 +445,7 @@ class SpecClarification:
             return list(questions)
         self.report.write_list(questions, failure_count)
         settled = self._ask_all(questions)
-        self.report.write_summary(settled, code)
+        refused = refusals is not None and bool(refusals(settled))
+        self.report.write_summary(settled, ExitCode.FAILURE if refused else code)
         self.logger.info("Settled %d questions.", len(settled))
         return settled

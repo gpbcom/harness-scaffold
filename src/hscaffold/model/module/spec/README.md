@@ -25,7 +25,7 @@
 > [`clarification/`](clarification/): `ClarificationFinding`, `ClarificationOption`, `ClarificationEdit` and
 > `ClarificationQuestion`, with the enums `ClarificationAnswer`, `ClarificationCheck` and `ClarificationMode`, each with its
 > exceptions, and the enum `SpecReportFormat` of the report, under [`check/`](check/). The reading of `templates.yaml` and of `kinds.yaml`, the writing of the pages and the checks themselves are in
-> the module [`module/spec/`](../../../module/spec/README.md). T3.08 writes the models of the specification inventory and coverage, under [`inventory/`](inventory/) and [`coverage/`](coverage/), the models of the retro-spec run, under [`retro/`](retro/), and the model of a drawn fact, under [`drawing/`](drawing/), each with its exceptions. T3.35 writes the model of a citation, `SpecCitation`, under [`impact/`](impact/), with the enums `SpecCitationKind` and `SpecImpactFormat` in [`impact/enums.py`](impact/enums.py), and its exceptions. T3.37 writes the models of a change proposal, under [`change/`](change/): `SpecChangeProposal`, the items it adds, modifies or removes as `SpecChangeItem`, the contradictions a semantic check finds between two pages, `SpecChangeContradiction`, and the enum `SpecChangeState`, in [`change/enums.py`](change/enums.py), each with its exceptions. T3.36 writes the models of the contradiction search, under [`contradiction/`](contradiction/): `ContradictionCandidate`, the two `ContradictionStatement`s it holds, each with its `StatementValue`s, and the vocabulary the values are read with, `ContradictionVocabulary`, each with its exceptions. T3.10 writes the models of the mock-ups, under [`mockup/`](mockup/): `ScreenState`, `Mockup`, `MockupResult`, `MockupRender`, `MockupPrivacy` and `PrivacyFinding`, with the enums `MockupOutcome`, `MockupReportFormat` and `PrivacyKind`, each with its exceptions. T3.11 writes the models of the captures and the screenshots: under [`capture/`](capture/), `CaptureCapabilities`, `CaptureRequest` and `CaptureResult`, with the enums `CaptureFeature` and `CaptureOrigin`, and under [`screenshot/`](screenshot/), `Screenshot`, `ScreenshotManifest`, `ScreenshotEntry` and `ScreenshotResult`, with the enums `ScreenshotOutcome` and `ScreenshotReportFormat`, each with its exceptions. The roadmap is in [the roadmap](../../../../../docs/specs/00-vision/roadmap/README.md).
+> the module [`module/spec/`](../../../module/spec/README.md). T3.08 writes the models of the specification inventory and coverage, under [`inventory/`](inventory/) and [`coverage/`](coverage/), the models of the retro-spec run, under [`retro/`](retro/), and the model of a drawn fact, under [`drawing/`](drawing/), each with its exceptions. T3.35 writes the model of a citation, `SpecCitation`, under [`impact/`](impact/), with the enums `SpecCitationKind` and `SpecImpactFormat` in [`impact/enums.py`](impact/enums.py), and its exceptions. T3.37 writes the models of a change proposal, under [`change/`](change/): `SpecChangeProposal`, the items it adds, modifies or removes as `SpecChangeItem`, the contradictions a semantic check finds between two pages, `SpecChangeContradiction`, and the enum `SpecChangeState`, in [`change/enums.py`](change/enums.py), each with its exceptions. T3.36 writes the models of the contradiction search, under [`contradiction/`](contradiction/): `ContradictionCandidate`, the two `ContradictionStatement`s it holds, each with its `StatementValue`s, and the vocabulary the values are read with, `ContradictionVocabulary`, each with its exceptions. T3.10 writes the models of the mock-ups, under [`mockup/`](mockup/): `ScreenState`, `Mockup`, `MockupResult`, `MockupRender`, `MockupPrivacy` and `PrivacyFinding`, with the enums `MockupOutcome`, `MockupReportFormat` and `PrivacyKind`, each with its exceptions. T3.11 writes the models of the captures and the screenshots: under [`capture/`](capture/), `CaptureCapabilities`, `CaptureRequest` and `CaptureResult`, with the enums `CaptureFeature` and `CaptureOrigin`, and under [`screenshot/`](screenshot/), `Screenshot`, `ScreenshotManifest`, `ScreenshotEntry` and `ScreenshotResult`, with the enums `ScreenshotOutcome` and `ScreenshotReportFormat`, each with its exceptions. T3.38 writes the models of the duplicate pairs, that a semantic check asks the person about, under [`duplicate/`](duplicate/): `DuplicatePair`, with the enums `DuplicateKind`, `DuplicateReason` and `DuplicateStatus` in [`duplicate/enums.py`](duplicate/enums.py), each with its exceptions. It also adds the values `duplicate` and `usage` to `ClarificationCheck`, and the further edits, `more-edits`, of `ClarificationOption`. The roadmap is in [the roadmap](../../../../../docs/specs/00-vision/roadmap/README.md).
 
 ## 📑 Table of contents
 
@@ -55,6 +55,7 @@ one folder per entity (D580, a decision of SimpleERP with no page here) rule ask
 | [`coverage/`](coverage/) | `SpecCoverageRow`, `SpecCoverageFinding` | One row of the coverage file, that maps an item of the code to the page that covers it, and one problem found in that file, with its state |
 | [`retro/`](retro/) | `RetroNote`, `RetroReport` | One line a retro-spec agent reports, and the report of one agent about one owner, with its role |
 | [`drawing/`](drawing/) | `DrawnFact` | One fact drawn from the code for a section of a page, with the ID of the page or decision that states it |
+| [`duplicate/`](duplicate/) | `DuplicatePair` | Two persona pages or two entity pages that may describe one thing, with the reasons they look alike, the fields or use cases they share and the state of the pair |
 | [`glossary/`](glossary/) | `GlossaryTerm` | One term of the glossary page of the specifications: its term, its definition, its aliases and the pages that use it |
 | [`impact/`](impact/) | `SpecCitation` | One line of one file that cites an asked specification ID, with the kind of the file and, for a task, its ID |
 | [`contradiction/`](contradiction/) | `ContradictionCandidate`, `ContradictionStatement`, `StatementValue`, `ContradictionVocabulary` | The search of the specifications for two statements that disagree: a candidate pair of lines, each statement with its page, its line, its IDs and its values, and the vocabulary of the values read from `app.yaml` |
@@ -67,7 +68,8 @@ one folder per entity (D580, a decision of SimpleERP with no page here) rule ask
 The enums of the contradiction folder, `ContradictionStatus` and `ContradictionValueKind`, are in [`contradiction/enums.py`](contradiction/enums.py). The enum of the template folder, `SpecTemplateKind`, is in [`template/enums.py`](template/enums.py), the enum of the kind
 folder, `SpecOwnerKind`, is in [`kind/enums.py`](kind/enums.py), the enums of the check folder, `SpecCheckName` and `SpecReportFormat`, are in
 [`check/enums.py`](check/enums.py), the enums of the clarification folder, `ClarificationAnswer`, `ClarificationCheck` and `ClarificationMode`, are in
-[`clarification/enums.py`](clarification/enums.py), and the exceptions of each folder are in its `exception/` folder. The enum of the coverage folder, `SpecCoverageState`, is in [`coverage/enums.py`](coverage/enums.py), and the enum of the retro folder, `RetroRole`, is in [`retro/report/enums.py`](retro/report/enums.py). The enum of the change folder, `SpecChangeState`, is in [`change/enums.py`](change/enums.py). The enums of the impact folder, `SpecCitationKind` and `SpecImpactFormat`, are in [`impact/enums.py`](impact/enums.py). The enums of the capture folder, `CaptureFeature` and `CaptureOrigin`, are in [`capture/enums.py`](capture/enums.py), and the enums of the screenshot folder, `ScreenshotOutcome` and `ScreenshotReportFormat`, are in [`screenshot/enums.py`](screenshot/enums.py). The models deliver
+[`clarification/enums.py`](clarification/enums.py), the enums of the duplicate folder, `DuplicateKind`, `DuplicateReason` and `DuplicateStatus`, are in
+[`duplicate/enums.py`](duplicate/enums.py), and the exceptions of each folder are in its `exception/` folder. The enum of the coverage folder, `SpecCoverageState`, is in [`coverage/enums.py`](coverage/enums.py), and the enum of the retro folder, `RetroRole`, is in [`retro/report/enums.py`](retro/report/enums.py). The enum of the change folder, `SpecChangeState`, is in [`change/enums.py`](change/enums.py). The enums of the impact folder, `SpecCitationKind` and `SpecImpactFormat`, are in [`impact/enums.py`](impact/enums.py). The enums of the capture folder, `CaptureFeature` and `CaptureOrigin`, are in [`capture/enums.py`](capture/enums.py), and the enums of the screenshot folder, `ScreenshotOutcome` and `ScreenshotReportFormat`, are in [`screenshot/enums.py`](screenshot/enums.py). The models deliver
 the following specifications:
 
 | Delivers | Specification |
@@ -149,6 +151,12 @@ the following specifications:
 - **A clarification edit changes one line, and really changes it.** An edit names the page, the line and the exact text
   before and after, both on one line, and an edit whose after equals its before is refused, so that an option never
   claims a change it does not make ([E-F4-06](../../../../../docs/specs/02-functional/f04-specifications/data/e-f4-06-clarification-question.md)).
+- **A persona or an entity is used, and is named once.** A check asks about each persona and each entity that no use case and
+  no business rule cites, so that a page nobody uses is seen ([BR-F4-13](../../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-13-every-persona-and-every-entity-is-used.md),
+  [UC-F4-12](../../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-12-check-that-every-persona-and-entity-is-used-and-named-once.md)).
+- **Two pages that may describe one thing are asked about, never merged.** A duplicate pair names two persona pages or two
+  entity pages, the reasons they look alike and what they share. Its status is `possible` until the person judges it, so that
+  two pages are never taken for one thing, nor for two, without a decision ([BR-F4-14](../../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-14-two-pages-never-describe-one-persona-or-one-entity.md)).
 - **A drawn fact names the section it belongs to.** A fact drawn from the code is one line for one section of a page, and
   may name the ID that states it, so that a reviewer can check it against its source
   ([UC-F4-05](../../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-05-specify-existing-code-from-the-code.md)).
@@ -319,7 +327,12 @@ flowchart LR
    with `SEClarificationEditUnchanged`.
 2. **The option is read.** [`ClarificationOption`](clarification/option/option.py) takes a `label`, an optional `reason`,
    an optional `edit` and `free`. A `free` option, where the person writes the new text of the line, carries no `edit`,
-   which `validate_free_without_edit` checks across the fields with `SEClarificationOptionFreeWithEdit`.
+   which `validate_free_without_edit` checks across the fields with `SEClarificationOptionFreeWithEdit`. The option may also
+   name `more_edits`, the further edits approved with its `edit`, as a list of `ClarificationEdit`s on other lines or pages,
+   written `more-edits` in a file ([E-F4-06](../../../../../docs/specs/02-functional/f04-specifications/data/e-f4-06-clarification-question.md)). A list of further edits with no
+   `edit` is refused with `SEClarificationOptionMoreWithoutEdit`, and a value that is no list of edits, or holds a bad item,
+   with `SEClarificationOptionInvalidMoreEdits`. **A dump leaves `more-edits` out when the list is empty**, so that an option
+   with no further edits is written with the same keys as before the field existed.
 3. **The finding is read.** [`ClarificationFinding`](clarification/finding/finding.py) takes the `check`, a
    [`ClarificationCheck`](clarification/enums.py), the `page`, the `line`, the `finding` in one line, and the `options`. It
    holds at least `OPTIONS_MIN`, which is `2`, options, and its `recommended` is always `RECOMMENDED`, which is `1`, the
@@ -334,6 +347,46 @@ flowchart LR
    chosen option changes nothing, which is an option with no `edit` that is not `free`. Otherwise the question stays open.
 6. **When two questions are the same.** The `key` of a question is its check, its page, its finding and the digest of its
    text, with the line left out, so that a question whose line moved is still the same question.
+7. **The usage and duplicate checks ask too.** The `usage` check asks about a persona or an entity that no use case and no
+   business rule cites ([UC-F4-12](../../../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-12-check-that-every-persona-and-entity-is-used-and-named-once.md)),
+   and the `duplicate` check about two pages that look like one thing, as [the duplicate pair](#the-duplicate-pair) records.
+   Both produce a question of the same kind, with its page and its line, so that the person decides.
+
+### The duplicate pair
+
+```mermaid
+flowchart LR
+    pair[DuplicatePair] --> kind{kind is entity or persona?}
+    pair --> pages{first and second are two pages?}
+    pair --> ids{first_id and second_id are IDs?}
+    pair --> reasons{reasons: one or more, each once?}
+    pair --> status{status is cleared, confirmed or possible?}
+    kind -- no --> err[SE exception naming the field]
+    pages -- no --> err
+    ids -- no --> err
+    reasons -- no --> err
+    status -- no --> err
+    kind -- yes --> ok[Frozen DuplicatePair]
+    pages -- yes --> ok
+    ids -- yes --> ok
+    reasons -- yes --> ok
+    status -- yes --> ok
+```
+
+1. **The pair is read.** [`DuplicatePair`](duplicate/pair/pair.py) takes `kind`, `first`, `second`, `first_id`, `second_id`,
+   `reasons`, `shared` and `status`. In a file the keys are their hyphenated aliases, such as `first-id`. The model is frozen
+   and forbids extra keys.
+2. **The kind and the status are checked.** `kind` is a [`DuplicateKind`](duplicate/enums.py), `entity` or `persona`. `status`
+   is a [`DuplicateStatus`](duplicate/enums.py), `cleared`, `confirmed` or `possible`, and `None` becomes `possible`, a pair
+   not judged yet. Each refusal raises `SEDuplicatePairInvalidKind` or `SEDuplicatePairInvalidStatus`, which lists the values.
+3. **The pages and the IDs are checked.** `first` and `second` are relative paths with forward slashes below the specifications
+   folder, and `first_id` and `second_id` are IDs such as `E-F4-06`, which [BR-F4-02](../../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-02-ids-never-change-and-are-never-reused.md)
+   keeps fixed. A pair is refused with `SEDuplicatePairSamePage` when both sides are one page or one ID.
+4. **The reasons and the shared names are checked.** `reasons` holds at least one [`DuplicateReason`](duplicate/enums.py),
+   `alias`, `fields`, `name` or `use-cases`, each once. `shared` lists the field names or use case IDs the two pages share, one
+   per item, and is empty by default.
+5. **A pair is changed by a copy.** `with_status()` gives a new, validated pair with another status and the rest unchanged, so
+   that the state of a pair is never changed in place.
 
 ### The change proposal
 
@@ -448,7 +501,8 @@ Every model forbids extra keys, is frozen, and validates its defaults.
 | | `reason` | Absent, or a non-empty string on one line, stripped | `None` |
 | | `edit` | Absent, a `ClarificationEdit` or a mapping of one | `None` |
 | | `free` | A boolean, `None` becoming `False` | `False` |
-| `ClarificationFinding` | `check` | `wording`, `glossary`, `drift`, `contradiction`, `measure` or `data-model` (`ClarificationCheck`) | none, required |
+| | `more_edits` | A list of `ClarificationEdit`, or of mappings of them, written with the `edit`; left out of a dump when empty | empty list |
+| `ClarificationFinding` | `check` | `wording`, `glossary`, `drift`, `contradiction`, `measure`, `data-model`, `duplicate` or `usage` (`ClarificationCheck`) | none, required |
 | | `page` | A relative path below the specifications folder, with forward slashes | none, required |
 | | `line` | An integer from 1 | none, required |
 | | `finding` | A non-empty string on one line, stripped | none, required |
@@ -460,6 +514,14 @@ Every model forbids extra keys, is frozen, and validates its defaults.
 | | `answer` | Absent, a number from 1, `keep` or `skip` (`ClarificationAnswer`) | `None` |
 | | `answered_at` | Absent, or timezone-aware and stored in UTC | `None` |
 | | `applied` | A boolean, `None` becoming `False` | `False` |
+| `DuplicatePair` | `kind` | `entity` or `persona` (`DuplicateKind`) | none, required |
+| | `first` | A relative path below the specifications folder, with forward slashes | none, required |
+| | `second` | A relative path below the specifications folder, with forward slashes, other than `first` | none, required |
+| | `first_id` | An ID such as `E-F4-06` | none, required |
+| | `second_id` | An ID such as `E-F4-06`, other than `first_id` | none, required |
+| | `reasons` | A non-empty list, each once, of `alias`, `fields`, `name` or `use-cases` (`DuplicateReason`) | none, required |
+| | `shared` | A list of non-empty names on one line, stripped | empty list |
+| | `status` | `cleared`, `confirmed` or `possible` (`DuplicateStatus`) | `possible` |
 | `SpecChangeProposal` | `ticket` | A roadmap ticket ID such as `T3.37` | none, required |
 | | `added` | A list of `SpecChangeItem`, the new pages | empty list |
 | | `modified` | A list of `SpecChangeItem`, the existing pages with their new text | empty list |
@@ -500,9 +562,10 @@ the cross-field check of the folder and the owner.
 | `RetroReport` | [`SEInvalidRetroReportException`](retro/report/exception/retro_report_exceptions.py) and `SERetroReportInvalidNotes`, `SERetroReportInvalidOwner`, `SERetroReportInvalidRole` |
 | `DrawnFact` | [`SEInvalidDrawnFactException`](drawing/fact/exception/drawn_fact_exceptions.py) and `SEDrawnFactInvalidSection`, `SEDrawnFactInvalidSource`, `SEDrawnFactInvalidText` |
 | `ClarificationEdit` | [`SEInvalidClarificationEditException`](clarification/edit/exception/clarification_edit_exceptions.py) and `SEClarificationEditInvalidAfter`, `SEClarificationEditInvalidBefore`, `SEClarificationEditInvalidLine`, `SEClarificationEditInvalidPage`, `SEClarificationEditUnchanged` |
-| `ClarificationOption` | [`SEInvalidClarificationOptionException`](clarification/option/exception/clarification_option_exceptions.py) and `SEClarificationOptionFreeWithEdit`, `SEClarificationOptionInvalidEdit`, `SEClarificationOptionInvalidFree`, `SEClarificationOptionInvalidLabel`, `SEClarificationOptionInvalidReason` |
+| `ClarificationOption` | [`SEInvalidClarificationOptionException`](clarification/option/exception/clarification_option_exceptions.py) and `SEClarificationOptionFreeWithEdit`, `SEClarificationOptionInvalidEdit`, `SEClarificationOptionInvalidFree`, `SEClarificationOptionInvalidLabel`, `SEClarificationOptionInvalidMoreEdits`, `SEClarificationOptionInvalidReason`, `SEClarificationOptionMoreWithoutEdit` |
 | `ClarificationFinding` | [`SEInvalidClarificationFindingException`](clarification/finding/exception/clarification_finding_exceptions.py) and `SEClarificationFindingInvalidCheck`, `SEClarificationFindingInvalidFinding`, `SEClarificationFindingInvalidLine`, `SEClarificationFindingInvalidOptions`, `SEClarificationFindingInvalidPage`, `SEClarificationFindingInvalidRecommended` |
 | `ClarificationQuestion` | [`SEInvalidClarificationQuestionException`](clarification/question/exception/clarification_question_exceptions.py) and `SEClarificationQuestionAnswerIncomplete`, `SEClarificationQuestionInvalidAnswer`, `SEClarificationQuestionInvalidAnsweredAt`, `SEClarificationQuestionInvalidApplied`, `SEClarificationQuestionInvalidId`, `SEClarificationQuestionInvalidMode`, `SEClarificationQuestionInvalidTextDigest` |
+| `DuplicatePair` | [`SEInvalidDuplicatePairException`](duplicate/pair/exception/duplicate_pair_exceptions.py) and `SEDuplicatePairInvalidFirst`, `SEDuplicatePairInvalidFirstId`, `SEDuplicatePairInvalidKind`, `SEDuplicatePairInvalidReasons`, `SEDuplicatePairInvalidSecond`, `SEDuplicatePairInvalidSecondId`, `SEDuplicatePairInvalidShared`, `SEDuplicatePairInvalidStatus`, `SEDuplicatePairSamePage` |
 
 ### The citation
 
@@ -900,7 +963,7 @@ spec/
 │   │   └── exception/                       # The base and one exception per field
 │   ├── option/
 │   │   ├── __init__.py                      # The package of the clarification option model
-│   │   ├── option.py                        # ClarificationOption: one answer proposed for a question
+│   │   ├── option.py                        # ClarificationOption: one answer proposed for a question, with its further edits
 │   │   └── exception/                       # The base and one exception per field
 │   └── question/
 │       ├── __init__.py                      # The package of the clarification question model
@@ -946,6 +1009,13 @@ spec/
 │   ├── __init__.py                          # The package of the ID model
 │   ├── id.py                                # SpecId: one ID of a page, with its text and its slug
 │   └── exception/                           # The base and one exception per field
+├── duplicate/
+│   ├── __init__.py                          # The package of the duplicate models
+│   ├── enums.py                             # DuplicateKind: entity or persona; DuplicateReason: alias, fields, name or use-cases; DuplicateStatus: cleared, confirmed or possible
+│   └── pair/
+│       ├── __init__.py                      # The package of the duplicate pair model
+│       ├── pair.py                          # DuplicatePair: two persona pages or two entity pages that may describe one thing
+│       └── exception/                       # The base and one exception per field, and the same-page refusal
 ├── glossary/
 │   ├── __init__.py                          # The package of the glossary models
 │   └── term/

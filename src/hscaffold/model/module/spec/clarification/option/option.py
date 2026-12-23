@@ -1,19 +1,31 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import Optional
+from typing import Callable, Dict, List, Optional
 
 # Third-party imports
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    JsonValue,
+    ValidationError,
+    field_validator,
+    model_serializer,
+    model_validator,
+)
 
 # First-party imports
 from hscaffold.model.module.spec.clarification.edit.edit import ClarificationEdit
+from hscaffold.model.module.spec.clarification.edit.exception import SEInvalidClarificationEditException
 from hscaffold.model.module.spec.clarification.option.exception import (
     SEClarificationOptionFreeWithEdit,
     SEClarificationOptionInvalidEdit,
     SEClarificationOptionInvalidFree,
     SEClarificationOptionInvalidLabel,
+    SEClarificationOptionInvalidMoreEdits,
     SEClarificationOptionInvalidReason,
+    SEClarificationOptionMoreWithoutEdit,
 )
 
 
@@ -25,6 +37,7 @@ class ClarificationOption(BaseModel):
         reason (Optional[str]): Why it is proposed, on one line.
         edit (Optional[ClarificationEdit]): The edit it would make, or ``None`` when it leaves the text as it is.
         free (bool): Whether the person writes the new text of the line.
+        more_edits (List[ClarificationEdit]): The edits written together with ``edit`` in the same approval.
     """
 
     model_config = ConfigDict(
@@ -41,6 +54,9 @@ class ClarificationOption(BaseModel):
     reason: Optional[str] = Field(default=None, description="Why the option is proposed, on one line.")
     edit: Optional[ClarificationEdit] = Field(default=None, description="The edit the option would make, if any.")
     free: bool = Field(default=False, description="Whether the person writes the new text of the line.")
+    more_edits: List[ClarificationEdit] = Field(
+        default_factory=list, description="The edits written together with the edit, on other lines or pages."
+    )
 
     ############################
     # Publicly Exposed Methods #
@@ -124,18 +140,64 @@ class ClarificationOption(BaseModel):
             raise SEClarificationOptionInvalidFree(f"Invalid free: {value!r}.", "Must be true or false.")
         return value
 
+    @field_validator("more_edits", mode="before")
+    def validate_more_edits(cls, value: JsonValue) -> List[ClarificationEdit]:
+        """Check that ``more_edits`` is a list of edits or of mappings of them, ``None`` becoming an empty list.
+
+        Args:
+            value (JsonValue): The raw input.
+
+        Returns:
+            List[ClarificationEdit]: The edits, in their order.
+
+        Raises:
+            SEClarificationOptionInvalidMoreEdits: If the value is no list, or an item is no valid edit.
+        """
+        if value is None:
+            return []
+        action = "Must be a list of clarification edits or of mappings of them."
+        if not isinstance(value, list) or not all(isinstance(item, (ClarificationEdit, dict)) for item in value):
+            raise SEClarificationOptionInvalidMoreEdits(f"Invalid more_edits: {value!r}.", action)
+        try:
+            return [ClarificationEdit.model_validate(item) for item in value]
+        except (SEInvalidClarificationEditException, ValidationError) as error:
+            raise SEClarificationOptionInvalidMoreEdits(f"Invalid more_edits: {value!r}.", action) from error
+
     @model_validator(mode="after")
     def validate_free_without_edit(self) -> ClarificationOption:  # noqa: N804
-        """Check that a free option carries no edit.
+        """Check that a free option carries no edit, and that more edits come with an edit.
 
         Returns:
             ClarificationOption: The option.
 
         Raises:
-            SEClarificationOptionFreeWithEdit: If ``free`` is set with an ``edit``.
+            SEClarificationOptionFreeWithEdit: If ``free`` is set with an ``edit`` or with ``more_edits``.
+            SEClarificationOptionMoreWithoutEdit: If ``more_edits`` is not empty and there is no ``edit``.
         """
-        if self.free and self.edit is not None:
+        if self.free and (self.edit is not None or self.more_edits):
             raise SEClarificationOptionFreeWithEdit(
                 "Invalid option: free with an edit.", "Must not carry an edit when the person writes the text."
             )
+        if self.more_edits and self.edit is None:
+            raise SEClarificationOptionMoreWithoutEdit(
+                "Invalid option: more_edits with no edit.", "Must carry an edit when it carries more edits."
+            )
         return self
+
+    @model_serializer(mode="wrap")
+    def serialize_without_empty_more_edits(
+        self, handler: Callable[[ClarificationOption], Dict[str, JsonValue]]
+    ) -> Dict[str, JsonValue]:
+        """Leave the further edits out of a dump when there are none.
+
+        Args:
+            handler (Callable[[ClarificationOption], Dict[str, JsonValue]]): Pydantic's own dump step.
+
+        Returns:
+            Dict[str, JsonValue]: The dump, with no ``more-edits`` key when the list is empty.
+        """
+        data: Dict[str, JsonValue] = handler(self)
+        if not self.more_edits:
+            data.pop("more-edits", None)
+            data.pop("more_edits", None)
+        return data

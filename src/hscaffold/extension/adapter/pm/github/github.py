@@ -47,6 +47,7 @@ class GitHubProjectAdapter(ProjectToolAdapter):
         STATUS_FIELD (ClassVar[str]): The single-select field that holds the columns.
         LABEL_COLOUR (ClassVar[str]): The colour of a label the adapter creates.
         MILESTONE_PAGE (ClassVar[int]): The milestones asked for per page, read page after page.
+        COMMENTS_PAGE (ClassVar[int]): The comments of an issue asked for per page, read page after page.
         KIND_MARKER (ClassVar[str]): The body line that records the kind of an item.
         FINGERPRINT_MARKER (ClassVar[str]): The body line that records the fingerprint of a filed issue.
         TASK_LINE (ClassVar[str]): The body line of a child in a task list.
@@ -84,6 +85,7 @@ class GitHubProjectAdapter(ProjectToolAdapter):
     STATUS_FIELD: ClassVar[str] = "Status"
     LABEL_COLOUR: ClassVar[str] = "ededed"
     MILESTONE_PAGE: ClassVar[int] = 100
+    COMMENTS_PAGE: ClassVar[int] = 100
     KIND_MARKER: ClassVar[str] = "<!-- hscaffold-kind: {kind} -->"
     FINGERPRINT_MARKER: ClassVar[str] = "<!-- hscaffold-fingerprint: {fingerprint} -->"
     TASK_LINE: ClassVar[str] = "- [ ] #{number} {roadmap_id}"
@@ -1091,6 +1093,55 @@ class GitHubProjectAdapter(ProjectToolAdapter):
                 return None
         self.logger.debug("The issue %s lacks the label %s.", tool_id, label)
         return None
+
+    def comment(self, tool_id: str, body: str) -> Optional[Degradation]:
+        """Write one comment on one issue.
+
+        Args:
+            tool_id (str): The node id of the issue.
+            body (str): The text of the comment.
+
+        Returns:
+            Optional[Degradation]: Always ``None``, as GitHub has comments.
+
+        Raises:
+            SEProjectToolRefusedError: When there is no such issue, or GitHub refuses the comment.
+            SEProjectToolError: When a call fails, as the subclass of its cause.
+        """
+        operation = "comment"
+        number = self._node(operation, tool_id).get("number")
+        owner, repository = self._coordinates(operation)
+        path = f"/repos/{owner}/{repository}/issues/{number}/comments"
+        self._api(operation).rest(operation, "POST", path, {"body": body})
+        self.logger.info("Wrote a comment on the issue %s.", tool_id)
+        return None
+
+    def comments(self, tool_id: str) -> Union[List[str], Degradation]:
+        """Read every comment of one issue.
+
+        Args:
+            tool_id (str): The node id of the issue.
+
+        Returns:
+            Union[List[str], Degradation]: The bodies of the comments, oldest first, never a degradation.
+
+        Raises:
+            SEProjectToolRefusedError: When there is no such issue.
+            SEProjectToolError: When a call fails, as the subclass of its cause.
+        """
+        operation = "comments"
+        number = self._node(operation, tool_id).get("number")
+        owner, repository = self._coordinates(operation)
+        found: List[str] = []
+        page = 1
+        while True:
+            path = f"/repos/{owner}/{repository}/issues/{number}/comments?per_page={self.COMMENTS_PAGE}&page={page}"
+            listed = self._arr(self._api(operation).rest(operation, "GET", path))
+            found.extend(self._text(self._obj(entry).get("body")) for entry in listed)
+            self.logger.debug("Read page %d of the comments of %s, with %d entries.", page, tool_id, len(listed))
+            if len(listed) < self.COMMENTS_PAGE:
+                return found
+            page += 1
 
     def file_issue(
         self, title: str, body: str, labels: List[str], fingerprint: str, kind: FiledIssueKind

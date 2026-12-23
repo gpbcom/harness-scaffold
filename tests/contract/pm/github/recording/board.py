@@ -36,6 +36,7 @@ class RepositoryBoard:
         self._issue_milestone: Dict[str, Optional[str]] = {}
         self._assignees: Dict[str, List[str]] = {}
         self._parent: Dict[str, Optional[str]] = {}
+        self._comments: Dict[str, List[Optional[str]]] = {}
         self._labels: Dict[str, str] = {}
         self._milestone_titles: Dict[int, str] = {}
         self._milestone_states: Dict[int, str] = {}
@@ -177,6 +178,7 @@ class RepositoryBoard:
         self._issue_milestone[issue_id] = milestone
         self._assignees[issue_id] = []
         self._parent[issue_id] = None
+        self._comments[issue_id] = []
         for name in labels:
             self._ensure_label(name)
         return issue_id
@@ -369,6 +371,33 @@ class RepositoryBoard:
         )
         return milestone
 
+    def _comment(self, position: int, body: Optional[str]) -> Dict[str, JsonValue]:
+        return {"id": position + 1, "body": body}
+
+    def _comment_rest(
+        self, method: str, path: str, raw_query: str, body: Dict[str, JsonValue]
+    ) -> Optional[Tuple[int, JsonValue]]:
+        root = f"/repos/{self.owner}/{self.repository}/issues/"
+        number, _, tail = path[len(root) :].partition("/") if path.startswith(root) else ("", "", "")
+        issue_id = next((known for known, value in self._number.items() if str(value) == number), None)
+        if tail != "comments" or issue_id is None:
+            return None
+        written = self._comments[issue_id]
+        if method == "GET":
+            query = dict(parse_qsl(raw_query))
+            size = int(query.get("per_page", "30"))
+            start = (int(query.get("page", "1")) - 1) * size
+            listed: List[JsonValue] = [
+                self._comment(position, text)
+                for position, text in enumerate(written)
+                if start <= position < start + size
+            ]
+            return 200, listed
+        if method == "POST":
+            written.append(str(body.get("body") or ""))
+            return 201, self._comment(len(written) - 1, written[-1])
+        return None
+
     def graphql(self, name: str, variables: Dict[str, JsonValue]) -> Tuple[int, JsonValue]:
         operation = self._operations.get(name)
         if operation is None:
@@ -376,6 +405,9 @@ class RepositoryBoard:
         return operation(variables)
 
     def rest(self, method: str, path: str, raw_query: str, body: Dict[str, JsonValue]) -> Tuple[int, JsonValue]:
+        commented = self._comment_rest(method, path, raw_query, body)
+        if commented is not None:
+            return commented
         root = f"/repos/{self.owner}/{self.repository}/milestones"
         if path == root and method == "GET":
             query = dict(parse_qsl(raw_query))
@@ -425,6 +457,12 @@ class RepositoryBoard:
 
     def seed_assignee(self, issue_id: str, user_id: str) -> None:
         self._assignees[issue_id].append(user_id)
+
+    def seed_comment(self, issue_id: str, body: Optional[str]) -> None:
+        self._comments[issue_id].append(body)
+
+    def comments(self, issue_id: str) -> List[Optional[str]]:
+        return list(self._comments[issue_id])
 
     def issues(self) -> List[Dict[str, JsonValue]]:
         rows: List[Dict[str, JsonValue]] = []

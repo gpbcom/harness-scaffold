@@ -37,6 +37,7 @@ class RecordedGitHubApi:
         self.board = RepositoryBoard(owner, repository, columns, sub_issues)
         self._failures: List[Tuple[int, str, Dict[str, str]]] = []
         self._refusals: Dict[str, Tuple[str, str]] = {}
+        self._spared = 0
         self._lock = threading.Lock()
         self._server: Optional[ThreadingHTTPServer] = None
         self._thread: Optional[threading.Thread] = None
@@ -71,11 +72,17 @@ class RecordedGitHubApi:
             headers["X-OAuth-Scopes"] = self.scopes
         return status, headers, json.dumps(payload).encode("utf-8")
 
+    def _failing(self) -> bool:
+        if self._failures and self._spared:
+            self._spared -= 1
+            return False
+        return bool(self._failures)
+
     def _graphql(self, request: Dict[str, JsonValue]) -> Tuple[int, Dict[str, str], bytes]:
         name = str(request.get("operationName") or "")
         raw = request.get("variables")
         variables = raw if isinstance(raw, dict) else {}
-        if self._failures:
+        if self._failing():
             return self._failure()
         self.operations.append(name)
         self.variables.append(variables)
@@ -86,7 +93,7 @@ class RecordedGitHubApi:
 
     def _rest(self, method: str, path: str, raw_query: str, body: str) -> Tuple[int, Dict[str, str], bytes]:
         payload = self._parsed(body)
-        if self._failures:
+        if self._failing():
             return self._failure()
         relative = path[len(self.REST_PREFIX) :] if path.startswith(self.REST_PREFIX) else ""
         self.operations.append(f"{method} {relative}")
@@ -126,7 +133,8 @@ class RecordedGitHubApi:
             self._thread.join(timeout=10)
             self._thread = None
 
-    def fail_next(self, status: int, body: str = "", headers: Optional[Dict[str, str]] = None) -> None:
+    def fail_next(self, status: int, body: str = "", headers: Optional[Dict[str, str]] = None, after: int = 0) -> None:
+        self._spared = after
         self._failures.append((status, body, dict(headers or {})))
 
     def refuse(self, name: str, error_type: str, message: str) -> None:
@@ -146,6 +154,12 @@ class RecordedGitHubApi:
 
     def seed_assignee(self, issue_id: str, user_id: str) -> None:
         self.board.seed_assignee(issue_id, user_id)
+
+    def seed_comment(self, issue_id: str, body: Optional[str]) -> None:
+        self.board.seed_comment(issue_id, body)
+
+    def comments(self, issue_id: str) -> List[Optional[str]]:
+        return self.board.comments(issue_id)
 
     def issues(self) -> List[Dict[str, JsonValue]]:
         return self.board.issues()

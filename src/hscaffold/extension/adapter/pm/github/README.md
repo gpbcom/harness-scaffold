@@ -64,6 +64,11 @@ The adapter lets a company see its roadmap where its developers already work, an
   claimed a card keeps it ([REQ-T04-07](../../../../../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-07-assignees-of-the-board-items.md)).
 - **Least privilege**: the token needs the `project` scope for the board and the `repo` scope for the issues, and the
   adapter says which one is missing, rather than guessing ([REQ-T08-05](../../../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md)).
+- **Comments are the record of a run's lock.** `comment` writes one comment on the issue of an item through the REST
+  comments endpoint, and `comments` reads every comment of the issue, oldest first, a page of 100 at a time. The start
+  rule uses them to publish the areas and plan files of a ticket, and to read the other people's records
+  ([UC-F9-04](../../../../../../docs/specs/02-functional/f09-team-collaboration/use-cases/uc-f9-04-run-tickets-from-several-machines-at-once.md)).
+  Neither degrades on GitHub, and a refused comment raises an error.
 - **A missing feature is reported, never hidden**: when GitHub refuses a sub-issue, the parent gets a task-list line
   and the link is reported as not exact, with a warning in the log. Only `check_access` returns a degradation, when GitHub gives no
   scopes for the token (a fine-grained token or an app), so they could not be read. A scope that is missing is named

@@ -271,6 +271,43 @@ class ProjectToolAdapter(ABC):
         self.logger.debug("Read the assignee of %s from %s.", tool_id, self.ID)
         return item.assignee
 
+    def comment(self, tool_id: str, body: str) -> Optional[Degradation]:
+        """Write one comment on one item.
+
+        Args:
+            tool_id (str): The id of the item in the tool.
+            body (str): The text of the comment.
+
+        Returns:
+            Optional[Degradation]: ``None`` once the comment is written, a degradation when the adapter cannot
+                write one.
+
+        Notes:
+            - Optional: this default degrades, and an adapter that writes comments overrides it.
+            - An override raises an ``SEProjectToolError`` on a failed call.
+        """
+        return self._degrade(
+            "comment", "The adapter cannot write a comment on an item", "Write the comment on the item by hand"
+        )
+
+    def comments(self, tool_id: str) -> Union[List[str], Degradation]:
+        """Read the comments of one item.
+
+        Args:
+            tool_id (str): The id of the item in the tool.
+
+        Returns:
+            Union[List[str], Degradation]: The bodies of the comments, oldest first, or a degradation when the
+                adapter cannot read them.
+
+        Notes:
+            - Optional: this default degrades, and an adapter that reads comments overrides it.
+            - An override raises an ``SEProjectToolError`` on a failed call.
+        """
+        return self._degrade(
+            "comments", "The adapter cannot read the comments of an item", "Read the comments of the item by hand"
+        )
+
     @abstractmethod
     def list_items(self) -> List[BoardItem]:
         """List the items of the board.

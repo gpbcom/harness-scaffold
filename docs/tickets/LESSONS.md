@@ -164,7 +164,7 @@ happened, so that each problem is closed once and never met twice
 | [L-162](#l-162) | 2026-12-23 | An unawaited coroutine used as a condition passed mypy | 🟢 Closed |
 | [L-163](#l-163) | 2026-12-23 | The suite outgrew a third of the check cap, and every harness pull request failed | 🟢 Closed |
 | [L-164](#l-164) | 2026-12-23 | A ticket started in a checkout that lacked its merged prerequisite | 🟢 Closed |
-| [L-165](#l-165) | 2026-12-23 | A changed integrated task was skipped on re-run | 🟢 Closed |
+| [L-166](#l-166) | 2026-12-23 | A changed integrated task was skipped on re-run | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -2389,7 +2389,7 @@ happened, so that each problem is closed once and never met twice
 - **Test:** `tests/harness/tickets/start_rule/test_start_rule_stale_base.py`
 - **Rule:** [TKT-16](../../.claude/rules/tickets.md#tkt-16)
 
-### <a id="l-165"></a>L-165: A changed integrated task was skipped on re-run
+### <a id="l-166"></a>L-166: A changed integrated task was skipped on re-run
 
 - **Status:** 🟢 Closed
 - **Seen:** T7.08: a test file had to be added to the integrated task K11, and a new task K18 was written by hand

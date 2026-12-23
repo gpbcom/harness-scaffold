@@ -41,6 +41,12 @@ class TestQaCommand:
         assert result.exit_code == 0
         assert QaDoctorCommand.NAME in result.output
 
+    def test_qa_help_lists_replay(self) -> None:
+        app = HscaffoldCommand().application()
+        result = CliRunner().invoke(app, ["qa", "--help"], prog_name="hscaffold", env=ENVIRONMENT)
+        assert result.exit_code == 0
+        assert "replay" in result.output
+
     def test_the_root_help_lists_qa(self) -> None:
         app = HscaffoldCommand().application()
         result = CliRunner().invoke(app, ["--help"], prog_name="hscaffold", env=ENVIRONMENT)

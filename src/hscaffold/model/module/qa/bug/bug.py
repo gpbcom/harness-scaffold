@@ -24,6 +24,7 @@ from hscaffold.model.module.qa.bug.exception import (
     SEBugReportInvalidQuote,
     SEBugReportInvalidRemote,
     SEBugReportInvalidReplay,
+    SEBugReportInvalidReplays,
     SEBugReportInvalidRuleRefs,
     SEBugReportInvalidScenario,
     SEBugReportInvalidScript,
@@ -41,6 +42,8 @@ from hscaffold.model.module.qa.bug.exception import (
 )
 from hscaffold.model.module.qa.bug.occurrence.exception import SEInvalidBugOccurrenceException
 from hscaffold.model.module.qa.bug.occurrence.occurrence import BugOccurrence
+from hscaffold.model.module.qa.bug.replay.exception import SEInvalidBugReplayException
+from hscaffold.model.module.qa.bug.replay.replay import BugReplay
 from hscaffold.model.module.qa.enums import FindingKind, Impact, Severity
 from hscaffold.model.module.qa.model import QaModel
 
@@ -73,6 +76,7 @@ class BugReport(QaModel):
         remote (Optional[str]): The ID of the issue in the tracker, if one exists.
         replay (str): The command that replays it, which names the fingerprint.
         state (BugState): The state of the bug in its life cycle.
+        replays (List[BugReplay]): The dated replays of the finding, oldest first.
     """
 
     FINGERPRINT_PATTERN: ClassVar[str] = r"^(bug|ux|amb|td)-[0-9a-f]{16}$"
@@ -120,6 +124,9 @@ class BugReport(QaModel):
     remote: Optional[str] = Field(default=None, description="The ID of the issue in the tracker, if one exists.")
     replay: str = Field(description="The command that replays it, which names the fingerprint.")
     state: BugState = Field(description="The state of the bug in its life cycle.")
+    replays: List[BugReplay] = Field(
+        default_factory=list, description="The dated replays of the finding, oldest first."
+    )
 
     ############################
     # Internal Helpers Methods #
@@ -567,6 +574,33 @@ class BugReport(QaModel):
             allowed = ", ".join(item.value for item in BugState)
             raise SEBugReportInvalidState(f"Invalid state: {value!r}.", f"Must be one of {allowed}.")
         return member
+
+    @field_validator("replays", mode="before")
+    def validate_replays(cls, value: JsonValue) -> List[BugReplay]:
+        """Check that ``replays`` is a list of valid replays, and read ``None`` as an empty list.
+
+        Args:
+            value (JsonValue): The raw input.
+
+        Returns:
+            List[BugReplay]: The replays.
+
+        Raises:
+            SEBugReportInvalidReplays: If the value is no list or one replay is invalid.
+        """
+        if value is None:
+            return []
+        if not isinstance(value, (list, tuple)):
+            raise SEBugReportInvalidReplays(f"Invalid replays: {value!r}.", "Must be a list of replays.")
+        replays: List[BugReplay] = []
+        for item in value:
+            try:
+                replays.append(item if isinstance(item, BugReplay) else BugReplay.model_validate(item))
+            except (SEInvalidBugReplayException, ValidationError) as error:
+                raise SEBugReportInvalidReplays(
+                    "Invalid replays: one replay is invalid.", "Must hold a date, a build and an outcome."
+                ) from error
+        return replays
 
     @model_validator(mode="after")
     def validate_rules(self, info: ValidationInfo) -> BugReport:  # noqa: N804

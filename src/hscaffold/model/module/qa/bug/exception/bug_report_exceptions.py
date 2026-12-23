@@ -63,6 +63,10 @@ class SEBugReportInvalidReplay(SEInvalidBugReportException):
     """Exception raised when an invalid ``replay`` is provided."""
 
 
+class SEBugReportInvalidReplays(SEInvalidBugReportException):
+    """Exception raised when an invalid ``replays`` is provided."""
+
+
 class SEBugReportInvalidRuleRefs(SEInvalidBugReportException):
     """Exception raised when an invalid ``rule-refs`` is provided."""
 

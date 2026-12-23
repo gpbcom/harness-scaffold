@@ -1,0 +1,4 @@
+# structure with open tickets
+(checked by checks.py itself, on the main checkout)
+
+No folder goes over the limit with T5.26, T7.09, T9.07.

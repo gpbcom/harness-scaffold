@@ -785,6 +785,13 @@ The exit codes of `qa doctor`, from the result of the three checks:
 - `0`: the three isolation checks pass;
 - `1`: one of the checks fails.
 
+`hscaffold qa replay <fingerprint>` replays one reported bug, or `hscaffold qa replay --item <ref>` names it by its filed
+item. `QaReplayCommand` holds no logic: it calls `QaReplay`, which plays the stored script of the finding once and prints
+its result. The exit codes of `qa replay`: `0` when the bug is not reproduced on this build, `1` when it is reproduced or
+the replay fails, and `2` for neither or both of a fingerprint and `--item`, or a missing `--local`: a replay cannot run in the isolated
+runner yet, so `--local` plays the script on this machine, with a warning. The commands of the group are described in
+[`qa/README.md`](qa/README.md) ([UC-F8-06](../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-06-replay-a-reported-bug.md)).
+
 ### The classes of the folder
 
 | Class | File | Base | Public methods |
@@ -819,6 +826,7 @@ The exit codes of `qa doctor`, from the result of the three checks:
 | `QaCommand` | [`qa/qa.py`](qa/qa.py) | None | `register(app)`, which adds the group `qa` with its sub-commands |
 | `QaPersonasCommand` | [`qa/personas.py`](qa/personas.py) | `LifecycleCommand` | `callback()`, `personas(ctx, dry_run)` |
 | `QaDoctorCommand` | [`qa/doctor.py`](qa/doctor.py) | `LifecycleCommand` | `callback()`, `doctor(ctx, allowlist)` |
+| `QaReplayCommand` | [`qa/replay.py`](qa/replay.py) | `LifecycleCommand` | `callback()`, `replay(ctx, fingerprint, item, target, build, local)` |
 
 Every class keeps its help texts as `ClassVar` constants (`NAME`, `HELP` and one `*_HELP` per option), so that a test
 can read them, and takes its logger as its last constructor argument.
@@ -868,11 +876,13 @@ src/hscaffold/command/
 │   ├── lifecycle.py   # LifecycleCommand: the base of every command class, with its roots, its exit and its registration
 │   ├── uninstall.py   # UninstallCommand: the uninstall command, with --scope, --dry-run, --yes and --purge-overrides
 │   └── upgrade.py     # UpgradeCommand: the upgrade command, with --scope, --dry-run and --yes
-├── qa/                # The qa group, with the personas and doctor commands
+├── qa/                # The qa group, with the personas, doctor and replay commands
 │   ├── __init__.py    # Makes the folder a package
 │   ├── doctor.py      # QaDoctorCommand: the doctor command, with --allowlist, calling QaDoctor
 │   ├── personas.py    # QaPersonasCommand: the personas command, with --dry-run, calling PersonaFlow
-│   └── qa.py          # QaCommand: the qa group, which registers personas and doctor
+│   ├── qa.py          # QaCommand: the qa group, which registers personas, doctor and replay
+│   ├── replay.py      # QaReplayCommand: the replay command, with --item, --target, --build and --local, calling QaReplay
+│   └── README.md      # The qa group, with its exit codes and the mermaid diagram of its commands
 ├── rule/              # The rule group, its rule pack group and the hook command
 │   ├── __init__.py    # Makes the folder a package
 │   ├── hook.py        # HookCommand: the hook command, with NAME, --list, --tool and --mode, calling HookFlow
@@ -925,6 +935,8 @@ uv run hscaffold qa personas
 uv run hscaffold qa personas --dry-run
 uv run hscaffold qa doctor
 uv run hscaffold qa doctor --allowlist ./egress-allowlist.txt
+uv run hscaffold qa replay bug-5c0d2f19a7e3b641 --local
+uv run hscaffold qa replay --item <reference> --local
 uv run hscaffold init ./my-project
 uv run hscaffold init --config harness.yaml
 uv run hscaffold interview --tool claude-code

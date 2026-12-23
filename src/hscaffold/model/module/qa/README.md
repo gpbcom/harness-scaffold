@@ -47,7 +47,7 @@ decision of SimpleERP with no page here). It is a module of the engine, in the l
 | [`scenario/`](scenario/) | `QaScenario`, `ScenarioAmbiguity`, `ScenarioAnswer`, `ScenarioRuleAnswer`, `ScenarioFinding`, `ScenarioCompilation` | One test design for one persona and one release, the question it leaves open, the answer of a compiler agent for one specification item, the rules of that answer, the findings of a compilation and the compilation's summary |
 | [`verdict/`](verdict/) | `RunVerdict`, `VerdictModel`, `VerdictCoverage`, `ScriptResult` | What the fleet concludes of one run |
 | [`runner/`](runner/) | `RunInput`, `RunRecord`, `RunnerSettings` | The inputs of one run, its record in the ledger, and the `qa-runner` settings that start it |
-| [`bug/`](bug/) | `BugReport`, `BugOccurrence`, `FilingEntry`, `FilingSummary` | One finding of a run, once classified, the runs that saw it, and what the filing of a run did |
+| [`bug/`](bug/) | `BugReport`, `BugOccurrence`, `BugReplay`, `FilingEntry`, `FilingSummary` | One finding of a run, once classified, the runs that saw it, the replays of the finding, and what the filing of a run did |
 | [`release/`](release/) | `ReleaseEvent`, `ReleaseManifest`, `ReleaseDelta`, `ReleaseVerdict` | The event that announces a build, the list of what it delivers, the delta against the previous release, and the verdict sent to the release pipeline |
 
 The base of every model is [`QaModel`](model.py), and the enums shared by several folders are in [`enums.py`](enums.py).
@@ -234,6 +234,12 @@ classDiagram
    the cap (`SEFilingSummaryCapExceeded`), and `cap_reached` must agree with the entries held back
    (`SEFilingSummaryCapMismatch`).
 
+7. **A replay is checked.** [`BugReplay`](bug/replay/replay.py) holds one dated replay of a finding: its day, the build
+   it ran against, its outcome, whether it was degraded, the index of the failed `then` line and its evidence. The
+   outcome is one of two in [`ReplayOutcome`](bug/replay/enums.py): `not-reproduced` or `reproduced`. A reproduced
+   replay has a failed `then` index and a passing one has none (`SEBugReplayFailedThenMismatch`). The replays of a
+   finding are listed in `BugReport.replays`, oldest first, and empty by default.
+
 ### Releases
 
 1. **The event is read.** [`ReleaseEvent`](release/event/event.py) holds the release, the build, the relative path of the
@@ -331,6 +337,7 @@ qa/
 │   ├── run/               # RunInput (input/) and RunRecord (record/), with their exceptions
 │   └── settings/          # RunnerSettings, with its exceptions
 ├── bug/                   # BugReport and BugOccurrence, with the state enum
+│   ├── replay/            # BugReplay, with the enum ReplayOutcome and its exceptions (T8.07)
 │   └── filing/            # FilingEntry, FilingSummary, with the enums FilingStatus and SinkKind (T8.06)
 └── release/               # ReleaseEvent, ReleaseManifest, ReleaseVerdict
     └── delta/             # ReleaseDelta, the delta of a release against the previous one

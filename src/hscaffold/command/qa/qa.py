@@ -11,6 +11,7 @@ import typer
 from hscaffold.command.lifecycle.lifecycle import LifecycleCommand
 from hscaffold.command.qa.doctor import QaDoctorCommand
 from hscaffold.command.qa.personas import QaPersonasCommand
+from hscaffold.command.qa.replay import QaReplayCommand
 
 
 class QaCommand(LifecycleCommand):
@@ -23,7 +24,8 @@ class QaCommand(LifecycleCommand):
         logger (Logger): Logger instance.
 
     Notes:
-        - Usage: ``hscaffold qa personas [--dry-run]`` and ``hscaffold qa doctor [--allowlist <file>]``.
+        - Usage: ``hscaffold qa personas [--dry-run]``, ``hscaffold qa doctor [--allowlist <file>]`` and
+          ``hscaffold qa replay <fingerprint> [--item <ref>] [--target <url>] [--build <name>]``.
     """
 
     NAME: ClassVar[str] = "qa"
@@ -60,5 +62,6 @@ class QaCommand(LifecycleCommand):
         group = typer.Typer(name=self.NAME, help=self.HELP, no_args_is_help=True)
         QaPersonasCommand().register(group)
         self.doctor.register(group)
+        QaReplayCommand().register(group)
         app.add_typer(group, name=self.NAME, help=self.HELP)
         self.logger.debug("Registered the %s group.", self.NAME)

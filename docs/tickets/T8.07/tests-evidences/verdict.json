@@ -1,0 +1,78 @@
+{
+ "ticket": "T8.07",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T8.07/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/command/qa/qa.py src/hscaffold/command/qa/replay.py src/hscaffold/model/module/qa/bug/bug.py src/hscaffold/model/module/qa/bug/exception/__init__.py src/hscaffold/model/module/qa/bug/exception/bug_report_exceptions.py src/hscaffold/model/module/qa/bug/replay/__init__.py src/hscaffold/model/module/qa/bug/replay/enums.py src/hscaffold/model/module/qa/bug/replay/exception/__init__.py src/hscaffold/model/module/qa/bug/replay/exception/bug_replay_exceptions.py src/hscaffold/model/module/qa/bug/replay/replay.py src/hscaffold/module/qa/replay/__init__.py src/hscaffold/module/qa/replay/exception/__init__.py src/hscaffold/module/qa/replay/exception/replay_errors.py src/hscaffold/module/qa/replay/finding/__init__.py src/hscaffold/module/qa/replay/finding/finding.py src/hscaffold/module/qa/replay/item/__init__.py src/hscaffold/module/qa/replay/item/item.py src/hscaffold/module/qa/replay/replay.py src/hscaffold/module/qa/replay/run/__init__.py src/hscaffold/module/qa/replay/run/factory/__init__.py src/hscaffold/module/qa/replay/run/factory/factory.py src/hscaffold/module/qa/replay/run/run.py src/hscaffold/module/qa/replay/script/__init__.py src/hscaffold/module/qa/replay/script/run/__init__.py src/hscaffold/module/qa/replay/script/run/factory/__init__.py src/hscaffold/module/qa/replay/script/run/factory/factory.py src/hscaffold/module/qa/replay/script/run/run.py src/hscaffold/module/qa/replay/script/runner/__init__.py src/hscaffold/module/qa/replay/script/runner/runner.py src/hscaffold/module/qa/replay/text/__init__.py src/hscaffold/module/qa/replay/text/text.py tests/command/qa/test_qa.py tests/command/qa/test_replay.py tests/e2e/qa/replay/exception/test_replay_errors.py tests/e2e/qa/replay/finding/test_finding.py tests/e2e/qa/replay/item/stand_in_tool.py tests/e2e/qa/replay/item/test_item.py tests/e2e/qa/replay/replay/helpers.py tests/e2e/qa/replay/replay/stand_in_tool.py tests/e2e/qa/replay/replay/test_fingerprint.py tests/e2e/qa/replay/replay/test_item.py tests/e2e/qa/replay/replay/test_usage.py tests/e2e/qa/replay/report/test_report.py tests/e2e/qa/replay/run/factory/test_factory.py tests/e2e/qa/replay/run/run/conftest.py tests/e2e/qa/replay/run/run/helpers.py tests/e2e/qa/replay/run/run/stand_in_runner.py tests/e2e/qa/replay/run/run/test_label.py tests/e2e/qa/replay/run/run/test_outcome.py tests/e2e/qa/replay/run/run/test_refusal.py tests/e2e/qa/replay/script/run/factory/test_factory.py tests/e2e/qa/replay/script/run/helpers.py tests/e2e/qa/replay/script/run/test_run.py tests/e2e/qa/replay/script/runner/test_runner.py tests/e2e/qa/replay/text/test_text.py tests/model/module/qa/bug/replay/test_enums.py tests/model/module/qa/bug/replay/test_replay.py tests/model/module/qa/bug/test_replays.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T8.07/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/command/qa/qa.py src/hscaffold/command/qa/replay.py src/hscaffold/model/module/qa/bug/bug.py src/hscaffold/model/module/qa/bug/exception/__init__.py src/hscaffold/model/module/qa/bug/exception/bug_report_exceptions.py src/hscaffold/model/module/qa/bug/replay/__init__.py src/hscaffold/model/module/qa/bug/replay/enums.py src/hscaffold/model/module/qa/bug/replay/exception/__init__.py src/hscaffold/model/module/qa/bug/replay/exception/bug_replay_exceptions.py src/hscaffold/model/module/qa/bug/replay/replay.py src/hscaffold/module/qa/replay/__init__.py src/hscaffold/module/qa/replay/exception/__init__.py src/hscaffold/module/qa/replay/exception/replay_errors.py src/hscaffold/module/qa/replay/finding/__init__.py src/hscaffold/module/qa/replay/finding/finding.py src/hscaffold/module/qa/replay/item/__init__.py src/hscaffold/module/qa/replay/item/item.py src/hscaffold/module/qa/replay/replay.py src/hscaffold/module/qa/replay/run/__init__.py src/hscaffold/module/qa/replay/run/factory/__init__.py src/hscaffold/module/qa/replay/run/factory/factory.py src/hscaffold/module/qa/replay/run/run.py src/hscaffold/module/qa/replay/script/__init__.py src/hscaffold/module/qa/replay/script/run/__init__.py src/hscaffold/module/qa/replay/script/run/factory/__init__.py src/hscaffold/module/qa/replay/script/run/factory/factory.py src/hscaffold/module/qa/replay/script/run/run.py src/hscaffold/module/qa/replay/script/runner/__init__.py src/hscaffold/module/qa/replay/script/runner/runner.py src/hscaffold/module/qa/replay/text/__init__.py src/hscaffold/module/qa/replay/text/text.py tests/command/qa/test_qa.py tests/command/qa/test_replay.py tests/e2e/qa/replay/exception/test_replay_errors.py tests/e2e/qa/replay/finding/test_finding.py tests/e2e/qa/replay/item/stand_in_tool.py tests/e2e/qa/replay/item/test_item.py tests/e2e/qa/replay/replay/helpers.py tests/e2e/qa/replay/replay/stand_in_tool.py tests/e2e/qa/replay/replay/test_fingerprint.py tests/e2e/qa/replay/replay/test_item.py tests/e2e/qa/replay/replay/test_usage.py tests/e2e/qa/replay/report/test_report.py tests/e2e/qa/replay/run/factory/test_factory.py tests/e2e/qa/replay/run/run/conftest.py tests/e2e/qa/replay/run/run/helpers.py tests/e2e/qa/replay/run/run/stand_in_runner.py tests/e2e/qa/replay/run/run/test_label.py tests/e2e/qa/replay/run/run/test_outcome.py tests/e2e/qa/replay/run/run/test_refusal.py tests/e2e/qa/replay/script/run/factory/test_factory.py tests/e2e/qa/replay/script/run/helpers.py tests/e2e/qa/replay/script/run/test_run.py tests/e2e/qa/replay/script/runner/test_runner.py tests/e2e/qa/replay/text/test_text.py tests/model/module/qa/bug/replay/test_enums.py tests/model/module/qa/bug/replay/test_replay.py tests/model/module/qa/bug/test_replays.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T8.07/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T8.07/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-1150056-T8.07-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T8.07/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T8.07/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T8.07",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T8.07/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T8.07",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T8.07/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

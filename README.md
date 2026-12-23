@@ -168,6 +168,10 @@ uv run mypy src tests --exclude "^tests/(harness|ci)/"
 uv run pytest -n 2 --ignore=tests/harness --ignore=tests/ci
 ```
 
+mypy reads its settings from `[tool.mypy]` of `pyproject.toml`. Besides typed definitions, they turn on the error
+codes `truthy-bool` and `unused-awaitable`, so that a coroutine used as a condition without its `await`, which is
+always true, and an awaitable whose value is dropped fail the type check.
+
 The convention tests of `tests/convention/` enforce the code shape of [AGENT.md](AGENT.md). Run one folder at a time,
 for instance:
 

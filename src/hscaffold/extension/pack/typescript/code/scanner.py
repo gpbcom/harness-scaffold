@@ -8,6 +8,7 @@ from typing import ClassVar, Dict, List, Optional, Pattern, Set, Tuple
 
 # First-party imports
 from hscaffold.extension.pack.scanner import CodeItemScanner
+from hscaffold.extension.pack.typescript.route.route import TypeScriptRouteScanner
 from hscaffold.model.extension.pack.code.item.item import CodeItem
 from hscaffold.model.extension.pack.enums import CodeItemKind
 
@@ -31,6 +32,7 @@ class TypeScriptCodeItemScanner(CodeItemScanner):
         ELEMENT_PATTERN (ClassVar[Pattern[str]]): A JSX element, optionally inside braces.
         TAG_PATTERN (ClassVar[Pattern[str]]): The start of a JSX tag.
         logger (Logger): The logger of the scanner.
+        route_scanner (TypeScriptRouteScanner): The scanner of the file-system routes.
 
     Notes:
         - **No parser library is used**: a single pass blanks comments and the text of literals, then patterns match.
@@ -66,6 +68,7 @@ class TypeScriptCodeItemScanner(CodeItemScanner):
         """
         super().__init__()
         self.logger = logger if logger else getLogger(__name__)
+        self.route_scanner = TypeScriptRouteScanner()
 
     ############################
     # Internal Helpers Methods #
@@ -403,25 +406,16 @@ class TypeScriptCodeItemScanner(CodeItemScanner):
                 )
         return found
 
-    ############################
-    # Publicly Exposed Methods #
-    ############################
-
-    def items_of(self, path: str, source: str) -> List[CodeItem]:
-        """Find the code items of one file.
+    def _source_items(self, file: str, source: str) -> List[CodeItem]:
+        """Read the items the source of a file declares.
 
         Args:
-            path (str): The path of the file, relative to the project.
+            file (str): The POSIX path.
             source (str): The text of the file.
 
         Returns:
-            List[CodeItem]: The classes, functions and routes sorted by place, or one gap if the file cannot be read.
-
-        Notes:
-            - A file that cannot be parsed is reported as a gap and logged at ``WARNING``, never raised.
-            - The method is a pure function of its arguments.
+            List[CodeItem]: The items in the order of the source, or one gap if the file cannot be parsed.
         """
-        file = path.replace("\\", "/")
         if not file.lower().endswith(self.EXTENSIONS):
             self.logger.debug("Skipped %s, which is no TypeScript file.", file)
             return []
@@ -438,3 +432,27 @@ class TypeScriptCodeItemScanner(CodeItemScanner):
         found.sort(key=itemgetter(0))
         self.logger.info("Found %d code items in %s.", len(found), file)
         return [item for _, item in found]
+
+    ############################
+    # Publicly Exposed Methods #
+    ############################
+
+    def items_of(self, path: str, source: str) -> List[CodeItem]:
+        """Find the code items of one file.
+
+        Args:
+            path (str): The path of the file, relative to the project.
+            source (str): The text of the file.
+
+        Returns:
+            List[CodeItem]: The classes, functions, routes and screens sorted by line, kind and name, each kept once.
+                A file that cannot be read gives a gap, beside the route and the screen of its path if it is a page.
+
+        Notes:
+            - A file that cannot be parsed is reported as a gap and logged at ``WARNING``, never raised.
+            - The method is a pure function of its arguments.
+        """
+        file = path.replace("\\", "/")
+        items = dict.fromkeys(self._source_items(file, source) + self.route_scanner.items_of(file, source))
+        self.logger.debug("Merged %d items of %s.", len(items), file)
+        return sorted(items, key=lambda item: (item.line, item.kind.value, item.name))

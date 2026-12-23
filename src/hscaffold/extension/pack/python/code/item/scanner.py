@@ -7,13 +7,14 @@ from operator import attrgetter
 from typing import ClassVar, Dict, List, Optional, Tuple, Union
 
 # First-party imports
+from hscaffold.extension.pack.python.route.route import PythonRouteScanner
 from hscaffold.extension.pack.scanner import CodeItemScanner
 from hscaffold.model.extension.pack.code.item.item import CodeItem
 from hscaffold.model.extension.pack.enums import CodeItemKind
 
 
 class PythonCodeItemScanner(CodeItemScanner):
-    """Find the routes, jobs, events and states of a Python source file, on its syntax tree.
+    """Find the routes, screens, jobs, events and states of a Python source file, on its syntax tree.
 
     Attributes:
         KINDS (ClassVar[Tuple[CodeItemKind, ...]]): The kinds of item the scanner finds.
@@ -27,17 +28,20 @@ class PythonCodeItemScanner(CodeItemScanner):
         EVENT_SUFFIX (ClassVar[str]): The end of the last name of a base that makes a class an event.
         STATE_SUFFIXES (ClassVar[Tuple[str, ...]]): The ends of the name of a state class.
         ENUM_BASES (ClassVar[Tuple[str, ...]]): The last names of the bases that make a class an enumeration.
+        routes (PythonRouteScanner): The scanner of the page routes and their screens.
         logger (Logger): The logger of the scanner.
 
     Notes:
         - The tree is read, never run: nothing of the scanned code is imported.
         - The tree is walked once, then the nodes it gathered are turned into items.
+        - The page routes and screens come from ``routes``, which reads the file a second time.
     """
 
     KINDS: ClassVar[Tuple[CodeItemKind, ...]] = (
         CodeItemKind.EVENT,
         CodeItemKind.JOB,
         CodeItemKind.ROUTE,
+        CodeItemKind.SCREEN,
         CodeItemKind.STATE,
     )
     EXTENSIONS: ClassVar[Tuple[str, ...]] = (".py",)
@@ -65,6 +69,7 @@ class PythonCodeItemScanner(CodeItemScanner):
             logger (Optional[Logger]): Logger to use, a default one when ``None``.
         """
         super().__init__()
+        self.routes = PythonRouteScanner()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -281,6 +286,29 @@ class PythonCodeItemScanner(CodeItemScanner):
         items.extend(self._state_items(node, file))
         return items
 
+    def _page_items(self, path: str, source: str, items: List[CodeItem]) -> List[CodeItem]:
+        """List the page items of a file that the other items do not already hold.
+
+        Args:
+            path (str): The path of the file, relative to the project.
+            source (str): The text of the file.
+            items (List[CodeItem]): The items found so far.
+
+        Returns:
+            List[CodeItem]: The screens, and the routes whose decorator line has no route yet.
+
+        Notes:
+            - A route already found at the same line is the same decorator, and its name holds the router prefix.
+        """
+        lines = {item.line for item in items if item.kind == CodeItemKind.ROUTE}
+        pages = [
+            item
+            for item in self.routes.items_of(path, source)
+            if item.kind != CodeItemKind.ROUTE or item.line not in lines
+        ]
+        self.logger.debug("Added %d page items to %s.", len(pages), path)
+        return pages
+
     ############################
     # Publicly Exposed Methods #
     ############################
@@ -293,7 +321,7 @@ class PythonCodeItemScanner(CodeItemScanner):
             source (str): The text of the file.
 
         Returns:
-            List[CodeItem]: The items sorted by line then name, or one gap if the file cannot be parsed.
+            List[CodeItem]: The items sorted by line, kind then name, or one gap if the file cannot be parsed.
 
         Notes:
             - A file that cannot be parsed is reported as a gap and logged at ``WARNING``, never raised.
@@ -324,6 +352,7 @@ class PythonCodeItemScanner(CodeItemScanner):
             items.extend(self._function_items(function, file, prefixes))
         for class_node in classes:
             items.extend(self._class_items(class_node, file))
-        items.sort(key=attrgetter("line", "name"))
+        items.extend(self._page_items(path, source, items))
+        items.sort(key=attrgetter("line", "kind.value", "name"))
         self.logger.info("Found %d code items in %s.", len(items), file)
         return items

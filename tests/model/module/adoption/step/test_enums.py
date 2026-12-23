@@ -14,8 +14,12 @@ class TestEnums:
             ("MERGE", "merge"),
             ("REVIEW", "review"),
             ("INSTALL", "install"),
+            ("SCREEN", "screen"),
             ("IMPORTER", "importer"),
         ]
+
+    def test_the_screen_stage_finds_the_screens_of_an_application(self) -> None:
+        assert AdoptStage.SCREEN == "screen"
 
     def test_adopt_stage_values_are_unique(self) -> None:
         assert len({member.value for member in AdoptStage}) == len(list(AdoptStage))

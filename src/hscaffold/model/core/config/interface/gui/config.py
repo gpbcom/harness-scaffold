@@ -9,6 +9,7 @@ from pydantic import Field, JsonValue, field_validator
 
 # First-party imports
 from hscaffold.model.core.config.harness_section import HarnessSection
+from hscaffold.model.core.config.interface.adopt.config import AdoptConfig
 from hscaffold.model.core.config.interface.capture.config import CaptureConfig
 from hscaffold.model.core.config.interface.config import InterfaceConfig
 from hscaffold.model.core.config.interface.gui.exception import (
@@ -34,6 +35,7 @@ class GuiConfig(HarnessSection):
         capture (Optional[CaptureConfig]): The capture settings, absent unless written.
         mockups (Optional[MockupConfig]): The mock-ups folder, absent unless written.
         screenshots (Optional[ScreenshotConfig]): The screenshots folder, absent unless written.
+        adopt (Optional[AdoptConfig]): The adoption settings, absent unless written.
         is_declared (bool): Whether at least one interface is declared.
     """
 
@@ -52,6 +54,7 @@ class GuiConfig(HarnessSection):
     screenshots: Optional[ScreenshotConfig] = Field(
         default=None, description="The screenshots folder, absent unless written."
     )
+    adopt: Optional[AdoptConfig] = Field(default=None, description="The adoption settings, absent unless written.")
 
     @field_validator("interfaces", mode="before")
     def validate_interfaces(

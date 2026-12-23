@@ -179,10 +179,11 @@ class TestPythonPackOtherOperations:
         assert [item.kind for item in items] == [CodeItemKind.GAP]
         assert items == pack.scan("broken.py", "<<<")
 
-    def test_scanned_kinds_are_event_job_route_state(self) -> None:
+    def test_scanned_kinds_are_event_job_route_screen_state(self) -> None:
         assert PythonPack().scanned_kinds() == [
             CodeItemKind.EVENT,
             CodeItemKind.JOB,
             CodeItemKind.ROUTE,
+            CodeItemKind.SCREEN,
             CodeItemKind.STATE,
         ]

@@ -22,7 +22,7 @@
 </p>
 
 > [!NOTE]
-> **Status: the scan (T7.01), the extraction of the AI coding tool instructions (T7.02), the linter step (T7.03), the pipeline rules (T7.04), the review (T7.06) and the import of a BMAD or OpenSpec project (T7.11) are built, in phase [P7](../../../../docs/specs/00-vision/roadmap/phases/08-p7-project-adoption.md).**
+> **Status: the scan (T7.01), the extraction of the AI coding tool instructions (T7.02), the linter step (T7.03), the pipeline rules (T7.04), the review (T7.06), the screen step (T7.08) and the import of a BMAD or OpenSpec project (T7.11) are built, in phase [P7](../../../../docs/specs/00-vision/roadmap/phases/08-p7-project-adoption.md).**
 > The inference (T7.05), the installation (T7.07), and the screens and captures (T7.08 to T7.10) are **not built
 > yet**. Until the inference comes, the review shows only the rules of the instructions, of the linter and of the
 > pipeline, and says so when it has none. `hscaffold adopt` runs the scan, the instruction step, the linter step and the
@@ -71,7 +71,7 @@ third-party ones included.
 | T7.05 | To come. Conventions inferred by a read-only agent, each "(Proposed)" with the files that show it | `module/adoption/inference/` | [UC-F2-05](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-05-infer-the-code-conventions-with-an-agent.md) |
 | T7.06 | **Built.** The review: rules grouped by source, one rule merged from several sources, unenforced ones marked, confirm, edit or reject, the decisions kept in `.hscaffold/adoption/review.yaml` | `module/adoption/review/` (with `merge/` and `merge/step/`), `model/module/adoption/review/` | [UC-F2-06](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-06-review-and-confirm-the-proposed-rules.md) |
 | T7.07 | To come. The installation with backups, the manifest and the adoption report | `module/adoption/install/`, `model/adoption/report/`, `tests/e2e/adoption/` | [UC-F2-07](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-07-install-the-harness-on-the-adopted-project.md) |
-| T7.08 | To come, for a graphical application only. The screens found from the routes the packs scan | `module/adoption/screen/`, `extension/pack/<pack>/route/` | [UC-F10-06](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/README.md), [REQ-T12-07](../../../../docs/specs/03-technical/t12-rendering-and-capture/README.md) |
+| T7.08 | **Built.** The screen step, for a graphical application only: the screens found from the routes the packs scan, written as Proposed | `module/adoption/screen/`, `extension/pack/<pack>/route/` | [UC-F10-06](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/README.md), [REQ-T12-07](../../../../docs/specs/03-technical/t12-rendering-and-capture/README.md) |
 | T7.09 | To come. A screenshot per screen, state, device and theme, with test accounts and test data | `module/adoption/capture/` | [UC-F10-07](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/README.md) |
 | T7.10 | To come. A screen specification per screen, every statement "(Proposed)" and citing its source | `module/adoption/screen/spec/` | [UC-F10-08](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/README.md) |
 | T7.11 | **Built.** The import of a BMAD or OpenSpec project into the specifications, every source ID kept as an alias, with a preview, a backup before any replaced page and the import map `.hscaffold/imports/<source>.json`. The roadmap's `import/` is not a Python name, so the package is `importer/` | `module/adoption/importer/`, `model/module/adoption/importer/`, `command/adoption/adopt.py` (`--from`) | [UC-F2-08](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-08-import-a-bmad-or-openspec-project.md) |
@@ -155,7 +155,8 @@ flowchart LR
     rev -- confirmed --> ins2[Install with backups, T7.07]
     ins2 --> rep[Adoption report]
     rep -- "with --from, last" --> imp[BMAD or OpenSpec import, built in T7.11]
-    scan -. graphical interface only .-> scr[Screens, captures and screen specs, T7.08 to T7.10]
+    scan -. graphical interface only .-> scr[Screen step, built in T7.08]
+    ins2 -.-> scr
 ```
 
 Today's run, in the order the code runs it:
@@ -220,6 +221,52 @@ Today's run, in the order the code runs it:
 13. **Import.** Only with `--from bmad|openspec`, `ImporterStep` ([`importer/step/step.py`](importer/step/step.py)), the
     last stage of `AdoptStage`, runs `SourceImport` ([`importer/importer.py`](importer/importer.py)). It is described
     in the next section. Without `--from` it writes nothing and keeps the exit code at success.
+14. **Screen.** `ScreenStep` ([`screen/step/step.py`](screen/step/step.py)) runs at `AdoptStage.SCREEN`, after the install,
+    and only with a graphical interface. It is described in the next section.
+
+### The screen step of adopt (T7.08)
+
+`ScreenStep` ([`screen/step/step.py`](screen/step/step.py)) finds the screens of an existing application, following
+[UC-F10-06](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-06-find-the-screens-of-an-existing-application.md)
+and [FL-F10-02](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/flows/fl-f10-02-from-an-existing-application-to-screen-specifications.md).
+
+**Business logic**
+
+- **No interface, no work.** Without a graphical interface the step does nothing and exits with success
+  ([BR-F10-01](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-01-only-a-project-with-a-graphical-interface-has-mock-ups-and-screenshots.md)).
+- **Test accounts only.** An account that is not marked as a test account is refused
+  ([BR-F10-06](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-06-screenshots-never-show-real-personal-data.md)).
+- **Proposed, never confirmed.** Every screen written is Proposed until a person confirms it
+  ([BR-F10-05](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-05-reverse-engineered-screens-stay-proposed-until-confirmed.md), E-F4-03).
+- **The application is not changed.** Nothing is written into the application's own files.
+
+**How it works**
+
+1. **Routes.** `ScreenRouteFinder` ([`screen/route/route.py`](screen/route/route.py)) asks the installed language packs
+   for their routes, through `scan` and the code items of [I-T02-01](../../../../docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md).
+2. **Application.** `RunningApplicationFactory` ([`screen/application/factory/factory.py`](screen/application/factory/factory.py))
+   builds a `RunningApplication`, which starts the application with its children and stops them on the three systems
+   ([REQ-T12-07](../../../../docs/specs/03-technical/t12-rendering-and-capture/requirements/req-t12-07-a-running-application-driven-to-each-screen-and-state.md)).
+   The step drives it through the capture interface ([I-T12-01](../../../../docs/specs/03-technical/t12-rendering-and-capture/interfaces/i-t12-01-capture-interface.md)),
+   with the `gui.adopt` settings of the project.
+3. **Links.** `ScreenLinks` ([`screen/link/link.py`](screen/link/link.py)) follows the links of each page, and stops at
+   `gui.adopt.max-screens` screens.
+4. **Inventory.** `ScreenInventoryFile` ([`screen/inventory/inventory.py`](screen/inventory/inventory.py)) writes
+   `screen-inventory.json`, and `ScreenCoverage` ([`screen/coverage/coverage.py`](screen/coverage/coverage.py)) the screen
+   rows of the coverage file, both under `specs.retro.folder`. A miss keeps its screen, its route or state, its account
+   and its cause.
+
+```mermaid
+flowchart LR
+    step[ScreenStep, AdoptStage.SCREEN] -- "no graphical interface" --> none[Nothing, exit 0]
+    step --> acc[Accounts: test only]
+    acc --> app[RunningApplication: start, stop]
+    routes[Routes of the language packs, I-T02-01] --> step
+    app --> cap[Capture interface, I-T12-01]
+    cap --> links[Links within gui.adopt.max-screens]
+    links --> inv[screen-inventory.json, Proposed]
+    links --> cov[Coverage: screen rows, Proposed]
+```
 
 ### The import of a BMAD or OpenSpec project (T7.11)
 

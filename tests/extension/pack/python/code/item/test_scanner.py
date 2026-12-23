@@ -24,6 +24,7 @@ class TestPythonCodeItemScanner:
             CodeItemKind.EVENT,
             CodeItemKind.JOB,
             CodeItemKind.ROUTE,
+            CodeItemKind.SCREEN,
             CodeItemKind.STATE,
         )
         assert PythonCodeItemScanner.EXTENSIONS == (".py",)

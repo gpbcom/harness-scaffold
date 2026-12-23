@@ -17,7 +17,7 @@
   Schema</b> files, their examples and the models that read them, the <b>personas</b> drawn from the specifications by a
   <b>read-only agent</b>, the compiler that turns a release's delta into scenarios, each citing its specification, and
   the <b>ephemeral container</b> that runs the fleet with <b>no code</b>, a <b>checked specification export</b> and an
-  <b>allowlisted network</b>, and the <b>verdicts</b> that judge a run from scripts. The reports are still to come.
+  <b>allowlisted network</b>, and the <b>verdicts</b> that judge a run from scripts. The run report and the bug filing are built too, and the replay is still to come.
 </p>
 
 > [!NOTE]
@@ -26,7 +26,8 @@
 > [`model/module/qa/`](../../model/module/qa/enums.py). T8.02 built the [`persona/`](persona/flow.py) package and the
 > `hscaffold qa personas` command, which draws the personas. T8.03 built the scenario compiler of
 > [`scenario/`](scenario/). T8.04 built the [`runner/`](runner/run/run.py) package and the `hscaffold qa doctor` command,
-> which checks the runner's promises. The tickets T8.06 and T8.07 build the rest, in the sprints S21 and S22. The
+> which checks the runner's promises. T8.06 built the [`report/`](report/run/run.py) and [`bug/`](bug/filing/filing.py)
+> packages, the report of a run and the filing of its bugs. T8.07 builds the rest, in the sprint S22. The
 > `hscaffold qa scenarios` and `hscaffold qa judge` commands, the `qa.*` keys of `harness.yaml`, the script writer and its lint, and the
 > `candidate` status are not built yet. The verdicts of T8.05 are described in
 > [the deterministic verdicts](#️-the-deterministic-verdicts). The test-environment contract below is documentation only: the runner records a
@@ -70,7 +71,7 @@ are those of the roadmap, and each ticket's plan may name them differently.
 | T8.03 | The scenarios of a release: what the manifest declares delivered must work, the rest is "not yet delivered" and never a bug | `module/qa/scenario/` | Built, its tests and the command to come | [UC-F8-02](../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-02-plan-the-scenarios-of-a-release.md), [E-F8-02](../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-02-scenario.md) |
 | T8.04 | The isolated runner: an ephemeral non-root container, the specifications handed in read-only and checked by checksum, an allowlisted network | `module/qa/runner/`, `command/qa/doctor.py`, `tests/e2e/qa/runner/` | Built | [UC-F8-03](../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-03-run-the-fleet-against-a-test-environment.md), [BR-F8-01](../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-01-the-fleet-never-sees-the-code.md), [BR-F8-04](../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-04-the-fleet-runs-isolated.md) |
 | T8.05 | The verdicts: pass or fail from scripts on a fresh restore, a failure re-run before it counts, an agent's finding a bug only once a script reproduces it | `module/qa/verdict/`, `model/module/qa/judge/` | Built, the `hscaffold qa judge` command to come | [UC-F8-04](../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-04-judge-the-results-deterministically.md), [E-F8-03](../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-03-verdict.md), [BR-F8-02](../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-02-verdicts-come-from-deterministic-scripts.md) |
-| T8.06 | The run report, and each bug and usability issue filed through the project-management adapter, or a file sink when there is none | `module/qa/report/`, `module/qa/bug/` | To come | [UC-F8-05](../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-05-report-bugs-and-usability-issues.md), [S-F8-01](../../../../docs/specs/02-functional/f08-qa-persona-fleet/screens/s-f8-01-qa-run-report.md), [E-F8-04](../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-04-bug-report.md), [BR-F8-05](../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-05-bugs-are-filed-through-the-project-management-adapter.md) |
+| T8.06 | The run report, and each bug and usability issue filed through the project-management adapter, or a file sink when there is none | `module/qa/report/`, `module/qa/bug/` | Built | [UC-F8-05](../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-05-report-bugs-and-usability-issues.md), [S-F8-01](../../../../docs/specs/02-functional/f08-qa-persona-fleet/screens/s-f8-01-qa-run-report.md), [E-F8-04](../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-04-bug-report.md), [BR-F8-05](../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-05-bugs-are-filed-through-the-project-management-adapter.md) |
 | T8.07 | The replay of a bug from its fingerprint or its filed item, with the command named in its report | `module/qa/replay/`, `command/qa/replay.py`, `tests/e2e/qa/replay/` | To come | [UC-F8-06](../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-06-replay-a-reported-bug.md) |
 
 The test folders named in the table, `tests/contract/qa/` (T8.01), `tests/e2e/qa/runner/` (T8.04) and
@@ -111,8 +112,10 @@ flowchart LR
     per --> sce
     sce --> run[Isolated runner, T8.04]
     run --> ver[Deterministic verdicts, T8.05, built]
-    ver --> rep[Report and filed bugs, T8.06]
-    rep --> pm[ProjectToolAdapter.file_issue]
+    ver --> rep[Report, T8.06, built]
+    rep --> fil[Bug filing: once per fingerprint, capped, redacted]
+    fil --> pm[ProjectToolAdapter, or the file sink]
+    fil --> led[Ledger, one file per fingerprint]
     rep --> rpl[Replay, T8.07]
     con[Contracts, T8.01, built] -. validate every record .-> per
     con -.-> sce
@@ -128,7 +131,8 @@ flowchart LR
 4. **Verdict.** Scripts run on a fresh restore of the test environment decide, and a failure is re-run before it counts. Its steps are in
    [The deterministic verdicts](#️-the-deterministic-verdicts).
 5. **Report and replay.** The report counts coverage, findings and cost by stage and model, files each bug through the
-   adapter, and names the command that replays it.
+   adapter, and names the command that replays it. Its steps are in
+   [Filing the bugs and the report](#-filing-the-bugs-and-the-report).
 
 ## 🛡️ How a run is isolated
 
@@ -560,6 +564,70 @@ and [BR-F8-04](../../../../docs/specs/02-functional/f08-qa-persona-fleet/busines
 - **Labelled degraded**: the verdict carries `degraded: true`, and the status is never `pass`
   ([E-F8-03](../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-03-verdict.md)).
 
+## 🐞 Filing the bugs and the report
+
+The report of a run is written by [`QaReportRun`](report/run/run.py), built by
+[`QaReportRunFactory`](report/run/factory/factory.py). It reads the verdict of the run, files its findings through one
+sink, and writes [`REPORT.md`](report/file/file.py) in the run folder, the plain form of the screen S-F8-01 that
+[`RunReportText`](report/text/text.py) renders. The filing is done by [`BugFiling`](bug/filing/filing.py).
+
+```mermaid
+flowchart TD
+    ver[verdicts.json of the run] --> read[QaReportRun reads the verdict]
+    read --> abo{Run aborted?}
+    abo -- yes --> rep[REPORT.md, nothing filed]
+    abo -- no --> sink{Dry run, or no tool?}
+    sink -- yes --> fsink[FileBugSink, the sink folder of the run]
+    sink -- no --> tsink[ToolBugSink, the project-management adapter]
+    fsink --> val[Findings read, one report per fingerprint]
+    tsink --> val
+    val --> bad[Refused findings listed as unclassified]
+    val --> tri{Known in the ledger?}
+    tri -- test defect or not yet delivered --> nf[Not filed]
+    tri -- closed, won't fix or duplicate --> set[Left as it is, or recorded as reopened]
+    tri -- new --> cap{Under the cap of 50?}
+    cap -- yes --> red[Redacted, then filed]
+    cap -- no --> held[Held in the ledger]
+    red --> led[Ledger, one file per fingerprint]
+    set --> led
+    rep --> led
+```
+
+1. **The verdict is read.** [`QaReportRun`](report/run/run.py) reads `verdicts.json` through the verdict contract. A file
+   that is missing, unreadable or refused stops the report with `SEReportVerdictUnreadable`.
+2. **The sink is chosen.** The [`ToolBugSink`](bug/sink/tool/tool.py) files through the project-management adapter. The
+   [`FileBugSink`](bug/sink/file/file.py) writes Markdown and JSON files in the `sink` folder of the run instead, when
+   the run is a dry run or no tool is configured (REQ-T04-06). The sink is checked before anything is filed.
+3. **The findings are read.** Each raw finding becomes a [`BugReport`](../../model/module/qa/bug/bug.py), and every
+   finding with the same fingerprint is merged into one report with one occurrence per run. A finding that is refused
+   is named by its fingerprint, or by its position, with the class of its refusal, and listed as unclassified. Its text
+   is never quoted.
+4. **Each fingerprint is filed once.** The [`BugLedger`](bug/ledger/ledger.py) keeps one file per fingerprint in the
+   ledger folder. A finding that is a test defect or not yet delivered is listed as not filed. A stored finding is
+   followed without filing a new item:
+   - a **won't fix** or **duplicate** item is left as it is, and listed as not reopened;
+   - a **closed** item, or one the tool reports closed, is recorded as reopened in the ledger and the report. The
+     filing does not reopen the item in the tool: the team reopens it by hand;
+   - an item still open is recorded as seen again in the ledger and the report. No comment is added to the item, and
+     no occurrence is written to the tool.
+5. **New findings are capped.** At most 50 new items are filed per run (`BugFiling.NEW_ITEMS_MAX`). They are taken by
+   severity, then impact, then fingerprint, the most severe first. The rest are held in the ledger for a later run, and
+   the report says that the cap was reached.
+6. **Redaction comes before any upload.** The title, the body and each local evidence file pass through
+   [`SecretRedaction`](bug/redaction/redaction.py) before they reach the sink (NFR-PRIV-05). An evidence file that leads
+   outside the run folder, or whose file name is already taken, is left out and marked as kept locally. A link to a URL
+   is not uploaded as an attachment.
+7. **The tool may stop answering.** [`ToolBugSink`](bug/sink/tool/tool.py) retries while the tool is unreachable or rate
+   limited. When it gives up, the filing stops, the report says so, and a new run files the rest.
+8. **The report is written.** [`RunReportText`](report/text/text.py) lists the personas, the findings with their replay
+   command for each item filed or seen again, the items left closed, the unclassified findings, the coverage and the
+   cost. An unauthorised credential stops the filing with `SEBugToolUnauthorized`, and a report that cannot be written
+   raises `SEReportUnwritable`.
+
+The specifications behind these steps are UC-F8-05 (report bugs and usability issues), S-F8-01 (the run report),
+BR-F8-05 (bugs are filed through the project-management adapter), BR-F8-03 (every bug cites the specification it
+contradicts) and E-F8-04 (the bug report). The bug body is written by [`BugBody`](bug/body/body.py).
+
 ## 🕸️ Code graph
 
 ![graphify graph of this folder](.graphify/graph.svg)
@@ -636,6 +704,19 @@ qa/
 │   ├── run/         # ScenarioCompileRun and its factory
 │   ├── source/      # SpecSource: the items and their texts
 │   └── store/       # ScenarioStore: the scenario files, byte-identical
+├── bug/             # The bugs of the run, filed once per fingerprint (T8.06)
+│   ├── body/        # BugBody: the title, the body and the labels of an item
+│   ├── exception/   # SEBugError and its refusals, bug_errors.py
+│   ├── filing/      # BugFiling: files the findings of one run, once per fingerprint and under the cap
+│   ├── fingerprint/ # BugFingerprint: the stable fingerprint of a finding
+│   ├── ledger/      # BugLedger: one report per fingerprint
+│   ├── redaction/   # SecretRedaction: removes every secret before an upload
+│   └── sink/        # BugSink, and its file/ and tool/ sinks
+├── report/          # The report of a run, REPORT.md (T8.06)
+│   ├── exception/   # SEReportError and its refusals, report_errors.py
+│   ├── file/        # RunReportFile: writes REPORT.md byte-identically
+│   ├── run/         # QaReportRun and its factory: reports one recorded run
+│   └── text/        # RunReportText: the plain text of the report, S-F8-01
 └── __init__.py      # The package, with no code of its own
 ```
 

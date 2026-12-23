@@ -5,7 +5,7 @@ import re
 from typing import ClassVar, Dict, List, Optional
 
 # Third-party imports
-from pydantic import Field, JsonValue, field_validator
+from pydantic import Field, JsonValue, SerializerFunctionWrapHandler, field_validator, model_serializer
 
 # First-party imports
 from hscaffold.model.core.config.harness_section import HarnessSection
@@ -15,7 +15,10 @@ from hscaffold.model.core.config.orchestrator.exception import (
     SEOrchestratorConfigInvalidMaxCpuPercent,
     SEOrchestratorConfigInvalidMaxMemoryPercent,
     SEOrchestratorConfigInvalidReportInterval,
+    SEOrchestratorConfigInvalidRouting,
+    SEOrchestratorConfigInvalidWorkflow,
 )
+from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
 
 
 class OrchestratorConfig(HarnessSection):
@@ -29,11 +32,14 @@ class OrchestratorConfig(HarnessSection):
         REPORT_INTERVAL_S_MIN (ClassVar[int]): The shortest report interval, in seconds.
         ROLE_PATTERN (ClassVar[str]): The regular expression of a role name, in kebab-case.
         TOOL_PATTERN (ClassVar[str]): The regular expression of a tool entry, a name with an optional prefix.
+        NAME_PATTERN (ClassVar[str]): The regular expression of a workflow pack or tool name, in kebab-case.
         max_agents (int): The most agents that run at once.
         max_cpu_percent (int): The CPU load, in percent, above which no agent starts.
         max_memory_percent (int): The memory use, in percent, above which no agent starts.
         report_interval_s (int): The seconds between two progress reports.
         ci_roles (Optional[Dict[str, List[str]]]): The tools of each CI agent role, absent unless written.
+        workflow (Optional[str]): The workflow pack the project's tickets run, default when absent.
+        routing (Optional[Dict[str, str]]): The AI coding tool of each agent kind, absent unless written.
     """
 
     SECTION: ClassVar[str] = "orchestrator"
@@ -43,6 +49,7 @@ class OrchestratorConfig(HarnessSection):
     REPORT_INTERVAL_S_MIN: ClassVar[int] = 1
     ROLE_PATTERN: ClassVar[str] = r"[a-z0-9]+(-[a-z0-9]+)*"
     TOOL_PATTERN: ClassVar[str] = r"[A-Za-z][A-Za-z0-9_]*(\([^()\s][^()]*\))?"
+    NAME_PATTERN: ClassVar[str] = r"[a-z0-9]+(-[a-z0-9]+)*"
 
     max_agents: int = Field(default=8, description="The most agents that run at once.")
     max_cpu_percent: int = Field(default=85, description="The CPU load, in percent, above which no agent starts.")
@@ -50,6 +57,12 @@ class OrchestratorConfig(HarnessSection):
     report_interval_s: int = Field(default=120, description="The seconds between two progress reports.")
     ci_roles: Optional[Dict[str, List[str]]] = Field(
         default=None, description="The tools of each CI agent role, absent unless written."
+    )
+    workflow: Optional[str] = Field(
+        default=None, description="The workflow pack the project's tickets run, default when absent."
+    )
+    routing: Optional[Dict[str, str]] = Field(
+        default=None, description="The AI coding tool of each agent kind, absent unless written."
     )
 
     @field_validator("max_agents", mode="before")
@@ -182,3 +195,71 @@ class OrchestratorConfig(HarnessSection):
                 entries.append(tool.strip())
             roles[role] = entries
         return roles
+
+    @field_validator("workflow", mode="before")
+    def validate_workflow(cls, value: JsonValue) -> Optional[str]:
+        """Check the workflow pack of the project's tickets.
+
+        Args:
+            value (JsonValue): The raw name of the pack.
+
+        Returns:
+            Optional[str]: ``None`` for ``None``, else the name stripped.
+
+        Raises:
+            SEOrchestratorConfigInvalidWorkflow: If it is not a kebab-case name.
+        """
+        if value is None:
+            return None
+        if isinstance(value, str) and re.fullmatch(OrchestratorConfig.NAME_PATTERN, value.strip()):
+            return value.strip()
+        raise SEOrchestratorConfigInvalidWorkflow(
+            f"Invalid orchestrator.workflow: {value!r}.",
+            "Must be the kebab-case name of a workflow pack, such as default.",
+        )
+
+    @field_validator("routing", mode="before")
+    def validate_routing(cls, value: JsonValue) -> Optional[Dict[str, str]]:
+        """Check the AI coding tool of each agent kind.
+
+        Args:
+            value (JsonValue): The raw mapping of an agent kind to a tool.
+
+        Returns:
+            Optional[Dict[str, str]]: ``None`` for ``None``, else the mapping with each tool name stripped.
+
+        Raises:
+            SEOrchestratorConfigInvalidRouting: If it is not a non-empty mapping of agent kinds to kebab-case tool
+                names.
+
+        Notes:
+            - Only the shape is checked here. The behaviour of routing, and its check against ``ai-tools``, belong
+              to T5.20.
+        """
+        if value is None:
+            return None
+        action = "Give a mapping of each agent kind to the name of a tool of ai-tools, such as {reviewer: codex}."
+        if not isinstance(value, dict) or not value:
+            raise SEOrchestratorConfigInvalidRouting(f"Invalid orchestrator.routing: {value!r}.", action)
+        kinds: List[str] = [kind.value for kind in AgentKind]
+        routes: Dict[str, str] = {}
+        for kind, tool in value.items():
+            if kind not in kinds:
+                raise SEOrchestratorConfigInvalidRouting(f"Invalid orchestrator.routing agent kind: {kind!r}.", action)
+            if not isinstance(tool, str) or not re.fullmatch(OrchestratorConfig.NAME_PATTERN, tool.strip()):
+                raise SEOrchestratorConfigInvalidRouting(f"Invalid orchestrator.routing tool: {tool!r}.", action)
+            routes[kind] = tool.strip()
+        return routes
+
+    @model_serializer(mode="wrap")
+    def serialize_section(self, handler: SerializerFunctionWrapHandler) -> Dict[str, JsonValue]:
+        """Dump the section, leaving out ``workflow`` and ``routing`` while they are ``None``.
+
+        Args:
+            handler (Callable): The default serialiser.
+
+        Returns:
+            Dict[str, JsonValue]: The dump, without the unset ``workflow`` and ``routing`` keys.
+        """
+        data = handler(self)
+        return {key: item for key, item in data.items() if item is not None or key not in ("workflow", "routing")}

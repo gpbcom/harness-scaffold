@@ -7,6 +7,8 @@ from hscaffold.model.core.config.orchestrator.exception.orchestrator_config_exce
     SEOrchestratorConfigInvalidMaxCpuPercent,
     SEOrchestratorConfigInvalidMaxMemoryPercent,
     SEOrchestratorConfigInvalidReportInterval,
+    SEOrchestratorConfigInvalidRouting,
+    SEOrchestratorConfigInvalidWorkflow,
 )
 
 __all__ = [
@@ -16,4 +18,6 @@ __all__ = [
     "SEOrchestratorConfigInvalidMaxCpuPercent",
     "SEOrchestratorConfigInvalidMaxMemoryPercent",
     "SEOrchestratorConfigInvalidReportInterval",
+    "SEOrchestratorConfigInvalidRouting",
+    "SEOrchestratorConfigInvalidWorkflow",
 ]

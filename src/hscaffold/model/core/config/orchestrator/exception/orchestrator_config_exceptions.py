@@ -26,3 +26,11 @@ class SEOrchestratorConfigInvalidMaxMemoryPercent(SEInvalidOrchestratorConfigExc
 
 class SEOrchestratorConfigInvalidReportInterval(SEInvalidOrchestratorConfigException):
     """Raised when the ``orchestrator.report-interval-s`` of harness.yaml is invalid."""
+
+
+class SEOrchestratorConfigInvalidRouting(SEInvalidOrchestratorConfigException):
+    """Raised when the ``orchestrator.routing`` of harness.yaml is invalid."""
+
+
+class SEOrchestratorConfigInvalidWorkflow(SEInvalidOrchestratorConfigException):
+    """Raised when the ``orchestrator.workflow`` of harness.yaml is invalid."""

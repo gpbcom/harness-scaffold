@@ -113,6 +113,7 @@ its own section. The sections, and the code that reads each one:
 | `pack` | Per pack (`pack.python`, `pack.typescript`): its `rules`, its `interview`, its `hook-set` and its `mergeable-files` (the manifest and its lock file for Python and TypeScript, as [I-T02-01](../../../docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md) declares) | [`extension/pack/catalog.py`](../extension/pack/catalog.py), [`extension/pack/pack.py`](../extension/pack/pack.py), [`module/rule/hook/set/set.py`](../module/rule/hook/set/set.py) and [`module/setup/generation/step/file/file.py`](../module/setup/generation/step/file/file.py) |
 | `adapter` | Per AI tool (`adapter.ai.<tool>`): its `templates` | [`module/lifecycle/upgrade/render/render.py`](../module/lifecycle/upgrade/render/render.py) and [`module/setup/generation/step/file/file.py`](../module/setup/generation/step/file/file.py) |
 | `spec-wording` | The settings of the wording and measure checks of a specification change: the requirement kinds, the statement heading, the scenario headings, the empty bodies, the requirement words, the placeholders, the vague words, the quality words and the statement length limit ([UC-F4-08](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-08-check-the-wording-and-terminology-of-a-change.md)) | [`module/spec/wording/catalog/catalog.py`](../module/spec/wording/catalog/catalog.py), validated by [`model/module/spec/wording/catalog/catalog.py`](../model/module/spec/wording/catalog/catalog.py) |
+| `workflow-pack` | The shipped workflow packs, one entry per pack: its `name`, its `version`, the `engine` range it runs on and its `steps`, each step a kind, an agent kind, a tier, a reasoning level and its limits. The `default` pack is today's run of a ticket ([D43](../../../docs/specs/06-decisions/technical/d43-workflows-as-provider-neutral-data.md), [D47](../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)). A pack names no provider, tool or model ([BR-F5-13](../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-13-a-workflow-pack-names-no-provider-tool-or-model.md)) | [`module/engine/orchestrator/pack/`](../module/engine/orchestrator/pack/) |
 | `document-icons` | The icon list of every specification page, index, written template and the home page's legend: one entry per icon, with its `name`, its `group` (`state`, `kind`, `section` or `navigation`), its `icon` and the `words` its legend gives. The `{{icon:<name>}}`, `{{badge:<name>}}` and `{{legend:icon}}` placeholders are filled from it, as [REQ-T07-09](../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-09-every-generated-document-takes-its-icons-from-one-list.md) and [D53](../../../docs/specs/06-decisions/product/d53-one-rich-icon-list-for-every-specification-and-ticket-document.md) require | [`module/document/icon/icon.py`](../module/document/icon/icon.py) and [`module/document/legend/legend.py`](../module/document/legend/legend.py) |
 
 The `spec-wording` section holds data, never code: the quality words that need a measure are listed there, as the
@@ -139,6 +140,26 @@ The isolation controls are not configurable ([BR-F8-04](../../../docs/specs/02-f
 A missing section is refused by name, with the file and the keys asked for: the reader raises `SEAppConfigSectionMissing`,
 and a file that cannot be read or parsed raises `SEAppConfigUnreadable`
 ([`core/config/`](../core/config/README.md)).
+
+### The workflow packs
+
+The `workflow-pack` section of [`app.yaml`](app.yaml) holds the workflow packs that ship with the engine, one entry per
+pack, keyed by its name. A workflow pack is data: it says which steps a ticket goes through, in which order, which agent
+kind does each step, how many agents run at once, how many fix and review rounds there are, and which gates apply
+([D43](../../../docs/specs/06-decisions/technical/d43-workflows-as-provider-neutral-data.md), REQ-T06-14). Each pack holds:
+
+1. **`name`**, the kebab-case name a project pins in `orchestrator.workflow` of `harness.yaml`;
+2. **`version`** and **`engine`**, the version of the pack and the range of engine versions it runs on;
+3. **`steps`**, the ordered list of steps, each with its `kind` (such as `run-agent`, `run-gate`, `stop-for-person`,
+   `integrate-handoffs` or `commit-and-publish`) and, where it applies, its agent kind, tier (`strong`, `mid` or `light`),
+   reasoning level, turn limit and round count.
+
+The shipped `default` pack is today's flow of a ticket, with today's tiers, reasoning levels and turn limits, so a project
+that pins nothing runs it unchanged ([D47](../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
+A pack names no provider, no AI coding tool and no model: it asks for a tier and a reasoning level, and the tool that
+serves each agent kind comes from `orchestrator.routing` ([BR-F5-13](../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-13-a-workflow-pack-names-no-provider-tool-or-model.md)).
+A pack cannot remove the plan's approval, the person's code review or the other controls of the person
+([BR-F5-12](../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-12-no-workflow-pack-removes-the-person-s-controls.md)).
 
 ### The document icons
 

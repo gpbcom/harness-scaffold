@@ -21,7 +21,8 @@
 > report and the limits on agents, CPU and memory (T5.05) and the credit check (T5.14). The keys of
 > `orchestrator.credit` and the folder `~/.hscaffold/credits/` are **Proposed**, awaiting the owner's confirmation (see
 > [Business logic](#-business-logic)). `ProgressSource` has no implementation here yet: the command that runs a ticket
-> (T5.07) reads the journal for it. The retry of a failed agent run comes in T5.24, and the states of the report in T5.25.
+> (T5.07) reads the journal for it. The retry of an agent run that ends without its result, the routing of blocking findings to the owners of
+> their files, the file ownership and the kept worktrees are built by T5.24, and the states of the report in T5.25.
 
 ## 📑 Table of contents
 
@@ -301,6 +302,11 @@ while the wave goes on with the next task. A patch that fails `git apply --check
 there, the result names the task, maps each conflicting file to the first task that owns it, and lists the tasks not
 tried as `pending`. An applied task is removed from the pending folder.
 
+The integration refuses a hand-off that deletes or moves a test written first, and leaves its task unintegrated
+([BR-F5-02](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-02-tests-come-first.md)). The
+protected paths are the files of the test-writer tasks of the plan
+([`handoff.py`](worktree/handoff/handoff.py), `HandoffFile.integrate`).
+
 ### The limits
 
 [`MachineMeter`](limit/machine/meter.py) reads the machine through `psutil`, on Windows, macOS and Linux, at no cost
@@ -323,6 +329,57 @@ ready tasks that fit in the free slots, never negative. `may_start(running_agent
 `report_now()` also prints it through the terminal kit's `ProgressReportPrinter`, and `tick()` prints one report when
 `report_interval_s` has passed since the last one, and returns whether it did. It costs no model call
 ([REQ-T06-06](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-06-progress-report-every-two-minutes.md)).
+
+### The fixes of blocking findings
+
+[`FixRouter`](fix/router/router.py) sends each blocking problem to the owner of its files
+([REQ-T06-10](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-10-blocking-findings-reach-the-owners-of-their-files.md)).
+It finds the paths a blocker names, splits the blocker into one per file, and gives each to the task that owns the
+file, read through [`FileOwnership`](worktree/ownership/ownership.py). A path that no entry matches goes to its closest
+owner, and a path that no task owns is recorded as an assumption ([D47](../../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)),
+never to a guessed owner. The result is a `FixRouting` ([model](../../model/engine/orchestrator/fix/routing/routing.py)).
+
+```mermaid
+flowchart LR
+    B[Blocker of a check or a review] --> S[Split: one blocker per file]
+    S --> O{Owner of the file}
+    O -- a task of the plan --> R[Route to that task]
+    O -- no owner --> A[Assumption, recorded]
+```
+
+### The file ownership
+
+[`FileOwnership`](worktree/ownership/ownership.py) is the one reading of the `files` entries of a plan. The ownership
+guard and the integration both use it, so a brace group such as `src/{a,b}/*.py` means the same in both. It expands
+the brace groups and turns each glob into a regular expression. A brace group without a comma, or with unbalanced
+braces, stays literal. Paths are relative POSIX paths from the repository root, compared case-folded
+([BR-F5-03](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-03-a-file-is-owned-by-one-task-per-wave.md)).
+
+### The kept worktrees and the earlier work
+
+[`WorktreeKeep`](worktree/keep/keep.py) marks each worktree that stays after a run, because its task is not integrated,
+with an empty file `<ticket>-<task>.kept` beside the worktrees. [`WorktreeWork`](worktree/work/work.py) describes what
+a worker changed since its base tree, by path only, so that the retry of that worker starts from the summary. Neither
+commits, stages or moves anything ([REQ-T06-04](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-04-worktrees-and-hand-offs.md)).
+
+### The retry of an agent run
+
+[`AgentRetry`](run/agent/retry/retry.py) runs one task's agent once more when it ends without its result
+([REQ-T06-11](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-11-an-agent-that-ends-without-its-result-is-retried-once.md)).
+[`AgentEnding`](run/agent/ending/ending.py) reads the cause of the ending from the text of the agent:
+`no-answer`, `out-of-context` or `turn-limit` ([`AgentEndCause`](../../model/engine/orchestrator/run/agent/enums.py)).
+The second run is briefed with what the worktree already holds. At most two runs are started, and an ending without
+result is never a done result.
+
+```mermaid
+flowchart LR
+    A[First run] --> E{Result?}
+    E -- yes --> D[Done result]
+    E -- no --> R[Second run, briefed with the earlier work]
+    R --> F{Result?}
+    F -- yes --> D
+    F -- no --> X[Failed result]
+```
 
 ### The errors
 
@@ -359,6 +416,9 @@ python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/engine/orch
 orchestrator/
 ├── README.md                          # this page
 ├── __init__.py                        # the package marker, empty
+├── fix/
+│   └── router/
+│       └── router.py                  # FixRouter: routes each blocker to the owner of its file (REQ-T06-10)
 ├── limit/
 │   ├── gate.py                        # LimitGate: over_machine_limit, startable, may_start
 │   ├── credit/                        # the one credit check per provider (REQ-T06-09)
@@ -373,6 +433,8 @@ orchestrator/
 │   ├── agent/
 │   │   ├── agent.py                   # AgentRun: one agent through an AI coding tool, an AsyncRunnable
 │   │   ├── request.py                 # AgentRunRequestBuilder: tier, tools and request of a task
+│   │   ├── ending/ending.py           # AgentEnding: the cause of an ending without its result
+│   │   ├── retry/retry.py             # AgentRetry: one more run when an ending has no result (REQ-T06-11)
 │   │   ├── factory/factory.py         # AgentRunFactory
 │   │   └── exception/agent_run_errors.py        # SEAgentRunError and its three subclasses
 │   ├── command/
@@ -394,6 +456,9 @@ orchestrator/
     ├── worktree.py                    # WorktreeFolder: create, remove and remove_all the worktrees of a ticket
     ├── exception/worktree_errors.py   # SEWorktreeError, SEWorktreeActionRefusedError
     ├── guard/guard.py                 # GitGuard: refuses the Git actions reserved to a person
+    ├── keep/keep.py                   # WorktreeKeep: marks the worktrees kept after a run
+    ├── ownership/ownership.py         # FileOwnership: the one reading of the files globs of a plan
+    ├── work/work.py                   # WorktreeWork: what a worker changed, for the brief of its retry
     └── handoff/
         ├── handoff.py                 # HandoffFile: save, load, remove and integrate the hand-offs
         └── exception/handoff_errors.py          # SEHandoffError and its three subclasses

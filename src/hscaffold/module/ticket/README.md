@@ -514,6 +514,32 @@ decides a verdict: it only explains a failed exit code.
 verdict and the command `hscaffold ticket check` are not built. `PythonPack.checks` returns nothing yet, which is why
 the selection falls back on the toolchain's commands, and its own checks are held by T5.28.
 
+### Writing the verdict of the done check
+
+[`VerdictFile`](verdict/verdict.py) writes the one verdict of a done check to `verdict.json` in the ticket's run folder
+([REQ-T06-12](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-12-the-done-check-writes-one-verdict-file.md)).
+[`VerdictRecordBuilder`](verdict/record/record.py) builds the record from the report, one check per verdict, in order.
+The file is written as UTF-8 JSON through a temporary file and a rename. `page(offset, size_items)` reads it back in
+pages of whole checks, so a long verdict never has to be read at once. The blockers of the failing checks are routed
+through `VerdictFile.blockers()`, which [`FixRouter`](../../engine/orchestrator/fix/router/router.py) can send to the
+owners of their files. The review fix round keeps its present owner rule until it adopts `FixRouter` (T5.09 owns that change).
+
+```mermaid
+flowchart LR
+    R[Report of the done check] --> B[VerdictRecordBuilder]
+    B --> F[verdict.json in the run folder]
+    F --> P[VerdictFile.page, whole checks]
+    F --> X[Blockers of the failing checks, for FixRouter]
+```
+
+### Retrying a worker, its fixer and its final state
+
+A worker whose hand-off is refused, or that fails, is run once more (see [Running a ticket](#running-a-ticket)). A
+fixer blocked only by its own files hands off as done, since no other task has to fix them
+([`worker.py`](run/worker/worker.py)). A task that ends again without its result after its retry is final: the wave
+does not retry it further ([`wave.py`](run/wave/wave.py)). The worker keeps its worktree when it saved no hand-off
+([`WorktreeKeep`](../../engine/orchestrator/worktree/keep/keep.py)); a hand-off that integration later refuses loses its worktree.
+
 ### Resolving a group of tickets
 
 A group is the list of references that `hscaffold ticket run` receives. `TicketGroup` turns it into the tickets to run,
@@ -863,6 +889,10 @@ ticket/
 │   ├── output/output.py            # ToolOutput: the first failures a tool reports
 │   ├── evidence/evidence.py        # EvidenceFile: the evidence of each step, secrets masked
 │   └── slot/slot.py                # HeavySlot: the lock files that bound the heavy checks
+├── verdict/                        # The verdict file of a done check (REQ-T06-12)
+│   ├── verdict.py                  # VerdictFile: writes, reads and pages verdict.json in the run folder
+│   ├── exception/verdict_errors.py # SEVerdictError and its family, each with its exit code
+│   └── record/record.py            # VerdictRecordBuilder: builds the verdict of a done check's report
 ├── run/                            # Running a ticket in waves (UC-F5-04)
 │   ├── run.py                      # TicketRun: the gate, the journal, the waves and the clean-up
 │   ├── exception/ticket_run_errors.py # SETicketRunError and its family, each with its exit code

@@ -381,6 +381,9 @@ class TicketWave:
             problems[task_id], is_final = await self._unblock(task_id, workers[task_id])
             if is_final:
                 final.add(task_id)
+        for task_id, worker in workers.items():
+            if worker.final:
+                final.add(task_id)
         following: Dict[str, str] = {}
         for task_id in todo:
             if task_id not in problems:

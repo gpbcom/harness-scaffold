@@ -24,6 +24,8 @@ from hscaffold.module.ticket.exception import SETicketPlanMissing
 from hscaffold.module.ticket.flow import TicketFlow
 from hscaffold.module.ticket.plan.document.document import TicketPlanFile
 from hscaffold.module.ticket.progress.progress import TicketProgressFile
+from hscaffold.module.ticket.verdict.record.record import VerdictRecordBuilder
+from hscaffold.module.ticket.verdict.verdict import VerdictFile
 
 
 class DoneCheck(TicketFlow):
@@ -39,7 +41,7 @@ class DoneCheck(TicketFlow):
 
     Notes:
         - The order is: the ID, the configuration, the own files, the tree, the merge verdict, the checks of each
-          pack, the event, then the report.
+          pack, the verdict file, the event, then the report.
         - **A failing check raises nothing**: it is a verdict of the report.
         - **The tree is removed whatever happens**, and the main checkout is never moved.
     """
@@ -160,17 +162,17 @@ class DoneCheck(TicketFlow):
         return len([verdict for verdict in verdicts if verdict.status == status])
 
     async def _common(self) -> Path:
-        """Give the folder of the heavy-work slots, shared by every run of the repository.
+        """Give the common Git directory, shared by every run of the repository.
 
         Returns:
-            Path: The slot folder, below the common Git directory.
+            Path: The common Git directory.
 
         Raises:
             SEGitError: When Git fails.
         """
         output = await GitProcess().call(["rev-parse", "--git-common-dir"], self.root)
-        folder = (self.root / output.strip()).resolve() / self.SLOT_FOLDER
-        self.logger.debug("The slots are in %s.", folder)
+        folder = (self.root / output.strip()).resolve()
+        self.logger.debug("The common Git directory is %s.", folder)
         return folder
 
     async def _verdicts(
@@ -262,7 +264,7 @@ class DoneCheck(TicketFlow):
             own_files (Optional[Sequence[str]]): The own files, those of the plan when ``None``.
 
         Returns:
-            DoneReport: One verdict per check, the merge first.
+            DoneReport: One verdict per check, the merge first, also written to ``verdict.json``.
 
         Raises:
             SETicketIdInvalid: When the ID is not valid.
@@ -272,6 +274,7 @@ class DoneCheck(TicketFlow):
             SETicketPlanUnreadable: When the plan cannot be read.
             SETicketToolMissing: When a program of a check is not installed.
             SEGitError: When Git fails.
+            SEVerdictFileUnreadable: When the verdict file cannot be written.
         """
         identifier = self.ticket_id(ticket_id)
         config = self.harness()
@@ -279,15 +282,25 @@ class DoneCheck(TicketFlow):
         folder = self.folder(identifier)
         evidence = EvidenceFile(folder / self.EVIDENCE_FOLDER)
         tree = DoneTree(self.root, identifier, config.git.development_branch)
+        selected: Dict[str, List[DoneStep]] = {}
         try:
             await tree.build(files)
             verdicts = [self._merge(tree, evidence)]
             if not tree.conflicts:
                 selected = DoneSelection(self.packs).select(config, tree.changed, tree.path)
-                verdicts.extend(await self._verdicts(tree, await self._common(), evidence, selected))
+                slots = await self._common() / self.SLOT_FOLDER
+                verdicts.extend(await self._verdicts(tree, slots, evidence, selected))
             report = DoneReport(ticket=identifier, base=tree.base, changed=tree.changed, verdicts=verdicts)
         finally:
             await tree.remove()
+        commands = {step.name: step.command.arguments for steps in selected.values() for step in steps}
+        outputs = {
+            verdict.name: evidence.path(verdict.evidence).relative_to(self.root).as_posix()
+            for verdict in report.verdicts
+            if verdict.evidence
+        }
+        record = VerdictRecordBuilder().build(report, commands, outputs)
+        VerdictFile(await self._common(), identifier).write(record)
         passed = self._count(report.verdicts, DoneStatus.PASSED)
         failed = self._count(report.verdicts, DoneStatus.FAILED)
         skipped = self._count(report.verdicts, DoneStatus.NOT_APPLICABLE)

@@ -177,24 +177,30 @@ class TestTaskWorker:
         assert worker.handoff is not None
         assert worker.problem == ""
 
-    @pytest.mark.parametrize(
-        "steps",
-        [None, {"K01": [{"answer": {"status": "failed", "problem": "No."}}]}, {"K01": [{"commit": True}]}],
-        ids=["done", "failed", "committed"],
-    )
-    def test_no_worktree_is_left_after_execute(self, root: Path, steps: Optional[Steps]) -> None:
+    def test_no_worktree_is_left_after_execute(self, root: Path) -> None:
         before = worktrees(root)
-        worker, _ = self._worker(root, a_task("K01", files=["src/new.py"]), steps)
+        worker, _ = self._worker(root, a_task("K01", files=["src/new.py"]))
         self._execute(worker)
         assert worktrees(root) == before
 
-    def test_no_worktree_is_left_when_the_run_raises(self, root: Path) -> None:
-        before = worktrees(root)
+    @pytest.mark.parametrize(
+        "steps",
+        [{"K01": [{"answer": {"status": "failed", "problem": "No."}}]}, {"K01": [{"commit": True}]}],
+        ids=["failed", "committed"],
+    )
+    def test_the_worktree_is_kept_after_execute_without_a_hand_off(self, root: Path, steps: Steps) -> None:
+        worker, _ = self._worker(root, a_task("K01", files=["src/new.py"]), steps)
+        self._execute(worker)
+        assert worker.worktree is not None
+        assert WorktreeFolder(root, TICKET).keep.kept() == [worker.worktree.path.resolve()]
+
+    def test_the_worktree_is_kept_when_the_run_raises(self, root: Path) -> None:
         steps: Steps = {"K01": [{"write": {".git": "not a git file"}}]}
         worker, _ = self._worker(root, a_task("K01", files=["src/new.py"]), steps)
         with pytest.raises(SEGitError):
             self._execute(worker)
-        assert worktrees(root) == before
+        assert worker.worktree is not None
+        assert WorktreeFolder(root, TICKET).keep.kept() == [worker.worktree.path.resolve()]
 
     def test_close_is_safe_when_initialize_never_ran(self, root: Path) -> None:
         worker, _ = self._worker(root, a_task("K01", files=["src/new.py"]))

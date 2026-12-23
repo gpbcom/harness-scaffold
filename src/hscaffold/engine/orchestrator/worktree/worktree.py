@@ -10,6 +10,7 @@ from typing import ClassVar, List, Optional
 from hscaffold.core.file.tree.tree import FileTree
 from hscaffold.core.git.exception import SEGitError
 from hscaffold.core.git.process.process import GitProcess
+from hscaffold.engine.orchestrator.worktree.keep.keep import WorktreeKeep
 from hscaffold.model.engine.orchestrator.worktree.worktree import Worktree
 
 
@@ -23,6 +24,7 @@ class WorktreeFolder:
         ticket (str): The identifier of the ticket.
         git (GitProcess): The Git runner.
         tree (FileTree): What removes a worktree's folder, read-only files included.
+        keep (WorktreeKeep): The marks of the worktrees kept because their task is not integrated.
         logger (Logger): The logger of the folder.
 
     Notes:
@@ -49,6 +51,7 @@ class WorktreeFolder:
         self.ticket = ticket
         self.git = GitProcess()
         self.tree = FileTree()
+        self.keep = WorktreeKeep(self.path, ticket)
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -187,6 +190,7 @@ class WorktreeFolder:
             SEGitError: If Git fails or a file cannot be copied. The partial worktree is removed.
         """
         target = self.worktree_path(task)
+        self.keep.release(task)
         if target.exists() or target.resolve() in (await self._listed()):
             self.logger.warning("Removing the leftover worktree %s.", target)
             await self._discard(target)
@@ -221,6 +225,7 @@ class WorktreeFolder:
         Args:
             worktree (Worktree): The worktree to remove.
         """
+        self.keep.release(worktree.task)
         if await self._discard(worktree.path):
             self.logger.info("Removed the worktree %s.", worktree.path)
         else:
@@ -233,6 +238,7 @@ class WorktreeFolder:
             int: The number of worktrees removed.
 
         Notes:
+            - A worktree that ``keep`` marks stays in place, with its marker.
             - The folder itself is deleted when it is empty.
             - A second call removes nothing and returns ``0``.
         """
@@ -243,11 +249,16 @@ class WorktreeFolder:
                 for child in self.path.iterdir()
                 if child.is_dir() and child.name.startswith(f"{self.ticket}-")
             )
+        removed = 0
         for path in sorted(found):
+            if self.keep.is_kept(path):
+                self.logger.warning("Kept the worktree %s of a task not integrated.", path)
+                continue
             self.logger.warning("Removing the worktree %s.", path)
             await self._discard(path)
+            removed += 1
         await self.git.probe(["worktree", "prune"], self.checkout)
         if self.path.is_dir() and not any(self.path.iterdir()):
             self.path.rmdir()
-        self.logger.info("Removed %d worktrees of %s.", len(found), self.ticket)
-        return len(found)
+        self.logger.info("Removed %d worktrees of %s.", removed, self.ticket)
+        return removed

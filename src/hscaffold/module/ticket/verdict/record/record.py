@@ -1,0 +1,87 @@
+from __future__ import annotations
+
+# Standard library imports
+from logging import Logger, getLogger
+from typing import List, Mapping, Optional, Sequence
+
+# First-party imports
+from hscaffold.model.module.ticket.done.enums import DoneStatus
+from hscaffold.model.module.ticket.done.report.report import DoneReport
+from hscaffold.model.module.ticket.done.verdict.verdict import DoneVerdict
+from hscaffold.model.module.ticket.verdict.check.check import VerdictCheck
+from hscaffold.model.module.ticket.verdict.enums import CheckStatus
+from hscaffold.model.module.ticket.verdict.record.record import VerdictRecord
+
+
+class VerdictRecordBuilder:
+    """Build the verdict record of a done check from its report (REQ-T06-12).
+
+    Attributes:
+        logger (Logger): The logger of the builder.
+    """
+
+    def __init__(self, logger: Optional[Logger] = None) -> None:
+        """Create the builder.
+
+        Args:
+            logger (Optional[Logger]): Logger to use, a default one when ``None``.
+        """
+        self.logger = logger if logger else getLogger(__name__)
+
+    ############################
+    # Publicly Exposed Methods #
+    ############################
+
+    def status_of(self, verdict: DoneVerdict) -> CheckStatus:
+        """Give the status of a check in the verdict file.
+
+        Args:
+            verdict (DoneVerdict): The verdict of the check.
+
+        Returns:
+            CheckStatus: ``PASSED``, ``SKIPPED``, ``TIMED_OUT`` or ``FAILED``.
+
+        Notes:
+            - A failed check with no exit code and an evidence is what the done gate writes on a timeout.
+        """
+        match verdict.status:
+            case DoneStatus.PASSED:
+                return CheckStatus.PASSED
+            case DoneStatus.NOT_APPLICABLE:
+                return CheckStatus.SKIPPED
+            case _:
+                if verdict.exit_code is None and verdict.evidence:
+                    return CheckStatus.TIMED_OUT
+                return CheckStatus.FAILED
+
+    def build(
+        self,
+        report: DoneReport,
+        commands: Mapping[str, Sequence[str]],
+        outputs: Mapping[str, str],
+    ) -> VerdictRecord:
+        """Build the record of a report, one check per verdict in order.
+
+        Args:
+            report (DoneReport): The report of the done check.
+            commands (Mapping[str, Sequence[str]]): The argument list of each check, by name.
+            outputs (Mapping[str, str]): The relative POSIX path of each check's output, by name.
+
+        Returns:
+            VerdictRecord: The record.
+        """
+        checks: List[VerdictCheck] = []
+        for verdict in report.verdicts:
+            checks.append(
+                VerdictCheck(
+                    name=verdict.name,
+                    command=list(commands.get(verdict.name, [])),
+                    exit_code=verdict.exit_code,
+                    status=self.status_of(verdict),
+                    output=outputs.get(verdict.name),
+                    reason=verdict.reason,
+                    failures=list(verdict.failures),
+                )
+            )
+        self.logger.debug("Built the verdict of %s with %d checks.", report.ticket, len(checks))
+        return VerdictRecord(ticket=report.ticket, passed=report.passed, checks=checks)

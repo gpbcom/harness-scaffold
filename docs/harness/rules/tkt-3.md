@@ -6,7 +6,8 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
 **Rule:** `PLAN.md` starts with `**Plan:** 🟡 Awaiting approval`. Its ` ```json ` block, folded at the end of the
 page, is the only source of the task graph and the one the workflow reads. `python3 .claude/scripts/tickets/plan.py render
 --ticket <ID>` writes from it, for the person, the waves table, a Mermaid dependency graph and one section per task
-with every field; that view is never edited by hand, and `plan.py check` prints nothing when it is up to date. Each task has: `id` (`K01`, `K02`... in plan order, the only ids the planner's schema accepts), `title`, `agent` (an agent of
+with every field; that view is never edited by hand, and `plan.py check` prints nothing when it is up to date. Each task has: `id` (`K01`, `K02`... in plan order, `K` and two or more digits so that a plan can grow past `K99` to
+`K100` and on, sorted by their number wherever tasks are ordered, the only ids the planner's schema accepts), `title`, `agent` (an agent of
 `.claude/agents/`), `depends_on`, `files` (the files it alone may change, each a normalised path from the
 repository root), `brief`, `done_when`, and `interface`. The waves are computed
 from `depends_on`. **The person approves by changing the line to `**Plan:** 🟢 Approved`**; `/ticket-run` refuses any
@@ -89,6 +90,9 @@ T5.12's for `docs/.graphify-notes.md`, one of the inputs K08's test of a path pr
 That day too, T9.04's approved plan gave its test task K03 `tests/packaging/windows/test_workflow.py`: the
 `folder-names` convention rule refuses `windows` as not singular, so the test-writer was blocked twice and the run
 stopped after 18 minutes, for a name the plan check could have refused before the person approved it (L-150).
+On 2026-12-23 the person approved 16 more tasks for T7.05, whose plan held K01 to K99: the check refused K100 to K115,
+since every reader of a task ID took two digits only, and the waves sorted as text would have put K100 before K11
+(L-168).
 
 **Check:** `/ticket-run` reads the status first and stops when it is not approved. `python3 .claude/skills/ticket/scripts/check_plan.py <ID>`
 prints nothing (graph, waves, file ownership, normalised `files` paths, folder names, tests first, and the pinned interfaces): `/ticket-plan` runs it after
@@ -101,8 +105,10 @@ entry in a folder that is not singular or holds several words is refused with th
 T9.04's `tests/packaging/windows/` among them, and `winget`, an uncountable name, the harness's tests, the broken
 fixtures, the `templates` data folders and a file that is not Python pass), `tests/harness/check_plan/test_check_plan_interfaces.py`
 (a test-writer or an implementer that pins no interface is refused, so is an interface that points to another
-task's text, a plan from before is not), `tests/harness/wiring/test_ticket_workflows.py` (the plan schema accepts
-only `K<nn>` ids and the prompt asks for interfaces written in full, normalised `files` paths and singular folder
+task's text, a plan from before is not), `tests/harness/check_plan/order/test_task_order.py` (K99 sorts before K100 in the waves, a cycle's tasks and the tasks
+changed since their integration), `tests/harness/workflows/offenders/test_task_ids_past_k99.py` (a task past K99 reads
+its approved brief and gets the failures that name it), `tests/harness/wiring/test_ticket_workflows.py` (the plan
+schema accepts only ids of `K` and two or more digits and the prompt asks for interfaces written in full, normalised `files` paths and singular folder
 names),
 `tests/harness/planner_facts/test_planner_facts.py` (each fact is read from a fixture repository) and
 `tests/harness/workflows/test_plan_facts_and_interfaces.py` (the planner is given the facts and the interface reaches

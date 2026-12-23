@@ -18,7 +18,7 @@ class RunAgent:
         duration_s (Optional[float]): The seconds between its first and last row, ``None`` without rows.
         tokens (int): Its input and output tokens.
         result (str): Its result in one line, the reasons it is blocked first, empty while it works.
-        task (str): The ``K<nn>`` task of its label, empty when the label names none.
+        task (str): The task of its label (``K01``, ``K100``), empty when the label names none.
         blocked_files (Tuple[str, ...]): The files its result says block it, empty when none.
         turns (int): Its API calls so far.
         turn_limit (Optional[int]): Its agent type's turn limit, ``None`` when unknown.

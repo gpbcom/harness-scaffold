@@ -169,7 +169,7 @@ const WRITE_SCHEMA = {
 }
 
 // check_plan.py refuses any other task id (TKT-3): the schema makes the planner return K01, K02... and never T01.
-const TASK_ID_PATTERN = '^K\\d{2}$'
+const TASK_ID_PATTERN = '^K\\d{2,}$'
 // The engine refuses an empty field (plan.py write): a string holds a character other than a space.
 const NOT_BLANK = '\\S'
 

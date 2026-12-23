@@ -18,7 +18,7 @@ class PlanInterfaces:
         MODULE_SUFFIXES (Tuple[str, ...]): The ends of a source module's file name.
         TEST_FILE (re.Pattern[str]): A test file, which creates no module.
         DEFERRAL (re.Pattern[str]): An interface that points to another task's text instead of writing it, such as
-            ``Same text as K03``.
+            ``Same text as K03`` or ``Same text as K100``.
         logger (Logger): Logger instance.
 
     Notes:
@@ -35,7 +35,7 @@ class PlanInterfaces:
     MODULE_SUFFIXES: ClassVar[Tuple[str, ...]] = (".py", ".ts", ".tsx", ".vue")
     TEST_FILE: ClassVar[re.Pattern[str]] = re.compile(r"(^|/)(tests?|e2e)/|(^|/)conftest\.py$|\.(spec|test)\.tsx?$")
     DEFERRAL: ClassVar[re.Pattern[str]] = re.compile(
-        r"\b(?:same (?:interface |text )*as|see the interface of) (?:task )?[KT]\d{2}\b", re.IGNORECASE
+        r"\b(?:same (?:interface |text )*as|see the interface of) (?:task )?[KT]\d{2,}\b", re.IGNORECASE
     )
 
     def __init__(self, logger: Optional[Logger] = None) -> None:

@@ -94,7 +94,7 @@ class TestTicketWorkflows:
     def test_ticket_plan_pins_the_task_ids_and_full_interfaces(self) -> None:
         text = repo_text(self.PLAN)
         task_id = "{ type: 'string', pattern: TASK_ID_PATTERN }"
-        assert "const TASK_ID_PATTERN = '^K\\\\d{2}$'" in text
+        assert "const TASK_ID_PATTERN = '^K\\\\d{2,}$'" in text
         assert f"id: {task_id}," in text
         assert f"depends_on: {{ type: 'array', items: {task_id} }}," in text
         assert "Number the tasks K01, K02" in text

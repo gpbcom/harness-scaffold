@@ -399,7 +399,7 @@ function workerPrompt(t, extra) {
   return `Ticket ${ID}, task ${t.id}: ${t.title}.\nThe ticket's work lives uncommitted in ${homeText()} (TKT-5, TKT-16), not in yours. ` +
     `First run python3 .claude/scripts/tickets/ticket_tree.py start --ticket ${ID} at the root of your worktree: it moves your worktree to the ticket's commit and copies that work in.\n` +
     `Files you may change: ${t.files.join(', ')}.\n` +
-    (!/^K\d{2}$/.test(t.id)
+    (!/^K\d{2,}$/.test(t.id)
       ? `Brief: ${t.brief}\nDone when: ${t.done_when}\n`
       : `First read your brief and done-when exactly as approved: run python3 .claude/scripts/tickets/plan.py task --ticket ${ID} --id ${t.id} ` +
         `at the root of your worktree. Follow them as your brief.\n`) +
@@ -876,8 +876,8 @@ function ownersOf(item) {
     const dir = f.replace(/\/$/, '') + '/'
     tasks.filter(t => t.files.some(x => x === f || x.endsWith('/' + f) || f.endsWith('/' + x) || x.startsWith(dir) || pythonFileOf(f, x) || globCovers(x, f))).forEach(add)
   }
-  byId(String(item.check || '').match(/\bK\d{2}\b/g) || []).forEach(add)
-  if (!owners.length) byId(String(item.detail || '').match(/\bK\d{2}\b/g) || []).forEach(add)
+  byId(String(item.check || '').match(/\bK\d{2,}\b/g) || []).forEach(add)
+  if (!owners.length) byId(String(item.detail || '').match(/\bK\d{2,}\b/g) || []).forEach(add)
   if (owners.length) return owners
   const f = files[0] || normalise(item.file) || 'unknown'
   if (!namesAFile(f)) return []

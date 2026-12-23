@@ -10,6 +10,7 @@ from typing import ClassVar, Dict, Iterable, List, Optional, Tuple
 # First-party imports
 from bootstrap_harness.models.json_types import JsonTypes
 from bootstrap_harness.plans.models.exceptions import SEPlanError
+from bootstrap_harness.plans.order.task_order import TaskOrder
 from bootstrap_harness.plans.rendering.plan_reader import PlanReader
 
 
@@ -21,6 +22,7 @@ class TaskDefinitions:
         FIELDS (Tuple[str, ...]): The fields of a task that define its work.
         FILES (str): The field whose order and repeats mean nothing.
         reader (PlanReader): Reads the task graph.
+        order (TaskOrder): The order of the task IDs, ``K99`` before ``K100``.
         logger (Logger): Logger instance.
 
     Notes:
@@ -32,14 +34,18 @@ class TaskDefinitions:
     FIELDS: ClassVar[Tuple[str, ...]] = ("files", "brief", "done_when", "interface")
     FILES: ClassVar[str] = "files"
 
-    def __init__(self, reader: Optional[PlanReader] = None, logger: Optional[Logger] = None) -> None:
+    def __init__(
+        self, reader: Optional[PlanReader] = None, order: Optional[TaskOrder] = None, logger: Optional[Logger] = None
+    ) -> None:
         """Create the definitions.
 
         Args:
             reader (Optional[PlanReader]): Reads the task graph. Defaults to a new one.
+            order (Optional[TaskOrder]): The order of the task IDs. Defaults to a new one.
             logger (Optional[Logger]): Logger instance.
         """
         self.reader = reader if reader else PlanReader()
+        self.order = order if order else TaskOrder()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -122,7 +128,9 @@ class TaskDefinitions:
         if not recorded:
             return []
         current = self._fingerprints(plan)
-        found = sorted(task for task, value in recorded.items() if task in current and current[task] != value)
+        found = sorted(
+            (task for task, value in recorded.items() if task in current and current[task] != value), key=self.order.key
+        )
         self.logger.debug("%d tasks changed since their integration.", len(found))
         return found
 

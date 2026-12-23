@@ -8,18 +8,20 @@ from typing import ClassVar, Dict, List, Optional, Set, Tuple
 
 # First-party imports
 from bootstrap_harness.models.json_types import JsonTypes
+from bootstrap_harness.plans.order.task_order import TaskOrder
 
 
 class PlanGraph:
     """The check of the task graph of one ``PLAN.md``: its tasks, their fields, dependencies and waves (TKT-3, TKT-4).
 
     Attributes:
-        TASK_ID_PATTERN (re.Pattern[str]): A task ID, such as ``K01``.
+        TASK_ID_PATTERN (re.Pattern[str]): A task ID, ``K`` and two or more digits, such as ``K01`` or ``K100``.
         TEXT_FIELDS (Tuple[str, ...]): The fields every task writes as a non-empty text.
         AGENTS (Tuple[str, ...]): The agents a task may be given.
         IMPLEMENTERS (Tuple[str, ...]): The agents that write code, each after the tests of a test-writer.
         TEST_AGENT (str): The agent that writes the tests, in the first wave.
         ODD_SEGMENTS (Tuple[str, ...]): The segments a normalised path never holds: empty (``//``), ``.`` and ``..``.
+        order (TaskOrder): The order of the task IDs, ``K99`` before ``K100``.
         logger (Logger): Logger instance.
 
     Notes:
@@ -31,21 +33,25 @@ class PlanGraph:
           one file would escape the one owner per wave, the start rule's file locks and the run gate's paths, which
           refused T8.05's approved plan for ``src/hscaffold/model/module/qa/../../../module/qa/...``.
         - A task is a JSON object read from the plan, so its fields are checked for their type before use.
+        - **A task ID is ``K`` and two or more digits** (``K01`` to ``K99``, then ``K100``...), so that a plan can grow
+          past 99 tasks, as T7.05's did on 2026-12-23. ``K1``, ``K``, ``k01`` and ``T01`` are refused.
     """
 
-    TASK_ID_PATTERN: ClassVar[re.Pattern[str]] = re.compile(r"^K\d{2}$")
+    TASK_ID_PATTERN: ClassVar[re.Pattern[str]] = re.compile(r"^K\d{2,}$")
     TEXT_FIELDS: ClassVar[Tuple[str, ...]] = ("title", "brief", "done_when")
     AGENTS: ClassVar[Tuple[str, ...]] = ("test-writer", "implementer", "frontend-implementer", "doc-writer")
     IMPLEMENTERS: ClassVar[Tuple[str, ...]] = ("implementer", "frontend-implementer")
     TEST_AGENT: ClassVar[str] = "test-writer"
     ODD_SEGMENTS: ClassVar[Tuple[str, ...]] = ("", ".", "..")
 
-    def __init__(self, logger: Optional[Logger] = None) -> None:
+    def __init__(self, order: Optional[TaskOrder] = None, logger: Optional[Logger] = None) -> None:
         """Create the check of a task graph.
 
         Args:
+            order (Optional[TaskOrder]): The order of the task IDs. Defaults to a new one.
             logger (Optional[Logger]): Logger instance.
         """
+        self.order = order if order else TaskOrder()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -137,7 +143,7 @@ class PlanGraph:
             graph (Dict[str, List[str]]): The dependencies of each task.
 
         Returns:
-            List[str]: The IDs on a cycle, sorted, or nothing.
+            List[str]: The IDs on a cycle, in their order, or nothing.
         """
         on_cycle: Set[str] = set()
         for start, first in graph.items():
@@ -155,7 +161,7 @@ class PlanGraph:
                     stack.append((child, iter(graph[child])))
                     path.append(child)
         self.logger.debug("Searched %d tasks for a cycle: %d on one.", len(graph), len(on_cycle))
-        return sorted(on_cycle)
+        return sorted(on_cycle, key=self.order.key)
 
     def _ancestors(self, task_id: str, graph: Dict[str, List[str]]) -> Set[str]:
         """Return every transitive dependency of a task.
@@ -191,7 +197,7 @@ class PlanGraph:
         for task in tasks:
             task_id = task.get("id")
             if not isinstance(task_id, str) or not self.TASK_ID_PATTERN.match(task_id):
-                problems.append(f"task id must match K<nn>: {task_id!r}.")
+                problems.append(f"task id must match K followed by two or more digits: {task_id!r}.")
             elif task_id in ids:
                 problems.append(f"duplicate task id: {task_id!r}.")
             else:

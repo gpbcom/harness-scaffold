@@ -116,10 +116,19 @@ class TestAnswerSchema:
         problems = PlannerAnswer().problems(self.without_key(path))
         assert any(path in problem for problem in problems)
 
-    @pytest.mark.parametrize("task_id", ["T01", "K1"])
+    @pytest.mark.parametrize("task_id", ["T01", "K1", "K", "k01", "K100x"])
     def test_a_bad_task_id_is_refused(self, task_id: str) -> None:
         problems = PlannerAnswer().problems(self.with_value("tasks[0].id", task_id))
         assert any(problem.startswith("tasks[0].id: ") for problem in problems)
+
+    @pytest.mark.parametrize("task_id", ["K01", "K99", "K100", "K115"])
+    def test_a_task_id_of_two_or_more_digits_is_accepted(self, task_id: str) -> None:
+        answer = self.with_value("tasks[0].id", task_id)
+        answer = {**answer, "tasks": [answer["tasks"][0]]}
+        assert PlannerAnswer().problems(answer) == []
+
+    def test_a_dependency_past_k99_is_accepted(self) -> None:
+        assert PlannerAnswer().problems(self.with_value("tasks[1].depends_on", ["K100"])) == []
 
     def test_an_unknown_agent_is_refused(self) -> None:
         problems = PlannerAnswer().problems(self.with_value("tasks[0].agent", "wizard"))

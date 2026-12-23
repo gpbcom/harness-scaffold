@@ -8,6 +8,7 @@ from typing import ClassVar, Dict, List, Optional, Set, Tuple
 # First-party imports
 from bootstrap_harness.models.json_types import JsonTypes
 from bootstrap_harness.plans.models.exceptions import SEPlanError
+from bootstrap_harness.plans.order.task_order import TaskOrder
 
 
 class AnswerWaves:
@@ -15,6 +16,7 @@ class AnswerWaves:
 
     Attributes:
         INTERFACE_LEAD (str): The text that introduces a pinned interface in a task's brief.
+        order (TaskOrder): The order of the task IDs, ``K99`` before ``K100``.
         logger (Logger): Logger instance.
 
     Notes:
@@ -24,12 +26,14 @@ class AnswerWaves:
 
     INTERFACE_LEAD: ClassVar[str] = "\n\nInterface (the tests and the code meet on it): "
 
-    def __init__(self, logger: Optional[Logger] = None) -> None:
+    def __init__(self, order: Optional[TaskOrder] = None, logger: Optional[Logger] = None) -> None:
         """Create the computation of the waves.
 
         Args:
+            order (Optional[TaskOrder]): The order of the task IDs. Defaults to a new one.
             logger (Optional[Logger]): Logger instance.
         """
+        self.order = order if order else TaskOrder()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -129,7 +133,7 @@ class AnswerWaves:
         """
         changed = False
         owners: Dict[Tuple[int, str], str] = {}
-        for task in sorted(tasks, key=lambda item: (wave[str(item["id"])], str(item["id"]))):
+        for task in sorted(tasks, key=lambda item: (wave[str(item["id"])], self.order.key(str(item["id"])))):
             task_id = str(task["id"])
             for dependency in self._dependencies(task):
                 if wave[task_id] <= wave[dependency]:
@@ -157,7 +161,8 @@ class AnswerWaves:
             tasks (List[JsonTypes.Object]): The planner's tasks, left unchanged.
 
         Returns:
-            List[JsonTypes.Object]: Copies of the tasks, each with its ``wave`` last, sorted by wave then ID.
+            List[JsonTypes.Object]: Copies of the tasks, each with its ``wave`` last, sorted by wave then ID,
+                ``K99`` before ``K100``.
 
         Raises:
             SEPlanError: When the dependencies hold a cycle.
@@ -173,7 +178,7 @@ class AnswerWaves:
         while self._settle(copies, wave):
             self.logger.debug("Waves moved: another round")
         result: List[JsonTypes.Object] = [{**task, "wave": wave[str(task["id"])]} for task in copies]
-        result.sort(key=lambda item: (int(str(item["wave"])), str(item["id"])))
+        result.sort(key=lambda item: (int(str(item["wave"])), self.order.key(str(item["id"]))))
         self.logger.info("Computed the waves of %d tasks", len(result))
         return result
 

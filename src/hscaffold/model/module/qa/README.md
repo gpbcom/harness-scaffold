@@ -21,7 +21,7 @@
 > `BugReport` and the release models, with their enums and exceptions. T8.02 adds `PersonaInventory`, the content of
 > `index.yaml`, with its exceptions. T8.03 adds the models that plan the scenarios of a release: `ReleaseDelta`,
 > `ScenarioAnswer`, `ScenarioRuleAnswer`, `ScenarioFinding` and `ScenarioCompilation`. T8.05 adds the models of the judge, in `judge/`, and the verdict
-> computation, in the module. The fingerprint and the filing of bugs come with T8.06. The roadmap is in
+> computation, in the module. The filing of bugs came with T8.06: its entries and summary, in `bug/filing/`. The roadmap is in
 > [the roadmap](../../../../../docs/specs/00-vision/roadmap/phases/09-p8-qa-persona-fleet.md).
 
 ## 📑 Table of contents
@@ -47,7 +47,7 @@ decision of SimpleERP with no page here). It is a module of the engine, in the l
 | [`scenario/`](scenario/) | `QaScenario`, `ScenarioAmbiguity`, `ScenarioAnswer`, `ScenarioRuleAnswer`, `ScenarioFinding`, `ScenarioCompilation` | One test design for one persona and one release, the question it leaves open, the answer of a compiler agent for one specification item, the rules of that answer, the findings of a compilation and the compilation's summary |
 | [`verdict/`](verdict/) | `RunVerdict`, `VerdictModel`, `VerdictCoverage`, `ScriptResult` | What the fleet concludes of one run |
 | [`runner/`](runner/) | `RunInput`, `RunRecord`, `RunnerSettings` | The inputs of one run, its record in the ledger, and the `qa-runner` settings that start it |
-| [`bug/`](bug/) | `BugReport`, `BugOccurrence` | One finding of a run, once classified, and the runs that saw it |
+| [`bug/`](bug/) | `BugReport`, `BugOccurrence`, `FilingEntry`, `FilingSummary` | One finding of a run, once classified, the runs that saw it, and what the filing of a run did |
 | [`release/`](release/) | `ReleaseEvent`, `ReleaseManifest`, `ReleaseDelta`, `ReleaseVerdict` | The event that announces a build, the list of what it delivers, the delta against the previous release, and the verdict sent to the release pipeline |
 
 The base of every model is [`QaModel`](model.py), and the enums shared by several folders are in [`enums.py`](enums.py).
@@ -224,6 +224,15 @@ classDiagram
    script from a bug, an impact from a usability issue, a fingerprint prefix that matches the kind (`bug`, `ux`, `amb` or
    `td`), a replay command that contains the fingerprint, and known IDs for a bug.
 4. **The state is one of eight.** [`BugState`](bug/enums.py) holds the life cycle, from `new` to `duplicate`.
+5. **A filing entry is checked.** [`FilingEntry`](bug/filing/entry/entry.py) holds one finding and what its filing did: its
+   fingerprint, its kind, its status, its severity, its specification reference, its title, its reference in the tool and
+   its replay command. The fingerprint must have the form of a bug fingerprint, and the replay command must name it
+   (`SEFilingEntryReplayMismatch`). The status is one of eight, in [`FilingStatus`](bug/filing/enums.py).
+6. **A run's filing is summarised and checked.** [`FilingSummary`](bug/filing/summary/summary.py) holds the sink, which is
+   one of two kinds in [`SinkKind`](bug/filing/enums.py): `file` or `tool`. It also holds the cap, whether the cap held
+   findings back, the dry run, the interruption, the entries and the unclassified findings. The filed entries never exceed
+   the cap (`SEFilingSummaryCapExceeded`), and `cap_reached` must agree with the entries held back
+   (`SEFilingSummaryCapMismatch`).
 
 ### Releases
 
@@ -322,6 +331,7 @@ qa/
 │   ├── run/               # RunInput (input/) and RunRecord (record/), with their exceptions
 │   └── settings/          # RunnerSettings, with its exceptions
 ├── bug/                   # BugReport and BugOccurrence, with the state enum
+│   └── filing/            # FilingEntry, FilingSummary, with the enums FilingStatus and SinkKind (T8.06)
 └── release/               # ReleaseEvent, ReleaseManifest, ReleaseVerdict
     └── delta/             # ReleaseDelta, the delta of a release against the previous one
 ```

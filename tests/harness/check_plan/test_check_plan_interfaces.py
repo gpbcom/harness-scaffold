@@ -85,6 +85,8 @@ class TestCheckPlanInterfaces:
             "Same interface text as T01 (sections A to E), copied verbatim by the workflow.",
             "Same interface as task K01.",
             "See the interface of K01.",
+            "Same text as K100.",
+            "Same interface text as T100, copied verbatim by the workflow.",
         ],
     )
     def test_an_interface_that_points_to_another_task_s_text_is_refused(self, tmp_path: Path, deferral: str) -> None:

@@ -69,6 +69,14 @@ class TestAnswerWaves:
         graph = AnswerWaves().graph([task("b"), task("a", ["b"]), task("c")])
         assert waves(graph) == [("b", 1), ("c", 1), ("a", 2)]
 
+    def test_task_ids_past_k99_sort_after_k99_by_their_number(self) -> None:
+        graph = AnswerWaves().graph([task("K100"), task("K11"), task("K99"), task("K02"), task("K101", ["K100"])])
+        assert waves(graph) == [("K02", 1), ("K11", 1), ("K99", 1), ("K100", 1), ("K101", 2)]
+
+    def test_a_shared_file_moves_k100_and_not_k99(self) -> None:
+        graph = AnswerWaves().graph([task("K100", [], ["f"]), task("K99", [], ["f"])])
+        assert waves(graph) == [("K99", 1), ("K100", 2)]
+
     def test_each_task_keeps_its_keys_in_order_with_wave_last(self) -> None:
         graph = AnswerWaves().graph([task("A", interface="x")])
         assert list(graph[0]) == [

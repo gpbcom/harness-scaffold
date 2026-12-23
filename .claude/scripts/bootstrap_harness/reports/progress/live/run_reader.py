@@ -31,7 +31,7 @@ class RunReader:
         FAILED_WORDS (Tuple[str, ...]): The words of an end event that make the run failed or stopped.
         SESSION_EXITED (str): The end of a run whose session's process exited.
         TICKET_ID (re.Pattern[str]): A ticket ID in an agent's label.
-        TASK_ID (re.Pattern[str]): A ``K<nn>`` task ID in an agent's label.
+        TASK_ID (re.Pattern[str]): A task ID in an agent's label, ``K`` and two or more digits.
         BLOCKED_WIDTH (int): The characters of each reason a blocked agent gives, before it is cut.
         paths (ProgressPaths): Finds the run's workflow script.
         reader (TranscriptReader): Reads the journal and the transcripts.
@@ -60,7 +60,7 @@ class RunReader:
     FAILED_WORDS: ClassVar[Tuple[str, ...]] = ("fail", "error", "abort", "kill", "stop", "cancel")
     SESSION_EXITED: ClassVar[str] = "stopped: its session's process exited"
     TICKET_ID: ClassVar[re.Pattern[str]] = re.compile(r"T\d{1,2}\.\d{2}")
-    TASK_ID: ClassVar[re.Pattern[str]] = re.compile(r"\bK\d{2}\b")
+    TASK_ID: ClassVar[re.Pattern[str]] = re.compile(r"\bK\d{2,}\b")
     BLOCKED_WIDTH: ClassVar[int] = 160
 
     def __init__(

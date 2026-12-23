@@ -65,6 +65,10 @@ class TestCheckPlan:
             pytest.param(with_change(0, "agent", "planner"), "planner", id="unknown-agent"),
             pytest.param(with_duplicate_id(), "K01", id="duplicate-id"),
             pytest.param(with_change(6, "id", "T1"), "T1", id="bad-id-shape"),
+            pytest.param(with_change(6, "id", "K1"), "'K1'", id="one-digit-id"),
+            pytest.param(with_change(6, "id", "K"), "'K'", id="id-without-digits"),
+            pytest.param(with_change(6, "id", "k01"), "k01", id="lower-case-id"),
+            pytest.param(with_change(6, "id", "T01"), "T01", id="id-of-another-letter"),
             pytest.param(with_change(3, "depends_on", ["K99"]), "K99", id="unknown-dependency"),
             pytest.param(with_cycle(), "K04", id="cycle"),
             pytest.param(with_cycle_and_rising_waves(), "K04", id="cycle-with-rising-waves"),
@@ -85,6 +89,21 @@ class TestCheckPlan:
         assert lines
         assert all(line.startswith(f"docs/tickets/{TICKET_ID}/PLAN.md: ") for line in lines)
         assert needle in out
+
+    def test_a_plan_past_ninety_nine_tasks_passes(self, tmp_path: Path) -> None:
+        ids = ["K99", "K100", "K101", "K102", "K103", "K104", "K115"]
+        renamed = {f"K{index:02d}": task_id for index, task_id in enumerate(ids, start=1)}
+        tasks = sample_tasks()
+        for task in tasks:
+            task["id"] = renamed[str(task["id"])]
+            task["depends_on"] = [renamed[str(dep)] for dep in task["depends_on"]]
+        write_plan(tmp_path, APPROVED, tasks)
+        assert self.run_on(tmp_path) == (0, "", "")
+
+    def test_a_bad_task_id_names_the_shape_of_two_or_more_digits(self, tmp_path: Path) -> None:
+        write_plan(tmp_path, APPROVED, with_change(6, "id", "K1"))
+        _, out, _ = self.run_on(tmp_path)
+        assert "task id must match K followed by two or more digits: 'K1'." in out
 
     @pytest.mark.parametrize(
         ("text", "needle"),

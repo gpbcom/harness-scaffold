@@ -59,7 +59,17 @@
    {
     "kind": "test",
     "path": "tests/harness/check_plan/test_check_plan.py",
-    "what": "the checks of PLAN.md"
+    "what": "the checks of PLAN.md; a plan past K99 (K100 to K115, as T7.05's) passes, and K1, K, k01 and T01 are refused (L-168)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/check_plan/order/test_task_order.py",
+    "what": "task ids past K99 sort by their number wherever the harness orders tasks (the waves, a cycle's tasks, the tasks changed since their integration): K99 before K100, never K100 before K11 (L-168)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/offenders/test_task_ids_past_k99.py",
+    "what": "ticket-run.js gives a task past K99 its approved brief through plan.py task and routes a failure naming it to it (L-168)"
    },
    {
     "kind": "script",
@@ -69,7 +79,7 @@
    {
     "kind": "workflow",
     "path": ".claude/workflows/ticket-plan.js",
-    "what": "writes the facts before the planner, points the planner at them, and copies each task's pinned interface into its brief; its plan schema accepts only the task ids K01, K02..., and its prompt has every interface written in full; a plan check_plan.py refuses goes back to the planner once with its problems, the card moves to Planned only when the check passes, and a plan that still fails stops the run (L-72)"
+    "what": "writes the facts before the planner, points the planner at them, and copies each task's pinned interface into its brief; its plan schema accepts only the task ids K and two or more digits (K01... K99, K100...), and its prompt has every interface written in full; a plan check_plan.py refuses goes back to the planner once with its problems, the card moves to Planned only when the check passes, and a plan that still fails stops the run (L-72)"
    },
    {
     "kind": "test",
@@ -104,7 +114,7 @@
    {
     "kind": "test",
     "path": "tests/harness/wiring/test_ticket_workflows.py",
-    "what": "the plan schema pins the task ids to K<nn> and the planner's prompt asks for K01, K02... and interfaces written in full"
+    "what": "the plan schema pins the task ids to K and two or more digits and the planner's prompt asks for K01, K02... and interfaces written in full"
    },
    {
     "kind": "script",

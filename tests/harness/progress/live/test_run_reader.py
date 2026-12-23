@@ -125,6 +125,12 @@ class TestRunReader:
         assert live.agents[0].task == "K01"
         assert live.agents[0].blocked_files == ("tests/test_a.py",)
 
+    @pytest.mark.parametrize(("label", "task"), [("K100 implementer", "K100"), ("K115 doc-writer (fix)", "K115")])
+    def test_a_task_past_k99_is_read_from_its_label(self, tmp_path: Path, label: str, task: str) -> None:
+        now = time.time()
+        live = read(tmp_path, now, [started("a1", label, "Waves")], {"a1": [a_row(now - MIN, "m1")]})
+        assert live.agents[0].task == task
+
     def test_the_gate_done_and_verifier_running_run_is_unchanged(self, tmp_path: Path) -> None:
         now = time.time()
         live = read(tmp_path, now, gate_done_verify_running(), {})

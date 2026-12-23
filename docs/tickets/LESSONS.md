@@ -167,6 +167,7 @@ happened, so that each problem is closed once and never met twice
 | [L-165](#l-165) | 2026-12-23 | A failed test the ticket did not change was routed to the folder tests | 🟢 Closed |
 | [L-166](#l-166) | 2026-12-23 | A changed integrated task was skipped on re-run | 🟢 Closed |
 | [L-167](#l-167) | 2026-12-23 | The start rule let a second run start on a live ticket | 🟢 Closed |
+| [L-168](#l-168) | 2026-12-23 | The plan check refused a plan past 99 tasks | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -2431,3 +2432,20 @@ happened, so that each problem is closed once and never met twice
 - **Test:** `tests/harness/tickets/live_run/test_check_live_run.py`,
   `tests/harness/tickets/live_run/test_just_started_run.py`
 - **Rule:** [TKT-16](../../.claude/rules/tickets.md#tkt-16)
+
+### <a id="l-168"></a>L-168: The plan check refused a plan past 99 tasks
+
+- **Status:** 🟢 Closed
+- **Seen:** T7.05, plan change, 2026-12-23
+- **What happened:** T7.05's approved plan held K01 to K99 and the person approved 16 more tasks, K100 to K115.
+  check_plan.py refused the plan: task id must match K<nn>: 'K100', once for each new task.
+- **Cause:** Every place that reads a task ID assumed two digits: the ID pattern of PlanGraph and of the planner's
+  schema (PlannerAnswer, ticket-plan.js), the deferral of PlanInterfaces, the worker commit subject of WorkerChanges,
+  the task of an agent's label in RunReader, and the brief and failure routing of ticket-run.js. The waves, a cycle's
+  tasks and the tasks changed since their integration were sorted as text, which puts K100 before K11.
+- **Fix:** A task ID is K and two or more digits wherever it is read: PlanGraph, PlannerAnswer and ticket-plan.js
+  (^K\d{2,}$), PlanInterfaces' deferral, WorkerChanges' commit subject, RunReader's label and ticket-run.js; TaskOrder
+  sorts the IDs by length then text, so K99 comes before K100, in AnswerWaves, PlanGraph's cycle and TaskDefinitions.
+  K1, K, k01 and T01 are still refused.
+- **Test:** `tests/harness/check_plan/test_check_plan.py`, `tests/harness/check_plan/order/test_task_order.py`
+- **Rule:** [TKT-3](../../.claude/rules/tickets.md#tkt-3)

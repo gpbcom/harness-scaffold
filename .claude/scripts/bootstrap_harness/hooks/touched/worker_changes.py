@@ -20,7 +20,8 @@ class WorkerChanges:
     Attributes:
         BASE_TREE_FILE (str): The marker of the git directory that holds the tree the worker started from.
         TICKET_FILE (str): The marker of the git directory that holds the ticket the worker started for.
-        COMMIT_PATTERN (re.Pattern[str]): The subject of a task's commit, ``<ID> K<nn>:``.
+        COMMIT_PATTERN (re.Pattern[str]): The subject of a task's commit, ``<ID> K<nn>:``, its task ``K`` and two or
+            more digits.
         TESTS_PATTERN (re.Pattern[str]): A path in a test folder.
         NOT_FOUND_CODE (int): The exit code given when git cannot run.
         logger (Logger): Logger instance.
@@ -33,7 +34,7 @@ class WorkerChanges:
 
     BASE_TREE_FILE: ClassVar[str] = "erp-base-tree"
     TICKET_FILE: ClassVar[str] = "erp-ticket"
-    COMMIT_PATTERN: ClassVar[re.Pattern[str]] = re.compile(r"^(T\d{1,2}\.\d{2}) K\d{2}:")
+    COMMIT_PATTERN: ClassVar[re.Pattern[str]] = re.compile(r"^(T\d{1,2}\.\d{2}) K\d{2,}:")
     TESTS_PATTERN: ClassVar[re.Pattern[str]] = re.compile(r"(^|/)(?:tests|e2e)/")
     NOT_FOUND_CODE: ClassVar[int] = 127
 

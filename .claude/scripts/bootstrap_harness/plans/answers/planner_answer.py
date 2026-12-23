@@ -13,7 +13,7 @@ class PlannerAnswer:
     """The schema of the planner's structured answer, and the engine's check of it (UC-F5-02, D34, D47).
 
     Attributes:
-        TASK_ID_PATTERN (str): The regular expression a task id matches.
+        TASK_ID_PATTERN (str): The regular expression a task id matches: ``K`` and two or more digits.
         WORKERS (Tuple[str, ...]): The agents a task may name.
         NOT_BLANK (str): The regular expression of a string that holds a character other than a space.
         SCHEMA (JsonTypes.Object): The schema of the answer, of dicts and lists only.
@@ -26,7 +26,7 @@ class PlannerAnswer:
         - **The schema of the workflow ``ticket-plan.js`` must equal ``SCHEMA``**: a test compares them.
     """
 
-    TASK_ID_PATTERN: ClassVar[str] = "^K\\d{2}$"
+    TASK_ID_PATTERN: ClassVar[str] = "^K\\d{2,}$"
     WORKERS: ClassVar[Tuple[str, ...]] = ("test-writer", "implementer", "frontend-implementer", "doc-writer")
     NOT_BLANK: ClassVar[str] = "\\S"
     SCHEMA: ClassVar[JsonTypes.Object] = {

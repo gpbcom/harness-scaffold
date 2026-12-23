@@ -8,6 +8,7 @@ from pydantic import Field, JsonValue, field_validator, model_validator
 
 # First-party imports
 from hscaffold.model.core.config.ai.tool.config import AiToolConfig
+from hscaffold.model.core.config.board.config import BoardConfig
 from hscaffold.model.core.config.git.config import GitConfig
 from hscaffold.model.core.config.harness.config.exception import (
     SEHarnessConfigInvalidAiTools,
@@ -43,6 +44,7 @@ class HarnessConfig(HarnessSection):
         orchestrator (Optional[OrchestratorConfig]): The orchestrator section, absent unless the file writes it.
         gui (Optional[GuiConfig]): The gui section, absent unless the file writes it.
         team (Optional[TeamConfig]): The team section, absent for a project of one person.
+        board (Optional[BoardConfig]): The board section, absent unless the file writes it.
     """
 
     SECTION: ClassVar[str] = ""
@@ -61,6 +63,7 @@ class HarnessConfig(HarnessSection):
     )
     gui: Optional[GuiConfig] = Field(default=None, description="The gui section, absent unless written.")
     team: Optional[TeamConfig] = Field(default=None, description="The team section, absent unless written.")
+    board: Optional[BoardConfig] = Field(default=None, description="The board section, absent unless written.")
 
     @field_validator("languages", mode="before")
     def validate_languages(cls, value: JsonValue) -> JsonValue:
@@ -146,6 +149,20 @@ class HarnessConfig(HarnessSection):
 
         Returns:
             Union[JsonValue, TeamConfig]: ``None`` for ``None``, else the value.
+        """
+        if value is None:
+            return None
+        return value
+
+    @field_validator("board", mode="before")
+    def validate_board(cls, value: JsonValue) -> Union[JsonValue, BoardConfig]:
+        """Leave the board section to ``BoardConfig``, which raises its own exceptions.
+
+        Args:
+            value (JsonValue): The raw board section.
+
+        Returns:
+            Union[JsonValue, BoardConfig]: ``None`` for ``None``, else the value.
         """
         if value is None:
             return None

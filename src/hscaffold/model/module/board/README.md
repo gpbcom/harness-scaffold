@@ -77,6 +77,10 @@ rule asks:
 | [`claim/conflict/`](claim/conflict/) | `ClaimConflict` | The screen of a refused claim: who holds the ticket, since when, its state and pull request, and whether the caller may take it over |
 | [`claim/`](claim/) | `ClaimReleaseReason`, `ClaimVerification` | The enums, in [`claim/enums.py`](claim/enums.py) |
 | [`issue/`](issue/) | `CustomerIssueKind` | The enum of the kind of an issue, `bug` or `feature`, in [`issue/enums.py`](issue/enums.py) |
+| [`cache/`](cache/cache.py) | `BoardCache` | The untracked cache of the board: each item's column and closed flag, and the pending moves, in `<git-dir>/hscaffold/board-items.json` |
+| [`cache/entry/`](cache/entry/entry.py) | `CacheEntry` | What the cache knows about one item: its roadmap id, its column and whether it is closed |
+| [`cache/pending/`](cache/pending/pending.py) | `PendingMove` | A move of a card the board tool has not received yet, one per roadmap id |
+| [`move/`](move/enums.py) | `BoardMoveOutcome`, `TicketStep` | The enums of a card move and of the ticket steps that move a card, in [`move/enums.py`](move/enums.py) |
 
 The models deliver the following specification:
 
@@ -118,6 +122,14 @@ The models deliver the following specification:
   replaces the first one.
 - **A conflict says who holds the ticket.** `ClaimConflict` names the holder and the account, and whether the caller may
   take it over, so that the screen can show the way out (S-F9-02).
+
+- **A card moves without touching a tracked file.** `BoardCache` keeps each item's column and closed flag, and the moves
+  still waiting for the board tool, in the untracked cache. Moving a card never changes `.hscaffold/board.json`
+  (BR-F6-02), and a `PendingMove` keeps a move that could not be made now, so that it is made later.
+- **A cache holds each item once.** `BoardCache` refuses two entries, or two pending moves, for one roadmap id, and a
+  cache entry names its roadmap id in the form `P6`, `E6.1` or `T6.01`.
+- **A card move has an outcome and a ticket step.** `BoardMoveOutcome` says what came of a move (moved, unchanged,
+  pending, degraded...), and `TicketStep` names the step of a ticket that moves its card (UC-F6-02).
 
 - **A report names what was not rendered.** `IssueFormReport` gives every skipped form a reason, and its `off` property is
   true for plain Git, which has no issue forms.
@@ -213,6 +225,59 @@ The enums are in [`branch/enums.py`](branch/enums.py). The judge that gives the 
 [`judge/judge.py`](../../../module/board/branch/judge/judge.py), and the survey that builds the report is
 [`survey/survey.py`](../../../module/board/branch/survey/survey.py).
 
+### The board cache and the moves
+
+A board item is split in two. The fields every clone shares sit in the tracked file `.hscaffold/board.json`, read by
+`BoardRecord` and `BoardRegister` below: the roadmap id, the kind, the title, the tool id, the address, the parent, the
+prerequisites and the milestone. The fields that differ from one clone to another sit in the untracked cache
+`<git-dir>/hscaffold/board-items.json`, which Git never tracks (E-F6-01): the column each item is in and whether it is
+closed, held by `CacheEntry`, and the moves still waiting to reach the board tool, held by `PendingMove`. `BoardCache`
+holds both lists together. Moving a card updates the cache and never the tracked file (BR-F6-02).
+
+```mermaid
+classDiagram
+    direction LR
+    class BoardCache {
+        +entries: List~CacheEntry~
+        +pending: List~PendingMove~
+    }
+    class CacheEntry {
+        +roadmap_id: str
+        +column: Optional~TicketState~
+        +closed: bool
+    }
+    class PendingMove {
+        +roadmap_id: str
+        +state: TicketState
+    }
+    class BoardMoveOutcome {
+        <<enumeration>>
+        COLUMN_MISSING
+        DEGRADED
+        MOVED
+        NO_ITEM
+        NO_TOOL
+        OFF
+        PENDING
+        UNCHANGED
+    }
+    class TicketStep {
+        <<enumeration>>
+        MERGED
+        PLAN_WRITTEN
+        PULL_REQUEST_OPEN
+        RUN_STARTED
+    }
+    BoardCache "1" o-- "*" CacheEntry
+    BoardCache "1" o-- "*" PendingMove
+```
+
+The enums `BoardMoveOutcome` and `TicketStep` are in [`move/enums.py`](move/enums.py). They are not stored in the cache:
+the outcome is what a move reports back, and the step is the point of a ticket at which its card moves (UC-F6-02). The
+exceptions of the cache are in [`cache/exception/`](cache/exception/board_cache_exceptions.py), with
+[`cache/entry/exception/`](cache/entry/exception/cache_entry_exceptions.py) and
+[`cache/pending/exception/`](cache/pending/exception/pending_move_exceptions.py).
+
 ### The claim records
 
 `ClaimRecord` and `ClaimRegister` read and write the untracked claims file `<git-dir>/hscaffold/claims.json`, which
@@ -298,6 +363,15 @@ board/
 │   │   ├── exception/ # The SEBranchVerdict errors, the action rule among them
 │   │   └── verdict.py # The verdict model
 │   └── enums.py       # BranchAction, BranchLocation, BranchReason, BranchVerdictKind
+├── cache/             # The untracked cache of the board, one entity per folder
+│   ├── entry/         # CacheEntry: the column and closed flag of one item
+│   │   ├── exception/ # The SECacheEntry errors
+│   │   └── entry.py   # The entry model
+│   ├── exception/     # The SEBoardCache errors
+│   ├── pending/       # PendingMove: a move the board tool has not received yet
+│   │   ├── exception/ # The SEPendingMove errors
+│   │   └── pending.py # The pending move model
+│   └── cache.py       # BoardCache: the cache file of the clone
 ├── claim/             # The claims of tickets, one entity per folder
 │   ├── conflict/      # ClaimConflict: the screen of a refused claim
 │   │   ├── exception/ # The SEClaimConflict errors
@@ -337,6 +411,8 @@ board/
 │   │   ├── exception/ # The SESuiteResult errors
 │   │   └── suite.py   # The suite model
 │   └── enums.py       # ChangeKind, ReleaseOutcome, ReleaseState
+├── move/              # The outcome of a card move and the steps that move it
+│   └── enums.py       # BoardMoveOutcome, TicketStep
 ├── README.md          # This page
 └── __init__.py        # The package
 ```

@@ -13,6 +13,8 @@ from hscaffold.model.core.config.harness.config.exception import (
     SEHarnessConfigMissingKey,
     SEHarnessConfigUnknownKey,
 )
+from hscaffold.model.core.config.pm.column.config import ProjectManagementColumnsConfig
+from hscaffold.model.core.config.pm.column.exception import SEProjectManagementColumnsConfigInvalidInReview
 from hscaffold.model.core.config.pm.config import ProjectManagementConfig
 from hscaffold.model.core.config.pm.enums import ProjectManagementTool
 from hscaffold.model.core.config.pm.exception import (
@@ -120,4 +122,17 @@ class TestProjectManagementConfig:
 
     def test_the_fields_are_in_order(self) -> None:
         names: List[str] = list(ProjectManagementConfig.model_fields)
-        assert names == ["tool", "site", "project"]
+        assert names == ["tool", "site", "project", "columns"]
+
+    def test_a_section_without_columns_has_none(self) -> None:
+        assert ProjectManagementConfig.model_validate({"tool": "jira"}).columns is None
+
+    def test_a_columns_mapping_is_validated_into_its_model(self) -> None:
+        config = ProjectManagementConfig.model_validate({"tool": "jira", "columns": {"in-review": "Code review"}})
+        assert isinstance(config.columns, ProjectManagementColumnsConfig)
+        assert config.columns.in_review == "Code review"
+        assert config.columns.done == "Done"
+
+    def test_a_bad_column_raises_its_field_exception(self) -> None:
+        with pytest.raises(SEProjectManagementColumnsConfigInvalidInReview):
+            ProjectManagementConfig.model_validate({"tool": "jira", "columns": {"in-review": ""}})

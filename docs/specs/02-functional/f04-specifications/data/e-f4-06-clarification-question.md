@@ -28,7 +28,7 @@ The field names are Proposed.
 
 ## 🧬 Relations
 
-- Raised by a check of [UC-F4-08](../use-cases/uc-f4-08-check-the-wording-and-terminology-of-a-change.md), [UC-F4-09](../use-cases/uc-f4-09-find-contradictions-across-the-specifications.md) or [BR-F4-12](../business-rules/br-f4-12-the-data-model-is-enforced.md).
+- Raised by a check of [UC-F4-08](../use-cases/uc-f4-08-check-the-wording-and-terminology-of-a-change.md), [UC-F4-09](../use-cases/uc-f4-09-find-contradictions-across-the-specifications.md), [UC-F4-12](../use-cases/uc-f4-12-check-that-every-persona-and-entity-is-used-and-named-once.md) or [BR-F4-12](../business-rules/br-f4-12-the-data-model-is-enforced.md).
 - May cite a term ([E-F4-04](e-f4-04-glossary-term.md)) and the pages ([E-F4-01](e-f4-01-specification-page.md)).
 - Shown on [S-F4-02](../screens/s-f4-02-clarification-questions.md).
 
@@ -55,7 +55,7 @@ JSON with sorted keys. A question with fewer than two options, or whose recommen
 
 ## 🔗 Used by
 
-[UC-F4-08](../use-cases/uc-f4-08-check-the-wording-and-terminology-of-a-change.md), [UC-F4-09](../use-cases/uc-f4-09-find-contradictions-across-the-specifications.md), [BR-F4-08](../business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md), [S-F4-02](../screens/s-f4-02-clarification-questions.md), [FL-F4-03](../flows/fl-f4-03-from-a-change-to-its-clarifications.md).
+[UC-F4-08](../use-cases/uc-f4-08-check-the-wording-and-terminology-of-a-change.md), [UC-F4-09](../use-cases/uc-f4-09-find-contradictions-across-the-specifications.md), [UC-F4-12](../use-cases/uc-f4-12-check-that-every-persona-and-entity-is-used-and-named-once.md), [BR-F4-08](../business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md), [S-F4-02](../screens/s-f4-02-clarification-questions.md), [FL-F4-03](../flows/fl-f4-03-from-a-change-to-its-clarifications.md).
 
 ## ❓ Open questions
 

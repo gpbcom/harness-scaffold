@@ -35,6 +35,17 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   - every prerequisite of the ticket in `docs/specs/00-vision/roadmap/phases/gantt/ticket-graph.json` is **done**: merged on
     `origin/develop` (its `EXPLAIN.md` is there), or committed on `feature/tickets` (finished, its pull request open),
     since the shared branch already holds its code;
+  - **the checkout the ticket would start in holds every prerequisite merged on `origin/develop`**
+    (`MissingPrerequisites`, stale base): its own home (`<repository>-tickets/<ID>/`) when it has one, otherwise the
+    main checkout on `feature/tickets`. The commit that added a prerequisite's `EXPLAIN.md` on `origin/develop` must
+    be an ancestor of that checkout's `HEAD` (in a shallow clone that lacks the commit, its `EXPLAIN.md` must be in the
+    tree of `HEAD`), or `check` prints, for each one, `<dep> is merged on origin/develop, but feature/tickets in
+    <checkout> does not hold it yet, so <ID> would start without it: bring it up to origin/develop with python3
+    .claude/scripts/tickets/ticket_tree.py refresh --ticket <ID>, and wait for it (stale base).` The rule moves no
+    branch. A checkout `prepare` moves to `origin/develop` itself is not judged (the main checkout on `develop`, or on
+    `feature/tickets` with no other ticket recorded there and no commit of its own, and an own home with no commit of
+    its own); a prerequisite done only because its issue is closed has no `EXPLAIN.md` on `origin/develop`, so nothing
+    is looked for; and commits of `feature/tickets`'s own are no problem here, since `follow-develop` refuses them;
   - no open ticket changes one of the same areas: **area lock**, which keeps two tickets of the same checkout from
     changing the same files. An area is a folder of the layout (`backend/services/<service>`, or `backend/<service>`
     holding a `Dockerfile` in the layout of D576, both found while the services move, `backend/shared/<lib>`,
@@ -178,6 +189,10 @@ fix-up took one lock for the whole repository (L-141). Later that day T3.10's `r
 more than 100 minutes, redrawing its README graphs one folder after another, about a minute each, while the finish of
 T7.04 waited behind it (L-142). Drawing the graphs before the lock only moved the wait: every ticket still drew the
 graphs of the folders it changed, at each finish and refresh, for graphs that the next merge made stale again (L-144).
+On 2026-12-23 T3.11 was merged by #473, so `check --ticket T3.12` printed nothing and the gate of `/ticket-run` passed,
+but the main checkout's `feature/tickets` sat 11 commits behind `origin/develop`, other tickets running there, so
+`prepare` did not move it: the workers' worktrees were made without T3.11, and the test-writer stopped, blocked by a
+file of T3.11 its base did not hold.
 
 **Check:** the tests of `tests/harness/tickets/` and `tests/harness/ticket_tree/` pass, among them
 `tests/harness/tickets/file_lock/test_tickets_file_lock_lock_files.py` (a manifest holds its lock file),
@@ -204,7 +219,11 @@ conflict, or no `--mark-readmes`, changes nothing), `tests/harness/workflows/rea
 (the integrator finishes with `--mark-readmes`, keeps both sides on exit 3 with the gate's one brief and finishes
 again with them resolved; any other refusal is blocked and nothing is published),
 `tests/harness/tickets/start_rule/test_tickets_next_agrees_with_check.py` (`next`, `watch` and `check` agree on every
-ticket of a fixture graph and of the real ticket graph), `tests/harness/tickets/choice/test_tickets_next_largest_set.py`
+ticket of a fixture graph and of the real ticket graph),
+`tests/harness/tickets/start_rule/test_start_rule_stale_base.py` (a ticket whose checkout lacks a prerequisite merged on
+`origin/develop` is refused with the prerequisite, the checkout and `ticket_tree.py refresh --ticket <ID>`; it starts
+once the checkout follows `develop`, when `prepare` fast-forwards the shared branch itself, when the prerequisite is
+done only by its closed issue, and a ticket in its own home is judged on that home), `tests/harness/tickets/choice/test_tickets_next_largest_set.py`
 (`next` and `watch` offer the largest set of tickets that change nothing in common, never one that overlaps a run
 live at its gate, the earliest of its size), `tests/harness/tickets/choice/test_start_choice.py` (the choice is the
 largest set, as a search of every subset finds it, thirty tickets well under a second),

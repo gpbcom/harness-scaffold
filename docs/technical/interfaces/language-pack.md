@@ -33,8 +33,10 @@ Each operation of `OPERATIONS` is one abstract method, and every pack implements
 | `agent_instructions` | Lists the instructions the pack gives to an agent. |
 | `scan` | Lists the code items of one source file. |
 
-The class also has optional operations that are not abstract and not in `OPERATIONS`: `scanned_kinds`, `tree_languages`, `mergeable_files`,
-`configured`, `lacks` and `propose_commands`. `configured` refuses an entry of `languages` that sets `commands` for a
+The class also has optional operations that are not abstract and not in `OPERATIONS`: `scanned_kinds`, `tree_languages`,
+`code_models`, `mergeable_files`, `configured`, `lacks` and `propose_commands`. `code_models` lists the data models and
+migrations of one source file, to check against the data model pages; it returns an empty list unless a pack overrides
+it. `configured` refuses an entry of `languages` that sets `commands` for a
 pack that does not take them (`TAKES_COMMANDS` is `False` by default).
 
 ## Signatures
@@ -48,6 +50,7 @@ class LanguagePack(ABC):
     def __init__(self, logger: Optional[Logger] = None) -> None: ...
     def scanned_kinds(self) -> List[CodeItemKind]: ...
     def tree_languages(self) -> List[TreeLanguage]: ...
+    def code_models(self, path: str, source: str) -> List[CodeModel]: ...
     def mergeable_files(self) -> List[MergeableFile]: ...
     def configured(self, config: HarnessConfig) -> LanguagePack: ...
     def lacks(self) -> List[PackLack]: ...
@@ -79,6 +82,7 @@ The operations take and return these Pydantic models, each in the module named b
 | `CommandProposal` | `hscaffold.model.extension.pack.toolchain.proposal.proposal` |
 | `CiStep` | `hscaffold.model.extension.pack.ci.step.step` |
 | `CodeItem` | `hscaffold.model.extension.pack.code.item.item` |
+| `CodeModel` | `hscaffold.model.extension.pack.code.model.model` |
 | `PackSetting` | `hscaffold.model.extension.pack.settings.setting` |
 | `PackRule` | `hscaffold.model.extension.pack.rule.rule` |
 | `PackLack` | `hscaffold.model.extension.pack.lack.lack` |

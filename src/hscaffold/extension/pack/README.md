@@ -162,6 +162,15 @@ hold the file's suffix.
 The `TreeLanguage` model of each entry is in [`model/extension/pack/tree/`](../../model/extension/pack/tree/). The grammar
 of a language is loaded by the tree-sitter engine, from the module and function the pack names.
 
+`code_models(path, source)` is another optional operation, not abstract and not in `OPERATIONS`. It lists the data models
+and the migrations of one source file as `CodeModel`s, so that the data model pages can be checked against the code
+([BR-F4-12](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-12-the-data-model-is-enforced.md)).
+A language is added by a pack that answers it, never by a change to the engine
+([REQ-T02-01](../../../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-01-a-language-is-added-by-a-pack-never-by-changing-the-engine.md)).
+The base class returns an empty list, so a pack written before it still passes the registry's check. The Python pack
+answers it with [`PythonModelReader`](python/README.md) and [`PythonMigrationReader`](python/README.md).
+The `CodeModel` model is in [`model/extension/pack/code/model/`](../../model/extension/pack/code/model/).
+
 ### `PackRuleCatalog`
 
 [`PackRuleCatalog`](catalog.py) is the one helper both packs share. It takes the folder of a pack.

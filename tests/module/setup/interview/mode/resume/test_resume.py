@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import date
 from pathlib import Path
-from typing import Callable, Optional, Tuple
+from typing import Callable, List, Optional, Tuple
 
 import pytest
 import yaml
@@ -23,6 +23,7 @@ from hscaffold.module.setup.interview.mode.resume.resume import InterviewResume
 from hscaffold.module.setup.interview.record.record import InterviewRecordFile
 from tests.module.lifecycle.tty import TtyProbe
 from tests.module.setup.interview.sample_source import SampleQuestionSource
+from tests.module.spec.data.model.gate.helpers import COMPLETE, NOW, a_record
 
 DAY = date(2026, 12, 3)
 LATER = date(2026, 12, 4)
@@ -294,3 +295,75 @@ class TestInterviewResume:
         resume.resume()
         name = "claude-code" if tool is None else tool.value
         assert f"Next: start the interview skill in {name}." in probe.output.getvalue()
+
+    @pytest.mark.parametrize("storage", [TopicState.PENDING, TopicState.IN_PROGRESS, TopicState.TO_REVIEW])
+    def test_the_next_topic_skips_the_storage_topics_while_the_gate_waits(
+        self, roots: ScopeRoots, storage: TopicState
+    ) -> None:
+        record = a_record(storage=storage)
+        topic = InterviewResume(roots).next_topic(record)
+        assert topic is not None
+        assert topic.id == "TT-01"
+
+    def test_the_storage_topics_are_the_only_ones_left_while_the_gate_waits_so_none_is_next(
+        self, roots: ScopeRoots
+    ) -> None:
+        record = with_state(a_record(storage=TopicState.PENDING), "TT-01", TopicState.ANSWERED)
+        assert InterviewResume(roots).next_topic(record) is None
+
+    @pytest.mark.parametrize("gate", [[COMPLETE], [NOW]])
+    def test_the_next_topic_returns_the_storage_topics_once_the_gate_is_confirmed_or_lifted(
+        self, roots: ScopeRoots, gate: List[str]
+    ) -> None:
+        record = with_state(a_record(storage=TopicState.PENDING, gate=gate), "TT-01", TopicState.ANSWERED)
+        topic = InterviewResume(roots).next_topic(record)
+        assert topic is not None
+        assert topic.id == "TT-34"
+
+    @pytest.mark.parametrize(("personas", "entities"), [(None, TopicState.ANSWERED), (TopicState.ANSWERED, None)])
+    def test_a_record_without_the_personas_or_the_entities_keeps_todays_order(
+        self, roots: ScopeRoots, personas: Optional[TopicState], entities: Optional[TopicState]
+    ) -> None:
+        record = with_state(a_record(personas=personas, entities=entities), "TT-01", TopicState.ANSWERED)
+        topic = InterviewResume(roots).next_topic(record)
+        assert topic is not None
+        assert topic.id == "TT-34"
+
+    def test_resume_says_what_the_storage_topics_wait_for(self, build: ResumeBuilder, record_path: Path) -> None:
+        InterviewRecordFile().write(record_path, a_record(personas=TopicState.PENDING))
+        resume, probe = build()
+        assert resume.resume() == ExitCode.SUCCESS
+        expected = InterviewResume.STORAGE_WAITING.format(missing="FT-06")
+        assert expected in probe.output.getvalue()
+
+    def test_resume_names_every_missing_part_joined_by_commas(self, build: ResumeBuilder, record_path: Path) -> None:
+        record = a_record(personas=TopicState.PENDING, entities=TopicState.PENDING)
+        InterviewRecordFile().write(record_path, record)
+        resume, probe = build()
+        resume.resume()
+        assert InterviewResume.STORAGE_WAITING.format(missing="FT-06, FT-11") in probe.output.getvalue()
+
+    def test_resume_names_the_confirmation_when_both_topics_are_answered(
+        self, build: ResumeBuilder, record_path: Path
+    ) -> None:
+        InterviewRecordFile().write(record_path, a_record())
+        resume, probe = build()
+        resume.resume()
+        assert InterviewResume.STORAGE_WAITING.format(missing="confirmation") in probe.output.getvalue()
+
+    @pytest.mark.parametrize(
+        "record",
+        [
+            a_record(gate=[COMPLETE]),
+            a_record(gate=[NOW]),
+            a_record(personas=None),
+            a_record(storage=TopicState.ANSWERED, personas=TopicState.PENDING),
+        ],
+    )
+    def test_resume_says_nothing_of_storage_when_the_gate_does_not_hold_an_unsettled_topic(
+        self, build: ResumeBuilder, record_path: Path, record: InterviewRecord
+    ) -> None:
+        InterviewRecordFile().write(record_path, record)
+        resume, probe = build()
+        resume.resume()
+        assert "The storage topics wait" not in probe.output.getvalue()

@@ -2147,6 +2147,11 @@
    },
    {
     "kind": "test",
+    "path": "tests/harness/progress/test_progress_stop.py",
+    "what": "progress.py stop gives back the slots of the run's agents that started and never finished, keeps another run's agent's slot, releases nothing the second time, and succeeds with no throttle state"
+   },
+   {
+    "kind": "test",
     "path": "tests/harness/wiring/test_harness_settings.py",
     "what": "settings.json runs throttle.py start, stop and signal on SubagentStart, SubagentStop and StopFailure, for every agent"
    },

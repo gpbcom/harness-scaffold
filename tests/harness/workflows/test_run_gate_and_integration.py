@@ -30,6 +30,11 @@ class TestRunGateAndIntegration:
         assert "Plan not approved (**Plan:** 🟡 Awaiting approval)" in ran["result"]["stopped"]
         assert len(ran["calls"]) == 1
 
+    def test_the_gate_says_the_start_rule_is_asked_from_a_run(self, tmp_path: Path) -> None:
+        ran = simulate(tmp_path, RUN, gate_commands(), {})
+        gate = [call for call in ran["calls"] if call["label"] == "gate T9.99"]
+        assert "tickets.py check --ticket T9.99 --gate" in str(gate[0]["prompt"])
+
     def test_the_start_rule_s_exit_code_decides(self, tmp_path: Path) -> None:
         refused = step(["❌ T9.99 waits for T9.98 (prerequisite)."], 1)
         ran = simulate(tmp_path, RUN, gate_commands(**{"tickets.py check": refused}), {})

@@ -182,6 +182,7 @@ class TicketsCommand(HarnessCommand):
         check = sub.add_parser("check")
         check.add_argument("--ticket", required=True)
         check.add_argument("--force", action="store_true")
+        check.add_argument("--gate", action="store_true")
         for name in ("resolve", "next"):
             group = sub.add_parser(name)
             group.add_argument("--json", action="store_true")
@@ -207,26 +208,28 @@ class TicketsCommand(HarnessCommand):
             print(note, file=sys.stderr)
         self.notes.clear()
 
-    def _check(self, main: Path, ticket: str, force: bool) -> int:
+    def _check(self, main: Path, ticket: str, force: bool, from_gate: bool) -> int:
         """Apply the start rule to one ticket and print its problems.
 
         Args:
             main (Path): The main checkout.
             ticket (str): The ticket.
             force (bool): Whether the ticket starts despite its problems.
+            from_gate (bool): Whether the gate of a run of the ticket asks.
 
         Returns:
-            int: 0 when the ticket may start (or ``force``), else 1.
+            int: 0 when the ticket may start (or ``force``) and no other run of it is live, else 1.
         """
         self.logger.debug("Check: main %s, ticket %s.", main, ticket)
         reason = self.rule.done.finished_reason(main, ticket)
         if reason:
             print(reason)
             return 1
+        live = self.rule.live_run_problems(main, ticket, from_gate)
         found = self.rule.problems(main, ticket)
-        for problem in found:
+        for problem in live + found:
             print(problem)
-        return 1 if found and not force else 0
+        return 1 if live or (found and not force) else 0
 
     def _claim(self, main: Path, ticket: str, confirmed: bool) -> int:
         """Claim one ticket for the verified account and print the outcome on one line (TKT-36).
@@ -399,7 +402,7 @@ class TicketsCommand(HarnessCommand):
                     print(reason)
                 return 0 if reason else 1
             case "check":
-                return self._check(main, args.ticket, args.force)
+                return self._check(main, args.ticket, args.force, args.gate)
             case "claim":
                 return self._claim(main, args.ticket, args.yes)
             case "resolve":

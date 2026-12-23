@@ -7,7 +7,7 @@ import re
 import time
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, FrozenSet, List, Optional, Set
+from typing import ClassVar, Dict, FrozenSet, List, Optional, Set, Tuple
 
 # First-party imports
 from bootstrap_harness.models.json_types import JsonTypes
@@ -27,6 +27,8 @@ class LiveWorkflows:
         RUN_STALLED_S (int): How long a run may leave its files untouched before it counts as killed.
         TICKET_IN_LABEL (re.Pattern[str]): A ticket ID in the label of an agent.
         CONFIG_ENV (str): The variable that moves Claude Code's configuration folder.
+        GATE_PHASE (str): The phase of a ``ticket-run``'s agents before its first wave.
+        INPUT_HASH (str): The key of a journal's ``launched`` line that fingerprints the arguments of the run.
         sessions (SessionProcesses): Tells whether the session that started a run still runs.
         reader (TranscriptReader): Reads the transcripts of a run's agents, for their pending tool calls.
         states (AgentState): Gives the deadline of a pending tool call.
@@ -49,6 +51,11 @@ class LiveWorkflows:
           Live runs section also the deadline of a pending tool call: a verifier 20 minutes into one Bash call of
           ``checks.py`` was listed live and its ticket written ``⏹️ stopped`` in the same report, and a second run of
           T5.28 was started on it (2026-12-18, TKT-9, L-109).
+        - **A run that has just started names no ticket**: its journal holds only its ``launched`` line until its first
+          agent starts. It takes the ticket of another run of the same workflow with the same arguments
+          (``INPUT_HASH``), so a re-run counts as live from its first line.
+        - **No run is started on a live ticket** (``blocking_runs``): the start rule once let every open ticket pass,
+          as a ticket continuing its run, whether or not that run still worked (2026-12-23, TKT-16, TKT-11).
     """
 
     PLAN_WORKFLOW: ClassVar[str] = "ticket-plan"
@@ -58,6 +65,8 @@ class LiveWorkflows:
     RUN_STALLED_S: ClassVar[int] = 20 * 60
     TICKET_IN_LABEL: ClassVar[re.Pattern[str]] = re.compile(r"T\d+\.\d{2}")
     CONFIG_ENV: ClassVar[str] = "CLAUDE_CONFIG_DIR"
+    GATE_PHASE: ClassVar[str] = "Gate"
+    INPUT_HASH: ClassVar[str] = "inputSha256"
 
     def __init__(
         self,
@@ -162,6 +171,111 @@ class LiveWorkflows:
         self.logger.debug("Run %s still runs.", run.name)
         return events
 
+    def _labelled_ticket(self, events: List[JsonTypes.Object]) -> Optional[str]:
+        """Return the first ticket the labels of a journal's started agents name.
+
+        Args:
+            events (List[JsonTypes.Object]): The events of the journal.
+
+        Returns:
+            Optional[str]: The ticket ID, or None when no label names one.
+        """
+        labels = [str(event.get("label", "")) for event in events if event.get("type") == "started"]
+        found = self.TICKET_IN_LABEL.search(" ".join(labels))
+        self.logger.debug("%d labels read for a ticket.", len(labels))
+        return found.group(0) if found else None
+
+    def _launched_hash(self, line: str) -> str:
+        """Return the fingerprint of the arguments a journal line records.
+
+        Args:
+            line (str): The first line of a journal.
+
+        Returns:
+            str: The fingerprint, empty when the line records none.
+        """
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            self.logger.debug("A first journal line is not JSON.")
+            return ""
+        found = str(event.get(self.INPUT_HASH) or "") if isinstance(event, dict) else ""
+        self.logger.debug("A journal line records %s.", "a fingerprint" if found else "no fingerprint")
+        return found
+
+    def _twin_ticket(self, run: Path, events: List[JsonTypes.Object], workflow: str) -> Optional[str]:
+        """Return the ticket of another run of the same workflow that was given the same arguments.
+
+        Args:
+            run (Path): The folder of the run, ``<project>/<session>/subagents/workflows/<run>``.
+            events (List[JsonTypes.Object]): The events of its journal.
+            workflow (str): The workflow of the run.
+
+        Returns:
+            Optional[str]: The ticket ID, or None when the run records no fingerprint or no other run shares it.
+        """
+        wanted = next((str(event[self.INPUT_HASH]) for event in events if event.get(self.INPUT_HASH)), "")
+        if not wanted or len(run.parents) < 4:
+            self.logger.debug("Run %s records no arguments to compare.", run.name)
+            return None
+        for script in run.parents[3].glob(f"*/workflows/scripts/{workflow}-*.js"):
+            other = script.parents[2] / "subagents" / "workflows" / script.name[len(workflow) + 1 : -len(".js")]
+            if other.name == run.name:
+                continue
+            try:
+                with (other / "journal.jsonl").open(encoding="utf-8") as journal:
+                    if self._launched_hash(journal.readline()) != wanted:
+                        continue
+                    lines = journal.read().splitlines()
+                ticket = self._labelled_ticket([json.loads(line) for line in lines])
+            except (OSError, ValueError) as error:
+                self.logger.debug("Run %s has no readable journal: %s.", other.name, type(error).__name__)
+                continue
+            if ticket:
+                self.logger.debug("Run %s has the arguments of run %s of %s.", run.name, other.name, ticket)
+                return ticket
+        return None
+
+    def _live_runs(self, main: Path, workflow: str) -> Dict[str, Tuple[str, List[JsonTypes.Object]]]:
+        """Return every run of a workflow that still runs, with its ticket and the events of its journal.
+
+        Args:
+            main (Path): The main checkout.
+            workflow (str): The workflow.
+
+        Returns:
+            Dict[str, Tuple[str, List[JsonTypes.Object]]]: The ticket and the events, by run ID.
+        """
+        now = time.time()
+        found: Dict[str, Tuple[str, List[JsonTypes.Object]]] = {}
+        for project in self.claude_projects(main):
+            for script in project.glob(f"*/workflows/scripts/{workflow}-*.js"):
+                run = script.parents[2] / "subagents" / "workflows" / script.name[len(workflow) + 1 : -len(".js")]
+                events = self._active_events(run, now)
+                if events is None:
+                    continue
+                ticket = self._labelled_ticket(events) or self._twin_ticket(run, events, workflow)
+                if ticket:
+                    found[run.name] = (ticket, events)
+        self.logger.debug("%d live %s runs name a ticket.", len(found), workflow)
+        return found
+
+    def _at_gate(self, events: List[JsonTypes.Object]) -> bool:
+        """Tell whether a run is at its gate: the agent it started last is a gate step that has not returned.
+
+        Args:
+            events (List[JsonTypes.Object]): The events of its journal.
+
+        Returns:
+            bool: True when it is.
+        """
+        started = [event for event in events if event.get("type") == "started"]
+        returned = {str(event.get("key")) for event in events if event.get("type") == "result"}
+        self.logger.debug("A run started %d agents.", len(started))
+        if not started:
+            return False
+        return started[-1].get("phase") == self.GATE_PHASE and str(started[-1].get("key")) not in returned
+
     ############################
     # Publicly Exposed Methods #
     ############################
@@ -204,12 +318,13 @@ class LiveWorkflows:
         names = {re.sub(r"[^A-Za-z0-9]", "-", str(path)) for path in (main, main.resolve())}
         return [config / "projects" / name for name in sorted(names)]
 
-    def plan_run_active(self, run: Path, now: float) -> Optional[str]:
+    def plan_run_active(self, run: Path, now: float, workflow: str = RUN_WORKFLOW) -> Optional[str]:
         """Return the ticket a workflow run works on while it still runs.
 
         Args:
             run (Path): The folder of the run, with its ``journal.jsonl``.
             now (float): The time now.
+            workflow (str): The workflow of the run. Defaults to ``ticket-run``.
 
         Returns:
             Optional[str]: The ticket ID, or None when the run ended or names no ticket.
@@ -221,9 +336,33 @@ class LiveWorkflows:
         events = self._active_events(run, now)
         if events is None:
             return None
-        labels = [str(event.get("label", "")) for event in events if event.get("type") == "started"]
-        found = self.TICKET_IN_LABEL.search(" ".join(labels))
-        return found.group(0) if found else None
+        return self._labelled_ticket(events) or self._twin_ticket(run, events, workflow)
+
+    def blocking_runs(self, main: Path, ticket: str, from_gate: bool) -> List[str]:
+        """Return the live ``ticket-run`` runs that forbid starting a ticket.
+
+        Args:
+            main (Path): The main checkout.
+            ticket (str): The ticket.
+            from_gate (bool): Whether the gate of a run of the ticket asks, so that one of its live runs is the asker.
+
+        Returns:
+            List[str]: The run IDs, sorted, none when the ticket may be started.
+
+        Notes:
+            - A gate cannot tell which run it is in. It is let through when the only live run of the ticket is at its
+              gate, which is then itself. Runs past their gate are others; two runs at their gate hold each other.
+        """
+        runs = {
+            run: events for run, (named, events) in self._live_runs(main, self.RUN_WORKFLOW).items() if named == ticket
+        }
+        self.logger.debug("%s has %d live runs.", ticket, len(runs))
+        if not from_gate:
+            return sorted(runs)
+        past = [run for run, events in runs.items() if not self._at_gate(events)]
+        if len(runs) == 1 and not past:
+            return []
+        return sorted(past or runs)
 
     def running_runs(self, main: Path) -> Set[str]:
         """Return the IDs of every workflow run of the main checkout that still runs, whatever its workflow.
@@ -258,14 +397,7 @@ class LiveWorkflows:
         Returns:
             Set[str]: The ticket IDs.
         """
-        now = time.time()
-        found: Set[str] = set()
-        for project in self.claude_projects(main):
-            for script in project.glob(f"*/workflows/scripts/{workflow}-*.js"):
-                run = script.parents[2] / "subagents" / "workflows" / script.name[len(workflow) + 1 : -len(".js")]
-                ticket = self.plan_run_active(run, now)
-                if ticket:
-                    found.add(ticket)
+        found = {ticket for ticket, _ in self._live_runs(main, workflow).values()}
         self.logger.debug("%d tickets in a live %s workflow.", len(found), workflow)
         return found
 

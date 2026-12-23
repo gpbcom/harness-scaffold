@@ -28,6 +28,7 @@ class TicketCommand(LifecycleCommand):
         RUN_HELP (str): Help of ``ticket run``.
         ID_HELP (str): Help of the ticket id argument.
         REFS_HELP (str): Help of the references argument.
+        WORKFLOW_HELP (str): Help of the ``--workflow`` option of ``ticket plan``.
         logger (Logger): Logger instance.
     """
 
@@ -39,6 +40,9 @@ class TicketCommand(LifecycleCommand):
     RUN_HELP: ClassVar[str] = "Run the approved plan of a ticket wave by wave and leave its files uncommitted."
     ID_HELP: ClassVar[str] = "Id of the ticket, such as T1.01."
     REFS_HELP: ClassVar[str] = "References of the group: tickets, epics or phases, such as T2.04 E2.1 P2."
+    WORKFLOW_HELP: ClassVar[str] = (
+        "Workflow pack to plan with, such as quick or thorough, proposed from the ticket's size when not given."
+    )
 
     def __init__(self, logger: Optional[Logger] = None) -> None:
         """Create the command.
@@ -94,15 +98,17 @@ class TicketCommand(LifecycleCommand):
         self,
         ctx: typer.Context,
         refs: Annotated[List[str], typer.Argument(metavar="REFS", help=TicketCommand.REFS_HELP)],
+        workflow: Annotated[Optional[str], typer.Option("--workflow", help=TicketCommand.WORKFLOW_HELP)] = None,
     ) -> None:
         """Write the ``PLAN.md`` of each ticket of a group.
 
         Args:
             ctx (typer.Context): Context of the invocation.
             refs (List[str]): References of the group.
+            workflow (Optional[str]): Workflow pack to plan with, ``None`` when not given.
         """
         self.logger.debug("Ticket plan, %d references.", len(refs))
-        code = asyncio.run(TicketGroupPlanning(self._roots().project).plan(refs))
+        code = asyncio.run(TicketGroupPlanning(self._roots().project).plan(refs, workflow))
         self._leave(ctx, code)
 
     def approve_tickets(

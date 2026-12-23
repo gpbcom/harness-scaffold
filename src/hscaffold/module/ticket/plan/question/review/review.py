@@ -13,11 +13,14 @@ from hscaffold.core.terminal.prompt.choice.choice import ChoicePrompt
 from hscaffold.core.terminal.prompt.confirm import ConfirmPrompt
 from hscaffold.core.terminal.prompt.enums import ConfirmAnswer
 from hscaffold.core.terminal.prompt.text import TextPrompt
+from hscaffold.engine.orchestrator.pack.choice.choice import WorkflowPackChoice
 from hscaffold.engine.orchestrator.run.graph.exception import SEGraphError
 from hscaffold.model.engine.orchestrator.run.graph.task.exception import SEInvalidPlanTaskException
 from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
 from hscaffold.model.module.ticket.plan.question.enums import PlanQuestionAnswer
 from hscaffold.model.module.ticket.plan.question.question import PlanQuestion
+from hscaffold.module.ticket.pack.exception import SETicketPackRefused
+from hscaffold.module.ticket.pack.selection.selection import TicketPackSelection
 from hscaffold.module.ticket.plan.arrangement.arrangement import PlanArrangement
 from hscaffold.module.ticket.plan.document.document import TicketPlanFile
 from hscaffold.module.ticket.plan.question.detection.detection import PlanQuestionDetection
@@ -49,6 +52,8 @@ class PlanQuestionReview:
     Notes:
         - **It never writes the approval line, and never logs what the person typed.**
         - An answer is written only after ``ConfirmAnswer.YES``.
+        - **A plan written again keeps the workflow pack it records** (BR-F5-12). When that pack cannot be used,
+          nothing is written.
     """
 
     TICKET_FILE: ClassVar[str] = "TICKET.md"
@@ -242,7 +247,13 @@ class PlanQuestionReview:
             self.console.text(move)
         if not self._confirmed():
             return False
-        self.plan.write(title, arranged)
+        try:
+            pack = TicketPackSelection(self.root, self.console).recorded(self.plan)
+        except SETicketPackRefused as error:
+            self.logger.warning("An answer could not be applied: %s.", type(error).__name__)
+            self.console.line(LineKind.WARNING, f"The answer cannot be applied: {error.cause} {self.UNCHANGED}")
+            return False
+        self.plan.write(title, arranged, pack if pack.name != WorkflowPackChoice.DEFAULT else None)
         self.progress.add_event(self.APPLIED_EVENT.format(key=question.key, edit=edit))
         self.logger.info("Applied an answer to the question %s.", question.key)
         return True

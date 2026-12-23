@@ -12,6 +12,8 @@ from pydantic import JsonValue, ValidationError
 from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.core.terminal.output.theme.enums import LineKind
+from hscaffold.engine.orchestrator.pack.choice.choice import WorkflowPackChoice
 from hscaffold.engine.orchestrator.run.graph.exception import SEGraphError
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
@@ -32,6 +34,7 @@ from hscaffold.module.ticket.flow import TicketFlow
 from hscaffold.module.ticket.opening.check.check import TicketCheck
 from hscaffold.module.ticket.opening.opening import TicketOpening
 from hscaffold.module.ticket.opening.roadmap.roadmap import Roadmap
+from hscaffold.module.ticket.pack.selection.selection import TicketPackSelection
 from hscaffold.module.ticket.plan.arrangement.arrangement import PlanArrangement
 from hscaffold.module.ticket.plan.document.document import TicketPlanFile
 from hscaffold.module.ticket.plan.fact.fact import PlannerFacts
@@ -49,14 +52,17 @@ class TicketPlanning(TicketFlow):
         TICKET_FILE (ClassVar[str]): The page of the ticket, in its folder.
         PLAN_FILE (ClassVar[str]): The plan, in the ticket's folder.
         NO_PROBLEM (ClassVar[str]): The ``problem`` of the first prompt.
+        KEPT_PACK_LINE (ClassVar[str]): The warning of a plan that keeps its pack when another one is named.
         adapter (Optional[AiToolAdapter]): The adapter of the agent, or ``None`` for the configured tool.
         assignee (TicketAssignee): Claims the ticket for the verified person before it is planned (BR-F5-11).
         logger (Logger): The logger of the flow.
 
     Notes:
         - The order is: the ID, the configuration, the roadmap row, the page of the ticket, its claim, its check, the
-          plan already there, the facts, the planner, the answer, the plan, its progress, then its view and its
-          questions.
+          plan already there, its workflow pack, the facts, the planner, the answer, the plan, its progress, then its
+          view and its questions.
+        - **A refused pack writes nothing and costs no call of the planner**, and a plan already there keeps its pack
+          (BR-F5-12).
         - **Nothing is written to ``PLAN.md`` before the graph is valid**, and no task of the plan is run.
         - The questions come after the view: they never refuse the plan and never change the exit code.
         - **No ticket text or answer is logged**, only the ID, paths and counts.
@@ -68,6 +74,7 @@ class TicketPlanning(TicketFlow):
     TICKET_FILE: ClassVar[str] = "TICKET.md"
     PLAN_FILE: ClassVar[str] = "PLAN.md"
     NO_PROBLEM: ClassVar[str] = "none"
+    KEPT_PACK_LINE: ClassVar[str] = "{ticket}: the plan keeps its workflow pack {kept}, not {named}."
 
     def __init__(
         self,
@@ -179,6 +186,29 @@ class TicketPlanning(TicketFlow):
             self.logger.debug("The plan of %s was written again, showing it again.", row.id)
             self._show(row, folder, plan)
 
+    def _warn_kept_pack(self, ticket_id: str, plan: TicketPlanFile, workflow: Optional[str]) -> None:
+        """Warn that a plan already there keeps its pack, when another one is named.
+
+        Args:
+            ticket_id (str): The ticket.
+            plan (TicketPlanFile): The plan file.
+            workflow (Optional[str]): The pack the person names, ``None`` for none.
+
+        Raises:
+            SETicketPlanUnreadable: When the plan cannot be read.
+        """
+        if workflow is None:
+            return
+        recorded = plan.workflow()
+        kept = recorded[0] if recorded else WorkflowPackChoice.DEFAULT
+        if workflow.strip() == kept:
+            self.logger.debug("The plan of %s already has the named pack.", ticket_id)
+            return
+        self.logger.warning("The plan of %s keeps its workflow pack %s.", ticket_id, kept)
+        self.console.line(
+            LineKind.WARNING, self.KEPT_PACK_LINE.format(ticket=ticket_id, kept=kept, named=workflow.strip())
+        )
+
     async def _plan(
         self, config: HarnessConfig, row: RoadmapTicketRow, facts: Path
     ) -> Tuple[List[PlanTask], List[str], List[str]]:
@@ -225,11 +255,13 @@ class TicketPlanning(TicketFlow):
     # Publicly Exposed Methods #
     ############################
 
-    async def plan(self, ticket_id: str) -> ExitCode:
+    async def plan(self, ticket_id: str, workflow: Optional[str] = None, ask: bool = True) -> ExitCode:
         """Write the ``PLAN.md`` of a ticket and print its view.
 
         Args:
             ticket_id (str): The ticket ID, as ``T5.06``.
+            workflow (Optional[str]): The workflow pack the person names, ``None`` for none (UC-F5-12).
+            ask (bool): Whether the person may be asked to confirm a proposed pack.
 
         Returns:
             ExitCode: ``ExitCode.SUCCESS``, once the plan view is printed.
@@ -246,6 +278,7 @@ class TicketPlanning(TicketFlow):
             SETicketCheckFailed: When ``TICKET.md`` fails its check.
             SETicketPlanApproved: When the plan is approved, which is never replaced.
             SETicketPlanInvalid: When the last answer of the planner is refused.
+            SETicketPackRefused: When the pack that is named, set or confirmed cannot be used.
         """
         identifier = self.ticket_id(ticket_id)
         config = self.harness()
@@ -267,10 +300,12 @@ class TicketPlanning(TicketFlow):
                 )
             self.logger.info("The plan of %s awaits approval, showing it.", identifier)
             self._present(row, folder, plan)
+            self._warn_kept_pack(identifier, plan, workflow)
             return ExitCode.SUCCESS
+        pack = TicketPackSelection(self.root, self.console).select(identifier, config.orchestrator, workflow, ask)
         facts = PlannerFacts(self.root, self.root.joinpath(*self.TICKETS_FOLDER.split("/"))).write(row)
         tasks, moves, assumptions = await self._plan(config, row, facts)
-        plan.write(row.title, tasks)
+        plan.write(row.title, tasks, pack if pack.name != WorkflowPackChoice.DEFAULT else None)
         progress = TicketProgressFile(folder)
         progress.create()
         progress.add_assumptions(assumptions)

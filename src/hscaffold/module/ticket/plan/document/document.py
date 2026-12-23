@@ -6,7 +6,7 @@ import json
 import re
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, Dict, List, Optional
+from typing import ClassVar, Dict, List, Optional, Tuple
 
 # Third-party imports
 from pydantic import JsonValue, ValidationError
@@ -17,6 +17,7 @@ from hscaffold.core.file.text.text import TextFile
 from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.engine.orchestrator.run.graph.exception import SEGraphError
 from hscaffold.model.core.config.orchestrator.config import OrchestratorConfig
+from hscaffold.model.engine.orchestrator.pack.pack import WorkflowPack
 from hscaffold.model.engine.orchestrator.run.graph.task.exception import SEInvalidPlanTaskException
 from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
 from hscaffold.module.document.icon.icon import DocumentIcons
@@ -40,6 +41,8 @@ class TicketPlanFile:
         TASKS_ENTRY (ClassVar[str]): The icon list entry of the tasks section and each task heading.
         PUSH_PREFIX (ClassVar[str]): The start of the push line.
         PUSH_AWAITING_WORD (ClassVar[str]): The word of the push line of a ticket awaiting the code review.
+        WORKFLOW_PREFIX (ClassVar[str]): The start of the line that names the workflow pack of the plan.
+        WORKFLOW_LINE (ClassVar[re.Pattern[str]]): The name and the version of the workflow line.
         VIEW_START (ClassVar[str]): The marker that opens the view.
         VIEW_END (ClassVar[str]): The marker that closes the view.
         FINGERPRINT (ClassVar[str]): The line that holds the fingerprint of the task graph the file was written with.
@@ -68,6 +71,7 @@ class TicketPlanFile:
         - No text reaches the view with a raw ``<``, and no run of three backticks opens a block of its own.
         - The status printed is always a word, so that colour is never the only signal.
         - ``show`` asks nothing and changes nothing.
+        - The workflow line sits outside the view, so the fingerprint and the json block do not hold it.
     """
 
     FILE_NAME: ClassVar[str] = "PLAN.md"
@@ -82,6 +86,8 @@ class TicketPlanFile:
     TASKS_ENTRY: ClassVar[str] = "task"
     PUSH_PREFIX: ClassVar[str] = "**Push:**"
     PUSH_AWAITING_WORD: ClassVar[str] = "Awaiting code review"
+    WORKFLOW_PREFIX: ClassVar[str] = "**Workflow:**"
+    WORKFLOW_LINE: ClassVar[re.Pattern[str]] = re.compile(r"\*\*Workflow:\*\* `([^`]+)` version (\S+)")
     VIEW_START: ClassVar[str] = "<!-- plan:view -->"
     VIEW_END: ClassVar[str] = "<!-- /plan:view -->"
     FINGERPRINT: ClassVar[str] = "<!-- plan:fingerprint {digest} -->"
@@ -392,12 +398,13 @@ class TicketPlanFile:
         """
         return self.path.is_file()
 
-    def write(self, title: str, tasks: List[PlanTask]) -> None:
+    def write(self, title: str, tasks: List[PlanTask], pack: Optional[WorkflowPack] = None) -> None:
         """Write the file, awaiting approval, after the task graph is accepted.
 
         Args:
             title (str): The title of the plan.
             tasks (List[PlanTask]): The tasks, in plan order.
+            pack (Optional[WorkflowPack]): The workflow pack the plan records, none when ``None``.
 
         Raises:
             SEGraphError: When the task graph is refused, and then nothing is written.
@@ -406,12 +413,14 @@ class TicketPlanFile:
         block = json.dumps(
             [task.model_dump(mode="json", by_alias=True) for task in tasks], indent=2, ensure_ascii=False
         )
+        workflow = [f"{self.WORKFLOW_PREFIX} `{pack.name}` version {pack.version}", ""] if pack else []
         text = "\n".join(
             [
                 self.awaiting_line(),
                 "",
                 self.icons.heading(1, self.TITLE_ENTRY, f"Plan of {self.folder.name}: {title}"),
                 "",
+                *workflow,
                 self.VIEW_START,
                 "",
                 self.render(waves),
@@ -511,6 +520,28 @@ class TicketPlanFile:
             if line.startswith(self.PUSH_PREFIX):
                 return " ".join(re.findall(r"[A-Za-z]+", line[len(self.PUSH_PREFIX) :])).upper()
         return "-"
+
+    def workflow(self) -> Optional[Tuple[str, str]]:
+        """Read the workflow pack the plan records.
+
+        Returns:
+            Optional[Tuple[str, str]]: The name and the version of the first workflow line outside the view,
+                ``None`` when the file does not exist or holds no such line.
+
+        Raises:
+            SETicketPlanUnreadable: When the file exists but cannot be read.
+        """
+        self.logger.debug("Reading the workflow of %s.", self.path)
+        if not self.exists():
+            return None
+        line = next((line for line in self._lines() if line.startswith(self.WORKFLOW_PREFIX)), None)
+        if line is None:
+            return None
+        match = self.WORKFLOW_LINE.fullmatch(line.rstrip())
+        if match is None:
+            self.logger.warning("The workflow line of %s names no pack and version.", self.path)
+            return None
+        return match.group(1), match.group(2)
 
     def current(self) -> bool:
         """Say whether the view and the fingerprint are those of the json block now.
@@ -638,6 +669,9 @@ class TicketPlanFile:
         approved = self.approved()
         status = "APPROVED" if approved else "AWAITING APPROVAL"
         self.console.text(f"Plan: {status}   Push: {self.push()}")
+        workflow = self.workflow()
+        if workflow:
+            self.console.text(f"Workflow: {workflow[0]} {workflow[1]}")
         if not self.current():
             self.console.text(self.STALE)
         width = self.console.probe.width()

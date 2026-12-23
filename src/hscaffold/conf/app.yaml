@@ -8016,3 +8016,41 @@ workflow-pack:
       - {name: explain, kind: run-agent, agent-kind: explainer, tier: mid}
       - {name: code-review, kind: stop-for-person}
       - {name: finish, kind: commit-and-publish}
+  quick:
+    name: quick
+    version: "1"
+    engine: ">=0.1"
+    steps:
+      - {name: plan, kind: run-agent, agent-kind: planner, tier: strong, reasoning: high, max-turns: 40}
+      - {name: plan-approval, kind: stop-for-person}
+      - {name: start-gate, kind: run-gate}
+      - {name: implement, kind: run-agent, agent-kind: implementer, max-agents: 1, tests-first: true}
+      - {name: integrate, kind: integrate-handoffs}
+      - {name: done-check, kind: run-gate, rounds: 2}
+      - {name: code-review, kind: stop-for-person}
+      - {name: finish, kind: commit-and-publish}
+  thorough:
+    name: thorough
+    version: "1"
+    engine: ">=0.1"
+    steps:
+      - {name: plan, kind: run-agent, agent-kind: planner, tier: strong, reasoning: high, max-turns: 40}
+      - {name: plan-reading, kind: run-agent, agent-kind: planner, tier: strong, reasoning: high, max-turns: 40}
+      - {name: plan-approval, kind: stop-for-person}
+      - {name: start-gate, kind: run-gate}
+      - {name: waves, kind: run-agent, max-agents: 8, tests-first: true}
+      - {name: integrate, kind: integrate-handoffs}
+      - {name: done-check, kind: run-gate, rounds: 3}
+      - {name: review-specifications, kind: run-agent, agent-kind: reviewer, tier: strong, rounds: 3}
+      - {name: review-tests, kind: run-agent, agent-kind: reviewer, tier: strong, rounds: 3}
+      - {name: review-security, kind: run-agent, agent-kind: reviewer, tier: strong, rounds: 3}
+      - {name: review-performance, kind: run-agent, agent-kind: reviewer, tier: strong, rounds: 3}
+      - {name: review-readability, kind: run-agent, agent-kind: reviewer, tier: strong, rounds: 3}
+      - {name: explain, kind: run-agent, agent-kind: explainer, tier: mid}
+      - {name: code-review, kind: stop-for-person}
+      - {name: finish, kind: commit-and-publish}
+
+# The pack a ticket's size in the ticket graph proposes; any other size proposes none (UC-F5-12, Proposed thresholds).
+workflow-proposal:
+  S: quick
+  L: thorough

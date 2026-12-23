@@ -41,7 +41,8 @@ class TicketGroupPlanning(TicketFlow):
         held (List[str]): The tickets left to their assignee by the last call.
 
     Notes:
-        - A single ticket ID goes to ``TicketPlanning`` unchanged.
+        - A single ticket ID goes to ``TicketPlanning``, which may ask to confirm a proposed workflow pack.
+        - Several tickets are planned at once, so none of them asks about its pack.
         - Batches hold at most ``orchestrator.max-agents`` tickets.
         - The tickets to plan are claimed together, once, before any planner; a ticket with a plan is not claimed.
     """
@@ -85,15 +86,17 @@ class TicketGroupPlanning(TicketFlow):
     # Internal Helpers Methods #
     ############################
 
-    async def _write(self, ticket_id: str) -> None:
+    async def _write(self, ticket_id: str, workflow: Optional[str]) -> None:
         """Plan one ticket, and note whether it worked.
 
         Args:
             ticket_id (str): The ticket to plan.
+            workflow (Optional[str]): The workflow pack the person names, ``None`` for none.
         """
         self.console.line(LineKind.RUNNING, self.BEING_WRITTEN_LINE.format(ticket=ticket_id))
         try:
-            await TicketPlanning(self.root, self.console, self.adapter, assignee=self.assignee).plan(ticket_id)
+            planning = TicketPlanning(self.root, self.console, self.adapter, assignee=self.assignee)
+            await planning.plan(ticket_id, workflow, ask=False)
         except SEError as error:
             self.logger.warning("No plan was written for %s: %s.", ticket_id, type(error).__name__)
             self.console.line(LineKind.FAILED, self.FAILED_LINE.format(ticket=ticket_id, cause=error.cause))
@@ -106,11 +109,12 @@ class TicketGroupPlanning(TicketFlow):
     # Publicly Exposed Methods #
     ############################
 
-    async def plan(self, refs: Sequence[str]) -> ExitCode:
+    async def plan(self, refs: Sequence[str], workflow: Optional[str] = None) -> ExitCode:
         """Plan the tickets of the references that have no plan.
 
         Args:
             refs (Sequence[str]): The references: ticket IDs, epics and phases.
+            workflow (Optional[str]): The workflow pack the person names for every ticket, ``None`` for none.
 
         Returns:
             ExitCode: ``SUCCESS`` when no plan failed, else ``FAILURE``.
@@ -122,7 +126,7 @@ class TicketGroupPlanning(TicketFlow):
         if self.group.is_single(refs):
             self.logger.debug("One ticket: it goes to the ticket planning.")
             planning = TicketPlanning(self.root, self.console, self.adapter, assignee=self.assignee)
-            return await planning.plan(refs[0].strip())
+            return await planning.plan(refs[0].strip(), workflow)
         config = self.harness()
         rows = await self.group.resolve(refs)
         self.planned, self.kept, self.failed = [], [], []
@@ -145,6 +149,6 @@ class TicketGroupPlanning(TicketFlow):
         size = max(1, orchestrator.max_agents)
         self.logger.debug("Planning %d tickets in batches of %d.", len(todo), size)
         for start in range(0, len(todo), size):
-            await gather(*(self._write(ticket_id) for ticket_id in todo[start : start + size]))
+            await gather(*(self._write(ticket_id, workflow) for ticket_id in todo[start : start + size]))
         self.logger.info("Planned %d tickets, kept %d, %d failed.", len(self.planned), len(self.kept), len(self.failed))
         return ExitCode.FAILURE if self.failed else ExitCode.SUCCESS

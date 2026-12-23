@@ -1,0 +1,78 @@
+{
+ "ticket": "T5.18",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T5.18/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/command/ticket/ticket.py src/hscaffold/module/ticket/group/planning/planning.py src/hscaffold/module/ticket/opening/roadmap/roadmap.py src/hscaffold/module/ticket/pack/__init__.py src/hscaffold/module/ticket/pack/exception/__init__.py src/hscaffold/module/ticket/pack/exception/ticket_pack_errors.py src/hscaffold/module/ticket/pack/proposal/__init__.py src/hscaffold/module/ticket/pack/proposal/proposal.py src/hscaffold/module/ticket/pack/selection/__init__.py src/hscaffold/module/ticket/pack/selection/selection.py src/hscaffold/module/ticket/plan/document/document.py src/hscaffold/module/ticket/plan/planning.py src/hscaffold/module/ticket/plan/question/review/review.py tests/command/ticket/test_workflow.py tests/engine/orchestrator/pack/shipped/test_neutral.py tests/engine/orchestrator/pack/shipped/test_quick.py tests/engine/orchestrator/pack/shipped/test_sample.py tests/engine/orchestrator/pack/shipped/test_thorough.py tests/module/ticket/group/planning/test_workflow.py tests/module/ticket/opening/roadmap/test_size.py tests/module/ticket/pack/exception/test_ticket_pack_errors.py tests/module/ticket/pack/proposal/test_proposal.py tests/module/ticket/pack/selection/selection/helpers.py tests/module/ticket/pack/selection/selection/test_named.py tests/module/ticket/pack/selection/selection/test_proposed.py tests/module/ticket/pack/selection/selection/test_recorded.py tests/module/ticket/pack/selection/selection/test_unattended.py tests/module/ticket/plan/document/workflow/test_record.py tests/module/ticket/plan/document/workflow/test_show.py tests/module/ticket/plan/planning/test_workflow.py tests/module/ticket/plan/question/review/test_workflow.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.18/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/command/ticket/ticket.py src/hscaffold/module/ticket/group/planning/planning.py src/hscaffold/module/ticket/opening/roadmap/roadmap.py src/hscaffold/module/ticket/pack/__init__.py src/hscaffold/module/ticket/pack/exception/__init__.py src/hscaffold/module/ticket/pack/exception/ticket_pack_errors.py src/hscaffold/module/ticket/pack/proposal/__init__.py src/hscaffold/module/ticket/pack/proposal/proposal.py src/hscaffold/module/ticket/pack/selection/__init__.py src/hscaffold/module/ticket/pack/selection/selection.py src/hscaffold/module/ticket/plan/document/document.py src/hscaffold/module/ticket/plan/planning.py src/hscaffold/module/ticket/plan/question/review/review.py tests/command/ticket/test_workflow.py tests/engine/orchestrator/pack/shipped/test_neutral.py tests/engine/orchestrator/pack/shipped/test_quick.py tests/engine/orchestrator/pack/shipped/test_sample.py tests/engine/orchestrator/pack/shipped/test_thorough.py tests/module/ticket/group/planning/test_workflow.py tests/module/ticket/opening/roadmap/test_size.py tests/module/ticket/pack/exception/test_ticket_pack_errors.py tests/module/ticket/pack/proposal/test_proposal.py tests/module/ticket/pack/selection/selection/helpers.py tests/module/ticket/pack/selection/selection/test_named.py tests/module/ticket/pack/selection/selection/test_proposed.py tests/module/ticket/pack/selection/selection/test_recorded.py tests/module/ticket/pack/selection/selection/test_unattended.py tests/module/ticket/plan/document/workflow/test_record.py tests/module/ticket/plan/document/workflow/test_show.py tests/module/ticket/plan/planning/test_workflow.py tests/module/ticket/plan/question/review/test_workflow.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.18/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.18/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-1604173-T5.18-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.18/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T5.18/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T5.18",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.18/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T5.18",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.18/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

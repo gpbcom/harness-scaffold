@@ -17,7 +17,7 @@
   Schema</b> files, their examples and the models that read them, the <b>personas</b> drawn from the specifications by a
   <b>read-only agent</b>, the compiler that turns a release's delta into scenarios, each citing its specification, and
   the <b>ephemeral container</b> that runs the fleet with <b>no code</b>, a <b>checked specification export</b> and an
-  <b>allowlisted network</b>, and the <b>verdicts</b> that judge a run from scripts. The run report and the bug filing are built too, and the replay is still to come.
+  <b>allowlisted network</b>, and the <b>verdicts</b> that judge a run from scripts. The run report and the bug filing are built too, and the replay of a reported bug is built too (T8.07).
 </p>
 
 > [!NOTE]
@@ -72,7 +72,7 @@ are those of the roadmap, and each ticket's plan may name them differently.
 | T8.04 | The isolated runner: an ephemeral non-root container, the specifications handed in read-only and checked by checksum, an allowlisted network | `module/qa/runner/`, `command/qa/doctor.py`, `tests/e2e/qa/runner/` | Built | [UC-F8-03](../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-03-run-the-fleet-against-a-test-environment.md), [BR-F8-01](../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-01-the-fleet-never-sees-the-code.md), [BR-F8-04](../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-04-the-fleet-runs-isolated.md) |
 | T8.05 | The verdicts: pass or fail from scripts on a fresh restore, a failure re-run before it counts, an agent's finding a bug only once a script reproduces it | `module/qa/verdict/`, `model/module/qa/judge/` | Built, the `hscaffold qa judge` command to come | [UC-F8-04](../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-04-judge-the-results-deterministically.md), [E-F8-03](../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-03-verdict.md), [BR-F8-02](../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-02-verdicts-come-from-deterministic-scripts.md) |
 | T8.06 | The run report, and each bug and usability issue filed through the project-management adapter, or a file sink when there is none | `module/qa/report/`, `module/qa/bug/` | Built | [UC-F8-05](../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-05-report-bugs-and-usability-issues.md), [S-F8-01](../../../../docs/specs/02-functional/f08-qa-persona-fleet/screens/s-f8-01-qa-run-report.md), [E-F8-04](../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-04-bug-report.md), [BR-F8-05](../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-05-bugs-are-filed-through-the-project-management-adapter.md) |
-| T8.07 | The replay of a bug from its fingerprint or its filed item, with the command named in its report | `module/qa/replay/`, `command/qa/replay.py`, `tests/e2e/qa/replay/` | To come | [UC-F8-06](../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-06-replay-a-reported-bug.md) |
+| T8.07 | The replay of a bug from its fingerprint or its filed item, with the command named in its report | `module/qa/replay/`, `command/qa/replay.py`, `tests/e2e/qa/replay/` | Built | [UC-F8-06](../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-06-replay-a-reported-bug.md) |
 
 The test folders named in the table, `tests/contract/qa/` (T8.01), `tests/e2e/qa/runner/` (T8.04) and
 `tests/e2e/qa/replay/` (T8.07), are planned by their tickets. The runner's own ticket is T8.04, and its use case is
@@ -116,7 +116,7 @@ flowchart LR
     rep --> fil[Bug filing: once per fingerprint, capped, redacted]
     fil --> pm[ProjectToolAdapter, or the file sink]
     fil --> led[Ledger, one file per fingerprint]
-    rep --> rpl[Replay, T8.07]
+    rep --> rpl[Replay, T8.07, built]
     con[Contracts, T8.01, built] -. validate every record .-> per
     con -.-> sce
     con -.-> ver
@@ -404,7 +404,7 @@ The following are Proposed in this page and not yet fixed by the specifications:
 | `persona` | [`QaPersona`](../../model/module/qa/persona/persona.py) | [schema](contract/schema/persona.json), [example](contract/example/persona.json) | `<qa.personas-dir>/<id>.yaml`, YAML (Proposed) | [E-F8-01](../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-01-qa-persona.md) |
 | `scenario` | [`QaScenario`](../../model/module/qa/scenario/scenario.py) | [schema](contract/schema/scenario.json), [example](contract/example/scenario.json) | `<qa.scenarios-dir>/<release>/<id>.yaml`, YAML (Proposed) | [E-F8-02](../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-02-scenario.md) |
 | `verdict` | [`RunVerdict`](../../model/module/qa/verdict/verdict.py) | [schema](contract/schema/verdict.json), [example](contract/example/verdict.json) | `<qa.runs-dir>/<run-id>/verdicts.json`, JSON (Proposed) | [E-F8-03](../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-03-verdict.md) |
-| `bug-report` | [`BugReport`](../../model/module/qa/bug/bug.py) | [schema](contract/schema/bug-report.json), [example](contract/example/bug-report.json) | `<qa.ledger-dir>/<fingerprint>.json`, JSON (Proposed) | [E-F8-04](../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-04-bug-report.md) |
+| `bug-report` | [`BugReport`](../../model/module/qa/bug/bug.py) | [schema](contract/schema/bug-report.json), [example](contract/example/bug-report.json) | `<qa.ledger-dir>/<fingerprint>.json`, JSON (Proposed) | [E-F8-04](../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-04-bug-report.md), with its optional `replays`, each a dated replay of the finding (T8.07) |
 | `release-manifest` | [`ReleaseManifest`](../../model/module/qa/release/manifest/manifest.py) | [schema](contract/schema/release-manifest.json), [example](contract/example/release-manifest.json) | Not set by the specifications | Roadmap row [T8.01](../../../../docs/specs/00-vision/roadmap/phases/09-p8-qa-persona-fleet.md) |
 | `release-event` | [`ReleaseEvent`](../../model/module/qa/release/event/event.py) | [schema](contract/schema/release-event.json), [example](contract/example/release-event.json) | Not set by the specifications | Roadmap row T8.01 |
 | `release-verdict` | [`ReleaseVerdict`](../../model/module/qa/release/verdict/verdict.py) | [schema](contract/schema/release-verdict.json), [example](contract/example/release-verdict.json) | Not set by the specifications | Roadmap row T8.01 |
@@ -628,6 +628,94 @@ The specifications behind these steps are UC-F8-05 (report bugs and usability is
 BR-F8-05 (bugs are filed through the project-management adapter), BR-F8-03 (every bug cites the specification it
 contradicts) and E-F8-04 (the bug report). The bug body is written by [`BugBody`](bug/body/body.py).
 
+### Replaying a reported bug
+
+`hscaffold qa replay <fingerprint>` replays one reported bug, and `hscaffold qa replay --item <reference>` names the
+bug by the item that filed it ([UC-F8-06](../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-06-replay-a-reported-bug.md)).
+[`QaReplay`](replay/replay.py) builds one [`QaReplayRun`](replay/run/run.py) through
+[`QaReplayRunFactory`](replay/run/factory/factory.py). The run plays the stored script of the finding once, prints the
+result lines and records a dated replay on the finding, unless the script is quarantined. The replay is a script run:
+it starts no agent, and the script alone decides the outcome ([BR-F8-02](../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-02-verdicts-come-from-deterministic-scripts.md)).
+
+> [!WARNING]
+> **A replay does not run in the isolated runner yet.** The runner of the fleet mounts no script and cannot stop a script
+> that runs too long, so `qa replay` refuses to play one unless `--local` is given, the exception of
+> [BR-F8-04](../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-04-the-fleet-runs-isolated.md). With it, the
+> script runs **on this machine, with its files and its network**, and a warning line says so. Only the credential
+> variables of the `qa-runner` settings are removed from its environment. Read the script before you run it.
+
+```mermaid
+flowchart TD
+    A["qa replay fingerprint, or --item"] --> B{"Item given?"}
+    B -- yes --> C["ReplayItem reads the fingerprint through the adapter"]
+    B -- no --> D
+    C --> D["ReplayFinding reads the ledger file"]
+    D --> E{"Finding, script and scenario exist?"}
+    E -- no --> X1["Error: unknown fingerprint, or script or scenario missing"]
+    E -- yes --> Q{"--local given?"}
+    Q -- no --> X4["Refused: a replay cannot run isolated yet"]
+    Q -- yes --> F{"Test-environment contract?"}
+    F -- no --> G["Degraded: nothing is restored"]
+    F -- yes --> H{"Environment restored?"}
+    H -- no --> X2["Error: aborted-env"]
+    H -- yes --> I
+    G --> I["ScriptPlayRun plays the script once"]
+    I --> J{"Last line is an attempt of this scenario?"}
+    J -- no --> X3["Error: script output unreadable"]
+    J -- yes --> K{"Attempt passed?"}
+    K -- yes --> L["Not reproduced on this build"]
+    K -- no --> M["Reproduced: failed then line and its quotation"]
+    L --> N{"Script quarantined?"}
+    M --> N
+    N -- yes --> O["Quarantined is printed, nothing is recorded"]
+    N -- no --> P["BugReplay added to the ledger file"]
+```
+
+1. **The argument is read.** Exactly one of a fingerprint and `--item` is accepted, otherwise `SEReplayArgumentInvalid`.
+   With `--item`, [`ReplayItem`](replay/item/item.py) reads the fingerprint from the filed item through the
+   project-management adapter, read only ([BR-F8-05](../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-05-bugs-are-filed-through-the-project-management-adapter.md)).
+2. **The finding is checked.** [`ReplayFinding`](replay/finding/finding.py) reads the report of the fingerprint from
+   `qa/ledger/` (`QaReplay.LEDGER_FOLDER`), then finds its script and its scenario under `qa/scenarios/`
+   (`QaReplay.SCENARIOS_FOLDER`). An unknown fingerprint, a missing script or a missing or refused scenario stops the
+   replay with `SEReplayFingerprintUnknown`, `SEReplayScriptMissing` or `SEReplayScenarioMissing`.
+3. **The play is allowed, or refused.** Without `--local`, the replay stops with `SEReplayArgumentInvalid` before the
+   script runs, and nothing is written.
+4. **The environment is restored, or the replay is degraded.** When a test-environment contract is given, the runner
+   restores the environment first. A restore that fails stops the replay with `SEReplayEnvironmentAborted`, which the
+   command prints as `aborted-env`. Without a contract nothing is restored, the replay is labelled **degraded** and the
+   script runs against a fresh data set ([`ProcessScriptRunner`](replay/script/runner/runner.py)).
+5. **The script is played once.** [`ScriptPlayRun`](replay/script/run/run.py) starts the script in a child process,
+   without a shell, in its evidence folder `qa/runs/replay-<fingerprint>-<n>/`, where `<n>` is the number of the replay.
+   The script receives these variables, and never the hidden credential variables of the runner settings:
+   - `HSCAFFOLD_QA_TARGET`, the test environment, when `--target` is given;
+   - `HSCAFFOLD_QA_CLOCK`, the clock of the scenario, when it has one;
+   - `HSCAFFOLD_QA_FIXTURES`, the fixtures of the scenario, separated by commas;
+   - `HSCAFFOLD_QA_EVIDENCE`, the absolute path of the evidence folder.
+6. **The script answers in JSON.** The last line of its standard output is a `ScriptAttempt` JSON object: `scenario`
+   (the scenario played), `passed`, `failed_then` (the index of the failed `then` line, from 0), `outcome` and
+   `evidence` (relative paths, with `/`). The play is **unreadable**, with `SEReplayScriptUnreadable`, when the script
+   prints nothing, when its last line is no valid attempt, when the attempt belongs to another scenario, or when the
+   script runs past its timeout of 600 seconds. The exit code of the script is kept in the log but does not decide the
+   outcome.
+7. **The outcome is set.** A passed attempt is `not-reproduced`, and a failed one is `reproduced`. [`ReplayText`](replay/text/text.py)
+   prints the labels, the failed `then` line with its specification quotation, the evidence paths in sorted order and
+   the build. A replay without a contract prints that it is degraded.
+8. **A quarantined script is not recorded.** A script with flaky runs in the latest window is **quarantined**
+   ([`ScriptQuarantine`](verdict/quarantine/quarantine.py), BR-F8-02). Its result is printed with the quarantine line,
+   and no verdict is recorded on the finding ([UC-F8-06](../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-06-replay-a-reported-bug.md), error flow 4).
+9. **The replay is recorded.** Otherwise the [`BugReplay`](../../model/module/qa/bug/replay/replay.py) is appended to
+   `BugReport.replays`, and the ledger file is written again ([E-F8-04](../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-04-bug-report.md)).
+   Nothing in the project-management tool changes.
+
+**Exit codes** of `hscaffold qa replay`: `0` when the bug is not reproduced on this build, `1` when it is reproduced,
+or for a replay failure (an unknown fingerprint, a missing script or scenario, an aborted environment, an unreadable
+item or script output), and `2` for neither or both of a fingerprint and `--item`, or a missing `--local`. The command is described in
+[`command/qa/`](../../command/qa/README.md).
+
+The folders the replay reads and writes are the ones of the qa run, given by the proposed settings `qa.ledger-dir`,
+`qa.scenarios-dir` and `qa.runs-dir`: `qa/ledger/` (one file per fingerprint), `qa/scenarios/` and `qa/runs/`
+(`replay-<fingerprint>-<n>/`, the evidence of each replay).
+
 ## 🕸️ Code graph
 
 ![graphify graph of this folder](.graphify/graph.svg)
@@ -717,6 +805,14 @@ qa/
 │   ├── file/        # RunReportFile: writes REPORT.md byte-identically
 │   ├── run/         # QaReportRun and its factory: reports one recorded run
 │   └── text/        # RunReportText: the plain text of the report, S-F8-01
+├── replay/          # The replay of a reported bug, from its fingerprint or its filed item (T8.07)
+│   ├── exception/   # SEReplayError and its refusals, replay_errors.py
+│   ├── finding/     # ReplayFinding: reads the finding and checks its script and scenario
+│   ├── item/        # ReplayItem: reads the fingerprint of a filed item, through the adapter
+│   ├── run/         # QaReplayRun and its factory: plays the script once and records the replay
+│   ├── script/      # ProcessScriptRunner, ScriptPlayRun and their factory: the child process of the script
+│   ├── text/        # ReplayText: the result lines of a replay
+│   └── replay.py    # QaReplay: the replay of one bug, which the command calls
 └── __init__.py      # The package, with no code of its own
 ```
 

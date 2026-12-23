@@ -1,0 +1,78 @@
+{
+ "ticket": "T5.21",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T5.21/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/model/engine/orchestrator/pack/enums.py src/hscaffold/model/engine/orchestrator/pack/step/exception/__init__.py src/hscaffold/model/engine/orchestrator/pack/step/exception/workflow_step_exceptions.py src/hscaffold/model/engine/orchestrator/pack/step/step.py src/hscaffold/module/ticket/review/agent/agent.py src/hscaffold/module/ticket/review/choice/__init__.py src/hscaffold/module/ticket/review/choice/choice.py src/hscaffold/module/ticket/review/panel/__init__.py src/hscaffold/module/ticket/review/panel/panel.py src/hscaffold/module/ticket/review/review.py tests/model/engine/orchestrator/pack/step/test_lens.py tests/model/engine/orchestrator/pack/test_enums.py tests/module/ticket/review/agent/test_lens.py tests/module/ticket/review/choice/test_choice.py tests/module/ticket/review/panel/panel/helpers.py tests/module/ticket/review/panel/panel/stand_in_lens_reviewer.py tests/module/ticket/review/panel/panel/test_assignment.py tests/module/ticket/review/panel/panel/test_limit.py tests/module/ticket/review/panel/panel/test_verdict.py tests/module/ticket/review/review/lensed/choice/stand_in_lens_choice.py tests/module/ticket/review/review/lensed/helpers.py tests/module/ticket/review/review/lensed/stand_in_lens_agent.py tests/module/ticket/review/review/lensed/test_confirm.py tests/module/ticket/review/review/lensed/test_full.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.21/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/model/engine/orchestrator/pack/enums.py src/hscaffold/model/engine/orchestrator/pack/step/exception/__init__.py src/hscaffold/model/engine/orchestrator/pack/step/exception/workflow_step_exceptions.py src/hscaffold/model/engine/orchestrator/pack/step/step.py src/hscaffold/module/ticket/review/agent/agent.py src/hscaffold/module/ticket/review/choice/__init__.py src/hscaffold/module/ticket/review/choice/choice.py src/hscaffold/module/ticket/review/panel/__init__.py src/hscaffold/module/ticket/review/panel/panel.py src/hscaffold/module/ticket/review/review.py tests/model/engine/orchestrator/pack/step/test_lens.py tests/model/engine/orchestrator/pack/test_enums.py tests/module/ticket/review/agent/test_lens.py tests/module/ticket/review/choice/test_choice.py tests/module/ticket/review/panel/panel/helpers.py tests/module/ticket/review/panel/panel/stand_in_lens_reviewer.py tests/module/ticket/review/panel/panel/test_assignment.py tests/module/ticket/review/panel/panel/test_limit.py tests/module/ticket/review/panel/panel/test_verdict.py tests/module/ticket/review/review/lensed/choice/stand_in_lens_choice.py tests/module/ticket/review/review/lensed/helpers.py tests/module/ticket/review/review/lensed/stand_in_lens_agent.py tests/module/ticket/review/review/lensed/test_confirm.py tests/module/ticket/review/review/lensed/test_full.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.21/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.21/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-1164057-T5.21-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.21/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T5.21/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T5.21",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.21/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T5.21",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.21/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

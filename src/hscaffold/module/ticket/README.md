@@ -693,36 +693,60 @@ ticket against its page and the specifications, and does not stop until no block
 [BR-F5-06](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-06-a-ticket-states-nothing-the-specifications-and-the-roadmap-do-not-state.md)).
 Its steps are:
 
-1. **The mode.** When the saved review record holds blocking findings, the review is a confirm-only review of those
-   findings. Otherwise it is a full review of the whole diff. [`ReviewAgent`](review/agent/agent.py) fills the
-   template of the mode, from [`conf/templates/ticket/review/`](../../conf/README.md), and asks the reviewer agent for
-   a structured answer. The prompt and the answer are never logged.
-2. **The diff.** [`ReviewDiff`](review/diff/diff.py) gives the diff against `HEAD` of the own files, with each new
+1. **The lenses.** [`ReviewLensChoice`](review/choice/choice.py) reads the review step of the project's workflow pack
+   and gives its lenses (specifications, tests, security, performance, readability). The `default` pack has no review
+   lens of its own: its lens list is the specifications lens alone, which is today's single review
+   ([REQ-T06-17](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-17-review-lenses-run-in-parallel.md),
+   [D47](../../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
+2. **The mode.** When the saved review record holds blocking findings, the review is a confirm-only review of those
+   findings. Otherwise it is a full review of the whole diff.
+3. **The panel.** [`ReviewPanel`](review/panel/panel.py) runs one read-only reviewer per lens, all at once, with at
+   most `orchestrator.max-agents` running together. A full review gives every lens the whole list of findings, and a
+   confirm review gives each lens only its own blocking findings, so a lens with no open finding does not run. Each
+   reviewer is a [`ReviewAgent`](review/agent/agent.py): [`ReviewAgent.for_lens`](review/agent/agent.py) makes the
+   sibling reviewer of another lens, sharing the root and the agent call. The reviewer fills the template of the mode,
+   from [`conf/templates/ticket/review/`](../../conf/README.md), and asks the reviewer agent for a structured answer.
+   For now every lens gets that same template. The prompt and the answer are never logged.
+4. **The merge.** The panel merges the findings of all the lenses into one list. The engine sets each finding's lens
+   itself, to the lens of the reviewer that gave it, so a finding never names its lens on its own word. The review
+   asks for changes when any merged finding is blocking.
+5. **The diff.** [`ReviewDiff`](review/diff/diff.py) gives the diff against `HEAD` of the own files, with each new
    untracked file in full, and a fingerprint of it, so that the record shows which diff the review saw.
-3. **The fix rounds.** While blocking findings are left and fewer than `FIX_ROUNDS_MAX` (2) rounds are done,
+6. **The fix rounds.** While blocking findings are left and fewer than `FIX_ROUNDS_MAX` (2) rounds are done,
    [`ReviewFixRound`](review/fix/fix.py) sends each blocking finding to the owner of its file, integrates the fixes,
-   runs the done check and reviews again in confirm-only mode.
-4. **The stop.** When blocking findings are still left, the record is written and the review raises
-   `SETicketReviewBlocked`: the run stops, and the next review confirms only those findings.
-5. **The approval.** Otherwise [`ReviewRecordFile`](review/record/record.py) writes the record,
+   runs the done check and reviews again in confirm-only mode. A confirm round runs only the lenses that still have
+   open blocking findings.
+7. **The stop.** When blocking findings are still left, the record is written and the review raises
+   `SETicketReviewBlocked`: the run stops, and the next review confirms only those findings. A lens with no valid
+   verdict raises `SETicketReviewNoVerdict`, which stops the review without approving it.
+8. **The approval.** Otherwise [`ReviewRecordFile`](review/record/record.py) writes the record,
    [`ReviewNoteFile`](review/note/note.py) writes the review note, and the follow-ups go to `PROGRESS.md`
    ([`TicketProgressFile`](progress/progress.py), its follow-ups). The approval event is written.
 
-Findings are blocking or follow-up. Only blocking ones are fixed ([TKT-12](../../../../docs/harness/rules/tkt-12.md)).
-A reviewer that gives no verdict, or a fix that fails, raises its own error from the `review/exception/` family.
+Findings are blocking or follow-up, whatever their lens. Only blocking ones are fixed, and follow-ups never hold the
+merge ([TKT-12](../../../../docs/harness/rules/tkt-12.md)). A reviewer that gives no verdict, or a fix that fails,
+raises its own error from the `review/exception/` family.
 
 ```mermaid
 flowchart TD
-    S[Review starts] --> M{Blocking findings saved?}
-    M -- no --> F[Full review of the diff]
-    M -- yes --> C[Confirm-only review of those findings]
-    F --> B{Blocking findings left?}
-    C --> B
+    S[Review starts] --> L[ReviewLensChoice: the lenses of the pack]
+    L --> M{Blocking findings saved?}
+    M -- no --> F[Full review: every lens, the whole list]
+    M -- yes --> C[Confirm review: each lens with its open findings]
+    F --> P[ReviewPanel: one reviewer per lens, at most max-agents at once]
+    C --> P
+    P --> G[Merge the findings, each set to its lens]
+    G --> B{Blocking findings left?}
     B -- no --> A[Approved: record, note and follow-ups written]
     B -- yes --> R{Fix rounds below 2?}
     R -- yes --> X[Fix round by the owners of the files] --> C
     R -- no --> T[Stop: record written, SETicketReviewBlocked]
 ```
+
+The reviewers' approval comes first. The person's code review still comes after it, as
+[BR-F5-07](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-07-a-person-reviews-the-code-before-the-push.md)
+says, and the push waits for it. The lenses of the pack are set per agent kind on their tier
+([BR-F5-10](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md)).
 
 When the review is approved, `TicketRun` calls [`PushApprovalGate`](push/approval/gate.py) to await the review. The
 gate writes `**Push:** 🟡 Awaiting code review` on the push line of `PLAN.md`
@@ -980,6 +1004,8 @@ ticket/
 ├── review/                         # The review of the code (UC-F5-06), see Reviewing a ticket
 │   ├── review.py                   # TicketReview: the mode, the fix rounds, the stop and the approval
 │   ├── agent/agent.py              # ReviewAgent: fills the review template of the mode and asks the reviewer
+│   ├── choice/choice.py            # ReviewLensChoice: the review lenses of the pack, the specifications lens alone by default
+│   ├── panel/panel.py              # ReviewPanel: one reviewer per lens at once, the merged findings, each set to its lens
 │   ├── diff/diff.py                # ReviewDiff: the diff of the own files and its fingerprint
 │   ├── fix/fix.py                  # ReviewFixRound: sends the blocking findings to their owners and integrates them
 │   ├── note/note.py                # ReviewNoteFile: writes the review note of an approved review

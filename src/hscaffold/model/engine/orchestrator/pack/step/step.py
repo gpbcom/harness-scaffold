@@ -2,18 +2,28 @@ from __future__ import annotations
 
 # Standard library imports
 import re
-from typing import ClassVar, List, Optional, Tuple
+from typing import ClassVar, Dict, List, Optional, Tuple
 
 # Third-party imports
-from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    JsonValue,
+    SerializerFunctionWrapHandler,
+    field_validator,
+    model_serializer,
+    model_validator,
+)
 
 # First-party imports
-from hscaffold.model.engine.orchestrator.pack.enums import StepKind
+from hscaffold.model.engine.orchestrator.pack.enums import ReviewLens, StepKind
 from hscaffold.model.engine.orchestrator.pack.step.exception import (
     SEWorkflowStepFieldMisplaced,
     SEWorkflowStepInvalidAgentKind,
     SEWorkflowStepInvalidCapabilities,
     SEWorkflowStepInvalidKind,
+    SEWorkflowStepInvalidLenses,
     SEWorkflowStepInvalidMaxAgents,
     SEWorkflowStepInvalidMaxTurns,
     SEWorkflowStepInvalidName,
@@ -53,6 +63,7 @@ class WorkflowStep(BaseModel):
         tests_first (bool): Whether the tests are written before the code.
         tools (List[AgentTool]): The tools the agent may use.
         capabilities (List[AdapterCapability]): What the AI tool must offer.
+        lenses (List[ReviewLens]): The review lenses the step runs, the specifications lens alone when empty.
     """
 
     model_config = ConfigDict(
@@ -92,6 +103,9 @@ class WorkflowStep(BaseModel):
     tests_first: bool = Field(default=False, description="Whether the tests are written before the code.")
     tools: List[AgentTool] = Field(default_factory=list, description="The tools the agent may use.")
     capabilities: List[AdapterCapability] = Field(default_factory=list, description="What the AI tool must offer.")
+    lenses: List[ReviewLens] = Field(
+        default_factory=list, description="The review lenses the step runs, the specifications lens alone when empty."
+    )
 
     @field_validator("name", mode="before")
     def validate_name(cls, value: JsonValue) -> str:
@@ -343,15 +357,42 @@ class WorkflowStep(BaseModel):
             )
         return [AdapterCapability(str(item)) for item in value]
 
+    @field_validator("lenses", mode="before")
+    def validate_lenses(cls, value: JsonValue) -> List[ReviewLens]:
+        """Check that the lenses are a list of known ones, each given once.
+
+        Args:
+            value (JsonValue): The raw lenses.
+
+        Returns:
+            List[ReviewLens]: The members in the given order, empty if None.
+
+        Raises:
+            SEWorkflowStepInvalidLenses: If the value is not valid.
+        """
+        if value is None:
+            return []
+        allowed = [item.value for item in ReviewLens]
+        if (
+            not isinstance(value, list)
+            or not all(isinstance(item, str) and item in allowed for item in value)
+            or len(set(map(str, value))) != len(value)
+        ):
+            raise SEWorkflowStepInvalidLenses(
+                f"Invalid lenses: {value!r}.", f"Must be a list of distinct values among {', '.join(allowed)}."
+            )
+        return [ReviewLens(str(item)) for item in value]
+
     @model_validator(mode="after")
     def validate_step(self) -> WorkflowStep:  # noqa: N804
-        """Check that only a step that runs an agent sets the fields of an agent.
+        """Check that only a step that runs an agent sets the fields of an agent, and only a reviewer sets lenses.
 
         Returns:
             WorkflowStep: The step.
 
         Raises:
-            SEWorkflowStepFieldMisplaced: If a step of another kind sets one of ``AGENT_FIELDS``.
+            SEWorkflowStepFieldMisplaced: If a step of another kind sets one of ``AGENT_FIELDS``, or a step that
+                runs no reviewer agent sets ``lenses``.
 
         Notes:
             - Every default of ``AGENT_FIELDS`` is falsy and no other valid value is, so a set field is a truthy one.
@@ -364,4 +405,37 @@ class WorkflowStep(BaseModel):
                         f"Misplaced {key}: the step {self.name!r} is of kind {self.kind.value}.",
                         f"Must remove {key}, or make the kind {StepKind.RUN_AGENT.value}.",
                     )
+        if self.lenses and (self.kind is not StepKind.RUN_AGENT or self.agent_kind is not AgentKind.REVIEWER):
+            raise SEWorkflowStepFieldMisplaced(
+                f"Misplaced lenses: the step {self.name!r} runs no reviewer agent.",
+                f"Must remove lenses, or make the kind {StepKind.RUN_AGENT.value} "
+                f"and the agent-kind {AgentKind.REVIEWER.value}.",
+            )
         return self
+
+    @model_serializer(mode="wrap")
+    def serialize_step(self, handler: SerializerFunctionWrapHandler) -> Dict[str, JsonValue]:
+        """Dump the step, leaving out the ``lenses`` key while it holds no lens.
+
+        Args:
+            handler (Callable): The default serialiser of the model.
+
+        Returns:
+            Dict[str, JsonValue]: The dumped step.
+        """
+        data: Dict[str, JsonValue] = handler(self)
+        if not self.lenses:
+            data.pop("lenses", None)
+        return data
+
+    ############################
+    # Publicly Exposed Methods #
+    ############################
+
+    def review_lenses(self) -> List[ReviewLens]:
+        """Return the lenses a review of this step runs (D47).
+
+        Returns:
+            List[ReviewLens]: The step's lenses, or the specifications lens alone when it has none.
+        """
+        return list(self.lenses) or [ReviewLens.SPECIFICATIONS]

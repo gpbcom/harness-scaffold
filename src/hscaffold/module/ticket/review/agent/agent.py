@@ -11,6 +11,7 @@ from pydantic import ValidationError
 # First-party imports
 from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.engine.orchestrator.pack.enums import ReviewLens
 from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
 from hscaffold.model.module.ticket.review.answer.answer import ReviewAnswer
 from hscaffold.model.module.ticket.review.answer.exception import SEInvalidReviewAnswerException
@@ -32,6 +33,7 @@ class ReviewAgent:
         NONE (ClassVar[str]): The text of an empty list.
         root (Path): The project root.
         agent (TicketAgent): The call that runs the agent.
+        lens (ReviewLens): The lens the reviewer looks through.
         logger (Logger): The logger of the class.
 
     Notes:
@@ -44,16 +46,24 @@ class ReviewAgent:
     ATTEMPTS_MAX: ClassVar[int] = 2
     NONE: ClassVar[str] = "None."
 
-    def __init__(self, root: Path, agent: Optional[TicketAgent] = None, logger: Optional[Logger] = None) -> None:
+    def __init__(
+        self,
+        root: Path,
+        agent: Optional[TicketAgent] = None,
+        lens: ReviewLens = ReviewLens.SPECIFICATIONS,
+        logger: Optional[Logger] = None,
+    ) -> None:
         """Create the reviewer call.
 
         Args:
             root (Path): The project root.
             agent (Optional[TicketAgent]): The agent call, ``TicketAgent(root)`` when ``None``.
+            lens (ReviewLens): The lens the reviewer looks through.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
         """
         self.root = root
         self.agent = agent if agent else TicketAgent(root)
+        self.lens = lens
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -76,6 +86,21 @@ class ReviewAgent:
     ############################
     # Publicly Exposed Methods #
     ############################
+
+    def for_lens(self, lens: ReviewLens) -> ReviewAgent:
+        """Give the reviewer of a lens, which shares this one's root and agent call.
+
+        Args:
+            lens (ReviewLens): The lens of the reviewer.
+
+        Returns:
+            ReviewAgent: This reviewer when the lens is its own, else a new one.
+        """
+        if lens is self.lens:
+            self.logger.debug("Kept the reviewer of the %s lens.", lens.value)
+            return self
+        self.logger.debug("Created the reviewer of the %s lens.", lens.value)
+        return ReviewAgent(self.root, self.agent, lens)
 
     def values(
         self,
@@ -133,29 +158,34 @@ class ReviewAgent:
         """
         values = self.values(ticket_id, diff, assumptions, findings)
         template = self._template(mode)
+        self.logger.debug("Asking for the %s review of %s through the %s lens.", mode.value, ticket_id, self.lens.value)
         for attempt in range(1, self.ATTEMPTS_MAX + 1):
             try:
                 result = await self.agent.ask(config, AgentKind.REVIEWER, ticket_id, template, values)
                 answer = ReviewAnswer.model_validate(result)
             except (SEInvalidReviewAnswerException, ValidationError, SETicketAgentAnswerInvalid) as error:
                 self.logger.warning(
-                    "The %s review of %s gave no valid verdict, attempt %d of %d: %s.",
+                    "The %s review of %s through the %s lens gave no valid verdict, attempt %d of %d: %s.",
                     mode.value,
                     ticket_id,
+                    self.lens.value,
                     attempt,
                     self.ATTEMPTS_MAX,
                     type(error).__name__,
                 )
                 continue
             self.logger.info(
-                "The %s review of %s gave %d blocking and %d follow-up findings.",
+                "The %s review of %s through the %s lens gave %d blocking and %d follow-up findings.",
                 mode.value,
                 ticket_id,
+                self.lens.value,
                 len(answer.blocking),
                 len(answer.follow_ups),
             )
             return answer
-        self.logger.error("The %s review of %s gave no valid verdict.", mode.value, ticket_id)
+        self.logger.error(
+            "The %s review of %s through the %s lens gave no valid verdict.", mode.value, ticket_id, self.lens.value
+        )
         raise SETicketReviewNoVerdict(
             f"The reviewer of {ticket_id} gave no valid verdict in {self.ATTEMPTS_MAX} attempts.",
             "Run the review again.",

@@ -7,6 +7,7 @@ from typing import Awaitable, Callable, ClassVar, List, Optional, Tuple
 
 # First-party imports
 from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.model.engine.orchestrator.pack.enums import ReviewLens
 from hscaffold.model.module.ticket.review.answer.answer import ReviewAnswer
 from hscaffold.model.module.ticket.review.enums import ReviewMode
 from hscaffold.model.module.ticket.review.finding.finding import ReviewFinding
@@ -14,14 +15,16 @@ from hscaffold.model.module.ticket.review.record.record import ReviewRecord
 from hscaffold.module.ticket.flow import TicketFlow
 from hscaffold.module.ticket.progress.progress import TicketProgressFile
 from hscaffold.module.ticket.review.agent.agent import ReviewAgent
+from hscaffold.module.ticket.review.choice.choice import ReviewLensChoice
 from hscaffold.module.ticket.review.diff.diff import ReviewDiff
 from hscaffold.module.ticket.review.exception import SETicketReviewBlocked
 from hscaffold.module.ticket.review.note.note import ReviewNoteFile
+from hscaffold.module.ticket.review.panel.panel import ReviewPanel
 from hscaffold.module.ticket.review.record.record import ReviewRecordFile
 
 
 class TicketReview(TicketFlow):
-    """The review of a ticket: one full review, fix rounds and confirm reviews (UC-F5-06, BR-F5-07).
+    """The review of a ticket: one full review, fix rounds and confirm reviews (UC-F5-06, BR-F5-07, REQ-T06-17).
 
     Attributes:
         FIX_ROUNDS_MAX (ClassVar[int]): The most fix rounds before the run stops.
@@ -34,11 +37,13 @@ class TicketReview(TicketFlow):
         fixer (Callable[[List[ReviewFinding]], Awaitable[List[str]]]): The fix round.
         agent (ReviewAgent): The reviewer call.
         diff (ReviewDiff): The diff reader.
+        lenses (ReviewLensChoice): The chooser of the review lenses of the project's workflow pack.
+        panel (ReviewPanel): The reviewers of the lenses, run at once.
         logger (Logger): The logger of the review.
 
     Notes:
         - ``tickets.fix-rounds-max`` is Proposed and not built, so the limit is a constant.
-        - **No finding text is logged**, only the ticket, the mode and the counts.
+        - **No finding text is logged**, only the ticket, the lenses, the mode and the counts.
     """
 
     FIX_ROUNDS_MAX: ClassVar[int] = 2
@@ -56,6 +61,7 @@ class TicketReview(TicketFlow):
         console: Optional[TerminalConsole] = None,
         agent: Optional[ReviewAgent] = None,
         diff: Optional[ReviewDiff] = None,
+        lenses: Optional[ReviewLensChoice] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the review.
@@ -68,6 +74,7 @@ class TicketReview(TicketFlow):
             console (Optional[TerminalConsole]): The console, a new one when ``None``.
             agent (Optional[ReviewAgent]): The reviewer call, ``ReviewAgent(root)`` when ``None``.
             diff (Optional[ReviewDiff]): The diff reader, ``ReviewDiff(root)`` when ``None``.
+            lenses (Optional[ReviewLensChoice]): The chooser of the lenses, ``ReviewLensChoice()`` when ``None``.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
         """
         super().__init__(root, console)
@@ -77,6 +84,8 @@ class TicketReview(TicketFlow):
         self.fixer = fixer
         self.agent = agent if agent else ReviewAgent(root)
         self.diff = diff if diff else ReviewDiff(root)
+        self.lenses = lenses if lenses else ReviewLensChoice()
+        self.panel = ReviewPanel(self.agent)
 
     ############################
     # Internal Helpers Methods #
@@ -98,22 +107,27 @@ class TicketReview(TicketFlow):
         return merged
 
     async def _ask(
-        self, mode: ReviewMode, findings: List[ReviewFinding], progress: TicketProgressFile
+        self,
+        mode: ReviewMode,
+        findings: List[ReviewFinding],
+        progress: TicketProgressFile,
+        lenses: List[ReviewLens],
     ) -> Tuple[ReviewAnswer, str]:
-        """Ask the reviewer once, on the current diff.
+        """Ask the reviewers of the lenses once, on the current diff.
 
         Args:
             mode (ReviewMode): The mode of the review.
             findings (List[ReviewFinding]): The open blocking findings.
             progress (TicketProgressFile): The progress file, for the assumptions.
+            lenses (List[ReviewLens]): The lenses of the review.
 
         Returns:
-            Tuple[ReviewAnswer, str]: The verdict and the fingerprint of the diff it saw.
+            Tuple[ReviewAnswer, str]: The merged verdict and the fingerprint of the diff it saw.
         """
         config = self.harness()
         diff = await self.diff.text(self.own_files)
         self.logger.info("Reviewing %s in %s mode with %d open findings.", self.ticket, mode.value, len(findings))
-        answer = await self.agent.review(config, self.ticket, mode, diff, progress.assumptions(), findings)
+        answer = await self.panel.verdict(config, self.ticket, mode, diff, progress.assumptions(), findings, lenses)
         return answer, self.diff.fingerprint(diff)
 
     ############################
@@ -132,13 +146,20 @@ class TicketReview(TicketFlow):
             SETicketModuleOff: When the tickets module is off.
             SETicketReviewBlocked: When blocking findings are left after ``FIX_ROUNDS_MAX`` fix rounds.
             SETicketReviewFixFailed: When a fix round fails.
-            SETicketReviewNoVerdict: When the reviewer gives no verdict.
+            SETicketReviewNoVerdict: When the reviewer of a lens gives no verdict.
+            SEWorkflowPackMissing: When there is no workflow pack of the project's name.
+            SEWorkflowPackUnreadable: When the workflow pack cannot be read.
+            SEWorkflowPackStepKindUnknown: When a step names a kind the engine does not know.
+            SEWorkflowPackInvalid: When the workflow pack does not validate or names another pack.
+            SEWorkflowPackEngineExcluded: When the workflow pack does not run on the engine.
         """
         self.ticket = self.ticket_id(self.ticket)
         folder = self.folder(self.ticket)
         records = ReviewRecordFile(folder)
         progress = TicketProgressFile(folder)
         saved = records.read()
+        lenses = self.lenses.lenses(self.harness().orchestrator)
+        self.logger.info("Reviewing %s through the lenses %s.", self.ticket, ", ".join(lens.value for lens in lenses))
         open_findings = list(saved.blocking) if saved is not None else []
         follow_ups: List[ReviewFinding] = list(saved.follow_ups) if saved is not None else []
         if open_findings:
@@ -147,7 +168,7 @@ class TicketReview(TicketFlow):
         else:
             mode = ReviewMode.FULL
             progress.add_event(self.FULL_EVENT)
-        answer, tree = await self._ask(mode, open_findings, progress)
+        answer, tree = await self._ask(mode, open_findings, progress, lenses)
         blocking = answer.blocking
         follow_ups = self._merged(follow_ups, answer.follow_ups)
         rounds = 0
@@ -155,7 +176,7 @@ class TicketReview(TicketFlow):
             await self.fixer(blocking)
             rounds += 1
             mode = ReviewMode.CONFIRM
-            answer, tree = await self._ask(mode, blocking, progress)
+            answer, tree = await self._ask(mode, blocking, progress, lenses)
             blocking = answer.blocking
             follow_ups = self._merged(follow_ups, answer.follow_ups)
         record = ReviewRecord(

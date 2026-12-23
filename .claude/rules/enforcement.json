@@ -456,6 +456,11 @@
     "kind": "test",
     "path": "tests/harness/checks/runs/test_mypy_error_codes.py",
     "what": "the repository's mypy settings (truthy-bool, unused-awaitable) fail a coroutine used as a condition without its await and a dropped awaitable, which the engine's CI and checks.py type-check, and pass the awaited one (L-162)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/checks/failures/test_checks_failing_tests.py",
+    "what": "a pytest failure whose output names no changed file goes to each test file pytest names as failing, never to the folder of the tests"
    }
   ],
   "TKT-7": [

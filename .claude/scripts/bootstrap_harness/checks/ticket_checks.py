@@ -21,6 +21,7 @@ class TicketChecks:
     Attributes:
         DETAIL_LINES (int): How many of the last output lines a failure keeps.
         DETAIL_MAX (int): The most characters of a failure's detail.
+        PYTEST (str): The start of the name of each check that runs pytest.
         SLUG (re.Pattern[str]): The characters of a check's name that its evidence file's name leaves out.
         ticket (str): The ticket ID.
         root (Path): The tree the checks run in: the clean tree, or the main checkout.
@@ -40,6 +41,7 @@ class TicketChecks:
 
     DETAIL_LINES: ClassVar[int] = 12
     DETAIL_MAX: ClassVar[int] = 1500
+    PYTEST: ClassVar[str] = "pytest"
     SLUG: ClassVar[re.Pattern[str]] = re.compile(r"[^a-z0-9]+")
 
     def __init__(
@@ -107,6 +109,8 @@ class TicketChecks:
             )
             return False
         named = self.routing.failing_files(out, self.changed) if route else []
+        if route and not named and name.startswith(self.PYTEST):
+            named = self.routing.failing_tests(out, self.root)
         found = [(path, f"{lines}\n...\n{detail}") for path, lines in named] or [(file, detail)]
         for dockerfile in self.routing.image_test_dockerfiles(out, [path for path, _ in found], self.root):
             if dockerfile not in (path for path, _ in found):
@@ -183,10 +187,11 @@ class TicketChecks:
             bool: True when it passed.
 
         Notes:
-            A failure goes to the ticket's files its output names (``failing_files``), else to ``file``; with ``route``
-            off, always to ``file``. A failed image test also goes to its package's ``Dockerfile``. A failure of the
-            environment (a missing tool or module, or tests that ran out of time on an overloaded machine) goes to no
-            file's owner: it is flagged ``environment`` for the person (TKT-6).
+            A failure goes to the ticket's files its output names (``failing_files``), else, for pytest, to the test
+            files it names as failing (``failing_tests``), else to ``file``; with ``route`` off, always to ``file``. A
+            failed image test also goes to its package's ``Dockerfile``. A failure of the environment (a missing tool or
+            module, or tests that ran out of time on an overloaded machine) goes to no file's owner: it is flagged
+            ``environment`` for the person (TKT-6).
         """
         start = len(self.failures)
         verdict = self._decide(name, code, out, file, route, blame_environment)

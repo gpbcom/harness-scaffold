@@ -164,6 +164,7 @@ happened, so that each problem is closed once and never met twice
 | [L-162](#l-162) | 2026-12-23 | An unawaited coroutine used as a condition passed mypy | 🟢 Closed |
 | [L-163](#l-163) | 2026-12-23 | The suite outgrew a third of the check cap, and every harness pull request failed | 🟢 Closed |
 | [L-164](#l-164) | 2026-12-23 | A ticket started in a checkout that lacked its merged prerequisite | 🟢 Closed |
+| [L-165](#l-165) | 2026-12-23 | A failed test the ticket did not change was routed to the folder tests | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -2387,3 +2388,17 @@ happened, so that each problem is closed once and never met twice
   not looked for.
 - **Test:** `tests/harness/tickets/start_rule/test_start_rule_stale_base.py`
 - **Rule:** [TKT-16](../../.claude/rules/tickets.md#tkt-16)
+
+### <a id="l-165"></a>L-165: A failed test the ticket did not change was routed to the folder tests
+
+- **Status:** 🟢 Closed
+- **Seen:** T7.08: a failing test of tests/module/spec/inventory/test_inventory.py, not changed by the ticket, was
+  reported on the file tests
+- **What happened:** The verify failure named the folder tests as its file, so no task owned it, no fix ran and the run
+  stopped after its fix rounds
+- **Cause:** Failures were routed only to changed files the output names; with none, to the folder the check gave
+  pytest, though pytest names the failing test file
+- **Fix:** A pytest failure that names no changed file goes to each test file of its FAILED and ERROR lines, else of its
+  file:line locations (FailingFiles.failing_tests)
+- **Test:** `tests/harness/checks/failures/test_checks_failing_tests.py`
+- **Rule:** [TKT-6](../../.claude/rules/tickets.md#tkt-6)

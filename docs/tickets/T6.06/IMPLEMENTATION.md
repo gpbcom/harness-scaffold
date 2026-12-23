@@ -1,8 +1,8 @@
-# T6.06: Implementation choices
+# 🎫 T6.06: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - A release is started by a person after a confirmation, never by an agent (REQ-T08-04, criterion 6 of [TICKET.md](TICKET.md)).
 - A failing suite or a missing report writes nothing, and a version at or below a tag is refused (criteria 3, 4 and 7 of [TICKET.md](TICKET.md)).
@@ -12,18 +12,18 @@
 - `command/hscaffold.py` is held by T7.01 (plan summary in [PLAN.md](PLAN.md)).
 - A command class holds no logic, and every engine class that runs something is an `AsyncRunnable` built by its factory ([AGENT.md](../../../AGENT.md)).
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | Where the release job of a host lives | A `release.yml` part filled into the host's single pipeline file | A separate workflow file per host | The job is rendered by `PipelineRender`, which gained the release methods |
-| [D2](#d2) | What the host job runs | `hscaffold release "$VERSION" --local` on the runner | Shell steps in the YAML that repeat the work | The runner must install the engine with `pip` |
-| [D3](#d3) | How the release job picks its image | Compare the image names of the tool's image and the release image | Always use the release image, or add a catalogue field | Relies on the `name:tag` format |
-| [D4](#d4) | Node.js version when none is named | `lts` from nodesource | A pinned version | A moving version, only for stand-in packs |
-| [D5](#d5) | How the documents are written | Check the verdict first, then write all files in one call | Write file after file | Every file is held in memory first |
-| [D6](#d6) | Where the command is registered | `BoardCommand.register` | The root `command/hscaffold.py` | The command sits in the board command folder |
+| [📜 D1](#d1) | Where the release job of a host lives | A `release.yml` part filled into the host's single pipeline file | A separate workflow file per host | The job is rendered by `PipelineRender`, which gained the release methods |
+| [📜 D2](#d2) | What the host job runs | `hscaffold release "$VERSION" --local` on the runner | Shell steps in the YAML that repeat the work | The runner must install the engine with `pip` |
+| [📜 D3](#d3) | How the release job picks its image | Compare the image names of the tool's image and the release image | Always use the release image, or add a catalogue field | Relies on the `name:tag` format |
+| [📜 D4](#d4) | Node.js version when none is named | `lts` from nodesource | A pinned version | A moving version, only for stand-in packs |
+| [📜 D5](#d5) | How the documents are written | Check the verdict first, then write all files in one call | Write file after file | Every file is held in memory first |
+| [📜 D6](#d6) | Where the command is registered | `BoardCommand.register` | The root `command/hscaffold.py` | The command sits in the board command folder |
 
-## <a id="d1"></a>D1: Where the release job of a host lives
+## <a id="d1"></a>📜 D1: Where the release job of a host lives
 
 **Chosen:** a `release.yml` part that `PipelineRender` fills into the single pipeline file · **Where:** [`src/hscaffold/module/setup/generation/pipeline/render.py:299`](../../../src/hscaffold/module/setup/generation/pipeline/render.py#L299) · **Source:** [PLAN.md](PLAN.md)
 
@@ -36,7 +36,7 @@
 
 **Revisit when:** a host needs a release that its single pipeline file cannot hold.
 
-## <a id="d2"></a>D2: What the host job runs
+## <a id="d2"></a>📜 D2: What the host job runs
 
 **Chosen:** the job installs the engine and runs `hscaffold release "$VERSION" --local`, then does the host steps in shell · **Where:** [`src/hscaffold/conf/templates/adapter/git/github/pipeline/release.yml:21-24`](../../../src/hscaffold/conf/templates/adapter/git/github/pipeline/release.yml#L21-L24) · **Source:** read from the diff
 
@@ -49,7 +49,7 @@
 
 **Revisit when:** the engine is not installable on a runner, for example before it is published.
 
-## <a id="d3"></a>D3: How the release job picks its image
+## <a id="d3"></a>📜 D3: How the release job picks its image
 
 **Chosen:** compare the text before `:` of the tools' image and of `image/release.txt`, and keep the release image when they differ · **Where:** [`src/hscaffold/module/setup/generation/pipeline/render.py:319-324`](../../../src/hscaffold/module/setup/generation/pipeline/render.py#L319-L324) · **Source:** K11
 
@@ -63,7 +63,7 @@
 
 **Revisit when:** images come from a registry with a port, or a third image family needs this rule.
 
-## <a id="d4"></a>D4: Node.js version when no step names one
+## <a id="d4"></a>📜 D4: Node.js version when no step names one
 
 **Chosen:** `lts` · **Where:** [`src/hscaffold/module/setup/generation/pipeline/render.py:53`](../../../src/hscaffold/module/setup/generation/pipeline/render.py#L53) · **Source:** reviewer's accepted assumption
 
@@ -76,7 +76,7 @@
 
 **Revisit when:** a specification names the Node version.
 
-## <a id="d5"></a>D5: How the documents are written
+## <a id="d5"></a>📜 D5: How the documents are written
 
 **Chosen:** check the verdict and read every report first, then write all files with one `replace_all` · **Where:** [`src/hscaffold/module/board/release/document/document.py:223-266`](../../../src/hscaffold/module/board/release/document/document.py#L223-L266) · **Source:** read from the diff
 
@@ -89,7 +89,7 @@
 
 **Revisit when:** the reports become large enough to matter. No measure was taken.
 
-## <a id="d6"></a>D6: Where the command is registered
+## <a id="d6"></a>📜 D6: Where the command is registered
 
 **Chosen:** `BoardCommand.register` adds `release` to the root application · **Where:** [`src/hscaffold/command/board/board.py:59`](../../../src/hscaffold/command/board/board.py#L59) · **Source:** [PLAN.md](PLAN.md)
 
@@ -102,6 +102,6 @@
 
 **Revisit when:** T7.01 is merged and the roots can be edited.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 - Node `lts` when no step names a Node version: supports [D4](#d4).

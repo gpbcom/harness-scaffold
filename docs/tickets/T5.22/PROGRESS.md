@@ -1,22 +1,22 @@
-# T5.22: Plan questions: `covers`, the data model and the Compose file
+# 🎫 T5.22: Plan questions: `covers`, the data model and the Compose file
 
-**Status:** 🟡 Planned
+**Status:** 📋 Planned
 
 <!-- ticket:specs -->
 ## 📚 Specifications
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [E-F5-02](../../specs/02-functional/f05-tickets/data/e-f5-02-plan-and-task.md)
-- [BR-F5-14](../../specs/02-functional/f05-tickets/business-rules/br-f5-14-the-plan-check-asks-about-what-a-plan-seems-to-miss.md)
-- [D47](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
+- [🗃️ E-F5-02](../../specs/02-functional/f05-tickets/data/e-f5-02-plan-and-task.md)
+- [📏 BR-F5-14](../../specs/02-functional/f05-tickets/business-rules/br-f5-14-the-plan-check-asks-about-what-a-plan-seems-to-miss.md)
+- [📜 D47](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
 - [📝 UC-F5-02 Plan a ticket as a task graph](../../specs/02-functional/f05-tickets/use-cases/uc-f5-02-plan-a-ticket-as-a-task-graph.md)
 - [📝 UC-F5-03 Approve a plan](../../specs/02-functional/f05-tickets/use-cases/uc-f5-03-approve-a-plan.md)
 - [📏 BR-F5-01 Nothing is built before a person approves the plan](../../specs/02-functional/f05-tickets/business-rules/br-f5-01-nothing-is-built-before-a-person-approves-the-plan.md)
 - [📌 REQ-T06-01 Task graph run in waves with file ownership](../../specs/03-technical/t06-orchestrator/requirements/req-t06-01-task-graph-run-in-waves-with-file-ownership.md)
 <!-- /ticket:specs -->
 
-## 📝 Events
+## 📆 Events
 
 | Time | Event | By | Result |
 | --- | --- | --- | --- |

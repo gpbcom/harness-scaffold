@@ -1,23 +1,23 @@
-# T5.12: Timings, tokens and the efficiency report, progress
+# 🎫 T5.12: Timings, tokens and the efficiency report, progress
 
-**Status:** 🟡 Planned
+**Status:** 📋 Planned
 
 <!-- ticket:specs -->
 ## 📚 Specifications
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T06-07](../../specs/03-technical/t06-orchestrator/requirements/req-t06-07-timings-tokens-and-costs-of-each-run.md)
-- [UC-F7-06](../../specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-06-write-the-efficiency-report-of-a-phase.md)
-- [E-F7-03](../../specs/02-functional/f07-rules-and-enforcement/data/e-f7-03-efficiency-report.md)
-- [D57](../../specs/06-decisions/product/d57-code-graphs-are-drawn-only-when-a-phase-ends.md)
+- [📌 REQ-T06-07](../../specs/03-technical/t06-orchestrator/requirements/req-t06-07-timings-tokens-and-costs-of-each-run.md)
+- [📝 UC-F7-06](../../specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-06-write-the-efficiency-report-of-a-phase.md)
+- [🗃️ E-F7-03](../../specs/02-functional/f07-rules-and-enforcement/data/e-f7-03-efficiency-report.md)
+- [📜 D57](../../specs/06-decisions/product/d57-code-graphs-are-drawn-only-when-a-phase-ends.md)
 - [📏 BR-F5-05 One commit per ticket, with only its own files](../../specs/02-functional/f05-tickets/business-rules/br-f5-05-one-commit-per-ticket-with-only-its-own-files.md)
 - [📏 BR-F5-08 The start rule](../../specs/02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md)
-- [🕸️ T6 Orchestrator](../../specs/03-technical/t06-orchestrator/README.md)
+- [⚙️ T6 Orchestrator](../../specs/03-technical/t06-orchestrator/README.md)
 - [⏱️ Performance](../../specs/05-non-functional/performance.md)
 <!-- /ticket:specs -->
 
-## 📝 Events
+## 📆 Events
 
 | Time | Event | By | Result |
 | --- | --- | --- | --- |

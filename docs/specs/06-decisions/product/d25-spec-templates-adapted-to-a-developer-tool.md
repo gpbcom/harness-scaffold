@@ -4,31 +4,31 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Context
+## 🗺️ Context
 
 SimpleERP's templates are made for an ERP: notifications, audit events, permissions, MCP and A2A exposure, regulatory references, screens of a web application. Harness-Scaffold is a command line.
 
-## Options
+## ⚖️ Options
 
 | Option | Trade-off |
 |---|---|
 | SimpleERP's templates unchanged | Identical format, but many sections empty or forced |
 | **SimpleERP's templates adapted (Proposed)** | Same kinds, IDs and rules; the use case gains commands, files written and adapters, the screen becomes a terminal screen, an interface template is added, the ERP-only kinds (list view, journey, component, country rule) are left out |
 
-## Choice
+## 🔑 Choice
 
 Harness-Scaffold's specifications use SimpleERP's templates adapted to a developer tool (Proposed).
 
-## Decided by
+## 🖋️ Decided by
 
 Proposed by Claude on 2026-12-03, waiting for the owner's confirmation.
 
-## Consequences
+## 🌱 Consequences
 
 - The adapted templates are in [🧱 Templates](../../_templates/README.md).
 - The specifications module of Harness-Scaffold ships templates a project may override ([BR-F4-06](../../02-functional/f04-specifications/README.md)).
 
-## Related
+## 🔗 Related
 
 [Templates](../../_templates/README.md)
 

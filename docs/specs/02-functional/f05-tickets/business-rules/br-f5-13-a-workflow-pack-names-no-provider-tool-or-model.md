@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 A workflow pack asks for a tier (`strong`, `mid`, `light`), a reasoning level (`low`, `medium`, `high`), turn and time limits, generic tools and the capabilities a step needs, and names no provider, AI coding tool or model. `hscaffold workflow check` refuses a pack that does. The agents' instructions are neutral too, and the neutral text is the one the tests run.
 
-## Why
+## 💭 Why
 
 A model name in a pack goes stale with each release of a provider, and a pack that names a tool cannot run on another ([D43](../../../06-decisions/technical/d43-workflows-as-provider-neutral-data.md)). The provider's own catalogue turns the generic words into its models and settings ([BR-F5-10](br-f5-10-each-agent-kind-runs-on-its-tier.md)).
 
-## Examples
+## 🔎 Examples
 
 | Case | Result |
 |---|---|
@@ -22,21 +22,21 @@ A model name in a pack goes stale with each release of a provider, and a pack th
 | Agent instructions that name a tool's own commands | Refused: the neutral text uses the generic tool names. A variant for one model family may be added when it is measured better, and the neutral text stays the default |
 | The shipped packs | Pass the same check on every release |
 
-## Applies to
+## 📍 Applies to
 
-- [UC-F5-12](../use-cases/uc-f5-12-choose-the-workflow-pack-of-a-ticket.md)
-- [UC-F3-08](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-08-update-the-workflow-packs-and-model-catalogues.md)
-- [FL-F5-02](../flows/fl-f5-02-run-a-ticket.md)
+- [📝 UC-F5-12](../use-cases/uc-f5-12-choose-the-workflow-pack-of-a-ticket.md)
+- [📝 UC-F3-08](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-08-update-the-workflow-packs-and-model-catalogues.md)
+- [🔀 FL-F5-02](../flows/fl-f5-02-run-a-ticket.md)
 
-## Exceptions
+## 🚧 Exceptions
 
 None.
 
-## Configurable
+## 🎛️ Configurable
 
 No. A project changes provider by changing `ai-tools`, never the pack.
 
-## Open questions
+## ❓ Open questions
 
 None.
 

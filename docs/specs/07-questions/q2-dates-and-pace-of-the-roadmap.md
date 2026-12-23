@@ -4,24 +4,24 @@
 
 **Status:** ✅ answered on 2026-12-03
 
-## Question
+## ❓ Question
 
 When does P0 start, how long is a sprint, and how many tickets run at once?
 
-## Why it matters
+## 💭 Why it matters
 
 The phase pages hold sprints with dates, as SimpleERP's do; none can be set without a start date and a pace.
 
-## Options
+## ⚖️ Options
 
 - **Two-week sprints from the day the specifications are approved (Proposed),** at the pace SimpleERP's harness reached.
 - Phases without dates, ordered only.
 
-## Owner
+## 🖋️ Owner
 
 The owner of Harness-Scaffold.
 
-## Answer
+## 🔑 Answer
 
 The owner answered on 2026-12-03: "As many ticket as possible, customizable." As many tickets run at once as the start rule and the machine allow, capped by the team if it wants; sprints are ordering groups with no fixed length or dates ([D33](../06-decisions/product/d33-as-many-tickets-at-once-as-allowed.md)).
 

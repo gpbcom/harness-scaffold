@@ -2,6 +2,7 @@ from __future__ import annotations
 
 # Standard library imports
 import json
+import shutil
 from pathlib import Path
 from typing import Dict, List, Tuple
 
@@ -26,6 +27,10 @@ DESIGN = "docs/technical/delivery/ci-cd-and-stages.md"
 MOCKUP = "docs/specs/04-ux/mockups/src/f06-customers-and-sales/states/uc-f06-77-only-a-mock-up.md"
 BUDGETS_LINK = "../../specs/05-non-functional/performance.md#measures"
 SCREEN_LINE = f"- [🖥️ S-F6-01: Pipeline](../../{SCREEN.removeprefix('docs/')})"
+ICON_FILES: Tuple[str, ...] = (
+    "src/hscaffold/conf/app.yaml",
+    ".claude/skills/ticket/templates/document-icons.json",
+)
 EM_DASH = "\u2014"
 HEADINGS: Tuple[str, ...] = (
     "Roadmap",
@@ -37,6 +42,17 @@ HEADINGS: Tuple[str, ...] = (
     "Acceptance criteria",
     "Out of scope",
 )
+ICONS: Dict[str, str] = {
+    "Roadmap": "🛣️",
+    "What it delivers": "🔭",
+    "Features, use cases and business rules": "🧩",
+    "Technical pages it builds on": "🏗️",
+    "Screens touched": "🖥️",
+    "Budgets touched": "⏱️",
+    "Acceptance criteria": "☑️",
+    "Out of scope": "🚧",
+    "Assumptions": "💭",
+}
 PAGES: Dict[str, str] = {
     USE_CASE: "# 📝 UC-F6-01 Capture and qualify a lead\n\n## Steps\n",
     RULE: "# 📏 BR-F6-01 Acceptance is proven\n\n## Rule\n",
@@ -136,6 +152,10 @@ def build_root(tmp_path: Path, ticket_id: str = TICKET_ID) -> Path:
         page = root / relative
         page.parent.mkdir(parents=True, exist_ok=True)
         page.write_text(text, encoding="utf-8")
+    for icon_file in ICON_FILES:
+        copy = root / icon_file
+        copy.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(repo_root() / icon_file, copy)
     target = ticket_file(root, ticket_id)
     target.parent.mkdir(parents=True)
     target.write_text(valid_ticket_text(ticket_id), encoding="utf-8")
@@ -163,6 +183,14 @@ def swap_headings(root: Path, first: str, second: str) -> None:
     rewrite(root, f"## {first}\n", "## @@swap@@\n")
     rewrite(root, f"## {second}\n", f"## {first}\n")
     rewrite(root, "## @@swap@@\n", f"## {second}\n")
+
+
+def add_icons(root: Path, ticket_id: str = TICKET_ID) -> None:
+    """Restyle the valid ticket as the icon template does: an icon on the title and on every heading."""
+    rewrite(root, f"# {ticket_id}:", f"# 🎫 {ticket_id}:", ticket_id)
+    rewrite(root, "**Status:** 🟡 Planned", "**Status:** 📋 Planned", ticket_id)
+    for heading in HEADINGS:
+        rewrite(root, f"## {heading}\n", f"## {ICONS[heading]} {heading}\n", ticket_id)
 
 
 def apply_fault(root: Path, fault: str) -> str:

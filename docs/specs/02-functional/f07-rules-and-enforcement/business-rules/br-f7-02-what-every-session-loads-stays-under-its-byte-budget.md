@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 What every session loads, the rule index and the instruction files and rule files that tools read at every start, stays under a byte budget, with a separate smaller limit for the index.
 
-## Why
+## 💭 Why
 
 Every session, the main one and each step of a run, reads those files whether or not a rule applies. In SimpleERP, the rules' full text cost every agent step of its first phase tens of thousands of bytes, and moving the full text into one page for each rule, read when the rule applies, cut it (its TKT-22). The budget keeps it from growing back.
 
-## Examples
+## 🔎 Examples
 
 | Case | Result |
 | --- | --- |
@@ -24,19 +24,19 @@ Every session, the main one and each step of a run, reads those files whether or
 
 The limits 48,500 and 12,000 are SimpleERP's. Those of a new project are set by ticket T3.04 as an assumption, for the owner to confirm (Proposed).
 
-## Applies to
+## 📍 Applies to
 
 [UC-F7-07](../../../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-07-keep-what-every-session-loads-under-its-byte-budget.md), [UC-F7-01](../../../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-01-write-a-rule-with-its-page-and-index-entry.md), [UC-F7-05](../../../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-05-close-a-harness-gap.md); entity [E-F7-01](../../../02-functional/f07-rules-and-enforcement/data/e-f7-01-rule.md). Checked by `hscaffold rule check` ([S-F7-01](../../../02-functional/f07-rules-and-enforcement/screens/s-f7-01-rules-check-report.md)).
 
-## Exceptions
+## 🚧 Exceptions
 
 A person may raise a limit and must write the reason in `rules.budget.reason` (Proposed). No agent raises it alone.
 
-## Configurable
+## 🎛️ Configurable
 
 Yes: `rules.budget.session-bytes` and `rules.budget.index-bytes` (Proposed keys). The check itself cannot be switched off.
 
-## Open questions
+## ❓ Open questions
 
 None: the value is an assumption of T3.04, not an open question.
 

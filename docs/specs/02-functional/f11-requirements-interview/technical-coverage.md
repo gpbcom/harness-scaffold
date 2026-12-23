@@ -1,10 +1,10 @@
 🏠 [Harness-Scaffold specifications](../../README.md) › 🧩 [Functional capabilities](../README.md) › 🎤 [F11 Requirements interview](README.md) › 🧭 Technical coverage of SimpleERP
 
-# 🧭 Technical coverage of SimpleERP
+# 🎤 Technical coverage of SimpleERP
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Summary
+## 📑 Summary
 
 This page proves that the technical part of the [question catalogue](question-catalogue.md) covers every technical
 topic SimpleERP covers, as the owner decided
@@ -32,7 +32,7 @@ How the mapping is kept (Proposed):
   for the design pages and 179 for the rules, harness, CI, infrastructure and UX. Every technical topic of the catalogue
   is reached by at least one row but `TT-26` and `TT-76`, which only an existing project is asked.
 
-## 1. Technical capabilities and challenges
+## ⚙️ 1. Technical capabilities and challenges
 
 | SimpleERP topic | Source | Catalogue topic |
 | --- | --- | --- |
@@ -180,7 +180,7 @@ How the mapping is kept (Proposed):
 | TC-23 Many connectors, connected in few steps, kept working | `docs/specs/03-technical/challenges/tc-23-many-connectors-few-steps.md` | [TT-46](question-catalogue.md#tt-46) |
 | TC-24 Agents that read production and write code | `docs/specs/03-technical/challenges/tc-24-agents-on-code-and-production.md` | [TT-56](question-catalogue.md#tt-56) |
 
-## 2. Non-functional requirements
+## 🎚️ 2. Non-functional requirements
 
 | SimpleERP topic | Source | Catalogue topic |
 | --- | --- | --- |
@@ -206,7 +206,7 @@ How the mapping is kept (Proposed):
 | Security | `docs/specs/05-non-functional/security.md` | [TT-50](question-catalogue.md#tt-50), [TT-47](question-catalogue.md#tt-47), [TT-49](question-catalogue.md#tt-49) |
 | Updates | `docs/specs/05-non-functional/updates.md` | [TT-61](question-catalogue.md#tt-61) |
 
-## 3. Decisions
+## 📜 3. Decisions
 
 The 36 technical decisions, then the technical-minded decisions of the foundations, security and compliance, vision
 and UX areas.
@@ -322,7 +322,7 @@ and UX areas.
 | D51 "Vous" in French | `docs/specs/06-decisions/ux/d51-vous-in-french.md` | [FT-16](question-catalogue.md#ft-16), [TT-69](question-catalogue.md#tt-69) |
 | D53 Provider access to client data | `docs/specs/06-decisions/ux/d53-provider-access-always.md` | [TT-29](question-catalogue.md#tt-29), [TT-50](question-catalogue.md#tt-50) |
 
-## 4. Design pages
+## 🖼️ 4. Design pages
 
 The pages of `docs/technical/`, one row per topic of each page.
 
@@ -450,7 +450,7 @@ The pages of `docs/technical/`, one row per topic of each page.
 | Operations: chapter index | `docs/technical/operations/README.md` | [TT-24](question-catalogue.md#tt-24) |
 | Security: chapter index | `docs/technical/security/README.md` | [TT-24](question-catalogue.md#tt-24) |
 
-## 5. Coding rules, harness, CI, infrastructure and UX
+## 📏 5. Coding rules, harness, CI, infrastructure and UX
 
 `AGENT.md` section by section, `CLAUDE.md`, the 33 TKT rules, the harness in `.claude/`, the CI in `.github/`,
 `infra/`, `compose.e2e.yaml`, the QA fleet, `docs/specs/04-ux/` and the index of `docs/specs/`.
@@ -637,7 +637,7 @@ The pages of `docs/technical/`, one row per topic of each page.
 | Specifications index: templates, the status board | `docs/specs/README.md` | [TT-22](question-catalogue.md#tt-22), [FT-25](question-catalogue.md#ft-25) |
 | Per-capability pages: AI, integrations, notifications, permissions, regulatory, reports, open questions | `docs/specs/02-functional/` | [FT-20](question-catalogue.md#ft-20), [FT-19](question-catalogue.md#ft-19), [FT-17](question-catalogue.md#ft-17), [FT-13](question-catalogue.md#ft-13), [FT-23](question-catalogue.md#ft-23), [FT-18](question-catalogue.md#ft-18), [FT-28](question-catalogue.md#ft-28) |
 
-## Gaps
+## 🚧 Gaps
 
 None: every topic found in the five source groups maps to at least one catalogue topic. Some are generalised rather
 than copied, and the catalogue holds SimpleERP's choice as an option or an example, never as the tool's default:

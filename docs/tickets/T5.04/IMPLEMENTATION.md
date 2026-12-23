@@ -1,8 +1,8 @@
-# T5.04: Implementation choices
+# 🎫 T5.04: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - A write killed between the temporary file and the rename leaves the previous journal (AC 5 of [TICKET.md](TICKET.md), NFR-REL-03).
 - A second run does nothing twice, and a resumed run skips wave 1 (AC 2 and 3, NFR-REL-01).
@@ -10,20 +10,20 @@
 - No logging in models, `SE` exceptions with a cause and an action, one class per file, no `@classmethod` (AGENT.md).
 - T5.01 and T5.03 are not committed, so the code cannot import them (PLAN.md).
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | Writing state.json | Temporary file and rename | Write in place | Windows and folder fsync left open |
-| [D2](#d2) | Finding the changed task | Digest per task and per plan | Plan digest only | A `digest` key beyond E-F5-03 |
-| [D3](#d3) | Input of the journal | Plain dictionaries and id lists | Import T5.01 and T5.03 types | A conversion in T5.07 |
-| [D4](#d4) | Recorder transitions | Explicit state machine | Accept any transition | Restart of a handed-off task is open |
-| [D5](#d5) | Unchanged journal | Skip the write | Always write | One read per save |
-| [D6](#d6) | README on pending hand-offs | Describe the code as it is | Describe the intent | Shorter picture until T5.07 |
-| [D7](#d7) | README Status note | Restore the task graph | Leave it | None named |
-| [D8](#d8) | README on `graphs/` and `handoffs/` | Prose, no link | Cross-reference | No navigation links |
+| [📜 D1](#d1) | Writing state.json | Temporary file and rename | Write in place | Windows and folder fsync left open |
+| [📜 D2](#d2) | Finding the changed task | Digest per task and per plan | Plan digest only | A `digest` key beyond E-F5-03 |
+| [📜 D3](#d3) | Input of the journal | Plain dictionaries and id lists | Import T5.01 and T5.03 types | A conversion in T5.07 |
+| [📜 D4](#d4) | Recorder transitions | Explicit state machine | Accept any transition | Restart of a handed-off task is open |
+| [📜 D5](#d5) | Unchanged journal | Skip the write | Always write | One read per save |
+| [📜 D6](#d6) | README on pending hand-offs | Describe the code as it is | Describe the intent | Shorter picture until T5.07 |
+| [📜 D7](#d7) | README Status note | Restore the task graph | Leave it | None named |
+| [📜 D8](#d8) | README on `graphs/` and `handoffs/` | Prose, no link | Cross-reference | No navigation links |
 
-## <a id="d1"></a>D1: How to write state.json without a half-written file
+## <a id="d1"></a>📜 D1: How to write state.json without a half-written file
 
 **Chosen:** a temporary file in the same folder, fsync, then `os.replace` · **Where:** [`src/hscaffold/orchestrator/journals/journal_state_file.py:151`](../../../src/hscaffold/orchestrator/journals/journal_state_file.py#L151) · **Source:** read from the diff
 
@@ -36,7 +36,7 @@
 
 **Revisit when:** the engine's CI gains Windows and macOS (REQ-T06-05 asks for the atomic write on all three).
 
-## <a id="d2"></a>D2: How the changed task of an approved plan is found
+## <a id="d2"></a>📜 D2: How the changed task of an approved plan is found
 
 **Chosen:** a `sha256:` digest of each task's canonical JSON, stored in a `digest` key of each journal task, plus a digest of the whole plan · **Where:** [`src/hscaffold/orchestrator/journals/journal_plan_digest.py:87`](../../../src/hscaffold/orchestrator/journals/journal_plan_digest.py#L87) · **Source:** read from the diff, follow-up of the review
 
@@ -49,7 +49,7 @@
 
 **Revisit when:** the owner confirms E-F5-03, which is Proposed, or T5.05 and T5.12 add their keys.
 
-## <a id="d3"></a>D3: What the journal takes as the plan
+## <a id="d3"></a>📜 D3: What the journal takes as the plan
 
 **Chosen:** plain task objects (`Sequence[Dict[str, JsonValue]]`) and lists of wave ids · **Where:** [`src/hscaffold/orchestrator/journals/journal_plan_digest.py:100`](../../../src/hscaffold/orchestrator/journals/journal_plan_digest.py#L100) · **Source:** PLAN.md interface
 
@@ -62,7 +62,7 @@
 
 **Revisit when:** T5.07 wires the run command and wants one type shared with `graphs/`.
 
-## <a id="d4"></a>D4: What a recorder transition may do
+## <a id="d4"></a>📜 D4: What a recorder transition may do
 
 **Chosen:** an explicit state machine: only pending, blocked or failed tasks start, only a running task ends, only a handed-off task is integrated, and integrating twice writes nothing · **Where:** [`src/hscaffold/orchestrator/journals/journal_recorder.py:348`](../../../src/hscaffold/orchestrator/journals/journal_recorder.py#L348) · **Source:** read from the diff
 
@@ -75,7 +75,7 @@
 
 **Revisit when:** T5.07 decides how a saved patch is integrated before its wave runs again.
 
-## <a id="d5"></a>D5: Whether an unchanged journal is written again
+## <a id="d5"></a>📜 D5: Whether an unchanged journal is written again
 
 **Chosen:** compare the new bytes with the file and skip the write · **Where:** [`src/hscaffold/orchestrator/journals/journal_state_file.py:296-298`](../../../src/hscaffold/orchestrator/journals/journal_state_file.py#L296-L298) · **Source:** read from the diff
 
@@ -88,7 +88,7 @@
 
 **Revisit when:** the journal becomes large enough for the read to matter. No measurement was made.
 
-## <a id="d6"></a>D6: What the README says of pending hand-offs
+## <a id="d6"></a>📜 D6: What the README says of pending hand-offs
 
 **Chosen:** say that the planner only lists the saved patches and integration is left to T5.07 · **Where:** [`src/hscaffold/orchestrator/README.md:131-135`](../../../src/hscaffold/orchestrator/README.md#L131-L135) · **Source:** K12
 
@@ -101,7 +101,7 @@
 
 **Revisit when:** T5.07 integrates the saved patches.
 
-## <a id="d7"></a>D7: What the Status note of the orchestrator README lists
+## <a id="d7"></a>📜 D7: What the Status note of the orchestrator README lists
 
 **Chosen:** restore the task graph (T5.01) and list `graphs/` among the existing parts · **Where:** [`src/hscaffold/orchestrator/README.md:20-24`](../../../src/hscaffold/orchestrator/README.md#L20-L24) · **Source:** K12
 
@@ -114,7 +114,7 @@
 
 **Revisit when:** a later ticket adds another part.
 
-## <a id="d8"></a>D8: How the README states the link of `journals/` with `graphs/` and `handoffs/`
+## <a id="d8"></a>📜 D8: How the README states the link of `journals/` with `graphs/` and `handoffs/`
 
 **Chosen:** state in prose that `journals/` imports neither and takes plain task objects and wave id lists · **Where:** [`src/hscaffold/orchestrator/README.md:147-149`](../../../src/hscaffold/orchestrator/README.md#L147-L149) · **Source:** K12
 
@@ -127,6 +127,6 @@
 
 **Revisit when:** `journals/` starts to import `graphs/` or `handoffs/`.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 None.

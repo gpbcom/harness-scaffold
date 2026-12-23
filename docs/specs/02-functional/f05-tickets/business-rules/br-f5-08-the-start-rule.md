@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 A ticket starts only when every prerequisite is done, no open ticket and no live run is on the same areas or files, and the ticket is not done or finished. A file that merges line by line holds no one: a ticket that shares only **mergeable files** with a ticket not merged yet starts straight away, in a worktree and on a branch of its own ([D52](../../../06-decisions/product/d52-tickets-that-share-only-mergeable-files-run-at-once.md)). It also wants a verified assignee who is the person starting ([BR-F5-11](br-f5-11-a-verified-assignee-before-a-ticket-is-planned-or-run.md)). A prerequisite is a ticket that builds what this one uses, as the ticket graph lists, not the whole previous sprint ([D48](../../../06-decisions/product/d48-each-ticket-names-its-real-prerequisites.md)). Done is defined once.
 
-## Why
+## 💭 Why
 
 Tickets share the main checkout, each with its own files. Two tickets on one file would overwrite each other, and a ticket on a prerequisite that is not merged would build on air. A manifest is different: two adapters each add their own line to it and need nothing of each other, so waiting would cost time and protect nothing. Its own worktree keeps each ticket's lines apart until they merge.
 
-## Examples
+## 🔎 Examples
 
 | Case | Result |
 |---|---|
@@ -32,24 +32,24 @@ Tickets share the main checkout, each with its own files. Two tickets on one fil
 | A ticket with no verified assignee, or assigned to someone else | Held until the person confirms the claim or the ticket is reassigned |
 | `--force` | Starts on the person's word and logs the problems, but never skips the assignee |
 
-## Applies to
+## 📍 Applies to
 
-- [UC-F5-04](../../../02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md)
-- [UC-F5-09](../../../02-functional/f05-tickets/use-cases/uc-f5-09-plan-and-run-a-group-of-tickets.md)
-- [UC-F5-11](../../../02-functional/f05-tickets/use-cases/uc-f5-11-resume-a-stopped-run.md)
-- [E-F5-01](../../../02-functional/f05-tickets/data/e-f5-01-ticket.md)
-- [E-F5-02](../../../02-functional/f05-tickets/data/e-f5-02-plan-and-task.md)
-- [BR-F5-11](br-f5-11-a-verified-assignee-before-a-ticket-is-planned-or-run.md)
+- [📝 UC-F5-04](../../../02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md)
+- [📝 UC-F5-09](../../../02-functional/f05-tickets/use-cases/uc-f5-09-plan-and-run-a-group-of-tickets.md)
+- [📝 UC-F5-11](../../../02-functional/f05-tickets/use-cases/uc-f5-11-resume-a-stopped-run.md)
+- [🗃️ E-F5-01](../../../02-functional/f05-tickets/data/e-f5-01-ticket.md)
+- [🗃️ E-F5-02](../../../02-functional/f05-tickets/data/e-f5-02-plan-and-task.md)
+- [📏 BR-F5-11](br-f5-11-a-verified-assignee-before-a-ticket-is-planned-or-run.md)
 
-## Exceptions
+## 🚧 Exceptions
 
 `--force` on the person's decision, never for a ticket done or finished, and never for the verified assignee. A ticket whose acceptance needs an external item waits for it.
 
-## Configurable
+## 🎛️ Configurable
 
 The areas come from the language packs and the layout of the project. So do the mergeable files: each pack declares its own ([I-T02-01](../../../03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md)), and a `README.md` and the files the engine generates are mergeable in every project. The rule is not configurable, but how many tickets it lets run at once is: as many as it allows by default, capped by `tickets.max-running` (Proposed) if the team sets it ([D33](../../../06-decisions/product/d33-as-many-tickets-at-once-as-allowed.md)). Across machines see [BR-F9-04](../../../02-functional/f09-team-collaboration/business-rules/br-f9-04-the-start-rule-holds-across-every-person-s-open-tickets.md).
 
-## Open questions
+## ❓ Open questions
 
 None.
 

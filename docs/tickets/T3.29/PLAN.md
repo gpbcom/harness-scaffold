@@ -1,4 +1,4 @@
-# T3.29: Three-way merge of an overridden managed file at upgrade
+# 🎫 T3.29: Three-way merge of an overridden managed file at upgrade
 
 **Plan:** 🟢 Approved
 
@@ -9,8 +9,8 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T07-07](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-07-three-way-merge-of-an-overridden-managed-file.md#statement)
-- [BR-F3-10](../../specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-10-an-overridden-managed-file-is-merged-three-ways.md#statement)
+- [📌 REQ-T07-07](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-07-three-way-merge-of-an-overridden-managed-file.md#statement)
+- [📏 BR-F3-10](../../specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-10-an-overridden-managed-file-is-merged-three-ways.md#statement)
 - [📏 BR-F3-10 An overridden managed file is merged three ways](../../specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-10-an-overridden-managed-file-is-merged-three-ways.md)
 - [📌 REQ-T07-07 Three-way merge of an overridden managed file](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-07-three-way-merge-of-an-overridden-managed-file.md)
 - [📏 BR-F3-02 An override is never overwritten](../../specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-02-an-override-is-never-overwritten.md)
@@ -22,12 +22,12 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📌 REQ-T07-03 Overrides merged at every generation](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-03-overrides-merged-at-every-generation.md)
 - [📌 REQ-T07-06 Preview of every change](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-06-preview-of-every-change.md)
 - [📜 D47 V2 keeps today's behaviour and asks when in doubt](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
-- [🔁 Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
-- [REQ-T07-08](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-08-changes-a-project-needs-come-as-one-previewed-change-set.md)
+- [Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
+- [Platforms](../../specs/05-non-functional/platforms.md#measure)
+- [📌 REQ-T07-08](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-08-changes-a-project-needs-come-as-one-previewed-change-set.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T3.29 is planned as 16 tasks in three layers, with tests first. Wave 1 has seven test-writer tasks:
 - K01: the models
@@ -52,7 +52,7 @@ Three doc-writer tasks own the README and `.graphify/` of the folders whose code
 
 No task touches a container README, `pyproject.toml` or `uv.lock`. Each test-writer and implementer pair shares the same interface text, built on the existing `OverrideFolder`, `OverrideMerge`, `ScopeRender`, `UpgradeDiff`, `Upgrade`, `TerminalView`, `ConfirmPrompt` and `ChoicePrompt`. The one folder near the limit, `tests/lifecycle/upgrade/upgrade` (4 of 5), gets only one new file (K07), so it reaches the limit and no sub-folder is needed.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The override's opt-in key (`merge: three-way`) is Proposed in REQ-T07-07, while BR-F3-10 offers the merge for any overridden file in the preview; this ticket takes the opt-in as written in REQ-T07-07, to be confirmed by the owner.
 - The roadmap row names the folders `src/hscaffold/managed/three/way/merge/`, `src/hscaffold/module/lifecycle/preview/` and `src/hscaffold/module/lifecycle/upgrade/`, while REQ-T07-07 names `tests/managed/merge/`; the roadmap's paths are taken.
@@ -77,7 +77,7 @@ No task touches a container README, `pyproject.toml` or `uv.lock`. Each test-wri
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -107,7 +107,7 @@ No task touches a container README, `pyproject.toml` or `uv.lock`. Each test-wri
 | 5 | [K13](#k13) The upgrade flow merges three-way overrides | 🐍 implementer | [K07](#k07), [K11](#k11), [K12](#k12) | [K16](#k16) |
 | 6 | [K16](#k16) README of module/lifecycle/ with the merge at upgrade | 📝 doc-writer | [K11](#k11), [K12](#k12), [K13](#k13) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -170,7 +170,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the merge models and of the three-way override mode
 
@@ -1294,7 +1294,7 @@ Use the `readme` skill for the shape. Redraw with `python3 .claude/scripts/docs/
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

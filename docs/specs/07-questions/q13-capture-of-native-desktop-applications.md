@@ -4,25 +4,25 @@
 
 **Status:** ❓ open
 
-## Question
+## ❓ Question
 
 How are the screens of a native desktop application (one with no web engine) captured, for its mock-ups and its reverse engineering?
 
-## Why it matters
+## 💭 Why it matters
 
 Web, mobile web, Electron and Tauri screens are captured by a headless browser; native toolkits (Qt, WinUI, Cocoa, GTK) need operating-system automation, which differs on each platform.
 
-## Options
+## ⚖️ Options
 
 - **Electron and Tauri in the first release through their web engine; native toolkits later, through a capture adapter per platform (Proposed).**
 - Native toolkits in the first release, through each platform's accessibility and screenshot interfaces.
 - Desktop limited to web-engine applications.
 
-## Owner
+## 🖋️ Owner
 
 The owner of Harness-Scaffold.
 
-## Answer
+## 🔑 Answer
 
 Open.
 

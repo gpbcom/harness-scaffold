@@ -1,8 +1,8 @@
-# T1.06: Implementation choices
+# 🎫 T1.06: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - The adapter extends the interface of T1.05 and passes the contract suite unchanged, found by id through an entry point ([TICKET.md](TICKET.md), [PLAN.md](PLAN.md)).
 - Data names are kebab-case and Python names snake_case (D38, [AGENT.md](../../../AGENT.md)).
@@ -11,22 +11,22 @@
 - The engine has no catalogue base class yet, so the adapter's data cannot live in YAML ([PLAN.md](PLAN.md)).
 - Q10 (the form of the hooks) is open and T1.11 owns the settings merge.
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | Build backend and group name | hatchling, group `hscaffold.ai-tools` | Rename the group to suit uv_build | A new build tool |
-| [D2](#d2) | How the adapter is found | Entry point  | Register at runtime | Reinstall to see a new adapter |
-| [D3](#d3) | What the global scope writes | Agents and skills only | Also the instructions and settings | Less is installed globally |
-| [D4](#d4) | Hooks and permissions file | One settings file, listed once as permissions | Two manifest entries | Hooks sit under the permissions kind |
-| [D5](#d5) | Where the adapter's data lives | ClassVars of the class | A YAML catalogue | Data in Python for now |
-| [D6](#d6) | Where `file_in_force` and `scope_folder` live | Public on the adapter only | Lift them to the base class | Copies in the next adapters unless lifted |
-| [D7](#d7) | Missing `claude` | Base class report and refusal | A list from `lacks()` | No install command given |
-| [D8](#d8) | Creating the global root | `_missing_folders` goes up to any existing folder | Create `~/.claude` in the adapter | Changes a shared step |
-| [D9](#d9) | README drawing | Class diagram plus four numbered steps | A flowchart or a sequence diagram | Some repetition |
-| [D10](#d10) | Forbidden actions | Declared only | Enforce them here | Nothing stops an action yet |
+| [📜 D1](#d1) | Build backend and group name | hatchling, group `hscaffold.ai-tools` | Rename the group to suit uv_build | A new build tool |
+| [📜 D2](#d2) | How the adapter is found | Entry point  | Register at runtime | Reinstall to see a new adapter |
+| [📜 D3](#d3) | What the global scope writes | Agents and skills only | Also the instructions and settings | Less is installed globally |
+| [📜 D4](#d4) | Hooks and permissions file | One settings file, listed once as permissions | Two manifest entries | Hooks sit under the permissions kind |
+| [📜 D5](#d5) | Where the adapter's data lives | ClassVars of the class | A YAML catalogue | Data in Python for now |
+| [📜 D6](#d6) | Where `file_in_force` and `scope_folder` live | Public on the adapter only | Lift them to the base class | Copies in the next adapters unless lifted |
+| [📜 D7](#d7) | Missing `claude` | Base class report and refusal | A list from `lacks()` | No install command given |
+| [📜 D8](#d8) | Creating the global root | `_missing_folders` goes up to any existing folder | Create `~/.claude` in the adapter | Changes a shared step |
+| [📜 D9](#d9) | README drawing | Class diagram plus four numbered steps | A flowchart or a sequence diagram | Some repetition |
+| [📜 D10](#d10) | Forbidden actions | Declared only | Enforce them here | Nothing stops an action yet |
 
-## <a id="d1"></a>D1: Build backend and group name
+## <a id="d1"></a>📜 D1: Build backend and group name
 
 **Chosen:** hatchling, keeping `hscaffold.ai-tools` · **Where:** [`pyproject.toml:14-25`](../../../pyproject.toml#L14-L25) · **Source:** K08
 
@@ -39,7 +39,7 @@
 
 **Revisit when:** uv_build accepts a hyphen in an entry-point group (open point: the reason uv_build refused it is not recorded).
 
-## <a id="d2"></a>D2: How the adapter is found
+## <a id="d2"></a>📜 D2: How the adapter is found
 
 **Chosen:** an entry point, [`pyproject.toml:14-15`](../../../pyproject.toml#L14-L15) · **Source:** K08
 
@@ -52,7 +52,7 @@
 
 **Revisit when:** the specification changes how adapters are found.
 
-## <a id="d3"></a>D3: What the global scope writes
+## <a id="d3"></a>📜 D3: What the global scope writes
 
 **Chosen:** agents and skills only, [`_files`](../../../src/hscaffold/adapters/ai/claude_code/claude_code_adapter.py#L179) · **Source:** PLAN.md
 
@@ -65,7 +65,7 @@
 
 **Revisit when:** the global instructions are decided, or T1.11 lands.
 
-## <a id="d4"></a>D4: Hooks and permissions file
+## <a id="d4"></a>📜 D4: Hooks and permissions file
 
 **Chosen:** one settings file, listed once as permissions, [`claude_code_adapter.py:170-171`](../../../src/hscaffold/adapters/ai/claude_code/claude_code_adapter.py#L170-L171) · **Source:** PLAN.md
 
@@ -78,7 +78,7 @@
 
 **Revisit when:** T1.11 or Q10.
 
-## <a id="d5"></a>D5: Where the adapter's data lives
+## <a id="d5"></a>📜 D5: Where the adapter's data lives
 
 **Chosen:** ClassVars, [`claude_code_adapter.py:59-136`](../../../src/hscaffold/adapters/ai/claude_code/claude_code_adapter.py#L59-L136) · **Source:** PLAN.md
 
@@ -91,7 +91,7 @@
 
 **Revisit when:** a catalogue base class exists.
 
-## <a id="d6"></a>D6: Where `file_in_force` and `scope_folder` live
+## <a id="d6"></a>📜 D6: Where `file_in_force` and `scope_folder` live
 
 **Chosen:** public on the adapter, [`claude_code_adapter.py:447-485`](../../../src/hscaffold/adapters/ai/claude_code/claude_code_adapter.py#L447-L485) · **Source:** PLAN.md
 
@@ -104,7 +104,7 @@
 
 **Revisit when:** T1.07 starts.
 
-## <a id="d7"></a>D7: Missing `claude`
+## <a id="d7"></a>📜 D7: Missing `claude`
 
 **Chosen:** `check_available` reports not installed, and `headless_command` raises `SEAdapterHeadlessUnavailable` · **Source:** PLAN.md, K09
 
@@ -117,7 +117,7 @@
 
 **Revisit when:** a specification names an install command.
 
-## <a id="d8"></a>D8: Creating the global root
+## <a id="d8"></a>📜 D8: Creating the global root
 
 **Chosen:** drop the stop at the scope root, [`generation.py:128`](../../../src/hscaffold/managed/generations/generation.py#L128) · **Source:** read from the diff
 
@@ -130,7 +130,7 @@
 
 **Revisit when:** the follow-up tests on `Generation` are written.
 
-## <a id="d9"></a>D9: README drawing
+## <a id="d9"></a>📜 D9: README drawing
 
 **Chosen:** a class diagram plus four numbered steps · **Source:** K09
 
@@ -144,7 +144,7 @@
 
 **Revisit when:** more adapters share the diagram.
 
-## <a id="d10"></a>D10: Forbidden actions
+## <a id="d10"></a>📜 D10: Forbidden actions
 
 **Chosen:** declared only, [`forbidden_actions`](../../../src/hscaffold/adapters/ai/claude_code/claude_code_adapter.py#L439) · **Source:** reviewer assumption
 
@@ -157,7 +157,7 @@
 
 **Revisit when:** T1.11, REQ-T08-04 or P5.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 - Enforcement of the forbidden actions is deferred: supports [D10](#d10).
 - The hook commands are Proposed while Q10 is open: supports [D3](#d3) and [D4](#d4).

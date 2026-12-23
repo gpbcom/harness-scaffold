@@ -1,4 +1,4 @@
-# T3.02: Rules rendered for each AI coding tool
+# 🎫 T3.02: Rules rendered for each AI coding tool
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - The Python pack and the TypeScript pack bring their own rules from a YAML catalogue, and only when the pack is chosen. The Python pack also writes its convention suite, with a broken fixture for each rule, into the generated project.
 - A tool with a size limit gets a shortened block, and the rules left out are named in the block and in a warning.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Each pack lists its rules:** [`PythonRuleCatalog.rules()`](../../../src/hscaffold/pack/python/rule/catalog.py#L65) reads [`rules.yaml`](../../../src/hscaffold/pack/python/rule/rules.yaml) and names, for each rule, its scanner in `tests/convention/` as the enforcer. [`PythonRuleCatalog.files()`](../../../src/hscaffold/pack/python/rule/catalog.py#L84) lists the convention templates to write. The pack hands them out through [`python.py:284`](../../../src/hscaffold/pack/python/python.py#L284) and [`python.py:200`](../../../src/hscaffold/pack/python/python.py#L200). The TypeScript pack does the same in [`pack.py:326`](../../../src/hscaffold/pack/typescript/pack.py#L326).
 2. **The source gathers the lines:** [`RuleSource.lines()`](../../../src/hscaffold/module/rule/render/source/source.py#L101) returns the project's own rules from its index ([`_own_lines`](../../../src/hscaffold/module/rule/render/source/source.py#L48)), then those of each chosen pack ([`_pack_lines`](../../../src/hscaffold/module/rule/render/source/source.py#L79)). A language that is not chosen contributes nothing.
@@ -29,7 +29,7 @@ flowchart LR
     Layout --> Out[RuleRendering and manifest]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -219,14 +219,14 @@ uv run pytest tests/setup/generation/step/render/rule tests/lifecycle/upgrade/ru
 
 The first shows the rendering, the layouts and the shortening. The second shows that each Python convention test fails on its fixture, that two classes in one file are named, and that a TypeScript-only project gets none. The third shows the four tools rendered at setup and at upgrade.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 11146 passed, 15 skipped.
 - [ruff check](tests-evidences/ruff-check.txt), [ruff format](tests-evidences/ruff-format.txt) and [mypy](tests-evidences/mypy.txt): pass.
 - [Merge onto develop](tests-evidences/onto-develop.txt) and [verdict](tests-evidences/verdict.json): the checks pass on the ticket merged onto `origin/develop`.
 - [Structure with open tickets](tests-evidences/structure-with-open-tickets.txt), [ticket references](tests-evidences/ticket-refs.txt), [plan view](tests-evidences/plan-view.txt), [planner facts](tests-evidences/planner-facts.md) and [review findings](tests-evidences/review-findings.json).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - `Toolset.adapters(config, scope, scope)`, with `chosen` set, loads every configured tool, so the offered layouts cover every chosen tool for cross-tool placement. `RuleRender` still filters by the tools chosen in `config.ai_tools` and by PATH in texts, so a tool that is not chosen gets nothing (AC2 holds).
 - When no layouts are injected and none are offered, `RuleRender` logs a WARNING and renders nothing for that tool. Both production callers always pass the offered layouts, so this only changes a bare `RuleRender()` call, which nothing in `src/` makes without them.

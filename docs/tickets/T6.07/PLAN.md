@@ -9,9 +9,9 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [UC-F6-07](../../specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-07-report-a-customer-issue.md)
+- [📝 UC-F6-07](../../specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-07-report-a-customer-issue.md)
 - [Git host interface](../../technical/interfaces/git-host.md#operations)
-- [REQ-T08-04](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)
+- [📌 REQ-T08-04](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)
 - [📏 BR-F6-05 One board item per phase, epic and ticket](../../specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-05-one-board-item-per-phase-epic-and-ticket.md)
 - [📏 BR-F6-02 Moving a card never changes a tracked file](../../specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-02-moving-a-card-never-changes-a-tracked-file.md)
 - [🗃️ E-F6-01 Board item](../../specs/02-functional/f06-board-gitflow-and-release/data/e-f6-01-board-item.md)
@@ -25,7 +25,7 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [🏗️ GitLab adapter](../../technical/adapters/gitlab.md#what-the-adapter-does)
 - [🔐 Security](../../specs/05-non-functional/security.md#measure)
 - [🕶️ Privacy](../../specs/05-non-functional/privacy.md)
-- [UC-F5-01](../../specs/02-functional/f05-tickets/use-cases/uc-f5-01-open-a-ticket-from-the-roadmap.md)
+- [📝 UC-F5-01](../../specs/02-functional/f05-tickets/use-cases/uc-f5-01-open-a-ticket-from-the-roadmap.md)
 <!-- /ticket:specs -->
 
 ## 📑 Summary
@@ -82,7 +82,7 @@ The relayed request ("What are the running tickets? What tickets will start?") w
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -111,7 +111,7 @@ The relayed request ("What are the running tickets? What tickets will start?") w
 | 5 | [K15](#k15) READMEs of the board module and its models | 📝 doc-writer | [K08](#k08), [K11](#k11), [K12](#k12), [K13](#k13) | none |
 | 5 | [K16](#k16) READMEs of setup, the Git adapters and conf | 📝 doc-writer | [K09](#k09), [K10](#k10), [K14](#k14) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -175,7 +175,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the issue models
 

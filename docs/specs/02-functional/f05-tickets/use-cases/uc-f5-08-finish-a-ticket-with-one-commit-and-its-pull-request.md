@@ -4,38 +4,38 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Summary
+## 📑 Summary
 
 After the push is approved, the run makes one commit with only the ticket's own files and opens its pull request through the Git host adapter, labelled for automerge where the host has it.
 
-## Personas
+## 👤 Personas
 
-- [U02 Developer](../../../01-users/personas/u02-developer.md)
-- [U01 Team lead](../../../01-users/personas/u01-team-lead.md)
+- [👤 U02 Developer](../../../01-users/personas/u02-developer.md)
+- [👤 U01 Team lead](../../../01-users/personas/u01-team-lead.md)
 
-## Goal
+## 🎯 Goal
 
 One commit and one pull request per ticket, containing exactly its files, merged by the host once CI passes.
 
-## Trigger
+## ⚡ Trigger
 
 `hscaffold ticket run <ID>` with `**Push:** 🟢 Approved` ([UC-F5-07](../../../02-functional/f05-tickets/use-cases/uc-f5-07-review-the-code-and-approve-the-push.md)).
 
-## Frequency
+## ⏰ Frequency
 
 Once per ticket. A run again on a finished ticket does nothing.
 
-## Preconditions
+## 🛫 Preconditions
 
 - Every task is integrated and the review approved.
 - The Git host adapter has a credential in the keyring or the environment ([REQ-T08-01](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-01-credentials-in-the-operating-system-s-keyring.md)).
 
-## Postconditions
+## 🛬 Postconditions
 
 - Success: one commit holds the ticket's files and its documents, its branch is pushed, and one pull request to the development branch is open.
 - Failure: the commit stays local and the next run publishes it instead of refusing for want of changes.
 
-## Main flow
+## 👣 Main flow
 
 1. The engine reads the `Push` line and runs the checks again if the code changed since the last pass ([UC-F5-05](../../../02-functional/f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md)).
 2. It checks that every file to commit is one of the ticket's own files, those of the tasks and the ticket's folder.
@@ -44,7 +44,7 @@ Once per ticket. A run again on a finished ticket does nothing.
 5. It writes the pull request's address to `PROGRESS.md`, moves the card when the board is on ([F6](../../../02-functional/f06-board-gitflow-and-release/README.md)), and cleans every worktree and temporary file.
 6. It prints the address of the pull request.
 
-## Alternative flows
+## 🛤️ Alternative flows
 
 1. The host is plain Git ([REQ-T03-05](../../../03-technical/t03-git-host-adapters/requirements/req-t03-05-plain-git-with-the-hosting-features-off.md)): the branch is pushed and no pull request is opened. The run says so.
 2. The push failed on an earlier run: the commit is on the work branch, so the run pushes it and opens the pull request without a second commit.
@@ -52,7 +52,7 @@ Once per ticket. A run again on a finished ticket does nothing.
 4. At step 3, another ticket merged meanwhile also changed a mergeable file: the lines both added are kept and the generated files are written again, with no agent ([D52](../../../06-decisions/product/d52-tickets-that-share-only-mergeable-files-run-at-once.md)).
 5. At step 3, the rebuild meets any other conflict: the `integrator` agent resolves it before the commit, and the checks run again.
 
-## Error flows
+## 🚨 Error flows
 
 1. The line says awaiting (step 1): nothing is committed.
 2. A file outside the ticket's list is modified in the checkout (step 2): it is not committed, and the run names it.
@@ -60,42 +60,42 @@ Once per ticket. A run again on a finished ticket does nothing.
 4. The credential is missing or refused (step 4): the commit stays, the error says which variable or keyring entry to set, and no secret is printed.
 5. The pull request cannot be opened: the branch stays pushed and the run says how to open it. No agent merges, ever ([REQ-T08-04](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)).
 
-## Business rules
+## 📏 Business rules
 
-- [BR-F5-05](../../../02-functional/f05-tickets/business-rules/br-f5-05-one-commit-per-ticket-with-only-its-own-files.md)
-- [BR-F5-07](../../../02-functional/f05-tickets/business-rules/br-f5-07-a-person-reviews-the-code-before-the-push.md)
-- [BR-F5-08](../../../02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md)
+- [📏 BR-F5-05](../../../02-functional/f05-tickets/business-rules/br-f5-05-one-commit-per-ticket-with-only-its-own-files.md)
+- [📏 BR-F5-07](../../../02-functional/f05-tickets/business-rules/br-f5-07-a-person-reviews-the-code-before-the-push.md)
+- [📏 BR-F5-08](../../../02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md)
 
-## Entities
+## 🗃️ Entities
 
-- [E-F5-01](../../../02-functional/f05-tickets/data/e-f5-01-ticket.md)
-- [E-F5-03](../../../02-functional/f05-tickets/data/e-f5-03-run-journal.md)
+- [🗃️ E-F5-01](../../../02-functional/f05-tickets/data/e-f5-01-ticket.md)
+- [🗃️ E-F5-03](../../../02-functional/f05-tickets/data/e-f5-03-run-journal.md)
 
-## Commands and configuration
+## 🎛️ Commands and configuration
 
 - `hscaffold ticket run <ID>`.
 - `harness.yaml`: `git.host`, `git.development-branch`, `git.pull-request.labels` (default `automerge`, Proposed), `project-management` for the card.
 
-## Files written
+## 📁 Files written
 
 - One Git commit with the ticket's files.
 - `docs/tickets/<ID>/PROGRESS.md`: the pull request address and the commit.
 
-## Adapters involved
+## 🪛 Adapters involved
 
 - Git host adapter ([T3](../../../03-technical/t03-git-host-adapters/README.md)): push, open the pull request, add the label.
 - Project-management adapter ([T4](../../../03-technical/t04-project-management-adapters/README.md)): the card of the ticket moves to `In review`.
 
-## AI involvement
+## 🤖 AI involvement
 
 - The `integrator` agent may resolve a conflict before the commit. It never pushes by hand.
 - The commit and the push are made by the engine.
 
-## Terminal screens
+## 🖥️ Terminal screens
 
 None: the command prints the commit and the address of the pull request.
 
-## Flowchart
+## 🔀 Flowchart
 
 ```mermaid
 flowchart TD
@@ -122,7 +122,7 @@ flowchart TD
     N --> O["Move the card, clean the worktrees"]
 ```
 
-## Sequence diagram
+## 🎬 Sequence diagram
 
 ```mermaid
 sequenceDiagram
@@ -144,7 +144,7 @@ sequenceDiagram
     HS-->>Dev: pull request address
 ```
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given a sample repository and a stand-in host, when the run finishes an approved ticket, then one commit exists whose files are exactly the ticket's and the adapter is called once to open the pull request.
 2. Given a file outside the ticket's list modified in the checkout, when the run finishes, then that file is not committed.
@@ -154,18 +154,18 @@ sequenceDiagram
 6. Given any agent, when it tries to merge or push to a long-lived branch, then the engine refuses.
 7. Given a development branch that moved since the ticket began, when the run finishes, then the commit sits on top of it with the generated files regenerated, and is still the only commit of the ticket.
 
-## Non-functional notes
+## 🎚️ Non-functional notes
 
 - The credential comes from the keyring or the environment and never from a file or a log.
 - The same steps run on Windows, macOS and Linux.
 - The host call is retried once after a fetch, never in a loop.
 
-## Related use cases
+## 📝 Related use cases
 
 - Before: [UC-F5-07](../../../02-functional/f05-tickets/use-cases/uc-f5-07-review-the-code-and-approve-the-push.md)
 - Publishing a branch alone: [UC-F6-04](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-04-publish-a-branch-with-its-automerge-pull-request.md)
 
-## Open questions
+## ❓ Open questions
 
 None.
 

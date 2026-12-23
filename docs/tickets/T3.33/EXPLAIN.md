@@ -1,4 +1,4 @@
-# T3.33: Wording rules and measurable quality words
+# 🎫 T3.33: Wording rules and measurable quality words
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - Takes every word and limit from a `spec-wording` section of `app.yaml`, validated by a model, so a threshold is data and not code.
 - Only asks: no check writes a file or changes an exit code. The checks are not yet reachable from `hscaffold spec check` (see the follow-ups).
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Settings:** the `spec-wording` section holds the word lists and the 60-word limit, in [`src/hscaffold/conf/app.yaml:7471-7480`](../../../src/hscaffold/conf/app.yaml#L7471-L7480).
 2. **Validation:** `WordingCatalog` refuses a bad list or number, with one exception per field, in [`src/hscaffold/model/module/spec/wording/catalog/catalog.py:21`](../../../src/hscaffold/model/module/spec/wording/catalog/catalog.py#L21). The word lists share [`validate_words`](../../../src/hscaffold/model/module/spec/wording/catalog/catalog.py#L159) and the limit is checked at [`:187`](../../../src/hscaffold/model/module/spec/wording/catalog/catalog.py#L187).
@@ -33,7 +33,7 @@ flowchart LR
     m --> f
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -92,14 +92,14 @@ uv run pytest tests/convention -n 2
 uv run mypy src/hscaffold
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 23239 passed, 30 skipped.
 - [mypy](tests-evidences/mypy.txt): no issues.
 - [ruff check](tests-evidences/ruff-check.txt) and [ruff format](tests-evidences/ruff-format.txt): clean.
 - [onto develop](tests-evidences/onto-develop.txt), [verdict](tests-evidences/verdict.json), [ticket refs](tests-evidences/ticket-refs.txt).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - T3.32's clarification question is merged; `SemanticCheck`, `SpecClarification` and `ClarificationCheck.WORDING/MEASURE` are used unchanged.
 - The `specs.wording`, `specs.checks` keys and `spec check` are Proposed: the defaults sit in `spec-wording` as data, and the `harness.yaml` keys are left to the ticket that holds `SpecsConfig`.

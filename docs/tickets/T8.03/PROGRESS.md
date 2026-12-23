@@ -1,14 +1,14 @@
-# T8.03: Progress
+# 🎫 T8.03: Progress
 
-**Status:** 🟡 Planned
+**Status:** 📋 Planned
 
 <!-- ticket:specs -->
 ## 📚 Specifications
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [UC-F8-02](../../specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-02-plan-the-scenarios-of-a-release.md)
-- [E-F8-02](../../specs/02-functional/f08-qa-persona-fleet/data/e-f8-02-scenario.md)
+- [📝 UC-F8-02](../../specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-02-plan-the-scenarios-of-a-release.md)
+- [🗃️ E-F8-02](../../specs/02-functional/f08-qa-persona-fleet/data/e-f8-02-scenario.md)
 - [🗃️ E-F8-01: QA persona](../../specs/02-functional/f08-qa-persona-fleet/data/e-f8-01-qa-persona.md)
 - [📏 BR-F8-03: Every bug cites the specification it contradicts](../../specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-03-every-bug-cites-the-specification-it-contradicts.md)
 - [📏 BR-F8-01: The fleet never sees the code](../../specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-01-the-fleet-never-sees-the-code.md)
@@ -16,10 +16,10 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📏 BR-F4-04: Nothing is invented](../../specs/02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md)
 - [📜 D14: The QA fleet is a module built with Harness-Scaffold](../../specs/06-decisions/product/d14-qa-fleet-module-built-with-it.md)
 - [📜 D21: Harness-Scaffold's own code follows SimpleERP's AGENT.md](../../specs/06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md)
-- [🔁 Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
+- [Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
 <!-- /ticket:specs -->
 
-## 📝 Events
+## 📆 Events
 
 | Time | Event | By | Result |
 | --- | --- | --- | --- |

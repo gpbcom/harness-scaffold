@@ -1,17 +1,17 @@
-# T3.05: Specifications folder from the templates, progress
+# 🎫 T3.05: Specifications folder from the templates, progress
 
-**Status:** 🟡 Planned
+**Status:** 📋 Planned
 
 <!-- ticket:specs -->
 ## 📚 Specifications
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [UC-F4-01](../../specs/02-functional/f04-specifications/use-cases/uc-f4-01-create-the-specifications-folder.md)
-- [D25](../../specs/06-decisions/product/d25-spec-templates-adapted-to-a-developer-tool.md)
-- [REQ-T07-02](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-02-manifest-of-managed-files.md)
-- [BR-F4-06](../../specs/02-functional/f04-specifications/business-rules/br-f4-06-a-project-may-override-the-templates.md)
-- [REQ-T01-03](../../specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)
+- [📝 UC-F4-01](../../specs/02-functional/f04-specifications/use-cases/uc-f4-01-create-the-specifications-folder.md)
+- [📜 D25](../../specs/06-decisions/product/d25-spec-templates-adapted-to-a-developer-tool.md)
+- [📌 REQ-T07-02](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-02-manifest-of-managed-files.md)
+- [📏 BR-F4-06](../../specs/02-functional/f04-specifications/business-rules/br-f4-06-a-project-may-override-the-templates.md)
+- [📌 REQ-T01-03](../../specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)
 - [📏 BR-F4-01 One page per item with its ID](../../specs/02-functional/f04-specifications/business-rules/br-f4-01-one-page-per-item-with-its-id.md)
 - [📏 BR-F4-03 A page keeps its template's sections in order, none blank](../../specs/02-functional/f04-specifications/business-rules/br-f4-03-a-page-keeps-its-template-s-sections-in-order-none-blank.md)
 - [📏 BR-F4-07 Every use case and every flow has its flowchart](../../specs/02-functional/f04-specifications/business-rules/br-f4-07-every-use-case-and-every-flow-has-its-flowchart.md)
@@ -20,12 +20,12 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📌 REQ-T07-01 Templates rendered with the project's configuration](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-01-templates-rendered-with-the-project-s-configuration.md)
 - [📌 REQ-T07-03 Overrides merged at every generation](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-03-overrides-merged-at-every-generation.md)
 - [📌 REQ-T07-06 Preview of every change](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-06-preview-of-every-change.md)
-- [⏱️ Performance](../../specs/05-non-functional/performance.md#measure)
-- [🔁 Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
+- [Performance](../../specs/05-non-functional/performance.md#measure)
+- [Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
+- [Platforms](../../specs/05-non-functional/platforms.md#measure)
 <!-- /ticket:specs -->
 
-## 📝 Events
+## 📆 Events
 
 | Time | Event | By | Result |
 | --- | --- | --- | --- |

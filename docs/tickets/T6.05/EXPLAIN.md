@@ -1,4 +1,4 @@
-# T6.05: Branch verdicts and prune
+# 🎫 T6.05: Branch verdicts and prune
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - `--dry-run` writes and deletes nothing, `--rebase-live` rebases the live local branches afterwards without pushing, and `--force` widens nothing: the main and development branches are always refused.
 - A repository with no development branch is judged against the main branch, and a shallow clone works: a branch that cannot be compared is live.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Command:** `hscaffold` registers the `board` group in [`src/hscaffold/command/hscaffold.py:115`](../../../src/hscaffold/command/hscaffold.py#L115). [`src/hscaffold/command/board/branches.py:70`](../../../src/hscaffold/command/board/branches.py#L70) and [`:80`](../../../src/hscaffold/command/board/branches.py#L80) hold no logic: they run `BranchListing` or `BranchPrune` through `asyncio.run`.
 2. **Configuration:** `BoardFlow.harness()` loads `harness.yaml` and refuses a missing file or a board module that is off, in [`src/hscaffold/module/board/flow.py:53`](../../../src/hscaffold/module/board/flow.py#L53).
@@ -39,7 +39,7 @@ flowchart LR
   R --> G[core/git]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -162,7 +162,7 @@ uv run ruff check src tests
 uv run mypy src
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 17531 passed, 21 skipped.
 - [mypy](tests-evidences/mypy.txt): no issues found in 2591 source files.
@@ -170,7 +170,7 @@ uv run mypy src
 - [onto develop](tests-evidences/onto-develop.txt): the checks ran on the ticket's changes merged onto `origin/develop`.
 - [verdict.json](tests-evidences/verdict.json): every check passed.
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 None.
 

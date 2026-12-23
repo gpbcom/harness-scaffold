@@ -1,4 +1,4 @@
-# T9.09: Technical documentation and guides to write a pack or an adapter
+# 🎫 T9.09: Technical documentation and guides to write a pack or an adapter
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - Checks the pages against the code: signatures, links, paths and `hscaffold.` names. A changed signature fails a test.
 - Runs the guides as code: the sample pack and the sample adapter written in them are installed as a throw-away package, found by the registry and run against the real contract tests.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Site navigation:** the ten new pages are listed under "Technical documentation" in [`mkdocs.yml`](../../../mkdocs.yml#L54-L65), and [`tests/layout/documentation/test_site.py:33-44`](../../../tests/layout/documentation/test_site.py#L33-L44) lists them as `TECHNICAL_PAGES` so the navigation test requires them.
 2. **Reading a page:** `TechnicalPage` strips fenced blocks, then exposes headings, sections, fenced blocks, tables, links and backticked names, in [`tests/layout/documentation/technical/page/page.py:9`](../../../tests/layout/documentation/technical/page/page.py#L9). `missing_targets` resolves relative links on disk and repository URLs (`blob/develop/`) against the checkout, in [`page.py:97`](../../../tests/layout/documentation/technical/page/page.py#L97).
@@ -31,7 +31,7 @@ flowchart LR
   X --> A[abstract class]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -87,7 +87,7 @@ python3 .claude/scripts/tickets/ticket_tree.py docs --ticket T9.09
 
 The first checks the pages, the second runs the guides as code, the third checks this ticket's documents.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 22418 passed, 21 skipped.
 - [ruff check](tests-evidences/ruff-check.txt) and [ruff format](tests-evidences/ruff-format.txt): clean.
@@ -95,7 +95,7 @@ The first checks the pages, the second runs the guides as code, the third checks
 - [ticket refs](tests-evidences/ticket-refs.txt): clean.
 - [verdict](tests-evidences/verdict.json): all checks passed.
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - The ticket's assumptions: the scope covers four interfaces, and the Proposed items are built or written as proposed.
 - Workers' assumptions K01 to K15 and their decisions. K13's credentials claim is replaced: credential names are the closed `CredentialName` set, and whether an adapter may add its own is left open. This matches the code and REQ-T08-01.

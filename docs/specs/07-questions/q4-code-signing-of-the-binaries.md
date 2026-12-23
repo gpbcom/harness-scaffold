@@ -4,25 +4,25 @@
 
 **Status:** ❓ open
 
-## Question
+## ❓ Question
 
 Are the binaries signed (Apple notarisation, Windows Authenticode), and who pays for the certificates?
 
-## Why it matters
+## 💭 Why it matters
 
 Unsigned binaries trigger Gatekeeper and SmartScreen warnings; signing needs paid developer accounts and secrets in CI.
 
-## Options
+## ⚖️ Options
 
 - **Checksums and Sigstore signatures for every artefact first, platform signing once the owner opens the accounts (Proposed).**
 - Platform signing from 1.0.
 - No signing.
 
-## Owner
+## 🖋️ Owner
 
 The owner of Harness-Scaffold.
 
-## Answer
+## 🔑 Answer
 
 Open.
 

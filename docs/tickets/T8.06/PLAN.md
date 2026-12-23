@@ -24,7 +24,7 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [🏗️ Project-management tool interface](../../technical/interfaces/pm-tool.md)
 - [🏗️ Repository layout](../../technical/layout.md)
 - [🏗️ Architecture](../../technical/architecture.md)
-- [📌 I-T04-01 Project-management adapter interface](../../specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md)
+- [🔌 I-T04-01 Project-management adapter interface](../../specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md)
 - [🕶️ Privacy](../../specs/05-non-functional/privacy.md#measure)
 - [🔁 Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
 <!-- /ticket:specs -->
@@ -55,7 +55,7 @@ T8.06 delivers the run report (S-F8-01) and the filing of bugs, usability issues
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -85,7 +85,7 @@ T8.06 delivers the run report (S-F8-01) and the filing of bugs, usability issues
 | 6 | [K14](#k14) The QaReportRun runnable and its factory | 🐍 implementer | [K07](#k07), [K11](#k11), [K12](#k12), [K13](#k13) | [K15](#k15) |
 | 7 | [K15](#k15) READMEs of module/qa and model/module/qa for the filing and the report | 📝 doc-writer | [K08](#k08), [K09](#k09), [K10](#k10), [K11](#k11), [K12](#k12), [K13](#k13), [K14](#k14) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -156,7 +156,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the filing models FilingEntry, FilingSummary and their enums
 

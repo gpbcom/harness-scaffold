@@ -1,4 +1,4 @@
-# T4.07: CI pipeline per Git host
+# 🎫 T4.07: CI pipeline per Git host
 
 **Plan:** 🟢 Approved
 
@@ -9,16 +9,16 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T03-06](../../specs/03-technical/t03-git-host-adapters/requirements/req-t03-06-the-ci-pipeline-of-each-host.md)
+- [📌 REQ-T03-06](../../specs/03-technical/t03-git-host-adapters/requirements/req-t03-06-the-ci-pipeline-of-each-host.md)
 - [📌 REQ-T07-04: Drift check](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-04-drift-check.md)
 - [📜 D15: Managed files plus overrides](../../specs/06-decisions/product/d15-managed-files-plus-overrides.md)
 - [📜 D47: V2 keeps today's behaviour and asks when in doubt](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
 - [🔌 I-T03-01: Git host adapter interface](../../specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md)
-- [📄 T7 Templates and managed files](../../specs/03-technical/t07-templates-and-managed-files/README.md)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
+- [⚙️ T7 Templates and managed files](../../specs/03-technical/t07-templates-and-managed-files/README.md)
+- [Platforms](../../specs/05-non-functional/platforms.md#measure)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T4.07 makes `hscaffold init` write a working CI pipeline for GitHub, GitLab and Bitbucket, as a managed file listed in the manifest with its hash, and none for plain Git.
 
@@ -28,7 +28,7 @@ START CONDITION: this ticket can start only after T5.28 and T4.11 are merged. T5
 
 25 tasks: tests first (K02 to K10), then the code (K11 to K18), then the documents (K19 to K25). K01 adds the schema validator as a development dependency. Nothing in this plan was executed: the template contents, the action and image versions and the schema sources are to be proved by K10's tests.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The roadmap row cites REQ-T03-06 but no use case or business rule, so the acceptance criteria name the requirement's own criteria and D15.
 - Criterion 3 of REQ-T03-06 carries "only for what changed" as Proposed: it is left out of this ticket.
@@ -65,7 +65,7 @@ START CONDITION: this ticket can start only after T5.28 and T4.11 are merged. T5
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -103,7 +103,7 @@ START CONDITION: this ticket can start only after T5.28 and T4.11 are merged. T5
 | 5 | [K23](#k23) Document how an upgrade treats the pipeline | 📝 doc-writer | [K18](#k18) | none |
 | 5 | [K25](#k25) Update the READMEs of the contract and end-to-end tests | 📝 doc-writer | [K14](#k14), [K16](#k16) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -183,7 +183,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k02"></a>K02: Tests: the CI steps of the Python pack
 
@@ -1028,7 +1028,7 @@ Specifications: [REQ-T03-06](docs/specs/03-technical/t03-git-host-adapters/requi
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

@@ -4,11 +4,11 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Purpose
+## 🧭 Purpose
 
 A pin names one pack or one model catalogue a project uses, at one version. The lock file holds every pin with its source, signature and hash, so that two machines install the same bytes and a rollback is the previous pin ([D43](../../../06-decisions/technical/d43-workflows-as-provider-neutral-data.md), [REQ-T01-07](../../../03-technical/t01-engine-core/requirements/req-t01-07-packs-from-a-git-repository-versioned-signed-and-pinned.md)).
 
-## Fields
+## 🏷️ Fields
 
 | Field | Type | Required | Rule | Example |
 | --- | --- | --- | --- | --- |
@@ -23,13 +23,13 @@ A pin names one pack or one model catalogue a project uses, at one version. The 
 
 The field names are Proposed.
 
-## Relations
+## 🧬 Relations
 
 - Pinned in `harness.yaml` (`orchestrator.workflow`, `catalogues`, `packs`, `rules.packs`, Proposed keys) and recorded here.
 - The files a pack generates are in the manifest ([E-F3-01](e-f3-01-manifest-of-managed-files.md)), each with the pack's version and hash.
 - Written by [UC-F3-08](../use-cases/uc-f3-08-update-the-workflow-packs-and-model-catalogues.md) and [UC-F3-09](../use-cases/uc-f3-09-install-a-pack-from-a-git-repository.md).
 
-## Lifecycle
+## ♻️ Lifecycle
 
 | State | Meaning | Moved by |
 | --- | --- | --- |
@@ -40,19 +40,19 @@ The field names are Proposed.
 
 Each move follows a preview and the person's confirmation ([BR-F3-08](../business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md)).
 
-## Where it is stored
+## 📍 Where it is stored
 
 The lock file at the project root (Proposed: `hscaffold.lock`), committed with the project, and one in the user's folder for the global scope (Proposed: `~/.hscaffold/hscaffold.lock`). The packs themselves are in the pack store (Proposed: `.hscaffold/packs/`). It holds no credential.
 
-## Format and validation
+## 🛂 Format and validation
 
 YAML (Proposed), written with sorted keys, UTF-8, `\n` line endings. The engine validates it when it reads it: an unknown kind, a missing hash, a version that is a range, or a hash that does not match the store makes the commands refuse it, name the pack and the field, and write nothing.
 
-## Used by
+## 🔗 Used by
 
 [UC-F3-08](../use-cases/uc-f3-08-update-the-workflow-packs-and-model-catalogues.md), [UC-F3-09](../use-cases/uc-f3-09-install-a-pack-from-a-git-repository.md), [UC-F3-01](../use-cases/uc-f3-01-upgrade-the-engine-and-the-managed-files.md), [UC-F3-05](../use-cases/uc-f3-05-diagnose-an-installation.md).
 
-## Open questions
+## ❓ Open questions
 
 None.
 

@@ -1,6 +1,6 @@
-# T2.10: Question catalogue of the requirements interview, functional and technical, and its coverage of SimpleERP, progress
+# 🎫 T2.10: Question catalogue of the requirements interview, functional and technical, and its coverage of SimpleERP, progress
 
-**Status:** 🟡 Planned
+**Status:** 📋 Planned
 
 <!-- ticket:specs -->
 ## 📚 Specifications
@@ -21,7 +21,7 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📜 D3 Language packs](../../specs/06-decisions/product/d3-language-packs.md)
 <!-- /ticket:specs -->
 
-## 📝 Events
+## 📆 Events
 
 | Time | Event | By | Result |
 | --- | --- | --- | --- |

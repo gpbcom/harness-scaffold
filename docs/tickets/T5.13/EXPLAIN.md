@@ -1,4 +1,4 @@
-# T5.13: Specifications generated from `INTERVIEW.md` by writer and reviewer agents
+# 🎫 T5.13: Specifications generated from `INTERVIEW.md` by writer and reviewer agents
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - A ledger beside the specifications makes a second run change nothing, and a changed answer rewrites its own page.
 - A record that is not confirmed exits non-zero and writes nothing. No agent commits and the record is never written.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Registration:** the `spec` group adds the command, from [`src/hscaffold/command/spec/spec.py:96`](../../../src/hscaffold/command/spec/spec.py#L96). The command class is in [`src/hscaffold/command/spec/generation/generate.py:15`](../../../src/hscaffold/command/spec/generation/generate.py#L15), with its options in [`generate.py:61`](../../../src/hscaffold/command/spec/generation/generate.py#L61), and calls the module without logic.
 2. **Entry:** `SpecGeneration.generate()` at [`src/hscaffold/module/spec/generation/generation.py:519`](../../../src/hscaffold/module/spec/generation/generation.py#L519) builds the report and runs `_generate`, printing the message of any `SEException` and returning its exit code.
@@ -22,7 +22,7 @@
 9. **Further pages:** a page a writer makes beyond the listed ones is reviewed and checked like the others and kept in the ledger as `page:...`. `_remember` ([`generation.py:241`](../../../src/hscaffold/module/spec/generation/generation.py#L241)) records it, and drops it with a warning when its file vanished before acceptance ([`generation.py:263-267`](../../../src/hscaffold/module/spec/generation/generation.py#L263-L267)).
 10. **Report:** `write_pages` ([`report.py:45`](../../../src/hscaffold/module/spec/generation/report/report.py#L45)) lists what was created, updated and added, and `write_proposed` ([`report.py:68`](../../../src/hscaffold/module/spec/generation/report/report.py#L68)) names what the specifications only propose.
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -106,14 +106,14 @@ uv run pytest tests/convention -n 2
 
 The first runs the generation tests, the second the convention rules over the new files.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 30114 passed, 39 skipped.
 - [mypy](tests-evidences/mypy.txt), [ruff check](tests-evidences/ruff-check.txt) and [ruff format](tests-evidences/ruff-format.txt): the checks on the ticket's files.
 - [Merged onto develop](tests-evidences/onto-develop.txt): the checks ran on the commit that holds origin/develop.
 - [Structure with open tickets](tests-evidences/structure-with-open-tickets.txt), [ticket references](tests-evidences/ticket-refs.txt), [plan view](tests-evidences/plan-view.txt), [planner facts](tests-evidences/planner-facts.md), [review findings](tests-evidences/review-findings.json) and [verdict](tests-evidences/verdict.json).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 None.
 

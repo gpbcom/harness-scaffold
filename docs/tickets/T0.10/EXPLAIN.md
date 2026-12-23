@@ -1,4 +1,4 @@
-# T0.10: First frozen binary built by cx_Freeze on the three operating systems
+# 🎫 T0.10: First frozen binary built by cx_Freeze on the three operating systems
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - Adds a CI job that freezes on Linux, macOS and Windows, runs the build with no Python on its path and uploads it.
 - Keeps cx_Freeze out of the default install, in its own dependency group.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **The freeze group:** cx_Freeze lives in its own group, so the usual `uv sync` never installs it, in [`pyproject.toml:35`](../../../pyproject.toml#L35).
 2. **The CI job starts:** one `freeze` job runs on a matrix of the three runners, none stopping the others, in [`.github/workflows/ci.yml:68-75`](../../../.github/workflows/ci.yml#L68-L75).
@@ -35,7 +35,7 @@ flowchart LR
     D --> F[upload artefact]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -79,7 +79,7 @@ HSCAFFOLD_FROZEN_BUILD=build/freeze uv run --no-sync pytest tests/packaging/free
 
 The first command runs the unfrozen tests, and the binary tests skip. The second freezes. The third runs the binary tests on the build, as the CI job does.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 1364 passed, 10 skipped (the ten binary tests).
 - [Harness pytest](tests-evidences/pytest-harness.txt): 2507 passed.
@@ -87,7 +87,7 @@ The first command runs the unfrozen tests, and the binary tests skip. The second
 - [Ticket references](tests-evidences/ticket-refs.txt), [the plan view](tests-evidences/plan-view.txt) and [the run onto develop](tests-evidences/onto-develop.txt): clean.
 - [Planner facts](tests-evidences/planner-facts.md): the facts the plan relied on.
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 None.
 

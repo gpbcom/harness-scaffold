@@ -1,4 +1,4 @@
-# T9.14: Telemetry, opt-in and off by default
+# 🎫 T9.14: Telemetry, opt-in and off by default
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -10,7 +10,7 @@
 - A command queues its event when it ends. The next command delivers the queue from a daemon thread that nobody waits for, so a slow or unreachable collector changes neither the output nor the exit code.
 - `HSCAFFOLD_TELEMETRY=off`, a `CI` run or an input that is no terminal turns everything off.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **The entry point:** `HscaffoldCommand` builds one shared `Telemetry`, in [`src/hscaffold/command/hscaffold.py:67`](../../../src/hscaffold/command/hscaffold.py#L67), and `main` runs every command through `Telemetry.guard` around `ErrorReport.guard`, in [`src/hscaffold/command/hscaffold.py:144`](../../../src/hscaffold/command/hscaffold.py#L144).
 2. **Before the command:** `guard` calls `_begin`, in [`src/hscaffold/module/telemetry/telemetry.py:243`](../../../src/hscaffold/module/telemetry/telemetry.py#L243). With the key not on it removes the record, with the switch off it clears the queued events, and otherwise it keeps the delivery pending until the command is named.
@@ -37,7 +37,7 @@ sequenceDiagram
     T-->>M: same code
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -134,7 +134,7 @@ uv run ruff check src/hscaffold tests
 uv run mypy src/hscaffold
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): the full run is green, 19358 passed.
 - [mypy](tests-evidences/mypy.txt): clean.
@@ -143,7 +143,7 @@ uv run mypy src/hscaffold
 - [ticket references](tests-evidences/ticket-refs.txt) and [structure with open tickets](tests-evidences/structure-with-open-tickets.txt): pass.
 - [verdict](tests-evidences/verdict.json): every check passed.
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - The roadmap row names no use case or rule, so the criteria cite REQ-T01-08 and D50.
 - The key `telemetry`, `HSCAFFOLD_TELEMETRY`, the outcome classes and the system family are kept as Proposed.

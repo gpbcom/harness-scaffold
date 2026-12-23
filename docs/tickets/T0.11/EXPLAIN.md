@@ -1,4 +1,4 @@
-# T0.11: README skeleton with the logo placeholder, and the MkDocs Material site skeleton
+# 🎫 T0.11: README skeleton with the logo placeholder, and the MkDocs Material site skeleton
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - A MkDocs Material site skeleton builds with `uv run mkdocs build --strict`: a home page, a manual home, an install page, one empty chapter for each of F1 to F11 and a technical home, all in the navigation.
 - The site shows the logo mark placeholder, and the specifications, tickets and READMEs are left out of it.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **The README header and note:** the centred block holds the placeholder logo [`assets/logo.svg`](../../../assets/logo.svg), the title, the badges and the pitch, in [`README.md:1-16`](../../../README.md#L1-L16). The status note that tells the reader the engine is in P0 is in [`README.md:18-20`](../../../README.md#L18-L20).
 2. **The README sections:** 13 `##` sections follow, from [`README.md:22`](../../../README.md#L22) (Table of contents) to [`README.md:229`](../../../README.md#L229) (Licence). Quick start has the sub-headings Prerequisites, Install and First run, from [`README.md:78`](../../../README.md#L78). The Security sentence says secrets "will be" read from the keyring or the environment (coming in P4), in [`README.md:225-227`](../../../README.md#L225-L227).
@@ -21,7 +21,7 @@
 8. **The dependencies:** `mkdocs>=1.6` and `mkdocs-material>=9.5,<9.7` join the dev group in [`pyproject.toml:26-27`](../../../pyproject.toml#L26-L27), and `/site/` is ignored in [`.gitignore:23-24`](../../../.gitignore#L23-L24).
 9. **The tests:** the session fixture [`tests/layout/documentation/conftest.py:15`](../../../tests/layout/documentation/conftest.py#L15) builds the site once, with `--strict`, into a temporary folder. [`tests/layout/documentation/test_documentation_site.py:16`](../../../tests/layout/documentation/test_documentation_site.py#L16) checks the configuration, the navigation, the build, the excluded folders and that the built logo is byte for byte [`assets/logo-mark.svg`](../../../assets/logo-mark.svg) ([`test_documentation_site.py:121-127`](../../../tests/layout/documentation/test_documentation_site.py#L121-L127)). [`tests/layout/documentation/test_root_readme.py:10`](../../../tests/layout/documentation/test_root_readme.py#L10) checks the header, the note, the sections in order, the Mermaid fence, the footer, the links and the absence of em dashes.
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -71,7 +71,7 @@ uv run ruff check src tests
 
 The build prints no warning. The tests check the README and the site.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [Pytest](tests-evidences/pytest.txt): 1385 passed, 10 skipped.
 - [Pytest of the harness](tests-evidences/pytest-harness.txt): 2507 passed.
@@ -79,7 +79,7 @@ The build prints no warning. The tests check the README and the site.
 - [Ruff format](tests-evidences/ruff-format.txt) and [mypy](tests-evidences/mypy.txt): run on the ticket's files.
 - [Ticket references](tests-evidences/ticket-refs.txt), [the plan view](tests-evidences/plan-view.txt), [the check onto develop](tests-evidences/onto-develop.txt) and the [planner facts](tests-evidences/planner-facts.md).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 None.
 

@@ -1,10 +1,10 @@
 🏠 [Harness-Scaffold specifications](../README.md) › 📏 [Non-functional requirements](README.md) › 🧹 Maintainability
 
-# 🧹 Maintainability
+# 🎚️ Maintainability
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 1. **NFR-MAINT-01.** The engine's own code must follow SimpleERP's `AGENT.md`, enforced by convention tests that run in CI, so that a broken file fails before it is merged.
 2. **NFR-MAINT-02.** A language, a Git host, a project-management tool or an AI coding tool must be added by a pack or an adapter found through the registry, never by a change to the engine: the engine holds no list of their names.
@@ -17,11 +17,11 @@
 9. **NFR-MAINT-09.** The versions of the tools that an adapter or a pack was written for must be named and checked by the doctor, so that a change in an AI coding tool or a host API is found by a failing check and not by a user.
 10. **NFR-MAINT-10.** What V2 adds must keep today's behaviour by default: every new key is optional and defaults to today's behaviour, and a new check never refuses, blocks or rewrites, nor changes an exit code that today's behaviour gives, but asks a clarification question ([D47](../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)), the one exception being a verified assignee ([D44](../06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md)).
 
-## Why
+## 💭 Why
 
 The tool is meant to outlive its first four AI coding tools and its first two languages ([D3](../06-decisions/product/d3-language-packs.md), [D21](../06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md)). Adding Go, GitLab-like hosts or a fifth AI tool must be a package, and the engine written with the rules that its Python pack ships proves them ([REQ-T01-05](../03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md), [REQ-T01-06](../03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md), [REQ-T02-01](../03-technical/t02-language-packs/requirements/req-t02-01-a-language-is-added-by-a-pack-never-by-changing-the-engine.md), [REQ-T05-01](../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-01-one-interface-for-every-ai-coding-tool.md)). AI tools change their command lines often, so contract suites and the doctor's version check make a break visible ([UC-F3-05](../02-functional/f03-harness-lifecycle/use-cases/uc-f3-05-diagnose-an-installation.md)). SimpleERP will move onto the engine, so a regression costs two projects ([D26](../06-decisions/vision/d26-simpleerp-moves-onto-the-engine.md)).
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. (NFR-MAINT-01) Given a file with two classes, a folder with six Python files, a method outside its banner or an async method before a sync one, when `pytest tests/convention` runs, then each fails once, named ([REQ-T01-06](../03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md)).
 2. (NFR-MAINT-01) Given a new package under `src/hscaffold/`, when the conventions run, then they cover it with no change to the tests ([REQ-T01-06](../03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md)).
@@ -40,23 +40,23 @@ The tool is meant to outlive its first four AI coding tools and its first two la
 15. (NFR-MAINT-10) Given a project whose `harness.yaml` holds none of the keys of V2, when a V2 ticket is merged, then every test that passed before it passes unchanged, and the commands give the same output and the same exit codes ([D47](../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
 16. (NFR-MAINT-10) Given a specification page with a vague word, a term missing from the glossary or two contradicting values, when `spec check` runs, then the finding is a clarification question or, with no terminal, a warning, and the exit code is the one the run had without the check ([BR-F4-08](../02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)).
 
-## Measure
+## <a id="measure"></a>📊 Measure
 
 Rules of `AGENT.md` with a convention test and a broken fixture: all that a test can judge. Violations on the main branch: 0. Names of packs and adapters in the engine's code: 0. Adapters and packs passing their contract suite: all, on the three systems. Commands with a second-run test: all. Fields with a good-value and a bad-value test: 100 percent. Folders with a README that passes its check: all. Tests that passed before a V2 ticket and fail after it: 0. Exit codes changed by a new check: 0.
 
-## Priority
+## 🚦 Priority
 
 Must for NFR-MAINT-01, 02, 03, 04, 05, 07 and 10. Should for NFR-MAINT-06, 08 and 09.
 
-## Capabilities served
+## 🔗 Capabilities served
 
 [T1](../03-technical/t01-engine-core/README.md), [T2](../03-technical/t02-language-packs/README.md), [T3](../03-technical/t03-git-host-adapters/README.md), [T4](../03-technical/t04-project-management-adapters/README.md), [T5](../03-technical/t05-ai-coding-tool-adapters/README.md), [T7](../03-technical/t07-templates-and-managed-files/README.md), [T11](../03-technical/t11-documentation/README.md), [F3](../02-functional/f03-harness-lifecycle/README.md), [F4](../02-functional/f04-specifications/README.md), [F7](../02-functional/f07-rules-and-enforcement/README.md).
 
-## Tests
+## 🧪 Tests
 
 `tests/convention/` runs on the repository and on broken fixtures ([P0](../00-vision/roadmap/phases/01-p0-foundations.md), ticket T0.02). `tests/contract/` runs on every registered pack and adapter. `tests/extension/registry/` installs a throw-away package. The existing tests run unchanged after every V2 ticket. The documentation job builds the guides' examples. All run on the three systems.
 
-## Open questions
+## ❓ Open questions
 
 [D34](../06-decisions/technical/d34-bootstrap-harness-copied-from-simpleerp.md) (the bootstrap harness that enforces the rules while the engine is built), [D47](../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md) (the compatibility rule of V2).
 

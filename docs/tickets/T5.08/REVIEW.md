@@ -1,10 +1,10 @@
-# T5.08: Review note
+# 🎫 T5.08: Review note
 
 **Verdict:** ✅ Approved · **Branch:** `feature/T5.08`
 
 Round 2 checked only the three blocking findings of round 1 and the diff that fixes them. All three are resolved, and the fixes introduce no blocking defect. I read the code and the kept evidence; I did not run the tests again.
 
-## What changed
+## 🆕 What changed
 
 - The done check copies the ticket's own files into a clean tree beside the checkout, merges them onto `origin/develop`, runs the language packs' commands there, then removes the tree.
 - Each command's exit code is its verdict. A failed step does not stop the next ones, except that a failed install makes the rest of its pack not applicable.
@@ -12,7 +12,7 @@ Round 2 checked only the three blocking findings of round 1 and the diff that fi
 - **Fixed in this round:** failures are read from the output after its colour codes are removed and its secrets masked, so a masked token no longer reaches the report or the terminal.
 - **Fixed in this round:** the done check on a generated TypeScript project now runs in the `typescript-pack` CI job.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 | Criterion | Evidence | Result |
 | --- | --- | --- |
@@ -25,21 +25,21 @@ Round 2 checked only the three blocking findings of round 1 and the diff that fi
 
 On criterion 6, a feature pull request runs CI on Linux only. Windows and macOS run at night, on a release, or with the `full-matrix` label. Add that label to this pull request to see them before the merge.
 
-## Look at first
+## 🔦 Look at first
 
 - **Secrets, read line by line:** `clean` and the constructor in `src/hscaffold/module/ticket/done/check/evidence/evidence.py`, and `_execute` in `src/hscaffold/module/ticket/done/check/gate/gate.py`. Only environment variables ending in `_TOKEN`, `_SECRET`, `_PASSWORD` or `_API_KEY`, with at least 8 characters, are registered for masking. The keyring is deliberately not read.
 - **The clean tree:** `src/hscaffold/module/ticket/done/check/tree/tree.py`. It copies, merges and removes files, and must never move the main checkout.
 - **Reading the failures:** `_line_number` and `_located` in `src/hscaffold/module/ticket/done/check/output/output.py`. They explain a failure and never decide a verdict.
 - **The CI job:** the last step of `typescript-pack` in `.github/workflows/ci.yml`.
 
-## Assumptions accepted
+## 🧐 Assumptions accepted
 
 - The fix rounds, the document checks and the `hscaffold ticket check` command are left to later tickets: accepted, the roadmap row does not deliver them and the README says they are not built.
 - The pack interface is used as written, with the toolchain's commands when a pack declares no check: accepted, `PythonPack.checks` returns nothing yet.
 - "Three systems" means Windows, macOS and Linux: accepted, UC-F5-05 criterion 7 says so.
 - No non-functional measure applies: accepted.
 
-## Follow-ups
+## 🔜 Follow-ups
 
 - `pytest-typescript.txt` shows only `2 passed in 6.20s`. Keep the command and the test names in it next time.
 - `src/hscaffold/module/ticket/README.md`: say that failures are read from the masked text, and that a line below 1 is dropped.

@@ -1,4 +1,4 @@
-## Review of T3.35 (round 2, confirm fixes)
+## 🔍 Review of T3.35 (round 2, confirm fixes)
 
 **Verdict:** approve. Nothing is blocking.
 

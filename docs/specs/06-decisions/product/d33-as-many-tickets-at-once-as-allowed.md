@@ -4,24 +4,24 @@
 
 **Status:** ✅ decided by the owner on 2026-12-03
 
-## Context
+## 🗺️ Context
 
 [Q2](../../07-questions/q2-dates-and-pace-of-the-roadmap.md) asked when the roadmap starts, how long a sprint is and how many tickets run at once. The phase pages held two-week sprints waiting for dates.
 
-## Options
+## ⚖️ Options
 
 - Two-week sprints from the day the specifications are approved, at the pace SimpleERP's harness reached.
 - Phases without dates, ordered only.
 
-## Choice
+## 🔑 Choice
 
 The owner answered: "As many ticket as possible, customizable." As many tickets run at once as the start rule ([BR-F5-08](../../02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md)) and the machine's limits ([BR-F5-09](../../02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md)) allow, and the team can cap it. This holds for Harness-Scaffold's own roadmap and for every project that uses it.
 
-## Decided by
+## 🖋️ Decided by
 
 The owner, on 2026-12-03, answering Q2.
 
-## Consequences
+## 🌱 Consequences
 
 - Amended by [D48](d48-each-ticket-names-its-real-prerequisites.md) on 2026-12-11: a sprint groups tickets for reading, and a ticket's prerequisites are the tickets that build what it uses, not the sprint before.
 - Amended by [D52](d52-tickets-that-share-only-mergeable-files-run-at-once.md) on 2026-12-15: two tickets that share only mergeable files run at once.
@@ -29,7 +29,7 @@ The owner, on 2026-12-03, answering Q2.
 - A new key, `tickets.max_running` (Proposed), caps the tickets running at once in a project; by default it is unset, so only the start rule and the limits `orchestrator.max_agents`, `orchestrator.max_cpu_percent`, `orchestrator.max_memory_percent` and `orchestrator.heavy_slots` hold ([REQ-T06-08](../../03-technical/t06-orchestrator/requirements/req-t06-08-limits-on-agents-cpu-and-memory.md)). Each can be set in `harness.yaml`, and narrowed in a person's own settings ([E-F9-05](../../02-functional/f09-team-collaboration/data/e-f9-05-personal-settings.md)).
 - The phase pages say so in place of the two-week sprints.
 
-## Related
+## 🔗 Related
 
 [F5 Tickets](../../02-functional/f05-tickets/README.md), [T6 Orchestrator](../../03-technical/t06-orchestrator/README.md), [the roadmap](../../00-vision/roadmap/README.md)
 

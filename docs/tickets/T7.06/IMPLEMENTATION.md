@@ -1,8 +1,8 @@
-# T7.06: Implementation choices
+# 🎫 T7.06: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - Every bad value of a model raises its own `SE` exception, and no class holds more than one entity per file ([`AGENT.md`](../../../AGENT.md)).
 - A raise is preceded by an ERROR log, and only `_unsupported` is exempt from that scanner ([`AGENT.md`](../../../AGENT.md)).
@@ -11,24 +11,24 @@
 - Non-interactive mode asks nothing, and a rule with no decision stays proposed and out (AC 3).
 - The review must not leak a secret, so statements are never logged ([`src/hscaffold/module/adoption/review/interaction/statement.py`](../../../src/hscaffold/module/adoption/review/interaction/statement.py)).
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | Reading the review file with lines | Compose YAML nodes, then construct values per node | A custom Loader that stores lines | Values are built node by node |
-| [D2](#d2) | Writing the review file | `mkstemp` in the target folder, then `os.replace` | `Path.write_text` | Manual cleanup of the temporary file |
-| [D3](#d3) | Locating a model error | A `FIELD_BY_ERROR` map | Parse the field out of the message | The map follows the model's exceptions by hand |
-| [D4](#d4) | Model validation | Own before-mode checks and an after validator for cross-field rules | Pydantic coercion | The config block is repeated |
-| [D5](#d5) | Rebuilding rules | Validate `model_dump` with the changed fields | `model_copy(update=...)` | Every field is re-validated |
-| [D6](#d6) | What counts as waiting | Total minus accepted minus rejected | Count rules without a decision | A confirmed rule held by a conflict counts as waiting |
-| [D7](#d7) | ReviewView and the marker | Plain class, `(x)` marker | A `TerminalView` subclass and `[x]` | The marker differs from the screen page |
-| [D8](#d8) | Logging before raising | ERROR inline at each raise | A helper that logs and returns | The logging is repeated |
-| [D9](#d9) | Conflict round | One `_ask_rule` helper and a recheck before each rule | Duplicate the key handling | One extra ledger call per rule |
-| [D10](#d10) | Review step structure | One helper per branch | One long `review()` | More methods |
-| [D11](#d11) | Conflict line input | Accepts rules or ids | Rules only | A vaguer contract and "unknown" citations |
-| [D12](#d12) | README diagrams | Dashed links in the flow, prose steps, one class diagram | Separate diagrams or a table | A larger diagram and more prose |
+| [📜 D1](#d1) | Reading the review file with lines | Compose YAML nodes, then construct values per node | A custom Loader that stores lines | Values are built node by node |
+| [📜 D2](#d2) | Writing the review file | `mkstemp` in the target folder, then `os.replace` | `Path.write_text` | Manual cleanup of the temporary file |
+| [📜 D3](#d3) | Locating a model error | A `FIELD_BY_ERROR` map | Parse the field out of the message | The map follows the model's exceptions by hand |
+| [📜 D4](#d4) | Model validation | Own before-mode checks and an after validator for cross-field rules | Pydantic coercion | The config block is repeated |
+| [📜 D5](#d5) | Rebuilding rules | Validate `model_dump` with the changed fields | `model_copy(update=...)` | Every field is re-validated |
+| [📜 D6](#d6) | What counts as waiting | Total minus accepted minus rejected | Count rules without a decision | A confirmed rule held by a conflict counts as waiting |
+| [📜 D7](#d7) | ReviewView and the marker | Plain class, `(x)` marker | A `TerminalView` subclass and `[x]` | The marker differs from the screen page |
+| [📜 D8](#d8) | Logging before raising | ERROR inline at each raise | A helper that logs and returns | The logging is repeated |
+| [📜 D9](#d9) | Conflict round | One `_ask_rule` helper and a recheck before each rule | Duplicate the key handling | One extra ledger call per rule |
+| [📜 D10](#d10) | Review step structure | One helper per branch | One long `review()` | More methods |
+| [📜 D11](#d11) | Conflict line input | Accepts rules or ids | Rules only | A vaguer contract and "unknown" citations |
+| [📜 D12](#d12) | README diagrams | Dashed links in the flow, prose steps, one class diagram | Separate diagrams or a table | A larger diagram and more prose |
 
-## <a id="d1"></a>D1: Reading the review file with lines
+## <a id="d1"></a>📜 D1: Reading the review file with lines
 
 **Chosen:** `yaml.compose` for nodes and lines, then `SafeLoader.construct_object` per node · **Where:** [`src/hscaffold/module/adoption/review/file/file.py:110`](../../../src/hscaffold/module/adoption/review/file/file.py#L110) · **Source:** K11
 
@@ -42,7 +42,7 @@
 
 **Revisit when:** the review file grows large enough for two passes to matter. No measurement was made.
 
-## <a id="d2"></a>D2: Writing the review file
+## <a id="d2"></a>📜 D2: Writing the review file
 
 **Chosen:** `tempfile.mkstemp` in the target folder, `os.replace`, temporary file removed on `OSError` · **Where:** [`src/hscaffold/module/adoption/review/file/file.py:222`](../../../src/hscaffold/module/adoption/review/file/file.py#L222) · **Source:** K11
 
@@ -56,7 +56,7 @@
 
 **Revisit when:** a shared atomic-write helper exists in `core`.
 
-## <a id="d3"></a>D3: Locating a model error
+## <a id="d3"></a>📜 D3: Locating a model error
 
 **Chosen:** a `ClassVar` map from error class to kebab-case key · **Where:** [`src/hscaffold/module/adoption/review/file/file.py:53`](../../../src/hscaffold/module/adoption/review/file/file.py#L53) · **Source:** K11
 
@@ -69,7 +69,7 @@
 
 **Revisit when:** the model exceptions carry their field name.
 
-## <a id="d4"></a>D4: Model validation
+## <a id="d4"></a>📜 D4: Model validation
 
 **Chosen:** mirror `ExtractedRule`: before-mode validators per field, the status-dependent rules in an after validator · **Where:** [`src/hscaffold/model/module/adoption/review/decision/decision.py:173`](../../../src/hscaffold/model/module/adoption/review/decision/decision.py#L173) · **Source:** K09
 
@@ -86,7 +86,7 @@ The outcome's accepted check ([`outcome.py:133`](../../../src/hscaffold/model/mo
 
 **Revisit when:** a second review model needs the same config.
 
-## <a id="d5"></a>D5: Rebuilding rules
+## <a id="d5"></a>📜 D5: Rebuilding rules
 
 **Chosen:** `_rebuilt` validates `model_dump(by_alias=False)` with the changed fields · **Where:** [`src/hscaffold/module/adoption/review/ledger/ledger.py:47`](../../../src/hscaffold/module/adoption/review/ledger/ledger.py#L47) · **Source:** K12
 
@@ -100,7 +100,7 @@ The outcome's accepted check ([`outcome.py:133`](../../../src/hscaffold/model/mo
 
 **Revisit when:** a rule list is large enough for validation to show in a profile.
 
-## <a id="d6"></a>D6: What counts as waiting
+## <a id="d6"></a>📜 D6: What counts as waiting
 
 **Chosen:** `waiting = total - accepted - rejected` · **Where:** [`src/hscaffold/module/adoption/review/ledger/ledger.py:218`](../../../src/hscaffold/module/adoption/review/ledger/ledger.py#L218) · **Source:** K12
 
@@ -113,7 +113,7 @@ The outcome's accepted check ([`outcome.py:133`](../../../src/hscaffold/model/mo
 
 **Revisit when:** the review of a large rule set is slow.
 
-## <a id="d7"></a>D7: ReviewView and the marker
+## <a id="d7"></a>📜 D7: ReviewView and the marker
 
 **Chosen:** a plain class with a `console` attribute, `write` for the help line when it fits, and `(x)` for confirmed and edited · **Where:** [`src/hscaffold/module/adoption/review/view/view.py:117`](../../../src/hscaffold/module/adoption/review/view/view.py#L117) · **Source:** K13, K05
 
@@ -128,7 +128,7 @@ The outcome's accepted check ([`outcome.py:133`](../../../src/hscaffold/model/mo
 
 **Revisit when:** the owner of S-F2-02 rules on the marker, or `core/terminal` gets a check-box marker.
 
-## <a id="d8"></a>D8: Logging before raising
+## <a id="d8"></a>📜 D8: Logging before raising
 
 **Chosen:** an ERROR log inline at each raise, `_error` only builds the exception · **Where:** [`src/hscaffold/module/adoption/review/file/file.py:75`](../../../src/hscaffold/module/adoption/review/file/file.py#L75) · **Source:** K11
 
@@ -142,7 +142,7 @@ The outcome's accepted check ([`outcome.py:133`](../../../src/hscaffold/model/mo
 
 **Revisit when:** the scanner learns another exempt helper.
 
-## <a id="d9"></a>D9: Conflict round
+## <a id="d9"></a>📜 D9: Conflict round
 
 **Chosen:** `_ask_rule` shared by both passes, with `unresolved_conflicts` rechecked before each rule · **Where:** [`src/hscaffold/module/adoption/review/interaction/interaction.py:196`](../../../src/hscaffold/module/adoption/review/interaction/interaction.py#L196) · **Source:** K14
 
@@ -159,7 +159,7 @@ Group confirmation ([`_confirm_group`](../../../src/hscaffold/module/adoption/re
 
 **Revisit when:** a rule set with many conflicts makes the recheck slow.
 
-## <a id="d10"></a>D10: Review step structure
+## <a id="d10"></a>📜 D10: Review step structure
 
 **Chosen:** one helper per branch (`_unattended`, `_interactive`, `_cancelled`, `_applied`), so that `review()` only dispatches; the non-interactive warnings map ids back to rules · **Where:** [`src/hscaffold/module/adoption/review/review.py:74`](../../../src/hscaffold/module/adoption/review/review.py#L74) · **Source:** K15, K16
 
@@ -174,7 +174,7 @@ Group confirmation ([`_confirm_group`](../../../src/hscaffold/module/adoption/re
 
 **Revisit when:** a branch grows.
 
-## <a id="d11"></a>D11: Conflict line input
+## <a id="d11"></a>📜 D11: Conflict line input
 
 **Chosen:** `conflict_line(Union[ExtractedRule, str], ...)` · **Where:** [`src/hscaffold/module/adoption/review/view/view.py:254`](../../../src/hscaffold/module/adoption/review/view/view.py#L254) · **Source:** K13
 
@@ -187,7 +187,7 @@ Group confirmation ([`_confirm_group`](../../../src/hscaffold/module/adoption/re
 
 **Revisit when:** the first follow-up of EXPLAIN.md is done.
 
-## <a id="d12"></a>D12: README diagrams
+## <a id="d12"></a>📜 D12: README diagrams
 
 **Chosen:** dashed links from the extraction stages to merge and review, a cancelled exit node, prose steps linked to files, and one class diagram for the review models · **Where:** [`src/hscaffold/module/adoption/README.md`](../../../src/hscaffold/module/adoption/README.md) · **Source:** K17
 
@@ -201,7 +201,7 @@ Group confirmation ([`_confirm_group`](../../../src/hscaffold/module/adoption/re
 
 **Revisit when:** T7.07 adds the installation step.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 - A conflict pair is resolved once one rule is rejected and the other decided: supports [D6](#d6) and [D9](#d9).
 - A model error is located at its key's line, else the entry's: supports [D1](#d1) and [D3](#d3).

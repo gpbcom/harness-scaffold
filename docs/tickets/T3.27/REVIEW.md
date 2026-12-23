@@ -1,4 +1,4 @@
-## Review T3.27: confirm fixes, round 1
+## 🔍 Review T3.27: confirm fixes, round 1
 
 **Verdict:** Approved. Both blocking findings from the previous run are resolved, and the fix diff adds no new blocking defect.
 

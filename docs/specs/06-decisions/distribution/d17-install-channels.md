@@ -4,28 +4,28 @@
 
 **Status:** ✅ decided by the owner on 2026-12-03
 
-## Context
+## 🗺️ Context
 
 The tool must install easily on Windows, macOS and Linux; cx_Freeze binaries are attached to every release.
 
-## Options
+## ⚖️ Options
 
 The owner could pick any of PyPI, a Homebrew tap, winget and Scoop, and install scripts.
 
-## Choice
+## 🔑 Choice
 
 `hscaffold` is distributed as cx_Freeze binaries on every GitHub release, on PyPI (`uv tool`, `pipx`), through a Homebrew tap, winget and Scoop, and by install scripts for shells and PowerShell.
 
-## Decided by
+## 🖋️ Decided by
 
 The owner, in the founding interview of 2026-12-03 ([record](../../../INTERVIEW.md)).
 
-## Consequences
+## 🌱 Consequences
 
 - One release pipeline produces every channel ([T10](../../03-technical/t10-distribution/README.md)).
 - Code signing is open: [Q4](../../07-questions/q4-code-signing-of-the-binaries.md).
 
-## Related
+## 🔗 Related
 
 [T10 Distribution](../../03-technical/t10-distribution/README.md)
 

@@ -1,4 +1,4 @@
-# T3.26: Rule packs, rules turned off with their reason, and adoption backlogs
+# 🎫 T3.26: Rule packs, rules turned off with their reason, and adoption backlogs
 
 **Plan:** 🟢 Approved
 
@@ -9,12 +9,12 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [UC-F7-09](../../specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-09-choose-the-rule-packs-of-a-project.md)
-- [E-F7-04](../../specs/02-functional/f07-rules-and-enforcement/data/e-f7-04-rule-pack.md)
-- [BR-F7-05](../../specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-05-language-rules-come-from-the-language-packs.md)
-- [BR-F7-08](../../specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-08-a-new-rule-on-existing-code-starts-as-a-warning.md)
-- [BR-F7-06](../../specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-06-every-rule-proves-itself-on-its-examples.md)
-- [REQ-T01-07](../../specs/03-technical/t01-engine-core/requirements/req-t01-07-packs-from-a-git-repository-versioned-signed-and-pinned.md)
+- [📝 UC-F7-09](../../specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-09-choose-the-rule-packs-of-a-project.md)
+- [🗃️ E-F7-04](../../specs/02-functional/f07-rules-and-enforcement/data/e-f7-04-rule-pack.md)
+- [📏 BR-F7-05](../../specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-05-language-rules-come-from-the-language-packs.md)
+- [📏 BR-F7-08](../../specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-08-a-new-rule-on-existing-code-starts-as-a-warning.md)
+- [📏 BR-F7-06](../../specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-06-every-rule-proves-itself-on-its-examples.md)
+- [📌 REQ-T01-07](../../specs/03-technical/t01-engine-core/requirements/req-t01-07-packs-from-a-git-repository-versioned-signed-and-pinned.md)
 - [🗃️ E-F7-01 Rule](../../specs/02-functional/f07-rules-and-enforcement/data/e-f7-01-rule.md)
 - [🗃️ E-F3-04 Pack pin and lock](../../specs/02-functional/f03-harness-lifecycle/data/e-f3-04-pack-pin-and-lock.md)
 - [📜 D45 Rules in any language, and rule packs](../../specs/06-decisions/product/d45-rules-in-any-language-and-rule-packs.md)
@@ -22,11 +22,11 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [🔌 I-T01-02 harness.yaml schema](../../specs/03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T3.26 adds the rule packs a project chooses, the rules turned off with their reason, and the adoption backlogs. Tests come first: the fourteen test tasks are all in wave 1. One of them writes the shared test project, and the four flow test tasks that use it carry its interface in their briefs, since it is written beside them. The code is built in layers: the pack models, the optional keys `rules.packs`, `rules.dir` and `rules.start-severity`, the new finding kinds and the backlogs in the report, the removals in the index, page and registry classes, then the module `src/hscaffold/module/rule/pack/` (content and proof, backlog, project files, language rules, install, removal, check), and last the command group `hscaffold rule pack add|off|update|remove`. A project with no `rules.packs` reads, runs and writes exactly what it does today. Fetching, signing and pinning stay in `PackSource` (T3.27), and running an enforcer stays in `RuleEnforcer` (T3.23). Four README tasks close the plan. Two of those READMEs are held by other tickets, `src/hscaffold/module/rule/README.md` by T5.28 and `src/hscaffold/command/README.md` by T5.07, so the run waits for both to merge.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The ticket graph names T3.02, T3.23 and T3.27 as prerequisites, so the pack fetch, the lock and the enforcer proof are used as those tickets deliver them, not rebuilt here.
 - The command names `hscaffold rule pack add|off|update|remove` and the keys `rules.packs`, `rules.dir` and `rules.start-severity` are Proposed in the specifications, taken as written.
@@ -63,7 +63,7 @@ T3.26 adds the rule packs a project chooses, the rules turned off with their rea
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -111,7 +111,7 @@ T3.26 adds the rule packs a project chooses, the rules turned off with their rea
 | 9 | [K30](#k30) README of the rules module | 📝 doc-writer | [K26](#k26), [K27](#k27) | none |
 | 9 | [K31](#k31) README of the commands | 📝 doc-writer | [K27](#k27) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -225,7 +225,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Shared test project and local pack builder for the rule pack tests
 
@@ -1693,7 +1693,7 @@ Specifications: UC-F7-09 (docs/specs/02-functional/f07-rules-and-enforcement/use
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

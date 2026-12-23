@@ -1,4 +1,4 @@
-## Review: T4.08, round 2 (confirm fixes)
+## 🔍 Review: T4.08, round 2 (confirm fixes)
 
 **Verdict:** 🟢 Approved. The one blocking finding from round 1 is fixed, and the fix adds no blocking defect.
 

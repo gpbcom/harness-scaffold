@@ -1,4 +1,4 @@
-# T1.10 plan: `upgrade`, `uninstall` and `doctor`
+# 🎫 T1.10 plan: `upgrade`, `uninstall` and `doctor`
 
 **Plan:** 🟢 Approved
 
@@ -20,14 +20,14 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📌 REQ-T09-02](../../specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md)
 - [📌 REQ-T01-03](../../specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)
 - [📏 BR-F3-03 A hand-edited managed file fails the drift check and is never overwritten silently](../../specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-03-a-hand-edited-managed-file-fails-the-drift-check-and-is-never-overwritten-silently.md)
-- [🔁 Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
+- [Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T1.10 adds `hscaffold upgrade`, `hscaffold uninstall` and `hscaffold doctor`. Three Typer command classes in src/hscaffold/commands/ hold no logic and call the modules of src/hscaffold/modules/lifecycle/. Those modules build on new Pydantic models in src/hscaffold/models/lifecycle/: ChangeKind, FileChange, ChangePreview, CheckSection, CheckStatus, DoctorCheck, Diagnostic and ScopeRoots. The modules are a lifecycle error family, Toolset (adapters through the registry), ScopeRender (templates and overrides), UpgradeDiff, BackupFolder, PreviewScreen (S-F3-01), Upgrade, Uninstall, Doctor and DiagnosticPrinter (S-F3-02). They reuse T1.01 to T1.05 unchanged: TemplateRenderer, ManifestFile, Generation, OverrideFolder, DriftCheck, DriftReportPrinter and AiToolAdapter. Wave 1 has eight test-writer tasks, one per behaviour. The test-writer of Toolset and ScopeRender also writes the shared stand-ins of tests/lifecycle/: EchoAdapter, FixedToolset and TtyProbe. Eight implementer tasks follow in dependency order, ending with the commands and their registration in HscaffoldCommand. Three doc-writer tasks then write the READMEs and graphs of commands/, modules/lifecycle/ and the new models/lifecycle/. The container READMEs (src/hscaffold, models, modules) are left to integrate. pyproject.toml and uv.lock do not change.
 
-## Assumptions
+## 🧐 Assumptions
 
 - Existing TICKET.md and PROGRESS.md for T1.10 were complete, so they were kept unchanged.
 - Option names --scope, --dry-run, --yes and --purge-overrides, exit codes and the backup folder are Proposed in the use cases and taken as written.
@@ -57,7 +57,7 @@ T1.10 adds `hscaffold upgrade`, `hscaffold uninstall` and `hscaffold doctor`. Th
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -90,7 +90,7 @@ T1.10 adds `hscaffold upgrade`, `hscaffold uninstall` and `hscaffold doctor`. Th
 | 5 | [K18](#k18) README and graph of modules/lifecycle/ | 📝 doc-writer | [K13](#k13), [K14](#k14), [K15](#k15) | none |
 | 6 | [K17](#k17) README and graph of commands/ | 📝 doc-writer | [K16](#k16) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -164,7 +164,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the change and preview models
 
@@ -1244,7 +1244,7 @@ Update src/hscaffold/commands/README.md to the shape of the readme skill (.claud
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

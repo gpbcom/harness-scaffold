@@ -1,20 +1,20 @@
-# T9.06: Progress
+# 🎫 T9.06: Progress
 
-**Status:** 🟡 Planned
+**Status:** 📋 Planned
 
 <!-- ticket:specs -->
 ## 📚 Specifications
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T10-06](../../specs/03-technical/t10-distribution/requirements/req-t10-06-checksums-and-signatures.md)
+- [📌 REQ-T10-06](../../specs/03-technical/t10-distribution/requirements/req-t10-06-checksums-and-signatures.md)
 - [📜 D17 Install channels](../../specs/06-decisions/distribution/d17-install-channels.md)
 - [📌 REQ-T08-03 No credential in a configuration file or a log](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)
-- [📦 T10 Distribution](../../specs/03-technical/t10-distribution/README.md)
+- [⚙️ T10 Distribution](../../specs/03-technical/t10-distribution/README.md)
 - [🔐 Security](../../specs/05-non-functional/security.md)
 <!-- /ticket:specs -->
 
-## 📝 Events
+## 📆 Events
 
 | Time | Event | By | Result |
 | --- | --- | --- | --- |

@@ -1,4 +1,4 @@
-# T3.27: Packs from a Git repository, versioned, signed and pinned
+# 🎫 T3.27: Packs from a Git repository, versioned, signed and pinned
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - On the person's confirmation, copies the pack into the store and pins its kind, name, source, version, signature and content hash in the lock. An unsigned pack needs its name confirmed.
 - Lists the pins through the registry, checking each against the store, and removes a pack the lock lists.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Entry through the registry:** `Registry` takes a `packs` source and offers `pins()` and `async fetch()`, which call the pack source, in [`src/hscaffold/registry/registry.py:240`](../../../src/hscaffold/registry/registry.py#L240) and [`src/hscaffold/registry/registry.py:250`](../../../src/hscaffold/registry/registry.py#L250). The default source is built on the working folder at [`src/hscaffold/registry/registry.py:67`](../../../src/hscaffold/registry/registry.py#L67).
 2. **Source refused if it holds a credential:** `preview` strips the source, then `_refuse_credential` rejects a password, or a user name on an `http` or `https` URL, without quoting it, in [`src/hscaffold/registry/source/source.py:387-388`](../../../src/hscaffold/registry/source/source.py#L387-L388) and [`src/hscaffold/registry/source/source.py:97`](../../../src/hscaffold/registry/source/source.py#L97).
@@ -36,7 +36,7 @@ flowchart LR
     PackSource --> PackLockFile
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -130,14 +130,14 @@ uv run mypy src/hscaffold/registry src/hscaffold/model/registry
 
 The first runs every acceptance criterion against a local Git repository. The signing tests use `ssh-keygen` and skip when it is missing.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [Tests](tests-evidences/pytest.txt): 10822 passed, 15 skipped.
 - [Ruff check](tests-evidences/ruff-check.txt), [ruff format](tests-evidences/ruff-format.txt) and [mypy](tests-evidences/mypy.txt): pass.
 - [Merged onto develop](tests-evidences/onto-develop.txt), [verdict](tests-evidences/verdict.json), [review findings](tests-evidences/review-findings.json).
 - [Plan view](tests-evidences/plan-view.txt), [planner facts](tests-evidences/planner-facts.md), [ticket references](tests-evidences/ticket-refs.txt) and [structure with open tickets](tests-evidences/structure-with-open-tickets.txt).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - The fix refuses every symbolic link in a pack, including one that stays inside the checkout, instead of resolving each link and checking where it lands. This is the conservative choice under TKT-8: a pack holds regular files only, and the pin's hash no longer depends on the machine.
 

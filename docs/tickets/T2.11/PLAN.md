@@ -1,4 +1,4 @@
-# Plan: T2.11, Interview skill rendered for each AI coding tool, writing `INTERVIEW.md`
+# 🎫 Plan: T2.11, Interview skill rendered for each AI coding tool, writing `INTERVIEW.md`
 
 **Plan:** 🟢 Approved
 
@@ -9,15 +9,15 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [I-T05-01](../../specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md)
-- [REQ-T07-01](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-01-templates-rendered-with-the-project-s-configuration.md)
-- [UC-F11-01](../../specs/02-functional/f11-requirements-interview/use-cases/uc-f11-01-start-the-requirements-interview.md)
-- [UC-F11-07](../../specs/02-functional/f11-requirements-interview/use-cases/uc-f11-07-interview-the-team-of-an-existing-project.md)
-- [BR-F11-04](../../specs/02-functional/f11-requirements-interview/business-rules/br-f11-04-one-question-at-a-time-with-its-options-and-the-recommended-one-first.md)
-- [S-F11-01](../../specs/02-functional/f11-requirements-interview/screens/s-f11-01-interview-question.md)
-- [E-F11-01](../../specs/02-functional/f11-requirements-interview/data/e-f11-01-interview-record.md)
-- [E-F11-04](../../specs/02-functional/f11-requirements-interview/data/e-f11-04-answer.md)
-- [BR-F11-03](../../specs/02-functional/f11-requirements-interview/business-rules/br-f11-03-only-the-person-answers-a-proposal-stays-a-proposal-until-chosen.md)
+- [🔌 I-T05-01](../../specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md)
+- [📌 REQ-T07-01](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-01-templates-rendered-with-the-project-s-configuration.md)
+- [📝 UC-F11-01](../../specs/02-functional/f11-requirements-interview/use-cases/uc-f11-01-start-the-requirements-interview.md)
+- [📝 UC-F11-07](../../specs/02-functional/f11-requirements-interview/use-cases/uc-f11-07-interview-the-team-of-an-existing-project.md)
+- [📏 BR-F11-04](../../specs/02-functional/f11-requirements-interview/business-rules/br-f11-04-one-question-at-a-time-with-its-options-and-the-recommended-one-first.md)
+- [🖥️ S-F11-01](../../specs/02-functional/f11-requirements-interview/screens/s-f11-01-interview-question.md)
+- [🗃️ E-F11-01](../../specs/02-functional/f11-requirements-interview/data/e-f11-01-interview-record.md)
+- [🗃️ E-F11-04](../../specs/02-functional/f11-requirements-interview/data/e-f11-04-answer.md)
+- [📏 BR-F11-03](../../specs/02-functional/f11-requirements-interview/business-rules/br-f11-03-only-the-person-answers-a-proposal-stays-a-proposal-until-chosen.md)
 - [📝 UC-F11-02 Define the functional requirements](../../specs/02-functional/f11-requirements-interview/use-cases/uc-f11-02-define-the-functional-requirements.md)
 - [📝 UC-F11-03 Define the technical requirements](../../specs/02-functional/f11-requirements-interview/use-cases/uc-f11-03-define-the-technical-requirements.md)
 - [📏 BR-F11-01 Every topic is answered, left open or not applicable with its reason](../../specs/02-functional/f11-requirements-interview/business-rules/br-f11-01-every-topic-is-answered-left-open-or-not-applicable-with-its-reason.md)
@@ -27,7 +27,7 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📌 REQ-T09-02 Non-interactive mode asks nothing](../../specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T2.11 is planned as 24 tasks in 7 waves. Wave 1 has 9 test-writer tasks:
 
@@ -51,7 +51,7 @@ The implementation is layered:
 
 Two doc-writer tasks update the READMEs of the four adapter folders, `modules/setup`, `commands`, the new `models/interviews` and `tests/contracts`; the container READMEs are left to `integrate`. No other ticket holds a file. The relayed `/issue-plan P2` request was for the coordinator; nothing was done for it here.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The names /interview and hscaffold interview are Proposed in the specifications and are kept as written until the owner confirms them.
 - BR-F11-01 is added to the roadmap row's references because the roadmap's done-when states its rule (a topic left open or not applicable only with its reason).
@@ -84,7 +84,7 @@ Two doc-writer tasks update the READMEs of the four adapter folders, `modules/se
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -125,7 +125,7 @@ Two doc-writer tasks update the READMEs of the four adapter folders, `modules/se
 | 8 | [K24](#k24) READMEs of the setup module, the commands, the interview models and the contract tests | 📝 doc-writer | [K07](#k07), [K10](#k10), [K11](#k11), [K16](#k16), [K17](#k17), [K18](#k18), [K19](#k19), [K20](#k20), [K21](#k21), [K22](#k22), [K25](#k25) | none |
 | 4 | [K25](#k25) Entity-folder names for the interview: QuestionOption and the interview tests renamed | 🐍 implementer | [K02](#k02), [K04](#k04), [K05](#k05), [K06](#k06), [K07](#k07), [K16](#k16) | [K17](#k17), [K18](#k18), [K19](#k19), [K20](#k20), [K24](#k24) |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -235,7 +235,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the interview record models: answers, topics and records
 
@@ -488,12 +488,12 @@ TestInterviewRecordFile covers criteria 2 and 3:
 TestInterviewErrors checks the hierarchy and the `EXIT_CODE` of each error.
 
 The specifications are:
-- [E-F11-01](docs/specs/02-functional/f11-requirements-interview/data/e-f11-01-interview-record.md)
-- [E-F11-04](docs/specs/02-functional/f11-requirements-interview/data/e-f11-04-answer.md)
-- [BR-F11-01](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-01-every-topic-is-answered-left-open-or-not-applicable-with-its-reason.md)
-- [BR-F11-03](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-03-only-the-person-answers-a-proposal-stays-a-proposal-until-chosen.md)
-- [UC-F11-02](docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-02-define-the-functional-requirements.md)
-- [UC-F11-03](docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-03-define-the-technical-requirements.md)
+- [🗃️ E-F11-01](docs/specs/02-functional/f11-requirements-interview/data/e-f11-01-interview-record.md)
+- [🗃️ E-F11-04](docs/specs/02-functional/f11-requirements-interview/data/e-f11-04-answer.md)
+- [📏 BR-F11-01](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-01-every-topic-is-answered-left-open-or-not-applicable-with-its-reason.md)
+- [📏 BR-F11-03](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-03-only-the-person-answers-a-proposal-stays-a-proposal-until-chosen.md)
+- [📝 UC-F11-02](docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-02-define-the-functional-requirements.md)
+- [📝 UC-F11-03](docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-03-define-the-technical-requirements.md)
 
 Rules: follow the Tests section of AGENT.md: real files in `tmp_path`, no mocks, one Test class per file.
 
@@ -702,12 +702,12 @@ Build the config the way `tests/contracts/ai_adapters/conftest.py` and `tests/li
 - an installed skill edited by hand is not rewritten.
 
 The specifications are:
-- [I-T05-01](docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md)
-- [REQ-T05-06](docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-06-project-and-global-scopes.md)
-- [REQ-T07-01](docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-01-templates-rendered-with-the-project-s-configuration.md)
-- [UC-F11-01](docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-01-start-the-requirements-interview.md)
-- [BR-F11-04](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-04-one-question-at-a-time-with-its-options-and-the-recommended-one-first.md)
-- [D30](docs/specs/06-decisions/product/d30-requirements-interview-skill.md)
+- [🔌 I-T05-01](docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md)
+- [📌 REQ-T05-06](docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-06-project-and-global-scopes.md)
+- [📌 REQ-T07-01](docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-01-templates-rendered-with-the-project-s-configuration.md)
+- [📝 UC-F11-01](docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-01-start-the-requirements-interview.md)
+- [📏 BR-F11-04](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-04-one-question-at-a-time-with-its-options-and-the-recommended-one-first.md)
+- [📜 D30](docs/specs/06-decisions/product/d30-requirements-interview-skill.md)
 
 Rules: follow the Tests section of AGENT.md, with real files and no mocks.
 
@@ -850,12 +850,12 @@ Write the tests, before the code, of the `Interview` flow and of `InterviewComma
 See `tests/commands/test_console_script.py` and `tests/lifecycle/commands/` for how they run the command. In `tests/commands/test_hscaffold.py`, add `interview` only where the test lists the sub-commands, and change nothing else.
 
 The specifications are:
-- [UC-F11-01](docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-01-start-the-requirements-interview.md)
-- [UC-F11-07](docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-07-interview-the-team-of-an-existing-project.md)
-- [BR-F11-03](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-03-only-the-person-answers-a-proposal-stays-a-proposal-until-chosen.md)
-- [REQ-T09-02](docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md)
-- [E-F11-01](docs/specs/02-functional/f11-requirements-interview/data/e-f11-01-interview-record.md)
-- [D30](docs/specs/06-decisions/product/d30-requirements-interview-skill.md)
+- [📝 UC-F11-01](docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-01-start-the-requirements-interview.md)
+- [📝 UC-F11-07](docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-07-interview-the-team-of-an-existing-project.md)
+- [📏 BR-F11-03](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-03-only-the-person-answers-a-proposal-stays-a-proposal-until-chosen.md)
+- [📌 REQ-T09-02](docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md)
+- [🗃️ E-F11-01](docs/specs/02-functional/f11-requirements-interview/data/e-f11-01-interview-record.md)
+- [📜 D30](docs/specs/06-decisions/product/d30-requirements-interview-skill.md)
 
 Rules: follow the Tests section of AGENT.md, with real files and no mocks.
 
@@ -959,10 +959,10 @@ Interface (the tests and the code meet on it): 1. `hscaffold.modules.setup.inter
 Create the package `hscaffold.models.interviews` with the models of the interview record, exactly as pinned in the interface, so that the tests of K01 pass.
 
 They apply:
-- [E-F11-01](docs/specs/02-functional/f11-requirements-interview/data/e-f11-01-interview-record.md)
-- [E-F11-04](docs/specs/02-functional/f11-requirements-interview/data/e-f11-04-answer.md)
-- [BR-F11-01](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-01-every-topic-is-answered-left-open-or-not-applicable-with-its-reason.md): no open or not-applicable topic without its reason;
-- [BR-F11-03](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-03-only-the-person-answers-a-proposal-stays-a-proposal-until-chosen.md): no answer without its author.
+- [🗃️ E-F11-01](docs/specs/02-functional/f11-requirements-interview/data/e-f11-01-interview-record.md)
+- [🗃️ E-F11-04](docs/specs/02-functional/f11-requirements-interview/data/e-f11-04-answer.md)
+- [📏 BR-F11-01](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-01-every-topic-is-answered-left-open-or-not-applicable-with-its-reason.md): no open or not-applicable topic without its reason;
+- [📏 BR-F11-03](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-03-only-the-person-answers-a-proposal-stays-a-proposal-until-chosen.md): no answer without its author.
 
 Follow `AGENT.md` (its Harness-Scaffold section first) and D37:
 - models import only `hscaffold.models` and `hscaffold.exceptions`, and never log;
@@ -1114,9 +1114,9 @@ Create the package `hscaffold.modules.setup.interviews` and its error family `SE
 Copy the shape of `src/hscaffold/modules/lifecycle/exceptions/lifecycle_errors.py`: one family per file, the base first, an `EXIT_CODE` per class, the docstrings `Raised when ...`, and a sorted `__all__`. Only `hscaffold/exceptions/base_exceptions.py` defines roots.
 
 The errors serve:
-- [UC-F11-01](docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-01-start-the-requirements-interview.md), error flows 1 and 6: no tool, and a record that cannot be created;
-- [BR-F11-01](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-01-every-topic-is-answered-left-open-or-not-applicable-with-its-reason.md): a reason is required;
-- [BR-F11-04](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-04-one-question-at-a-time-with-its-options-and-the-recommended-one-first.md): the options offered.
+- [📝 UC-F11-01](docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-01-start-the-requirements-interview.md), error flows 1 and 6: no tool, and a record that cannot be created;
+- [📏 BR-F11-01](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-01-every-topic-is-answered-left-open-or-not-applicable-with-its-reason.md): a reason is required;
+- [📏 BR-F11-04](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-04-one-question-at-a-time-with-its-options-and-the-recommended-one-first.md): the options offered.
 
 Rules: AGENT.md, its Harness-Scaffold section first.
 
@@ -1226,14 +1226,14 @@ Write the skill text from item 2, in this shape. Use a front matter `name: inter
 Use plain British English, no em dash.
 
 The specifications are:
-- [I-T05-01](docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md)
-- [REQ-T05-06](docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-06-project-and-global-scopes.md)
-- [REQ-T07-01](docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-01-templates-rendered-with-the-project-s-configuration.md)
-- [BR-F11-01](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-01-every-topic-is-answered-left-open-or-not-applicable-with-its-reason.md)
-- [BR-F11-03](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-03-only-the-person-answers-a-proposal-stays-a-proposal-until-chosen.md)
-- [BR-F11-04](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-04-one-question-at-a-time-with-its-options-and-the-recommended-one-first.md)
-- [E-F11-01](docs/specs/02-functional/f11-requirements-interview/data/e-f11-01-interview-record.md)
-- [D30](docs/specs/06-decisions/product/d30-requirements-interview-skill.md)
+- [🔌 I-T05-01](docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md)
+- [📌 REQ-T05-06](docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-06-project-and-global-scopes.md)
+- [📌 REQ-T07-01](docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-01-templates-rendered-with-the-project-s-configuration.md)
+- [📏 BR-F11-01](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-01-every-topic-is-answered-left-open-or-not-applicable-with-its-reason.md)
+- [📏 BR-F11-03](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-03-only-the-person-answers-a-proposal-stays-a-proposal-until-chosen.md)
+- [📏 BR-F11-04](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-04-one-question-at-a-time-with-its-options-and-the-recommended-one-first.md)
+- [🗃️ E-F11-01](docs/specs/02-functional/f11-requirements-interview/data/e-f11-01-interview-record.md)
+- [📜 D30](docs/specs/06-decisions/product/d30-requirements-interview-skill.md)
 
 Rules: AGENT.md, its Harness-Scaffold section first. The kebab-case file names follow D38.
 
@@ -1308,16 +1308,16 @@ Write each skill text from item 2. Use a front matter `name: interview` and a de
 Use plain British English, no em dash.
 
 The specifications are:
-- [I-T05-01](docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md)
-- [REQ-T05-06](docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-06-project-and-global-scopes.md)
-- [REQ-T05-07](docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)
-- [REQ-T07-01](docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-01-templates-rendered-with-the-project-s-configuration.md)
-- [S-F11-01](docs/specs/02-functional/f11-requirements-interview/screens/s-f11-01-interview-question.md)
-- [BR-F11-01](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-01-every-topic-is-answered-left-open-or-not-applicable-with-its-reason.md)
-- [BR-F11-03](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-03-only-the-person-answers-a-proposal-stays-a-proposal-until-chosen.md)
-- [BR-F11-04](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-04-one-question-at-a-time-with-its-options-and-the-recommended-one-first.md)
-- [E-F11-01](docs/specs/02-functional/f11-requirements-interview/data/e-f11-01-interview-record.md)
-- [D30](docs/specs/06-decisions/product/d30-requirements-interview-skill.md)
+- [🔌 I-T05-01](docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md)
+- [📌 REQ-T05-06](docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-06-project-and-global-scopes.md)
+- [📌 REQ-T05-07](docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)
+- [📌 REQ-T07-01](docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-01-templates-rendered-with-the-project-s-configuration.md)
+- [🖥️ S-F11-01](docs/specs/02-functional/f11-requirements-interview/screens/s-f11-01-interview-question.md)
+- [📏 BR-F11-01](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-01-every-topic-is-answered-left-open-or-not-applicable-with-its-reason.md)
+- [📏 BR-F11-03](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-03-only-the-person-answers-a-proposal-stays-a-proposal-until-chosen.md)
+- [📏 BR-F11-04](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-04-one-question-at-a-time-with-its-options-and-the-recommended-one-first.md)
+- [🗃️ E-F11-01](docs/specs/02-functional/f11-requirements-interview/data/e-f11-01-interview-record.md)
+- [📜 D30](docs/specs/06-decisions/product/d30-requirements-interview-skill.md)
 
 Rules: AGENT.md, its Harness-Scaffold section first.
 
@@ -1385,14 +1385,14 @@ Claude Code and Codex already list the `interview` skill. Their templates only s
 Use plain British English, no em dash. Change no Python file.
 
 The specifications are:
-- [BR-F11-01](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-01-every-topic-is-answered-left-open-or-not-applicable-with-its-reason.md)
-- [BR-F11-03](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-03-only-the-person-answers-a-proposal-stays-a-proposal-until-chosen.md)
-- [BR-F11-04](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-04-one-question-at-a-time-with-its-options-and-the-recommended-one-first.md)
-- [S-F11-01](docs/specs/02-functional/f11-requirements-interview/screens/s-f11-01-interview-question.md)
-- [E-F11-01](docs/specs/02-functional/f11-requirements-interview/data/e-f11-01-interview-record.md)
-- [UC-F11-01](docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-01-start-the-requirements-interview.md)
-- [REQ-T07-01](docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-01-templates-rendered-with-the-project-s-configuration.md)
-- [D30](docs/specs/06-decisions/product/d30-requirements-interview-skill.md)
+- [📏 BR-F11-01](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-01-every-topic-is-answered-left-open-or-not-applicable-with-its-reason.md)
+- [📏 BR-F11-03](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-03-only-the-person-answers-a-proposal-stays-a-proposal-until-chosen.md)
+- [📏 BR-F11-04](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-04-one-question-at-a-time-with-its-options-and-the-recommended-one-first.md)
+- [🖥️ S-F11-01](docs/specs/02-functional/f11-requirements-interview/screens/s-f11-01-interview-question.md)
+- [🗃️ E-F11-01](docs/specs/02-functional/f11-requirements-interview/data/e-f11-01-interview-record.md)
+- [📝 UC-F11-01](docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-01-start-the-requirements-interview.md)
+- [📌 REQ-T07-01](docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-01-templates-rendered-with-the-project-s-configuration.md)
+- [📜 D30](docs/specs/06-decisions/product/d30-requirements-interview-skill.md)
 
 Interface (the tests and the code meet on it): 1. Each adapter's `interview` skill is a managed file of kind skill (`FileKind.SKILL`, `ManagedFileKind.SKILL`) whose template id ends with `interview`:
    - Claude Code (`ClaudeCodeAdapter`, already in `SKILL_NAMES`):
@@ -1583,11 +1583,11 @@ Build `InterviewSkillInstall`, item 3 of the interface, so that `tests/setup/int
 It writes only the skill files that are missing, so the manifest lists them. An installed skill, current or not, is never rewritten: `hscaffold upgrade` updates it, per UC-F11-01 alternative 5a.
 
 This follows:
-- [UC-F11-01](docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-01-start-the-requirements-interview.md), step 5 and criterion 5;
-- [I-T05-01](docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md);
-- [REQ-T05-06](docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-06-project-and-global-scopes.md);
-- [REQ-T05-07](docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md): each of the four tools has a skill mechanism, so nothing is degraded here;
-- [REQ-T07-01](docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-01-templates-rendered-with-the-project-s-configuration.md).
+- [📝 UC-F11-01](docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-01-start-the-requirements-interview.md), step 5 and criterion 5;
+- [🔌 I-T05-01](docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md);
+- [📌 REQ-T05-06](docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-06-project-and-global-scopes.md);
+- [📌 REQ-T05-07](docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md): each of the four tools has a skill mechanism, so nothing is degraded here;
+- [📌 REQ-T07-01](docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-01-templates-rendered-with-the-project-s-configuration.md).
 
 Rules:
 - no file content is logged, only paths and counts;
@@ -1690,12 +1690,12 @@ Build items 2 to 4 of the interface so that `tests/setup/interviews/answers` and
 Item 1 (the errors) is K12's, and item 5 (the sample source) is a test helper of K04.
 
 This follows:
-- [E-F11-01](docs/specs/02-functional/f11-requirements-interview/data/e-f11-01-interview-record.md)
-- [E-F11-04](docs/specs/02-functional/f11-requirements-interview/data/e-f11-04-answer.md)
-- [BR-F11-01](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-01-every-topic-is-answered-left-open-or-not-applicable-with-its-reason.md): criterion 4, a reason is required;
-- [BR-F11-03](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-03-only-the-person-answers-a-proposal-stays-a-proposal-until-chosen.md): criterion 3;
-- [UC-F11-02](docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-02-define-the-functional-requirements.md) and [UC-F11-03](docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-03-define-the-technical-requirements.md): criterion 2;
-- [REQ-T07-05](docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-05-line-endings-and-encodings-right-on-every-platform.md): UTF-8 and `\n`.
+- [🗃️ E-F11-01](docs/specs/02-functional/f11-requirements-interview/data/e-f11-01-interview-record.md)
+- [🗃️ E-F11-04](docs/specs/02-functional/f11-requirements-interview/data/e-f11-04-answer.md)
+- [📏 BR-F11-01](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-01-every-topic-is-answered-left-open-or-not-applicable-with-its-reason.md): criterion 4, a reason is required;
+- [📏 BR-F11-03](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-03-only-the-person-answers-a-proposal-stays-a-proposal-until-chosen.md): criterion 3;
+- [📝 UC-F11-02](docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-02-define-the-functional-requirements.md) and [UC-F11-03](docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-03-define-the-technical-requirements.md): criterion 2;
+- [📌 REQ-T07-05](docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-05-line-endings-and-encodings-right-on-every-platform.md): UTF-8 and `\n`.
 
 Rules:
 - the `Protocol` is a data holder and stays silent;
@@ -2079,17 +2079,17 @@ Write or update four READMEs, with the shape of the `readme` skill (`.claude/ski
 - `tests/contracts/README.md`: the new `interview_skills` contract.
 
 Link the specifications by their IDs:
-- [UC-F11-01](docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-01-start-the-requirements-interview.md)
-- [UC-F11-02](docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-02-define-the-functional-requirements.md)
-- [UC-F11-03](docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-03-define-the-technical-requirements.md)
-- [UC-F11-07](docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-07-interview-the-team-of-an-existing-project.md)
-- [BR-F11-01](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-01-every-topic-is-answered-left-open-or-not-applicable-with-its-reason.md)
-- [BR-F11-03](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-03-only-the-person-answers-a-proposal-stays-a-proposal-until-chosen.md)
-- [BR-F11-04](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-04-one-question-at-a-time-with-its-options-and-the-recommended-one-first.md)
-- [E-F11-01](docs/specs/02-functional/f11-requirements-interview/data/e-f11-01-interview-record.md)
-- [E-F11-04](docs/specs/02-functional/f11-requirements-interview/data/e-f11-04-answer.md)
-- [S-F11-01](docs/specs/02-functional/f11-requirements-interview/screens/s-f11-01-interview-question.md)
-- [D30](docs/specs/06-decisions/product/d30-requirements-interview-skill.md)
+- [📝 UC-F11-01](docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-01-start-the-requirements-interview.md)
+- [📝 UC-F11-02](docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-02-define-the-functional-requirements.md)
+- [📝 UC-F11-03](docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-03-define-the-technical-requirements.md)
+- [📝 UC-F11-07](docs/specs/02-functional/f11-requirements-interview/use-cases/uc-f11-07-interview-the-team-of-an-existing-project.md)
+- [📏 BR-F11-01](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-01-every-topic-is-answered-left-open-or-not-applicable-with-its-reason.md)
+- [📏 BR-F11-03](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-03-only-the-person-answers-a-proposal-stays-a-proposal-until-chosen.md)
+- [📏 BR-F11-04](docs/specs/02-functional/f11-requirements-interview/business-rules/br-f11-04-one-question-at-a-time-with-its-options-and-the-recommended-one-first.md)
+- [🗃️ E-F11-01](docs/specs/02-functional/f11-requirements-interview/data/e-f11-01-interview-record.md)
+- [🗃️ E-F11-04](docs/specs/02-functional/f11-requirements-interview/data/e-f11-04-answer.md)
+- [🖥️ S-F11-01](docs/specs/02-functional/f11-requirements-interview/screens/s-f11-01-interview-question.md)
+- [📜 D30](docs/specs/06-decisions/product/d30-requirements-interview-skill.md)
 
 Describe the code as it is. Do not touch the container READMEs (`src/hscaffold/README.md`, `src/hscaffold/models/README.md`, `src/hscaffold/modules/README.md`): `ticket_tree.py integrate` redraws them. If `readmes.py check` names another folder of this ticket, report it in `blocked_by`. Use plain British English, no em dash.
 
@@ -2137,7 +2137,7 @@ Interface written in full:
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

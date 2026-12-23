@@ -4,11 +4,11 @@
 
 **Status:** ✅ decided by the owner on 2026-12-03
 
-## Context
+## 🗺️ Context
 
 The tool needs a language for its engine and command line, a rich terminal and frozen binaries for every platform.
 
-## Options
+## ⚖️ Options
 
 | Option | Trade-off |
 |---|---|
@@ -16,20 +16,20 @@ The tool needs a language for its engine and command line, a rich terminal and f
 | Python with Textual | A full-screen terminal application with forms and panes; heavier, less scriptable |
 | Go single binary | Native binaries with no freezing, but every part of `erp_harness` rewritten |
 
-## Choice
+## 🔑 Choice
 
 The engine and its command line are written in Python, with rich for the terminal and Typer for the commands.
 
-## Decided by
+## 🖋️ Decided by
 
 The owner, in the founding interview of 2026-12-03 ([record](../../../INTERVIEW.md)).
 
-## Consequences
+## 🌱 Consequences
 
 - Binaries are frozen with cx_Freeze: [D17](../distribution/d17-install-channels.md).
 - The minimum Python version for PyPI installs is open: [Q1](../../07-questions/q1-minimum-python-version.md).
 
-## Related
+## 🔗 Related
 
 [T9 Terminal experience](../../03-technical/t09-terminal-experience/README.md), [T10 Distribution](../../03-technical/t10-distribution/README.md)
 

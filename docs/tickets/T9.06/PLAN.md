@@ -1,4 +1,4 @@
-# T9.06: Checksums and signing
+# 🎫 T9.06: Checksums and signing
 
 **Plan:** 🟢 Approved
 
@@ -9,14 +9,14 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T10-06](../../specs/03-technical/t10-distribution/requirements/req-t10-06-checksums-and-signatures.md)
+- [📌 REQ-T10-06](../../specs/03-technical/t10-distribution/requirements/req-t10-06-checksums-and-signatures.md)
 - [📜 D17 Install channels](../../specs/06-decisions/distribution/d17-install-channels.md)
 - [📌 REQ-T08-03 No credential in a configuration file or a log](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)
-- [📦 T10 Distribution](../../specs/03-technical/t10-distribution/README.md)
+- [⚙️ T10 Distribution](../../specs/03-technical/t10-distribution/README.md)
 - [🔐 Security](../../specs/05-non-functional/security.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T9.06 adds a SHA256SUMS checksum file for every artefact of a release, a check of it on each system, a scan for credentials, and the pipeline's signed provenance. It does no platform signing while Q4 is open. The work splits into seven tasks over three waves.
 
@@ -36,9 +36,9 @@ No file of an open ticket (T5.26, T6.08) is touched. No shared file is changed: 
 
 The relayed user message ("Claim all the tickets. Only start planning those who will run simultaneously first.") was meant for the coordinator, not this planner, so nothing in this plan acts on it (TKT-19).
 
-## Assumptions
+## 🧐 Assumptions
 
-- [Q4](../../specs/07-questions/q4-code-signing-of-the-binaries.md) is open, so platform signing is not built, and only the checksums and the pipeline's signed provenance are in scope, as the roadmap row says (Proposed).
+- [❓ Q4](../../specs/07-questions/q4-code-signing-of-the-binaries.md) is open, so platform signing is not built, and only the checksums and the pipeline's signed provenance are in scope, as the roadmap row says (Proposed).
 - The provenance is taken as Sigstore signatures, the proposed option of Q4; the exact tool is not settled.
 - The roadmap row's "Done when" is taken as criteria 1 and 2, completed by criteria 4 to 6 of REQ-T10-06.
 - `docs/technical/` holds no page on checksums, so the technical pages are those of `docs/specs/03-technical/`.
@@ -62,7 +62,7 @@ The relayed user message ("Claim all the tickets. Only start planning those who 
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -80,7 +80,7 @@ The relayed user message ("Claim all the tickets. Only start planning those who 
 | 2 | [K06](#k06) The package-checksums workflow: sums, scan, provenance and the check on three systems | 🐍 implementer | [K03](#k03) | [K07](#k07) |
 | 3 | [K07](#k07) READMEs: packaging and the CI workflows | 📝 doc-writer | [K04](#k04), [K05](#k05), [K06](#k06) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -111,7 +111,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests: SHA256SUMS written for a release and checked by each system's tool
 
@@ -698,7 +698,7 @@ Read the final packaging/checksums/ files and .github/workflows/package-checksum
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

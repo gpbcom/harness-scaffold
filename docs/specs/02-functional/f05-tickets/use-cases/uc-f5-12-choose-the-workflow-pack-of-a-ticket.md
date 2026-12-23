@@ -4,38 +4,38 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Summary
+## 📑 Summary
 
 A person picks the workflow pack a ticket goes through: `default` unless they choose, `quick` for a small ticket, `thorough` for a risky one. The ticket's size proposes a pack, and the person confirms.
 
-## Personas
+## 👤 Personas
 
-- [U02 Developer](../../../01-users/personas/u02-developer.md)
-- [U01 Team lead](../../../01-users/personas/u01-team-lead.md)
+- [👤 U02 Developer](../../../01-users/personas/u02-developer.md)
+- [👤 U01 Team lead](../../../01-users/personas/u01-team-lead.md)
 
-## Goal
+## 🎯 Goal
 
 A small ticket does not pay for the full flow, and a risky one gets more review, without changing what protects the person ([BR-F5-12](../../../02-functional/f05-tickets/business-rules/br-f5-12-no-workflow-pack-removes-the-person-s-controls.md)).
 
-## Trigger
+## ⚡ Trigger
 
 `hscaffold ticket plan <ID> --workflow <pack>` (Proposed), or the pack proposed when the ticket is planned.
 
-## Frequency
+## ⏰ Frequency
 
 Once per ticket, at its first plan, and again when the person changes their mind before the plan is approved.
 
-## Preconditions
+## 🛫 Preconditions
 
 - `TICKET.md` exists and passes its check ([UC-F5-01](../../../02-functional/f05-tickets/use-cases/uc-f5-01-open-a-ticket-from-the-roadmap.md)).
 - The packs `default`, `quick` and `thorough` are installed, and the pin of the project allows them ([UC-F3-08](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-08-update-the-workflow-packs-and-model-catalogues.md)).
 
-## Postconditions
+## 🛬 Postconditions
 
 - Success: the plan records the pack and its version, and the run follows the pack's steps.
 - Failure: nothing changes, and the ticket keeps the pack it had, `default` when none.
 
-## Main flow
+## 👣 Main flow
 
 1. The developer types `hscaffold ticket plan T2.07`, with no pack named.
 2. The engine reads the ticket's size from the roadmap row and proposes a pack: `quick` for a small ticket, `thorough` for a risky one, `default` otherwise (Proposed thresholds).
@@ -43,52 +43,52 @@ Once per ticket, at its first plan, and again when the person changes their mind
 4. The developer confirms `quick`.
 5. The engine plans the ticket with the steps of the pack ([UC-F5-02](../../../02-functional/f05-tickets/use-cases/uc-f5-02-plan-a-ticket-as-a-task-graph.md)) and writes the pack's name and version in `PLAN.md`.
 
-## Alternative flows
+## 🛤️ Alternative flows
 
 1. At step 1, the developer names the pack: the engine asks nothing and uses it.
 2. At step 3, there is no terminal: the engine uses the pack already set for the ticket, or `default`, and prints the proposal as a warning. The behaviour is today's.
 3. At step 3, the project sets `orchestrator.workflow` (Proposed): that pin is the default instead of `default`.
 4. The developer changes the pack of a plan awaiting approval with `--workflow` and `--replace`. The plan is written again and awaits approval.
 
-## Error flows
+## 🚨 Error flows
 
 1. The named pack is not installed or fails `hscaffold workflow check` (step 1): the engine names the pack and the problem and plans nothing.
 2. The pack's `engine` range does not include the running engine (step 5): the engine refuses that pack, and proposes `default`.
 3. The plan is already approved (step 4 of the alternatives): the engine refuses to replace it ([UC-F5-02](../../../02-functional/f05-tickets/use-cases/uc-f5-02-plan-a-ticket-as-a-task-graph.md)).
 
-## Business rules
+## 📏 Business rules
 
-- [BR-F5-12](../../../02-functional/f05-tickets/business-rules/br-f5-12-no-workflow-pack-removes-the-person-s-controls.md)
-- [BR-F5-13](../../../02-functional/f05-tickets/business-rules/br-f5-13-a-workflow-pack-names-no-provider-tool-or-model.md)
-- [BR-F5-10](../../../02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md)
+- [📏 BR-F5-12](../../../02-functional/f05-tickets/business-rules/br-f5-12-no-workflow-pack-removes-the-person-s-controls.md)
+- [📏 BR-F5-13](../../../02-functional/f05-tickets/business-rules/br-f5-13-a-workflow-pack-names-no-provider-tool-or-model.md)
+- [📏 BR-F5-10](../../../02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md)
 
-## Entities
+## 🗃️ Entities
 
-- [E-F5-01](../../../02-functional/f05-tickets/data/e-f5-01-ticket.md)
-- [E-F5-02](../../../02-functional/f05-tickets/data/e-f5-02-plan-and-task.md)
+- [🗃️ E-F5-01](../../../02-functional/f05-tickets/data/e-f5-01-ticket.md)
+- [🗃️ E-F5-02](../../../02-functional/f05-tickets/data/e-f5-02-plan-and-task.md)
 
-## Commands and configuration
+## 🎛️ Commands and configuration
 
 - `hscaffold ticket plan <ID> [--workflow <pack>]` (Proposed option).
 - `harness.yaml`: `orchestrator.workflow` (the pinned pack, default `default`, Proposed).
 
-## Files written
+## 📁 Files written
 
 - `docs/tickets/<ID>/PLAN.md`: the pack's name and version.
 
-## Adapters involved
+## 🪛 Adapters involved
 
 - None to choose the pack. The AI coding tool adapter runs the steps afterwards ([T5](../../../03-technical/t05-ai-coding-tool-adapters/README.md)).
 
-## AI involvement
+## 🤖 AI involvement
 
 - None. The size is read from the roadmap, and the person chooses. An agent never changes the pack of a ticket.
 
-## Terminal screens
+## 🖥️ Terminal screens
 
-- [S-F5-02](../../../02-functional/f05-tickets/screens/s-f5-02-plan-view.md): the plan view names the pack.
+- [🖥️ S-F5-02](../../../02-functional/f05-tickets/screens/s-f5-02-plan-view.md): the plan view names the pack.
 
-## Flowchart
+## 🔀 Flowchart
 
 ```mermaid
 flowchart TD
@@ -105,7 +105,7 @@ flowchart TD
     G --> I["Write PLAN.md with the pack and its version"]
 ```
 
-## Sequence diagram
+## 🎬 Sequence diagram
 
 ```mermaid
 sequenceDiagram
@@ -122,7 +122,7 @@ sequenceDiagram
     HS-->>Dev: plan view and the next step
 ```
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given a project that says nothing about workflows, when a ticket is planned, then the pack is `default` and the plan is the one of today.
 2. Given a small ticket and a terminal, when the ticket is planned, then the person is asked, with `quick` first, and the answer is the pack of the plan.
@@ -130,18 +130,18 @@ sequenceDiagram
 4. Given a pack that holds a model name, when `--workflow` names it, then the command stops, names the word and writes no plan.
 5. Given any pack, when the plan is written, then the approval of the plan and the person's code review are still required.
 
-## Non-functional notes
+## 🎚️ Non-functional notes
 
 - Choosing a pack costs no AI call.
 - The `quick` pack keeps the tests, the checks, the plan approval and the code review ([BR-F5-12](../../../02-functional/f05-tickets/business-rules/br-f5-12-no-workflow-pack-removes-the-person-s-controls.md)).
 
-## Related use cases
+## 📝 Related use cases
 
 - Before: [UC-F5-01](../../../02-functional/f05-tickets/use-cases/uc-f5-01-open-a-ticket-from-the-roadmap.md)
 - After: [UC-F5-02](../../../02-functional/f05-tickets/use-cases/uc-f5-02-plan-a-ticket-as-a-task-graph.md)
 - Packs updated apart from the engine: [UC-F3-08](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-08-update-the-workflow-packs-and-model-catalogues.md)
 
-## Open questions
+## ❓ Open questions
 
 None.
 

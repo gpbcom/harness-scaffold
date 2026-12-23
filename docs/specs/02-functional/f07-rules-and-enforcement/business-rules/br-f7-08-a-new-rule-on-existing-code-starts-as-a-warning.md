@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 A new rule added to a project that already has code starts with the severity `warning` and a backlog: the list of the files that break it. The backlog only shrinks. The team turns the rule into an `error` when it chooses. The rules a project has today keep their severity.
 
-## Why
+## 💭 Why
 
 A rule that fails at once on a hundred old files blocks every ticket until they are fixed. A backlog that only shrinks, like this repository's docstring backlog, lets the team improve at its pace ([D45](../../../06-decisions/product/d45-rules-in-any-language-and-rule-packs.md)). Today's rules are not touched, so nothing changes for a project that adds none ([D47](../../../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
 
-## Examples
+## 🔎 Examples
 
 | Case | Result |
 |---|---|
@@ -24,22 +24,22 @@ A rule that fails at once on a hundred old files blocks every ticket until they 
 | A rule a project already enforces, or a language pack's rule | Keeps its severity |
 | A new rule added by a pack ([UC-F7-09](../use-cases/uc-f7-09-choose-the-rule-packs-of-a-project.md)) | The same: a warning with a backlog |
 
-## Applies to
+## 📍 Applies to
 
-- [UC-F7-08](../use-cases/uc-f7-08-add-a-rule-from-the-chat.md)
-- [UC-F7-09](../use-cases/uc-f7-09-choose-the-rule-packs-of-a-project.md)
-- [E-F7-01](../data/e-f7-01-rule.md)
-- [S-F7-01](../screens/s-f7-01-rules-check-report.md)
+- [📝 UC-F7-08](../use-cases/uc-f7-08-add-a-rule-from-the-chat.md)
+- [📝 UC-F7-09](../use-cases/uc-f7-09-choose-the-rule-packs-of-a-project.md)
+- [🗃️ E-F7-01](../data/e-f7-01-rule.md)
+- [🖥️ S-F7-01](../screens/s-f7-01-rules-check-report.md)
 
-## Exceptions
+## 🚧 Exceptions
 
 A project with no code yet: its first rules start as errors.
 
-## Configurable
+## 🎛️ Configurable
 
 Yes. The severity of each rule is the team's, and `rules.start-severity` (Proposed, default `warning` for a rule added to existing code) sets the starting one.
 
-## Open questions
+## ❓ Open questions
 
 None.
 

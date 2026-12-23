@@ -1,4 +1,4 @@
-# T0.10: Plan
+# 🎫 T0.10: Plan
 
 **Plan:** 🟢 Approved
 
@@ -9,16 +9,16 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T10-01](../../specs/03-technical/t10-distribution/requirements/req-t10-01-frozen-binaries-for-every-platform.md)
-- [D17](../../specs/06-decisions/distribution/d17-install-channels.md)
+- [📌 REQ-T10-01](../../specs/03-technical/t10-distribution/requirements/req-t10-01-frozen-binaries-for-every-platform.md)
+- [📜 D17](../../specs/06-decisions/distribution/d17-install-channels.md)
 - [📌 REQ-T01-05: Packs and adapters found through a registry, third-party ones included](../../specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md)
-- [📦 T10 Distribution](../../specs/03-technical/t10-distribution/README.md)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
-- [⏱️ Performance](../../specs/05-non-functional/performance.md#measure)
-- [REQ-T01-03](../../specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)
+- [⚙️ T10 Distribution](../../specs/03-technical/t10-distribution/README.md)
+- [Platforms](../../specs/05-non-functional/platforms.md#measure)
+- [Performance](../../specs/05-non-functional/performance.md#measure)
+- [📌 REQ-T01-03](../../specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T0.10 freezes `hscaffold` with cx_Freeze. All new code goes in `packaging/freeze/`, the CI job goes in `.github/workflows/ci.yml`, and nothing in `src/hscaffold/` changes, because the ticket's areas are `.github` and `packaging`.
 
@@ -43,7 +43,7 @@ Two notes:
 - Merging this ticket's pull request will need a person, because it changes `.github/workflows/`.
 - Scripts in `packaging/` cannot be imported as a package, because the folder name clashes with the PyPI `packaging` library. Tests load them by file path or run them as child processes.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The roadmap row names no use case, business rule, entity or flow, so the acceptance criteria cite the technical requirements that state them.
 - Criteria 1 and 2 are the done-when of the roadmap row; criterion 3 comes from REQ-T10-01 (criterion 6); criterion 4 comes from the P0 risk mitigation, marked Proposed there.
@@ -68,7 +68,7 @@ Two notes:
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -89,7 +89,7 @@ Two notes:
 | 3 | [K07](#k07) cx_Freeze set-up and the hscaffold entry script | 🐍 implementer | [K02](#k02), [K05](#k05), [K06](#k06) | [K09](#k09) |
 | 4 | [K09](#k09) READMEs of packaging/ and .github/workflows/ | 📝 doc-writer | [K06](#k06), [K07](#k07), [K08](#k08) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -128,7 +128,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the registry listing entry script
 
@@ -632,7 +632,7 @@ Use plain British English and no em dash. Do not touch container READMEs, `docs/
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

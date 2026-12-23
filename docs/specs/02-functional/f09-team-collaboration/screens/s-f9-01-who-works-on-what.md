@@ -4,19 +4,19 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Personas
+## 👤 Personas
 
 [U01 Team lead](../../../01-users/personas/u01-team-lead.md), [U05 Product owner](../../../01-users/personas/u05-product-owner.md), [U02 Developer](../../../01-users/personas/u02-developer.md).
 
-## Purpose
+## 🧭 Purpose
 
 Show who works on what: each person with their claimed tickets, pull requests and the approvals waiting for them, and the tickets nobody holds that may start.
 
-## Entry points
+## 📍 Entry points
 
 `hscaffold board --team`, `hscaffold board --team --person <id>`, and the `board` skill of the AI coding tool ([UC-F9-07](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-07-see-everyone-s-work-in-progress.md)). `hscaffold team list` prints its first block.
 
-## Mock-up
+## 🖼️ Mock-up
 
 ```text
 👥 Team  PROJECT roadmap on GitHub Projects                  synced 2 min ago     3 people  4 claims
@@ -38,7 +38,7 @@ Unclaimed, may start
   T6.14  T6.15      Claim with: hscaffold ticket claim T6.14
 ```
 
-## Prompts and fields
+## 🏷️ Prompts and fields
 
 | Prompt or field | Kind | Default | Rule |
 | --- | --- | --- | --- |
@@ -51,11 +51,11 @@ Unclaimed, may start
 | `--person <id>` | Option | All | Proposed |
 | `--sync`, `--plain`, `--json` | Options | Off | `--sync` and `--plain` as in [S-F6-01](../../../02-functional/f06-board-gitflow-and-release/screens/s-f6-01-board-in-the-terminal.md) |
 
-## Actions
+## 🕹️ Actions
 
 The screen takes no key: it prints and ends. It never claims, moves or approves anything ([BR-F6-02](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-02-moving-a-card-never-changes-a-tracked-file.md)). Each block says which command to run next.
 
-## States
+## ♻️ States
 
 - **Loading.** With `--sync`: `Syncing the board and the pull requests...`.
 - **Empty.** `No claims yet. Claim a ticket with: hscaffold ticket claim <ID>`.
@@ -65,23 +65,23 @@ The screen takes no key: it prints and ends. It never claims, moves or approves 
 - **Error.** No cache and no tool: `The board cannot be read: no cache and no tool.` and a non-zero exit code.
 - **Done.** The screen above and exit code zero.
 
-## Non-interactive mode
+## ⌨️ Non-interactive mode
 
 The same screen as plain text, with no colour or cursor control. `--json` prints the people, claims and approvals. The keys `team.people`, `project-management.tool` and `project-management.columns` replace any question.
 
-## Narrow terminals and plain output
+## 📟 Narrow terminals and plain output
 
 Under 80 columns each ticket's worktree or pull request moves to a second line. With `NO_COLOR` or no TTY the symbols are replaced by the words `running`, `review`, `idle` and `waiting`, and no box drawing is printed. In plain output every icon becomes its ASCII marker ([REQ-T09-07](../../../03-technical/t09-terminal-experience/requirements/req-t09-07-colours-and-icons-in-every-output.md)).
 
-## Accessibility
+## ♿ Accessibility
 
 Each state has its word beside its symbol, so colour is never the only signal. The idle warning says `idle` and the days left. The plain form reads one ticket per line, from left to right, for a screen reader.
 
-## Shown in
+## 🔗 Shown in
 
 [UC-F9-07](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-07-see-everyone-s-work-in-progress.md), [UC-F9-01](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-01-name-the-people-of-the-project-and-their-roles.md) (list form), [FL-F9-01](../../../02-functional/f09-team-collaboration/flows/fl-f9-01-two-people-work-the-same-phase.md).
 
-## Open questions
+## ❓ Open questions
 
 None.
 

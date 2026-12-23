@@ -1,4 +1,4 @@
-# T1.01: Template rendering
+# 🎫 T1.01: Template rendering
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - The rendered text comes back with the template's id and version, ready for the manifest.
 - Text files are read and written as strict UTF-8, with `\n` line endings and no byte order mark.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Find the template:** `render` looks the template up by id among the `Template` models it was given, and raises `SETemplateNotFound` when none matches, in [`src/hscaffold/managed/templates/template_renderer.py:67`](../../../src/hscaffold/managed/templates/template_renderer.py#L67).
 2. **Read the template file:** [`src/hscaffold/managed/templates/template_renderer.py:164`](../../../src/hscaffold/managed/templates/template_renderer.py#L164) calls `TextFile.read`, which decodes the bytes as strict UTF-8 and normalises them, in [`src/hscaffold/managed/texts/text_file.py:56`](../../../src/hscaffold/managed/texts/text_file.py#L56). A file that is missing or not UTF-8 raises `SETextFileUnreadable` (line [`71`](../../../src/hscaffold/managed/texts/text_file.py#L71)).
@@ -31,7 +31,7 @@ flowchart LR
     O --> W[TextFile.write]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -87,14 +87,14 @@ uv run mypy src
 
 The first shows the seven acceptance criteria, the second that the new folders obey the file-shape rules.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 1533 passed, 10 skipped.
 - [ruff check](tests-evidences/ruff-check.txt), [ruff format](tests-evidences/ruff-format.txt) and [mypy](tests-evidences/mypy.txt): the code checks.
 - [Onto develop](tests-evidences/onto-develop.txt): the checks on `origin/develop` at 9a47f9649e21.
 - [Plan view](tests-evidences/plan-view.txt), [planner facts](tests-evidences/planner-facts.md) and [ticket references](tests-evidences/ticket-refs.txt): the planning checks.
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - The roadmap row names no use case, business rule or flow, so the criteria cite REQ-T07-01, REQ-T07-05 and I-T07-01.
 - The rule that a template reads only the configuration (Proposed in REQ-T07-01) is left out.

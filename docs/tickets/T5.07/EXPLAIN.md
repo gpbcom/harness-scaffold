@@ -1,5 +1,5 @@
 
-# T5.07: Run and integrate a ticket
+# 🎫 T5.07: Run and integrate a ticket
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -11,7 +11,7 @@
 - When a patch conflicts, an integrator agent resolves the conflicting files and the engine applies the rest of the patch.
 - A second run does nothing twice, because the journal lists the integrated tasks, and no worktree is left behind.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **The command:** `run_ticket` builds the run with its factory, executes it with `asyncio.run` and leaves with its exit code, in [`src/hscaffold/command/ticket/ticket.py:102`](../../../src/hscaffold/command/ticket/ticket.py#L102). The factory is in [`src/hscaffold/module/ticket/run/factory/factory.py:64`](../../../src/hscaffold/module/ticket/run/factory/factory.py#L64).
 2. **The gate:** `TicketRunGate.check` passes the plan's approval, the paths its briefs link and the AI tool (installed, headless), in that order, in [`src/hscaffold/module/ticket/run/gate/gate.py:129`](../../../src/hscaffold/module/ticket/run/gate/gate.py#L129). A plan graph that is refused now raises `SETicketPlanUnreadable` from [`src/hscaffold/module/ticket/plan/document/document.py:419`](../../../src/hscaffold/module/ticket/plan/document/document.py#L419).
@@ -37,7 +37,7 @@ flowchart LR
     R --> X[close: remove worktrees]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -116,7 +116,7 @@ uv run pytest tests/module/ticket/plan/approval -n 2
 uv run pytest tests/convention -n 2
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 15560 passed, 21 skipped.
 - [ruff check](tests-evidences/ruff-check.txt) and [ruff format](tests-evidences/ruff-format.txt): the checks of the ticket's files.
@@ -124,7 +124,7 @@ uv run pytest tests/convention -n 2
 - [Merged onto develop](tests-evidences/onto-develop.txt): the checks on the ticket's changes merged onto `origin/develop`.
 - [Plan view](tests-evidences/plan-view.txt), [ticket refs](tests-evidences/ticket-refs.txt), [structure with open tickets](tests-evidences/structure-with-open-tickets.txt), [planner facts](tests-evidences/planner-facts.md) and [verdict](tests-evidences/verdict.json).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - The linked rules and entities (BR-F5-01 to BR-F5-04, BR-F5-10, E-F5-03, E-F5-04) are in scope because UC-F5-04 lists them for the run.
 - UC-F5-04 and FL-F5-02 are still Proposed, so the ticket keeps their wording and does not build `--force`.

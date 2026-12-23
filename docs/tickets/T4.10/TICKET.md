@@ -1,22 +1,22 @@
-# T4.10: Jira adapter
+# 🎫 T4.10: Jira adapter
 
 **Status:** ✅ Done
 
-## Roadmap
+## 🛣️ Roadmap
 
 - **Ticket:** [T4.10](../../specs/00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md#s12) in [🛣️ P4: Git hosts, project management and credentials](../../specs/00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md)
 - **Phase:** [🛣️ P4: Git hosts, project management and credentials](../../specs/00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md)
 - **Sprint:** [S12](../../specs/00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md#s12), no fixed dates (sprints are ordering groups): Two more hosts and six project-management tools
 - **Epic:** [E4.3 Project management](../../specs/00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md#epics): the project-management interface and seven adapters
 
-## What it delivers
+## 🔭 What it delivers
 
 - The Jira adapter, in `src/hscaffold/adapter/pm/jira/`: issues for phases, epics and tickets with their links, moved by transition between the states of the project's workflow, as [REQ-T04-03](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-03-jira.md) states.
 - A transition the workflow does not allow is reported and never a crash, as [I-T04-01](../../specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md#errors) names it (`SEProjectToolTransitionError`).
 - The contract suite of the interface run against a recorded Jira API, in `tests/contract/pm/jira/`, including a workflow that forbids a transition, as [I-T04-01](../../specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md#tests) states.
 - The epic link as the parent and each prerequisite as a "blocked by" issue link, and the account's email and API token read from the credential store, as [REQ-T04-03](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-03-jira.md) states.
 
-## Features, use cases and business rules
+## 📚 Features, use cases and business rules
 
 - [📌 REQ-T04-03 Jira](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-03-jira.md)
 - [📌 REQ-T04-01 One interface for every project-management tool](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-01-one-interface-for-every-project-management-tool.md)
@@ -30,21 +30,21 @@
 - [🗃️ E-F6-01 Board item](../../specs/02-functional/f06-board-gitflow-and-release/data/e-f6-01-board-item.md)
 - [📜 D6 Project-management tools of the first release](../../specs/06-decisions/product/d6-project-management-tools-of-the-first-release.md)
 
-## Technical pages it builds on
+## 🏗️ Technical pages it builds on
 
 - [🔌 I-T04-01 Project-management adapter interface](../../specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md): the operations, the data exchanged, the errors and the contract suite the adapter implements, in `src/hscaffold/adapter/pm/<tool>/`, registered in the group `hscaffold.pm_tools` with the name `jira`.
-- [🗂️ T4 Project-management adapters](../../specs/03-technical/t04-project-management-adapters/README.md): the capability the adapter belongs to.
+- [⚙️ T4 Project-management adapters](../../specs/03-technical/t04-project-management-adapters/README.md): the capability the adapter belongs to.
 - [🗂️ Repository layout](../../specs/03-technical/repository-layout.md): an adapter imports the engine's interfaces and never another adapter.
 
-## Screens touched
+## 🖥️ Screens touched
 
 - ➖ No screen: the ticket builds an adapter and its contract tests, and no front end.
 
-## Budgets touched
+## 📊 Budgets touched
 
 - [💻 Platforms](../../specs/05-non-functional/platforms.md#measure): the contract suite passes against the recorded Jira API on Windows, macOS and Linux.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. **Given** a recorded Jira API, **when** the contract suite runs, **then** the adapter passes it on Windows, macOS and Linux. ([📌 REQ-T04-03](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-03-jira.md), [📝 UC-F6-01](../../specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-01-create-the-board-from-the-roadmap.md))
 2. **Given** `project-management.site` and `project-management.project`, **when** the board is created, **then** one issue exists per phase, epic and ticket in that project, titled with its roadmap ID, and creating an item again makes no second one. ([📌 REQ-T04-03](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-03-jira.md), [📝 UC-F6-01](../../specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-01-create-the-board-from-the-roadmap.md))
@@ -55,7 +55,7 @@
 7. **Given** the links of the ticket graph, **when** they are made, **then** the epic link is the parent and each prerequisite a "blocked by" issue link. ([📌 REQ-T04-03](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-03-jira.md), [📝 UC-F6-01](../../specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-01-create-the-board-from-the-roadmap.md))
 8. **Given** the credentials, **when** a call is made, **then** both are read from the store, no value appears in an answer, a log line or an error, and the token's permissions are documented and checked. ([📌 REQ-T08-05](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md), [📝 UC-F6-01](../../specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-01-create-the-board-from-the-roadmap.md))
 
-## Out of scope
+## 🚫 Out of scope
 
 - The project-management interface and its contract suite, see [T4.08](../../specs/00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md#s11).
 - The credential store the adapter reads its credentials from, see [T4.01](../../specs/00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md#s11).
@@ -63,7 +63,7 @@
 - The columns mapped in `harness.yaml` and the moves of cards by the workflow, see [P6](../../specs/00-vision/roadmap/phases/07-p6-board-gitflow-and-release.md).
 - The claim of a ticket that uses the assignee, see [P5](../../specs/00-vision/roadmap/phases/06-p5-orchestrator-and-tickets.md).
 
-## Assumptions
+## 🧐 Assumptions
 
 - The roadmap row names no use case or business rule; those of the board (F6) that REQ-T04-03 cites are linked.
 - [`docs/technical/`](../../technical/README.md) holds no Jira design page; the specification pages of T4 are the technical pages.

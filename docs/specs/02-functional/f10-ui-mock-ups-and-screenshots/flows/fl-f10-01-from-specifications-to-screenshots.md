@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Summary
+## 📑 Summary
 
 For a project with a graphical interface, a person declares it, specifies its screens and their states, has the mock-ups generated and the screenshots taken, and keeps them fresh as the specifications change, until the check passes.
 
-## Personas
+## 👤 Personas
 
 [U05](../../../01-users/personas/u05-product-owner.md), [U08](../../../01-users/personas/u08-product-designer.md), [U02](../../../01-users/personas/u02-developer.md).
 
-## Flowchart
+## 🔀 Flowchart
 
 ```mermaid
 flowchart TD
@@ -44,7 +44,7 @@ flowchart TD
     O --> L
 ```
 
-## Sequence diagram
+## 🎬 Sequence diagram
 
 ```mermaid
 sequenceDiagram
@@ -68,7 +68,7 @@ sequenceDiagram
     H-->>Persona: pass or the gaps to clear
 ```
 
-## Steps
+## 👣 Steps
 
 1. Declare the graphical interfaces, their devices and themes ([UC-F10-01](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-01-declare-the-graphical-interfaces-of-the-project.md)). A project with none stops here ([BR-F10-01](../../../02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-01-only-a-project-with-a-graphical-interface-has-mock-ups-and-screenshots.md)).
 2. Specify each screen and list every state ([UC-F10-02](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-02-specify-a-screen-and-its-states.md)), then check the pages ([UC-F4-03](../../../02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md)).
@@ -77,7 +77,7 @@ sequenceDiagram
 5. Check that every state is complete and fresh ([UC-F10-05](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-05-check-that-every-screen-state-has-a-fresh-mock-up-and-screenshot.md)), in the pull request and in the done check of a ticket.
 6. When a screen, entity or persona page changes, run the check: it names the stale pictures ([BR-F10-04](../../../02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-04-a-screenshot-is-redrawn-when-a-specification-it-comes-from-changes.md)), and steps 3 and 4 redraw only those.
 
-## Errors
+## 🚨 Errors
 
 - **A page breaks the template.** The specification check names it; fix it and run again.
 - **A mock-up fails to open or holds real-looking data.** It is dropped and its state named; correct the source or the data rules and redraw it.
@@ -86,7 +86,7 @@ sequenceDiagram
 - **An agent fails or times out.** The state is reported and its old mock-up kept; run the command again.
 - **A review rejects a mock-up.** The fix is made in the screen, entity or persona page, never in the HTML, which a redraw would replace.
 
-## Open questions
+## ❓ Open questions
 
 [Q13](../../../07-questions/q13-capture-of-native-desktop-applications.md): native desktop applications.
 

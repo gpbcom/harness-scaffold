@@ -1,4 +1,4 @@
-# T3.03: Hooks that format and check edited files, per language pack
+# 🎫 T3.03: Hooks that format and check edited files, per language pack
 
 **Plan:** 🟢 Approved
 
@@ -9,16 +9,16 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T13-01](../../specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md)
-- [UC-F7-04](../../specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-04-format-and-check-edited-files-through-hooks.md)
-- [BR-F7-03](../../specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-03-a-hook-never-fails-on-a-missing-tool.md)
-- [REQ-T13-02](../../specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-02-one-hook-contract-for-every-ai-coding-tool.md)
+- [📌 REQ-T13-01](../../specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-01-one-catalogue-of-hooks-run-through-hscaffold.md)
+- [📝 UC-F7-04](../../specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-04-format-and-check-edited-files-through-hooks.md)
+- [📏 BR-F7-03](../../specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-03-a-hook-never-fails-on-a-missing-tool.md)
+- [📌 REQ-T13-02](../../specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-02-one-hook-contract-for-every-ai-coding-tool.md)
 - [🔌 I-T13-01 Hook contract](../../specs/03-technical/t13-ai-tool-settings-and-hooks/interfaces/i-t13-01-hook-contract.md)
-- [🪝 T13 AI tool settings and hooks](../../specs/03-technical/t13-ai-tool-settings-and-hooks/README.md)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md)
+- [⚙️ T13 AI tool settings and hooks](../../specs/03-technical/t13-ai-tool-settings-and-hooks/README.md)
+- [Platforms](../../specs/05-non-functional/platforms.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T3.03 builds `hscaffold hook <name>` with two hooks, `format-edited` and `check-touched`, for UC-F7-04, BR-F7-03, REQ-T13-01, REQ-T13-02 and I-T13-01. Each language pack declares its hooks as data in a `hook/hook-set.yaml` file.
 
@@ -30,7 +30,7 @@ Code layers:
 
 Wave 1 has 8 test-writer tasks. The 9 implementer tasks depend on their tests and on the models and module base. Four doc-writer tasks then update the READMEs and graphs of the folders whose code changed.
 
-## Assumptions
+## 🧐 Assumptions
 
 - Q10 (hooks on Windows) is still open: the command name `hscaffold hook <name>` and the frozen binary are its Proposed answer, taken here as written.
 - The hook names `format-edited` and `check-touched` and the keys `rules.hooks.format`, `rules.hooks.check` and `rules.hooks.max-fix-rounds` (default 2) are Proposed in UC-F7-04 and REQ-T13-01, taken as written.
@@ -66,7 +66,7 @@ Wave 1 has 8 test-writer tasks. The 9 implementer tasks depend on their tests an
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -102,7 +102,7 @@ Wave 1 has 8 test-writer tasks. The 9 implementer tasks depend on their tests an
 | 6 | [K19](#k19) README of module/rule for the hooks | 📝 doc-writer | [K11](#k11), [K14](#k14), [K15](#k15), [K16](#k16) | none |
 | 7 | [K20](#k20) README of command for hscaffold hook | 📝 doc-writer | [K17](#k17) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -180,7 +180,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the hook models: pack hook data and hook contract
 
@@ -1639,7 +1639,7 @@ Write in plain British English, without em dashes.
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

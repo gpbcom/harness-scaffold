@@ -1,4 +1,4 @@
-# T2.03 plan: TypeScript pack
+# 🎫 T2.03 plan: TypeScript pack
 
 **Plan:** 🟢 Approved
 
@@ -9,11 +9,11 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T02-03 TypeScript pack](../../specs/03-technical/t02-language-packs/requirements/req-t02-03-typescript-pack-pnpm-vite-eslint-prettier-vitest-playwright.md#statement)
-- [D39](../../specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md#choice)
-- [REQ-T02-05](../../specs/03-technical/t02-language-packs/requirements/req-t02-05-variants-of-a-pack-for-other-tools.md#statement)
-- [I-T02-01 Language pack interface](../../specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md#operations)
-- [REQ-T02-03](../../specs/03-technical/t02-language-packs/requirements/req-t02-03-typescript-pack-pnpm-vite-eslint-prettier-vitest-playwright.md#tests)
+- [📌 REQ-T02-03 TypeScript pack](../../specs/03-technical/t02-language-packs/requirements/req-t02-03-typescript-pack-pnpm-vite-eslint-prettier-vitest-playwright.md#statement)
+- [📜 D39](../../specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md#choice)
+- [📌 REQ-T02-05](../../specs/03-technical/t02-language-packs/requirements/req-t02-05-variants-of-a-pack-for-other-tools.md#statement)
+- [🔌 I-T02-01 Language pack interface](../../specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md#operations)
+- [📌 REQ-T02-03](../../specs/03-technical/t02-language-packs/requirements/req-t02-03-typescript-pack-pnpm-vite-eslint-prettier-vitest-playwright.md#tests)
 - [📌 REQ-T02-03 TypeScript pack: pnpm, Vite, ESLint, Prettier, Vitest, Playwright](../../specs/03-technical/t02-language-packs/requirements/req-t02-03-typescript-pack-pnpm-vite-eslint-prettier-vitest-playwright.md)
 - [📌 REQ-T02-05 Variants of a pack for other tools](../../specs/03-technical/t02-language-packs/requirements/req-t02-05-variants-of-a-pack-for-other-tools.md)
 - [📌 REQ-T02-01 A language is added by a pack, never by changing the engine](../../specs/03-technical/t02-language-packs/requirements/req-t02-01-a-language-is-added-by-a-pack-never-by-changing-the-engine.md)
@@ -21,16 +21,16 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📜 D39 The toolchain of each language pack is chosen in the wizard](../../specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md)
 - [📜 D3 Language packs](../../specs/06-decisions/product/d3-language-packs.md)
 - [🔌 I-T02-01 Language pack interface](../../specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md#tests)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
-- [💻 NFR-PLAT-09](../../specs/05-non-functional/platforms.md)
-- [REQ-T03-06](../../specs/03-technical/t03-git-host-adapters/requirements/req-t03-06-the-ci-pipeline-of-each-host.md)
+- [Platforms](../../specs/05-non-functional/platforms.md#measure)
+- [🎚️ NFR-PLAT-09](../../specs/05-non-functional/platforms.md)
+- [📌 REQ-T03-06](../../specs/03-technical/t03-git-host-adapters/requirements/req-t03-06-the-ci-pipeline-of-each-host.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T2.03 builds the TypeScript language pack in `src/hscaffold/packs/typescript/` on T2.01's `LanguagePack` interface. The pack is split into small helpers, each one entity in its own folder: `TypeScriptToolchain` (commands of `default`, `npm` and `jest`, checks, hooks, CI steps), `TypeScriptSkeleton` (the template list of each toolchain) and its `templates/` (a vanilla Vite app with ESLint, Prettier, Vitest or Jest, and Playwright). Three settings readers (ESLint, Prettier and tsconfig) share the base `SettingReader`, and `TypeScriptCodeItemScanner` finds the code items. The `TypeScriptPack` facade puts these together, and an entry point in `pyproject.toml` registers it, so the contract suite of `tests/contracts/` runs on it. Wave 1 has six test-writers: one each for the toolchain, the skeleton, the settings and the scanner, one for the pack, and one for the generated-project runs. The generated-project test renders each toolchain's project in a temporary folder and runs its install, format, lint, typecheck, test, build and Playwright commands. It runs only when `HSCAFFOLD_NODE_PROJECTS=1` is set. Wave 2 has four implementers, for the toolchain, the skeleton with its templates, the settings and the scanner. Wave 3 has two: the pack with `pyproject.toml`/`uv.lock`, and a CI job that runs `tests/packs/typescript` with Node 22, pnpm 10 and Chromium on the three systems. Two doc-writers then update the READMEs of `src/hscaffold/packs/typescript` and `.github/workflows` (non-container folders). No file is held by another ticket.
 
-## Assumptions
+## 🧐 Assumptions
 
 - D39 and the toolchains (default, npm, jest) are Proposed in REQ-T02-03 and REQ-T02-05; built as written, with the typecheck and end-to-end commands as Proposed.
 - The roadmap row names no use case or business rule, so criteria cite the requirements and the interface.
@@ -62,7 +62,7 @@ T2.03 builds the TypeScript language pack in `src/hscaffold/packs/typescript/` o
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -88,7 +88,7 @@ T2.03 builds the TypeScript language pack in `src/hscaffold/packs/typescript/` o
 | 4 | [K13](#k13) README of the TypeScript pack | 📝 doc-writer | [K11](#k11) | none |
 | 4 | [K14](#k14) README of the CI workflows: the TypeScript pack job | 📝 doc-writer | [K12](#k12) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -137,7 +137,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the TypeScript toolchains: commands, checks, hooks and CI steps
 
@@ -1197,7 +1197,7 @@ Add the job to the README's Mermaid diagram, and redraw the graph with `python3 
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

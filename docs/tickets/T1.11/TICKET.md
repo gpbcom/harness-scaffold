@@ -1,15 +1,15 @@
-# T1.11: Settings of each AI coding tool, managed key by key, and its whole folder accounted for
+# 🎫 T1.11: Settings of each AI coding tool, managed key by key, and its whole folder accounted for
 
 **Status:** ✅ Done
 
-## Roadmap
+## 🛣️ Roadmap
 
 - **Ticket:** [T1.11](../../specs/00-vision/roadmap/phases/02-p1-managed-files-and-ai-tools.md#s05) in [🛣️ P1: Managed files and AI coding tools](../../specs/00-vision/roadmap/phases/02-p1-managed-files-and-ai-tools.md)
 - **Phase:** [🛣️ P1: Managed files and AI coding tools](../../specs/00-vision/roadmap/phases/02-p1-managed-files-and-ai-tools.md)
 - **Sprint:** [S05](../../specs/00-vision/roadmap/phases/02-p1-managed-files-and-ai-tools.md#s05), no fixed dates (sprints are ordering groups, [D33](../../specs/06-decisions/product/d33-as-many-tickets-at-once-as-allowed.md)): the adapters, their settings and the lifecycle
 - **Epic:** [E1.2 AI coding tool adapters](../../specs/00-vision/roadmap/phases/02-p1-managed-files-and-ai-tools.md#epics): the adapter interface with its two scopes, and the adapters of Claude Code, Codex, Gemini CLI and Cursor
 
-## What it delivers
+## 🔭 What it delivers
 
 - The harness's keys of each tool's settings (hooks, permissions, environment, worktree base, status line) merged key by key with the team's own, so that the team's keys survive every upgrade, as [REQ-T13-03](../../specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-03-the-settings-file-is-managed-key-by-key.md).
 - Personal settings never written and ignored by Git, as [REQ-T13-04](../../specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-04-personal-settings-are-never-written-into-the-project.md).
@@ -20,7 +20,7 @@
 - The registration of the Gemini CLI, Cursor and Antigravity CLI adapters under the entry-point group `hscaffold.ai_tools`, in `[project.entry-points."hscaffold.ai_tools"]` of `pyproject.toml` (`gemini`, `cursor` and `antigravity`), with `uv.lock` refreshed, the tests that the registry finds each of them and the naming of the Gemini CLI and Cursor adapters in `src/hscaffold/adapters/ai/README.md`, as [🔌 I-T01-03 Registry of packs and adapters](../../specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md) states, moved from T1.08, T1.09 and T1.12 by the owner on 2026-12-06 so that they run in parallel.
 - The work lives in `src/hscaffold/managed/`, `src/hscaffold/adapters/ai/` and `tests/adapters/ai/`.
 
-## Features, use cases and business rules
+## 📚 Features, use cases and business rules
 
 - [📜 D35 AI tool settings and hooks are managed files, specified as T13](../../specs/06-decisions/technical/d35-ai-tool-settings-and-hooks-are-managed-files.md)
 - [📌 REQ-T13-03](../../specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-03-the-settings-file-is-managed-key-by-key.md)
@@ -39,19 +39,19 @@
 - [📏 BR-F3-06](../../specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-06-uninstall-removes-only-the-files-of-the-manifest.md)
 - [📝 UC-F3-04](../../specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-04-check-for-hand-edited-managed-files.md)
 
-## Technical pages it builds on
+## 🏗️ Technical pages it builds on
 
-- [🪝 T13 AI tool settings and hooks](../../specs/03-technical/t13-ai-tool-settings-and-hooks/README.md): the capability whose requirements REQ-T13-03 to REQ-T13-05 and REQ-T13-07 to REQ-T13-09 this ticket builds.
+- [⚙️ T13 AI tool settings and hooks](../../specs/03-technical/t13-ai-tool-settings-and-hooks/README.md): the capability whose requirements REQ-T13-03 to REQ-T13-05 and REQ-T13-07 to REQ-T13-09 this ticket builds.
 
-## Screens touched
+## 🖥️ Screens touched
 
 - ➖ No screen: the ticket builds engine classes and tests, and no `frontend/` code. The settings check reports through the doctor report that T1.10 builds.
 
-## Budgets touched
+## 📊 Budgets touched
 
 - [🔁 Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure): an upgrade run twice writes nothing the second time and a refusal writes nothing (NFR-REL-01, NFR-REL-07).
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. **Given** a project settings file with a team's own allow entry and a team's own hook, **when** `hscaffold upgrade` runs twice, **then** both stay, the harness's keys are added once, and the second run changes nothing. ([📏 BR-F3-06](../../specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-06-uninstall-removes-only-the-files-of-the-manifest.md), [📝 UC-F3-04](../../specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-04-check-for-hand-edited-managed-files.md))
 2. **Given** a harness key changed by hand (a deny entry removed), **when** the drift check runs, **then** it fails and names the key. ([📏 BR-F3-03](../../specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-03-a-hand-edited-managed-file-fails-the-drift-check-and-is-never-overwritten-silently.md), [📝 UC-F3-04](../../specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-04-check-for-hand-edited-managed-files.md))
@@ -61,7 +61,7 @@
 6. **Given** each of the five tools and a sample project, **when** the harness is installed, **then** every surface of the table of REQ-T13-09 that the tool has is written and listed in the manifest, and a forbidden push by that tool's agent is refused. ([📏 BR-F3-03](../../specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-03-a-hand-edited-managed-file-fails-the-drift-check-and-is-never-overwritten-silently.md), [📝 UC-F3-04](../../specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-04-check-for-hand-edited-managed-files.md))
 7. **Given** `pyproject.toml` registering `gemini`, `cursor` and `antigravity` under `[project.entry-points."hscaffold.ai_tools"]` (the classes `hscaffold.adapters.ai.gemini.gemini_adapter:GeminiAdapter`, `hscaffold.adapters.ai.cursor.cursor_adapter:CursorAdapter` and `hscaffold.adapters.ai.antigravity.antigravity_adapter:AntigravityAdapter`) and `uv.lock` refreshed, **when** the registry lists the AI coding tool adapters of the group `hscaffold.ai_tools` (`Registry().names(RegistryKind.AI_TOOL)`), **then** it finds each of the three and the contract suite of `tests/contracts/ai_adapters/` runs on each class, and `src/hscaffold/adapters/ai/README.md` names the Gemini CLI and Cursor adapters (moved from T1.08, T1.09 and T1.12 by the owner on 2026-12-06). ([🔌 I-T01-03](../../specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md), [🔌 I-T05-01](../../specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md))
 
-## Out of scope
+## 🚫 Out of scope
 
 - The `upgrade`, `uninstall` and `doctor` commands, see [T1.10](../../specs/00-vision/roadmap/phases/02-p1-managed-files-and-ai-tools.md#s05).
 - The adapter of Antigravity CLI, see [T1.12](../../specs/00-vision/roadmap/phases/02-p1-managed-files-and-ai-tools.md#s05).
@@ -69,7 +69,7 @@
 - The rules and hooks content, see [P3](../../specs/00-vision/roadmap/phases/04-p3-rules-and-specifications.md).
 - Proving it on SimpleERP, see [P10](../../specs/00-vision/roadmap/phases/02-p1-managed-files-and-ai-tools.md#scope).
 
-## Assumptions
+## 🧐 Assumptions
 
 - The roadmap row lists five tools in its done condition while E1.2 lists four adapters plus T1.12; the adapters of the five tools are taken as available, and a missing one is reported by the plan as a blocker.
 - Several requirement pages are still "(Proposed)", and the paths of the REQ-T13-09 table are Proposed; they are followed as written.

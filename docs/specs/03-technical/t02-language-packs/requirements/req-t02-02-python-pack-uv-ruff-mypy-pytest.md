@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 The Python pack must generate a Python project and give the engine its toolchain, with uv, ruff, mypy and pytest as its default toolchain and Poetry, ruff, mypy and pytest as its `poetry` toolchain ([D39](../../../06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md), Proposed), and it must ship the coding rules of SimpleERP's `AGENT.md` and their convention tests as its rules.
 
-## Why
+## 💭 Why
 
 [D39](../../../06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md), which supersedes [D22](../../../06-decisions/product/d22-one-default-toolchain-per-pack.md), has each pack offer its toolchains in the wizard, its default first, and [D21](../../../06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md) says the engine follows the rules its Python pack ships, so the rules are proven on the engine itself.
 
-## Acceptance criteria
+## <a id="acceptance-criteria"></a>☑️ Acceptance criteria
 
 1. Given a temporary folder, when `hscaffold init` generates the Python skeleton, then the project holds a `pyproject.toml`, its package folders, and the configuration of ruff, mypy and pytest.
 2. Given that project, when `uv sync`, `uv run ruff check`, `uv run mypy` and `uv run pytest` run, then each passes, on Windows, macOS and Linux.
@@ -23,23 +23,23 @@ The Python pack must generate a Python project and give the engine its toolchain
 7. Given the `poetry` toolchain is chosen, when the skeleton is generated, then `poetry install`, `poetry run ruff check`, `poetry run mypy` and `poetry run pytest` pass, and the engine gets those commands for it ([REQ-T02-05](req-t02-05-variants-of-a-pack-for-other-tools.md)).
 8. Given the pack, when the engine asks for its mergeable files, then it gets `pyproject.toml` and `mkdocs.yml` as lists and the toolchain's lock file (`uv.lock`, or `poetry.lock`) as generated (Proposed, [D52](../../../06-decisions/product/d52-tickets-that-share-only-mergeable-files-run-at-once.md)).
 
-## Measure
+## 📊 Measure
 
 Generated Python projects that pass all five commands on each system: 100 %. Rules of the pack that a convention test enforces: all that a test can judge.
 
-## Priority
+## 🚦 Priority
 
 Must.
 
-## Capabilities served
+## 🔗 Capabilities served
 
 [F1](../../../02-functional/f01-project-setup/README.md), [F2](../../../02-functional/f02-project-adoption/README.md), [F5](../../../02-functional/f05-tickets/README.md), [F7](../../../02-functional/f07-rules-and-enforcement/README.md), [T1](../../../03-technical/t01-engine-core/README.md) (REQ-T01-06).
 
-## Tests
+## 🧪 Tests
 
 `tests/extension/pack/python/` generates the project in a temporary folder and runs its commands in CI on the three systems ([P2](../../../00-vision/roadmap/phases/03-p2-language-packs-and-init.md), ticket T2.02). The convention tests run on broken fixtures.
 
-## Open questions
+## ❓ Open questions
 
 None.
 

@@ -1,10 +1,10 @@
-# T5.07: Review note
+# 🎫 T5.07: Review note
 
 **Verdict:** ✅ Approved · **Branch:** `feature/T5.07`
 
 Round 3, confirm fixes. The one blocking finding left is resolved, and the fix adds no blocking defect. This round read only the fixes since round 2 and the code around them. I ran no test myself: the results below come from the recorded check run, which is later than the fix (15560 passed, 21 skipped).
 
-## What changed
+## 🆕 What changed
 
 - `hscaffold ticket run <ID>` runs an approved plan wave by wave and leaves the files in the working tree, uncommitted.
 - Each worker runs in its own worktree on the tier of its agent kind, and hands off a patch that the engine integrates in task order.
@@ -12,7 +12,7 @@ Round 3, confirm fixes. The one blocking finding left is resolved, and the fix a
 - When a patch conflicts, an integrator agent resolves the conflicting files and the engine applies the rest of the patch.
 - **Fixed in this round:** the rest of the patch now includes files whose names hold `[`, `*`, `?` or a backslash. Before, Git skipped them without an error and the work was lost.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 | Criterion | Evidence | Result |
 | --- | --- | --- |
@@ -27,14 +27,14 @@ Round 3, confirm fixes. The one blocking finding left is resolved, and the fix a
 
 The test results are in `tests-evidences/pytest.txt`.
 
-## Look at first
+## 🔦 Look at first
 
 - **Conflict handling, where both silent losses were found:** `_escape`, `_apply_rest` and `_resolve` in `src/hscaffold/module/ticket/run/integration/integration.py`. The pending patch is deleted only after the rest of it has been applied.
 - **A conflict nobody resolves keeps its pending patch on purpose,** so the work is not lost and the next run can use it. Check that you agree with this reading of criterion 7: same file.
 - **The approval gate, the only permission point of the ticket:** read `src/hscaffold/module/ticket/plan/approval/gate.py` and `src/hscaffold/module/ticket/run/gate/gate.py` line by line.
 - **Retries and blocked tasks:** `src/hscaffold/module/ticket/run/wave/wave.py`.
 
-## Assumptions accepted
+## 🧐 Assumptions accepted
 
 - The linked business rules and entities are in scope: accepted, UC-F5-04 lists them for the run.
 - UC-F5-04 and FL-F5-02 are still Proposed, so `--force` is not built: accepted, the conservative choice.
@@ -43,7 +43,7 @@ The test results are in `tests-evidences/pytest.txt`.
 - The technical pages are linked although the row names none: accepted, they settle the layout and the parts reused.
 - No screen is touched: accepted, the ticket is a terminal command.
 
-## Follow-ups
+## 🔜 Follow-ups
 
 - Add test cases for names holding `*`, `?` and a backslash. Only `[` is covered: `tests/module/ticket/run/integration/test_integration.py`.
 - No run of the new test failing before the fix is recorded. Read against the old code it would fail, but that is a reading, not a run.

@@ -1,8 +1,8 @@
-# T3.09: Implementation choices
+# 🎫 T3.09: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - A project with no graphical interface gets no GUI template, and `spec new s` exits 2 and writes nothing (criteria 2 and 6 of [TICKET.md](TICKET.md), BR-F10-01).
 - A bad `kind` or a device with no size that is not a default is refused, naming the key (criterion 3).
@@ -11,28 +11,28 @@
 - The planned names `--variant list` and the keys under `gui` are Proposed in UC-F10-01 and UC-F10-02 and are taken as written.
 - Other tasks own other files, so a helper shared across the tests of one folder was not allowed (plan briefs).
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | Reader of the screen templates | `SpecScreenTemplate` subclasses `SpecPageTemplate` | A separate reader or a copy of the parsing | The base constructor sets a logger that is replaced |
-| [D2](#d2) | Choosing the template when checking | Fewest findings among the template and its alternatives | A page marker or title, or one merged heading set | The page check runs once per candidate |
-| [D3](#d3) | Where the check alternatives are built | A private `_alternatives` in `SpecCheck` | Logic in `SpecScreenTemplate`, or `_templates` returning both | The helper changes the dict it is given |
-| [D4](#d4) | Variant conversion | Validator builds `SpecPageVariant`, message lists the enum | Compare with a hard-coded `list`, or Pydantic's enum validation | One join per failure |
-| [D5](#d5) | Where the variant request is built | `model_validate` on a dict | Convert by hand in `creation.py` | A dict literal |
-| [D6](#d6) | Screen kind with no interface | `kind_for` refuses before owner checks and lock | Refuse later | Other kinds unchanged, the screen kind refused early |
-| [D7](#d7) | Unknown `gui.capture` and `gui.adopt` keys | Refused as unknown keys | Placeholder fields | A generic message |
-| [D8](#d8) | Picture sections | One `PictureConfig` base, subclasses override `SECTION` | One validator per subclass | Subclass tests repeat about 40 lines |
-| [D9](#d9) | Default devices and states | `default_factory` and a `DEFAULT_STATES` constant | `None` with a validator, or a module constant | Defaults built at each call |
-| [D10](#d10) | Device name errors | `validate_size` raises the name error itself | Pass bad names to the base | The check lives in the size validator |
-| [D11](#d11) | Duplicate interface names | Before-validator on raw dicts and models | `model_validator(mode="after")` | A broken interface is left to its own errors |
-| [D12](#d12) | Install of GUI templates | Given to the renderer only when declared | Always load both sets | A second template list in `render` |
-| [D13](#d13) | Batch with a variant | Refused before the lock | Ignored or merged into each item | Stricter |
-| [D14](#d14) | Where the documentation of `gui` lives | Existing READMEs, targeted rows and sections | A README for `interface/` or a rewrite | Longer pages |
-| [D15](#d15) | Test layout for variants | Sub-folder `tests/command/spec/variant/` | Merge into `test_new.py` or exempt the folder | The done-when path differs |
-| [D16](#d16) | Test style | Real objects, parametrised tables, private helpers per file | One test per case, shared `helpers.py`, mocks | Some duplication |
+| [📜 D1](#d1) | Reader of the screen templates | `SpecScreenTemplate` subclasses `SpecPageTemplate` | A separate reader or a copy of the parsing | The base constructor sets a logger that is replaced |
+| [📜 D2](#d2) | Choosing the template when checking | Fewest findings among the template and its alternatives | A page marker or title, or one merged heading set | The page check runs once per candidate |
+| [📜 D3](#d3) | Where the check alternatives are built | A private `_alternatives` in `SpecCheck` | Logic in `SpecScreenTemplate`, or `_templates` returning both | The helper changes the dict it is given |
+| [📜 D4](#d4) | Variant conversion | Validator builds `SpecPageVariant`, message lists the enum | Compare with a hard-coded `list`, or Pydantic's enum validation | One join per failure |
+| [📜 D5](#d5) | Where the variant request is built | `model_validate` on a dict | Convert by hand in `creation.py` | A dict literal |
+| [📜 D6](#d6) | Screen kind with no interface | `kind_for` refuses before owner checks and lock | Refuse later | Other kinds unchanged, the screen kind refused early |
+| [📜 D7](#d7) | Unknown `gui.capture` and `gui.adopt` keys | Refused as unknown keys | Placeholder fields | A generic message |
+| [📜 D8](#d8) | Picture sections | One `PictureConfig` base, subclasses override `SECTION` | One validator per subclass | Subclass tests repeat about 40 lines |
+| [📜 D9](#d9) | Default devices and states | `default_factory` and a `DEFAULT_STATES` constant | `None` with a validator, or a module constant | Defaults built at each call |
+| [📜 D10](#d10) | Device name errors | `validate_size` raises the name error itself | Pass bad names to the base | The check lives in the size validator |
+| [📜 D11](#d11) | Duplicate interface names | Before-validator on raw dicts and models | `model_validator(mode="after")` | A broken interface is left to its own errors |
+| [📜 D12](#d12) | Install of GUI templates | Given to the renderer only when declared | Always load both sets | A second template list in `render` |
+| [📜 D13](#d13) | Batch with a variant | Refused before the lock | Ignored or merged into each item | Stricter |
+| [📜 D14](#d14) | Where the documentation of `gui` lives | Existing READMEs, targeted rows and sections | A README for `interface/` or a rewrite | Longer pages |
+| [📜 D15](#d15) | Test layout for variants | Sub-folder `tests/command/spec/variant/` | Merge into `test_new.py` or exempt the folder | The done-when path differs |
+| [📜 D16](#d16) | Test style | Real objects, parametrised tables, private helpers per file | One test per case, shared `helpers.py`, mocks | Some duplication |
 
-## <a id="d1"></a>D1: Reader of the screen templates
+## <a id="d1"></a>📜 D1: Reader of the screen templates
 
 **Chosen:** `SpecScreenTemplate` extends `SpecPageTemplate` and overrides `SECTION` · **Where:** [`src/hscaffold/module/spec/screen/screen.py:17`](../../../src/hscaffold/module/spec/screen/screen.py#L17) · **Source:** K10
 
@@ -45,7 +45,7 @@
 
 **Revisit when:** the base constructor takes the logger.
 
-## <a id="d2"></a>D2: Choosing the template when checking
+## <a id="d2"></a>📜 D2: Choosing the template when checking
 
 **Chosen:** judge a page against the template then each alternative and keep the fewest findings, the first on a tie · **Where:** [`src/hscaffold/module/spec/check/structure/page/section.py:158-163`](../../../src/hscaffold/module/spec/check/structure/page/section.py#L158-L163) · **Source:** K14
 
@@ -59,7 +59,7 @@
 
 **Revisit when:** pages carry the id of their template.
 
-## <a id="d3"></a>D3: Where the check alternatives are built
+## <a id="d3"></a>📜 D3: Where the check alternatives are built
 
 **Chosen:** a private `_alternatives` in `SpecCheck` · **Where:** [`src/hscaffold/module/spec/check/check.py:95`](../../../src/hscaffold/module/spec/check/check.py#L95) · **Source:** K14, review follow-up
 
@@ -73,7 +73,7 @@
 
 **Revisit when:** `_templates` is next touched.
 
-## <a id="d4"></a>D4: Variant conversion
+## <a id="d4"></a>📜 D4: Variant conversion
 
 **Chosen:** the validator calls `SpecPageVariant(...)`, catches `ValueError` and raises `SESpecPageRequestInvalidVariant` from it, listing the accepted values · **Where:** [`src/hscaffold/model/module/spec/page/request.py:119`](../../../src/hscaffold/model/module/spec/page/request.py#L119) · **Source:** K09
 
@@ -87,7 +87,7 @@
 
 **Revisit when:** a second variant arrives.
 
-## <a id="d5"></a>D5: Where the variant request is built
+## <a id="d5"></a>📜 D5: Where the variant request is built
 
 **Chosen:** `SpecPageRequest.model_validate` on a dict · **Where:** [`src/hscaffold/module/spec/page/creation.py:313`](../../../src/hscaffold/module/spec/page/creation.py#L313) · **Source:** K12, K03
 
@@ -100,7 +100,7 @@
 
 **Revisit when:** the command passes the enum itself.
 
-## <a id="d6"></a>D6: Screen kind with no interface
+## <a id="d6"></a>📜 D6: Screen kind with no interface
 
 **Chosen:** `create_all` calls `kind_for` before the owner folder and the lock · **Where:** [`src/hscaffold/module/spec/page/creation.py:461`](../../../src/hscaffold/module/spec/page/creation.py#L461) · **Source:** K12
 
@@ -113,7 +113,7 @@
 
 **Revisit when:** the owner asks that terminal screens stay creatable (follow-up in [EXPLAIN.md](EXPLAIN.md)).
 
-## <a id="d7"></a>D7: Unknown `gui.capture` and `gui.adopt` keys
+## <a id="d7"></a>📜 D7: Unknown `gui.capture` and `gui.adopt` keys
 
 **Chosen:** refused by the unknown-key check, documented in the README · **Where:** [`src/hscaffold/model/core/config/interface/gui/config.py`](../../../src/hscaffold/model/core/config/interface/gui/config.py) · **Source:** K15
 
@@ -126,7 +126,7 @@
 
 **Revisit when:** T3.11 or P7 read these keys.
 
-## <a id="d8"></a>D8: Picture sections
+## <a id="d8"></a>📜 D8: Picture sections
 
 **Chosen:** `PictureConfig` builds its refusal from `cls.SECTION`; `MockupConfig` and `ScreenshotConfig` override only `SECTION` · **Where:** [`src/hscaffold/model/core/config/interface/picture/config.py:34`](../../../src/hscaffold/model/core/config/interface/picture/config.py#L34) · **Source:** K08, K02
 
@@ -139,7 +139,7 @@
 
 **Revisit when:** a third picture kind appears.
 
-## <a id="d9"></a>D9: Default devices and states
+## <a id="d9"></a>📜 D9: Default devices and states
 
 **Chosen:** `default_factory` lambdas, and a `DEFAULT_STATES` `ClassVar` copied by the factory and the validator · **Where:** [`src/hscaffold/model/core/config/interface/config.py:49`](../../../src/hscaffold/model/core/config/interface/config.py#L49), [`gui/config.py:41`](../../../src/hscaffold/model/core/config/interface/gui/config.py#L41) · **Source:** K07, K08
 
@@ -153,7 +153,7 @@
 
 **Revisit when:** the defaults move into the catalogue.
 
-## <a id="d10"></a>D10: Device name errors
+## <a id="d10"></a>📜 D10: Device name errors
 
 **Chosen:** `validate_size` raises `SEDeviceConfigInvalidName` itself when a name key is present but invalid, and `scale_factor` also refuses `nan` and `inf` · **Where:** [`src/hscaffold/model/core/config/interface/device/config.py:59`](../../../src/hscaffold/model/core/config/interface/device/config.py#L59) · **Source:** K07
 
@@ -166,7 +166,7 @@
 
 **Revisit when:** the base reports names in its own order.
 
-## <a id="d11"></a>D11: Duplicate interface names
+## <a id="d11"></a>📜 D11: Duplicate interface names
 
 **Chosen:** a before-validator on raw dicts and `InterfaceConfig` instances · **Where:** [`src/hscaffold/model/core/config/interface/gui/config.py:54`](../../../src/hscaffold/model/core/config/interface/gui/config.py#L54) · **Source:** K08
 
@@ -179,7 +179,7 @@
 
 **Revisit when:** another cross-interface rule is added.
 
-## <a id="d12"></a>D12: Install of GUI templates
+## <a id="d12"></a>📜 D12: Install of GUI templates
 
 **Chosen:** the screen templates are given to the renderer only when entries are declared · **Where:** [`src/hscaffold/module/spec/folder/folder.py:234-238`](../../../src/hscaffold/module/spec/folder/folder.py#L234-L238) · **Source:** K11
 
@@ -194,7 +194,7 @@ A related choice: `SpecFolder.screen` is always a new `SpecScreenTemplate()`, so
 
 **Revisit when:** a test needs a custom screen set.
 
-## <a id="d13"></a>D13: Batch with a variant
+## <a id="d13"></a>📜 D13: Batch with a variant
 
 **Chosen:** `_requests` raises when a variant comes with a batch · **Where:** [`src/hscaffold/module/spec/page/creation.py:299`](../../../src/hscaffold/module/spec/page/creation.py#L299) · **Source:** K12
 
@@ -208,7 +208,7 @@ A related choice: `SpecFolder.screen` is always a new `SpecScreenTemplate()`, so
 
 **Revisit when:** batches commonly hold only screens.
 
-## <a id="d14"></a>D14: Documentation of `gui`
+## <a id="d14"></a>📜 D14: Documentation of `gui`
 
 **Chosen:** targeted rows and sections in the existing READMEs (`core/config`, `conf`, `module/spec`, `command`), with the T3.09 sentence in the Overview of `core/config` so a merge with T3.26 stays clean · **Where:** [`src/hscaffold/model/core/config/README.md`](../../../src/hscaffold/model/core/config/README.md), [`src/hscaffold/module/spec/README.md`](../../../src/hscaffold/module/spec/README.md) · **Source:** K15, K16, K17, K18
 
@@ -224,7 +224,7 @@ K16 first noted that `spec new` did not pass the variant; the review found this 
 
 **Revisit when:** the README check (TKT-29) asks for a split.
 
-## <a id="d15"></a>D15: Test layout for variants
+## <a id="d15"></a>📜 D15: Test layout for variants
 
 **Chosen:** [`tests/command/spec/variant/test_variant.py`](../../../tests/command/spec/variant/test_variant.py) in a new sub-folder · **Source:** K05
 
@@ -238,7 +238,7 @@ K16 first noted that `spec new` did not pass the variant; the review found this 
 
 **Revisit when:** `tests/command/spec/` is reorganised.
 
-## <a id="d16"></a>D16: Test style
+## <a id="d16"></a>📜 D16: Test style
 
 **Chosen:** real objects (real `HarnessConfig`, the shipped catalogue, the Typer app through `ErrorReport.guard`), parametrised tables per behaviour, and private helpers inside each file, as in [`test_folder.py`](../../../tests/module/spec/screen/test_folder.py) and [`test_creation.py`](../../../tests/module/spec/screen/test_creation.py) · **Source:** K01 to K06
 
@@ -254,6 +254,6 @@ Bad kinds are tested through `SEInterfaceConfigInvalidKind` with its cause prefi
 
 **Revisit when:** one task owns the whole folder.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 None.

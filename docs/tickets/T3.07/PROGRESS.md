@@ -1,25 +1,25 @@
-# T3.07: Specification checks: sections, IDs, links, navigation, progress
+# 🎫 T3.07: Specification checks: sections, IDs, links, navigation, progress
 
-**Status:** 🟡 Planned
+**Status:** 📋 Planned
 
 <!-- ticket:specs -->
 ## 📚 Specifications
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [UC-F4-03](../../specs/02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md)
-- [BR-F4-07](../../specs/02-functional/f04-specifications/business-rules/br-f4-07-every-use-case-and-every-flow-has-its-flowchart.md)
-- [D29](../../specs/06-decisions/product/d29-flowcharts-are-mandatory.md)
-- [S-F4-01](../../specs/02-functional/f04-specifications/screens/s-f4-01-specification-check-report.md)
+- [📝 UC-F4-03](../../specs/02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md)
+- [📏 BR-F4-07](../../specs/02-functional/f04-specifications/business-rules/br-f4-07-every-use-case-and-every-flow-has-its-flowchart.md)
+- [📜 D29](../../specs/06-decisions/product/d29-flowcharts-are-mandatory.md)
+- [🖥️ S-F4-01](../../specs/02-functional/f04-specifications/screens/s-f4-01-specification-check-report.md)
 - [📏 BR-F4-01 One page per item, with its ID](../../specs/02-functional/f04-specifications/business-rules/br-f4-01-one-page-per-item-with-its-id.md)
 - [📏 BR-F4-02 IDs never change and are never reused](../../specs/02-functional/f04-specifications/business-rules/br-f4-02-ids-never-change-and-are-never-reused.md)
 - [📏 BR-F4-03 A page keeps its template's sections, in order, none blank](../../specs/02-functional/f04-specifications/business-rules/br-f4-03-a-page-keeps-its-template-s-sections-in-order-none-blank.md)
 - [🗃️ E-F4-01 Specification page](../../specs/02-functional/f04-specifications/data/e-f4-01-specification-page.md)
 - [🗃️ E-F4-02 Specification ID](../../specs/02-functional/f04-specifications/data/e-f4-02-specification-id.md)
-- [⏱️ Performance](../../specs/05-non-functional/performance.md#measure)
+- [Performance](../../specs/05-non-functional/performance.md#measure)
 <!-- /ticket:specs -->
 
-## 📝 Events
+## 📆 Events
 
 | Time | Event | By | Result |
 | --- | --- | --- | --- |

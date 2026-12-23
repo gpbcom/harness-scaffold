@@ -1,4 +1,4 @@
-# T9.04: winget and Scoop
+# 🎫 T9.04: winget and Scoop
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -8,7 +8,7 @@
 - Writes the Scoop bucket manifest `hscaffold.json` from the same archive.
 - A Windows workflow builds the archive, serves it locally, validates the winget manifest, installs `hscaffold` with winget and with Scoop, and checks that an archive with one byte changed is refused by both.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **The workflow builds the archive:** on `windows-latest` it syncs, freezes, adds the licences and zips the program, in [`.github/workflows/package-winget-scoop.yml:35-44`](../../../.github/workflows/package-winget-scoop.yml#L35-L44).
 2. **It writes the real manifests:** the `Manifests` step runs both scripts with the archive folder and a local base URL, in [`.github/workflows/package-winget-scoop.yml:45`](../../../.github/workflows/package-winget-scoop.yml#L45).
@@ -33,7 +33,7 @@ flowchart LR
     r1 --> real[Real installs print the version]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -67,14 +67,14 @@ uv run mypy packaging/winget packaging/scoop
 
 The first shows both generators and the workflow's shape. The Windows steps run only in the workflow, started by hand or by a push.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 28281 passed, 31 skipped, on the ticket merged onto `origin/develop`.
 - [ruff check](tests-evidences/ruff-check.txt) and [ruff format](tests-evidences/ruff-format.txt): pass.
 - [mypy](tests-evidences/mypy.txt): pass.
 - [merge onto develop](tests-evidences/onto-develop.txt), [plan view](tests-evidences/plan-view.txt), [ticket references](tests-evidences/ticket-refs.txt), [structure with open tickets](tests-evidences/structure-with-open-tickets.txt), [planner facts](tests-evidences/planner-facts.md), [verdict](tests-evidences/verdict.json).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - `ArchiveBinariesDependOnPath: true` on schema 1.6.0 (the key exists since 1.4.0) is the conservative choice for a cx_Freeze program in a zip: it keeps the program beside its DLLs and `lib/`, and the specifications do not settle how winget exposes the program.
 

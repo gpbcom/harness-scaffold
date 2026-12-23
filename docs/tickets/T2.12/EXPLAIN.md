@@ -1,4 +1,4 @@
-# T2.12: Interview check, resume, and the technical answers carried into `harness.yaml`
+# 🎫 T2.12: Interview check, resume, and the technical answers carried into `harness.yaml`
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -10,7 +10,7 @@
 - `--review` asks the person to confirm the record, with their name and the date.
 - The technical answers that have a `harness.yaml` key are validated and written there, so `hscaffold init` does not ask them again. A folder holding only the interview record is accepted by the setup.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **The command takes the options:** `--report`, `--resume`, `--review` and `--topic` are declared in [`src/hscaffold/commands/interviews/interview.py:77`](../../../src/hscaffold/commands/interviews/interview.py#L77) and passed to `Interview.dispatch`, with no logic in the command.
 2. **The dispatch picks one mode:** [`src/hscaffold/modules/setup/interviews/interview.py:243`](../../../src/hscaffold/modules/setup/interviews/interview.py#L243) counts the modes given. Two at once raise `SEInterviewOptionsConflict` (exit 2) before anything is read. With none, it starts the interview as before.
@@ -24,7 +24,7 @@
 10. **`harness.yaml` is written whole or not at all:** `HarnessConfigFile.write_keys` ([`harness_config_file.py:394`](../../../src/hscaffold/config/harness_config_file.py#L394)) merges the keys, refuses a credential, validates the sections it changed, returns `False` when nothing changed and replaces the file atomically ([`harness_config_file.py:251`](../../../src/hscaffold/config/harness_config_file.py#L251)).
 11. **The setup accepts the interview's folder:** `FolderCheck._left_by_interview` ([`folder_check.py:42`](../../../src/hscaffold/modules/setup/folders/folder_check.py#L42)) ignores a `docs/` folder holding exactly `INTERVIEW.md`, used in `check` ([`folder_check.py:85`](../../../src/hscaffold/modules/setup/folders/folder_check.py#L85)).
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -101,13 +101,13 @@ uv run ruff check src tests
 uv run mypy src
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 6563 passed, 13 skipped.
 - [ruff check](tests-evidences/ruff-check.txt), [ruff format](tests-evidences/ruff-format.txt) and [mypy](tests-evidences/mypy.txt): clean.
 - [Merged onto develop](tests-evidences/onto-develop.txt), [ticket references](tests-evidences/ticket-refs.txt), [plan view](tests-evidences/plan-view.txt), [planner facts](tests-evidences/planner-facts.md) and [review findings](tests-evidences/review-findings.json).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - Differences between `harness.yaml` and the record are listed, not settled. This is the conservative choice and the README states it.
 - Keys are carried only for the sections the wizard reads (BR-F11-07).

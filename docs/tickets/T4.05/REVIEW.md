@@ -1,4 +1,4 @@
-## Review of T4.05 (round 2, confirm fixes)
+## 🔍 Review of T4.05 (round 2, confirm fixes)
 
 **Verdict:** Approved. Both blocking findings of round 1 are resolved, and the fix diff adds no new blocking defect.
 

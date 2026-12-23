@@ -1,8 +1,8 @@
-# T3.02: Implementation choices
+# 🎫 T3.02: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - Each adapter owns the layout of its instruction file, and no module holds code for one tool: [REQ-T05-01](../../specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-01-one-interface-for-every-ai-coding-tool.md) and acceptance criterion 3 of [TICKET.md](TICKET.md). The review found a breach in round 1, which this ticket fixed.
 - Nothing is rendered for a tool that is not chosen (criterion 2), and a shortened render names what was cut (criterion 6), both from [BR-F7-04](../../specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-04-rules-are-rendered-for-each-ai-coding-tool.md).
@@ -11,18 +11,18 @@
 - Under "Internal Helpers Methods" every method starts with an underscore, so a public method needs the second banner ([AGENT.md](../../../AGENT.md), "File shape").
 - Rendering twice gives the same file, so the block is placed between markers ([`layout.py:58`](../../../src/hscaffold/module/rule/render/layout/layout.py#L58)).
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | Where a tool's layout lives | In its adapter, through `rule_layout()` | A registry of layouts in `module/` | The adapter base imports `RuleLayout` from `module/` |
-| [D2](#d2) | How the renderer gets the layouts | An `offered` parameter on `layout()` and `renderings()`, injection kept for tests | An `adopt(adapters)` method on `RuleRender` | One more optional parameter on two methods |
-| [D3](#d3) | The base `rule_layout()` | Returns `None` | Abstract method | A tool with no layout is skipped with a warning, not refused |
-| [D4](#d4) | The layout's tool ID and path | String literals | Import the adapter's constants | Values written twice, guarded by a test |
-| [D5](#d5) | Banner of `rule_layout()` in Cursor and Gemini | A new Publicly Exposed Methods banner | Put it under Internal Helpers | A few more lines |
-| [D6](#d6) | Where the pack rules are written | A YAML catalogue per pack | Rules written in Python | Two small catalogue classes |
+| [📜 D1](#d1) | Where a tool's layout lives | In its adapter, through `rule_layout()` | A registry of layouts in `module/` | The adapter base imports `RuleLayout` from `module/` |
+| [📜 D2](#d2) | How the renderer gets the layouts | An `offered` parameter on `layout()` and `renderings()`, injection kept for tests | An `adopt(adapters)` method on `RuleRender` | One more optional parameter on two methods |
+| [📜 D3](#d3) | The base `rule_layout()` | Returns `None` | Abstract method | A tool with no layout is skipped with a warning, not refused |
+| [📜 D4](#d4) | The layout's tool ID and path | String literals | Import the adapter's constants | Values written twice, guarded by a test |
+| [📜 D5](#d5) | Banner of `rule_layout()` in Cursor and Gemini | A new Publicly Exposed Methods banner | Put it under Internal Helpers | A few more lines |
+| [📜 D6](#d6) | Where the pack rules are written | A YAML catalogue per pack | Rules written in Python | Two small catalogue classes |
 
-## <a id="d1"></a>D1: Where a tool's layout lives
+## <a id="d1"></a>📜 D1: Where a tool's layout lives
 
 **Chosen:** each adapter returns its own layout · **Where:** [`tool.py:474`](../../../src/hscaffold/adapter/ai/tool.py#L474), [`code.py:302`](../../../src/hscaffold/adapter/ai/claude/code.py#L302), [`codex.py:259`](../../../src/hscaffold/adapter/ai/codex/codex.py#L259), [`cursor.py:241`](../../../src/hscaffold/adapter/ai/cursor/cursor.py#L241), [`gemini.py:206`](../../../src/hscaffold/adapter/ai/gemini/gemini.py#L206) · **Source:** FIX-K14+K22+K02+K03+K23, after the blocking finding of round 1
 
@@ -35,7 +35,7 @@
 
 **Revisit when:** a second hook of the same kind appears, and the adapter base would be better served by one shared "what a tool brings" object.
 
-## <a id="d2"></a>D2: How the renderer gets the layouts
+## <a id="d2"></a>📜 D2: How the renderer gets the layouts
 
 **Chosen:** `layout()` and `renderings()` take an `offered` sequence, and `RuleRender.layouts` stays `None` unless layouts are injected · **Where:** [`render.py:36-51`](../../../src/hscaffold/module/rule/render/render.py#L36-L51), [`render.py:84-98`](../../../src/hscaffold/module/rule/render/render.py#L84-L98), [`render.py:128-170`](../../../src/hscaffold/module/rule/render/render.py#L128-L170) · **Source:** FIX-K14+K22+K02+K03+K23
 
@@ -50,7 +50,7 @@
 
 **Revisit when:** the follow-up that computes the offered layouts once per render is done: the parameter could then move to the constructor.
 
-## <a id="d3"></a>D3: The base `rule_layout()` returns `None`
+## <a id="d3"></a>📜 D3: The base `rule_layout()` returns `None`
 
 **Chosen:** a concrete method returning `None` · **Where:** [`tool.py:474`](../../../src/hscaffold/adapter/ai/tool.py#L474) · **Source:** FIX-K14+K22+K02+K03+K23
 
@@ -63,7 +63,7 @@
 
 **Revisit when:** every first-party and stand-in adapter has a layout, or the contract suite can require it.
 
-## <a id="d4"></a>D4: The layout's tool ID and path are string literals
+## <a id="d4"></a>📜 D4: The layout's tool ID and path are string literals
 
 **Chosen:** `"claude-code"`, `"codex"` and `"AGENTS.md"`, `"cursor"`, `"gemini"` and `"GEMINI.md"` written in the layouts · **Where:** [`claude/rule/layout.py:19`](../../../src/hscaffold/adapter/ai/claude/rule/layout.py#L19), [`codex/rule/layout.py:19`](../../../src/hscaffold/adapter/ai/codex/rule/layout.py#L19), [`cursor/rule/layout.py:26`](../../../src/hscaffold/adapter/ai/cursor/rule/layout.py#L26), [`gemini/rule/layout.py:19`](../../../src/hscaffold/adapter/ai/gemini/rule/layout.py#L19) · **Source:** K10, K11, K12, K13
 
@@ -78,7 +78,7 @@
 
 **Revisit when:** a fifth adapter is added, or a shared constants module is wanted for the IDs and file names.
 
-## <a id="d5"></a>D5: Cursor and Gemini get a second banner
+## <a id="d5"></a>📜 D5: Cursor and Gemini get a second banner
 
 **Chosen:** a Publicly Exposed Methods banner at the end of the class · **Where:** [`cursor.py:238`](../../../src/hscaffold/adapter/ai/cursor/cursor.py#L238), [`gemini.py:203`](../../../src/hscaffold/adapter/ai/gemini/gemini.py#L203) · **Source:** FIX-K14+K22+K02+K03+K23
 
@@ -91,7 +91,7 @@
 
 **Revisit when:** never expected: it follows [AGENT.md](../../../AGENT.md).
 
-## <a id="d6"></a>D6: The pack rules are in a YAML catalogue
+## <a id="d6"></a>📜 D6: The pack rules are in a YAML catalogue
 
 **Chosen:** `rules.yaml` per pack, read by a catalogue class · **Where:** [`catalog.py:65-82`](../../../src/hscaffold/pack/python/rule/catalog.py#L65-L82), [`rules.yaml`](../../../src/hscaffold/pack/python/rule/rules.yaml), [`typescript/rule/rules.yaml`](../../../src/hscaffold/pack/typescript/rule/rules.yaml) · **Source:** read from the diff
 
@@ -106,7 +106,7 @@
 
 **Open point:** why the convention suite is shipped as `.tpl` templates copied into the project, rather than as an installed package, is not recorded in the plan or by a worker.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 - `Toolset.adapters(config, scope, scope)` loads every configured tool, and `RuleRender` filters by the chosen tools and by file: supports [D2](#d2).
 - A tool with no layout gets a `WARNING` and nothing rendered, and both callers in `src/` always pass the layouts: supports [D2](#d2) and [D3](#d3).

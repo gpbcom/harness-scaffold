@@ -1,4 +1,4 @@
-# T4.03: GitHub adapter
+# 🎫 T4.03: GitHub adapter
 
 **Plan:** 🟢 Approved
 
@@ -9,11 +9,11 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T03-02 GitHub](../../specs/03-technical/t03-git-host-adapters/requirements/req-t03-02-github.md)
-- [I-T03-01 Git host adapter interface](../../specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md#operations)
-- [I-T03-01 Git host adapter interface](../../specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md#tests)
-- [I-T03-01 Git host adapter interface](../../specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md#errors)
-- [REQ-T08-05 Least-privilege tokens documented per adapter](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md)
+- [📌 REQ-T03-02 GitHub](../../specs/03-technical/t03-git-host-adapters/requirements/req-t03-02-github.md)
+- [🔌 I-T03-01 Git host adapter interface](../../specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md#operations)
+- [🔌 I-T03-01 Git host adapter interface](../../specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md#tests)
+- [🔌 I-T03-01 Git host adapter interface](../../specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md#errors)
+- [📌 REQ-T08-05 Least-privilege tokens documented per adapter](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md)
 - [🔌 I-T03-01 Git host adapter interface](../../specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md)
 - [📜 D5 Git hosts of the first release](../../specs/06-decisions/product/d5-git-hosts-of-the-first-release.md)
 - [📜 D19 Credentials in the OS keyring, overridden by environment variables](../../specs/06-decisions/technical/d19-os-keyring-and-environment-variables.md)
@@ -21,11 +21,11 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📌 REQ-T08-04 Agents never take the actions reserved to a person](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T4.03 builds the GitHub adapter of the Git host interface (I-T03-01, REQ-T03-02) in src/hscaffold/adapter/git/github/. It is made of three parts: GitHubClient (REST and GraphQL over the standard library, the token read only through the CredentialStore of T4.01, git.site support for GitHub Enterprise, errors mapped to the SEGitHost* family, a bounded retry on rate limits), GitHubAnswer (turns GitHub's JSON into the engine's models, and judges each check by its latest run only) and GitHubAdapter (every operation, the automerge label, native auto-merge or a degradation to the label, needs-person handling for changes to CI files, and reserved operations refused to agents). A shared BranchPush in adapter/git/ pushes branches through the AsyncRunnable GitCommand that already exists. GitConfig already has the optional keys git.site, git.repository and git.automerge-label (groundwork, PR #311, on develop), so this ticket does not touch it. The adapter is registered under the hscaffold.git_hosts entry point. T4.02's contract suite runs against a recorded GitHub API, served by a local replay server in tests/contract/git/host/github/. The parent contract conftests are not changed: on develop (#311), `AdapterSuite` leaves out any registered adapter with its own suite, and `hscaffold.adapter.git.github.github` has its folder `tests/contract/git/host/github/`. Unit tests go in tests/adapter/git/github/. The token scopes are documented in docs/technical/adapters/github.md, and the READMEs are refreshed. The waves are: wave 1, six test tasks (replay server with the contract suite, branch push, answer conversion, client, adapter pull requests, adapter repository operations), the client and adapter tests written against the pinned interface of the replay helper; wave 2, the push and answer code; wave 3, the client; wave 4, the adapter and its registration; wave 5, the documentation. The doctor is not rewired, because that would change its four-section screen and break existing doctor tests. This is recorded as an assumption for the reviewer.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The ticket graph gives T4.01 and T4.02 as prerequisites; the credential name `github` and the `git.site` key are Proposed in REQ-T03-02, taken as written, to be confirmed by the owner.
 - The roadmap row lists labels, automerge, check status, branch protection and issue forms; milestones and workflows of REQ-T03-02's statement are not in the row, so they are taken as part of the interface and left to the plan to place.
@@ -60,7 +60,7 @@ T4.03 builds the GitHub adapter of the Git host interface (I-T03-01, REQ-T03-02)
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -90,7 +90,7 @@ T4.03 builds the GitHub adapter of the Git host interface (I-T03-01, REQ-T03-02)
 | 6 | [K16](#k16) The doctor checks the Git host token's scopes through the adapter | 🐍 implementer | [K12](#k12), [K15](#k15) | [K17](#k17) |
 | 7 | [K17](#k17) READMEs of the lifecycle module and model folders | 📝 doc-writer | [K16](#k16) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -150,7 +150,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k02"></a>K02: Recorded GitHub API replay server and the Git host contract suite run on GitHubAdapter
 
@@ -859,7 +859,7 @@ Update the two READMEs of the folders K16 changes, under TKT-29 (docs/harness/ru
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

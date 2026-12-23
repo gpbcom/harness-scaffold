@@ -1,4 +1,4 @@
-# T3.37: Change proposals as deltas, opt-in
+# 🎫 T3.37: Change proposals as deltas, opt-in
 
 **Plan:** 🟢 Approved
 
@@ -9,16 +9,16 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [E-F4-05](../../specs/02-functional/f04-specifications/data/e-f4-05-change-proposal.md)
-- [UC-F4-11](../../specs/02-functional/f04-specifications/use-cases/uc-f4-11-propose-a-change-as-a-delta.md)
-- [BR-F4-11](../../specs/02-functional/f04-specifications/business-rules/br-f4-11-in-place-editing-stays-the-default.md)
+- [🗃️ E-F4-05](../../specs/02-functional/f04-specifications/data/e-f4-05-change-proposal.md)
+- [📝 UC-F4-11](../../specs/02-functional/f04-specifications/use-cases/uc-f4-11-propose-a-change-as-a-delta.md)
+- [📏 BR-F4-11](../../specs/02-functional/f04-specifications/business-rules/br-f4-11-in-place-editing-stays-the-default.md)
 - [📏 BR-F4-02 IDs never change and are never reused](../../specs/02-functional/f04-specifications/business-rules/br-f4-02-ids-never-change-and-are-never-reused.md)
 - [📏 BR-F3-08 Nothing is written without the person's approval](../../specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md)
 - [📏 BR-F4-08 The semantic checks ask, and never change the behaviour](../../specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)
 - [📜 D47 V2 keeps today's behaviour and asks when in doubt](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T3.37 adds opt-in change proposals: `hscaffold spec change new|check|merge|archive <ticket>`, which work only when `specs.change-format` is `delta`. With the key unset, nothing changes from today.
 
@@ -31,7 +31,7 @@ Three points for the person to weigh before approving:
 
 The plan was checked by reading the code and the checker's rules only: no test, linter or check_plan.py was run.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The ticket graph gives T3.37 the prerequisite T3.07; it is taken as merged on `develop`.
 - The command names `hscaffold spec change new|check|merge|archive`, the key `specs.change-format`, the field names of E-F4-05 and the paths `docs/harness/changes/<ticket>.md` and `docs/harness/changes/archive/` are Proposed in the specifications; the ticket takes them as written, to be confirmed by the owner.
@@ -65,7 +65,7 @@ The plan was checked by reading the code and the checker's rules only: no test, 
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -101,7 +101,7 @@ The plan was checked by reading the code and the checker's rules only: no test, 
 | 7 | [K19](#k19) README of the specifications module | 📝 doc-writer | [K15](#k15) | none |
 | 8 | [K20](#k20) README of the commands | 📝 doc-writer | [K16](#k16) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -178,7 +178,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the specs configuration section
 
@@ -935,7 +935,7 @@ Read `src/hscaffold/command/spec/change.py` and `src/hscaffold/command/spec/spec
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

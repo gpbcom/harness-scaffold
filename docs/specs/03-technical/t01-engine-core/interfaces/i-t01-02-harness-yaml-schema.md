@@ -4,11 +4,11 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Purpose
+## 🧭 Purpose
 
 The schema of `harness.yaml`: the one file that holds every answer of the wizard and the settings of every module ([E-F1-01](../../../02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md), [D12](../../../06-decisions/product/d12-wizard-and-configuration-file.md)). The engine's `config` package implements it and every command reads it. A pack, an adapter or a module adds a section only through a model the engine registers, so that the file stays validated as a whole.
 
-## Operations
+## 🕹️ Operations
 
 | Operation | Inputs | Output | Errors |
 | --- | --- | --- | --- |
@@ -21,7 +21,7 @@ The schema of `harness.yaml`: the one file that holds every answer of the wizard
 
 A load or a validation never writes anything. `dump` is the only writer, and it is called by the commands that own the file ([F1](../../../02-functional/f01-project-setup/README.md), [F3](../../../02-functional/f03-harness-lifecycle/README.md)).
 
-## Data exchanged
+## 🏷️ Data exchanged
 
 | Top-level key | Holds | Defined by |
 | --- | --- | --- |
@@ -44,23 +44,23 @@ A load or a validation never writes anything. `dump` is the only writer, and it 
 
 These are the only top-level keys. The sub-keys marked in a functional page as Proposed stay Proposed. Every key added for V2 (`orchestrator.workflow`, `orchestrator.routing`, `catalogues`, `packs`, `telemetry`, `specs.change-format`, `specs.wording`, `rules.packs`, and the `commands` of a generic language pack, [REQ-T02-06](../../../03-technical/t02-language-packs/requirements/req-t02-06-a-generic-language-pack.md)) is optional, and a file without it behaves as today ([D47](../../../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)). The names are Proposed. A key ending `-key` names an entry of the keyring and never holds a secret ([BR-F1-06](../../../02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md)).
 
-## Errors
+## 🚨 Errors
 
 A refusal is `SEInvalidHarnessConfigException` or a subclass for one field (Proposed names, following the `SE` rules of the engine's coding rules). A command that loads the file turns it into the message of [REQ-T01-02](../../../03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md) and exits 2. Several faults are reported together by `validate` so that the person fixes them in one pass (Proposed). A failure to read the file (permissions, a folder instead of a file) is exit 1 and names the path.
 
-## Implementations
+## 🪛 Implementations
 
 One implementation, in `src/hscaffold/core/config/`, one class per model ([REQ-T01-06](../../../03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md)). The first release has no alternative schema. A module adds its section with `register_section` from its own package, so the schema grows in P1 to P4 without a change to the others ([P0](../../../00-vision/roadmap/phases/01-p0-foundations.md)).
 
-## Versioning
+## 🔖 Versioning
 
 The file carries `project.config-version` (Proposed). The engine reads the current version and the one before it. A change that renames or removes a key raises the version, and `hscaffold upgrade` migrates the file with a preview and a backup before it writes ([F3](../../../02-functional/f03-harness-lifecycle/README.md)). A key added with a default is not a new version. A third-party pack or adapter reads its own section only.
 
-## Tests
+## <a id="tests"></a>🧪 Tests
 
 `tests/core/config/` loads a file with none of the keys added for V2 and checks that it is valid and gives today's defaults, and holds the six tests of every model of the coding rules (`test_defaults`, `test_full_valid_construction`, `test_none_becomes_the_default`, `test_rejects_bad_values`, `test_rejects_unknown_keys`, `test_round_trip`) and a test that a file with each secret-looking field is refused. All run on the three systems.
 
-## Open questions
+## ❓ Open questions
 
 [Q7](../../../07-questions/q7-several-language-packs-in-one-project.md) (several packs in `languages`).
 

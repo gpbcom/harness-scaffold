@@ -1,16 +1,16 @@
-# T7.02: Progress
+# 🎫 T7.02: Progress
 
-**Status:** 🟡 Planned
+**Status:** 📋 Planned
 
 <!-- ticket:specs -->
 ## 📚 Specifications
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [UC-F2-02](../../specs/02-functional/f02-project-adoption/use-cases/uc-f2-02-extract-the-rules-of-the-ai-coding-tool-instructions.md)
-- [I-T05-01](../../specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md)
-- [E-F2-01](../../specs/02-functional/f02-project-adoption/data/e-f2-01-extracted-rule.md)
-- [E-F2-02](../../specs/02-functional/f02-project-adoption/data/e-f2-02-rule-source.md)
+- [📝 UC-F2-02](../../specs/02-functional/f02-project-adoption/use-cases/uc-f2-02-extract-the-rules-of-the-ai-coding-tool-instructions.md)
+- [🔌 I-T05-01](../../specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md)
+- [🗃️ E-F2-01](../../specs/02-functional/f02-project-adoption/data/e-f2-01-extracted-rule.md)
+- [🗃️ E-F2-02](../../specs/02-functional/f02-project-adoption/data/e-f2-02-rule-source.md)
 - [📏 BR-F2-02 Every extracted rule cites its source file and line](../../specs/02-functional/f02-project-adoption/business-rules/br-f2-02-every-extracted-rule-cites-its-source-file-and-line.md)
 - [📏 BR-F2-04 A rule with no enforcer is listed as unenforced](../../specs/02-functional/f02-project-adoption/business-rules/br-f2-04-a-rule-with-no-enforcer-is-listed-as-unenforced.md)
 - [📏 BR-F2-05 The same rule from several sources is one rule with all its sources](../../specs/02-functional/f02-project-adoption/business-rules/br-f2-05-the-same-rule-from-several-sources-is-one-rule-with-all-its-sources.md)
@@ -18,7 +18,7 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [🖥️ S-F2-02 Rule review](../../specs/02-functional/f02-project-adoption/screens/s-f2-02-rule-review.md)
 <!-- /ticket:specs -->
 
-## 📝 Events
+## 📆 Events
 
 | Time | Event | By | Result |
 | --- | --- | --- | --- |

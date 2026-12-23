@@ -7,7 +7,7 @@
 What users do with Harness-Scaffold: F1 to F11, each with its use cases (UC), flows (FL), business rules (BR),
 data (E) and terminal screens (S). Each capability lists its item pages with their IDs.
 
-## Contents
+## 🗂️ Contents
 
 | | ID | Page | Status |
 |---|---|---|---|

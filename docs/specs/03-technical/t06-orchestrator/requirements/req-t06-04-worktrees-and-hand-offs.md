@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 The orchestrator must run each worker in its own worktree, beside the main checkout and never in a temporary folder of the system, take its result as an uncommitted patch, integrate the patches in task order, and remove every worktree even after a failure.
 
-## Why
+## 💭 Why
 
 [BR-F5-04](../../../02-functional/f05-tickets/business-rules/br-f5-04-workers-hand-off-uncommitted-patches-from-their-own-worktrees.md): the engine alone knows what is integrated, so it alone moves the checkout, and an uncommitted hand-off makes a resume and a rollback simple. SimpleERP learned that leftover worktrees fill a disk and that a temporary folder with a quota breaks runs (TKT-27 there), so the folder is beside the repository.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given a wave of two workers, when it runs on a sample repository, then each works in its own worktree under a folder beside the main checkout (Proposed: `<parent>/.<repository>-hscaffold/`), none in the system's temporary folder.
 2. Given a worker ends, when its hand-off is saved, then the patch holds only its changes since its starting tree, in `.git/hscaffold/<ID>/pending/<task>.patch` (Proposed, [E-F5-04](../../../02-functional/f05-tickets/data/e-f5-04-hand-off.md)).
@@ -22,23 +22,23 @@ The orchestrator must run each worker in its own worktree, beside the main check
 6. Given a run fails or is killed, when it ends or when the next run starts, then no worktree of the run is left, but the last worktree of each task not integrated yet, which is kept and listed ([REQ-T06-11](../../../03-technical/t06-orchestrator/requirements/req-t06-11-an-agent-that-ends-without-its-result-is-retried-once.md)), and `git worktree list` shows only the main one, those, and the worktrees of the tickets not merged yet that have their own ([BR-F5-08](../../../02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md)).
 7. Given a repository path with spaces or non-ASCII letters, when a run happens on Windows, macOS and Linux, then worktrees, patches and integration work.
 
-## Measure
+## 📊 Measure
 
 Worktrees left after a run: 0, but the last one of each task not integrated yet ([REQ-T06-11](../../../03-technical/t06-orchestrator/requirements/req-t06-11-an-agent-that-ends-without-its-result-is-retried-once.md)). Commits made by an agent: 0. Patches that touch a file outside their task and are accepted: 0.
 
-## Priority
+## 🚦 Priority
 
 Must.
 
-## Capabilities served
+## 🔗 Capabilities served
 
 [F5 Tickets](../../../02-functional/f05-tickets/README.md).
 
-## Tests
+## 🧪 Tests
 
 On a sample repository: two workers hand off patches that integrate in order, a patch outside its task is refused, a killed run leaves nothing after the next start, a conflict stops at the integrator, on Windows, macOS and Linux.
 
-## Open questions
+## ❓ Open questions
 
 None.
 

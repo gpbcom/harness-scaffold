@@ -1,8 +1,8 @@
-# T3.06: Review note
+# 🎫 T3.06: Review note
 
 **Verdict:** ✅ Approved · **Branch:** `ticket/T3.06`
 
-## What changed
+## 🆕 What changed
 
 - `hscaffold spec new <kind> --owner --title [--batch] [--folder]` creates a page from its kind's template, the project's override first. The command class holds no logic and calls `SpecPageCreation`.
 - The next ID is the highest number found in three places, plus one: the owner folder's file names, the IDs written in its README, and the `ids.md` record of IDs already given. So an ID whose page is later deleted is never given again (BR-F4-02). A kind with no owner (`d`, `q`) also counts the files of its sub-folders.
@@ -10,7 +10,7 @@
 - Each page is written in one transaction: the page, the previous page's footer, the README Contents row and `ids.md`, in that order. Each file goes to a temporary sibling, then `os.replace`. If any write fails, every file is put back, so no ID is taken.
 - Three new models in `model/spec/` (`SpecKind`, `SpecId`, `SpecPageRequest`) and `kinds.yaml` (9 kinds, without `nfr`).
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 | Criterion | Evidence | Result |
 | --- | --- | --- |
@@ -25,14 +25,14 @@
 
 The checks passed on the ticket's own files merged onto `origin/develop` a17afb0b: ruff, format, mypy, and pytest (10377 passed); see `tests-evidences/verdict.json` and `tests-evidences/pytest.txt`.
 
-## Look at first
+## 🔦 Look at first
 
 - **Allocation and write order:** `src/hscaffold/module/spec/page/creation.py` (`create_all`, `_page_texts`), `src/hscaffold/module/spec/id/allocator.py` (`next_id`; it reads the README with a case-insensitive regex), `src/hscaffold/module/spec/page/transaction.py` (rollback).
 - **Paths built from input:** `creation.py` (`_normalised_folder`, `OWNER_PATTERN`, `owner_folder`) and `page/name.py` (the slug). The owner and title cannot leave the specs folder. There is no company data or identity in this ticket.
 - **Batch semantics:** one transaction per page under one lock. A batch that fails midway keeps its earlier pages and prints nothing for them (follow-up 1).
 - **The lock:** `src/hscaffold/module/spec/id/lock.py`. A killed run leaves `.ids.lock` behind, and the timeout message tells the person to remove it.
 
-## Assumptions accepted
+## 🧐 Assumptions accepted
 
 - Kinds without `nfr` (no template is shipped) and without `U`: accepted, since UC-F4-02 lists no persona kind and no NFR template exists.
 - `ids.md` as the record beside the folder README: accepted, the Proposed option of UC-F4-02 and E-F4-02.
@@ -40,7 +40,7 @@ The checks passed on the ticket's own files merged onto `origin/develop` a17afb0
 - An ID with no owner has no dash (`D25`): accepted, per E-F4-02.
 - Per-page transactions in a batch: accepted, as the approved plan's choice; see follow-up 1.
 
-## Follow-ups
+## 🔜 Follow-ups
 
 1. A batch that fails midway keeps earlier pages, does not print them, and creates them again if run again (REQ-T01-03): `creation.py`.
 2. A previous page that cannot be read raises a bare `UnicodeDecodeError` or `OSError` instead of `SESpecNavigationUnparsable`: `creation.py`.

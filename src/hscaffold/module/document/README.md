@@ -94,8 +94,9 @@ flowchart LR
    Any other text is left as it is.
 4. **The legend is written from the list.** [`DocumentIconLegend`](legend/legend.py) writes one table per group that has
    entries, in the order States, Kinds of item, Sections and Navigation, each row giving the icon and its words.
-5. **A heading is matched by its words.** [`DocumentHeading`](heading/heading.py) drops the leading tokens that hold no
-   letter or digit, which are the icons, and keeps the `#` run. Two headings with the same words are the same, so
+5. **A heading is matched by its words.** [`DocumentHeading`](heading/heading.py) first drops every HTML anchor tag
+   (`<a ...>` and `</a>`), then drops the leading tokens that hold no letter or digit, which are the icons, and keeps the
+   `#` run. Two headings with the same words are the same, so
    `same(left, right)` is true whatever their icons.
 6. **A refusal is one of the errors.** Every error of [`exception/document_errors.py`](exception/document_errors.py)
    derives from `SEDocumentError`. A list that cannot be read raises `SEDocumentIconListUnreadable`, an entry or the
@@ -104,7 +105,7 @@ flowchart LR
 
 ## 🕸️ Code graph
 
-![graphify graph of module/document](.graphify/graph.svg)
+> No code graph: drawn when its phase ends (TKT-29).
 
 The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
 out: each node is a module, a class, a function or a method, each colour a community of code that works together,

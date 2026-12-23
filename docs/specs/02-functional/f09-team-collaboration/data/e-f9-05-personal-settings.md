@@ -4,11 +4,11 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Purpose
+## 🧭 Purpose
 
 Personal settings are what one person sets for themselves on their machine: who they are in the team, their colours and their machine's limits. The engine needs them so that no personal choice goes into the shared configuration ([BR-F9-06](../../../02-functional/f09-team-collaboration/business-rules/br-f9-06-each-person-keeps-their-own-credentials-and-personal-settings.md)). Credentials are apart, in the keyring.
 
-## Fields
+## 🏷️ Fields
 
 Key names are Proposed.
 
@@ -24,29 +24,29 @@ Key names are Proposed.
 
 Any other key is refused. Credentials are not fields: they are `hscaffold credentials` entries in the keyring, or environment variables in CI ([D19](../../../06-decisions/technical/d19-os-keyring-and-environment-variables.md)).
 
-## Relations
+## 🧬 Relations
 
 - Belongs to one person ([E-F9-01](../../../02-functional/f09-team-collaboration/data/e-f9-01-person.md)).
 - Narrows, never widens, the project's `orchestrator.*` limits of [E-F1-01](../../../02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md).
 - Complements the global scope of the AI coding tool files ([UC-F3-03](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-03-install-the-ai-coding-tool-files-at-project-or-global-scope.md)).
 
-## Lifecycle
+## ♻️ Lifecycle
 
 Created by the first `hscaffold doctor` or `hscaffold credentials set`, changed by `hscaffold config set --personal` (Proposed), deleted by `hscaffold uninstall --scope global`. It never changes with the project.
 
-## Where it is stored
+## 📍 Where it is stored
 
 Personal scope only, outside the repository (Proposed paths): `~/.config/hscaffold/settings.yaml` on Linux, `~/Library/Application Support/hscaffold/settings.yaml` on macOS, `%APPDATA%\hscaffold\settings.yaml` on Windows. Credentials: the operating system's keyring.
 
-## Format and validation
+## 🛂 Format and validation
 
 YAML, validated when read. An unknown key, a shared key such as `team.approvers`, or a limit above the project's is reported with the key and the file, and the file is not used until it is fixed. A file holding a secret-like value is refused ([REQ-T08-03](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
 
-## Used by
+## 🔗 Used by
 
 [UC-F9-02](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-02-join-a-project-already-on-the-harness.md), [UC-F9-03](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-03-claim-a-ticket.md), [UC-F9-05](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-05-approve-as-the-person-named-for-it.md), [FL-F9-02](../../../02-functional/f09-team-collaboration/flows/fl-f9-02-a-newcomer-joins-the-project.md).
 
-## Open questions
+## ❓ Open questions
 
 None.
 

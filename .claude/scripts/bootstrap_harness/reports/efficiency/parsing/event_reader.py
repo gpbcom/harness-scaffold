@@ -12,7 +12,7 @@ from bootstrap_harness.reports.efficiency.parsing.progress_text import ProgressT
 
 
 class EventReader:
-    """The 📝 Events and 🔜 Follow-ups of a ``PROGRESS.md``, counted into the facts of the rework.
+    """The Events and Follow-ups of a ``PROGRESS.md``, counted into the facts of the rework.
 
     Attributes:
         progress (ProgressText): Reads the text of ``PROGRESS.md``.
@@ -64,17 +64,17 @@ class EventReader:
     ############################
 
     def events(self, text: str) -> List[Dict[str, str]]:
-        """Return the rows of the 📝 Events table of a ``PROGRESS.md``: time, event, by, result.
+        """Return the rows of the Events table of a ``PROGRESS.md``: time, event, by, result.
 
         Args:
             text (str): The text.
 
         Returns:
-            List[Dict[str, str]]: Rows of the 📝 Events table of a ``PROGRESS.md``: time, event, by, result.
+            List[Dict[str, str]]: Rows of the Events table of a ``PROGRESS.md``: time, event, by, result.
         """
-        self.logger.debug("Returning the rows of the 📝 Events table of a ``PROGRESS.md``: time, event, by, result.")
+        self.logger.debug("Returning the rows of the Events table of a ``PROGRESS.md``: time, event, by, result.")
         found: List[Dict[str, str]] = []
-        for line in self.progress.section(text, "📝 Events").splitlines():
+        for line in self.progress.section(text, "Events").splitlines():
             if not re.match(r"^\| \d{4}-\d\d-\d\d", line):
                 continue
             row = line.strip().strip("|").split("|")
@@ -176,7 +176,7 @@ class EventReader:
         )
         rows = [
             row
-            for row in self.progress.table_rows(self.progress.section(text, "🔜 Follow-ups"))
+            for row in self.progress.table_rows(self.progress.section(text, "Follow-ups"))
             if row and row[0] != "File"
         ]
         return len(rows), sum(1 for row in rows if ".claude/" in row[0])

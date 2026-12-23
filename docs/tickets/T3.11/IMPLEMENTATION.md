@@ -1,8 +1,8 @@
-# T3.11: Implementation choices
+# 🎫 T3.11: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - A screenshot taken twice gives identical files, and only the screenshots whose sources changed are redrawn ([TICKET.md](TICKET.md), REQ-T12-06, BR-F10-04).
 - The command class holds no logic and calls a module, and Typer is imported only in `command/` ([`AGENT.md`](../../../AGENT.md)).
@@ -11,28 +11,28 @@
 - A runnable subclasses `AsyncRunnable` and is built in a factory ([`src/hscaffold/module/spec/capture/browser/factory/factory.py`](../../../src/hscaffold/module/spec/capture/browser/factory/factory.py)).
 - The interface is I-T12-01, with the `capabilities`, `initialize`, `capture` and `close` operations.
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | Where the command lives | `command/spec/gui/screenshots.py` | `command/spec/screenshots.py` as briefed | The path differs from the ticket and `mockups.py` stays apart |
-| [D2](#d2) | How captures run together | `gather` of attempts under a semaphore | A sequential loop, `TaskGroup` | An unavailable error does not cancel the others |
-| [D3](#d3) | Per-capture blocked list | `functools.partial` per capture | A shared list on the object | One more import, no shared state |
-| [D4](#d4) | Fixing the clock | `clock.set_fixed_time` | An init script that overrides `Date` | Tied to Playwright's API |
-| [D5](#d5) | Publishing a screenshot | Staging file then `os.replace`, per file | Writing in place | Not one transaction across all files |
-| [D6](#d6) | Writing the manifest | Temporary file in the folder, then `os.replace` | A fixed staging name, writing in place | A hidden `.tmp` name |
-| [D7](#d7) | The source digest | Mock-up bytes plus sorted JSON of kebab-case fields | NUL-separated fields, a dump of the config models | Engine version left out |
-| [D8](#d8) | Manifest validation | Before validator that builds, checks and sorts | After validator | Items are validated by hand |
-| [D9](#d9) | Exit code for a missing mock-up | A `MISSING_SUFFIX` shared by message and check | A separate count, any problem fails | Exit code coupled to message ending |
-| [D10](#d10) | Branching on the capture outcome | `match`/`case` in `_settle` | An `isinstance` chain | One more helper |
-| [D11](#d11) | Aliases of the new models | `alias_generator` to kebab-case with `populate_by_name` | The `validate_by_alias` flags of `HarnessSection` | Tests accept both key styles |
-| [D12](#d12) | Defaults of the capture settings | Read from `model_fields[...].default` | Repeated literals, `ClassVar` defaults | None beyond the brief |
-| [D13](#d13) | Reading the PNG and its digest | `Path.read_bytes` | `open(path, "rb")` | Whole file in memory |
-| [D14](#d14) | Cleaning up after a failed capture | Remove the output on any failure | Only on refusals | Broad `except Exception` and re-raise |
-| [D15](#d15) | Typing the Playwright options | `Dict[str, JsonValue]` with one `type: ignore` | `Dict[str, object]` | One ignore comment |
-| [D16](#d16) | Documentation of publish and personal data | README says what the code does | Describe stronger guarantees | The gap is stated |
+| [📜 D1](#d1) | Where the command lives | `command/spec/gui/screenshots.py` | `command/spec/screenshots.py` as briefed | The path differs from the ticket and `mockups.py` stays apart |
+| [📜 D2](#d2) | How captures run together | `gather` of attempts under a semaphore | A sequential loop, `TaskGroup` | An unavailable error does not cancel the others |
+| [📜 D3](#d3) | Per-capture blocked list | `functools.partial` per capture | A shared list on the object | One more import, no shared state |
+| [📜 D4](#d4) | Fixing the clock | `clock.set_fixed_time` | An init script that overrides `Date` | Tied to Playwright's API |
+| [📜 D5](#d5) | Publishing a screenshot | Staging file then `os.replace`, per file | Writing in place | Not one transaction across all files |
+| [📜 D6](#d6) | Writing the manifest | Temporary file in the folder, then `os.replace` | A fixed staging name, writing in place | A hidden `.tmp` name |
+| [📜 D7](#d7) | The source digest | Mock-up bytes plus sorted JSON of kebab-case fields | NUL-separated fields, a dump of the config models | Engine version left out |
+| [📜 D8](#d8) | Manifest validation | Before validator that builds, checks and sorts | After validator | Items are validated by hand |
+| [📜 D9](#d9) | Exit code for a missing mock-up | A `MISSING_SUFFIX` shared by message and check | A separate count, any problem fails | Exit code coupled to message ending |
+| [📜 D10](#d10) | Branching on the capture outcome | `match`/`case` in `_settle` | An `isinstance` chain | One more helper |
+| [📜 D11](#d11) | Aliases of the new models | `alias_generator` to kebab-case with `populate_by_name` | The `validate_by_alias` flags of `HarnessSection` | Tests accept both key styles |
+| [📜 D12](#d12) | Defaults of the capture settings | Read from `model_fields[...].default` | Repeated literals, `ClassVar` defaults | None beyond the brief |
+| [📜 D13](#d13) | Reading the PNG and its digest | `Path.read_bytes` | `open(path, "rb")` | Whole file in memory |
+| [📜 D14](#d14) | Cleaning up after a failed capture | Remove the output on any failure | Only on refusals | Broad `except Exception` and re-raise |
+| [📜 D15](#d15) | Typing the Playwright options | `Dict[str, JsonValue]` with one `type: ignore` | `Dict[str, object]` | One ignore comment |
+| [📜 D16](#d16) | Documentation of publish and personal data | README says what the code does | Describe stronger guarantees | The gap is stated |
 
-## <a id="d1"></a>D1: Where the command lives
+## <a id="d1"></a>📜 D1: Where the command lives
 
 **Chosen:** `command/spec/gui/screenshots.py` · **Where:** [`src/hscaffold/command/spec/gui/screenshots.py`](../../../src/hscaffold/command/spec/gui/screenshots.py#L17) · **Source:** K14, reported after the first choice
 
@@ -46,7 +46,7 @@
 
 **Revisit when:** the follow-up that moves `SpecMockupsCommand` into `gui/` is done. The registration at [`src/hscaffold/command/spec/mockups.py:76-79`](../../../src/hscaffold/command/spec/mockups.py#L76-L79) calls `register` before `add_typer`, because Typer copies the group when it is added.
 
-## <a id="d2"></a>D2: How captures run together
+## <a id="d2"></a>📜 D2: How captures run together
 
 **Chosen:** one `_attempt` per request, gathered under `asyncio.Semaphore(limit)` · **Where:** [`src/hscaffold/module/spec/capture/capture.py:103`](../../../src/hscaffold/module/spec/capture/capture.py#L103) · **Source:** K11
 
@@ -61,7 +61,7 @@
 
 **Revisit when:** the staging cleanup follow-up is taken.
 
-## <a id="d3"></a>D3: Per-capture blocked list
+## <a id="d3"></a>📜 D3: Per-capture blocked list
 
 **Chosen:** `partial(self._route, blocked)` per capture · **Where:** [`src/hscaffold/module/spec/capture/browser/browser.py:212`](../../../src/hscaffold/module/spec/capture/browser/browser.py#L212) · **Source:** K11
 
@@ -75,7 +75,7 @@
 
 **Revisit when:** captures stop sharing a browser.
 
-## <a id="d4"></a>D4: Fixing the clock and the random numbers
+## <a id="d4"></a>📜 D4: Fixing the clock and the random numbers
 
 **Chosen:** `context.clock.set_fixed_time` and a seeded `Math.random` init script · **Where:** [`src/hscaffold/module/spec/capture/browser/browser.py:75`](../../../src/hscaffold/module/spec/capture/browser/browser.py#L75) and [`:370`](../../../src/hscaffold/module/spec/capture/browser/browser.py#L370) · **Source:** K11
 
@@ -89,7 +89,7 @@
 
 **Revisit when:** Playwright changes `clock`.
 
-## <a id="d5"></a>D5: Publishing a screenshot
+## <a id="d5"></a>📜 D5: Publishing a screenshot
 
 **Chosen:** a staging file per capture, then `os.replace`, unless the bytes are equal · **Where:** [`src/hscaffold/module/spec/screenshot/file/file.py:46`](../../../src/hscaffold/module/spec/screenshot/file/file.py#L46) · **Source:** plan, K17
 
@@ -103,7 +103,7 @@
 
 **Revisit when:** a run must be atomic.
 
-## <a id="d6"></a>D6: Writing the manifest
+## <a id="d6"></a>📜 D6: Writing the manifest
 
 **Chosen:** `tempfile.mkstemp` in the target folder, then `os.replace` · **Where:** [`src/hscaffold/module/spec/screenshot/manifest/manifest.py:93`](../../../src/hscaffold/module/spec/screenshot/manifest/manifest.py#L93) · **Source:** K12
 
@@ -117,7 +117,7 @@
 
 **Revisit when:** TKT-27 style cleanup is needed for it. Open point: nobody measured how often.
 
-## <a id="d7"></a>D7: The source digest
+## <a id="d7"></a>📜 D7: The source digest
 
 **Chosen:** the mock-up bytes, then `json.dumps(sort_keys=True)` of kebab-case fields · **Where:** [`src/hscaffold/module/spec/screenshot/source/source.py:38`](../../../src/hscaffold/module/spec/screenshot/source/source.py#L38) · **Source:** K12, plan
 
@@ -131,7 +131,7 @@
 
 **Revisit when:** the owner answers that question.
 
-## <a id="d8"></a>D8: Validating the manifest and its entries
+## <a id="d8"></a>📜 D8: Validating the manifest and its entries
 
 **Chosen:** a `mode="before"` `validate_entries` that builds each item, checks distinct paths and sorts; `with_entries` re-validates with `model_validate` · **Where:** [`src/hscaffold/model/module/spec/screenshot/manifest/manifest.py:65`](../../../src/hscaffold/model/module/spec/screenshot/manifest/manifest.py#L65) and [`:105`](../../../src/hscaffold/model/module/spec/screenshot/manifest/manifest.py#L105) · **Source:** K10
 
@@ -145,7 +145,7 @@
 
 **Revisit when:** the model rules allow an after validator for a field.
 
-## <a id="d9"></a>D9: Exit code for a missing mock-up
+## <a id="d9"></a>📜 D9: Exit code for a missing mock-up
 
 **Chosen:** `MISSING_SUFFIX` shared by the problem text and the check · **Where:** [`src/hscaffold/module/spec/screenshot/screenshot.py:69`](../../../src/hscaffold/module/spec/screenshot/screenshot.py#L69) · **Source:** K13
 
@@ -159,7 +159,7 @@
 
 **Revisit when:** `screenshot_targets` may change its return type.
 
-## <a id="d10"></a>D10: Branching on the capture outcome
+## <a id="d10"></a>📜 D10: Branching on the capture outcome
 
 **Chosen:** `match`/`case` in `_settle` · **Where:** [`src/hscaffold/module/spec/screenshot/screenshot.py:286`](../../../src/hscaffold/module/spec/screenshot/screenshot.py#L286) · **Source:** K13
 
@@ -173,7 +173,7 @@
 
 **Revisit when:** a third outcome type appears.
 
-## <a id="d11"></a>D11: Aliases of the new models
+## <a id="d11"></a>📜 D11: Aliases of the new models
 
 **Chosen:** `alias_generator` turning underscores into hyphens, with `populate_by_name` · **Where:** [`src/hscaffold/model/module/spec/capture/request/request.py:57`](../../../src/hscaffold/model/module/spec/capture/request/request.py#L57) · **Source:** K09
 
@@ -186,7 +186,7 @@
 
 **Revisit when:** the models move to the flags of `HarnessSection`.
 
-## <a id="d12"></a>D12: Defaults of the capture settings
+## <a id="d12"></a>📜 D12: Defaults of the capture settings
 
 **Chosen:** `cls.model_fields[...].default` when a value is `None` · **Where:** [`src/hscaffold/model/core/config/interface/capture/config.py:47`](../../../src/hscaffold/model/core/config/interface/capture/config.py#L47) · **Source:** K08
 
@@ -202,7 +202,7 @@ The same task made `validate_engine` accept an enum member or a stripped string 
 
 **Revisit when:** that follow-up is done.
 
-## <a id="d13"></a>D13: Reading the PNG and its digest
+## <a id="d13"></a>📜 D13: Reading the PNG and its digest
 
 **Chosen:** `Path.read_bytes` · **Where:** [`src/hscaffold/module/spec/capture/browser/browser.py:134`](../../../src/hscaffold/module/spec/capture/browser/browser.py#L134) · **Source:** K11
 
@@ -215,7 +215,7 @@ The same task made `validate_engine` accept an enum member or a stripped string 
 
 **Revisit when:** the convention test accepts binary mode.
 
-## <a id="d14"></a>D14: Cleaning up after a failed capture
+## <a id="d14"></a>📜 D14: Cleaning up after a failed capture
 
 **Chosen:** any failure inside `capture` removes the output and re-raises · **Where:** [`src/hscaffold/module/spec/capture/browser/browser.py:336`](../../../src/hscaffold/module/spec/capture/browser/browser.py#L336) · **Source:** K11
 
@@ -228,7 +228,7 @@ The same task made `validate_engine` accept an enum member or a stripped string 
 
 **Revisit when:** a failure must keep its file for diagnosis.
 
-## <a id="d15"></a>D15: Typing the Playwright options
+## <a id="d15"></a>📜 D15: Typing the Playwright options
 
 **Chosen:** `Dict[str, JsonValue]` with `# type: ignore[arg-type]` at `new_context` · **Where:** [`src/hscaffold/module/spec/capture/browser/browser.py:170`](../../../src/hscaffold/module/spec/capture/browser/browser.py#L170) · **Source:** K11
 
@@ -242,7 +242,7 @@ The same task made `validate_engine` accept an enum member or a stripped string 
 
 **Revisit when:** Playwright types its context options as a `TypedDict` the code can use.
 
-## <a id="d16"></a>D16: Test typing and README honesty
+## <a id="d16"></a>📜 D16: Test typing and README honesty
 
 **Chosen:** the recorded tuples are `Tuple[str, str, str, bool, str]` then `Optional[str]` for screen, device and theme ([`tests/command/spec/screenshot/test_command.py:92`](../../../tests/command/spec/screenshot/test_command.py#L92)); the README names the real callers and says `BrowserCapture` refuses personal data · **Where:** [`src/hscaffold/model/module/spec/README.md`](../../../src/hscaffold/model/module/spec/README.md) · **Source:** K07, K16
 
@@ -258,6 +258,6 @@ The other small choices follow the same line: `Type[StrEnum]` for enum parameter
 
 **Revisit when:** the recorded fields or callers move.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 None.

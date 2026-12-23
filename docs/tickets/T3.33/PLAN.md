@@ -1,4 +1,4 @@
-# T3.33: Wording rules and measurable quality words
+# 🎫 T3.33: Wording rules and measurable quality words
 
 **Plan:** 🟢 Approved
 
@@ -9,14 +9,14 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [UC-F4-08](../../specs/02-functional/f04-specifications/use-cases/uc-f4-08-check-the-wording-and-terminology-of-a-change.md)
-- [BR-F4-09](../../specs/02-functional/f04-specifications/business-rules/br-f4-09-a-quality-requirement-gives-its-measure-and-its-target.md)
-- [BR-F4-08](../../specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)
+- [📝 UC-F4-08](../../specs/02-functional/f04-specifications/use-cases/uc-f4-08-check-the-wording-and-terminology-of-a-change.md)
+- [📏 BR-F4-09](../../specs/02-functional/f04-specifications/business-rules/br-f4-09-a-quality-requirement-gives-its-measure-and-its-target.md)
+- [📏 BR-F4-08](../../specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)
 - [🗃️ E-F4-06 Clarification question](../../specs/02-functional/f04-specifications/data/e-f4-06-clarification-question.md)
 - [📜 D47 V2 keeps today's behaviour and asks when in doubt](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T3.33 delivers the wording check (SHALL or MUST, a scenario, TBD, statement length, vague words) and the measure check (a quality word with no measure and no target) as two SemanticCheck subclasses in src/hscaffold/module/spec/wording/. Both raise clarification questions through T3.32's SpecClarification, so the exit code never changes (BR-F4-08, BR-F4-09, UC-F4-08). Their settings are data, never code: the new section spec-wording of src/hscaffold/conf/app.yaml, validated by a new model, WordingCatalog, in src/hscaffold/model/module/spec/wording/catalog/. A WordingSelection keeps only the checks a list switches on.
 
@@ -26,7 +26,7 @@ The plan stays clear of every code file another ticket holds. T3.37 holds SpecsC
 
 The relayed request ("Yes, claim and plan all 15") was addressed to the coordinator, not to this planner. Nothing was done for it beyond planning T3.33.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The ticket graph gives T3.33 the prerequisites of the sprint before its own; they are taken as merged on `develop`, T3.32's clarification question among them.
 - `specs.wording`, `specs.checks` and the command name `hscaffold spec check` are Proposed in the specifications; the ticket takes them as written, to be confirmed by the owner.
@@ -53,7 +53,7 @@ The relayed request ("Yes, claim and plan all 15") was addressed to the coordina
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -83,7 +83,7 @@ The relayed request ("Yes, claim and plan all 15") was addressed to the coordina
 | 5 | [K13](#k13) Selection of the wording checks | 🐍 implementer | [K06](#k06), [K07](#k07), [K11](#k11), [K12](#k12) | [K14](#k14) |
 | 6 | [K14](#k14) READMEs of the wording checks and of module/spec | 📝 doc-writer | [K09](#k09), [K10](#k10), [K11](#k11), [K12](#k12), [K13](#k13) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -148,7 +148,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the WordingCatalog model
 
@@ -944,7 +944,7 @@ Plain British English, no em dash. Edit no other file.
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

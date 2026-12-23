@@ -4,12 +4,14 @@ from __future__ import annotations
 import json
 import re
 from logging import Logger, getLogger
-from typing import ClassVar, Optional
+from typing import ClassVar, List, Optional
 
 # First-party imports
+from bootstrap_harness.markdown.markdown_heading_words import MarkdownHeadingWords
 from bootstrap_harness.plans.models.exceptions import SEPlanError
 from bootstrap_harness.plans.rendering.plan_reader import PlanReader
 from bootstrap_harness.plans.rendering.plan_view import PlanView
+from bootstrap_harness.tickets.icons.page_restyler import PageRestyler
 
 
 class PlanPage:
@@ -24,6 +26,7 @@ class PlanPage:
         TASK_GRAPH (re.Pattern[str]): The heading the view goes above when the page has no markers.
         reader (PlanReader): Reads the task graph.
         view (PlanView): Writes the readable view.
+        headings (MarkdownHeadingWords): Reads a heading by its words.
         logger (Logger): Logger instance.
 
     Notes:
@@ -37,8 +40,8 @@ class PlanPage:
     FOLD_CLOSE: ClassVar[str] = "\n\n</details>"
     OLD_FOLD_OPEN: ClassVar[re.Pattern[str]] = re.compile(r"<details>\n<summary>[^\n]*</summary>\n\n$")
     OLD_FOLD_CLOSE: ClassVar[re.Pattern[str]] = re.compile(r"^\n\n</details>")
-    OLD_WAVES: ClassVar[re.Pattern[str]] = re.compile(r"^## Waves\n.*?(?=^## )", re.DOTALL | re.MULTILINE)
-    TASK_GRAPH: ClassVar[re.Pattern[str]] = re.compile(r"^## Task graph", re.MULTILINE)
+    OLD_WAVES: ClassVar[re.Pattern[str]] = re.compile(r"^## (?:\S+ )?Waves\n.*?(?=^## )", re.DOTALL | re.MULTILINE)
+    TASK_GRAPH: ClassVar[re.Pattern[str]] = re.compile(r"^## (?:\S+ )?Task graph", re.MULTILINE)
 
     def __init__(
         self, reader: Optional[PlanReader] = None, view: Optional[PlanView] = None, logger: Optional[Logger] = None
@@ -52,11 +55,52 @@ class PlanPage:
         """
         self.reader = reader if reader else PlanReader()
         self.view = view if view else PlanView()
+        self.headings = MarkdownHeadingWords()
         self.logger = logger if logger else getLogger(__name__)
+
+    ############################
+    # Internal Helpers Methods #
+    ############################
+
+    def _reduced(self, text: str) -> str:
+        """Return a page with each heading line reduced to its marks and its words, and each item to its words.
+
+        Args:
+            text (str): The page.
+
+        Returns:
+            str: The page, its icons and anchor tags removed from the headings, and the icons from the listed items.
+        """
+        lines: List[str] = []
+        for line in text.split("\n"):
+            level = self.headings.level(line)
+            item = PageRestyler.ITEM.match(line)
+            if level:
+                lines.append(f"{'#' * level} {self.headings.words(line)}")
+            elif item:
+                lines.append(f"{item.group(1)}[{self.headings.words(item.group(2))}]{item.group(3)}")
+            else:
+                lines.append(line)
+        return "\n".join(lines)
 
     ############################
     # Publicly Exposed Methods #
     ############################
+
+    def same_view(self, text: str, rendered: str) -> bool:
+        """Tell whether a page is up to date, its headings compared by their words only.
+
+        Args:
+            text (str): The page as it is.
+            rendered (str): The page rendered.
+
+        Returns:
+            bool: True when the two texts are equal once their headings lose their icons and anchor tags,
+            and their listed items that open with a link lose their icon.
+        """
+        same = self._reduced(text) == self._reduced(rendered)
+        self.logger.debug("The view is %s.", "up to date" if same else "out of date")
+        return same
 
     def render(self, text: str) -> str:
         """Return the page with its json block folded and its readable view written from the block.

@@ -1,4 +1,4 @@
-# T7.04: What CI, hooks and branch protection enforce
+# 🎫 T7.04: What CI, hooks and branch protection enforce
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -10,7 +10,7 @@
 - A CI job that runs the same tool as a linter rule joins that rule, which then holds both sources and both enforcers.
 - A literal token in a CI file never reaches a rule, a log or the screen: it is replaced by its variable name.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **The step is found by the registry:** `PipelineStep` performs `AdoptStage.PIPELINE`, so the registry of steps finds it with no change to it, in [`src/hscaffold/module/adoption/pipeline/step/step.py:33`](../../../src/hscaffold/module/adoption/pipeline/step/step.py#L33).
 2. **It stops quietly without a scan:** `perform` logs a warning and returns when the state holds no scan, in [`src/hscaffold/module/adoption/pipeline/step/step.py:153`](../../../src/hscaffold/module/adoption/pipeline/step/step.py#L153).
@@ -40,7 +40,7 @@ flowchart LR
     J --> A[AdoptState rules and not_read]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -133,7 +133,7 @@ uv run pytest tests/convention -n 2
 
 The first runs the step and its readers against samples (criteria 1 to 7), the second the host readers, the third the models and the convention tests check the file shape.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [Tests](tests-evidences/pytest.txt): 24911 passed, 30 skipped.
 - [Type check](tests-evidences/mypy.txt): no issues in 3646 source files.
@@ -142,7 +142,7 @@ The first runs the step and its readers against samples (criteria 1 to 7), the s
 - [Merged onto develop](tests-evidences/onto-develop.txt): checked on a commit holding `origin/develop`.
 - [Review findings](tests-evidences/review-findings.json) and [verdict](tests-evidences/verdict.json).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 None.
 

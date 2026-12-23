@@ -1,10 +1,10 @@
-# T4.06: Review note (round 1 continued, fixes confirmed)
+# 🎫 T4.06: Review note (round 1 continued, fixes confirmed)
 
 **Verdict:** ✅ Approved · **Branch:** `ticket/T4.06`
 
 The three blocking findings are fixed, and the fixes bring no new blocking defect. I read the fixes and the recorded check results, and ran no test myself. All recorded checks pass on Linux (`tests-evidences/verdict.json`). Windows and macOS have not been run.
 
-## What changed
+## 🆕 What changed
 
 - `git.host: plain` now has an adapter that pushes, lists and deletes branches with Git alone.
 - Every hosting call answers "off" with its feature name, logged once per feature at `INFO`. With no remote, a push does nothing and says so.
@@ -12,7 +12,7 @@ The three blocking findings are fixed, and the fixes bring no new blocking defec
 - **Fixed since the last review:** a push or a delete accepts only a plain branch name, so `refs/heads/main` or `feature/x:develop` can no longer reach a long-lived branch.
 - **Fixed since the last review:** the offline tests allow the loopback connection Python itself makes on Windows. The README's three wrong statements are corrected.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 | Criterion | Evidence | Result |
 | --- | --- | --- |
@@ -24,14 +24,14 @@ The three blocking findings are fixed, and the fixes bring no new blocking defec
 | 6. No pipeline files | `test_the_pipeline_gives_no_file_because_the_feature_is_off` | ✅ Pass |
 | 7. Every hosting call is off, no connection but to the remote | `TestPlainGitContract` under `offline`, `test_a_connection_to_a_non_loopback_address_is_refused` | ✅ Pass on Linux, as for criterion 1 |
 
-## Look at first
+## 🔦 Look at first
 
 - **Permissions, line by line:** `_check_name`, `push` and `delete` in `src/hscaffold/adapter/git/plain/repository/repository.py`, with `check_branch` in `src/hscaffold/adapter/git/host.py`. A plain remote has no branch protection behind this guard.
 - **The proof of that guard:** the two `test_another_spelling_of_a_long_lived_branch_never_changes_it_on_...` tests in `tests/adapter/git/plain/repository/test_repository.py`. They compare the bare repository's branches before and after each refused call.
 - **Offline tests:** the `offline` fixture in `tests/contract/git/host/plain/conftest.py`. It watches connections opened by Python, not those of the `git` process, whose remotes are local folders here.
 - **Done check:** `is_merged` in `src/hscaffold/adapter/git/plain/plain.py` uses the local development branch before the remote one, as the plan says.
 
-## Assumptions accepted
+## 🧐 Assumptions accepted
 
 - The wizard test runs on a real registry with no Git host entries: this is the plan change you approved.
 - "Once per run" means once per adapter instance: the report across the engine comes with later commands.
@@ -42,7 +42,7 @@ The three blocking findings are fixed, and the fixes bring no new blocking defec
 - The `board publish` and `doctor` outputs are left to their own tickets, as `TICKET.md` says.
 - The `Degradation` value and the "off" answer follow I-T03-01, where they are still marked Proposed: you are to confirm them.
 
-## Follow-ups
+## 🔜 Follow-ups
 
 New in this round:
 

@@ -4,11 +4,11 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Purpose
+## 🧭 Purpose
 
 A release is the record of one version's passage from the development branch to the main branch: its version, its suites' results, the files written, the pull requests and the tag. The command reads it from the host to report, and the notes and the changelog are written from it ([BR-F6-03](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-03-a-release-reaches-the-main-branch-by-itself.md)).
 
-## Fields
+## 🏷️ Fields
 
 | Field | Type | Required | Rule | Example |
 | --- | --- | --- | --- | --- |
@@ -27,13 +27,13 @@ A release is the record of one version's passage from the development branch to 
 | `pull-requests` | list | yes | The release pull request and the way back, with state | `#230 merged, #231 merged` |
 | `state` | see Lifecycle | yes | | `published` |
 
-## Relations
+## 🧬 Relations
 
 - The tickets delivered are the board items merged since the last tag ([E-F6-01](../../../02-functional/f06-board-gitflow-and-release/data/e-f6-01-board-item.md)), and appear in the notes with the features, use cases and rules they deliver.
 - The release branch has a verdict ([E-F6-02](../../../02-functional/f06-board-gitflow-and-release/data/e-f6-02-branch-verdict.md)) like any branch.
 - It records the approval of the person who started it ([E-F9-04](../../../02-functional/f09-team-collaboration/data/e-f9-04-approval.md)).
 
-## Lifecycle
+## ♻️ Lifecycle
 
 | State | Means |
 | --- | --- |
@@ -46,19 +46,19 @@ A release is the record of one version's passage from the development branch to 
 | `published` | The host's release exists with the notes |
 | `returned` | The way back is merged and the release branch is deleted. Terminal |
 
-## Where it is stored
+## 📍 Where it is stored
 
 On the host: the workflow's run, the pull requests, the tag, the host's release. In the repository, only the files above. The tool keeps no state of its own, so the command can be run again on any machine.
 
-## Format and validation
+## 🛂 Format and validation
 
 The notes and report are Markdown, the raw reports are the language packs' own formats (for Python the JUnit XML of the tests, for TypeScript the reports of the test runner). The writing step refuses to write when a suite has no report, and a version that does not match `x.y.z` or is not above the last tag is refused with the tag it clashes with.
 
-## Used by
+## 🔗 Used by
 
 [UC-F6-06](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-06-release-a-version.md), [FL-F6-02](../../../02-functional/f06-board-gitflow-and-release/flows/fl-f6-02-release-a-version.md).
 
-## Open questions
+## ❓ Open questions
 
 None.
 

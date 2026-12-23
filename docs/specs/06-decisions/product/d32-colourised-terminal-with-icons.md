@@ -4,29 +4,29 @@
 
 **Status:** ✅ decided by the owner on 2026-12-03
 
-## Context
+## 🗺️ Context
 
 `hscaffold` is a command line used by people every day (D2: rich for the terminal graphics). SimpleERP's harness reports with icons (✅ 🔄 ⬜ ❓, one per agent and state) and its owner reads colourised progress reports.
 
-## Options
+## ⚖️ Options
 
 The owner asked, on 2026-12-03, that the command-line terminal be colourised with icons.
 
-## Choice
+## 🔑 Choice
 
 Every command's output is colourised and carries icons: one icon per command and per kind of line (success, warning, error, information, waiting, running), and colours by meaning, from one theme. Colour and icons never carry a meaning alone: each icon goes with a word, so the output stays readable without colour, without emoji and by a screen reader. Plain output (no TTY, `NO_COLOR`, `--plain`, a terminal that cannot show emoji) swaps icons for ASCII markers and drops colour.
 
-## Decided by
+## 🖋️ Decided by
 
 The owner, on 2026-12-03, after reading the specifications.
 
-## Consequences
+## 🌱 Consequences
 
-- [REQ-T09-07](../../03-technical/t09-terminal-experience/README.md) specifies the theme, the icons and their fallbacks, and every terminal screen's mock-up shows them.
+- [📌 REQ-T09-07](../../03-technical/t09-terminal-experience/README.md) specifies the theme, the icons and their fallbacks, and every terminal screen's mock-up shows them.
 - The terminal kit of ticket T0.09 in [P0](../../00-vision/roadmap/phases/01-p0-foundations.md) holds the theme and the icon set, so every command uses the same.
 - Accessibility: [NFR accessibility](../../05-non-functional/accessibility.md).
 
-## Related
+## 🔗 Related
 
 [T9 Terminal experience](../../03-technical/t09-terminal-experience/README.md)
 

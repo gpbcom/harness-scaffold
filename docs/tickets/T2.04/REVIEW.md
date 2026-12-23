@@ -1,8 +1,8 @@
-# T2.04: Review note
+# 🎫 T2.04: Review note
 
 **Verdict:** ✅ Approved · **Branch:** `ticket/T2.04`
 
-## What changed
+## 🆕 What changed
 
 - New model `PackOwnership`: the folders one language pack owns. They must be relative, use forward slashes, and be distinct once case-folded. The default `.` owns the whole root. The model has `owns(path)` and `overlaps(other)`.
 - New check `PackClaim`, run before the existing `Generation` writes anything. It refuses, in this order:
@@ -13,7 +13,7 @@
 - Approved plan change K12: the TypeScript skeleton now adds `pnpm-workspace.yaml`, which approves the builds of `esbuild` and `@parcel/watcher`, for the `default` and `jest` toolchains, so the generated project installs with recent pnpm.
 - Nothing calls `PackClaim` yet. Reading the languages from `harness.yaml` and choosing the folders is left to T2.05, S07 and T2.13, as PLAN.md says.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 | Criterion | Evidence | Result |
 | --- | --- | --- |
@@ -23,7 +23,7 @@
 | 4. One pack: behaviour unchanged | `TestPackClaim::test_a_single_default_owner_behaves_as_the_generation_alone`, `TestPackClash::test_a_project_with_one_pack_gives_the_same_bytes_as_a_plain_generation` | ✅ Pass (but see the first point below) |
 | 5. A pack module imports no other pack | `TestPackImports::test_no_pack_of_the_repository_imports_another_pack`, `test_a_pack_importing_another_pack_is_reported_once` | ✅ Pass |
 
-## Look at first
+## 🔦 Look at first
 
 - **The order of the checks and their exit codes.** Because the clash check runs before the folder check, a pack writing another pack's file is reported as a clash (exit 2). This is in `src/hscaffold/managed/pack_claims/pack_claim.py` and `src/hscaffold/managed/exceptions/generation_errors.py`.
 - **Folder rules and case-folding.** These cover the platforms budget, NFR-PLAT-01 and NFR-PLAT-03. They are in `src/hscaffold/models/managed/pack_ownerships/pack_ownership.py`.
@@ -31,7 +31,7 @@
 - **The TypeScript skeleton now writes `pnpm-workspace.yaml` for single-pack projects too.** The person approved this plan change, but strictly read it touches criterion 4. See `src/hscaffold/packs/typescript/skeletons/skeleton.py` and `templates/common/pnpm-workspace.yaml.tpl`.
 - **No identity, permission or company-data path is touched.** The code logs only paths and counts, never file contents.
 
-## Assumptions accepted
+## 🧐 Assumptions accepted
 
 - **Q7 open, folders only Proposed:** accepted. The folders are an input of `PackOwnership` with a neutral default, and no language name enters the engine.
 - **K12, both pnpm keys:** accepted as the safer option. pnpm 10 was not run (follow-up).
@@ -40,7 +40,7 @@
 - **K11, graph files:** accepted. CLAUDE.md says graphify is dormant here.
 - **K12, ruff and no rerun:** accepted. checks.py evidence shows ruff, format, mypy and pytest passing onto origin/develop.
 
-## Follow-ups
+## 🔜 Follow-ups
 
 - Record in IMPLEMENTATION.md that the TypeScript skeleton gaining `pnpm-workspace.yaml` is a deliberate, person-approved change to T2.03's pack.
 - The clash message calls packs "tools" and repeats the path when both paths are the same.

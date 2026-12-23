@@ -1,4 +1,4 @@
-# T5.08: Done check from the language packs
+# 🎫 T5.08: Done check from the language packs
 
 **Plan:** 🟢 Approved
 
@@ -9,8 +9,8 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [UC-F5-05 Verify a ticket](../../specs/02-functional/f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md)
-- [REQ-T06-03](../../specs/03-technical/t06-orchestrator/requirements/req-t06-03-fixed-commands-run-by-the-engine-their-exit-code-deciding.md)
+- [📝 UC-F5-05 Verify a ticket](../../specs/02-functional/f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md)
+- [📌 REQ-T06-03](../../specs/03-technical/t06-orchestrator/requirements/req-t06-03-fixed-commands-run-by-the-engine-their-exit-code-deciding.md)
 - [📏 BR-F5-04 Workers hand off uncommitted patches from their own worktrees](../../specs/02-functional/f05-tickets/business-rules/br-f5-04-workers-hand-off-uncommitted-patches-from-their-own-worktrees.md)
 - [📏 BR-F5-05 One commit per ticket, with only its own files](../../specs/02-functional/f05-tickets/business-rules/br-f5-05-one-commit-per-ticket-with-only-its-own-files.md)
 - [📏 BR-F5-09 The machine is never saturated](../../specs/02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md)
@@ -18,11 +18,11 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [🗃️ E-F5-03 Run journal](../../specs/02-functional/f05-tickets/data/e-f5-03-run-journal.md)
 - [📌 REQ-T02-02 Python pack: uv, ruff, mypy, pytest](../../specs/03-technical/t02-language-packs/requirements/req-t02-02-python-pack-uv-ruff-mypy-pytest.md)
 - [📌 REQ-T02-03 TypeScript pack: pnpm, Vite, ESLint, Prettier, Vitest, Playwright](../../specs/03-technical/t02-language-packs/requirements/req-t02-03-typescript-pack-pnpm-vite-eslint-prettier-vitest-playwright.md)
-- [🧩 T2 Language packs](../../specs/03-technical/t02-language-packs/README.md)
-- [I-T02-01](../../specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md)
+- [⚙️ T2 Language packs](../../specs/03-technical/t02-language-packs/README.md)
+- [🔌 I-T02-01](../../specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T5.08 builds the done check in `src/hscaffold/module/ticket/done/check/`, as a flow `DoneCheck` that T5.07 and T5.09 can call. There are 21 tasks: 10 test tasks first, then 9 code tasks, then 2 READMEs.
 
@@ -32,7 +32,7 @@ To judge before approving: `PythonPack.checks()` returns nothing today, and its 
 
 `src/hscaffold/module/ticket/README.md` and its graph are also held by T5.28. Both are mergeable files (TKT-16), so they do not lock this ticket, but `prepare` may give it its own worktree.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The roadmap row delivers the checks, the evidence and the failure report; the fix rounds, the document checks of UC-F5-05 step 5 and the `hscaffold ticket check <ID>` command (marked Proposed) are not in its "Delivers" column, so they are left to later tickets.
 - The pack interface (`checks`, `ToolchainCommand`) is marked Proposed in I-T02-01; this ticket uses it as written and, where the language packs are not yet built, takes the commands from a stand-in pack.
@@ -65,7 +65,7 @@ To judge before approving: `PythonPack.checks()` returns nothing today, and its 
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -100,7 +100,7 @@ To judge before approving: `PythonPack.checks()` returns nothing today, and its 
 | 5 | [K19](#k19) Write the done check of a ticket | 🐍 implementer | [K09](#k09), [K10](#k10), [K11](#k11), [K13](#k13), [K14](#k14), [K16](#k16), [K17](#k17), [K18](#k18) | [K21](#k21) |
 | 6 | [K21](#k21) Update the README of the ticket module | 📝 doc-writer | [K19](#k19) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -174,7 +174,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Test the models of the done check's outcome
 
@@ -1066,7 +1066,7 @@ Specifications to link: [UC-F5-05](docs/specs/02-functional/f05-tickets/use-case
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

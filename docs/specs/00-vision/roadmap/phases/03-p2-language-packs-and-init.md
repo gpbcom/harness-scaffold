@@ -69,9 +69,9 @@ Sprints are ordering groups with no fixed length or dates: a ticket starts as so
 
 | Sprint | Tickets | Sprint goal | What can be shown |
 | --- | --- | --- | --- |
-| [S06](#s06) | T2.01 Language pack interface · T2.02 Python pack: uv, ruff, mypy, pytest · T2.03 TypeScript pack: pnpm, Vite, ESLint, Prettier, Vitest, Playwright · T2.04 Several packs in one repository · T2.10 Question catalogue of the requirements interview, functional and technical, and its coverage of SimpleERP · T2.11 Interview skill rendered for each AI coding tool, writing `INTERVIEW.md` | The two packs, their combination and the interview | A generated Python skeleton, a generated TypeScript skeleton and a mixed one, each passing its own lint, type check and tests; the interview skill in each tool's folder, writing an `INTERVIEW.md` from scripted answers |
-| [S07](#s07) | T2.05 Wizard steps and their prompts · T2.06 Summary and `harness.yaml` written · T2.07 Generation of the skeleton and the harness with progress bars · T2.09 Resume of an interrupted setup · T2.12 Interview check, resume, and the technical answers carried into `harness.yaml` | The steps of the setup, and the interview's answers feeding them | Each step of the setup driven by its tests: the wizard's questions, the summary and `harness.yaml`, the generation with its progress bars and the resume of an interrupted run |
-| [S08](#s08) | T2.08 Replay from `harness.yaml` with no question · T2.13 The `init` command wired end to end, with the resume | The setup, end to end, interactive and replayed | The [demo](#demo) of this page |
+| [🗓️ S06](#s06) | T2.01 Language pack interface · T2.02 Python pack: uv, ruff, mypy, pytest · T2.03 TypeScript pack: pnpm, Vite, ESLint, Prettier, Vitest, Playwright · T2.04 Several packs in one repository · T2.10 Question catalogue of the requirements interview, functional and technical, and its coverage of SimpleERP · T2.11 Interview skill rendered for each AI coding tool, writing `INTERVIEW.md` | The two packs, their combination and the interview | A generated Python skeleton, a generated TypeScript skeleton and a mixed one, each passing its own lint, type check and tests; the interview skill in each tool's folder, writing an `INTERVIEW.md` from scripted answers |
+| [🗓️ S07](#s07) | T2.05 Wizard steps and their prompts · T2.06 Summary and `harness.yaml` written · T2.07 Generation of the skeleton and the harness with progress bars · T2.09 Resume of an interrupted setup · T2.12 Interview check, resume, and the technical answers carried into `harness.yaml` | The steps of the setup, and the interview's answers feeding them | Each step of the setup driven by its tests: the wizard's questions, the summary and `harness.yaml`, the generation with its progress bars and the resume of an interrupted run |
+| [🗓️ S08](#s08) | T2.08 Replay from `harness.yaml` with no question · T2.13 The `init` command wired end to end, with the resume | The setup, end to end, interactive and replayed | The [demo](#demo) of this page |
 
 **Total: 13 tickets** (S06 6, S07 5, S08 2).
 
@@ -103,7 +103,7 @@ Sprints are ordering groups with no fixed length or dates: a ticket starts as so
 | T2.08 Replay from `harness.yaml` with no question | `hscaffold init --config harness.yaml` replays the same setup, each pack with the toolchain the file names, and asks nothing (UC-F1-08, FL-F1-02, BR-F1-03, [D39](../../../06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md)) | `src/hscaffold/module/setup/`, `src/hscaffold/command/`, `tests/e2e/` | The replay of a file saved by T2.06 gives the same files byte for byte on the three systems; it exits non-zero with the field named when the file is invalid and never prompts, in a CI job with no TTY |
 | T2.13 The `init` command wired end to end, with the resume | `hscaffold init` runs the setup in one command: the welcome and the steps of T2.05, then the summary and its confirmation of T2.06 with `harness.yaml` saved, then the generation of T2.07 with its progress bars and its done screen; an `init` started on an interrupted setup resumes it through T2.09 before asking anything (UC-F1-01 to UC-F1-07, UC-F1-09, FL-F1-01, BR-F1-01, BR-F1-05, [D10](../../../06-decisions/product/d10-init-creates-the-harness-and-the-skeleton.md), [D12](../../../06-decisions/product/d12-wizard-and-configuration-file.md)) | `src/hscaffold/command/`, `src/hscaffold/module/setup/`, `tests/e2e/` | In a temporary folder, a scripted `hscaffold init` asks the questions, shows the summary, saves `harness.yaml` and generates a project that passes its packs' commands; refusing the summary leaves the folder as it was; an `init` killed during the generation, then run again, finishes the steps left; the `harness.yaml` it saved, replayed by T2.08 in another folder, gives the same files |
 
-## <a id="demo"></a>🎤 Demo
+## <a id="demo"></a>📽️ Demo
 
 A [U01 Team lead](../../../01-users/personas/u01-team-lead.md) shows, on Windows, macOS and Linux:
 
@@ -150,10 +150,10 @@ A [U01 Team lead](../../../01-users/personas/u01-team-lead.md) shows, on Windows
 
 | Phase | Takes from P2 |
 | --- | --- |
-| [P3 Rules and specifications](04-p3-rules-and-specifications.md) | The pack interface that carries each language's rules, hook commands and retro-spec scanners, and the setup that generates the rules and the specifications folder |
-| [P4 Git hosts, project management and credentials](05-p4-git-hosts-project-management-and-credentials.md) | The wizard steps whose choices are saved and waiting, and the CI steps each pack declares |
-| [P5 Orchestrator and tickets](06-p5-orchestrator-and-tickets.md) | The interview record, `INTERVIEW.md`, that T5.13 generates the specifications from, and the toolchain commands of each pack, which the done check runs |
-| [P7 Project adoption](08-p7-project-adoption.md) | The pack interface and the `harness.yaml` an adoption writes |
+| [🛣️ P3 Rules and specifications](04-p3-rules-and-specifications.md) | The pack interface that carries each language's rules, hook commands and retro-spec scanners, and the setup that generates the rules and the specifications folder |
+| [🛣️ P4 Git hosts, project management and credentials](05-p4-git-hosts-project-management-and-credentials.md) | The wizard steps whose choices are saved and waiting, and the CI steps each pack declares |
+| [🛣️ P5 Orchestrator and tickets](06-p5-orchestrator-and-tickets.md) | The interview record, `INTERVIEW.md`, that T5.13 generates the specifications from, and the toolchain commands of each pack, which the done check runs |
+| [🛣️ P7 Project adoption](08-p7-project-adoption.md) | The pack interface and the `harness.yaml` an adoption writes |
 
 ## <a id="risks"></a>🎲 Risks
 

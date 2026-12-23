@@ -1,8 +1,8 @@
-# T5.22: Implementation choices
+# 🎫 T5.22: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - An answer is applied only with approval, and the plan stays awaiting approval (BR-F5-14, acceptance criterion 5 of [TICKET.md](TICKET.md)).
 - With no terminal, a question is one warning and the exit code is unchanged (D47, criterion 2).
@@ -10,25 +10,25 @@
 - No pattern is written in the code: data goes in `app.yaml` ([`AGENT.md`](../../../AGENT.md), "Data and enums"; D38).
 - Pydantic models give each field its own exception ([`AGENT.md`](../../../AGENT.md), "Pydantic models"); no `@classmethod`, `@staticmethod` or module-level function; one class per file; a runnable's outcome is logged.
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | Where the patterns live | `plan-questions` section of `app.yaml` and a catalogue model | Patterns in code | A new catalogue model and its tests |
-| [D2](#d2) | Field validation of the models | Hand-written `mode="before"` validators | Pydantic `Field` constraints | More code |
-| [D3](#d3) | Repeated list check in the catalogue | Written inline in both validators | A shared helper | About five repeated lines |
-| [D4](#d4) | Requirement prefix rule | `ClassVar` regex with `fullmatch` | `isupper()` and `isalpha()` | A regex to maintain |
-| [D5](#d5) | How a kept question is remembered | An event in [`PROGRESS.md`](PROGRESS.md) with the key | Not remembered | Matching on an event prefix |
-| [D6](#d6) | Next id of a drafted task | Highest number plus one | Fill the first gap | Gaps remain |
-| [D7](#d7) | Where input is normalised | In the task prompt | In `PlanTask` | Normalisation sits in the prompt |
-| [D8](#d8) | Review hook | One private `_present` helper | Inline in both places | A rewritten plan is printed twice |
-| [D9](#d9) | Review code shape | One helper per answer and one shared try step | One large method | More methods |
-| [D10](#d10) | Option lines | `console.write` | `console.text` | No wrapping of long labels |
-| [D11](#d11) | Code-task test | Role lookup through `PlanArrangement.AGENT_ROLES` | A roles argument | Tied to the arrangement's agent kinds |
-| [D12](#d12) | Test shape | Parametrised cases and shared helpers per folder | One test per case | Failures are named by parameter id |
-| [D13](#d13) | Where the READMEs say it | Existing ticket and model READMEs | A README per new folder | Longer pages |
+| [📜 D1](#d1) | Where the patterns live | `plan-questions` section of `app.yaml` and a catalogue model | Patterns in code | A new catalogue model and its tests |
+| [📜 D2](#d2) | Field validation of the models | Hand-written `mode="before"` validators | Pydantic `Field` constraints | More code |
+| [📜 D3](#d3) | Repeated list check in the catalogue | Written inline in both validators | A shared helper | About five repeated lines |
+| [📜 D4](#d4) | Requirement prefix rule | `ClassVar` regex with `fullmatch` | `isupper()` and `isalpha()` | A regex to maintain |
+| [📜 D5](#d5) | How a kept question is remembered | An event in [`PROGRESS.md`](PROGRESS.md) with the key | Not remembered | Matching on an event prefix |
+| [📜 D6](#d6) | Next id of a drafted task | Highest number plus one | Fill the first gap | Gaps remain |
+| [📜 D7](#d7) | Where input is normalised | In the task prompt | In `PlanTask` | Normalisation sits in the prompt |
+| [📜 D8](#d8) | Review hook | One private `_present` helper | Inline in both places | A rewritten plan is printed twice |
+| [📜 D9](#d9) | Review code shape | One helper per answer and one shared try step | One large method | More methods |
+| [📜 D10](#d10) | Option lines | `console.write` | `console.text` | No wrapping of long labels |
+| [📜 D11](#d11) | Code-task test | Role lookup through `PlanArrangement.AGENT_ROLES` | A roles argument | Tied to the arrangement's agent kinds |
+| [📜 D12](#d12) | Test shape | Parametrised cases and shared helpers per folder | One test per case | Failures are named by parameter id |
+| [📜 D13](#d13) | Where the READMEs say it | Existing ticket and model READMEs | A README per new folder | Longer pages |
 
-## <a id="d1"></a>D1: Where the patterns live
+## <a id="d1"></a>📜 D1: Where the patterns live
 
 **Chosen:** the `plan-questions` section of [`app.yaml`](../../../src/hscaffold/conf/app.yaml#L6706), read through [`PlanQuestionCatalog`](../../../src/hscaffold/model/module/ticket/plan/catalog/catalog.py#L17) · **Source:** the plan and the diff (reported with K12, written as flow-style lists on one line)
 
@@ -41,7 +41,7 @@
 
 **Revisit when:** the `tickets.plan-questions` switch of BR-F5-14, Proposed and not built here, is built.
 
-## <a id="d2"></a>D2: Field validation of the models
+## <a id="d2"></a>📜 D2: Field validation of the models
 
 **Chosen:** hand-written validators raising a field-specific exception, as [`PlanQuestion`](../../../src/hscaffold/model/module/ticket/plan/question/question.py#L21) follows `SafetyScanQuestion` · **Source:** K09
 
@@ -54,7 +54,7 @@
 
 **Revisit when:** the rule on one exception per field changes.
 
-## <a id="d3"></a>D3: Repeated list check in the catalogue
+## <a id="d3"></a>📜 D3: Repeated list check in the catalogue
 
 **Chosen:** the check is written inline in [`validate_patterns`](../../../src/hscaffold/model/module/ticket/plan/catalog/catalog.py#L50) and [`validate_requirements`](../../../src/hscaffold/model/module/ticket/plan/catalog/catalog.py#L75) · **Source:** K10
 
@@ -65,7 +65,7 @@
 
 **Trade-off:** a short duplicate. **Revisit when:** a third validator needs the same check.
 
-## <a id="d4"></a>D4: Requirement prefix rule
+## <a id="d4"></a>📜 D4: Requirement prefix rule
 
 **Chosen:** `REQUIREMENT_PATTERN = [A-Z]+` with `re.fullmatch` ([`catalog.py:41`](../../../src/hscaffold/model/module/ticket/plan/catalog/catalog.py#L41)) · **Source:** K10
 
@@ -76,7 +76,7 @@
 
 **Trade-off:** one constant. **Revisit when:** a prefix outside A to Z is needed.
 
-## <a id="d5"></a>D5: How a kept question is remembered
+## <a id="d5"></a>📜 D5: How a kept question is remembered
 
 **Chosen:** an event with the question's key, found by prefix in [`review.py`](../../../src/hscaffold/module/ticket/plan/question/review/review.py#L250) (`KEPT_EVENT`, line 60) · **Source:** K16 and the plan
 
@@ -87,7 +87,7 @@
 
 **Trade-off:** matching on text. **Revisit when:** events get structured keys. The cost of rereading is one of the follow-ups (rescan of `docs/` per question).
 
-## <a id="d6"></a>D6: Next id of a drafted task
+## <a id="d6"></a>📜 D6: Next id of a drafted task
 
 **Chosen:** highest number plus one, as `K{n:02d}` ([`task.py:44`](../../../src/hscaffold/module/ticket/plan/question/task/task.py#L44)) · **Source:** K13
 
@@ -99,7 +99,7 @@
 
 **Trade-off:** gaps for uniqueness. **Revisit when:** ids must be dense.
 
-## <a id="d7"></a>D7: Where input is normalised
+## <a id="d7"></a>📜 D7: Where input is normalised
 
 **Chosen:** the prompt converts backslashes and splits commas in private helpers ([`task.py:58`](../../../src/hscaffold/module/ticket/plan/question/task/task.py#L58)) · **Source:** K13
 
@@ -110,7 +110,7 @@
 
 **Trade-off:** locality over reuse. **Revisit when:** another prompt needs the same input.
 
-## <a id="d8"></a>D8: Review hook
+## <a id="d8"></a>📜 D8: Review hook
 
 **Chosen:** [`_present`](../../../src/hscaffold/module/ticket/plan/planning.py#L163) shows the view, reviews, and shows again if the plan was rewritten · **Source:** K17
 
@@ -122,7 +122,7 @@
 
 **Trade-off:** a second print. **Revisit when:** the output is too long.
 
-## <a id="d9"></a>D9: Review code shape
+## <a id="d9"></a>📜 D9: Review code shape
 
 **Chosen:** one helper per answer ([`_add_covers`](../../../src/hscaffold/module/ticket/plan/question/review/review.py#L130), [`_add_task`](../../../src/hscaffold/module/ticket/plan/question/review/review.py#L146), [`_change_file`](../../../src/hscaffold/module/ticket/plan/question/review/review.py#L163), [`_keep`](../../../src/hscaffold/module/ticket/plan/question/review/review.py#L250), [`_other`](../../../src/hscaffold/module/ticket/plan/question/review/review.py#L266)) and [`_arranged`](../../../src/hscaffold/module/ticket/plan/question/review/review.py#L183) as the shared step; an index loop so an exhausted input warns for the current question and those after it · **Source:** K16
 
@@ -133,7 +133,7 @@
 
 **Trade-off:** method count. **Revisit when:** a sixth answer is added.
 
-## <a id="d10"></a>D10: Option lines
+## <a id="d10"></a>📜 D10: Option lines
 
 **Chosen:** `console.write` ([`view.py:68`](../../../src/hscaffold/module/ticket/plan/question/view/view.py#L68)) · **Source:** K15
 
@@ -144,7 +144,7 @@
 
 **Trade-off:** no wrapping; the brief was departed from. **Revisit when:** labels grow long.
 
-## <a id="d11"></a>D11: Code-task test
+## <a id="d11"></a>📜 D11: Code-task test
 
 **Chosen:** role lookup through `PlanArrangement.AGENT_ROLES` in [`_changed`](../../../src/hscaffold/module/ticket/plan/question/detection/detection.py#L113); a matching file in any task ends the question ([`_in_any_task`](../../../src/hscaffold/module/ticket/plan/question/detection/detection.py#L135)) · **Source:** K14
 
@@ -156,7 +156,7 @@
 
 **Trade-off:** coupling to the arrangement. **Revisit when:** agent kinds change.
 
-## <a id="d12"></a>D12: Test shape
+## <a id="d12"></a>📜 D12: Test shape
 
 **Chosen:** parametrised tests where the cases are one behaviour (bad values, `matches`, kinds, keep answers), single tests where graphs and assertions differ ([`test_coverage.py`](../../../tests/engine/orchestrator/run/graph/test_coverage.py#L19)); helpers in a file of their name ([`helpers.py`](../../../tests/module/ticket/plan/question/review/helpers.py#L80), [`conftest.py`](../../../tests/module/ticket/plan/question/conftest.py#L12)); logs checked with a marker string in `caplog` · **Source:** K01 to K08
 
@@ -168,7 +168,7 @@
 
 **Trade-off:** readability of failures. **Revisit when:** a case needs its own name.
 
-## <a id="d13"></a>D13: Where the READMEs say it
+## <a id="d13"></a>📜 D13: Where the READMEs say it
 
 **Chosen:** rows and steps in the existing ticket and model READMEs, with the plan tree rebuilt (K19), a paragraph for `uncovered` (K18), a table row for `plan-questions` (K20) and a Mermaid sub-graph of the planning flowchart (K21) · **Source:** K18 to K21
 
@@ -179,7 +179,7 @@
 
 **Trade-off:** longer pages; the redrawn graph files are not among the ticket's files (see the follow-up). **Revisit when:** the pages are too long.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 - A kept question is skipped when the event key matches with its colon: supports [D5](#d5).
 - Next id is highest plus one and ids are never reused: supports [D6](#d6).

@@ -4,11 +4,11 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Purpose
+## 🧭 Purpose
 
 A screenshot is the image of a mock-up, or of a running application's screen, at one device size and one theme. It is what a person looks at in the documentation, in a pull request or in a review, and what the freshness check judges ([BR-F10-04](../../../02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-04-a-screenshot-is-redrawn-when-a-specification-it-comes-from-changes.md)).
 
-## Fields
+## 🏷️ Fields
 
 | Field | Type | Required | Rule | Example |
 | --- | --- | --- | --- | --- |
@@ -20,12 +20,12 @@ A screenshot is the image of a mock-up, or of a running application's screen, at
 | `sources` | Fingerprint | Yes | The mock-up's fingerprint and the capture settings (fonts, clock, locale, engine version), kept in the manifest `gui-manifest.json` beside the folder (Proposed) | `sha256:41ab...` |
 | `account` | Test account name | Only if `origin` is `application` | Declared `kind: test` ([BR-F10-06](../../../02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-06-screenshots-never-show-real-personal-data.md)) | `clerk-test` |
 
-## Relations
+## 🧬 Relations
 
 - Taken from one [E-F10-03](../../../02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-03-mock-up.md) mock-up, or from a running application's screen found by [UC-F10-06](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-06-find-the-screens-of-an-existing-application.md).
 - Counted by the report [S-F10-01](../../../02-functional/f10-ui-mock-ups-and-screenshots/screens/s-f10-01-mock-up-and-screenshot-report.md).
 
-## Lifecycle
+## ♻️ Lifecycle
 
 | State | Meaning | Moved by |
 | --- | --- | --- |
@@ -34,19 +34,19 @@ A screenshot is the image of a mock-up, or of a running application's screen, at
 | Stale | Its mock-up or capture settings changed | A source change |
 | Orphaned | Its state, device or theme is no longer declared | An edit |
 
-## Where it is stored
+## 📍 Where it is stored
 
 In the project, under `gui.screenshots.folder`, with the manifest `gui-manifest.json`. Images are committed unless the project's `.gitignore` excludes the folder, in which case the freshness check runs on the files it can read (Proposed).
 
-## Format and validation
+## 🛂 Format and validation
 
 PNG, one file per device and theme, the same bytes when taken twice on the same engine version ([REQ-T12-06](../../../03-technical/t12-rendering-and-capture/requirements/req-t12-06-stable-screenshots.md)). The check reports a file that does not open, a size that differs from its device, or a name that parses to an unknown device or theme.
 
-## Used by
+## 🔗 Used by
 
 [UC-F10-04](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-04-take-the-screenshots-of-the-mock-ups.md), [UC-F10-05](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-05-check-that-every-screen-state-has-a-fresh-mock-up-and-screenshot.md), [UC-F10-07](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-07-take-the-screenshots-of-an-existing-application.md), [UC-F10-08](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-08-draw-the-screen-specifications-from-the-code-and-the-screenshots.md).
 
-## Open questions
+## ❓ Open questions
 
 None: images are committed by default (Proposed), and a project may exclude the folder.
 

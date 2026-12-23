@@ -4,27 +4,27 @@
 
 **Status:** ✅ decided by the owner on 2026-12-03
 
-## Context
+## 🗺️ Context
 
 The templates of use cases and flows hold a flowchart section, which a page could fill with "None".
 
-## Options
+## ⚖️ Options
 
 The owner stated, on 2026-12-03, that flowcharts are mandatory.
 
-## Choice
+## 🔑 Choice
 
 Every use case and every flow, in Harness-Scaffold's specifications and in every project's, has a Mermaid flowchart of its main, alternative and error flows; the specification check refuses one without it.
 
-## Decided by
+## 🖋️ Decided by
 
 The owner, on 2026-12-03, after reading the first specifications.
 
-## Consequences
+## 🌱 Consequences
 
-- [BR-F4-07](../../02-functional/f04-specifications/README.md), checked by the specification check of P3.
+- [📏 BR-F4-07](../../02-functional/f04-specifications/README.md), checked by the specification check of P3.
 
-## Related
+## 🔗 Related
 
 [F4 Specifications](../../02-functional/f04-specifications/README.md)
 

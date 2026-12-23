@@ -1,4 +1,4 @@
-# T2.08: Replay from `harness.yaml` with no question
+# 🎫 T2.08: Replay from `harness.yaml` with no question
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - The summary is printed without its confirmation question, then the generation runs.
 - A refused file ends with exit code 2 and the field named. A folder already set up prints a hint and ends with 0.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **The command passes the option on:** `init` takes `--config` and hands everything to one call, with no branch, in [`src/hscaffold/commands/init/init.py:77-78`](../../../src/hscaffold/commands/init/init.py#L77-L78).
 2. **The launch chooses:** with no file it starts the wizard, otherwise the replay, in [`src/hscaffold/modules/setup/launches/launch.py:52`](../../../src/hscaffold/modules/setup/launches/launch.py#L52).
@@ -21,7 +21,7 @@
 8. **The generation runs:** `SetupGeneration.generate()` of T2.07 and its exit code are returned, in [`src/hscaffold/modules/setup/replays/replay.py:137-147`](../../../src/hscaffold/modules/setup/replays/replay.py#L137-L147).
 9. **Errors:** one base and five subclasses, in [`src/hscaffold/modules/setup/replays/exceptions/setup_replay_errors.py`](../../../src/hscaffold/modules/setup/replays/exceptions/setup_replay_errors.py).
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -79,14 +79,14 @@ uv run pytest tests/conventions -n 2
 uv run mypy src tests
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 6650 passed, 13 skipped.
 - [mypy](tests-evidences/mypy.txt): no issues.
 - [ruff check](tests-evidences/ruff-check.txt): all checks passed.
 - [ruff format](tests-evidences/ruff-format.txt), [onto develop](tests-evidences/onto-develop.txt), [ticket refs](tests-evidences/ticket-refs.txt), [plan view](tests-evidences/plan-view.txt) and [planner facts](tests-evidences/planner-facts.md).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 None.
 

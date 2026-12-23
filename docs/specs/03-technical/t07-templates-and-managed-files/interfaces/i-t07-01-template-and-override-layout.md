@@ -4,11 +4,11 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Purpose
+## 🧭 Purpose
 
 The interface says how templates and overrides are laid out and how the engine turns them into the files of a scope: render, merge the overrides, compare with the manifest, write. It is implemented once, in `src/hscaffold/engine/managed/`; the packs and the adapters supply templates and file lists to it ([I-T05-01](../../../03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md)). The names are Proposed, except what T7 and [D15](../../../06-decisions/product/d15-managed-files-plus-overrides.md) state: templates, a manifest with hashes, an overrides folder, a drift check.
 
-## Operations
+## 🕹️ Operations
 
 | Operation | Inputs | Output | Errors |
 | --- | --- | --- | --- |
@@ -23,7 +23,7 @@ The interface says how templates and overrides are laid out and how the engine t
 
 `plan` is the only function that decides what changes. `hscaffold upgrade`, `init`, `adopt`, the preview, `doctor` and `uninstall` all call it, so that what is shown is what is written ([REQ-T07-06](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-06-preview-of-every-change.md)).
 
-## Data exchanged
+## 🏷️ Data exchanged
 
 - **Template**: a file of the pack or the adapter that renders it, plus its metadata: `id`, `version`, `kind`, `target` (the path it writes, which may hold variables), `scope` (the scopes it may be written to) and `repository-only` ([BR-F3-05](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-05-what-belongs-to-one-repository-never-goes-to-the-global-scope.md)). A shipped template is in `src/hscaffold/conf/templates/<owner>/`, where `<owner>` is the id of the pack or adapter, and its metadata is a section of `src/hscaffold/conf/app.yaml`; a third party's template is in a `templates/` folder beside its module, with its metadata in a `templates.yaml` there (Proposed, [D56](../../../06-decisions/technical/d56-the-engine-s-data-and-templates-in-one-conf-folder.md)).
 - **Configuration**: the validated model of [I-T01-02](../../../03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md). Only `project`, `languages`, `git`, `project-management`, `ai-tools`, `modules`, `team`, `gui`, `specs`, `rules`, `tickets`, `orchestrator`, `board`, `release` and `qa` are visible to a template.
@@ -32,7 +32,7 @@ The interface says how templates and overrides are laid out and how the engine t
 - **Manifest**: [E-F3-01](../../../02-functional/f03-harness-lifecycle/data/e-f3-01-manifest-of-managed-files.md), at `.hscaffold/manifest.json` or `~/.hscaffold/manifest.json`.
 - **ChangeSet**: the list `plan` returns, with the unified difference of each changed file.
 
-## Errors
+## 🚨 Errors
 
 | Error | Raised when | The engine reports it |
 | --- | --- | --- |
@@ -43,19 +43,19 @@ The interface says how templates and overrides are laid out and how the engine t
 | `SEPathOutsideRoot` | A path would leave its scope's root | Refused; the command stops |
 | `SEWriteFailed` | A file cannot be written | Restores what was written, removes what was created, exits non-zero and lists both ([REQ-T01-03](../../../03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)) |
 
-## Implementations
+## 🪛 Implementations
 
 One, in `src/hscaffold/engine/managed/`. The templates are contributed by registered packs and adapters: a new third-party adapter or pack adds a `templates/` folder and a `templates.yaml` beside its module, and a shipped one adds its files to `src/hscaffold/conf/templates/<owner>/` and its section to `app.yaml`; neither needs a registration of its own. A third-party package's templates are found through the same entry point as its adapter ([I-T01-03](../../../03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md)).
 
-## Versioning
+## 🔖 Versioning
 
 Each template has its own `version`, written to the manifest, so that `plan` can tell an outdated file from a drifted one. The manifest and a third party's `templates.yaml` carry a schema version; the engine reads older ones and writes the newest, and refuses a newer one with both versions named. A change to the override syntax (the `extend` header) is a change to this interface and is announced in the changelog.
 
-## Tests
+## 🧪 Tests
 
 Contract and unit tests, on Windows, macOS and Linux: the same input renders the same bytes ([REQ-T07-01](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-01-templates-rendered-with-the-project-s-configuration.md)); `plan` of a second run is empty; a replace and an extend override merge as stated and survive an upgrade; each state of `plan` (create, change, remove, unchanged, drifted, missing, outdated, orphan) is produced by its case; a path outside the root is refused; `apply` restores the files after a forced failure; the preview of a change set equals the tree written.
 
-## Open questions
+## ❓ Open questions
 
 None.
 

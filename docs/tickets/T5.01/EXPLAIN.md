@@ -1,4 +1,4 @@
-# T5.01: Task graph and waves
+# 🎫 T5.01: Task graph and waves
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - Splits a valid graph into waves, the same waves on every run.
 - Runs a fixed command with no shell and no agent: its exit code decides, and the code and the output are kept.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **A task is a model:** `PlanTask` is frozen, forbids extra keys and reads kebab-case keys (D38), in [`src/hscaffold/models/plans/tasks/task.py:24`](../../../src/hscaffold/models/plans/tasks/task.py#L24). Each field has its own `before` validator, from [`validate_id`](../../../src/hscaffold/models/plans/tasks/task.py#L64) to [`validate_interface`](../../../src/hscaffold/models/plans/tasks/task.py#L232). The role of an agent kind is `AgentRole` (`code`, `other`, `tests`), in [`src/hscaffold/models/plans/enums.py:8`](../../../src/hscaffold/models/plans/enums.py#L8).
 2. **A graph holds the tasks and the roles:** `TaskGraph` copies the tasks and the agent-to-role map, in [`src/hscaffold/orchestrator/graphs/graph.py:33`](../../../src/hscaffold/orchestrator/graphs/graph.py#L33).
@@ -25,7 +25,7 @@
 7. **`run()` starts it with no shell** and merges stderr into stdout, in [`fixed_command.py:86`](../../../src/hscaffold/orchestrator/fixed_commands/fixed_command.py#L86) (the `Popen` is at [line 95](../../../src/hscaffold/orchestrator/fixed_commands/fixed_command.py#L95)). `communicate()` waits for the end ([line 110](../../../src/hscaffold/orchestrator/fixed_commands/fixed_command.py#L110)) and the code and output are kept in a `FixedCommandResult`.
 8. **The exit code decides:** the `status` property of the result is `DONE` for 0, else `FAILED`, in [`result.py:113`](../../../src/hscaffold/models/fixed_commands/results/result.py#L113). `close()` kills a process still running, in [`fixed_command.py:119`](../../../src/hscaffold/orchestrator/fixed_commands/fixed_command.py#L119).
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -85,14 +85,14 @@ uv run pytest tests/conventions -n 2
 uv run mypy src
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 6923 passed, 13 skipped.
 - [mypy](tests-evidences/mypy.txt): no issues.
 - [ruff check](tests-evidences/ruff-check.txt) and [ruff format](tests-evidences/ruff-format.txt): pass.
 - [ticket refs](tests-evidences/ticket-refs.txt), [onto develop](tests-evidences/onto-develop.txt), [structure with open tickets](tests-evidences/structure-with-open-tickets.txt), [plan view](tests-evidences/plan-view.txt) and [planner facts](tests-evidences/planner-facts.md).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 None.
 

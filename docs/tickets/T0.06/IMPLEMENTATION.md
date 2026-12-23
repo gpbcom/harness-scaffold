@@ -1,8 +1,8 @@
-# T0.06: Implementation choices
+# 🎫 T0.06: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - A valid file loads and writes back byte for byte, and no value of a credential is ever printed or logged (AC1 and AC5 of [TICKET.md](TICKET.md)).
 - Pydantic models, no `@classmethod`, `models` never logs and imports only `models` and `exceptions` (D37, [AGENT.md](../../../AGENT.md)).
@@ -10,17 +10,17 @@
 - Every model's exceptions sit beside it, and file errors are an `SEError` family ([TICKET.md](TICKET.md)).
 - One class per file, one folder per entity, and only the two method banners ([AGENT.md](../../../AGENT.md), L-64).
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | How kebab-case keys map to snake_case fields | Alias generator, by alias only | Hand-written alias on each field, or validate by name too | Snake_case keys are refused as unknown |
-| [D2](#d2) | How a credential is detected | By the key's name, never its value | Inspect values | A secret under an innocent key is not caught |
-| [D3](#d3) | How the byte-for-byte round trip holds | Canonical form written by the writer | Preserve the author's comments and layout | Only canonical files are identical |
-| [D4](#d4) | Where model refusals get the file path | Loader re-raises the same class with the path | A new file-aware exception | The path is in the cause text only |
-| [D5](#d5) | Where the shared README and graph live | One shared README for T0.06 and T0.07 | A README for T0.06 only | The two tickets must ship together |
+| [📜 D1](#d1) | How kebab-case keys map to snake_case fields | Alias generator, by alias only | Hand-written alias on each field, or validate by name too | Snake_case keys are refused as unknown |
+| [📜 D2](#d2) | How a credential is detected | By the key's name, never its value | Inspect values | A secret under an innocent key is not caught |
+| [📜 D3](#d3) | How the byte-for-byte round trip holds | Canonical form written by the writer | Preserve the author's comments and layout | Only canonical files are identical |
+| [📜 D4](#d4) | Where model refusals get the file path | Loader re-raises the same class with the path | A new file-aware exception | The path is in the cause text only |
+| [📜 D5](#d5) | Where the shared README and graph live | One shared README for T0.06 and T0.07 | A README for T0.06 only | The two tickets must ship together |
 
-## <a id="d1"></a>D1: How kebab-case keys map to snake_case fields
+## <a id="d1"></a>📜 D1: How kebab-case keys map to snake_case fields
 
 **Chosen:** an alias generator on the base class, with `validate_by_alias=True`, `validate_by_name=False` and `serialize_by_alias=True` · **Where:** [`harness_section.py:29-36`](../../../src/hscaffold/models/config/harness_section.py#L29-L36) · **Source:** read from the diff, applied on the owner's request (D38)
 
@@ -34,7 +34,7 @@
 
 **Revisit when:** D38 changes.
 
-## <a id="d2"></a>D2: How a credential is detected
+## <a id="d2"></a>📜 D2: How a credential is detected
 
 **Chosen:** by the words of the key, with a key ending `-key` always allowed · **Where:** [`harness_section.py:97-107`](../../../src/hscaffold/models/config/harness_section.py#L97-L107) · **Source:** PLAN.md assumption
 
@@ -47,7 +47,7 @@
 
 **Revisit when:** a later ticket adds the keyring (P4).
 
-## <a id="d3"></a>D3: How the byte-for-byte round trip holds
+## <a id="d3"></a>📜 D3: How the byte-for-byte round trip holds
 
 **Chosen:** the writer produces one canonical form (every field, `None` left out, field order, block style, UTF-8, `\n`) · **Where:** [`harness_config_writer.py:71-92`](../../../src/hscaffold/config/harness_config_writer.py#L71-L92) · **Source:** PLAN.md assumption
 
@@ -60,7 +60,7 @@
 
 **Revisit when:** the wizard has to edit a file a person annotated.
 
-## <a id="d4"></a>D4: Where model refusals get the file path
+## <a id="d4"></a>📜 D4: Where model refusals get the file path
 
 **Chosen:** `load` catches the model's exception and raises the same class with the path in its cause · **Where:** [`harness_config_loader.py:104-126`](../../../src/hscaffold/config/harness_config_loader.py#L104-L126) · **Source:** PLAN.md assumption
 
@@ -73,7 +73,7 @@
 
 **Revisit when:** a caller needs the path as data.
 
-## <a id="d5"></a>D5: Where the shared README and graph live
+## <a id="d5"></a>📜 D5: Where the shared README and graph live
 
 **Chosen:** one [`src/hscaffold/README.md`](../../../src/hscaffold/README.md) and its graph for T0.06 and T0.07 · **Where:** [`README.md`](../../../src/hscaffold/README.md) · **Source:** reviewer, owner's decision of 12:33 in PROGRESS.md
 
@@ -86,7 +86,7 @@
 
 **Revisit when:** the two tickets stop finishing back to back.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 - The shared README and graph cover T0.06 and T0.07 together: supports [D5](#d5).
 - D38 is applied by hand on the owner's request, merged on develop (#176): supports [D1](#d1).

@@ -1,8 +1,8 @@
-# T1.05: Review note
+# 🎫 T1.05: Review note
 
 **Verdict:** ✅ Approved · **Branch:** `ticket/T1.05`
 
-## What changed
+## 🆕 What changed
 
 - **One adapter interface.** There is now a single abstract base class, `AiToolAdapter` (I-T05-01). It does the shared checks itself: it refuses a scope the adapter does not declare, refuses a kind of file the scope has no place for, changes `\` to `/` in target paths, reports capability gaps, answers a missing executable without raising, and looks up the model of a tier. Each adapter supplies only the tool-specific parts.
 - **New Pydantic models for adapters.** The models are in `models/ai_adapters/` (`ScopeSpec`, `FileSpec`, `Lack`, `AdapterDescription`, `ToolAvailability`, `HeadlessCommand`, the `SEAdapter*` errors, which carry `adapter_id`) and `models/agent_runs/` (`AgentRequest`, `AgentOutput`, the part of I-T06-01 that a headless command needs).
@@ -10,7 +10,7 @@
 - **A contract suite runs on every adapter.** `tests/contracts/ai_adapters/` runs one set of checks on the fake adapter and on every adapter the `Registry` finds under `ai-tool`. A "silent" fake and a "project-only" fake prove that the checks fail with the adapter and the capability named.
 - **Exception catalogue test.** `test_exception_catalog.py` now builds exception classes whose constructors take `adapter_id` first (K03 decision, approved by the person).
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 | Criterion | Evidence | Result |
 | --- | --- | --- |
@@ -23,14 +23,14 @@
 
 The checks ran on the ticket's own changes merged onto `origin/develop` (tests-evidences/onto-develop.txt). Results: pytest 1728 passed, conventions included; mypy, `ruff check` and `ruff format --check` are clean.
 
-## Look at first
+## 🔦 Look at first
 
 - **The scope and kind gates and the base-class rules:** `src/hscaffold/adapters/ai/ai_tool_adapter.py`. Read `scope`, `target_path`, `files`, `check_available` and `headless_command`. The adapter never writes a file. `HeadlessCommand` adds no credential (REQ-T08-03), and logs name only `type(error).__name__`. This ticket touches no company data and no identity.
 - **The global-scope rule in the model:** `ScopeSpec.validate_global_kinds` and `REPOSITORY_ONLY_KINDS` in `src/hscaffold/models/ai_adapters/scope_specs/scope_spec.py`, and the path guard (`..`, `/`, `~`, drive letters) in `file_specs/file_spec.py`.
 - **The contract itself:** `tests/contracts/ai_adapters/ai_adapter_contract.py` and `conftest.py`. Every real adapter of T1.06 to T1.09 will run these checks, so they must be right.
 - **The catalogue change:** `tests/exceptions/test_exception_catalog.py:41-46`.
 
-## Assumptions accepted
+## 🧐 Assumptions accepted
 
 - K03: SEAdapterError and its subclasses take `adapter_id` first: accepted. I-T05-01 requires the adapter's id on every error, and the person approved keeping it required.
 - The fake lives in `tests/`, not `src/`: accepted, so that no fake tool ships in the binary.
@@ -40,7 +40,7 @@ The checks ran on the ticket's own changes merged onto `origin/develop` (tests-e
 - `read_output` is not in the cross-adapter contract yet, and REQ-T05-01 criteria 2 to 5 are left to later tickets: accepted. No acceptance criterion of T1.05 asks for them.
 - The container READMEs' graphs are redrawn by the run (TKT-29): accepted.
 
-## Follow-ups
+## 🔜 Follow-ups
 
 - `src/hscaffold/adapters/ai/README.md` is still the placeholder and does not mention `AiToolAdapter`. `src/hscaffold/models/README.md` does not list `ai_adapters/` or `agent_runs/`. Update models/README.md after the other ticket that holds it lands.
 - In the Mermaid diagram of `tests/contracts/README.md`, the arrow from `ProjectOnlyAiToolAdapter` to `conftest` is wrong: conftest.py does not use that fake. The sentence "its tests left out" does not fit a folder that holds only tests.

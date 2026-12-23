@@ -4,20 +4,20 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Personas
+## 👤 Personas
 
 [U04 Platform engineer](../../../01-users/personas/u04-platform-engineer.md), [U01 Team lead](../../../01-users/personas/u01-team-lead.md), [U02 Developer](../../../01-users/personas/u02-developer.md).
 
-## Purpose
+## 🧭 Purpose
 
 Lets the person see what is installed in each scope and what is unhealthy, with the command that fixes each problem.
 
-## Entry points
+## 📍 Entry points
 
 - `hscaffold doctor`, optionally `--scope project|global`.
 - `hscaffold doctor --drift-only` prints only the drift block (Proposed spelling).
 
-## Mock-up
+## 🖼️ Mock-up
 
 ```text
 🩺 hscaffold doctor  ·  engine 0.4.0
@@ -46,7 +46,7 @@ Lets the person see what is installed in each scope and what is unhealthy, with 
 
 The wording, the version numbers and the manifest paths are Proposed.
 
-## Prompts and fields
+## 🏷️ Prompts and fields
 
 | Prompt or field | Kind | Default | Rule |
 | --- | --- | --- | --- |
@@ -58,11 +58,11 @@ The wording, the version numbers and the manifest paths are Proposed.
 
 `doctor` asks no question.
 
-## Actions
+## 🕹️ Actions
 
 None interactive. `--scope` narrows the screen, `--drift-only` keeps the drift block, `--json` prints the same facts as JSON on stdout (Proposed).
 
-## States
+## ♻️ States
 
 - **Loading:** a progress bar "Checking managed files".
 - **Healthy:** every line `ok`, `Result: healthy`, exit code `0`.
@@ -71,23 +71,23 @@ None interactive. `--scope` narrows the screen, `--drift-only` keeps the drift b
 - **Nothing installed:** `Nothing is installed in the project scope. Run: hscaffold upgrade` and exit code `2`.
 - **Invalid configuration:** the field and the expected values, the manifests still listed, exit code `2`.
 
-## Non-interactive mode
+## ⌨️ Non-interactive mode
 
 The same text with no colour, no progress bar and no question, which is what CI reads. The exit code is the result ([REQ-T09-02](../../../03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md), [REQ-T01-04](../../../03-technical/t01-engine-core/requirements/req-t01-04-logs-on-stderr-a-stable-stdout-for-scripts.md)).
 
-## Narrow terminals and plain output
+## 📟 Narrow terminals and plain output
 
 Under 80 columns the right-hand column (manifest path, exit code) moves to its own line, and each fix goes under its problem. With `NO_COLOR` or no TTY the screen has no colour and no box drawing ([REQ-T09-03](../../../03-technical/t09-terminal-experience/requirements/req-t09-03-plain-output-without-a-tty-or-with-no-color.md), [REQ-T09-05](../../../03-technical/t09-terminal-experience/requirements/req-t09-05-narrow-terminals.md)). In plain output every icon becomes its ASCII marker ([REQ-T09-07](../../../03-technical/t09-terminal-experience/requirements/req-t09-07-colours-and-icons-in-every-output.md)).
 
-## Accessibility
+## ♿ Accessibility
 
 Each status is a word, so meaning never rests on colour. The screen reads top to bottom, and each problem has its fix on the next line. No animation outside a TTY.
 
-## Shown in
+## 🔗 Shown in
 
 [UC-F3-05](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-05-diagnose-an-installation.md), [UC-F3-04](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-04-check-for-hand-edited-managed-files.md) (its drift block).
 
-## Open questions
+## ❓ Open questions
 
 None.
 

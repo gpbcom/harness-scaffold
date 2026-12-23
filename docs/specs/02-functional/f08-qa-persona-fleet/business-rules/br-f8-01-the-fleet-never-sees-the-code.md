@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 The fleet sees the specifications, the release manifest, the running product's public interface and its public API, and never the product's code.
 
-## Why
+## 💭 Why
 
 A tester that has read the code tests the code, not what the product promises. The fleet is a black-box check that the specifications are true, and it is only worth anything if it cannot cheat. The design this module generalises names this as its first constraint, and a canary file is its proof.
 
-## Examples
+## 🔎 Examples
 
 | Case | Result |
 | --- | --- |
@@ -25,20 +25,20 @@ A tester that has read the code tests the code, not what the product promises. T
 | A bug report describes behaviour and quotes the specification | Passes |
 | A bug report guesses at the implementation | Fails: refused |
 
-## Applies to
+## 📍 Applies to
 
-- [UC-F8-01](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-01-draw-the-personas-from-the-specifications.md), [UC-F8-02](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-02-plan-the-scenarios-of-a-release.md), [UC-F8-03](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-03-run-the-fleet-against-a-test-environment.md), [UC-F8-04](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-04-judge-the-results-deterministically.md), [UC-F8-06](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-06-replay-a-reported-bug.md).
-- [E-F8-01](../../../02-functional/f08-qa-persona-fleet/data/e-f8-01-qa-persona.md), [E-F8-02](../../../02-functional/f08-qa-persona-fleet/data/e-f8-02-scenario.md), [E-F8-04](../../../02-functional/f08-qa-persona-fleet/data/e-f8-04-bug-report.md).
+- [📝 UC-F8-01](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-01-draw-the-personas-from-the-specifications.md), [UC-F8-02](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-02-plan-the-scenarios-of-a-release.md), [UC-F8-03](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-03-run-the-fleet-against-a-test-environment.md), [UC-F8-04](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-04-judge-the-results-deterministically.md), [UC-F8-06](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-06-replay-a-reported-bug.md).
+- [🗃️ E-F8-01](../../../02-functional/f08-qa-persona-fleet/data/e-f8-01-qa-persona.md), [E-F8-02](../../../02-functional/f08-qa-persona-fleet/data/e-f8-02-scenario.md), [E-F8-04](../../../02-functional/f08-qa-persona-fleet/data/e-f8-04-bug-report.md).
 
-## Exceptions
+## 🚧 Exceptions
 
 None for the fleet. A project may choose to put the fleet's configuration beside the code (as the design does for its own monorepo), and then the checkout and the deny rules, not the credentials, are the control ([BR-F8-04](../../../02-functional/f08-qa-persona-fleet/business-rules/br-f8-04-the-fleet-runs-isolated.md)).
 
-## Configurable
+## 🎛️ Configurable
 
 No. A project may widen what the specifications include (for example its API contract) by what it puts in the specification folder. It cannot let the fleet read the code.
 
-## Open questions
+## ❓ Open questions
 
 None.
 

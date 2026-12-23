@@ -1,4 +1,4 @@
-# T1.09 plan: Cursor adapter
+# 🎫 T1.09 plan: Cursor adapter
 
 **Plan:** 🟢 Approved
 
@@ -22,11 +22,11 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📜 D7 AI coding tools of the first release](../../specs/06-decisions/product/d7-ai-coding-tools-of-the-first-release.md)
 - [📜 D24 Project or global scope for the AI coding tool](../../specs/06-decisions/product/d24-project-or-global-scope.md)
 - [🔌 I-T01-03 Registry of packs and adapters](../../specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md)
-- [🤖 T5 AI coding tool adapters](../../specs/03-technical/t05-ai-coding-tool-adapters/README.md)
-- [🪝 T13 AI tool settings and hooks](../../specs/03-technical/t13-ai-tool-settings-and-hooks/README.md)
+- [⚙️ T5 AI coding tool adapters](../../specs/03-technical/t05-ai-coding-tool-adapters/README.md)
+- [⚙️ T13 AI tool settings and hooks](../../specs/03-technical/t13-ai-tool-settings-and-hooks/README.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T1.09 builds the Cursor / Grok Build adapter in 12 tasks over 4 waves.
 
@@ -37,7 +37,7 @@ T1.09 builds the Cursor / Grok Build adapter in 12 tasks over 4 waves.
 
 Every interface is written out in full and is identical between each test-writer and the implementer its tests are for. Q9 is still open, so the adapter writes no argument of Cursor's command line and starts no process to read the tool's version. It reports three lacks: structured output, tiers and tool limits.
 
-## Assumptions
+## 🧐 Assumptions
 
 - Existing TICKET.md and PROGRESS.md of T1.09 were complete, so they were kept unchanged.
 - Q9 (Cursor headless runs) is open, so use of the command-line agent is Proposed and no argument of Cursor's command line is written.
@@ -74,7 +74,7 @@ Every interface is written out in full and is identical between each test-writer
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -96,7 +96,7 @@ Every interface is written out in full and is identical between each test-writer
 | 3 | [K10](#k10) Cursor adapter | 🐍 implementer | [K02](#k02), [K03](#k03), [K04](#k04), [K05](#k05), [K06](#k06), [K08](#k08), [K09](#k09) | [K12](#k12) |
 | 4 | [K12](#k12) READMEs of the Cursor adapter and of the AI adapters folder | 📝 doc-writer | [K08](#k08), [K09](#k09), [K10](#k10) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -139,7 +139,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the Cursor output reader
 
@@ -1689,7 +1689,7 @@ Do not change src/hscaffold/adapters/ai/README.md: T1.11 names the Cursor adapte
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

@@ -1,4 +1,4 @@
-# T7.02: Rules of the AI coding tool instructions
+# 🎫 T7.02: Rules of the AI coding tool instructions
 
 **Plan:** 🟢 Approved
 
@@ -9,10 +9,10 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [UC-F2-02](../../specs/02-functional/f02-project-adoption/use-cases/uc-f2-02-extract-the-rules-of-the-ai-coding-tool-instructions.md)
-- [I-T05-01](../../specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md)
-- [E-F2-01](../../specs/02-functional/f02-project-adoption/data/e-f2-01-extracted-rule.md)
-- [E-F2-02](../../specs/02-functional/f02-project-adoption/data/e-f2-02-rule-source.md)
+- [📝 UC-F2-02](../../specs/02-functional/f02-project-adoption/use-cases/uc-f2-02-extract-the-rules-of-the-ai-coding-tool-instructions.md)
+- [🔌 I-T05-01](../../specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md)
+- [🗃️ E-F2-01](../../specs/02-functional/f02-project-adoption/data/e-f2-01-extracted-rule.md)
+- [🗃️ E-F2-02](../../specs/02-functional/f02-project-adoption/data/e-f2-02-rule-source.md)
 - [📏 BR-F2-02 Every extracted rule cites its source file and line](../../specs/02-functional/f02-project-adoption/business-rules/br-f2-02-every-extracted-rule-cites-its-source-file-and-line.md)
 - [📏 BR-F2-04 A rule with no enforcer is listed as unenforced](../../specs/02-functional/f02-project-adoption/business-rules/br-f2-04-a-rule-with-no-enforcer-is-listed-as-unenforced.md)
 - [📏 BR-F2-05 The same rule from several sources is one rule with all its sources](../../specs/02-functional/f02-project-adoption/business-rules/br-f2-05-the-same-rule-from-several-sources-is-one-rule-with-all-its-sources.md)
@@ -20,7 +20,7 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [🖥️ S-F2-02 Rule review](../../specs/02-functional/f02-project-adoption/screens/s-f2-02-rule-review.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T7.02 extracts one proposed rule (E-F2-01, with its E-F2-02 sources) per instruction of CLAUDE.md, AGENTS.md, GEMINI.md, .cursor/rules, .claude/ and .codex/ (UC-F2-02, BR-F2-02, BR-F2-04, BR-F2-05). The work is split by layer.
 
@@ -40,7 +40,7 @@ Plan: seven test-writer tasks in wave 1 (K01 to K07), then the implementer tasks
 
 AdoptState (held by T7.04), app.yaml and pyproject.toml are not touched.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The roadmap row names BR-F2-02 only; BR-F2-04 and BR-F2-05 are taken from the "Business rules" of UC-F2-02, and the merge itself of BR-F2-05 is left to the review ticket.
 - The size limit of 1 MiB, the "context" listing of lines that state no behaviour and the choice of adapters before `harness.yaml` exists are Proposed in UC-F2-02; the ticket takes them as written there, to be confirmed by the owner.
@@ -71,7 +71,7 @@ AdoptState (held by T7.04), app.yaml and pyproject.toml are not touched.
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -107,7 +107,7 @@ AdoptState (held by T7.04), app.yaml and pyproject.toml are not touched.
 | 7 | [K15](#k15) READMEs of the Claude Code, Codex, Gemini and Cursor adapters | 📝 doc-writer | [K11](#k11) | none |
 | 8 | [K16](#k16) READMEs of the adoption module and of its models | 📝 doc-writer | [K14](#k14), [K09](#k09) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -184,7 +184,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the instruction models an AI tool adapter returns
 
@@ -1545,7 +1545,7 @@ These READMEs are also held by T7.03, T7.04 and T7.06: change only what T7.02 br
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

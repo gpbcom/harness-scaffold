@@ -1,20 +1,20 @@
-# T3.36: Progress
+# 🎫 T3.36: Progress
 
-**Status:** 🟡 Planned
+**Status:** 📋 Planned
 
 <!-- ticket:specs -->
 ## 📚 Specifications
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [UC-F4-09](../../specs/02-functional/f04-specifications/use-cases/uc-f4-09-find-contradictions-across-the-specifications.md)
-- [E-F4-06](../../specs/02-functional/f04-specifications/data/e-f4-06-clarification-question.md)
-- [BR-F4-08](../../specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)
-- [D47](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
-- [⏱️ Performance](../../specs/05-non-functional/performance.md#statement)
+- [📝 UC-F4-09](../../specs/02-functional/f04-specifications/use-cases/uc-f4-09-find-contradictions-across-the-specifications.md)
+- [🗃️ E-F4-06](../../specs/02-functional/f04-specifications/data/e-f4-06-clarification-question.md)
+- [📏 BR-F4-08](../../specs/02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md)
+- [📜 D47](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
+- [Performance](../../specs/05-non-functional/performance.md#statement)
 <!-- /ticket:specs -->
 
-## 📝 Events
+## 📆 Events
 
 | Time | Event | By | Result |
 | --- | --- | --- | --- |

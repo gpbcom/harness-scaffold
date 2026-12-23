@@ -1,16 +1,16 @@
-# T3.10: Progress
+# 🎫 T3.10: Progress
 
-**Status:** 🟡 Planned
+**Status:** 📋 Planned
 
 <!-- ticket:specs -->
 ## 📚 Specifications
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [UC-F10-03](../../specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-03-generate-the-mock-up-of-every-screen-state.md)
-- [E-F10-03](../../specs/02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-03-mock-up.md)
-- [REQ-T12-01](../../specs/03-technical/t12-rendering-and-capture/requirements/req-t12-01-mock-ups-rendered-by-a-headless-browser.md)
-- [BR-F10-06](../../specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-06-screenshots-never-show-real-personal-data.md)
+- [📝 UC-F10-03](../../specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-03-generate-the-mock-up-of-every-screen-state.md)
+- [🗃️ E-F10-03](../../specs/02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-03-mock-up.md)
+- [📌 REQ-T12-01](../../specs/03-technical/t12-rendering-and-capture/requirements/req-t12-01-mock-ups-rendered-by-a-headless-browser.md)
+- [📏 BR-F10-06](../../specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-06-screenshots-never-show-real-personal-data.md)
 - [📏 BR-F10-02 Every state of every screen has its mock-up](../../specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-02-every-state-of-every-screen-has-its-mock-up.md)
 - [📏 BR-F10-03 Mock-ups show fictional data from the entities, as each persona sees it](../../specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-03-mock-ups-show-fictional-data-from-the-entities-as-each-persona-sees-it.md)
 - [📏 BR-F10-01](../../specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-01-only-a-project-with-a-graphical-interface-has-mock-ups-and-screenshots.md)
@@ -28,7 +28,7 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 | src/hscaffold/module/spec/mockup/browser/browser.py | `playwright.async_api` is now imported on every `hscaffold` start, through spec.py -> mockups.py -> mockup.py -> browser.py. Measure `hscaffold --version` against NFR-PERF-01. Separately, `file:` is allowed for any path, so a generated page can load files from outside the mock-ups folder. Consider restricting `file:` URLs to the project root. |
 | tests/command/spec/mockup/test_command.py | The source is command/spec/mockups.py, so its test would mirror as tests/command/spec/test_mockups.py rather than tests/command/spec/mockup/test_command.py. |
 
-## 📝 Events
+## 📆 Events
 
 | Time | Event | By | Result |
 | --- | --- | --- | --- |

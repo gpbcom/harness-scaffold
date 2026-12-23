@@ -1,4 +1,4 @@
-# T3.16: Progress report states and turn counts: plan
+# 🎫 T3.16: Progress report states and turn counts: plan
 
 **Plan:** 🟢 Approved
 
@@ -9,22 +9,22 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T06-13](../../specs/03-technical/t06-orchestrator/requirements/req-t06-13-the-progress-report-tells-every-agent-state-apart.md)
-- [REQ-T06-18](../../specs/03-technical/t06-orchestrator/requirements/req-t06-18-each-step-records-its-provider-model-reasoning-and-turns.md)
-- [REQ-T06-10](../../specs/03-technical/t06-orchestrator/requirements/req-t06-10-blocking-findings-reach-the-owners-of-their-files.md)
+- [📌 REQ-T06-13](../../specs/03-technical/t06-orchestrator/requirements/req-t06-13-the-progress-report-tells-every-agent-state-apart.md)
+- [📌 REQ-T06-18](../../specs/03-technical/t06-orchestrator/requirements/req-t06-18-each-step-records-its-provider-model-reasoning-and-turns.md)
+- [📌 REQ-T06-10](../../specs/03-technical/t06-orchestrator/requirements/req-t06-10-blocking-findings-reach-the-owners-of-their-files.md)
 - [📝 UC-F5-10 Follow the progress of the runs](../../specs/02-functional/f05-tickets/use-cases/uc-f5-10-follow-the-progress-of-the-runs.md)
 - [📌 REQ-T06-06 Progress report every two minutes](../../specs/03-technical/t06-orchestrator/requirements/req-t06-06-progress-report-every-two-minutes.md)
 - [📜 D34 A bootstrap harness copied from SimpleERP's](../../specs/06-decisions/technical/d34-bootstrap-harness-copied-from-simpleerp.md)
 - [📜 D47 V2 keeps today's behaviour and asks when in doubt](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T3.16 makes the bootstrap harness's 2-minute progress report (`progress.py watch/once`, `.claude/scripts/bootstrap_harness/reports/progress/`) tell every agent and run state apart, each from its own evidence (REQ-T06-13). A run waiting on a long tool call stays live within the call's timeout. A failed agent is marked failed without failing its run. A working agent's time runs from its first transcript row. A hand stop is recorded in the run's journal with `progress.py stop` (and its `progress-stop` skill) and shows as stopped. An open ticket with no live run shows as stopped in the Milestone. Agents blocked by each other's PLAN.md files show as deadlocked. An agent at the maxTurns of its definition shows as capped, and one with no row for 20 minutes and no call within its timeout shows as silent. The pull request line appears only with a pull request number. A run with none of this new evidence prints exactly today's report (D47).
 
 Wave 1 holds six test-writer tasks: agent activity and turn limits, the AgentState rules, the hand stop, RunReader on journals of each state with an injected clock, the Live runs section and plan_file_owners, and the Milestone section. Five implementer tasks follow on the pinned interfaces: AgentActivity, TranscriptReader.agent_activity and TurnLimits; AgentState; RunJournal and the stop sub-command; RunReader, RunAgent and LiveRun; RunsSection and ProgressBars; and MilestoneSection. Then a doc-writer writes the progress-stop skill and its command-skills.json entry, and another updates docs/harness/progress-report.md.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The roadmap row names REQ-T06-13 only; REQ-T06-06, REQ-T06-18, REQ-T06-10 and UC-F5-10 are linked because REQ-T06-13 refers to them.
 - REQ-T06-13 is Proposed: `hscaffold ticket status --stopped` and `orchestrator.silent-after-s` are engine items; the ticket fixes no name for the bootstrap harness equivalents.
@@ -50,7 +50,7 @@ Wave 1 holds six test-writer tasks: agent activity and turn limits, the AgentSta
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -78,7 +78,7 @@ Wave 1 holds six test-writer tasks: agent activity and turn limits, the AgentSta
 | 5 | [K11](#k11) Implement the states in the Live runs section and ProgressBars.plan_file_owners | 🐍 implementer | [K05](#k05), [K10](#k10) | [K13](#k13) |
 | 6 | [K13](#k13) Document the agent and run states in the progress report page | 📝 doc-writer | [K09](#k09), [K11](#k11), [K12](#k12), [K14](#k14) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -135,7 +135,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests: agent activity from a transcript and turn limits from the agent definitions
 
@@ -907,7 +907,7 @@ Write plain British English with no em dash, and change no specification of docs
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

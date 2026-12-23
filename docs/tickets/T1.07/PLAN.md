@@ -1,4 +1,4 @@
-# T1.07 plan
+# 🎫 T1.07 plan
 
 **Plan:** 🟢 Approved
 
@@ -24,11 +24,11 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📝 UC-F3-05](../../specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-05-diagnose-an-installation.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T1.07 builds the Codex adapter: `CodexAdapter(AiToolAdapter)` in `src/hscaffold/adapters/ai/codex/codex_adapter.py`, which declares only the project scope (root `"."`) and so refuses global with both scopes named. It writes `AGENTS.md`, `.codex/agents/*.toml`, `.agents/skills/*/SKILL.md`, `.codex/config.toml` (approval policy, sandbox, MCP servers), `.codex/hooks.json` and `.codex/rules/hscaffold.rules`. Beside it sit `CodexOutputReader` in `codex/outputs/`, which reads the JSON Lines that `codex exec --json` prints, and the template files in `codex/templates/`. The adapter builds `codex exec --model <tier model> --sandbox <read-only|workspace-write> --json -` and reports three lacks: commands, structured-output and tool-limits. It is registered as `codex` under the `hscaffold.ai_tools` entry points, so the shared contract suite of `tests/contracts/ai_adapters/` runs on it. There are 11 tasks in 4 waves. Wave 1 has six test-writers: the output reader; scopes; files and installation with the manifest; the headless command and availability; lacks and the other methods; registration and contract. Wave 2 has the output reader and the templates. Wave 3 has the adapter class. Wave 4 has the `pyproject.toml`/`uv.lock` registration and the README of `codex/`. Every code task pins one identical interface. No other ticket is open, no folder nears the five-file limit, and `src/hscaffold/adapters/ai/`, `adapters/` and `src/hscaffold/` are containers and are left to the run.
 
-## Assumptions
+## 🧐 Assumptions
 
 - Existing `TICKET.md` and `PROGRESS.md` of T1.07 were complete and kept unchanged; `tests-evidences/` already exists.
 - The owner's decisions of 2026-12-06 apply: entry-point group `hscaffold.ai_tools` and the sibling-folders layout; plan made on `develop` with T1.01 to T1.05 merged.
@@ -58,7 +58,7 @@ T1.07 builds the Codex adapter: `CodexAdapter(AiToolAdapter)` in `src/hscaffold/
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -86,7 +86,7 @@ T1.07 builds the Codex adapter: `CodexAdapter(AiToolAdapter)` in `src/hscaffold/
 | 6 | [K13](#k13) Move the shared helpers into AiToolAdapter | 🐍 implementer | [K12](#k12) | [K14](#k14) |
 | 7 | [K14](#k14) READMEs of the adapters after the move | 📝 doc-writer | [K13](#k13) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -142,7 +142,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests: CodexOutputReader reads the JSON Lines of codex exec
 
@@ -1085,7 +1085,7 @@ Task K13 moved _version, _tier_models and forbidden_actions from ClaudeCodeAdapt
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>
@@ -1335,6 +1335,6 @@ Task K13 moved _version, _tier_models and forbidden_actions from ClaudeCodeAdapt
 
 </details>
 
-## Sync and render
+## 🧾 Sync and render
 
 The readable view, the waves table, the dependency graph and one section per task, is written from the json block by `python3 .claude/scripts/tickets/plan.py render --ticket T1.07`. Nothing here is edited by hand.

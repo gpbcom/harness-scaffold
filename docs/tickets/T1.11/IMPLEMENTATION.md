@@ -1,8 +1,8 @@
-# T1.11: Implementation choices
+# 🎫 T1.11: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - A second upgrade writes nothing and a refusal writes nothing (NFR-REL-01, NFR-REL-07, [TICKET.md](TICKET.md)).
 - The team's keys survive every upgrade, and a drifted harness key is named ([TICKET.md](TICKET.md) criteria 1 and 2).
@@ -10,33 +10,33 @@
 - Hooks and the hook catalogue are out of scope (REQ-T13-01, P3), so no claim that a hook runs ([TICKET.md](TICKET.md)).
 - The three adapters registered here must pass the contract suite ([TICKET.md](TICKET.md) criterion 7).
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | How `DriftReport` holds per-key findings | One state per path, no repeated (path, detail) | One finding per file with keys joined | A model change the plan did not foresee, with no model test yet |
-| [D2](#d2) | When a settings file is written | Compare normalised text, write only on a difference | Compare the merged dict | A reformatted file is rewritten once |
-| [D3](#d3) | Missing file | `Path.exists` before reading | Catch the unreadable error | Two steps instead of one |
-| [D4](#d4) | Merge recursion | Three private recursive helpers | One walker with a mode | Some duplicated branching |
-| [D5](#d5) | List membership | `==` through `in`, new lists | Hash by `json.dumps`, mutate | O(n*m) on small lists |
-| [D6](#d6) | [`.gitignore`](../../../.gitignore) matching | Exact line, `entry` or `/entry` | Parse gitignore patterns | Equivalent wildcards not recognised |
-| [D7](#d7) | Walking a tool folder | `os.walk` with `onerror` logging | `rglob` or `Path.walk` | Excepted folders still walked |
-| [D8](#d8) | Managed paths and exceptions | `frozenset`, prefix `/` or equality | Globs | No glob support |
-| [D9](#d9) | Base declaration methods | Concrete, return `[]` | Abstract | An adapter can forget an override |
-| [D10](#d10) | Per-adapter declarations | `match`/`case` on scope with constants | `if/else` or literals | A few extra lines |
-| [D11](#d11) | CI deny list | 12 entries, `git merge` dropped | 13 entries | CI file alone misses branch merge |
-| [D12](#d12) | Wide allow patterns | One tuple, prefix match | Exact and prefix tuples, regexes | Wildcard forms missed |
-| [D13](#d13) | Hook command collection | Defensive helper walking the dict | A Pydantic model | Several `isinstance` checks |
-| [D14](#d14) | Cursor rule file | One pointer line | Copy rule text, new template | The brief forbade a second template |
-| [D15](#d15) | Tests of the four adapters | One file per adapter, helpers repeated | Shared helper or base class | Duplication |
-| [D16](#d16) | Reading templates in tests | Through `templates.yaml` or `templates()` | Render, or pin `templates()` | Tests depend on the catalogue layout |
-| [D17](#d17) | Hook guard check in tests | Collect every `command` and test the prefix | One JSON path per tool | Looser about the event |
-| [D18](#d18) | README claims about refusals | Say hooks come with REQ-T13-01 | Describe hooks as working | A forward reference |
-| [D19](#d19) | README placement of new material | Keep shape, correct only wrong statements | Rewrite from the template | Older prose not fully re-audited |
-| [D20](#d20) | Settings digest | Digest of the harness's part only | Digest of the whole file | Differs from other managed files |
-| [D21](#d21) | Building findings in the `DriftReport` tests | `a_finding` helper with an optional `detail` | Build `DriftFinding` inline in each test | One more optional argument |
+| [📜 D1](#d1) | How `DriftReport` holds per-key findings | One state per path, no repeated (path, detail) | One finding per file with keys joined | A model change the plan did not foresee, with no model test yet |
+| [📜 D2](#d2) | When a settings file is written | Compare normalised text, write only on a difference | Compare the merged dict | A reformatted file is rewritten once |
+| [📜 D3](#d3) | Missing file | `Path.exists` before reading | Catch the unreadable error | Two steps instead of one |
+| [📜 D4](#d4) | Merge recursion | Three private recursive helpers | One walker with a mode | Some duplicated branching |
+| [📜 D5](#d5) | List membership | `==` through `in`, new lists | Hash by `json.dumps`, mutate | O(n*m) on small lists |
+| [📜 D6](#d6) | [`.gitignore`](../../../.gitignore) matching | Exact line, `entry` or `/entry` | Parse gitignore patterns | Equivalent wildcards not recognised |
+| [📜 D7](#d7) | Walking a tool folder | `os.walk` with `onerror` logging | `rglob` or `Path.walk` | Excepted folders still walked |
+| [📜 D8](#d8) | Managed paths and exceptions | `frozenset`, prefix `/` or equality | Globs | No glob support |
+| [📜 D9](#d9) | Base declaration methods | Concrete, return `[]` | Abstract | An adapter can forget an override |
+| [📜 D10](#d10) | Per-adapter declarations | `match`/`case` on scope with constants | `if/else` or literals | A few extra lines |
+| [📜 D11](#d11) | CI deny list | 12 entries, `git merge` dropped | 13 entries | CI file alone misses branch merge |
+| [📜 D12](#d12) | Wide allow patterns | One tuple, prefix match | Exact and prefix tuples, regexes | Wildcard forms missed |
+| [📜 D13](#d13) | Hook command collection | Defensive helper walking the dict | A Pydantic model | Several `isinstance` checks |
+| [📜 D14](#d14) | Cursor rule file | One pointer line | Copy rule text, new template | The brief forbade a second template |
+| [📜 D15](#d15) | Tests of the four adapters | One file per adapter, helpers repeated | Shared helper or base class | Duplication |
+| [📜 D16](#d16) | Reading templates in tests | Through `templates.yaml` or `templates()` | Render, or pin `templates()` | Tests depend on the catalogue layout |
+| [📜 D17](#d17) | Hook guard check in tests | Collect every `command` and test the prefix | One JSON path per tool | Looser about the event |
+| [📜 D18](#d18) | README claims about refusals | Say hooks come with REQ-T13-01 | Describe hooks as working | A forward reference |
+| [📜 D19](#d19) | README placement of new material | Keep shape, correct only wrong statements | Rewrite from the template | Older prose not fully re-audited |
+| [📜 D20](#d20) | Settings digest | Digest of the harness's part only | Digest of the whole file | Differs from other managed files |
+| [📜 D21](#d21) | Building findings in the `DriftReport` tests | `a_finding` helper with an optional `detail` | Build `DriftFinding` inline in each test | One more optional argument |
 
-## <a id="d1"></a>D1: How `DriftReport` holds per-key findings
+## <a id="d1"></a>📜 D1: How `DriftReport` holds per-key findings
 
 **Chosen:** one state per path and no repeated (path, detail) pair · **Where:** [`drift_report.py:34`](../../../src/hscaffold/models/managed/drift/reports/drift_report.py#L34) · **Source:** K10
 
@@ -50,7 +50,7 @@
 
 **Revisit when:** the report format gains a key field.
 
-## <a id="d2"></a>D2: When a settings file is written
+## <a id="d2"></a>📜 D2: When a settings file is written
 
 **Chosen:** one `_load` returns the text and the object; write only if the new text differs · **Where:** [`settings_file.py:70`](../../../src/hscaffold/managed/settings/settings_file.py#L70) · **Source:** K10
 
@@ -64,7 +64,7 @@
 
 **Revisit when:** teams complain about the rewrite.
 
-## <a id="d3"></a>D3: Missing file
+## <a id="d3"></a>📜 D3: Missing file
 
 **Chosen:** test `path.exists()` before reading, so a folder at the path becomes `SESettingsFileUnreadable` · **Where:** [`settings_file.py:236`](../../../src/hscaffold/managed/settings/settings_file.py#L236) (`key_report`), [`git_ignore_file.py:41`](../../../src/hscaffold/managed/git_ignores/git_ignore_file.py#L41) · **Source:** K10, K11
 
@@ -77,7 +77,7 @@
 
 **Revisit when:** `TextFile` gains a distinct missing-file error.
 
-## <a id="d4"></a>D4: Merge recursion
+## <a id="d4"></a>📜 D4: Merge recursion
 
 **Chosen:** `_merge_dicts`, `_remove_dicts`, `_compare` behind three public methods · **Where:** [`settings_merge.py:35-112`](../../../src/hscaffold/managed/settings/merges/settings_merge.py#L35-L112) · **Source:** K09
 
@@ -91,7 +91,7 @@
 
 **Revisit when:** a fourth operation needs the same walk.
 
-## <a id="d5"></a>D5: List membership
+## <a id="d5"></a>📜 D5: List membership
 
 **Chosen:** `==` through `in`, new lists per call · **Where:** [`settings_merge.py:47-51`](../../../src/hscaffold/managed/settings/merges/settings_merge.py#L47-L51) · **Source:** K09
 
@@ -105,7 +105,7 @@
 
 **Revisit when:** a settings list reaches thousands of items. No measurement was made.
 
-## <a id="d6"></a>D6: [`.gitignore`](../../../.gitignore) matching
+## <a id="d6"></a>📜 D6: [`.gitignore`](../../../.gitignore) matching
 
 **Chosen:** strip each line and compare with `entry` or `/entry` · **Where:** [`git_ignore_file.py:56`](../../../src/hscaffold/managed/git_ignores/git_ignore_file.py#L56) · **Source:** K11
 
@@ -118,7 +118,7 @@
 
 **Revisit when:** duplicates reported.
 
-## <a id="d7"></a>D7: Walking a tool folder
+## <a id="d7"></a>📜 D7: Walking a tool folder
 
 **Chosen:** `os.walk(followlinks=False)` with an `onerror` that logs a warning · **Where:** [`tool_folder.py:72-100`](../../../src/hscaffold/managed/tool_folders/tool_folder.py#L72-L100) · **Source:** K12
 
@@ -132,7 +132,7 @@
 
 **Revisit when:** the follow-up prunes dirnames.
 
-## <a id="d8"></a>D8: Managed paths and exceptions
+## <a id="d8"></a>📜 D8: Managed paths and exceptions
 
 **Chosen:** `frozenset` of managed paths; exception ending `/` is a prefix, else equality · **Where:** [`tool_folder.py:34`](../../../src/hscaffold/managed/tool_folders/tool_folder.py#L34), [`:61`](../../../src/hscaffold/managed/tool_folders/tool_folder.py#L61) · **Source:** K12
 
@@ -146,7 +146,7 @@
 
 **Revisit when:** an adapter needs a pattern.
 
-## <a id="d9"></a>D9: Base declaration methods
+## <a id="d9"></a>📜 D9: Base declaration methods
 
 **Chosen:** concrete, empty lists · **Where:** [`ai_tool_adapter.py:266`](../../../src/hscaffold/adapters/ai/ai_tool_adapter.py#L266) · **Source:** K13
 
@@ -159,7 +159,7 @@
 
 **Revisit when:** an adapter forgets its folder.
 
-## <a id="d10"></a>D10: Per-adapter declarations
+## <a id="d10"></a>📜 D10: Per-adapter declarations
 
 **Chosen:** `match`/`case` on scope, with `TOOL_FOLDER`-style constants, `[]` outside project scope · **Where:** [`codex_adapter.py:273`](../../../src/hscaffold/adapters/ai/codex/codex_adapter.py#L273), [`gemini_adapter.py:261`](../../../src/hscaffold/adapters/ai/gemini/gemini_adapter.py#L261), [`cursor_adapter.py:248`](../../../src/hscaffold/adapters/ai/cursor/cursor_adapter.py#L248), [`antigravity_adapter.py:222`](../../../src/hscaffold/adapters/ai/antigravity/antigravity_adapter.py#L222), [`claude_code_adapter.py:414`](../../../src/hscaffold/adapters/ai/claude_code/claude_code_adapter.py#L414) · **Source:** K15 to K19
 
@@ -173,7 +173,7 @@ Cursor reuses `EDITOR_FOLDER` and `COMMAND_LINE_FOLDER`; Codex declares `.codex`
 
 **Trade-off:** verbosity for consistency. **Revisit when:** a scope is added.
 
-## <a id="d11"></a>D11: CI deny list
+## <a id="d11"></a>📜 D11: CI deny list
 
 **Chosen:** 12 entries without `Bash(git merge:*)` · **Where:** [`claude_code_adapter.py:94`](../../../src/hscaffold/adapters/ai/claude_code/claude_code_adapter.py#L94) · **Source:** K15
 
@@ -187,7 +187,7 @@ Cursor reuses `EDITOR_FOLDER` and `COMMAND_LINE_FOLDER`; Codex declares `.codex`
 
 **Revisit when:** the follow-up is done (it should win).
 
-## <a id="d12"></a>D12: Wide allow patterns
+## <a id="d12"></a>📜 D12: Wide allow patterns
 
 **Chosen:** one tuple, exact for `Bash`, prefix otherwise · **Where:** [`claude_code_adapter.py:81`](../../../src/hscaffold/adapters/ai/claude_code/claude_code_adapter.py#L81) · **Source:** K15
 
@@ -199,7 +199,7 @@ Cursor reuses `EDITOR_FOLDER` and `COMMAND_LINE_FOLDER`; Codex declares `.codex`
 
 **Trade-off:** deny wins over allow, so this is no hole today. **Revisit when:** the follow-up is done.
 
-## <a id="d13"></a>D13: Hook command collection
+## <a id="d13"></a>📜 D13: Hook command collection
 
 **Chosen:** private `_hook_commands` walking the dict defensively · **Where:** [`claude_code_adapter.py:267`](../../../src/hscaffold/adapters/ai/claude_code/claude_code_adapter.py#L267) · **Source:** K15
 
@@ -211,7 +211,7 @@ Cursor reuses `EDITOR_FOLDER` and `COMMAND_LINE_FOLDER`; Codex declares `.codex`
 
 **Trade-off:** a verbose helper. **Revisit when:** a settings model exists.
 
-## <a id="d14"></a>D14: Cursor rule file
+## <a id="d14"></a>📜 D14: Cursor rule file
 
 **Chosen:** one pointer line to `AGENTS.md` · **Where:** [`hscaffold.mdc:5`](../../../src/hscaffold/adapters/ai/cursor/templates/cursor/rules/hscaffold.mdc#L5) · **Source:** K18
 
@@ -223,7 +223,7 @@ Cursor reuses `EDITOR_FOLDER` and `COMMAND_LINE_FOLDER`; Codex declares `.codex`
 
 **Trade-off:** minimal rule. **Revisit when:** the rules catalogue (P3) lands.
 
-## <a id="d15"></a>D15: Tests of the four adapters
+## <a id="d15"></a>📜 D15: Tests of the four adapters
 
 **Chosen:** one test file per adapter, same helpers repeated · **Where:** [`test_codex_adapter_surfaces.py`](../../../tests/adapters/ai/codex/codex_adapter/surfaces/test_codex_adapter_surfaces.py) and its three siblings · **Source:** K07
 
@@ -235,7 +235,7 @@ Cursor reuses `EDITOR_FOLDER` and `COMMAND_LINE_FOLDER`; Codex declares `.codex`
 
 **Trade-off:** duplication. **Revisit when:** a fifth adapter appears.
 
-## <a id="d16"></a>D16: Reading templates in tests
+## <a id="d16"></a>📜 D16: Reading templates in tests
 
 **Chosen:** through each adapter's `templates.yaml` (Gemini, Cursor, Antigravity) or `CodexAdapter.templates()` · **Where:** `_template_file` in each surfaces test · **Source:** K07
 
@@ -247,7 +247,7 @@ Cursor reuses `EDITOR_FOLDER` and `COMMAND_LINE_FOLDER`; Codex declares `.codex`
 
 **Trade-off:** coupling to the catalogue. **Revisit when:** all adapters expose `templates()`.
 
-## <a id="d17"></a>D17: Hook guard check in tests
+## <a id="d17"></a>📜 D17: Hook guard check in tests
 
 **Chosen:** collect every `command` value and test the prefix `hscaffold hook guard` · **Where:** `_commands` in each surfaces test · **Source:** K07
 
@@ -258,7 +258,7 @@ Cursor reuses `EDITOR_FOLDER` and `COMMAND_LINE_FOLDER`; Codex declares `.codex`
 
 **Trade-off:** looseness. **Revisit when:** the hook catalogue (REQ-T13-01) fixes events.
 
-## <a id="d18"></a>D18: README claims about refusals
+## <a id="d18"></a>📜 D18: README claims about refusals
 
 **Chosen:** state real refusals (Codex prefix rules, Gemini `tools.exclude`, hook files) and say the hook commands come with REQ-T13-01 (P3) · **Where:** [`codex/README.md:61-65`](../../../src/hscaffold/adapters/ai/codex/README.md#L61-L65), [`gemini/README.md:67-71`](../../../src/hscaffold/adapters/ai/gemini/README.md#L67-L71) · **Source:** K22, review round 1
 
@@ -270,7 +270,7 @@ Cursor reuses `EDITOR_FOLDER` and `COMMAND_LINE_FOLDER`; Codex declares `.codex`
 
 **Trade-off:** three rows still say hooks refuse now (follow-ups). **Revisit when:** P3 lands.
 
-## <a id="d19"></a>D19: README placement
+## <a id="d19"></a>📜 D19: README placement
 
 **Chosen:** keep each README's shape, correct only the contradicted statements, add a Business logic bullet; demote the Claude Code "Paths, models and tools" section to a subsection of "How it works" · **Where:** [`claude_code/README.md`](../../../src/hscaffold/adapters/ai/claude_code/README.md) · **Source:** K21, K22
 
@@ -281,7 +281,7 @@ Cursor reuses `EDITOR_FOLDER` and `COMMAND_LINE_FOLDER`; Codex declares `.codex`
 
 **Trade-off:** less audit. **Revisit when:** a README is next reworked.
 
-## <a id="d20"></a>D20: Settings digest
+## <a id="d20"></a>📜 D20: Settings digest
 
 **Chosen:** sha256 of the harness's part in canonical JSON, sorted keys, no spaces · **Where:** [`settings_file.py:160`](../../../src/hscaffold/managed/settings/settings_file.py#L160) · **Source:** K20
 
@@ -292,7 +292,7 @@ Cursor reuses `EDITOR_FOLDER` and `COMMAND_LINE_FOLDER`; Codex declares `.codex`
 
 **Trade-off:** `doctor` and `uninstall` are not wired to it yet (follow-up). **Revisit when:** they are.
 
-## <a id="d21"></a>D21: Building findings in the `DriftReport` tests
+## <a id="d21"></a>📜 D21: Building findings in the `DriftReport` tests
 
 **Chosen:** extend the `a_finding` helper with an optional `detail` argument · **Where:** [`test_drift_report.py:19`](../../../tests/models/managed/drift/reports/test_drift_report.py#L19) · **Source:** K23
 
@@ -303,6 +303,6 @@ Cursor reuses `EDITOR_FOLDER` and `COMMAND_LINE_FOLDER`; Codex declares `.codex`
 
 **Trade-off:** one optional argument on a test helper. **Revisit when:** the helper needs more than one optional field.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 None.

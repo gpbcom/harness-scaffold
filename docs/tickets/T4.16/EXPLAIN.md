@@ -1,4 +1,4 @@
-# T4.16: Skills and hooks scanned before they are written
+# 🎫 T4.16: Skills and hooks scanned before they are written
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - With a terminal, the person chooses which files to leave out and confirms the choice. With no terminal, each finding is one warning line, every file is written and the exit code is unchanged.
 - A finding never refuses a write on its own, and the scan only reads text: it never runs a skill or a hook.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Load the patterns:** `ScanPatternFile.read` reads the packaged catalogue [`scan-patterns.yaml`](../../../src/hscaffold/managed/scans/scan-patterns.yaml) (17 patterns of kind `command`, `network` or `secret`) into `SafetyScanPattern` models, in [`scan_pattern_file.py:126`](../../../src/hscaffold/managed/scans/scan_pattern_file.py#L126). A bad catalogue raises the exceptions of [`scan_pattern_file_errors.py`](../../../src/hscaffold/managed/scans/exceptions/scan_pattern_file_errors.py).
 2. **Generation asks for the review:** after validating the batch and building the manifest, `Generation.generate` calls `self.review.review(files)` in [`generation.py:245`](../../../src/hscaffold/managed/generations/generation.py#L245). The review is built by default in [`generation.py:66`](../../../src/hscaffold/managed/generations/generation.py#L66).
@@ -32,7 +32,7 @@ flowchart TD
     tty -->|yes| ask[_ask and confirm] --> write
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -100,7 +100,7 @@ uv run pytest tests -q -n 2 --ignore=tests/harness --ignore=tests/ci
 
 The first runs the tests of this ticket. The second runs the whole suite to show that a project that sets no new key behaves as before.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 7136 passed, 13 skipped.
 - [ruff check](tests-evidences/ruff-check.txt), [ruff format](tests-evidences/ruff-format.txt) and [mypy](tests-evidences/mypy.txt): the checks of the ticket's own files.
@@ -108,7 +108,7 @@ The first runs the tests of this ticket. The second runs the whole suite to show
 - [Ticket references](tests-evidences/ticket-refs.txt), [plan view](tests-evidences/plan-view.txt) and [planner facts](tests-evidences/planner-facts.md): the ticket's own checks.
 - [Verdict](tests-evidences/verdict.json): the done check's verdict file.
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - Scanning every file of kind `PERMISSIONS` and `CI`, rather than parsing each file for a `hooks` key, is acceptable: it is the conservative choice under REQ-T08-06 and D47 (a finding asks and never refuses), and the cost is a few more small files per batch.
 - `ACCEPTED` stays empty: the shipped Claude Code and Gemini settings files match none of the 17 pinned patterns. The pytest evidence shows `test_the_shipped_files_raise_only_accepted_findings` passing with the settings files included.

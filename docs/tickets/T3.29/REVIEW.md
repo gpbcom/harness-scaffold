@@ -1,4 +1,4 @@
-## Review of T3.29: round 2 (confirm fixes)
+## 🔍 Review of T3.29: round 2 (confirm fixes)
 
 **Verdict:** Approved. Both blocking findings from round 1 are fixed. The fix changes only two READMEs and adds the check evidence, so no new blocking defect.
 

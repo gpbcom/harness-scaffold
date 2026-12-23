@@ -1,4 +1,4 @@
-# T7.01: Scan of an existing project
+# 🎫 T7.01: Scan of an existing project
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - A folder with nothing to adopt exits non-zero and names `hscaffold init`. A secret is never printed or logged, only its path.
 - It brings the extracted-rule and rule-source models, and a registry of steps through which the later P7 tickets add their step after the scan. Today the flow stops after the scan.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Command:** `adopt` is a Typer command with the flag `--scan-only`. It holds no logic and runs `AdoptFlow` with one `asyncio.run`, in [`src/hscaffold/command/adoption/adopt.py:69`](../../../src/hscaffold/command/adoption/adopt.py#L69). It is registered in [`src/hscaffold/command/hscaffold.py:119`](../../../src/hscaffold/command/hscaffold.py#L119).
 2. **Managed check:** the flow first looks for `harness.yaml` or the manifest, and stops with a line if the project is managed already, in [`src/hscaffold/module/adoption/flow/flow.py:99`](../../../src/hscaffold/module/adoption/flow/flow.py#L99). Ctrl+C is turned into `KeyboardInterrupt` at [`flow.py:169`](../../../src/hscaffold/module/adoption/flow/flow.py#L169).
@@ -39,7 +39,7 @@ flowchart TD
     S --> V[ScanView]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -217,7 +217,7 @@ uv run hscaffold adopt --scan-only
 
 The first two run the tests of the ticket, the third the convention rules on the new code, the last scans the current folder.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [Verdict](tests-evidences/verdict.json): every check passed.
 - [Onto develop](tests-evidences/onto-develop.txt): the changes merged onto `origin/develop`.
@@ -226,7 +226,7 @@ The first two run the tests of the ticket, the third the convention rules on the
 - [Pytest](tests-evidences/pytest.txt): 22982 passed, 21 skipped.
 - [Structure with open tickets](tests-evidences/structure-with-open-tickets.txt), [ticket references](tests-evidences/ticket-refs.txt), [plan view](tests-evidences/plan-view.txt) and [planner facts](tests-evidences/planner-facts.md).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 None.
 

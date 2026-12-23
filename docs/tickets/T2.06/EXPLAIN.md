@@ -1,4 +1,4 @@
-# T2.06: Summary and `harness.yaml` written
+# 🎫 T2.06: Summary and `harness.yaml` written
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -10,7 +10,7 @@
 - The configuration model now takes a `languages` entry as a bare id or as `{id, toolchain}`, and refuses a toolchain its pack does not declare.
 - Nothing calls the summary yet: `hscaffold init` still stops after the modules step, and T2.13 wires it in.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Languages model:** `LanguageConfig` holds an `id` and an optional `toolchain`, and serialises to the bare id when there is no toolchain, in [`src/hscaffold/models/config/languages/language_config.py:78`](../../../src/hscaffold/models/config/languages/language_config.py#L78). `check_toolchain` refuses an undeclared one, naming the pack's toolchains ([`:95`](../../../src/hscaffold/models/config/languages/language_config.py#L95)), and `without_default_toolchain` drops the pack's default ([`:111`](../../../src/hscaffold/models/config/languages/language_config.py#L111)).
 2. **Configuration root:** `HarnessConfig.languages` turns a bare id into an `{id}` mapping ([`harness_config.py:45`](../../../src/hscaffold/models/config/harness_config/harness_config.py#L45)), a model validator refuses a repeated id ([`:126`](../../../src/hscaffold/models/config/harness_config/harness_config.py#L126)), and `check_toolchains` and `without_default_toolchains` apply the entry methods to every language ([`:159`](../../../src/hscaffold/models/config/harness_config/harness_config.py#L159), [`:172`](../../../src/hscaffold/models/config/harness_config/harness_config.py#L172)).
@@ -35,7 +35,7 @@ flowchart TD
     G -- y --> J[HarnessConfigFile.write via temporary file]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -102,14 +102,14 @@ uv run ruff check src tests
 uv run mypy src
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 6024 passed, 13 skipped.
 - [mypy](tests-evidences/mypy.txt): passes.
 - [ruff check](tests-evidences/ruff-check.txt): passes.
 - [ruff format](tests-evidences/ruff-format.txt), [ticket refs](tests-evidences/ticket-refs.txt), [merge onto develop](tests-evidences/onto-develop.txt), [plan view](tests-evidences/plan-view.txt) and [planner facts](tests-evidences/planner-facts.md).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - T2.13 is the ticket that wires the summary and the confirmation into `hscaffold init`, as its roadmap row in [`03-p2-language-packs-and-init.md`](../../specs/00-vision/roadmap/phases/03-p2-language-packs-and-init.md) says.
 

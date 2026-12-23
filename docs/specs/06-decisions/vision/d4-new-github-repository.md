@@ -4,11 +4,11 @@
 
 **Status:** ✅ decided by the owner on 2026-12-03
 
-## Context
+## 🗺️ Context
 
 The code needs a home with its own CI, releases and documentation.
 
-## Options
+## ⚖️ Options
 
 | Option | Trade-off |
 |---|---|
@@ -16,20 +16,20 @@ The code needs a home with its own CI, releases and documentation.
 | Inside SimpleERP first | Built in a folder of the SimpleERP mono-repo, split out later |
 | Another host | Not GitHub, or another organisation |
 
-## Choice
+## 🔑 Choice
 
 Harness-Scaffold lives in its own repository, `gpbcom/harness-scaffold`, cloned at `/home/guillaume/Documents/Projects/Others/harness-scaffold`.
 
-## Decided by
+## 🖋️ Decided by
 
 The owner, in the founding interview of 2026-12-03 ([record](../../../INTERVIEW.md)).
 
-## Consequences
+## 🌱 Consequences
 
 - Nothing is pushed to GitHub before the owner confirms it.
 - How it is built before it can build itself: [D34](../technical/d34-bootstrap-harness-copied-from-simpleerp.md).
 
-## Related
+## 🔗 Related
 
 [Roadmap](../../00-vision/roadmap/README.md)
 

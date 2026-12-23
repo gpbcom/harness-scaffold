@@ -4,11 +4,11 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Purpose
+## 🧭 Purpose
 
 The command line of the engine: the one command, `hscaffold`, its groups of commands, the options they share, what they print on stdout and stderr and the exit codes they return. The engine implements it with Typer, one command class per command ([REQ-T01-01](../../../03-technical/t01-engine-core/requirements/req-t01-01-one-installable-package-with-one-command.md)). Scripts, hooks, CI jobs and agents are its callers, so it is a contract: a command's stdout and exit code are its interface.
 
-## Operations
+## 🕹️ Operations
 
 | Operation (command) | Inputs | Output and effect | Errors (exit code) |
 | --- | --- | --- | --- |
@@ -27,7 +27,7 @@ The command line of the engine: the one command, `hscaffold`, its groups of comm
 
 The command names above are the ones the functional pages use. Those that a page marks "Proposed" stay Proposed here. Every command also accepts `--help`.
 
-## Data exchanged
+## 🏷️ Data exchanged
 
 **Streams.** A command prints its result on stdout and nothing else there. Logs, progress and prompts go to stderr, at the level of `HSCAFFOLD_LOG_LEVEL` (Proposed, [REQ-T01-04](../../../03-technical/t01-engine-core/requirements/req-t01-04-logs-on-stderr-a-stable-stdout-for-scripts.md)). With no terminal, or with `NO_COLOR` set, no escape code is printed ([REQ-T09-03](../../../03-technical/t09-terminal-experience/requirements/req-t09-03-plain-output-without-a-tty-or-with-no-color.md)).
 
@@ -35,23 +35,23 @@ The command names above are the ones the functional pages use. Those that a page
 
 **Shared options (Proposed).** `--dry-run` (nothing is written and no adapter changes anything), `--yes` (accept the confirmation), `--non-interactive` (never prompt, [REQ-T09-02](../../../03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md)), `--scope project|global` ([D24](../../../06-decisions/product/d24-project-or-global-scope.md)), `--json` where the command prints a table, `--config <file>` for `init`.
 
-## Errors
+## 🚨 Errors
 
 A command that cannot continue exits non-zero with one message on stderr that holds a cause and an action ([REQ-T09-06](../../../03-technical/t09-terminal-experience/requirements/req-t09-06-errors-that-say-what-to-do.md)). A `SE` exception of the engine is turned into the message and the code by the command class only, never by a pack or an adapter. A traceback is printed only at `DEBUG`. A command interrupted by a signal exits with the signal's usual code and leaves its journal for the next run ([REQ-T01-03](../../../03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)).
 
-## Implementations
+## 🪛 Implementations
 
 One Typer application, `hscaffold.command`, with a command class per command, registered as the console script `hscaffold` in `pyproject.toml`; the same entry point is frozen into the binaries ([D17](../../../06-decisions/distribution/d17-install-channels.md)). `python -m hscaffold` runs the same application (Proposed). A command class holds no logic and calls a module of `src/hscaffold/module/` (the repository layout page). A third-party package adds no command in the first release (Proposed).
 
-## Versioning
+## 🔖 Versioning
 
 The command names, the options in this page and the exit codes are public from the first release. A new command or option is a minor version of the engine; a removed or renamed one is a major version and keeps the old name working for one major version with a warning on stderr (Proposed). A script that parses stdout can rely on a command's output format only where this page or the command's page says it is stable, as `--json` is.
 
-## Tests
+## 🧪 Tests
 
 `tests/command/` runs every command as a child process in a temporary folder and checks its stdout, its exit code and its second run. A contract test lists the commands of `--help` and fails when a command named here is missing or one is undocumented. A test compares stdout at two log levels. All run on Windows, macOS and Linux.
 
-## Open questions
+## ❓ Open questions
 
 [Q1](../../../07-questions/q1-minimum-python-version.md) (the Python versions), [Q10](../../../07-questions/q10-hooks-on-windows.md) (hooks on Windows, for `hook format` and `hook check`).
 

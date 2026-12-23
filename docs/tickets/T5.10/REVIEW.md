@@ -1,8 +1,8 @@
-# T5.10: Review note
+# 🎫 T5.10: Review note
 
 **Verdict:** ✅ Approved · **Branch:** `feature/T5.10`
 
-## What changed
+## 🆕 What changed
 
 - After the person approves the push, `hscaffold ticket run <ID>` now finishes the ticket. It makes one commit of only the ticket's changed files, pushes the branch through the Git host adapter, and finds or opens the pull request. It then labels it and turns automerge on as a best effort.
 - The commit is built on `origin/develop` in a temporary worktree beside the checkout. List files are merged line by line, generated files are written again by their command, and any other file changed on both sides stops the finish as a conflict. The main checkout's HEAD, index and files never change, and the worktree is always removed.
@@ -10,7 +10,7 @@
 - Refusals: an awaiting `Push` line, an approval written in an agent's process, a work branch that is long-lived, a push of a long-lived branch (SEGitHostReservedError) and an agent's merge. Error messages give only the class name of the host error.
 - `TicketGroupRun` finishes a run that ends with the push approved. For one ticket it lets an approved, complete, unmerged ticket through to its finish.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 | Criterion | Evidence | Result |
 | --- | --- | --- |
@@ -25,14 +25,14 @@
 
 All checks of tests-evidences/verdict.json passed on the ticket's own changes merged onto origin/develop: ruff, mypy, pytest (31036 passed), structure, ticket refs and plan view.
 
-## Look at first
+## 🔦 Look at first
 
 - **The rebuild and the branch move:** `src/hscaffold/module/ticket/finish/rebuild/rebuild.py`. Read `build`, `_place` and `existing`. `update-ref` moves `feature/<ID>` even when another checkout has it checked out (the group worktree case, see follow-ups).
 - **Credentials and reserved actions:** `src/hscaffold/module/ticket/finish/publish/publish.py`. Read `push` (the one retry and the errors it wraps) and `_push_failed` (no host text is quoted). The adapter is resolved with `GitCaller.AGENT` in `finish.py` `initialize`, so merging stays reserved to a person.
 - **The push gate before any commit:** `src/hscaffold/module/ticket/finish/finish.py` `initialize`, and `_close_out` and `_awaits_finish` in `src/hscaffold/module/ticket/group/run/run.py`. A run awaiting the code review is never finished.
 - Data isolation between companies does not apply to this engine. No secret is in code or logs: a test puts a token in the push address and checks the error and the logs.
 
-## Assumptions accepted
+## 🧐 Assumptions accepted
 
 - The adapter interface is called as it stands, no card is moved, `git.automerge-label` is the label key, and a conflict the merge rules cannot resolve stops the finish: all conservative, as the spec leaves these open.
 - The one retry, the errors that are not retried, and messages that give only class names: they match "retried once after a fetch, never in a loop" and keep secrets out of messages.
@@ -40,7 +40,7 @@ All checks of tests-evidences/verdict.json passed on the ticket's own changes me
 - One approved, complete, unmerged ticket runs to its finish. A group of several tickets does not yet (follow-up).
 - The relayed user request also names T6.11. It was the coordinator's to act on, and nothing was done for T6.11 here, nor by this review (TKT-19).
 
-## Follow-ups
+## 🔜 Follow-ups
 
 - `update-ref` on a branch checked out in a worktree leaves that worktree's index behind (rebuild.py, run.py).
 - A stale commit is reused after a failed push when the own files changed since (rebuild.py, finish.py).

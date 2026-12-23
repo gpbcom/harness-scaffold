@@ -1,4 +1,4 @@
-# T3.37: Change proposals as deltas, opt-in
+# 🎫 T3.37: Change proposals as deltas, opt-in
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - A delta that contradicts a living page is reported as three plain lines naming both pages. The exit code does not change because of it.
 - Every refusal (key off, bad ticket, missing proposal, stale page, no terminal) writes nothing.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **The command layer:** `spec` registers a nested `change` group, and each sub-command only logs and calls one flow, in [`src/hscaffold/command/spec/spec.py:92`](../../../src/hscaffold/command/spec/spec.py#L92) and [`src/hscaffold/command/spec/change.py:84`](../../../src/hscaffold/command/spec/change.py#L84) (`new`), [`:107`](../../../src/hscaffold/command/spec/change.py#L107) (`check`), [`:131`](../../../src/hscaffold/command/spec/change.py#L131) (`merge`) and [`:162`](../../../src/hscaffold/command/spec/change.py#L162) (`archive`).
 2. **The opt-in:** every flow starts with `_change_config`, which reads `harness.yaml`, refuses unless `specs.change-format` is `delta`, then checks the ticket form, in [`src/hscaffold/module/spec/change/flow.py:67`](../../../src/hscaffold/module/spec/change/flow.py#L67). The key is a validated enum member of the existing section, in [`src/hscaffold/model/core/config/spec/config.py:99`](../../../src/hscaffold/model/core/config/spec/config.py#L99) and [`src/hscaffold/model/core/config/spec/enums.py:8`](../../../src/hscaffold/model/core/config/spec/enums.py#L8). `_read_proposal` then reads the file, in [`flow.py:97`](../../../src/hscaffold/module/spec/change/flow.py#L97).
@@ -30,7 +30,7 @@ flowchart LR
     M --> A[archive]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -134,14 +134,14 @@ uv run ruff check src tests && uv run mypy src
 
 They show the flows, the models, the commands and the conventions pass.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 22581 passed, 21 skipped.
 - [Verdict](tests-evidences/verdict.json): `passed: true`.
 - [ruff check](tests-evidences/ruff-check.txt), [ruff format](tests-evidences/ruff-format.txt) and [mypy](tests-evidences/mypy.txt): clean.
 - [Merged onto develop](tests-evidences/onto-develop.txt), [ticket references](tests-evidences/ticket-refs.txt), [plan view](tests-evidences/plan-view.txt), [planner facts](tests-evidences/planner-facts.md) and [structure with open tickets](tests-evidences/structure-with-open-tickets.txt).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 None.
 

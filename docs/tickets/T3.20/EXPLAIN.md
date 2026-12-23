@@ -1,4 +1,4 @@
-# T3.20: Workflow constants and agent tiers as provider-neutral data
+# 🎫 T3.20: Workflow constants and agent tiers as provider-neutral data
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -10,7 +10,7 @@
 - Each agent's instructions end with its turn limit, and a test fails when the number differs from the setting.
 - Every agent runs on the model it ran on before, and a run without the settings keeps today's values.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **The data:** [`.claude/harness.json`](../../../.claude/harness.json) holds the `workflows` map ([`harness.json:18-24`](../../../.claude/harness.json#L18-L24)), the `agents` map with `tier`, `reasoning` and `max_turns` per kind ([`harness.json:25-91`](../../../.claude/harness.json#L25-L91)) and the `catalogue` ([`harness.json:92-104`](../../../.claude/harness.json#L92-L104)).
 2. **Defaults:** the workflow starts with today's values in `DEFAULT_WORKFLOW`, and `MAX_PARALLEL`, `MAX_FIX_ROUNDS` and `OUTLINE_PARTS` are `let` variables, in [`ticket-run.js:20-23`](../../../.claude/workflows/ticket-run.js#L20-L23).
@@ -21,7 +21,7 @@
 7. **Applying:** `applySettings` sets the three constants and logs the steps queued during the gate, in [`ticket-run.js:69-75`](../../../.claude/workflows/ticket-run.js#L69-L75). The outline step then uses `OUTLINE_PARTS` at [`ticket-run.js:945`](../../../.claude/workflows/ticket-run.js#L945).
 8. **Turn limits:** each file of [`.claude/agents/`](../../../.claude/agents/planner.md) ends with `**Turn limit:** <n> turns.`, for example [`planner.md:83`](../../../.claude/agents/planner.md#L83), and [`test_agent_turn_limits.py:20`](../../../tests/harness/wiring/turns/test_agent_turn_limits.py#L20) compares it with the frontmatter and the setting.
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -70,7 +70,7 @@ uv run pytest tests/conventions -n 2
 
 The first shows the four new test files, the second the whole harness suite unchanged, the third the conventions.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [Harness tests](tests-evidences/pytest-harness.txt): 2973 passed.
 - [Convention tests](tests-evidences/pytest-conventions.txt): 221 passed.
@@ -78,7 +78,7 @@ The first shows the four new test files, the second the whole harness suite unch
 - [Checks on the changes merged onto develop](tests-evidences/onto-develop.txt).
 - [Plan view](tests-evidences/plan-view.txt), [ticket references](tests-evidences/ticket-refs.txt), [structure with open tickets](tests-evidences/structure-with-open-tickets.txt), [planner facts](tests-evidences/planner-facts.md) and the [verdict](tests-evidences/verdict.json).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - K01: `neutral_problems` matches forbidden words as case-insensitive substrings under workflows and agents, and leaves the catalogue out, where model names belong (D43).
 - K01: the injected-model-name test and the old-keys test pass before the feature, as guards.

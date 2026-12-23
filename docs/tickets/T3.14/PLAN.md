@@ -1,4 +1,4 @@
-# T3.14: Plan
+# 🎫 T3.14: Plan
 
 **Plan:** 🟢 Approved
 
@@ -9,9 +9,9 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T06-10](../../specs/03-technical/t06-orchestrator/requirements/req-t06-10-blocking-findings-reach-the-owners-of-their-files.md)
-- [REQ-T06-11](../../specs/03-technical/t06-orchestrator/requirements/req-t06-11-an-agent-that-ends-without-its-result-is-retried-once.md)
-- [D47](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
+- [📌 REQ-T06-10](../../specs/03-technical/t06-orchestrator/requirements/req-t06-10-blocking-findings-reach-the-owners-of-their-files.md)
+- [📌 REQ-T06-11](../../specs/03-technical/t06-orchestrator/requirements/req-t06-11-an-agent-that-ends-without-its-result-is-retried-once.md)
+- [📜 D47](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
 - [📜 D34 Bootstrap harness copied from SimpleERP](../../specs/06-decisions/technical/d34-bootstrap-harness-copied-from-simpleerp.md)
 <!-- /ticket:specs -->
 
@@ -29,7 +29,7 @@ Tests come first: 8 test-writer tasks in wave 1 (K07 and K08 read the glob fixtu
 
 There is no doc-writer task: the changed folders have no README, and the planner facts report no other open ticket.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The roadmap row names no use case or business rule; the criteria verify REQ-T06-10 and REQ-T06-11, whose own criteria are the source.
 - The 12 routing cases come from the owner's request of 2026-12-11 (roadmap row) and are not in the specifications; the plan fixes and records them.
@@ -55,7 +55,7 @@ There is no doc-writer task: the changed folders have no README, and the planner
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -79,7 +79,7 @@ There is no doc-writer task: the changed folders have no README, and the planner
 | 3 | [K11](#k11) TeamRecord: the team integration owns paths with PlanFileGlobs | 🐍 implementer | [K07](#k07), [K09](#k09) | none |
 | 3 | [K13](#k13) ticket-run.js: an agent that ends without its result is retried once, the cause named | 🐍 implementer | [K05](#k05), [K06](#k06), [K12](#k12) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -121,7 +121,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests: PlanFileGlobs, one reading of the files globs, and the shared glob-readings fixture
 
@@ -710,7 +710,7 @@ Every new function is a top-level `function` (or `async function`) declaration w
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

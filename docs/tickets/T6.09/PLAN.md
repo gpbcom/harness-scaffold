@@ -9,15 +9,15 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [UC-F9-03](../../specs/02-functional/f09-team-collaboration/use-cases/uc-f9-03-claim-a-ticket.md)
-- [E-F9-03](../../specs/02-functional/f09-team-collaboration/data/e-f9-03-claim.md)
-- [S-F9-02](../../specs/02-functional/f09-team-collaboration/screens/s-f9-02-claim-conflict.md)
-- [BR-F9-01](../../specs/02-functional/f09-team-collaboration/business-rules/br-f9-01-one-person-per-ticket-at-a-time.md)
-- [UC-F9-06](../../specs/02-functional/f09-team-collaboration/use-cases/uc-f9-06-hand-a-ticket-over-to-another-person.md)
-- [BR-F9-07](../../specs/02-functional/f09-team-collaboration/business-rules/br-f9-07-a-claim-left-idle-is-released-after-a-set-time.md)
-- [REQ-T04-07](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-07-assignees-of-the-board-items.md)
+- [📝 UC-F9-03](../../specs/02-functional/f09-team-collaboration/use-cases/uc-f9-03-claim-a-ticket.md)
+- [🗃️ E-F9-03](../../specs/02-functional/f09-team-collaboration/data/e-f9-03-claim.md)
+- [🖥️ S-F9-02](../../specs/02-functional/f09-team-collaboration/screens/s-f9-02-claim-conflict.md)
+- [📏 BR-F9-01](../../specs/02-functional/f09-team-collaboration/business-rules/br-f9-01-one-person-per-ticket-at-a-time.md)
+- [📝 UC-F9-06](../../specs/02-functional/f09-team-collaboration/use-cases/uc-f9-06-hand-a-ticket-over-to-another-person.md)
+- [📏 BR-F9-07](../../specs/02-functional/f09-team-collaboration/business-rules/br-f9-07-a-claim-left-idle-is-released-after-a-set-time.md)
+- [📌 REQ-T04-07](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-07-assignees-of-the-board-items.md)
 - [the project-management tool interface](../../technical/interfaces/pm-tool.md#operations)
-- [D44](../../specs/06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md)
+- [📜 D44](../../specs/06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md)
 - [🏗️ GitLab issues and boards adapter](../../technical/adapters/gitlab-issues.md#how-the-board-and-the-items-map-to-gitlab)
 - [🏗️ GitHub Projects adapter](../../technical/adapters/github-projects.md#notes)
 - [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
@@ -71,7 +71,7 @@ The interface each test task and its implementer share is written out in full in
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -111,7 +111,7 @@ The interface each test task and its implementer share is written out in full in
 | 6 | [K21](#k21) READMEs of the board module and the board models | 📝 doc-writer | [K11](#k11), [K16](#k16), [K17](#k17), [K18](#k18) | none |
 | 7 | [K22](#k22) README of the command layer | 📝 doc-writer | [K19](#k19) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -200,7 +200,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k23"></a>K23: People merge: tests of the one People class
 

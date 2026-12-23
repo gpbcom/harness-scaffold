@@ -4,38 +4,38 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Summary
+## 📑 Summary
 
 A team lead or a platform engineer replays a saved setup with `hscaffold init --config harness.yaml`, which asks no question, in a terminal or in CI.
 
-## Personas
+## 👤 Personas
 
 [U04](../../../01-users/personas/u04-platform-engineer.md), [U01](../../../01-users/personas/u01-team-lead.md).
 
-## Goal
+## 🎯 Goal
 
 The persona has the same project as the original setup, in a new empty folder, with no prompt.
 
-## Trigger
+## ⚡ Trigger
 
 The command `hscaffold init --config <file>`, typed by a person or run by a CI job.
 
-## Frequency
+## ⏰ Frequency
 
 Per new project of a team that shares a configuration, and on each CI run that regenerates a project.
 
-## Preconditions
+## 🛫 Preconditions
 
 - The file exists, and the engine's model accepts it ([E-F1-01](../../../02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md)).
 - The folder is empty or holds an interrupted setup of the same file.
 - The credentials the adapters need, if any, are in the keyring or in environment variables ([REQ-T08-02](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-02-environment-variables-override-the-keyring-in-ci.md)).
 
-## Postconditions
+## 🛬 Postconditions
 
 - **Success:** the folder holds the same files, byte for byte, as the first setup, and `harness.yaml` is in the folder.
 - **Failure:** the folder is unchanged, the exit code is not zero, and the message names the field at fault.
 
-## Main flow
+## <a id="main-flow"></a>👣 Main flow
 
 1. The persona runs `hscaffold init --config harness.yaml`.
 2. The tool loads the file and validates every key ([REQ-T01-02](../../../03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md)).
@@ -46,13 +46,13 @@ Per new project of a team that shares a configuration, and on each CI run that r
 7. The tool runs the generation of [UC-F1-07](../../../02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md).
 8. The tool prints the done screen and exits with code 0.
 
-## Alternative flows
+## 🛤️ Alternative flows
 
 - **4a. An interrupted setup of the same file.** The tool resumes it ([UC-F1-09](../../../02-functional/f01-project-setup/use-cases/uc-f1-09-resume-an-interrupted-setup.md)).
 - **5a. `--dry-run`.** The summary is printed and nothing is written (Proposed).
 - **1a. Another option is given on the command line.** An option that sets an answer, such as `--languages`, is not offered: the file is the only source (Proposed).
 
-## Error flows
+## <a id="error-flows"></a>🚨 Error flows
 
 - **2. The file does not exist or is not YAML.** The tool names the path and the line, and exits with code 2 (Proposed).
 - **2. An unknown key or an invalid value.** The tool names the field, the value, and the expected values ([REQ-T09-06](../../../03-technical/t09-terminal-experience/requirements/req-t09-06-errors-that-say-what-to-do.md)), and exits with code 2.
@@ -61,36 +61,36 @@ Per new project of a team that shares a configuration, and on each CI run that r
 - **4. The folder holds a project.** The tool names the folder and exits with code 1.
 - **Any. The tool would have to ask.** It never prompts: it exits with code 2 and names the missing key ([BR-F1-03](../../../02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md)). No answer has a hidden default that the file did not state, except the documented ones.
 
-## Business rules
+## 📏 Business rules
 
 [BR-F1-03](../../../02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md), [BR-F1-01](../../../02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md), [BR-F1-04](../../../02-functional/f01-project-setup/business-rules/br-f1-04-init-refuses-a-folder-that-holds-a-project.md), [BR-F1-06](../../../02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md).
 
-## Entities
+## 🗃️ Entities
 
 [E-F1-01](../../../02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md), [E-F1-02](../../../02-functional/f01-project-setup/data/e-f1-02-setup-step.md).
 
-## Commands and configuration
+## 🎛️ Commands and configuration
 
 - `hscaffold init --config <file>`; `--dry-run` (Proposed).
 - Environment: `NO_COLOR`; `CI` is read only to choose plain output (Proposed).
 
-## Files written
+## 📁 Files written
 
 As [UC-F1-07](../../../02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md): the project's files, the manifests, and `harness.yaml` in the folder.
 
-## Adapters involved
+## 🪛 Adapters involved
 
 As [UC-F1-07](../../../02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md): the language packs, and the Git host, project-management and AI coding tool adapters named in the file.
 
-## AI involvement
+## 🤖 AI involvement
 
 None.
 
-## Terminal screens
+## 🖥️ Terminal screens
 
 The summary [S-F1-03](../../../02-functional/f01-project-setup/screens/s-f1-03-summary.md), printed without its question, then [S-F1-04](../../../02-functional/f01-project-setup/screens/s-f1-04-generation-progress.md) and [S-F1-05](../../../02-functional/f01-project-setup/screens/s-f1-05-done-and-next-steps.md) in their plain forms.
 
-## Flowchart
+## 🔀 Flowchart
 
 ```mermaid
 flowchart TD
@@ -111,7 +111,7 @@ flowchart TD
     K --> L["Print done, exit 0"]
 ```
 
-## Sequence diagram
+## 🎬 Sequence diagram
 
 ```mermaid
 sequenceDiagram
@@ -134,7 +134,7 @@ sequenceDiagram
     H-->>P: exit 0
 ```
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given a `harness.yaml` saved by [UC-F1-06](../../../02-functional/f01-project-setup/use-cases/uc-f1-06-confirm-the-summary-and-save-harness-yaml.md), when `hscaffold init --config harness.yaml` runs in a second empty folder, then the two folders hold the same files, byte for byte, on Windows, macOS and Linux.
 2. Given no terminal, when the command runs, then it never prompts and ends with code 0.
@@ -143,17 +143,17 @@ sequenceDiagram
 5. Given a folder that holds a project, when the command runs, then it exits with code 1 and changes nothing.
 6. Given the command is run twice, when the second run ends, then the files are unchanged and the exit code is not an error ([REQ-T01-03](../../../03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)).
 
-## Non-functional notes
+## <a id="non-functional-notes"></a>🎚️ Non-functional notes
 
 - The replay is deterministic: the same file and the same engine version give the same bytes (Proposed).
 - Output is plain without a terminal, with no colour codes and no cursor movement ([REQ-T09-03](../../../03-technical/t09-terminal-experience/requirements/req-t09-03-plain-output-without-a-tty-or-with-no-color.md)).
 - Logs go to stderr and stdout is stable for scripts ([REQ-T01-04](../../../03-technical/t01-engine-core/requirements/req-t01-04-logs-on-stderr-a-stable-stdout-for-scripts.md)).
 
-## Related use cases
+## 📝 Related use cases
 
 Before: [UC-F1-06](../../../02-functional/f01-project-setup/use-cases/uc-f1-06-confirm-the-summary-and-save-harness-yaml.md) (which saves the file). Same generation: [UC-F1-07](../../../02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md). Flow: [FL-F1-02](../../../02-functional/f01-project-setup/flows/fl-f1-02-replay-a-setup-in-ci.md). After a stop: [UC-F1-09](../../../02-functional/f01-project-setup/use-cases/uc-f1-09-resume-an-interrupted-setup.md).
 
-## Open questions
+## ❓ Open questions
 
 None.
 

@@ -1,10 +1,10 @@
-# T5.28: Review note
+# 🎫 T5.28: Review note
 
 **Verdict:** ✅ Approved · **Branch:** `feature/tickets` (uncommitted, main checkout)
 
 Round 2 only confirmed the fixes: the six blocking findings of round 1 are resolved, and the fixes introduced no blocking defect. `verdict.json` was written after the fixes and reports every check that ran as passed: 15,733 engine tests and 3,433 harness tests, on the ticket's changes merged onto `origin/develop` 05ea576d. I read that evidence and did not run the tests again.
 
-## What changed
+## 🆕 What changed
 
 - The interview can be facilitated, topic by topic, by a panel of five role agents or by one technique. It is off by default.
 - A proposal enters the record only when the person keeps it or types an answer. The rest is dropped.
@@ -12,7 +12,7 @@ Round 2 only confirmed the fixes: the six blocking findings of round 1 are resol
 - The engine's YAML data is in `src/hscaffold/conf/app.yaml`, its logging in `conf/logger.yaml` and its templates in `conf/templates/` (D56).
 - **Round 2:** the error for a missing coverage section now names the file, with a test, and the READMEs describe the new places of the data.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 Round 1 left no blocking finding on a criterion. Round 2 did not review them again in full: the tests below are in `tests/module/setup/interview/facilitation/` and pass in `tests-evidences/pytest.txt`.
 
@@ -25,7 +25,7 @@ Round 1 left no blocking finding on a criterion. Round 2 did not review them aga
 | 5. A technique that is stopped keeps what was kept | `test_a_technique_keeps_the_first_proposal_and_drops_the_rest_after_stop` | ✅ Pass |
 | 6. A failure is printed and changes nothing | `test_a_failing_agent_prints_the_cause_and_changes_nothing`, `test_a_failing_technique_prints_the_cause_and_changes_nothing`, `test_it_is_not_offered_without_an_agent` | ✅ Pass, with a follow-up: a missing AI tool is only logged |
 
-## Look at first
+## 🔦 Look at first
 
 - **Facilitation cannot be started by a user yet.** No command or configuration key calls it: `src/hscaffold/module/setup/interview/facilitation/facilitation.py`.
 - **What enters the record, and in whose name:** `facilitation/choice/choice.py` and `facilitation/band/`. Read these line by line.
@@ -33,7 +33,7 @@ Round 1 left no blocking finding on a criterion. Round 2 did not review them aga
 - **The shared configuration reader.** Parsed documents are shared in the process, so a caller must never change a value in place: `src/hscaffold/core/config/app/file.py`.
 - **The log file holds `DEBUG` lines at every level chosen.** Secrets are masked in both handlers: `src/hscaffold/core/terminal/log/setup.py`, `src/hscaffold/conf/logger.yaml`.
 
-## Assumptions accepted
+## 🧐 Assumptions accepted
 
 - Facilitation is not wired into the command or `harness.yaml`: accepted, as UC-F11-08 marks those names as Proposed.
 - Proposals not chosen are dropped: accepted, as criterion 3 asks.
@@ -44,7 +44,7 @@ Round 1 left no blocking finding on a criterion. Round 2 did not review them aga
 - No agent proposes band values: accepted, since the bands are still asked about and never refused.
 - The move to `conf/` has no acceptance criterion: accepted, as the person asked for it (`PROGRESS.md`, Events) and D56 states it.
 
-## Follow-ups
+## 🔜 Follow-ups
 
 - `extension/adapter/ai/codex/README.md`, lines 189-190: the fix left a broken sentence.
 - `conf/README.md`: the footer link to the root README leads above the repository.

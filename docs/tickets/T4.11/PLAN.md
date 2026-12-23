@@ -1,4 +1,4 @@
-# T4.11: GitLab issues and boards adapter
+# 🎫 T4.11: GitLab issues and boards adapter
 
 **Plan:** 🟢 Approved
 
@@ -9,8 +9,8 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T04-04](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-04-gitlab-issues-and-boards.md)
-- [I-T04-01](../../specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md)
+- [📌 REQ-T04-04](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-04-gitlab-issues-and-boards.md)
+- [🔌 I-T04-01](../../specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md)
 - [GitLab adapter](../../technical/adapters/gitlab.md#credential)
 - [📌 REQ-T04-01 One interface for every project-management tool](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-01-one-interface-for-every-project-management-tool.md)
 - [📌 REQ-T04-05 Columns mapped in `harness.yaml`](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-05-columns-mapped-in-harness-yaml.md)
@@ -22,14 +22,14 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📝 UC-F6-01 Create the board from the roadmap](../../specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-01-create-the-board-from-the-roadmap.md)
 - [📜 D6 Project-management tools of the first release](../../specs/06-decisions/product/d6-project-management-tools-of-the-first-release.md)
 - [📜 D19 Credentials in the OS keyring, overridden by environment variables](../../specs/06-decisions/technical/d19-os-keyring-and-environment-variables.md)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
+- [Platforms](../../specs/05-non-functional/platforms.md#measure)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T4.11 builds the GitLab issues and boards adapter (GitLabIssueAdapter, project-management.tool: gitlab) in src/hscaffold/extension/adapter/pm/gitlab/. It is split into four small parts: an HTTP client, an issue reader, the board (labels and lists) and the links (epics, with the closest link when an instance has none), under one adapter class with the 21 operations of I-T04-01. Wave 1 writes the stand-in GitLab API, its recording and every test. The client and the reader follow, then the board and the links in parallel, then the adapter and its entry point, then the documents. One shared file needs care: pyproject.toml is held by the open ticket T5.28, but the entry point that registers the adapter can only go there. It is a mergeable file under TKT-16, so T4.11 runs in its own worktree. No other file of the plan is held by an open ticket. The facts gave no interface for T4.04 and T4.08, whose modules moved after they merged, so the interfaces here were read from the current code.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The roadmap row names no use case or business rule for this ticket. The acceptance criteria are the seven of REQ-T04-04, and the use case and business rule linked to each are the ones that requirement itself cites (UC-F6-01, BR-F6-06).
 - The sprint has no dates, as the roadmap says sprints have none (D33).
@@ -58,7 +58,7 @@ T4.11 builds the GitLab issues and boards adapter (GitLabIssueAdapter, project-m
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -89,7 +89,7 @@ T4.11 builds the GitLab issues and boards adapter (GitLabIssueAdapter, project-m
 | 5 | [K17](#k17) README of tests/contract: the stand-in GitLab API and the GitLab issues suite | 📝 doc-writer | [K14](#k14) | none |
 | 6 | [K16](#k16) READMEs of the adapter and of the folders above it | 📝 doc-writer | [K14](#k14), [K15](#k15) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -158,7 +158,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Stand-in GitLab API: server, recording and fixtures
 
@@ -850,7 +850,7 @@ Do not touch the .graphify/ folders of the last two: they are containers, which 
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

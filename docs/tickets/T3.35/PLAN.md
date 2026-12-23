@@ -1,4 +1,4 @@
-# T3.35: What a change touches: `spec impact`
+# 🎫 T3.35: What a change touches: `spec impact`
 
 **Plan:** 🟢 Approved
 
@@ -9,20 +9,20 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [UC-F4-10](../../specs/02-functional/f04-specifications/use-cases/uc-f4-10-list-what-a-change-touches.md)
+- [📝 UC-F4-10](../../specs/02-functional/f04-specifications/use-cases/uc-f4-10-list-what-a-change-touches.md)
 - [📏 BR-F4-01 One page per item, with its ID](../../specs/02-functional/f04-specifications/business-rules/br-f4-01-one-page-per-item-with-its-id.md)
 - [📏 BR-F4-02 IDs never change and are never reused](../../specs/02-functional/f04-specifications/business-rules/br-f4-02-ids-never-change-and-are-never-reused.md)
 - [🗃️ E-F4-01 Specification page](../../specs/02-functional/f04-specifications/data/e-f4-01-specification-page.md)
 - [🗃️ E-F4-02 Specification ID](../../specs/02-functional/f04-specifications/data/e-f4-02-specification-id.md)
-- [⏱️ Performance](../../specs/05-non-functional/performance.md)
-- [UC-F2-08](../../specs/02-functional/f02-project-adoption/use-cases/uc-f2-08-import-a-bmad-or-openspec-project.md)
+- [Performance](../../specs/05-non-functional/performance.md)
+- [📝 UC-F2-08](../../specs/02-functional/f02-project-adoption/use-cases/uc-f2-08-import-a-bmad-or-openspec-project.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 `hscaffold spec impact <ID>...` in 18 small tasks: the citation model, four readers (ID search, specification pages, plan tasks, project files), the `SpecImpact` flow that resolves the IDs, sorts and prints, the command class, and three READMEs. Seven test tasks run in the first wave, then the code, then one documentation task per README folder. The command reads only. It reuses `SpecTree`, `SpecDocument` and `SpecIdAllocator` of T3.07 and T3.06, and adds one exception, `SESpecIdUnknown` (exit code 2). Two unavoidable README folders are held by open tickets today: `src/hscaffold/module/spec/` by T5.28 and `src/hscaffold/command/` by T5.07, so the run starts once both have released them.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The command name `hscaffold spec impact`, the options `--format text|json` and the repeated ID are Proposed in UC-F4-10 and the roadmap row; the ticket takes them as written there, to be confirmed by the owner.
 - The 10 second budget for about 1,000 pages and 500 tickets is Proposed in UC-F4-10.
@@ -55,7 +55,7 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -88,7 +88,7 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 | 6 | [K17](#k17) README of the specifications module | 📝 doc-writer | [K14](#k14) | none |
 | 7 | [K18](#k18) README of the command line | 📝 doc-writer | [K15](#k15) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -160,7 +160,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the citation model and its enums
 
@@ -903,7 +903,7 @@ Then redraw the graph with `python3 .claude/scripts/docs/readmes.py graph --fold
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

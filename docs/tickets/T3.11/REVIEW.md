@@ -1,4 +1,4 @@
-## Review: T3.11 (round 2, confirm fixes)
+## 🔍 Review: T3.11 (round 2, confirm fixes)
 
 **Verdict:** approved. Nothing blocking is left.
 

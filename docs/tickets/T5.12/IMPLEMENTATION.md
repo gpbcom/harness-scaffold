@@ -1,8 +1,8 @@
-# T5.12: Implementation choices
+# 🎫 T5.12: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - A recorded call is written once and a tool that reports no tokens gives `not known`, never an estimate (acceptance criteria 1 and 2 of [TICKET.md](TICKET.md)).
 - A report is kept only when every figure comes from the facts and every lever has a priority (criteria 3 and 4, UC-F7-06).
@@ -11,19 +11,19 @@
 - Layers are `command`, `module`, `engine`, `extension`, `core`, `model`, each using only the ones below, and one class per file ([`AGENT.md`](../../../AGENT.md)).
 - Collecting the facts of 30 tickets must take under 5 minutes, NFR-PERF-08 (Proposed).
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | When the report file is written | Check the answer first, write only when it passes | Write, then remove on failure | A failing answer leaves no file, so the analyst's text is only printed as findings |
-| [D2](#d2) | Where the fact reader gets "done" | Lazily, from `git.development-branch` of `harness.yaml` | Each caller builds `DoneTickets` | The reader depends on `HarnessConfigFile` and reads the file on each read |
-| [D3](#d3) | Who records agent calls | `TaskWorker` only | Record every agent kind | Planner, reviewer and others are missing from the timings |
-| [D4](#d4) | How the code graphs are drawn and published | A clean worktree and a branch of its own, one commit, no hooks | Draw in the main checkout | Hooks and signing are bypassed and the branch is not published |
-| [D5](#d5) | How graph hand-offs are stopped | Refused before integration | Let the commit step filter them | A refused task reruns with a wrong instruction |
-| [D6](#d6) | How the report's figures are checked | A figure must equal one taken from the facts | Allow computed figures | The analyst will fail the check often |
-| [D7](#d7) | How a call is recorded twice | Skipped by its call id | Append again | An id must be unique per task start |
+| [📜 D1](#d1) | When the report file is written | Check the answer first, write only when it passes | Write, then remove on failure | A failing answer leaves no file, so the analyst's text is only printed as findings |
+| [📜 D2](#d2) | Where the fact reader gets "done" | Lazily, from `git.development-branch` of `harness.yaml` | Each caller builds `DoneTickets` | The reader depends on `HarnessConfigFile` and reads the file on each read |
+| [📜 D3](#d3) | Who records agent calls | `TaskWorker` only | Record every agent kind | Planner, reviewer and others are missing from the timings |
+| [📜 D4](#d4) | How the code graphs are drawn and published | A clean worktree and a branch of its own, one commit, no hooks | Draw in the main checkout | Hooks and signing are bypassed and the branch is not published |
+| [📜 D5](#d5) | How graph hand-offs are stopped | Refused before integration | Let the commit step filter them | A refused task reruns with a wrong instruction |
+| [📜 D6](#d6) | How the report's figures are checked | A figure must equal one taken from the facts | Allow computed figures | The analyst will fail the check often |
+| [📜 D7](#d7) | How a call is recorded twice | Skipped by its call id | Append again | An id must be unique per task start |
 
-## <a id="d1"></a>D1: When the report file is written
+## <a id="d1"></a>📜 D1: When the report file is written
 
 **Chosen:** check, then write · **Where:** [`src/hscaffold/module/rule/efficiency/writing/writing.py:188`](../../../src/hscaffold/module/rule/efficiency/writing/writing.py#L188) · **Source:** FIX task, reported by the worker after the review of round 1
 
@@ -36,7 +36,7 @@
 
 **Revisit when:** a person needs to see a rejected report. Save it to a separate file then.
 
-## <a id="d2"></a>D2: Where the fact reader gets "done"
+## <a id="d2"></a>📜 D2: Where the fact reader gets "done"
 
 **Chosen:** lazy `_done()` · **Where:** [`src/hscaffold/module/rule/efficiency/fact/fact.py:72`](../../../src/hscaffold/module/rule/efficiency/fact/fact.py#L72) · **Source:** FIX task, after the review of round 1 found `develop` hard-coded
 
@@ -50,7 +50,7 @@
 
 **Revisit when:** the follow-up is done and callers pass the branch.
 
-## <a id="d3"></a>D3: Who records agent calls
+## <a id="d3"></a>📜 D3: Who records agent calls
 
 **Chosen:** only `TaskWorker` · **Where:** [`src/hscaffold/module/ticket/run/worker/worker.py:182-203`](../../../src/hscaffold/module/ticket/run/worker/worker.py#L182-L203) · **Source:** the approved plan
 
@@ -63,7 +63,7 @@
 
 **Revisit when:** a later ticket records the other agent runs (a follow-up).
 
-## <a id="d4"></a>D4: How the code graphs are drawn and published
+## <a id="d4"></a>📜 D4: How the code graphs are drawn and published
 
 **Chosen:** a clean worktree, one commit on `feature/code-graphs-<phase>` · **Where:** [`src/hscaffold/module/ticket/phase/drawing/drawing.py:224`](../../../src/hscaffold/module/ticket/phase/drawing/drawing.py#L224) · **Source:** read from the diff
 
@@ -78,7 +78,7 @@ The alternative was not named by a worker, and the reason for skipping hooks is 
 
 **Revisit when:** a publish module exists.
 
-## <a id="d5"></a>D5: How graph hand-offs are stopped
+## <a id="d5"></a>📜 D5: How graph hand-offs are stopped
 
 **Chosen:** refuse the hand-off before integration · **Where:** [`src/hscaffold/module/ticket/run/integration/integration.py:263`](../../../src/hscaffold/module/ticket/run/integration/integration.py#L263) · **Source:** read from the diff
 
@@ -91,7 +91,7 @@ The alternative was not named by a worker, and the reason for skipping hooks is 
 
 **Revisit when:** code-graph refusals get their own instruction.
 
-## <a id="d6"></a>D6: How the report's figures are checked
+## <a id="d6"></a>📜 D6: How the report's figures are checked
 
 **Chosen:** a figure must be one taken from the facts · **Where:** [`src/hscaffold/module/rule/efficiency/check/check.py:255`](../../../src/hscaffold/module/rule/efficiency/check/check.py#L255) · **Source:** read from the diff
 
@@ -104,7 +104,7 @@ The alternative was not named by a worker, and the reason for skipping hooks is 
 
 **Revisit when:** the previous report's figures join the known set (a follow-up).
 
-## <a id="d7"></a>D7: How a repeated call is recorded
+## <a id="d7"></a>📜 D7: How a repeated call is recorded
 
 **Chosen:** skip a call with a known id · **Where:** [`src/hscaffold/module/ticket/timing/timing.py:304`](../../../src/hscaffold/module/ticket/timing/timing.py#L304) · **Source:** read from the diff
 
@@ -117,6 +117,6 @@ The alternative was not named by a worker, and the reason for skipping hooks is 
 
 **Revisit when:** a measure shows the rewrite is slow for a long run.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 - The graph branch is never published: supports [D4](#d4).

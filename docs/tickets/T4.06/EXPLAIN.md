@@ -1,4 +1,4 @@
-# T4.06: Plain Git adapter
+# 🎫 T4.06: Plain Git adapter
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -10,7 +10,7 @@
 - The done check works from the repository: `base_branch` and `is_merged` read the development branch and the ancestry of a branch.
 - The generic contract suite of T4.02 runs on it against a local bare repository, offline.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Registration:** `plain` is an entry of the `hscaffold.git_hosts` group, so the registry and the contract suite find it, in [`pyproject.toml:25`](../../../pyproject.toml#L25).
 2. **Building the adapter:** `PlainGitAdapter` takes the usual `(config, caller)` plus an optional `root` (the current folder by default) and `executable`. It builds a `PlainRepository` and runs no Git, in [`src/hscaffold/adapter/git/plain/plain.py:63-84`](../../../src/hscaffold/adapter/git/plain/plain.py#L63-L84).
@@ -23,7 +23,7 @@
 9. **Listing:** `list_branches` asks the remote and falls back to the local branches, with a warning, when it is unreachable, in [`plain.py:323-336`](../../../src/hscaffold/adapter/git/plain/plain.py#L323-L336) and [`repository.py:218-249`](../../../src/hscaffold/adapter/git/plain/repository/repository.py#L218-L249).
 10. **Done check:** `base_branch` takes the development branch, else the main one, local or `<remote>/<name>`. `is_merged` resolves both names the same way, then asks `git merge-base --is-ancestor`, in [`plain.py:279-321`](../../../src/hscaffold/adapter/git/plain/plain.py#L279-L321) and [`repository.py:293-316`](../../../src/hscaffold/adapter/git/plain/repository/repository.py#L293-L316).
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -69,7 +69,7 @@ uv run pytest tests/convention -n 2
 
 The first two run the unit tests and the contract suite offline. The third checks the wizard change. The last checks the file shape rules.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 12817 passed, 16 skipped on Linux.
 - [pytest of the harness](tests-evidences/pytest-harness.txt): the harness suite.
@@ -78,7 +78,7 @@ The first two run the unit tests and the contract suite offline. The third check
 - [ticket references](tests-evidences/ticket-refs.txt), [plan view](tests-evidences/plan-view.txt), [planner facts](tests-evidences/planner-facts.md).
 - [review findings](tests-evidences/review-findings.json) and [verdict](tests-evidences/verdict.json): passed. Windows and macOS are not run yet.
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - The wizard test of a host without an adapter runs on a real registry with no Git host entries: plan change approved by the person on 2026-12-15, with no mock.
 - Once per run means once per adapter instance: the report across the engine belongs to later commands.

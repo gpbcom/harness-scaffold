@@ -1,8 +1,8 @@
-# T3.17: Implementation choices
+# 🎫 T3.17: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - The account is the verified `gh` login, never `git config`, and nothing starts without it (BR-F5-11, [TICKET.md](TICKET.md)).
 - `--force` must not skip the claim ([TICKET.md](TICKET.md), acceptance criterion 5).
@@ -11,22 +11,22 @@
 - The always-loaded rules and the index have byte budgets, in [`helpers.py:20-27`](../../../tests/harness/rules/helpers.py#L20-L27) (TKT-22).
 - The start rule's behaviour stays as it was (D47, [TICKET.md](TICKET.md)).
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | Where the claim runs in `ticket-run.js` | First gate step, no `--force`, `prepare` waits for it | Run it last, before `prepare` only | The claim does not depend on the plan check |
-| [D2](#d2) | How `gh` is called | One private `_gh` helper in a new `ClaimTracker` | `GithubClient`, or `subprocess.run` per method | A little code duplicated from the board client |
-| [D3](#d3) | Reading `github.json` | Own `_state`, `{}` on a bad file | `DoneTickets.github_state` | Another small reader |
-| [D4](#d4) | Claim properties | Plain `if` with early returns in `message` | `match`/`case` | Longer function |
-| [D5](#d5) | `claim()` and the repository | Read it again for the write | Put it in `TicketClaim` | One extra cheap read |
-| [D6](#d6) | Fake `gh` in tests | One Python script driven by a JSON state | A shell script per test | More set-up |
-| [D7](#d7) | Test layout | Parametrized tests, own helpers in each file | One test per case, shared helper | Denser, less specific failure names |
-| [D8](#d8) | Budgets for the TKT-36 entry | +500 bytes each | Larger step, or leave unchanged | Tight budget kept |
-| [D9](#d9) | An existing test edited | Runner count 3 to 4 | Leave it failing, or skip the claim there | Breaks the "existing tests untouched" line |
-| [D10](#d10) | Unassigned vs held by others | `mine` when the account is among the assignees | Require empty `others` | Race window (open follow-up) |
+| [📜 D1](#d1) | Where the claim runs in `ticket-run.js` | First gate step, no `--force`, `prepare` waits for it | Run it last, before `prepare` only | The claim does not depend on the plan check |
+| [📜 D2](#d2) | How `gh` is called | One private `_gh` helper in a new `ClaimTracker` | `GithubClient`, or `subprocess.run` per method | A little code duplicated from the board client |
+| [📜 D3](#d3) | Reading `github.json` | Own `_state`, `{}` on a bad file | `DoneTickets.github_state` | Another small reader |
+| [📜 D4](#d4) | Claim properties | Plain `if` with early returns in `message` | `match`/`case` | Longer function |
+| [📜 D5](#d5) | `claim()` and the repository | Read it again for the write | Put it in `TicketClaim` | One extra cheap read |
+| [📜 D6](#d6) | Fake `gh` in tests | One Python script driven by a JSON state | A shell script per test | More set-up |
+| [📜 D7](#d7) | Test layout | Parametrized tests, own helpers in each file | One test per case, shared helper | Denser, less specific failure names |
+| [📜 D8](#d8) | Budgets for the TKT-36 entry | +500 bytes each | Larger step, or leave unchanged | Tight budget kept |
+| [📜 D9](#d9) | An existing test edited | Runner count 3 to 4 | Leave it failing, or skip the claim there | Breaks the "existing tests untouched" line |
+| [📜 D10](#d10) | Unassigned vs held by others | `mine` when the account is among the assignees | Require empty `others` | Race window (open follow-up) |
 
-## <a id="d1"></a>D1: Where the claim runs in the run gate
+## <a id="d1"></a>📜 D1: Where the claim runs in the run gate
 
 **Chosen:** the first `GATE_STEPS` entry · **Where:** [`ticket-run.js:895-903`](../../../.claude/workflows/ticket-run.js#L895-L903) · **Source:** K10
 
@@ -39,7 +39,7 @@
 
 **Revisit when:** the engine (T5.23 and F9) replaces the bootstrap gate.
 
-## <a id="d2"></a>D2: How `gh` is called
+## <a id="d2"></a>📜 D2: How `gh` is called
 
 **Chosen:** `_gh` returns stdout or None · **Where:** [`claim_tracker.py:60`](../../../.claude/scripts/bootstrap_harness/tickets/claims/claim_tracker.py#L60) · **Source:** K07
 
@@ -53,7 +53,7 @@
 
 **Revisit when:** `GithubClient` offers a non-raising call.
 
-## <a id="d3"></a>D3: Reading [`.claude/github.json`](../../../.claude/github.json)
+## <a id="d3"></a>📜 D3: Reading [`.claude/github.json`](../../../.claude/github.json)
 
 **Chosen:** a private `_state` giving `{}` on a missing or bad file · **Where:** [`claim_tracker.py:40`](../../../.claude/scripts/bootstrap_harness/tickets/claims/claim_tracker.py#L40) · **Source:** K07
 
@@ -66,7 +66,7 @@
 
 **Revisit when:** a shared, non-raising reader exists.
 
-## <a id="d4"></a>D4: Branching in `message`
+## <a id="d4"></a>📜 D4: Branching in `message`
 
 **Chosen:** plain `if` with early returns · **Where:** [`claim_rule.py:92`](../../../.claude/scripts/bootstrap_harness/tickets/claims/claim_rule.py#L92) · **Source:** K08. K06 also chose an early return for None then a tuple comprehension in [`ticket_claim.py:53`](../../../.claude/scripts/bootstrap_harness/tickets/claims/models/ticket_claim.py#L53) over a conditional expression, for clarity.
 
@@ -79,7 +79,7 @@
 
 **Revisit when:** the claim gains an enum state.
 
-## <a id="d5"></a>D5: The repository in `claim()`
+## <a id="d5"></a>📜 D5: The repository in `claim()`
 
 **Chosen:** call `repository()` again for the write · **Where:** [`claim_rule.py:64`](../../../.claude/scripts/bootstrap_harness/tickets/claims/claim_rule.py#L64) · **Source:** K08
 
@@ -92,7 +92,7 @@
 
 **Revisit when:** `TicketClaim` gets other consumers.
 
-## <a id="d6"></a>D6: The fake `gh`
+## <a id="d6"></a>📜 D6: The fake `gh`
 
 **Chosen:** a Python script driven by a JSON state, logging each call · **Where:** [`test_claim_tracker.py:16-70`](../../../tests/harness/tickets/claims/test_claim_tracker.py#L16-L70), [`test_claim_rule.py:15`](../../../tests/harness/tickets/claims/test_claim_rule.py#L15), [`test_tickets_claim_command.py:12`](../../../tests/harness/tickets/claims/test_tickets_claim_command.py#L12) · **Source:** K02, K03, K04
 
@@ -109,7 +109,7 @@ K02 keeps the script as a class attribute, since nothing sits at module level. K
 
 **Revisit when:** a shared fake-`gh` helper is wanted.
 
-## <a id="d7"></a>D7: Test shape
+## <a id="d7"></a>📜 D7: Test shape
 
 **Chosen:** parametrized tests ([`test_ticket_claim.py:16`](../../../tests/harness/tickets/claims/models/test_ticket_claim.py#L16), frozen test over four fields at [line 51](../../../tests/harness/tickets/claims/models/test_ticket_claim.py#L51)), own `plan_commands` helpers in [`test_claim_workflows.py:36`](../../../tests/harness/tickets/claims/test_claim_workflows.py#L36), a `prepare` method rather than `setup` ([`test_claim_rule.py:50`](../../../tests/harness/tickets/claims/test_claim_rule.py#L50)), and typing forms in signatures · **Source:** K01, K03, K05
 
@@ -126,7 +126,7 @@ The workflow tests read single lines of the workflow instead of parsing JS ([`te
 
 **Revisit when:** the workflows are parsed by a real JS runner.
 
-## <a id="d8"></a>D8: Budgets for the TKT-36 entry
+## <a id="d8"></a>📜 D8: Budgets for the TKT-36 entry
 
 **Chosen:** 62,500 to 63,000 and 12,000 to 12,500 · **Where:** [`helpers.py:20-27`](../../../tests/harness/rules/helpers.py#L20-L27) · **Source:** K12
 
@@ -140,7 +140,7 @@ The workflow tests read single lines of the workflow instead of parsing JS ([`te
 
 **Revisit when:** the next rule is added.
 
-## <a id="d9"></a>D9: Editing an existing test
+## <a id="d9"></a>📜 D9: Editing an existing test
 
 **Chosen:** the runner-call count of `test_the_written_plan_is_checked_in_one_runner_step` from 3 to 4 · **Where:** [`test_plan_facts_and_interfaces.py:103`](../../../tests/harness/workflows/test_plan_facts_and_interfaces.py#L103) · **Source:** K10
 
@@ -154,7 +154,7 @@ The workflow tests read single lines of the workflow instead of parsing JS ([`te
 
 **Revisit when:** the plan workflow's steps change again.
 
-## <a id="d10"></a>D10: Who counts as the holder
+## <a id="d10"></a>📜 D10: Who counts as the holder
 
 **Chosen:** the ticket is mine when the account is among the assignees · **Where:** [`ticket_claim.py:35`](../../../.claude/scripts/bootstrap_harness/tickets/claims/models/ticket_claim.py#L35) · **Source:** read from the diff, and the review
 
@@ -167,7 +167,7 @@ The workflow tests read single lines of the workflow instead of parsing JS ([`te
 
 **Revisit when:** the follow-up is taken, or two people share tickets.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 - K07: an unreadable `github.json` gives None and a WARNING, so the claim stops: supports [D3](#d3).
 - K08: an account is usable only when not None and verified: supports [D10](#d10).

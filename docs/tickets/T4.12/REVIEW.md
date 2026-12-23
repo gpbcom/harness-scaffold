@@ -1,10 +1,10 @@
-# T4.12: Review note
+# 🎫 T4.12: Review note
 
 **Verdict:** ✅ Approved · **Branch:** `feature/T4.12`
 
 Round 2 confirmed the fixes only. The four blocking findings of round 1 are resolved, and the fixes introduce no blocking defect. I read the code and the recorded evidence, and did not run the tests again. The evidence is dated after the fixes: 12,963 tests passed and 16 were skipped, the 3,386 harness tests passed, and ruff and mypy are clean.
 
-## What changed
+## 🆕 What changed
 
 - A project can keep its board on a Linear team: one issue per phase, epic and ticket, created once per roadmap ID.
 - The epic is the parent issue, and a prerequisite is a "blocks" relation. Both now read back, because the queries select the fields the reader uses.
@@ -12,7 +12,7 @@ Round 2 confirmed the fixes only. The four blocking findings of round 1 are reso
 - Users, projects and team labels are read on every page, so nothing beyond the first page is reported missing or created again.
 - The list query is bounded to 50 issues a page, about 5,100 estimated points against the 10,000 quoted for Linear.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 | Criterion | Evidence | Result |
 | --- | --- | --- |
@@ -26,7 +26,7 @@ Round 2 confirmed the fixes only. The four blocking findings of round 1 are reso
 | 8. A missing token names the credential, and no token leaks | `test_a_missing_token_is_refused_naming_the_variable_and_the_command`, `test_the_token_is_in_no_answer_log_line_or_error_of_a_full_run` | ✅ Pass |
 | 9. A project without Linear behaves as before | `test_the_lookup_still_builds_the_no_tool_adapter_for_none`, `tests-evidences/pytest.txt` | ✅ Pass |
 
-## Look at first
+## 🔦 Look at first
 
 - The fields each query selects, against what the reader uses: `src/hscaffold/adapter/pm/linear/graphql/query.py`, `src/hscaffold/adapter/pm/linear/issue/reader.py`.
 - The token, line by line (how it is read, sent and masked): `src/hscaffold/adapter/pm/linear/graphql/client.py`.
@@ -34,7 +34,7 @@ Round 2 confirmed the fixes only. The four blocking findings of round 1 are reso
 - The paging of users, projects and labels: `_next_cursor`, `_users`, `_projects` and `_team_labels` in `src/hscaffold/adapter/pm/linear/linear.py`.
 - How far the stand-in can be trusted, since nothing has run against the real Linear: `tests/contract/pm/linear/fake/`.
 
-## Assumptions accepted
+## 🧐 Assumptions accepted
 
 - The recorded API is hand-written on Linear's public shapes: accepted, as no token or live recording is available. Try it on a real workspace before relying on it.
 - The project is the team key, and a phase is a Linear project or a label: accepted, as REQ-T04-08 proposes.
@@ -43,7 +43,7 @@ Round 2 confirmed the fixes only. The four blocking findings of round 1 are reso
 - The three systems are Windows, macOS and Linux: accepted, as the platforms page lists them.
 - The limit of 10,000 points per query is quoted from memory: accepted, as the query stays at about half of it.
 
-## Follow-ups
+## 🔜 Follow-ups
 
 - `tests/contract/README.md` does not list `graphql_selection.py`, and its graph was drawn before the fix.
 - The adapter's README says 42 edges for `LinearAdapter`; the redrawn graph gives 45.

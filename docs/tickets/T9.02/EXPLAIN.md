@@ -1,4 +1,4 @@
-# T9.02: PyPI package
+# 🎫 T9.02: PyPI package
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - A workflow builds the package, checks it with `twine`, proves a Python 3.10 install is refused and a Python 3.11 install works with uv and pipx on three systems, then publishes to the test index and, on a tag only, to PyPI.
 - A version already on an index is skipped and reported, so the workflow can run again.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Metadata:** the project table gains seven classifiers and the `Homepage` and `Issues` URLs in [`pyproject.toml:9-17`](../../../pyproject.toml#L9-L17), beside the `>=3.11` bound Q1 proposes.
 2. **Build job:** [`.github/workflows/package-pypi.yml:31`](../../../.github/workflows/package-pypi.yml#L31) runs `uv build`, `twine check --strict`, then the metadata check, and uploads `dist` as an artefact.
@@ -26,7 +26,7 @@ flowchart LR
   build --> install --> testindex[test-index] --> testinstall[test-install] -->|tag| pypi
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -65,14 +65,14 @@ HSCAFFOLD_DIST=dist python3 packaging/pypi/metadata.py
 
 The first runs every test of the ticket, the second builds and checks the archives, the third lists problems of the metadata.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 23225 passed, 30 skipped.
 - [pytest harness](tests-evidences/pytest-harness.txt), [mypy](tests-evidences/mypy.txt), [ruff check](tests-evidences/ruff-check.txt), [ruff format](tests-evidences/ruff-format.txt): all pass.
 - [Onto develop](tests-evidences/onto-develop.txt): merges cleanly. [Verdict](tests-evidences/verdict.json): every check passes.
 - [Ticket references](tests-evidences/ticket-refs.txt), [plan view](tests-evidences/plan-view.txt), [planner facts](tests-evidences/planner-facts.md), [structure with open tickets](tests-evidences/structure-with-open-tickets.txt).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 None.
 

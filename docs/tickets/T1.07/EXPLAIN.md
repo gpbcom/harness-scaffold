@@ -1,4 +1,4 @@
-# T1.07: Codex adapter
+# 🎫 T1.07: Codex adapter
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -11,7 +11,7 @@
 - Reads the JSON Lines output of a run back into the text, result and tokens.
 - Registers under the `codex` name of the `hscaffold.ai_tools` group, so the shared contract suite runs on it.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Registration:** the registry finds the class through [`pyproject.toml:16`](../../../pyproject.toml#L16).
 2. **Construction:** the adapter takes an optional executable and logger, passes both to the base class, and builds its output reader, in [`codex_adapter.py:135-143`](../../../src/hscaffold/adapters/ai/codex/codex_adapter.py#L135-L143). The logger goes last to `super().__init__` ([`codex_adapter.py:142`](../../../src/hscaffold/adapters/ai/codex/codex_adapter.py#L142)), so the base class assigns it.
@@ -33,7 +33,7 @@ flowchart LR
     C --> O[CodexOutputReader]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -100,7 +100,7 @@ uv run pytest tests/conventions -n 2
 
 The first runs the adapter's own tests, the second the shared contract on every registered adapter, the third the conventions.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [ruff check](tests-evidences/ruff-check.txt) and [ruff format](tests-evidences/ruff-format.txt): clean.
 - [mypy](tests-evidences/mypy.txt): no issues in 518 source files.
@@ -109,7 +109,7 @@ The first runs the adapter's own tests, the second the shared contract on every 
 - [Merge onto develop](tests-evidences/onto-develop.txt): checks ran on the ticket merged onto `origin/develop`.
 - [Plan view](tests-evidences/plan-view.txt), [ticket references](tests-evidences/ticket-refs.txt) and [planner facts](tests-evidences/planner-facts.md).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - K12: the version is stripped of surrounding whitespace, as the existing adapters do. This keeps the previous behaviour.
 - K12: the stand-in version executables are Python scripts with a `sys.executable` shebang, made executable. This follows AGENT.md: a real process, no `unittest.mock`.

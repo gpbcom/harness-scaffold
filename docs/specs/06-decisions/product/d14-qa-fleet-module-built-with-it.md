@@ -4,11 +4,11 @@
 
 **Status:** ✅ decided by the owner on 2026-12-03
 
-## Context
+## 🗺️ Context
 
 SimpleERP's QA persona fleet (`qa/`) is at phase Q0: its contracts and agent runtime exist, the rest is stubs.
 
-## Options
+## ⚖️ Options
 
 | Option | Trade-off |
 |---|---|
@@ -16,20 +16,20 @@ SimpleERP's QA persona fleet (`qa/`) is at phase Q0: its contracts and agent run
 | Port `qa/` as it grows | SimpleERP builds first, Harness-Scaffold ports later |
 | Skeleton in the first release | Structure and contracts only |
 
-## Choice
+## 🔑 Choice
 
 The QA persona fleet is a generic module of Harness-Scaffold, designed from `qa/docs/SIMPLEERP-QA-FLEET.md`, and SimpleERP's QA phases Q1 to Q11 are built on it rather than in `qa/`.
 
-## Decided by
+## 🖋️ Decided by
 
 The owner, in the founding interview of 2026-12-03 ([record](../../../INTERVIEW.md)).
 
-## Consequences
+## 🌱 Consequences
 
 - SimpleERP's `qa/` stops growing on its own.
 - The fleet is phase P8.
 
-## Related
+## 🔗 Related
 
 [F8 QA persona fleet](../../02-functional/f08-qa-persona-fleet/README.md)
 

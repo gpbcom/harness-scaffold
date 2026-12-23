@@ -4,11 +4,11 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Purpose
+## 🧭 Purpose
 
 What a Git host gives the engine: branches, pull requests, labels, automerge, check status, branch protection, issue forms, the CI pipeline, workflows, releases and the account behind a credential. The engine calls it from the tickets, the board, GitFlow, the release and the adoption ([F5](../../../02-functional/f05-tickets/README.md), [F6](../../../02-functional/f06-board-gitflow-and-release/README.md), [F2](../../../02-functional/f02-project-adoption/README.md), [F9](../../../02-functional/f09-team-collaboration/README.md)). One adapter implements it per host: GitHub, GitLab, Bitbucket and plain Git ([D5](../../../06-decisions/product/d5-git-hosts-of-the-first-release.md)). Operations marked (reserved) are the ones only a person may make ([REQ-T08-04](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)): an agent's role never calls them.
 
-## Operations
+## <a id="operations"></a>🕹️ Operations
 
 | Operation | Inputs | Output | Errors |
 | --- | --- | --- | --- |
@@ -42,7 +42,7 @@ What a Git host gives the engine: branches, pull requests, labels, automerge, ch
 
 Every operation that the host cannot do returns a `Degradation` value (Proposed) instead of raising: the operation, the reason, and what a person does instead. Plain Git returns `Off` for every hosting operation, once per run. The engine reports each degradation and never drops one.
 
-## Data exchanged
+## 🏷️ Data exchanged
 
 | Model | Holds |
 | --- | --- |
@@ -55,7 +55,7 @@ Every operation that the host cannot do returns a `Degradation` value (Proposed)
 
 The models are the engine's, defined once. The pull request and the branch relate to [E-F6-02](../../../02-functional/f06-board-gitflow-and-release/data/e-f6-02-branch-verdict.md) and [E-F5-01](../../../02-functional/f05-tickets/data/e-f5-01-ticket.md), the account to the people of [F9](../../../02-functional/f09-team-collaboration/README.md) (Proposed). The configuration is [I-T01-02](../../../03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md): `git.host`, `git.main-branch`, `git.development-branch`, `git.automerge-label`, `git.site` and `git.repository` (the last two Proposed).
 
-## Errors
+## <a id="errors"></a>🚨 Errors
 
 | Error (Proposed names) | Raised when | The engine reports |
 | --- | --- | --- |
@@ -68,19 +68,19 @@ The models are the engine's, defined once. The pull request and the branch relat
 
 An unsupported feature is not an error: it is a `Degradation` or `Off`. An error names the adapter, the operation and the cause, and logs before it is raised.
 
-## Implementations
+## 🪛 Implementations
 
 First release: `github` ([REQ-T03-02](../../../03-technical/t03-git-host-adapters/requirements/req-t03-02-github.md)), `gitlab` ([REQ-T03-03](../../../03-technical/t03-git-host-adapters/requirements/req-t03-03-gitlab.md)), `bitbucket` ([REQ-T03-04](../../../03-technical/t03-git-host-adapters/requirements/req-t03-04-bitbucket.md)) and `plain` ([REQ-T03-05](../../../03-technical/t03-git-host-adapters/requirements/req-t03-05-plain-git-with-the-hosting-features-off.md)), in `src/hscaffold/extension/adapter/git/<host>/`, each with its `templates/` folder. A new host (Azure DevOps, Gitea) is its own package, with an entry point in the group `hscaffold.git_hosts` ([I-T01-03](../../../03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md)); its name is the value of `git.host`. It passes the contract suite and documents its token scopes ([REQ-T08-05](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md)). The guide is [REQ-T11-05](../../../03-technical/t11-documentation/requirements/req-t11-05-guides-to-write-a-language-pack-or-an-adapter.md).
 
-## Versioning
+## 🔖 Versioning
 
 The interface has a version that an adapter declares in `describe()`. A new optional operation with a default (a degradation) keeps the version, so adapters written before it keep working. Removing or changing an operation raises the version, and the engine supports the current one and the one before ([I-T01-03](../../../03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md)). The capability list lets the engine ask what a host has instead of testing its name.
 
-## Tests
+## <a id="tests"></a>🧪 Tests
 
 One contract suite in `tests/contract/git/` runs on every registered adapter: each operation exists; an unsupported one returns a `Degradation`; a reserved one raises `SEGitHostReservedError` for an agent's role; a token never appears in an answer, a log line or an error; a second `open_pull_request` for the same branch returns the first. GitHub, GitLab and Bitbucket run it against a recorded API, plain Git against a local bare repository. All run on Windows, macOS and Linux.
 
-## Open questions
+## ❓ Open questions
 
 None.
 

@@ -1,4 +1,4 @@
-# T3.22: Finish and refresh rebuild a ticket's commits on `origin/develop`
+# 🎫 T3.22: Finish and refresh rebuild a ticket's commits on `origin/develop`
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - A lock or derived file that conflicts takes develop's version and is regenerated. Any other conflict refuses and changes nothing.
 - A ticket already on `origin/develop` finishes as before, with no new key in its result.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Wiring:** the command builds one `BranchRebuild` and hands it to the finisher, in [`.claude/scripts/bootstrap_harness/tickets/tree/commands/ticket_tree_command.py:209`](../../../.claude/scripts/bootstrap_harness/tickets/tree/commands/ticket_tree_command.py#L209) and [`:225`](../../../.claude/scripts/bootstrap_harness/tickets/tree/commands/ticket_tree_command.py#L225). `refresh` shares the `--resolved` option of `follow-develop` ([line 249](../../../.claude/scripts/bootstrap_harness/tickets/tree/commands/ticket_tree_command.py#L249)) and dispatches at [`:336`](../../../.claude/scripts/bootstrap_harness/tickets/tree/commands/ticket_tree_command.py#L336).
 2. **Is the branch behind:** [`.claude/scripts/bootstrap_harness/tickets/tree/rebuild/branch_rebuild.py:176`](../../../.claude/scripts/bootstrap_harness/tickets/tree/rebuild/branch_rebuild.py#L176) is true only on the shared branch, with a remote, when `origin/develop` is not an ancestor of HEAD. It never raises.
@@ -21,7 +21,7 @@
 8. **Move the checkout:** the new head is given to `SharedBranch.move_to` ([`:268`](../../../.claude/scripts/bootstrap_harness/tickets/tree/rebuild/branch_rebuild.py#L268)), which keeps every running ticket's uncommitted work. `move_to` is the body that `follow_develop` had ([`.claude/scripts/bootstrap_harness/tickets/tree/work/shared_branch.py:266`](../../../.claude/scripts/bootstrap_harness/tickets/tree/work/shared_branch.py#L266)); a lock file now takes the target's version ([`:304`](../../../.claude/scripts/bootstrap_harness/tickets/tree/work/shared_branch.py#L304)).
 9. **Refresh alone:** [`refresh`](../../../.claude/scripts/bootstrap_harness/tickets/tree/rebuild/branch_rebuild.py#L277) takes the finish lock ([`:288-291`](../../../.claude/scripts/bootstrap_harness/tickets/tree/rebuild/branch_rebuild.py#L288-L291)) then calls `rebuild`. Finish's later push falls back on `--force-with-lease` ([`.claude/scripts/bootstrap_harness/tickets/tree/finish/ticket_publisher.py:246`](../../../.claude/scripts/bootstrap_harness/tickets/tree/finish/ticket_publisher.py#L246)).
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -57,14 +57,14 @@ uv run pytest tests/harness -n 2
 uv run pytest tests/conventions -n 2
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [Harness tests](tests-evidences/pytest-harness.txt): 2807 passed.
 - [Convention tests](tests-evidences/pytest-conventions.txt): 221 passed.
 - [Ruff check](tests-evidences/ruff-check.txt) and [ruff format](tests-evidences/ruff-format.txt): clean.
 - [Rebuild onto develop](tests-evidences/onto-develop.txt), [structure with open tickets](tests-evidences/structure-with-open-tickets.txt), [ticket references](tests-evidences/ticket-refs.txt), [plan view](tests-evidences/plan-view.txt), [planner facts](tests-evidences/planner-facts.md), [verdict](tests-evidences/verdict.json).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - A conflict met by the rebuild is not resolved automatically: it refuses and changes nothing (UC-F5-08 alternative flow 4).
 - `refresh` is a new `ticket_tree.py refresh` sub-command, and `follow-develop` keeps refusing a branch with commits of its own (D47).

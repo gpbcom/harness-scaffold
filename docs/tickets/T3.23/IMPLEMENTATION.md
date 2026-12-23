@@ -1,8 +1,8 @@
-# T3.23: Implementation choices
+# 🎫 T3.23: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - T3.01's rules give the same results, and a question never changes the exit code (acceptance criteria 4 and 6 of [TICKET.md](TICKET.md), D47).
 - A command class holds no logic and a runner is an `AsyncRunnable` built by its factory ([`AGENT.md`](../../../AGENT.md)).
@@ -10,21 +10,21 @@
 - Every file has one class and a docstring, and ruff, mypy and the convention tests pass ([`AGENT.md`](../../../AGENT.md)).
 - Models only validate and never log ([`AGENT.md`](../../../AGENT.md)).
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | Where proof findings show | Detail lines under the table | Subject in the VERDICT cell | Extra lines only when a proof fails |
-| [D2](#d2) | How a rule file is read in the check | One helper returns findings, questions and definition | Read the file twice, or three helpers | A three-item tuple |
-| [D3](#d3) | Where `rule enforce` refuses `command` and `pattern` | In `RuleEnforcement._enforcer`, from `needs_path` | In the command class | One more check in the module |
-| [D4](#d4) | Silencing N804 on the after validator | Inline `noqa` | Rename `self` to `cls`, or a per-file ignore | One comment, as elsewhere |
-| [D5](#d5) | Type of `error_class` in the error test | `Type[SERuleError]` | Bare `type` with `getattr`, or `type: ignore` | None noted |
-| [D6](#d6) | How the report test builds definitions | Real `RuleDefinition` via `model_validate` | `type: ignore`, or raw dicts | Slightly more test code |
-| [D7](#d7) | Which graphs and READMEs the doc task redraws | The three folders it owns | Also the container graphs | Containers wait for integrate |
-| [D8](#d8) | How the README names the proof kinds | Command and pattern as run; review and agent as never run | List every kind the judge runs | A reader may miss that a `test` with a command runs |
-| [D9](#d9) | The README rule-file example | A pattern and a command enforcer | Command only, or no path prefix | A longer, illustrative block |
+| [📜 D1](#d1) | Where proof findings show | Detail lines under the table | Subject in the VERDICT cell | Extra lines only when a proof fails |
+| [📜 D2](#d2) | How a rule file is read in the check | One helper returns findings, questions and definition | Read the file twice, or three helpers | A three-item tuple |
+| [📜 D3](#d3) | Where `rule enforce` refuses `command` and `pattern` | In `RuleEnforcement._enforcer`, from `needs_path` | In the command class | One more check in the module |
+| [📜 D4](#d4) | Silencing N804 on the after validator | Inline `noqa` | Rename `self` to `cls`, or a per-file ignore | One comment, as elsewhere |
+| [📜 D5](#d5) | Type of `error_class` in the error test | `Type[SERuleError]` | Bare `type` with `getattr`, or `type: ignore` | None noted |
+| [📜 D6](#d6) | How the report test builds definitions | Real `RuleDefinition` via `model_validate` | `type: ignore`, or raw dicts | Slightly more test code |
+| [📜 D7](#d7) | Which graphs and READMEs the doc task redraws | The three folders it owns | Also the container graphs | Containers wait for integrate |
+| [📜 D8](#d8) | How the README names the proof kinds | Command and pattern as run; review and agent as never run | List every kind the judge runs | A reader may miss that a `test` with a command runs |
+| [📜 D9](#d9) | The README rule-file example | A pattern and a command enforcer | Command only, or no path prefix | A longer, illustrative block |
 
-## <a id="d1"></a>D1: Where proof findings show
+## <a id="d1"></a>📜 D1: Where proof findings show
 
 **Chosen:** Detail lines under the table · **Where:** [`src/hscaffold/module/rule/check/report_screen.py:131`](../../../src/hscaffold/module/rule/check/report_screen.py#L131) · **Source:** K16
 
@@ -38,7 +38,7 @@
 
 **Revisit when:** the screen is next touched; the review notes the words differ from the S-F7-01 mock-up (a follow-up).
 
-## <a id="d2"></a>D2: How a rule file is read in the check
+## <a id="d2"></a>📜 D2: How a rule file is read in the check
 
 **Chosen:** `_definition_findings` returns findings, questions and the definition together · **Where:** [`src/hscaffold/module/rule/check/check.py:106`](../../../src/hscaffold/module/rule/check/check.py#L106) · **Source:** K16
 
@@ -52,7 +52,7 @@
 
 **Revisit when:** the helper gains a fourth output; then return a small model.
 
-## <a id="d3"></a>D3: Where `rule enforce` refuses `command` and `pattern`
+## <a id="d3"></a>📜 D3: Where `rule enforce` refuses `command` and `pattern`
 
 **Chosen:** In `RuleEnforcement._enforcer`, right after the kind is known · **Where:** [`src/hscaffold/module/rule/registry/enforcement.py:78`](../../../src/hscaffold/module/rule/registry/enforcement.py#L78) · **Source:** K16
 
@@ -66,7 +66,7 @@
 
 **Revisit when:** T3.25 adds rules from the chat.
 
-## <a id="d4"></a>D4: Silencing N804 on the after validator
+## <a id="d4"></a>📜 D4: Silencing N804 on the after validator
 
 **Chosen:** Inline `noqa: N804` · **Where:** [`src/hscaffold/model/rule/enforcer/enforcer.py:174`](../../../src/hscaffold/model/rule/enforcer/enforcer.py#L174) · **Source:** K11
 
@@ -80,7 +80,7 @@
 
 **Revisit when:** ruff is configured to accept after validators.
 
-## <a id="d5"></a>D5: Type of `error_class` in the error test
+## <a id="d5"></a>📜 D5: Type of `error_class` in the error test
 
 **Chosen:** `Type[SERuleError]` · **Where:** [`tests/module/rule/exception/test_rule_errors.py:1-20`](../../../tests/module/rule/exception/test_rule_errors.py#L1-L20) · **Source:** K04
 
@@ -94,7 +94,7 @@
 
 **Revisit when:** the error family changes.
 
-## <a id="d6"></a>D6: How the report test builds definitions
+## <a id="d6"></a>📜 D6: How the report test builds definitions
 
 **Chosen:** A `definition` helper builds a real `RuleDefinition` through `model_validate`, and `RuleReport` takes a `List[RuleDefinition]` · **Where:** [`tests/module/rule/check/test_report_screen.py:48-86`](../../../tests/module/rule/check/test_report_screen.py#L48-L86) · **Source:** K07
 
@@ -108,7 +108,7 @@
 
 **Revisit when:** the model gains required fields that make the helper long.
 
-## <a id="d7"></a>D7: Which graphs and READMEs the doc task redraws
+## <a id="d7"></a>📜 D7: Which graphs and READMEs the doc task redraws
 
 **Chosen:** `model/rule`, `module/rule` and `command` only · **Where:** [`src/hscaffold/model/rule/README.md`](../../../src/hscaffold/model/rule/README.md) · **Source:** K17
 
@@ -121,7 +121,7 @@
 
 **Revisit when:** integrate redraws them.
 
-## <a id="d8"></a>D8: How the README names the proof kinds
+## <a id="d8"></a>📜 D8: How the README names the proof kinds
 
 **Chosen:** Command and pattern as run on examples, review and agent as never run · **Where:** [`src/hscaffold/module/rule/README.md`](../../../src/hscaffold/module/rule/README.md) · **Source:** K17
 
@@ -134,7 +134,7 @@
 
 **Revisit when:** the README is next edited.
 
-## <a id="d9"></a>D9: The README rule-file example
+## <a id="d9"></a>📜 D9: The README rule-file example
 
 **Chosen:** Show a pattern and a command enforcer · **Where:** [`src/hscaffold/module/rule/README.md`](../../../src/hscaffold/module/rule/README.md) · **Source:** K17
 
@@ -148,7 +148,7 @@
 
 **Revisit when:** a real rule file ships.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 - K16: An invalid rule file gives only RULE_FILE_INVALID: supports [D2](#d2).
 - K16: Proof findings print a `Proof` line under the table: supports [D1](#d1).

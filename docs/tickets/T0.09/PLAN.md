@@ -1,4 +1,4 @@
-# T0.09 plan
+# 🎫 T0.09 plan
 
 **Plan:** 🟢 Approved
 
@@ -9,25 +9,25 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T09-01](../../specs/03-technical/t09-terminal-experience/requirements/req-t09-01-rich-prompts-summaries-and-progress-bars.md)
-- [REQ-T09-02](../../specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md)
-- [REQ-T09-03](../../specs/03-technical/t09-terminal-experience/requirements/req-t09-03-plain-output-without-a-tty-or-with-no-color.md)
-- [REQ-T09-04](../../specs/03-technical/t09-terminal-experience/requirements/req-t09-04-every-terminal-of-windows-macos-and-linux.md)
-- [REQ-T09-05](../../specs/03-technical/t09-terminal-experience/requirements/req-t09-05-narrow-terminals.md)
-- [REQ-T09-07](../../specs/03-technical/t09-terminal-experience/requirements/req-t09-07-colours-and-icons-in-every-output.md)
+- [📌 REQ-T09-01](../../specs/03-technical/t09-terminal-experience/requirements/req-t09-01-rich-prompts-summaries-and-progress-bars.md)
+- [📌 REQ-T09-02](../../specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md)
+- [📌 REQ-T09-03](../../specs/03-technical/t09-terminal-experience/requirements/req-t09-03-plain-output-without-a-tty-or-with-no-color.md)
+- [📌 REQ-T09-04](../../specs/03-technical/t09-terminal-experience/requirements/req-t09-04-every-terminal-of-windows-macos-and-linux.md)
+- [📌 REQ-T09-05](../../specs/03-technical/t09-terminal-experience/requirements/req-t09-05-narrow-terminals.md)
+- [📌 REQ-T09-07](../../specs/03-technical/t09-terminal-experience/requirements/req-t09-07-colours-and-icons-in-every-output.md)
 - [📜 D32: A colourised terminal with icons](../../specs/06-decisions/product/d32-colourised-terminal-with-icons.md)
 - [📜 D2: Python with rich and Typer](../../specs/06-decisions/vision/d2-python-with-rich-and-typer.md)
-- [🖥️ T9 Terminal experience](../../specs/03-technical/t09-terminal-experience/README.md)
-- [♿ Accessibility](../../specs/05-non-functional/accessibility.md#measure)
+- [⚙️ T9 Terminal experience](../../specs/03-technical/t09-terminal-experience/README.md)
+- [Accessibility](../../specs/05-non-functional/accessibility.md#measure)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T0.09 builds the terminal kit of `src/hscaffold/terminal/` as entity sub-folders, because `terminal/` and `tests/terminal/` already hold 4 of their 5 Python files and no file is added to either directly. The sub-folders are: `exceptions/` (SETerminal* family; a non-interactive prompt exits with code 2), `modes/` (ModeProbe: TTY, NO_COLOR, TERM=dumb, CI, encoding, width), `themes/` (LineKind/ThemeRole enums, ThemePalette with the 16 base ANSI colours, ThemeIcons with the icons, words, markers and command icons of D32/REQ-T09-07), `lines/` (LineWrapper: no cut word, icons and wide characters take two columns), `consoles/` (TerminalConsole, the one writer every command uses: header, state lines, text, table that becomes `name: value` lines, read, encoding-safe write), `prompts/` (generic Prompt base, TextPrompt, ConfirmPrompt with the unattended outcome, and `choices/` for ChoicePrompt and MultipleChoicePrompt), `summaries/` (SummaryTable) and `progress/` (ProgressTracker: a rich bar in rich mode, one start line and one end line in plain mode).
 
 Wave 1 holds eight test-writer tasks, one per behaviour. Their tests use only real streams (`io.StringIO` with `isatty` patched by monkeypatch), so no test helper is shared and the wave runs in parallel. The rich theme module comes first among the implementers and declares `rich` in `pyproject.toml`/`uv.lock`. The console comes after it, then prompts, summary and progress in parallel. A test-writer then generates and reviews the 42 snapshots (7 screens, rich and plain, 120/79/40 columns), and a doc-writer updates the terminal README, its graph and the prose of `src/hscaffold/README.md`. No command or `harness.yaml` key is added; the kit only takes `plain` and `non_interactive` flags so that later commands can wire `--plain` and `--non-interactive`.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The roadmap row names no use case, business rule, entity or flow, so the criteria cite the technical requirements and decisions.
 - Proposed items (roles, icons, markers, `--plain`, `--non-interactive`, `--yes`, CI variable, icons setting, exit code 130) are kept out of the criteria except the markers and the three degraded modes the roadmap names.
@@ -59,7 +59,7 @@ Wave 1 holds eight test-writer tasks, one per behaviour. Their tests use only re
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -92,7 +92,7 @@ Wave 1 holds eight test-writer tasks, one per behaviour. Their tests use only re
 | 6 | [K17](#k17) Generate and review the 42 screen snapshots, rich and plain | 🐍 implementer | [K08](#k08), [K14](#k14), [K15](#k15), [K16](#k16) | [K18](#k18) |
 | 7 | [K18](#k18) Update the terminal README, its graph and the package README | 📝 doc-writer | [K14](#k14), [K15](#k15), [K16](#k16), [K17](#k17) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -165,7 +165,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests: terminal error family and mode detection (ModeProbe)
 
@@ -1200,7 +1200,7 @@ Write plain British English, no em dash, and state only what the code and the sp
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

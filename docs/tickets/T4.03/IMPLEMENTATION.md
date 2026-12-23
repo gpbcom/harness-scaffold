@@ -1,8 +1,8 @@
-# T4.03: Implementation choices
+# 🎫 T4.03: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - A missing or refused token gives an error that names the credential and never its value (TICKET.md criterion 6, REQ-T08-03).
 - The doctor reports the token's scopes against the needed ones, and a scope that cannot be read is reported as not read (criterion 7, REQ-T08-05 criterion 4).
@@ -10,16 +10,16 @@
 - Every layer follows AGENT.md: one class per file, no logger passed to a class, and an adapter imports no other adapter.
 - The generated project's own health check must not need a secret or the network (K12).
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | How the doctor shows a Git host failure that is not a refused credential | One INFO `not read` line from the base `SEGitHostError` | WARN status, or one catch per sibling error | Less visible than a WARN, but the exit code is unchanged |
-| [D2](#d2) | How to test the unreachable host | A new `unreachable` scenario in `StandInHost` | A separate stand-in class | The outcome type widens to `SEGitHostError` |
-| [D3](#d3) | How the e2e healthy-project test avoids a token | Generate with `git_host="plain"` | A fake token and the replay server, or a doctor that ignores a missing credential | The test no longer covers the credential check |
-| [D4](#d4) | Where the mapping of GitHub bodies lives | A `GitHubAnswer` class beside the client | Inline in the adapter | Three classes and more files |
+| [📜 D1](#d1) | How the doctor shows a Git host failure that is not a refused credential | One INFO `not read` line from the base `SEGitHostError` | WARN status, or one catch per sibling error | Less visible than a WARN, but the exit code is unchanged |
+| [📜 D2](#d2) | How to test the unreachable host | A new `unreachable` scenario in `StandInHost` | A separate stand-in class | The outcome type widens to `SEGitHostError` |
+| [📜 D3](#d3) | How the e2e healthy-project test avoids a token | Generate with `git_host="plain"` | A fake token and the replay server, or a doctor that ignores a missing credential | The test no longer covers the credential check |
+| [📜 D4](#d4) | Where the mapping of GitHub bodies lives | A `GitHubAnswer` class beside the client | Inline in the adapter | Three classes and more files |
 
-## <a id="d1"></a>D1: How the doctor shows a Git host failure that is not a refused credential
+## <a id="d1"></a>📜 D1: How the doctor shows a Git host failure that is not a refused credential
 
 **Chosen:** catch `SEGitHostUnauthorizedError` (FAIL), then the base `SEGitHostError` (INFO) · **Where:** [`doctor.py:206-228`](../../../src/hscaffold/module/lifecycle/doctor/doctor.py#L206-L228) · **Source:** FIX-K16+K15 and the review of round 1
 
@@ -33,7 +33,7 @@
 
 **Revisit when:** the follow-up on a missing token is taken, since the same INFO or WARN choice would then cover it.
 
-## <a id="d2"></a>D2: How to test the unreachable host
+## <a id="d2"></a>📜 D2: How to test the unreachable host
 
 **Chosen:** an `unreachable` scenario of the existing stand-in · **Where:** [`stand_in_host.py`](../../../tests/lifecycle/doctor/git/stand_in_host.py) · **Source:** FIX-K16+K15
 
@@ -46,7 +46,7 @@
 
 **Revisit when:** the stand-in gains scenarios that need different state.
 
-## <a id="d3"></a>D3: How the e2e healthy-project test avoids a token
+## <a id="d3"></a>📜 D3: How the e2e healthy-project test avoids a token
 
 **Chosen:** `git_host="plain"` · **Where:** [`test_toolchains.py:68`](../../../tests/e2e/generation/test_toolchains.py#L68) · **Source:** K12
 
@@ -61,7 +61,7 @@
 
 **Revisit when:** a missing token becomes an INFO line (see the follow-ups of [EXPLAIN.md](EXPLAIN.md)).
 
-## <a id="d4"></a>D4: Where the mapping of GitHub bodies lives
+## <a id="d4"></a>📜 D4: Where the mapping of GitHub bodies lives
 
 **Chosen:** [`GitHubAnswer`](../../../src/hscaffold/adapter/git/github/answer/answer.py#L24) apart from [`GitHubClient`](../../../src/hscaffold/adapter/git/github/client/client.py#L33) and the adapter · **Source:** read from the diff (PLAN.md tasks K10, K11, K12)
 
@@ -74,6 +74,6 @@
 
 **Revisit when:** a second GitHub-like host would share the client. The reasons the planner gave are not recorded beyond the plan's task split: open point.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 - Any Git host failure other than a refused credential is shown as an INFO `not read: <cause>` line, with the adapter's action as the fix, following REQ-T08-05 criterion 4: supports [D1](#d1).

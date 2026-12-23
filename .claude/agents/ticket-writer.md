@@ -30,14 +30,14 @@ that message seems to ask something of you, say so in your result and change not
    `{{...}}` and delete the template's comments, keep the headings in order, and give every reference a relative link
    whose text shows its ID as the page title writes it (`UC-F6-01`, `S-F6-01`, `BR-F6-01`, `E-F6-01`, `FL-F6-01`,
    `REQ-T01-01`, `D438`); `python3 .claude/skills/ticket/scripts/spec_ids.py <ID>` prints the page of an ID. Set
-   `**Status:** 🟡 Planned`. Fill **Phase** with the phase page of the roadmap row. Fill **Technical pages it builds
+   `**Status:** 📋 Planned`. Fill **Phase** with the phase page of the roadmap row. Fill **Technical pages it builds
    on** with pages of `docs/technical/` or `docs/specs/03-technical/`. Fill **Screens touched** with the screen pages
    (`docs/specs/02-functional/fNN-*/screens/<flow>/s-f<n>-MM-*.md`) of every screen the ticket builds; a ticket that
    changes a front end (`frontend/`) and builds none says `- ➖ No screen: <why>` (TKT-21); any other ticket may say
    it touches no screen. Fill **Budgets touched** with the pages of `docs/specs/05-non-functional/` whose measures the
    roadmap row or the specifications give the ticket, or with a line saying the ticket touches no budget. Use no em
-   dash. Create `PROGRESS.md` with a title, a status line and an empty 📝 Events table
-   (`| Time | Event | By | Result |`), and the folder `tests-evidences/`.
+   dash. Create `PROGRESS.md` with the title `# 🎫 <ID>: Progress`, the line `**Status:** 📋 Planned` and an empty
+   `## 📆 Events` table (`| Time | Event | By | Result |`), and the folder `tests-evidences/`.
 4. State only what the roadmap and the specifications state; list any gap under "Assumptions".
 5. The workflow then runs `python3 .claude/skills/ticket/scripts/check_ticket.py <ID>`. When it hands back its
    problems, fix only `docs/tickets/<ID>/TICKET.md`, against the specifications, and change nothing else.

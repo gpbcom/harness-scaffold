@@ -19,7 +19,7 @@ class TestCoverageFilePage:
         rows: List[Tuple[str, int, str, List[str]]] = []
         group = 0
         for line in self.PAGE.read_text(encoding="utf-8").splitlines():
-            heading = re.match(r"^## ([0-9]+)\. ", line)
+            heading = re.match(r"^## (?:[^0-9A-Za-z ]+ )?([0-9]+)\. ", line)
             if heading:
                 group = int(heading.group(1))
                 continue

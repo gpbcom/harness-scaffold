@@ -1,4 +1,4 @@
-# T5.22: Plan questions: `covers`, the data model and the Compose file
+# 🎫 T5.22: Plan questions: `covers`, the data model and the Compose file
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - Each question lists its options with the recommended one first. With no terminal, or once the plan is approved, each question is one warning line and the exit code stays success.
 - An answer is applied only after an explicit yes. It rewrites [`PLAN.md`](PLAN.md) (still awaiting approval) and records an event in [`PROGRESS.md`](PROGRESS.md). A kept question is recorded and not raised again.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **The plan field:** a task has an optional `covers` list, validated like its other lists, in [`src/hscaffold/model/engine/orchestrator/run/graph/task/task.py:61`](../../../src/hscaffold/model/engine/orchestrator/run/graph/task/task.py#L61), and the planner's prompt asks for it in [`src/hscaffold/conf/templates/ticket/planner.md:19`](../../../src/hscaffold/conf/templates/ticket/planner.md#L19).
 2. **The catalogue:** the path patterns and requirement prefixes are data, the `plan-questions` section of [`src/hscaffold/conf/app.yaml:6706`](../../../src/hscaffold/conf/app.yaml#L6706), validated by [`src/hscaffold/model/module/ticket/plan/catalog/catalog.py:17`](../../../src/hscaffold/model/module/ticket/plan/catalog/catalog.py#L17) (patterns at line 50, requirement prefixes A to Z at lines [41](../../../src/hscaffold/model/module/ticket/plan/catalog/catalog.py#L41) and [75](../../../src/hscaffold/model/module/ticket/plan/catalog/catalog.py#L75)). `read_catalog` loads it in [`detection.py:221`](../../../src/hscaffold/module/ticket/plan/question/detection/detection.py#L221).
@@ -31,7 +31,7 @@ flowchart LR
     A --> P[PLAN.md and PROGRESS.md]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -98,13 +98,13 @@ uv run pytest tests/module/ticket/plan/question -n 2
 uv run pytest tests/convention -n 2
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 19246 passed, 21 skipped.
 - [mypy](tests-evidences/mypy.txt), [ruff check](tests-evidences/ruff-check.txt), [ruff format](tests-evidences/ruff-format.txt): clean.
 - [Onto develop](tests-evidences/onto-develop.txt), [plan view](tests-evidences/plan-view.txt), [planner facts](tests-evidences/planner-facts.md), [structure with open tickets](tests-evidences/structure-with-open-tickets.txt), [ticket refs](tests-evidences/ticket-refs.txt) and [verdict](tests-evidences/verdict.json).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - Every non-string or `None` value of a question's `kind`, `subject`, `finding` and `options` raises that field's own exception, as `PlanTask` does.
 - Options that are not members, not strings or repeated raise the options exception; a non-string task id raises the task-ids exception.

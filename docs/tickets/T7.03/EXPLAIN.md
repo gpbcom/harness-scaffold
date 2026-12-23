@@ -1,4 +1,4 @@
-# T7.03: Rules of the linter and formatter configuration
+# 🎫 T7.03: Rules of the linter and formatter configuration
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - A setting that holds a secret is hidden, never copied. The same rule from several files is one rule with all its sources.
 - A file that was found but not read (no reader, or not parsable) is listed as not read, with its cause.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **The step starts:** `LinterStep` has the stage `LINTER`, and `perform` stops with a warning when the state holds no scan, in [`src/hscaffold/module/adoption/linter/step/step.py:117`](../../../src/hscaffold/module/adoption/linter/step/step.py#L117).
 2. **Packs are loaded:** `_packs` builds each language pack by its registered name through the scan's `PluginRoll`, and drops the languages whose pack failed to load, in [`src/hscaffold/module/adoption/linter/step/step.py:97`](../../../src/hscaffold/module/adoption/linter/step/step.py#L97).
@@ -35,7 +35,7 @@ flowchart LR
     Out --> View[LinterView]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -137,14 +137,14 @@ uv run pytest tests/model/extension/pack tests/model/module/adoption/linter -n 2
 uv run mypy src/hscaffold
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 24496 passed, 30 skipped.
 - [mypy](tests-evidences/mypy.txt): no issues in 3559 files.
 - [ruff check](tests-evidences/ruff-check.txt) and [ruff format](tests-evidences/ruff-format.txt): passed.
 - [Merged onto develop](tests-evidences/onto-develop.txt), [verdict](tests-evidences/verdict.json), [ticket refs](tests-evidences/ticket-refs.txt).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 None.
 

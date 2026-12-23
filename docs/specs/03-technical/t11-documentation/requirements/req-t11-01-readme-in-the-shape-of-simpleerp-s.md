@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 Harness-Scaffold must have a `README.md` in the shape of SimpleERP's root README, with the logo that the owner provides ([D23](../../../06-decisions/distribution/d23-logo-provided-by-the-owner.md)) and a placeholder until then, a header that says the tool is battle tested because SimpleERP is built with it ([D31](../../../06-decisions/distribution/d31-repository-description-and-topics.md)), and its generated projects must start with a README of the same shape.
 
-## Why
+## 💭 Why
 
 The README is the first page of an open-source tool. The owner asked for a professional one in the shape of SimpleERP's ([D10](../../../06-decisions/product/d10-init-creates-the-harness-and-the-skeleton.md): `init` creates a README in that shape in the skeleton). The same shape for the tool and for the projects it generates shows the standard it sells.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given the README, when it is read, then it has, in this order (Proposed, from SimpleERP's root README): a centred header (logo, title with an emoji, badges for what the tool really uses, a one-paragraph pitch with the key words in bold, a `> [!NOTE]` status callout); a table of contents; Overview; Key features; Architecture; Quick start (prerequisites, install, first run); Roadmap; How it is built; Project structure; Testing and quality; Documentation; Contributing; Security; Licence; a centred footer.
 2. Given the Architecture section, when it is read, then it holds at least one Mermaid diagram of the engine, the packs and the adapters.
@@ -25,26 +25,26 @@ The README is the first page of an open-source tool. The owner asked for a profe
 9. Given the README header, when it is read, then its pitch is the description of [D31](../../../06-decisions/distribution/d31-repository-description-and-topics.md), which says the tool is battle tested and used to build SimpleERP, and the Overview links SimpleERP as the project it was proven on.
 10. Given `.github/repository.yaml` (Proposed), when the release pipeline runs, then the repository's description and its 20 topics are those of the file, `sdlc`, `bmad-method` and `spec-driven-development` among them, and a check fails when the GitHub page and the file differ.
 
-## Measure
+## 📊 Measure
 
 Sections present and in order: 16 of 16 (the list of criterion 1). README check: 0 findings. Links that do not resolve: 0. Repository topics matching `.github/repository.yaml`: 20 of 20.
 
-## Priority
+## 🚦 Priority
 
 Must: the skeleton is built in P0 (T0.11) and completed in P9 (T9.11).
 
-## Capabilities served
+## 🔗 Capabilities served
 
 [T11 Documentation](../../../03-technical/t11-documentation/README.md) is the capability. It serves [F1 Project setup](../../../02-functional/f01-project-setup/README.md) (the generated README) and every reader of the repository. It reaches the owner's logo ([D23](../../../06-decisions/distribution/d23-logo-provided-by-the-owner.md)).
 
-## Tests
+## 🧪 Tests
 
 - A test that parses the README headings against the expected list, and one that resolves every relative link and every anchor.
 - A Mermaid parse of every block.
 - A test that the README header holds the description of `.github/repository.yaml`, and a release-pipeline check that the repository's description and topics match the file (Proposed).
 - A test on a project generated from the sample `harness.yaml`, which runs the same README check on its README.
 
-## Open questions
+## ❓ Open questions
 
 None. The owner provides the logo ([D23](../../../06-decisions/distribution/d23-logo-provided-by-the-owner.md)); the README stays with the placeholder until then.
 

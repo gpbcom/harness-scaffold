@@ -1,4 +1,4 @@
-# T6.01: Board created from the roadmap
+# 🎫 T6.01: Board created from the roadmap
 
 **Plan:** 🟢 Approved
 
@@ -9,21 +9,21 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [UC-F6-01](../../specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-01-create-the-board-from-the-roadmap.md)
-- [BR-F6-05](../../specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-05-one-board-item-per-phase-epic-and-ticket.md)
-- [E-F6-01](../../specs/02-functional/f06-board-gitflow-and-release/data/e-f6-01-board-item.md)
-- [REQ-T04-06](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-06-no-tool-the-roadmap-in-files-only.md)
+- [📝 UC-F6-01](../../specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-01-create-the-board-from-the-roadmap.md)
+- [📏 BR-F6-05](../../specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-05-one-board-item-per-phase-epic-and-ticket.md)
+- [🗃️ E-F6-01](../../specs/02-functional/f06-board-gitflow-and-release/data/e-f6-01-board-item.md)
+- [📌 REQ-T04-06](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-06-no-tool-the-roadmap-in-files-only.md)
 - [📏 BR-F6-06 Columns map to each tool's own states](../../specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-06-columns-map-to-each-tool-s-own-states.md)
 - [📏 BR-F6-02 Moving a card never changes a tracked file](../../specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-02-moving-a-card-never-changes-a-tracked-file.md)
 - [📌 REQ-T04-05 Columns mapped in `harness.yaml`](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-05-columns-mapped-in-harness-yaml.md)
 - [🏗️ Project-management tool interface](../../technical/interfaces/pm-tool.md#operations)
-- [S-F6-01](../../specs/02-functional/f06-board-gitflow-and-release/screens/s-f6-01-board-in-the-terminal.md)
+- [🖥️ S-F6-01](../../specs/02-functional/f06-board-gitflow-and-release/screens/s-f6-01-board-in-the-terminal.md)
 - [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
 - [🔁 Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
 - [🔐 Security](../../specs/05-non-functional/security.md#measure)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T6.01 builds `hscaffold board create`. The command reads the roadmap's phase pages and ticket graph through the existing `Roadmap` reader. It creates one item per phase, then per epic, then per ticket, through `ProjectToolAdapter`. Each child is linked to its parent, and to a prerequisite where one is already recorded. Every created item is recorded at once in the tracked board file `.hscaffold/board.json`, so a failed run resumes and no item is ever created twice. With `project-management.tool: none` the command creates nothing, says the roadmap stays in files, and exits zero. `--dry-run` prints the counts and makes no write call.
 
@@ -39,7 +39,7 @@ All new code sits in the roadmap's folders: `src/hscaffold/module/board/board/` 
 
 One file is held by an open ticket: `src/hscaffold/command/README.md` belongs to T6.08. TKT-29 requires a ticket that changes `command/` to update it, so K13 owns it and T6.01 waits for T6.08 to finish before it can start. Every other file in this plan is held by no open ticket.
 
-## Assumptions
+## 🧐 Assumptions
 
 - `hscaffold board refresh`, the paths `.hscaffold/board.json` and `.git/hscaffold/board-items.json`, the `project-management.*` key names and the `--dry-run` option are Proposed in UC-F6-01. The roadmap row names only `board create`, so `refresh` is not built here, and the Proposed names are followed as the most conservative option.
 - The roadmap row says the adapter is a "stand-in tool per adapter" and the use case lists GitHub Projects, Jira and GitLab; the ticket builds the creation against the adapter interface and tests it on stand-ins, with no real tool.
@@ -66,7 +66,7 @@ One file is held by an open ticket: `src/hscaffold/command/README.md` belongs to
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -93,7 +93,7 @@ One file is held by an open ticket: `src/hscaffold/command/README.md` belongs to
 | 5 | [K12](#k12) CreateCommand and its registration in the board group | 🐍 implementer | [K06](#k06), [K11](#k11) | [K13](#k13) |
 | 6 | [K13](#k13) READMEs of module/board, model/module/board and command | 📝 doc-writer | [K07](#k07), [K11](#k11), [K12](#k12) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -149,7 +149,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the BoardRecord and BoardRegister models
 
@@ -649,9 +649,9 @@ class BoardOutline:
 **Brief:**
 
 Build `BoardFile`, the one class that reads and writes the tracked board file, so that K03's tests pass. Specifications:
-- [UC-F6-01](docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-01-create-the-board-from-the-roadmap.md): 'Files written' and error flow 8a.
-- [E-F6-01](docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-01-board-item.md): 'Where it is stored' and 'Format and validation'.
-- [BR-F6-02](docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-02-moving-a-card-never-changes-a-tracked-file.md).
+- [📝 UC-F6-01](docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-01-create-the-board-from-the-roadmap.md): 'Files written' and error flow 8a.
+- [🗃️ E-F6-01](docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-01-board-item.md): 'Where it is stored' and 'Format and validation'.
+- [📏 BR-F6-02](docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-02-moving-a-card-never-changes-a-tracked-file.md).
 - The [platforms](docs/specs/05-non-functional/platforms.md) and [security](docs/specs/05-non-functional/security.md) budgets: the bytes are identical on Windows, macOS and Linux, and no content or secret is logged.
 
 Follow AGENT.md: one class per entity, so reading and writing are methods of `BoardFile`. Open files with `encoding="utf-8"` and `newline="\n"` on writing. Use the two banners and Google docstrings. Log `ERROR` just before each raise with only the path and `type(error).__name__`, and keep the cause with `from error`. Keep constants as `ClassVar`s. Tests: `tests/module/board/board/file/test_file.py` (K03).
@@ -691,12 +691,12 @@ class BoardFile: reads and writes the tracked board file.
 **Brief:**
 
 Build `BoardCreation`, the flow of `hscaffold board create`, so that K05's tests pass. Specifications:
-- [UC-F6-01](docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-01-create-the-board-from-the-roadmap.md): main flow, alternative flows 5a and 6a, error flows 2a, 3b, 3c, 6c and 8a.
-- [BR-F6-05](docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-05-one-board-item-per-phase-epic-and-ticket.md): never an item twice.
-- [BR-F6-02](docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-02-moving-a-card-never-changes-a-tracked-file.md).
-- [BR-F6-06](docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-06-columns-map-to-each-tool-s-own-states.md) and [REQ-T04-05](docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-05-columns-mapped-in-harness-yaml.md). The adapter keeps its own columns: this ticket passes no mapping and moves no card, as the mapping is T6.02's.
-- [REQ-T04-06](docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-06-no-tool-the-roadmap-in-files-only.md).
-- [E-F6-01](docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-01-board-item.md).
+- [📝 UC-F6-01](docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-01-create-the-board-from-the-roadmap.md): main flow, alternative flows 5a and 6a, error flows 2a, 3b, 3c, 6c and 8a.
+- [📏 BR-F6-05](docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-05-one-board-item-per-phase-epic-and-ticket.md): never an item twice.
+- [📏 BR-F6-02](docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-02-moving-a-card-never-changes-a-tracked-file.md).
+- [📏 BR-F6-06](docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-06-columns-map-to-each-tool-s-own-states.md) and [REQ-T04-05](docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-05-columns-mapped-in-harness-yaml.md). The adapter keeps its own columns: this ticket passes no mapping and moves no card, as the mapping is T6.02's.
+- [📌 REQ-T04-06](docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-06-no-tool-the-roadmap-in-files-only.md).
+- [🗃️ E-F6-01](docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-01-board-item.md).
 - The [project-management interface](docs/technical/interfaces/pm-tool.md#operations): read `src/hscaffold/extension/adapter/pm/tool.py`.
 - The [reliability](docs/specs/05-non-functional/reliability-and-repeatability.md) and [security](docs/specs/05-non-functional/security.md) budgets: a failed run resumes, and no credential is printed, logged or written.
 
@@ -822,7 +822,7 @@ No graph is drawn, and no `.graphify/` folder is touched (TKT-29, TKT-16). Every
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

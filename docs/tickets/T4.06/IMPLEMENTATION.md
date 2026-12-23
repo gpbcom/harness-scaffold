@@ -1,8 +1,8 @@
-# T4.06: Implementation choices
+# 🎫 T4.06: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - The adapter implements `GitHostAdapter` of T4.02, whose constructor takes `(config, caller)` and which answers a missing capability with a `Degradation` ([`src/hscaffold/adapter/git/host.py`](../../../src/hscaffold/adapter/git/host.py)).
 - Every hosting call answers "off" with its feature name, once per run, and the contract suite runs offline on a local bare repository (acceptance criteria 1, 3 and 7 of [TICKET.md](TICKET.md)).
@@ -11,20 +11,20 @@
 - An adapter never imports another adapter, and a plain remote has no branch protection behind the long-lived-branch guard of the base class.
 - The plan was approved with its assumptions ([PLAN.md](PLAN.md)).
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | How Git is run | `GitCommandFactory` driven by `asyncio.run` on a one-worker thread | `subprocess.run` in the adapter | A thread per call, for convention-clean code |
-| [D2](#d2) | Where the Git calls live | `PlainRepository` beside the adapter | Everything in the adapter | One more class and folder |
-| [D3](#d3) | What an off answer is and how it is reported | `off()` with `INFO` once per feature per instance, never `degrade()` | `degrade()` for every call | The report is per instance, not per run of the engine |
-| [D4](#d4) | A push with no remote | A `Degradation` with `off` false, nothing raised | Raising an error | A caller must read the answer |
-| [D5](#d5) | Branch names reaching Git | `check-ref-format` then the full `refs/heads/` reference | Trusting the base class guard alone | One extra Git call per push or delete |
-| [D6](#d6) | The done check | Local branch before the remote one, `merge-base --is-ancestor` | Remote first, or a squash-aware check | A squash merge, or a merge only on the remote, reads "not merged" |
-| [D7](#d7) | Which remote | `origin`, else the first by name | Ask the person, or fail on several | A guess where the specifications are silent |
-| [D8](#d8) | Offline proof | Block non-loopback Python sockets | Block every socket | Git's own process is not watched |
+| [📜 D1](#d1) | How Git is run | `GitCommandFactory` driven by `asyncio.run` on a one-worker thread | `subprocess.run` in the adapter | A thread per call, for convention-clean code |
+| [📜 D2](#d2) | Where the Git calls live | `PlainRepository` beside the adapter | Everything in the adapter | One more class and folder |
+| [📜 D3](#d3) | What an off answer is and how it is reported | `off()` with `INFO` once per feature per instance, never `degrade()` | `degrade()` for every call | The report is per instance, not per run of the engine |
+| [📜 D4](#d4) | A push with no remote | A `Degradation` with `off` false, nothing raised | Raising an error | A caller must read the answer |
+| [📜 D5](#d5) | Branch names reaching Git | `check-ref-format` then the full `refs/heads/` reference | Trusting the base class guard alone | One extra Git call per push or delete |
+| [📜 D6](#d6) | The done check | Local branch before the remote one, `merge-base --is-ancestor` | Remote first, or a squash-aware check | A squash merge, or a merge only on the remote, reads "not merged" |
+| [📜 D7](#d7) | Which remote | `origin`, else the first by name | Ask the person, or fail on several | A guess where the specifications are silent |
+| [📜 D8](#d8) | Offline proof | Block non-loopback Python sockets | Block every socket | Git's own process is not watched |
 
-## <a id="d1"></a>D1: How Git is run
+## <a id="d1"></a>📜 D1: How Git is run
 
 **Chosen:** `GitCommandFactory` driven by `asyncio.run` on a one-worker thread · **Where:** [`src/hscaffold/adapter/git/plain/repository/repository.py:60-98`](../../../src/hscaffold/adapter/git/plain/repository/repository.py#L60-L98) · **Source:** [PLAN.md](PLAN.md), brief of K04
 
@@ -37,7 +37,7 @@
 
 **Revisit when:** the adapter methods become async, so no thread is needed.
 
-## <a id="d2"></a>D2: Where the Git calls live
+## <a id="d2"></a>📜 D2: Where the Git calls live
 
 **Chosen:** a `PlainRepository` class · **Where:** [`src/hscaffold/adapter/git/plain/repository/repository.py:22`](../../../src/hscaffold/adapter/git/plain/repository/repository.py#L22) · **Source:** [PLAN.md](PLAN.md)
 
@@ -50,7 +50,7 @@
 
 **Revisit when:** another adapter needs the same Git calls.
 
-## <a id="d3"></a>D3: What an off answer is and how it is reported
+## <a id="d3"></a>📜 D3: What an off answer is and how it is reported
 
 **Chosen:** `off()` returns `Degradation(off=True)`, logs `INFO` once per feature on one instance, `DEBUG` after · **Where:** [`src/hscaffold/adapter/git/plain/plain.py:238-263`](../../../src/hscaffold/adapter/git/plain/plain.py#L238-L263) · **Source:** [PLAN.md](PLAN.md) assumptions
 
@@ -64,7 +64,7 @@
 
 **Revisit when:** `board publish` or `doctor` need a report across adapters.
 
-## <a id="d4"></a>D4: A push with no remote
+## <a id="d4"></a>📜 D4: A push with no remote
 
 **Chosen:** a `Degradation` with `off` false, via `degrade()` · **Where:** [`src/hscaffold/adapter/git/plain/plain.py:133-166`](../../../src/hscaffold/adapter/git/plain/plain.py#L133-L166) · **Source:** [PLAN.md](PLAN.md)
 
@@ -77,7 +77,7 @@
 
 **Revisit when:** the later command that publishes decides its exit code.
 
-## <a id="d5"></a>D5: Branch names reaching Git
+## <a id="d5"></a>📜 D5: Branch names reaching Git
 
 **Chosen:** `git check-ref-format` on `refs/heads/<branch>`, then the full reference on both sides of the push · **Where:** [`src/hscaffold/adapter/git/plain/repository/repository.py:113-128`](../../../src/hscaffold/adapter/git/plain/repository/repository.py#L113-L128) · **Source:** review round 1 (blocking fix)
 
@@ -90,7 +90,7 @@
 
 **Revisit when:** the already merged push class for GitHub gets the same fix (recorded in [PROGRESS.md](PROGRESS.md)).
 
-## <a id="d6"></a>D6: The done check
+## <a id="d6"></a>📜 D6: The done check
 
 **Chosen:** resolve each name locally, else as `<remote>/<name>`; test with `merge-base --is-ancestor` · **Where:** [`src/hscaffold/adapter/git/plain/plain.py:279-321`](../../../src/hscaffold/adapter/git/plain/plain.py#L279-L321) · **Source:** [PLAN.md](PLAN.md); the review keeps the order as the plan pins it
 
@@ -104,7 +104,7 @@
 
 **Revisit when:** the person decides the order (open point in the review).
 
-## <a id="d7"></a>D7: Which remote
+## <a id="d7"></a>📜 D7: Which remote
 
 **Chosen:** `origin`, else the first remote by name · **Where:** [`src/hscaffold/adapter/git/plain/repository/repository.py:154-176`](../../../src/hscaffold/adapter/git/plain/repository/repository.py#L154-L176) · **Source:** [PLAN.md](PLAN.md) assumptions
 
@@ -117,7 +117,7 @@
 
 **Revisit when:** the specifications name a remote setting.
 
-## <a id="d8"></a>D8: Offline proof
+## <a id="d8"></a>📜 D8: Offline proof
 
 **Chosen:** the `offline` fixture refuses connections to non-loopback addresses · **Where:** [`tests/contract/git/host/plain/conftest.py:103-129`](../../../tests/contract/git/host/plain/conftest.py#L103-L129) · **Source:** [PLAN.md](PLAN.md), then the review fix
 
@@ -130,7 +130,7 @@
 
 **Revisit when:** a remote is not a local path in the tests.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 - Once per run means once per adapter instance: supports [D3](#d3).
 - `pipeline_files` answers off rather than an empty list: supports [D3](#d3).

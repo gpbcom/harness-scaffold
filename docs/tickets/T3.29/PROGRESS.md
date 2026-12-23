@@ -1,14 +1,14 @@
-# T3.29: Progress
+# 🎫 T3.29: Progress
 
-**Status:** 🟡 Planned
+**Status:** 📋 Planned
 
 <!-- ticket:specs -->
 ## 📚 Specifications
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T07-07](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-07-three-way-merge-of-an-overridden-managed-file.md#statement)
-- [BR-F3-10](../../specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-10-an-overridden-managed-file-is-merged-three-ways.md#statement)
+- [📌 REQ-T07-07](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-07-three-way-merge-of-an-overridden-managed-file.md#statement)
+- [📏 BR-F3-10](../../specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-10-an-overridden-managed-file-is-merged-three-ways.md#statement)
 - [📏 BR-F3-10 An overridden managed file is merged three ways](../../specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-10-an-overridden-managed-file-is-merged-three-ways.md)
 - [📌 REQ-T07-07 Three-way merge of an overridden managed file](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-07-three-way-merge-of-an-overridden-managed-file.md)
 - [📏 BR-F3-02 An override is never overwritten](../../specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-02-an-override-is-never-overwritten.md)
@@ -20,9 +20,9 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📌 REQ-T07-03 Overrides merged at every generation](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-03-overrides-merged-at-every-generation.md)
 - [📌 REQ-T07-06 Preview of every change](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-06-preview-of-every-change.md)
 - [📜 D47 V2 keeps today's behaviour and asks when in doubt](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
-- [🔁 Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
-- [REQ-T07-08](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-08-changes-a-project-needs-come-as-one-previewed-change-set.md)
+- [Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
+- [Platforms](../../specs/05-non-functional/platforms.md#measure)
+- [📌 REQ-T07-08](../../specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-08-changes-a-project-needs-come-as-one-previewed-change-set.md)
 <!-- /ticket:specs -->
 
 ## 🔜 Follow-ups
@@ -38,7 +38,7 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 | src/hscaffold/managed/README.md | The IMPORTANT note says `OverrideMerge` runs 'in `Generation` and init'. It actually runs through `OverrideFolder`, which the render steps call: `module/setup/generation/step/render/render.py` for init and `module/lifecycle/upgrade/scope_render.py` for upgrade. The `Generation` class does not call it. Name the render steps instead. |
 | src/hscaffold/module/lifecycle/README.md | Step 4 says a drifted file 'is skipped' as if `UpgradeMerge` skipped it. The skip is in `Upgrade._offered` (upgrade/upgrade.py), and `UpgradeMerge.merges` does not check for drift. Say which class does it. The Mermaid labels could also be clearer: 'yes, no overlap' could read 'taken: no overlap, resolution on disk'. |
 
-## 📝 Events
+## 📆 Events
 
 | Time | Event | By | Result |
 | --- | --- | --- | --- |

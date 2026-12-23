@@ -4,27 +4,27 @@
 
 **Status:** ✅ decided by the owner on 2026-12-03
 
-## Context
+## 🗺️ Context
 
 Harness-Scaffold is built from SimpleERP's harness.
 
-## Options
+## ⚖️ Options
 
 The brief states it.
 
-## Choice
+## 🔑 Choice
 
 Once Harness-Scaffold is finished, SimpleERP uses it, its own harness replaced by the engine.
 
-## Decided by
+## 🖋️ Decided by
 
 The owner, in the brief of the founding interview of 2026-12-03 ([record](../../../INTERVIEW.md)).
 
-## Consequences
+## 🌱 Consequences
 
 - The last phase, P10, migrates SimpleERP and removes what becomes redundant.
 
-## Related
+## 🔗 Related
 
 [P10 on the roadmap](../../00-vision/roadmap/README.md)
 

@@ -1,4 +1,4 @@
-# T4.14: Notion adapter
+# 🎫 T4.14: Notion adapter
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - The token is read from the credential store, never written to a file or a log, and a missing one is named without its value.
 - The contract suite of the interface passes against a recorded Notion API served by a local stand-in, and a project without Notion sees no change.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Registration:** the adapter is a `hscaffold.pm_tools` entry point, so the project-management lookup builds it for `notion`, in [`pyproject.toml:33`](../../../pyproject.toml#L33).
 2. **The client reads the token:** each call asks the store for the `notion` credential and refuses with a named, value-free error when it is missing, in [`client.py:145`](../../../src/hscaffold/adapter/pm/notion/client/client.py#L145).
@@ -34,7 +34,7 @@ flowchart LR
     Client --> API[Notion API or stand-in server]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -107,7 +107,7 @@ uv run pytest tests -n 2 --ignore=tests/harness --ignore=tests/ci
 
 The first runs the contract suite on the recorded API, the second the unit tests, the third the whole suite.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 12,960 passed, 16 skipped.
 - [pytest of the harness](tests-evidences/pytest-harness.txt): passed.
@@ -115,7 +115,7 @@ The first runs the contract suite on the recorded API, the second the unit tests
 - [The ticket merged onto develop](tests-evidences/onto-develop.txt), [the structure check with open tickets](tests-evidences/structure-with-open-tickets.txt) and [the reference check](tests-evidences/ticket-refs.txt).
 - [The plan view](tests-evidences/plan-view.txt), [the planner's facts](tests-evidences/planner-facts.md) and [the verdict](tests-evidences/verdict.json).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - The recorded Notion API is a local stand-in server answering recorded JSON: accepted, AGENT.md prefers real local servers to mocks and CI must not call Notion.
 - `project-management.project` holds the database id, and the adapter never creates a database: accepted, Proposed in REQ-T04-10 and the conservative reading.

@@ -4,16 +4,16 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Summary
+## 📑 Summary
 
 From an approved plan to a ticket waiting for the person's push approval and then merged by the host: waves, integration, done check, review, documents, the person's review, one commit and its pull request.
 
-## Personas
+## 👤 Personas
 
-- [U02 Developer](../../../01-users/personas/u02-developer.md)
-- [U01 Team lead](../../../01-users/personas/u01-team-lead.md)
+- [👤 U02 Developer](../../../01-users/personas/u02-developer.md)
+- [👤 U01 Team lead](../../../01-users/personas/u01-team-lead.md)
 
-## Flowchart
+## 🔀 Flowchart
 
 ```mermaid
 flowchart TD
@@ -41,7 +41,7 @@ flowchart TD
     N --> O["Ticket finished"]
 ```
 
-## Sequence diagram
+## 🎬 Sequence diagram
 
 ```mermaid
 sequenceDiagram
@@ -66,7 +66,7 @@ sequenceDiagram
     GH-->>Dev: pull request address
 ```
 
-## Steps
+## 👣 Steps
 
 1. Pass the gate: the plan is approved, the start rule holds and the assignee is verified ([BR-F5-08](../../../02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md), [BR-F5-11](../../../02-functional/f05-tickets/business-rules/br-f5-11-a-verified-assignee-before-a-ticket-is-planned-or-run.md)). The steps that follow are those of the ticket's workflow pack, `default` unless the person chose another ([UC-F5-12](../../../02-functional/f05-tickets/use-cases/uc-f5-12-choose-the-workflow-pack-of-a-ticket.md)), and no pack removes a control of the person ([BR-F5-12](../../../02-functional/f05-tickets/business-rules/br-f5-12-no-workflow-pack-removes-the-person-s-controls.md)).
 2. Run the waves: [UC-F5-04](../../../02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md).
@@ -76,7 +76,7 @@ sequenceDiagram
 6. Finish with one commit and its pull request: [UC-F5-08](../../../02-functional/f05-tickets/use-cases/uc-f5-08-finish-a-ticket-with-one-commit-and-its-pull-request.md).
 7. At any stop, run again to continue: [UC-F5-11](../../../02-functional/f05-tickets/use-cases/uc-f5-11-resume-a-stopped-run.md).
 
-## Errors
+## 🚨 Errors
 
 - A gate failure, a missing or foreign assignee included, stops before any agent starts.
 - A task that fails twice stops the run, keeping the integrated tasks.
@@ -84,7 +84,7 @@ sequenceDiagram
 - A push that fails keeps the commit, and the next run publishes it.
 - Every stop leaves no worktree or temporary file ([BR-F5-04](../../../02-functional/f05-tickets/business-rules/br-f5-04-workers-hand-off-uncommitted-patches-from-their-own-worktrees.md)).
 
-## Open questions
+## ❓ Open questions
 
 - Cost limits of a run: [Q11](../../../07-questions/q11-cost-limits-of-agent-runs.md).
 

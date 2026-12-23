@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Summary
+## 📑 Summary
 
 From an idea or an existing project to a set of specification pages: the person is interviewed on the functional and the technical requirements, reviews and confirms the record `INTERVIEW.md`, and the specifications are generated from the record alone ([UC-F4-04](../../../02-functional/f04-specifications/use-cases/uc-f4-04-generate-the-specifications-from-the-interview-record.md)).
 
-## Personas
+## 👤 Personas
 
 [U05](../../../01-users/personas/u05-product-owner.md), [U01](../../../01-users/personas/u01-team-lead.md), [U03](../../../01-users/personas/u03-maintainer-of-an-existing-project.md) (existing project).
 
-## Flowchart
+## 🔀 Flowchart
 
 ```mermaid
 flowchart TD
@@ -38,7 +38,7 @@ flowchart TD
     M --> F
 ```
 
-## Sequence diagram
+## 🎬 Sequence diagram
 
 ```mermaid
 sequenceDiagram
@@ -64,7 +64,7 @@ sequenceDiagram
     S-->>P: findings, or nothing
 ```
 
-## Steps
+## 👣 Steps
 
 1. **Start.** The person starts the interview, and the skill is rendered if it is missing ([UC-F11-01](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-01-start-the-requirements-interview.md)).
 2. **Propose, on an existing project.** The adoption scan proposes answers, each "(Proposed)" ([UC-F11-07](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-07-interview-the-team-of-an-existing-project.md)).
@@ -76,7 +76,7 @@ sequenceDiagram
 8. **Check.** The generated pages are checked ([UC-F4-03](../../../02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md)).
 9. **Change.** A later change reopens a topic and returns to step 6 ([UC-F11-06](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-06-revisit-a-topic-after-a-change.md)).
 
-## Errors
+## 🚨 Errors
 
 - **Topics still pending at the review:** the review lists them and goes back to the questions ([BR-F11-01](../../../02-functional/f11-requirements-interview/business-rules/br-f11-01-every-topic-is-answered-left-open-or-not-applicable-with-its-reason.md)).
 - **The record is not confirmed:** the generation refuses it and says to confirm it first (Proposed, [BR-F11-06](../../../02-functional/f11-requirements-interview/business-rules/br-f11-06-the-interview-record-is-the-only-input-of-the-generated-specifications.md)).
@@ -84,7 +84,7 @@ sequenceDiagram
 - **The check of the generated pages fails:** the findings go back to the generator ([UC-F4-04](../../../02-functional/f04-specifications/use-cases/uc-f4-04-generate-the-specifications-from-the-interview-record.md)). The record is not changed by it.
 - **The session ends at any step:** the record keeps every answer, and the flow resumes ([UC-F11-04](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-04-pause-and-resume-an-interview.md)).
 
-## Open questions
+## ❓ Open questions
 
 None: [Q6](../../../07-questions/q6-specification-interview-module.md) is answered by [D30](../../../06-decisions/product/d30-requirements-interview-skill.md). The "(Proposed)" items of the steps wait for the owner.
 

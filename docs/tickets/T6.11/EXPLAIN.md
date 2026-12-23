@@ -1,4 +1,4 @@
-# T6.11: Approvals by the people named for them
+# 🎫 T6.11: Approvals by the people named for them
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -10,7 +10,7 @@
 - An agent never approves.
 - A project without a team section records nothing and checks no role; the agent refusal still applies.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **The record:** an approval has a kind, `plan`, `push` or `release` ([`src/hscaffold/model/module/ticket/approval/enums.py`](../../../src/hscaffold/model/module/ticket/approval/enums.py)), and is a frozen model that keeps the time in UTC to the second and checks that the hash is a SHA-256, in [`src/hscaffold/model/module/ticket/approval/record/record.py:24-52`](../../../src/hscaffold/model/module/ticket/approval/record/record.py#L24-L52).
 2. **The file:** `approvals.json` is read item by item, so one invalid record refuses the whole file, in [`src/hscaffold/module/ticket/approval/file/file.py:49-80`](../../../src/hscaffold/module/ticket/approval/file/file.py#L49-L80). A new record is appended after the earlier ones, in [`src/hscaffold/module/ticket/approval/file/file.py:82-102`](../../../src/hscaffold/module/ticket/approval/file/file.py#L82-L102).
@@ -41,7 +41,7 @@ sequenceDiagram
     Flow->>Flow: write the event or print the line
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -124,7 +124,7 @@ The conventions of the repository:
 uv run pytest tests/convention -n 2
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 The checks ran on Linux, on the ticket's changes merged onto `origin/develop`. No Windows or macOS run is among the evidence.
 
@@ -138,7 +138,7 @@ The checks ran on Linux, on the ticket's changes merged onto `origin/develop`. N
 - [Review findings](tests-evidences/review-findings.json): no blocking finding left.
 - [Facts gathered for the planner](tests-evidences/planner-facts.md).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - The host's release job is recognised as a `--local` run in which the host adapter's `CI_FLAG` variable (`GITHUB_ACTIONS`, `GITLAB_CI`, `BITBUCKET_BUILD_NUMBER`) is set. That run's identity is a token or a release user, never the person who approved, so it asks and records nothing. This is the second option the round-1 finding offered, and it keeps BR-F9-03 from crediting someone with an approval they never gave.
 - The flow never commits (BR-F6-03). So on the host, the person's `approvals.json` is kept by the person committing it after the printed instruction, and the flow does not commit it for them.

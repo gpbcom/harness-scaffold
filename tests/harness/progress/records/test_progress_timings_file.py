@@ -34,3 +34,20 @@ class TestProgressTimingsFile:
         assert "old figures" not in text
         assert "<!-- timings -->\nNo workflow run found for T9.08.\n<!-- /timings -->" in text
         assert text.startswith(PROGRESS)
+
+    def test_a_missing_file_starts_with_the_ticket_heading(self, tmp_path: Path) -> None:
+        path = tmp_path / "PROGRESS.md"
+        config = tmp_path / "config"
+        config.mkdir()
+        result = subprocess.run(
+            [sys.executable, str(SCRIPT), "timings", "--ticket", "T9.08", "--write", "--file", str(path)],
+            capture_output=True,
+            text=True,
+            check=False,
+            timeout=60,
+            env={**os.environ, "CLAUDE_CONFIG_DIR": str(config)},
+        )
+        assert result.returncode == 0, result.stderr
+        text = path.read_text(encoding="utf-8")
+        assert text.startswith("# 🎫 T9.08: Progress\n")
+        assert "## ⏱️ Timings" in text

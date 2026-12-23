@@ -1,4 +1,4 @@
-# T2.04: Several packs in one repository
+# 🎫 T2.04: Several packs in one repository
 
 **Plan:** 🟢 Approved
 
@@ -9,21 +9,21 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T02-04](../../specs/03-technical/t02-language-packs/requirements/req-t02-04-several-packs-in-one-repository.md)
-- [E-F3-01](../../specs/02-functional/f03-harness-lifecycle/data/e-f3-01-manifest-of-managed-files.md)
-- [I-T02-01](../../specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md)
+- [📌 REQ-T02-04](../../specs/03-technical/t02-language-packs/requirements/req-t02-04-several-packs-in-one-repository.md)
+- [🗃️ E-F3-01](../../specs/02-functional/f03-harness-lifecycle/data/e-f3-01-manifest-of-managed-files.md)
+- [🔌 I-T02-01](../../specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md)
 - [📜 D3 Language packs](../../specs/06-decisions/product/d3-language-packs.md)
-- [🧩 T2 Language packs](../../specs/03-technical/t02-language-packs/README.md)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md#statement)
+- [⚙️ T2 Language packs](../../specs/03-technical/t02-language-packs/README.md)
+- [Platforms](../../specs/05-non-functional/platforms.md#statement)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T2.04 lets one generation take the files of several language packs. Each pack owns its own folders, and the check runs before anything is written. A new frozen model `PackOwnership` (in `src/hscaffold/models/managed/pack_ownerships/`) holds the folders one pack owns. The default is `["."]`, the whole root, so a single-pack project behaves as before. A new class `PackClaim` (in `src/hscaffold/managed/pack_claims/`) does the check and then hands the batch to the existing `Generation`. The check refuses, in this order: packs whose folders overlap (exit 2), two files on one path once case is ignored, naming both packs and the file (exit 2, REQ-T02-04 criterion 2, NFR-PLAT-03), and a pack file outside the pack's folders (exit 1). The existing manifest already records the pack that made each file, so criterion 3 follows from the generation. The three new errors are added to the existing `generation_errors.py`, because `managed/exceptions/` already holds 5 of 5 Python files. Six test-writer tasks come first: the model, the errors, `PackClaim` itself, then in `tests/packs/several_packs/` the pack-clash, manifest and single-pack-unchanged test (criteria 2 to 4), the mixed Python and TypeScript project with its commands (criterion 1), and the no-other-pack import test (criterion 5). Three implementer tasks follow, then two doc-writer tasks for the READMEs and graphs of `src/hscaffold/models/managed` and `src/hscaffold/managed`. No task touches `pyproject.toml`, `uv.lock`, a container README or `src/hscaffold/packs/`.
 
-## Assumptions
+## 🧐 Assumptions
 
-- [Q7](../../specs/07-questions/q7-several-language-packs-in-one-project.md) is open, so several packs in one project is a proposal: built behind the pack interface, with single-pack projects unchanged.
+- [❓ Q7](../../specs/07-questions/q7-several-language-packs-in-one-project.md) is open, so several packs in one project is a proposal: built behind the pack interface, with single-pack projects unchanged.
 - The folders each pack owns (`backend/` and `frontend/`) are Proposed in REQ-T02-04, so they are defaults, not a rule.
 - The roadmap names no business rule or use case for this ticket, so the criteria cite REQ-T02-04, I-T02-01 and E-F3-01.
 - Exit code 2 for a pack clash follows REQ-T02-04 criterion 2.
@@ -50,7 +50,7 @@ T2.04 lets one generation take the files of several language packs. Each pack ow
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -74,7 +74,7 @@ T2.04 lets one generation take the files of several language packs. Each pack ow
 | 4 | [K11](#k11) README and graph of src/hscaffold/managed | 📝 doc-writer | [K08](#k08), [K09](#k09) | none |
 | 2 | [K12](#k12) TypeScript pack: pnpm 11+ build approval in pnpm-workspace.yaml | 🐍 implementer | [K05](#k05) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -118,7 +118,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the PackOwnership model
 
@@ -701,7 +701,7 @@ Interface (the tests and the code meet on it): Existing class `hscaffold.packs.t
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

@@ -1,4 +1,4 @@
-# T1.12 plan
+# 🎫 T1.12 plan
 
 **Plan:** 🟢 Approved
 
@@ -9,9 +9,9 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T05-08](../../specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-08-antigravity-cli.md)
-- [I-T05-01](../../specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md)
-- [REQ-T05-07](../../specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)
+- [📌 REQ-T05-08](../../specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-08-antigravity-cli.md)
+- [🔌 I-T05-01](../../specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md)
+- [📌 REQ-T05-07](../../specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)
 - [📌 REQ-T05-06 Project and global scopes](../../specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-06-project-and-global-scopes.md)
 - [📌 REQ-T13-09 Every chosen AI coding tool is configured fully](../../specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-09-every-chosen-ai-coding-tool-is-configured-fully.md)
 - [📝 UC-F3-03 Install the AI coding tool files at project or global scope](../../specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-03-install-the-ai-coding-tool-files-at-project-or-global-scope.md)
@@ -19,14 +19,14 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [🗃️ E-F3-03 Installation scope](../../specs/02-functional/f03-harness-lifecycle/data/e-f3-03-installation-scope.md)
 - [📜 D24 Project or global scope for the AI coding tool](../../specs/06-decisions/product/d24-project-or-global-scope.md)
 - [🔌 I-T01-03 Registry of packs and adapters](../../specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md)
-- [🤖 T5 AI coding tool adapters](../../specs/03-technical/t05-ai-coding-tool-adapters/README.md)
+- [⚙️ T5 AI coding tool adapters](../../specs/03-technical/t05-ai-coding-tool-adapters/README.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T1.12 is planned as 16 tasks in 5 waves. Wave 1 has eight test-writer tasks, one per behaviour: the new ANTIGRAVITY member of AiToolId, AntigravityOutputReader (including output lost when piped), AntigravityRuleCheck (rule front matter Antigravity CLI would drop silently), the adapter's scopes, paths and files, its headless `agy -p` command and availability, its lacks with the CI sign-in lack and the user settings left untouched, the templates with their generation and manifest at both scopes, and the contract suite with the registry finding `antigravity`. Wave 2 has three implementer tasks: the enum member, the output reader and the rule check. Wave 3 has the adapter, plus the README of src/hscaffold/models/config. Wave 4 has the templates and their catalogue. Wave 5 has the registration in pyproject.toml with uv.lock in one small task, beside the README of the antigravity adapter and of src/hscaffold/adapters/ai, each with its .graphify folder. Files follow the sibling-folders layout: outputs/, rules/ and templates/ under src/hscaffold/adapters/ai/antigravity/, and the tests under tests/adapters/ai/antigravity/, where the antigravity_adapter/ test folder holds exactly five files. The ticket needs four files outside its two areas: the AiToolId enum, its test, the models/config README, and the pyproject.toml/uv.lock pair. No open ticket holds any of them.
 
-## Assumptions
+## 🧐 Assumptions
 
 - Existing TICKET.md and PROGRESS.md were complete and kept unchanged; I did not run check_ticket.py.
 - The adapter is Proposed until Q14 is answered, and Q14 is still open: the ticket follows REQ-T05-08 as written.
@@ -52,7 +52,7 @@ T1.12 is planned as 16 tasks in 5 waves. Wave 1 has eight test-writer tasks, one
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -80,7 +80,7 @@ T1.12 is planned as 16 tasks in 5 waves. Wave 1 has eight test-writer tasks, one
 | 4 | [K13](#k13) Antigravity CLI templates and their catalogue | 🐍 implementer | [K07](#k07), [K09](#k09), [K11](#k11), [K12](#k12) | [K15](#k15) |
 | 5 | [K15](#k15) READMEs of the Antigravity adapter and of the AI adapters folder | 📝 doc-writer | [K10](#k10), [K11](#k11), [K12](#k12), [K13](#k13) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -136,7 +136,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests: AiToolId names antigravity
 
@@ -906,7 +906,7 @@ Then update src/hscaffold/adapters/ai/README.md so that it lists the Antigravity
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

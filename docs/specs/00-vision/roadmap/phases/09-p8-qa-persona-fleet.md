@@ -51,8 +51,8 @@ A sprint groups tickets for reading, with no fixed length or dates. A ticket sta
 
 | Sprint | Tickets | Sprint goal | What can be shown |
 | --- | --- | --- | --- |
-| [S21](#s21) | T8.01 Fleet contracts · T8.02 Personas from the specifications · T8.03 Scenarios of a release · T8.04 Isolated runner | From the specifications to a run in isolation | A sample project's specifications give personas and scenarios, and a run starts in a runner that cannot reach the code or a non-allowed host |
-| [S22](#s22) | T8.05 Deterministic verdicts · T8.06 Reports and bugs filed through the project-management adapter · T8.07 Replay of a reported bug | Verdicts, reports and replay | The [demo](#demo) of this page |
+| [🗓️ S21](#s21) | T8.01 Fleet contracts · T8.02 Personas from the specifications · T8.03 Scenarios of a release · T8.04 Isolated runner | From the specifications to a run in isolation | A sample project's specifications give personas and scenarios, and a run starts in a runner that cannot reach the code or a non-allowed host |
+| [🗓️ S22](#s22) | T8.05 Deterministic verdicts · T8.06 Reports and bugs filed through the project-management adapter · T8.07 Replay of a reported bug | Verdicts, reports and replay | The [demo](#demo) of this page |
 
 **Total: 7 tickets** (S21 4, S22 3).
 
@@ -73,7 +73,7 @@ A sprint groups tickets for reading, with no fixed length or dates. A ticket sta
 | T8.06 Reports and bugs filed through the project-management adapter | The run report (S-F8-01) with its counts, coverage, findings and cost by stage and model, and the filing of each bug and usability issue through the project-management adapter, or the file sink when there is none ([UC-F8-05](../../../02-functional/f08-qa-persona-fleet/README.md), [BR-F8-05](../../../02-functional/f08-qa-persona-fleet/README.md), [T4](../../../03-technical/t04-project-management-adapters/README.md)). A finding has a stable fingerprint, so the same failure seen again adds an occurrence and files nothing new. Tokens, cookies and authorisation headers are redacted before upload. A run files at most 50 new items by default, then flags that the cap was reached. The cap value is the design's default and is configurable (Proposed). | `src/hscaffold/module/qa/report/`, `src/hscaffold/module/qa/bug/`, `tests/module/qa/report/`, `tests/module/qa/bug/` | Two runs on the same inputs file the same items once, with the same fingerprints. A token planted in a sample evidence file is absent from the filed text. With the cap set to 2 and 5 failing scenarios, 2 items are filed and the report says the cap was reached. |
 | T8.07 Replay of a reported bug | The replay of a bug from its fingerprint or its filed item: the stored script is run again against a restored environment and prints its result ([UC-F8-06](../../../02-functional/f08-qa-persona-fleet/README.md)). The report of a bug names the command that replays it. | `src/hscaffold/module/qa/replay/`, `src/hscaffold/command/qa/replay.py`, `tests/e2e/qa/replay/` | `hscaffold qa replay <fingerprint>` (command name proposed here) on a sample bug fails the same way twice, and passes on a build where the sample bug is fixed. |
 
-## <a id="demo"></a>🎤 Demo
+## <a id="demo"></a>📽️ Demo
 
 A [QA lead](../../../01-users/personas/u06-qa-lead.md) shows, on a sample project with specifications and a small running web application that has one planted bug. `qa` is a command of the [layout](../../../03-technical/repository-layout.md), and the sub-command names below are Proposed:
 

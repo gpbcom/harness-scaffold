@@ -4,31 +4,31 @@
 
 **Status:** ✅ decided by the owner on 2026-12-03
 
-## Context
+## 🗺️ Context
 
 The engine's own code needs coding rules.
 
-## Options
+## ⚖️ Options
 
 | Option | Trade-off |
 |---|---|
 | **SimpleERP's AGENT.md** | One class per file, five files per folder, Google docstrings, banners, sync before async, typing and logging rules, `SE` exceptions, enforced by convention tests; the same rules its Python pack ships |
 | Lighter rules | ruff, strict mypy and pytest only |
 
-## Choice
+## 🔑 Choice
 
 The engine's own code follows SimpleERP's `AGENT.md`, enforced by convention tests.
 
-## Decided by
+## 🖋️ Decided by
 
 The owner, in the founding interview of 2026-12-03 ([record](../../../INTERVIEW.md)).
 
-## Consequences
+## 🌱 Consequences
 
 - The Python pack's rules are proven on the engine itself.
 - The owner decided on 2026-12-03 that the coding rules (`AGENT.md`, `CLAUDE.md` and the others) are copied from SimpleERP, not rewritten: `AGENT.md` is a verbatim copy with one section at its top for what differs here (T0.02), and `CLAUDE.md`, `.claude/` and the rest come with the bootstrap harness of T0.04 ([D34](../technical/d34-bootstrap-harness-copied-from-simpleerp.md)).
 
-## Related
+## 🔗 Related
 
 [T1 Engine core](../../03-technical/t01-engine-core/README.md)
 

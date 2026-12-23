@@ -1,4 +1,4 @@
-# T3.09: Graphical interfaces declared and GUI screen specifications
+# 🎫 T3.09: Graphical interfaces declared and GUI screen specifications
 
 **Plan:** 🟢 Approved
 
@@ -9,13 +9,13 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [E-F10-01](../../specs/02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-01-graphical-interface.md)
-- [UC-F10-02](../../specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-02-specify-a-screen-and-its-states.md)
-- [BR-F10-01](../../specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-01-only-a-project-with-a-graphical-interface-has-mock-ups-and-screenshots.md)
+- [🗃️ E-F10-01](../../specs/02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-01-graphical-interface.md)
+- [📝 UC-F10-02](../../specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-02-specify-a-screen-and-its-states.md)
+- [📏 BR-F10-01](../../specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-01-only-a-project-with-a-graphical-interface-has-mock-ups-and-screenshots.md)
 - [📝 UC-F10-01 Declare the graphical interfaces of the project](../../specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-01-declare-the-graphical-interfaces-of-the-project.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T3.09 adds the `gui` key to `harness.yaml` (interfaces, kinds, devices, themes, tokens, states), two page templates (GUI screen and list view) installed only when an interface is declared, and `hscaffold spec new s [--variant list]`, which uses them, or exits 2 when no interface is declared. `spec init` reports whether the capability is on or off, and `spec check` accepts the pages made from the new templates.
 
@@ -23,12 +23,12 @@ There are 18 tasks. Six test-writers run first. Then come the device and interfa
 
 The plan waits for two open tickets. T5.28 holds `app.yaml`, `conf/templates/spec/` and the READMEs of `conf/` and `module/spec/`. T5.07 holds the README of `command/`. D56, TKT-29 and the `--variant` option make these files unavoidable, so this ticket starts once both are merged.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The names `hscaffold spec new`, `--variant list`, `hscaffold spec gui check` and the keys under `gui` are Proposed in UC-F10-01 and UC-F10-02; the ticket takes them as written there, to be confirmed by the owner.
 - The roadmap row says T3.06 makes the pages and T3.05 holds the template set; both are taken as merged, since the ticket graph names sprint S09 before S10.
 - The wizard step of `hscaffold init` and `hscaffold adopt` is not in the roadmap row; the ticket delivers the model and the templates, and the wizard is left to the ticket that builds it, the most conservative option.
-- [Q13](../../specs/07-questions/q13-capture-of-native-desktop-applications.md) is open: `kind: desktop` is validated as a kind, and how it is captured is not decided here.
+- [❓ Q13](../../specs/07-questions/q13-capture-of-native-desktop-applications.md) is open: `kind: desktop` is validated as a kind, and how it is captured is not decided here.
 - **Files held by open tickets.** The plan cannot avoid some of them, so the ticket starts only once T5.28 and T5.07 are merged. T5.28 holds `src/hscaffold/conf/app.yaml`, `src/hscaffold/conf/templates/spec/`, and the READMEs and graphs of `src/hscaffold/conf/` and `src/hscaffold/module/spec/`: D56 puts the templates and their list there, and TKT-29 asks for the READMEs. T5.07 holds the README and graph of `src/hscaffold/command/`, which the `--variant` option changes. No other planned file is held by an open ticket.
 - The plan is written against the main checkout as it is now, with T5.28's uncommitted layout (`conf/app.yaml`, `AppConfigFile`, `SpecPageTemplate` reading a section). If T5.28 changes before it merges, check the interface of K10 again.
 - The templates go in `src/hscaffold/conf/templates/spec/pages/` and their list in a new section `spec-screen-templates` of `app.yaml`, as D56 requires. `src/hscaffold/module/spec/screen/`, which the ticket names, holds only the class that reads them.
@@ -52,7 +52,7 @@ The plan waits for two open tickets. T5.28 holds `app.yaml`, `conf/templates/spe
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -85,7 +85,7 @@ The plan waits for two open tickets. T5.28 holds `app.yaml`, `conf/templates/spe
 | 6 | [K16](#k16) README of the specifications module | 📝 doc-writer | [K11](#k11), [K12](#k12), [K14](#k14) | none |
 | 7 | [K18](#k18) README of the command layer | 📝 doc-writer | [K13](#k13) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -155,7 +155,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the device and interface models
 
@@ -866,7 +866,7 @@ In the text on the `spec` group, its options, the usage examples and the exit co
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

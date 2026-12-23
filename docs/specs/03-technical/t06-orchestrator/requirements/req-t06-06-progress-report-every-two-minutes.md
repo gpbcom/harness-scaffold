@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 While agents run, the orchestrator must print a progress report every two minutes, with one line per agent and the machine's CPU and RAM, in colour on a terminal and in plain text in a pipe or in CI.
 
-## Why
+## 💭 Why
 
 A run is in the background and the person must see it move without opening anything. SimpleERP relays one fixed report every two minutes (TKT-9 there). [UC-F5-10](../../../02-functional/f05-tickets/use-cases/uc-f5-10-follow-the-progress-of-the-runs.md) and [S-F5-01](../../../02-functional/f05-tickets/screens/s-f5-01-progress-report.md) state what the person sees. The states of the agents and of the run that the report tells apart are those of [REQ-T06-13](../../../03-technical/t06-orchestrator/requirements/req-t06-13-the-progress-report-tells-every-agent-state-apart.md).
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given a run of four agents, when the clock is set to two minutes in a test, then one report is printed per interval with four agent lines, each with its task, what it is doing, its result so far and its tokens.
 2. Given `orchestrator.report-interval-s` is set, when a run starts, then the interval is that value, 120 by default.
@@ -22,23 +22,23 @@ A run is in the background and the person must see it move without opening anyth
 6. Given `hscaffold ticket status` runs, when it is asked, then it prints the same report once.
 7. Given an agent or a run in a state of [REQ-T06-13](../../../03-technical/t06-orchestrator/requirements/req-t06-13-the-progress-report-tells-every-agent-state-apart.md) (stopped, deadlocked, silent, capped or failed), when a report is printed, then it is shown as that requirement says, and a run in none of them prints as above.
 
-## Measure
+## 📊 Measure
 
 Reports per interval: exactly 1. Report time when the report source fails: the report still prints with the failing line marked.
 
-## Priority
+## 🚦 Priority
 
 Must.
 
-## Capabilities served
+## 🔗 Capabilities served
 
 [F5 Tickets](../../../02-functional/f05-tickets/README.md).
 
-## Tests
+## 🧪 Tests
 
 A test with an injected clock and a stand-in agent runner checks the interval, the number of lines and the plain form, on Windows, macOS and Linux. The report is built by one class that reads only the journal and the machine, so it is tested without agents.
 
-## Open questions
+## ❓ Open questions
 
 None.
 

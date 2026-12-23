@@ -1,4 +1,4 @@
-# T4.06: Plain Git adapter
+# 🎫 T4.06: Plain Git adapter
 
 **Plan:** 🟢 Approved
 
@@ -9,9 +9,9 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T03-05 Plain Git, with the hosting features off](../../specs/03-technical/t03-git-host-adapters/requirements/req-t03-05-plain-git-with-the-hosting-features-off.md)
-- [I-T03-01 Git host adapter interface](../../specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md#operations)
-- [I-T03-01 Git host adapter interface](../../specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md#tests)
+- [📌 REQ-T03-05 Plain Git, with the hosting features off](../../specs/03-technical/t03-git-host-adapters/requirements/req-t03-05-plain-git-with-the-hosting-features-off.md)
+- [🔌 I-T03-01 Git host adapter interface](../../specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md#operations)
+- [🔌 I-T03-01 Git host adapter interface](../../specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md#tests)
 - [🔌 I-T03-01 Git host adapter interface](../../specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md)
 - [📜 D5 Git hosts of the first release](../../specs/06-decisions/product/d5-git-hosts-of-the-first-release.md)
 - [📝 UC-F6-04 Publish a branch with its automerge pull request](../../specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-04-publish-a-branch-with-its-automerge-pull-request.md)
@@ -19,11 +19,11 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📌 REQ-T03-06 The CI pipeline of each host](../../specs/03-technical/t03-git-host-adapters/requirements/req-t03-06-the-ci-pipeline-of-each-host.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T4.06 delivers the plain Git adapter, which implements the existing GitHostAdapter (src/hscaffold/adapter/git/host.py, delivered by T4.02) with Git alone. It goes in src/hscaffold/adapter/git/plain/ as two classes: PlainRepository (repository/repository.py) wraps the Git calls (remote, refs, branches, push, delete, ancestry) through the engine's GitCommandFactory, and PlainGitAdapter (plain.py) answers Off with the feature name for every hosting call. Each feature is reported once per run (INFO once per feature on one instance). The adapter pushes and deletes branches when a remote exists and returns a no-remote Degradation when none exists. Its merge instructions say a person merges the branch into the development branch. It also has base_branch() and is_merged() for the done check from Git alone. It is registered as `plain` in the hscaffold.git_hosts entry-point group of pyproject.toml, so the generic contract suite runs on it too. The plan has six tasks. Wave 1 has three test-writer tasks: K01 for the PlainRepository unit tests, K02 for the adapter's Git-free unit tests, and K03 for the contract suite on a local bare repository in tests/contract/git/host/plain/. Then K04 implements PlainRepository and K05 implements PlainGitAdapter together with the entry point (pyproject.toml and uv.lock). Last, K06 (doc-writer) updates the READMEs and graphify graphs of plain/ and tests/contract/, the non-container README folders above the changed files. No other ticket is open and every planned folder stays under five Python files. The facts list no module for T4.02, but the interface is pinned on GitHostAdapter, the git models and the SEGitHost* errors read on develop.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The roadmap row names no documentation page for this adapter (T4.03 and T4.04 list `docs/technical/adapters/<host>.md`); none is delivered here.
 - The `Degradation` value and the `Off` answer are Proposed in I-T03-01, taken as written, to be confirmed by the owner.
@@ -50,7 +50,7 @@ T4.06 delivers the plain Git adapter, which implements the existing GitHostAdapt
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -68,7 +68,7 @@ T4.06 delivers the plain Git adapter, which implements the existing GitHostAdapt
 | 3 | [K05](#k05) Implement PlainGitAdapter and register it in hscaffold.git_hosts | 🐍 implementer | [K02](#k02), [K03](#k03), [K04](#k04) | [K06](#k06) |
 | 4 | [K06](#k06) READMEs and graphs of the plain adapter and of the contract tests | 📝 doc-writer | [K05](#k05) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -100,7 +100,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of PlainRepository, the Git calls of the plain adapter
 
@@ -517,7 +517,7 @@ The container folders' READMEs (`src/hscaffold/adapter/git/`, `src/hscaffold/ada
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

@@ -4,39 +4,39 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Summary
+## 📑 Summary
 
 A group of tickets (one ticket, an epic, a phase, or several) is planned at once, approved once, and run as fast as the start rule allows.
 
-## Personas
+## 👤 Personas
 
-- [U01 Team lead](../../../01-users/personas/u01-team-lead.md)
-- [U02 Developer](../../../01-users/personas/u02-developer.md)
-- [U05 Product owner](../../../01-users/personas/u05-product-owner.md)
+- [👤 U01 Team lead](../../../01-users/personas/u01-team-lead.md)
+- [👤 U02 Developer](../../../01-users/personas/u02-developer.md)
+- [👤 U05 Product owner](../../../01-users/personas/u05-product-owner.md)
 
-## Goal
+## 🎯 Goal
 
 Several tickets progress in parallel with no two on the same files but the mergeable ones, and the person reads the plans and approves them once.
 
-## Trigger
+## ⚡ Trigger
 
 `hscaffold ticket plan <refs>`, `hscaffold ticket approve <refs>` and `hscaffold ticket run <refs>`, where `<refs>` is `T2.04`, `E2.1`, `P2` or an issue reference of the project-management tool, several separated by spaces.
 
-## Frequency
+## ⏰ Frequency
 
 Once per epic or phase, and again for tickets that wait for prerequisites.
 
-## Preconditions
+## 🛫 Preconditions
 
 - The roadmap's ticket graph is readable.
 - Each ticket of the group has its `TICKET.md`, or the plan step opens it.
 
-## Postconditions
+## 🛬 Postconditions
 
 - Every ticket of the group is planned, approved, run and finished, or reported as held with its reason.
 - Done tickets are left out and nothing starts twice.
 
-## Main flow
+## 👣 Main flow
 
 1. The team lead types `hscaffold ticket plan E1.1`.
 2. The engine resolves the references to the tickets of the group, every prerequisite before the tickets that need it, each with its state. Done tickets are left out.
@@ -46,14 +46,14 @@ Once per epic or phase, and again for tickets that wait for prerequisites.
 6. The engine starts each approved ticket the start rule allows, and each other one as soon as its prerequisites are done ([BR-F5-08](../../../02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md)). The tickets share the main checkout, each with its own files, but a ticket that shares only mergeable files with a ticket not merged yet runs in its own worktree, on its own branch ([D52](../../../06-decisions/product/d52-tickets-that-share-only-mergeable-files-run-at-once.md)).
 7. It reports every two minutes until the group is merged or held ([UC-F5-10](../../../02-functional/f05-tickets/use-cases/uc-f5-10-follow-the-progress-of-the-runs.md)).
 
-## Alternative flows
+## 🛤️ Alternative flows
 
 1. At step 2, a reference is an epic or a phase: every ticket under it is in the group.
 2. At step 6, a ticket is held: the report says which prerequisite, open ticket or file holds it, and starts it when that is released.
 3. At step 5, the person starts a held ticket with `--force`: the start is logged in its `PROGRESS.md`.
 4. Running the same references again plans and starts nothing twice.
 
-## Error flows
+## 🚨 Error flows
 
 1. A reference is unknown (step 2): the engine names it and starts nothing.
 2. A plan fails its check (step 4): it is not approved and is named.
@@ -61,45 +61,45 @@ Once per epic or phase, and again for tickets that wait for prerequisites.
 4. A prerequisite outside the group is not done: the dependent ticket is held with that prerequisite named.
 5. The machine is over its limits: no new ticket starts until it drops ([BR-F5-09](../../../02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md)).
 
-## Business rules
+## 📏 Business rules
 
-- [BR-F5-01](../../../02-functional/f05-tickets/business-rules/br-f5-01-nothing-is-built-before-a-person-approves-the-plan.md)
-- [BR-F5-08](../../../02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md)
-- [BR-F5-09](../../../02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md)
+- [📏 BR-F5-01](../../../02-functional/f05-tickets/business-rules/br-f5-01-nothing-is-built-before-a-person-approves-the-plan.md)
+- [📏 BR-F5-08](../../../02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md)
+- [📏 BR-F5-09](../../../02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md)
 
-## Entities
+## 🗃️ Entities
 
-- [E-F5-01](../../../02-functional/f05-tickets/data/e-f5-01-ticket.md)
-- [E-F5-02](../../../02-functional/f05-tickets/data/e-f5-02-plan-and-task.md)
-- [E-F5-03](../../../02-functional/f05-tickets/data/e-f5-03-run-journal.md)
+- [🗃️ E-F5-01](../../../02-functional/f05-tickets/data/e-f5-01-ticket.md)
+- [🗃️ E-F5-02](../../../02-functional/f05-tickets/data/e-f5-02-plan-and-task.md)
+- [🗃️ E-F5-03](../../../02-functional/f05-tickets/data/e-f5-03-run-journal.md)
 
-## Commands and configuration
+## 🎛️ Commands and configuration
 
 - `hscaffold ticket plan|approve|run <refs>`, `hscaffold ticket next <refs>` (the tickets that may start now, Proposed).
 - `harness.yaml`: `orchestrator.max-agents` (shared by every ticket running), `project-management` (issue references).
 
-## Files written
+## 📁 Files written
 
 - The files of each ticket's folder ([E-F5-01](../../../02-functional/f05-tickets/data/e-f5-01-ticket.md)).
 - A card move per ticket when the board is on.
 
-## Adapters involved
+## 🪛 Adapters involved
 
 - Project-management adapter ([T4](../../../03-technical/t04-project-management-adapters/README.md)): issue references and sub-issues, cards.
 - AI coding tool adapter: every agent of every ticket.
 - Git host adapter: the pull request of each ticket.
 
-## AI involvement
+## 🤖 AI involvement
 
 - One planner per ticket. No agent decides the start rule: its verdict is the exit code of the engine's check.
 - No agent approves the group.
 
-## Terminal screens
+## 🖥️ Terminal screens
 
-- [S-F5-01](../../../02-functional/f05-tickets/screens/s-f5-01-progress-report.md)
-- [S-F5-02](../../../02-functional/f05-tickets/screens/s-f5-02-plan-view.md)
+- [🖥️ S-F5-01](../../../02-functional/f05-tickets/screens/s-f5-01-progress-report.md)
+- [🖥️ S-F5-02](../../../02-functional/f05-tickets/screens/s-f5-02-plan-view.md)
 
-## Flowchart
+## 🔀 Flowchart
 
 ```mermaid
 flowchart TD
@@ -128,7 +128,7 @@ flowchart TD
     O -->|"no"| Z["Group finished"]
 ```
 
-## Sequence diagram
+## 🎬 Sequence diagram
 
 ```mermaid
 sequenceDiagram
@@ -149,7 +149,7 @@ sequenceDiagram
     end
 ```
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given a sample roadmap and a group of five tickets with two on the same source file, when the group runs, then the two are never running together.
 2. Given a ticket whose prerequisite is not done, when the group runs, then it is held with the prerequisite named, and starts when the prerequisite is done.
@@ -158,19 +158,19 @@ sequenceDiagram
 5. Given a group of tickets, when `hscaffold ticket approve <refs>` runs, then only plans that pass their check are approved, after the person confirms.
 6. Given two tickets of the group that share only `pyproject.toml`, when the group runs, then both run at once, the second in its own worktree, each ends in its own commit and pull request, and once both are merged `pyproject.toml` holds the lines of both.
 
-## Non-functional notes
+## 🎚️ Non-functional notes
 
 - The machine is never saturated: limits on agents, CPU and memory are shared by every running ticket.
 - A group of a phase can hold dozens of tickets: the plan step starts them in batches within `orchestrator.max-agents` (Proposed).
 - Issue references work only with a project-management adapter that has them.
 
-## Related use cases
+## 📝 Related use cases
 
 - Single ticket: [UC-F5-02](../../../02-functional/f05-tickets/use-cases/uc-f5-02-plan-a-ticket-as-a-task-graph.md), [UC-F5-04](../../../02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md)
 - Flow: [FL-F5-03](../../../02-functional/f05-tickets/flows/fl-f5-03-run-a-group-of-tickets.md)
 - Several machines: [UC-F9-04](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-04-run-tickets-from-several-machines-at-once.md)
 
-## Open questions
+## ❓ Open questions
 
 None.
 

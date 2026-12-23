@@ -1,4 +1,4 @@
-# T1.03: Overrides folder merged at generation
+# 🎫 T1.03: Overrides folder merged at generation
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - An override whose target is no longer generated is kept and listed as an orphan, and an override file is never written.
 - A deleted override gives the plain generated text again, and the same input gives the same output.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Model an override:** `Override` holds a relative path, a mode (replace or extend) and a text, and rejects absolute, drive and `..` paths, in [`src/hscaffold/models/managed/overrides/override.py:15`](../../../src/hscaffold/models/managed/overrides/override.py#L15). Its enums `OverrideFormat` and `OverrideMode` are in [`enums.py:8`](../../../src/hscaffold/models/managed/overrides/enums.py#L8) and [`enums.py:23`](../../../src/hscaffold/models/managed/overrides/enums.py#L23).
 2. **Locate the file:** `OverrideFolder._locate` refuses an absolute path or a `..` segment, then checks that the resolved file stays under the resolved folder, in [`src/hscaffold/managed/overrides/override_folder.py:81`](../../../src/hscaffold/managed/overrides/override_folder.py#L81). A refusal is an `SEOverrideInvalid`, defined in [`override_errors.py:10`](../../../src/hscaffold/managed/overrides/exceptions/override_errors.py#L10).
@@ -19,7 +19,7 @@
 6. **Merge a whole generation:** `merge_all` walks the rendered paths in sorted order, keeps the rendered text when there is no override, merges when there is one, and records a refused override as skipped with its cause, then lists the orphans, in [`override_folder.py:177`](../../../src/hscaffold/managed/overrides/override_folder.py#L177). `orphans` is at [`override_folder.py:163`](../../../src/hscaffold/managed/overrides/override_folder.py#L163).
 7. **Report:** the result is an `OverrideReport` (merged texts, applied, skipped, orphans), validated in [`override_report.py:19`](../../../src/hscaffold/models/managed/overrides/override_report.py#L19), whose cross-field check is at [`override_report.py:135`](../../../src/hscaffold/models/managed/overrides/override_report.py#L135). `merge_all` returns the texts to write: nothing is written to the override file, and wiring it into plan and apply is a later ticket.
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -70,7 +70,7 @@ uv run ruff check src tests
 uv run mypy src tests
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 2241 passed, 10 skipped.
 - [ruff check](tests-evidences/ruff-check.txt) and [ruff format](tests-evidences/ruff-format.txt): clean.
@@ -78,7 +78,7 @@ uv run mypy src tests
 - [Onto develop](tests-evidences/onto-develop.txt): the same checks on top of origin/develop.
 - [Ticket references](tests-evidences/ticket-refs.txt), [plan view](tests-evidences/plan-view.txt) and [planner facts](tests-evidences/planner-facts.md).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - K06: `OverrideFolder.read` decodes the raw bytes as strict UTF-8 rather than going through `TextFile`, so that `OverrideMerge.parse` does the BOM and line-end normalisation in one place. Accepted now that `parse` removes the BOM, which REQ-T07-05 asks for.
 

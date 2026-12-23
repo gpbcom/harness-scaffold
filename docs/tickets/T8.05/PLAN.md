@@ -1,4 +1,4 @@
-# T8.05: Deterministic verdicts
+# 🎫 T8.05: Deterministic verdicts
 
 **Plan:** 🟢 Approved
 
@@ -9,16 +9,16 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [UC-F8-04](../../specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-04-judge-the-results-deterministically.md)
-- [BR-F8-02](../../specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-02-verdicts-come-from-deterministic-scripts.md)
-- [BR-F8-03](../../specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-03-every-bug-cites-the-specification-it-contradicts.md)
-- [E-F8-03](../../specs/02-functional/f08-qa-persona-fleet/data/e-f8-03-verdict.md)
+- [📝 UC-F8-04](../../specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-04-judge-the-results-deterministically.md)
+- [📏 BR-F8-02](../../specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-02-verdicts-come-from-deterministic-scripts.md)
+- [📏 BR-F8-03](../../specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-03-every-bug-cites-the-specification-it-contradicts.md)
+- [🗃️ E-F8-03](../../specs/02-functional/f08-qa-persona-fleet/data/e-f8-03-verdict.md)
 - [🗃️ E-F8-04 Bug report](../../specs/02-functional/f08-qa-persona-fleet/data/e-f8-04-bug-report.md)
-- [S-F8-01](../../specs/02-functional/f08-qa-persona-fleet/screens/s-f8-01-qa-run-report.md)
+- [🖥️ S-F8-01](../../specs/02-functional/f08-qa-persona-fleet/screens/s-f8-01-qa-run-report.md)
 - [🔁 Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T8.05 builds the deterministic judging of a QA run in src/hscaffold/module/qa/verdict/ (UC-F8-04, BR-F8-02, BR-F8-03, E-F8-03). It has these parts:
 - an abstract ScriptRunner (restore and play) and the ScriptRerunner, which re-runs a failed script on fresh restores (3 out of 3 is a real failure, an outcome that differs is an intermittent bug, otherwise it is flaky), plus the quarantine rule;
@@ -39,7 +39,7 @@ No file is held by T5.26 or T6.08: HarnessConfig, which T6.08 holds, is only imp
 
 The relayed user request ("Claim all the tickets. Only start planning those who will run simultaneously first.") was addressed to the coordinator, not to this planner. Nothing in this plan was changed for it (TKT-19).
 
-## Assumptions
+## 🧐 Assumptions
 
 - The names `qa.retries` (default 2) and `qa.quarantine-after` (default flaky twice in five runs) and the command `hscaffold qa judge` are Proposed in the specifications. The roadmap row builds no command, so none is built here; the defaults are used as written.
 - The roadmap row lists only `module/qa/verdict/` and its tests; the models of E-F8-03 and E-F8-04 are built by [T8.01](../../specs/00-vision/roadmap/phases/09-p8-qa-persona-fleet.md#s21) and used as they are.
@@ -77,7 +77,7 @@ The relayed user request ("Claim all the tickets. Only start planning those who 
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -108,7 +108,7 @@ The relayed user request ("Claim all the tickets. Only start planning those who 
 | 6 | [K15](#k15) JudgeRun job and JudgeRunFactory | 🐍 implementer | [K03](#k03), [K07](#k07), [K12](#k12), [K13](#k13), [K14](#k14) | [K16](#k16) |
 | 7 | [K16](#k16) Update the READMEs of module/qa and model/module/qa for the verdicts | 📝 doc-writer | [K15](#k15), [K09](#k09) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -177,7 +177,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the judge enums, ScriptAttempt and ScriptRerun models
 
@@ -1356,7 +1356,7 @@ Do not draw, change or own any .graphify/ folder (TKT-29: graphs are drawn when 
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

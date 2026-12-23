@@ -1,4 +1,4 @@
-# T5.16: One model catalogue per provider, and generic reasoning levels
+# 🎫 T5.16: One model catalogue per provider, and generic reasoning levels
 
 **Plan:** 🟢 Approved
 
@@ -9,15 +9,15 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T05-10](../../specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-10-one-model-catalogue-per-provider.md)
-- [I-T05-01](../../specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md)
-- [REQ-T05-07](../../specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)
+- [📌 REQ-T05-10](../../specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-10-one-model-catalogue-per-provider.md)
+- [🔌 I-T05-01](../../specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md)
+- [📌 REQ-T05-07](../../specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)
 - [📏 BR-F5-10 Each agent kind runs on its tier](../../specs/02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md)
 - [📜 D43 Workflows as provider-neutral data](../../specs/06-decisions/technical/d43-workflows-as-provider-neutral-data.md)
 - [📜 D47 V2 keeps today's behaviour and asks when in doubt](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T5.16 turns the hard-coded TIER_MODELS of the four T5.02 adapters into one model catalogue per provider, and adds generic reasoning levels. The plan has 15 tasks.
 
@@ -38,7 +38,7 @@ Waves:
 
 The container READMEs are left to `integrate`. No other ticket holds a file this plan uses, and `pyproject.toml` and `uv.lock` are not touched.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The `catalogues` pin in `harness.yaml` and `ai-tools[].tiers` are Proposed in REQ-T05-10 and BR-F5-10; the roadmap row does not list them, so this ticket does not build the pin and keeps today's per-tool tier override as it is.
 - Fetching and previewing a newer catalogue (criterion 6 of REQ-T05-10) belongs to the `workflow update` command of T5.19, not to this ticket.
@@ -64,7 +64,7 @@ The container READMEs are left to `integrate`. No other ticket holds a file this
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -93,7 +93,7 @@ The container READMEs are left to `integrate`. No other ticket holds a file this
 | 6 | [K14](#k14) READMEs of the Claude Code, Codex, Gemini CLI and Cursor adapters | 📝 doc-writer | [K12](#k12), [K13](#k13) | none |
 | 6 | [K15](#k15) READMEs of the catalog packages and of the contract suite | 📝 doc-writer | [K05](#k05), [K08](#k08), [K10](#k10), [K11](#k11), [K12](#k12), [K13](#k13) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -157,7 +157,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests for the catalogue models (enums, ModelEntry, ReasoningSetting, ProviderCatalog)
 
@@ -1142,7 +1142,7 @@ Plain British English, no em dash. Do not edit the container READMEs (src/hscaff
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

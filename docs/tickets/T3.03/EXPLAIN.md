@@ -1,4 +1,4 @@
-# T3.03: Hooks that format and check edited files, per language pack
+# 🎫 T3.03: Hooks that format and check edited files, per language pack
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - `check-touched` runs the light checks of the layers a worker changed, sends failures back to the worker, and lets it go after the allowed fix rounds.
 - Each language pack (Python, TypeScript) declares its formatters and checks as data.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Command:** `hscaffold hook` is registered in [`src/hscaffold/command/hscaffold.py:110`](../../../src/hscaffold/command/hscaffold.py#L110). [`src/hscaffold/command/hook/hook.py:57`](../../../src/hscaffold/command/hook/hook.py#L57) takes the name as a `HookName` enum and calls `HookFlow.answer` with no logic of its own.
 2. **Flow:** [`src/hscaffold/module/rule/hook/flow.py:113`](../../../src/hscaffold/module/rule/hook/flow.py#L113) lists hooks, refuses an unknown name, reads the event, loads the `rules.hooks` settings, runs the hook with `asyncio.run` at [line 149](../../../src/hscaffold/module/rule/hook/flow.py#L149), prints the messages to stderr and maps the verdict to an exit code (allow 0, otherwise 2).
@@ -20,7 +20,7 @@
 7. **Check:** [`src/hscaffold/module/rule/hook/check/touched.py:184`](../../../src/hscaffold/module/rule/hook/check/touched.py#L184) matches each check's pattern against the changed files, skips a check whose need is missing ([line 102](../../../src/hscaffold/module/rule/hook/check/touched.py#L102)) and runs the rest ([line 148](../../../src/hscaffold/module/rule/hook/check/touched.py#L148)).
 8. **Fix rounds:** [`src/hscaffold/module/rule/hook/check/touched.py:121`](../../../src/hscaffold/module/rule/hook/check/touched.py#L121) builds the verdict with the counter of [`src/hscaffold/module/rule/hook/check/round.py:53`](../../../src/hscaffold/module/rule/hook/check/round.py#L53): a report while rounds are left, then an allow with a note.
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -125,14 +125,14 @@ uv run ruff check src tests
 uv run mypy src
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 11633 passed, 16 skipped.
 - [mypy](tests-evidences/mypy.txt), [ruff check](tests-evidences/ruff-check.txt), [ruff format](tests-evidences/ruff-format.txt): pass.
 - [Ticket merged onto develop](tests-evidences/onto-develop.txt) and [verdict](tests-evidences/verdict.json): passed.
 - [Ticket references](tests-evidences/ticket-refs.txt), [plan view](tests-evidences/plan-view.txt), [structure with open tickets](tests-evidences/structure-with-open-tickets.txt), [planner facts](tests-evidences/planner-facts.md).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 None.
 

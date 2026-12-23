@@ -1,4 +1,4 @@
-# T0.07 plan: Registry of language packs and adapters
+# 🎫 T0.07 plan: Registry of language packs and adapters
 
 **Plan:** 🟢 Approved
 
@@ -9,20 +9,20 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T01-05](../../specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md)
-- [I-T01-03](../../specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md#operations)
-- [I-T01-03](../../specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md#errors)
+- [📌 REQ-T01-05](../../specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md)
+- [🔌 I-T01-03](../../specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md#operations)
+- [🔌 I-T01-03](../../specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md#errors)
 - [🔌 I-T01-03: Registry of packs and adapters](../../specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md)
 - [📜 D3: Language packs](../../specs/06-decisions/product/d3-language-packs.md)
 - [📜 D36 Runnables and generic base classes](../../specs/06-decisions/technical/d36-runnables-and-generic-base-classes.md)
 - [📜 D37 Pydantic models in one models package, in layers, with no class methods](../../specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md)
 - [📜 D38 Data names in kebab-case, Python names in snake_case](../../specs/06-decisions/technical/d38-kebab-case-data-names.md)
 - [⚙️ T1 Engine core](../../specs/03-technical/t01-engine-core/README.md)
-- [⏱️ Performance](../../specs/05-non-functional/performance.md#measure)
+- [Performance](../../specs/05-non-functional/performance.md#measure)
 - [🧹 Maintainability](../../specs/05-non-functional/maintainability.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T0.07 builds the engine's registry of language packs and adapters. It reads the Python entry points of four kind groups, `hscaffold.<kind>s`, which come from the `RegistryKind` value, so the engine holds no list of names. Its Pydantic models go in `src/hscaffold/models/registry/` (D37):
 
@@ -45,7 +45,7 @@ There are 15 tasks:
 
 `pyproject.toml`, `uv.lock` and the container README `src/hscaffold/README.md` stay unchanged. No other ticket is open, so no task holds a file another ticket holds.
 
-## Assumptions
+## 🧐 Assumptions
 
 - TICKET.md and PROGRESS.md already existed and were complete, so they were kept unchanged; only the empty tests-evidences/ folder (with .gitkeep) was added.
 - The roadmap row names no use case, business rule, entity or flow, so the criteria cite REQ-T01-05 and I-T01-03.
@@ -72,7 +72,7 @@ There are 15 tasks:
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -101,7 +101,7 @@ There are 15 tasks:
 | 5 | [K14](#k14) Registry: kinds, names, get, describe, check and reload | 🐍 implementer | [K05](#k05), [K07](#k07), [K12](#k12), [K13](#k13) | [K15](#k15) |
 | 6 | [K15](#k15) READMEs and graphs of registry/ and models/ | 📝 doc-writer | [K10](#k10), [K11](#k11), [K14](#k14) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -163,7 +163,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of RegistryKind, the kinds of the registry
 
@@ -1344,7 +1344,7 @@ Write in plain British English, with no em dash. Describe only what the code and
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

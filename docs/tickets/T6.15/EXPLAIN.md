@@ -1,4 +1,4 @@
-# T6.15: The efficiency report of an epic
+# 🎫 T6.15: The efficiency report of an epic
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -10,7 +10,7 @@
 - A phase report behaves as before, and may now cite epic lever IDs.
 - No command is wired yet: the flows are called from code.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Collect:** the epic collection reads the facts of the epic, in [`src/hscaffold/module/rule/efficiency/epic/collect/collect.py:95-117`](../../../src/hscaffold/module/rule/efficiency/epic/collect/collect.py#L95-L117). With `as_json` it prints the JSON document and writes nothing. Otherwise it prints the lines and calls the report writing.
 2. **Check the epic ID:** the text is stripped and must be written `E<n>.<m>`, in [`src/hscaffold/module/rule/efficiency/epic/fact/fact.py:83-103`](../../../src/hscaffold/module/rule/efficiency/epic/fact/fact.py#L83-L103).
@@ -42,7 +42,7 @@ sequenceDiagram
     W->>F: write when there is no finding
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -105,7 +105,7 @@ uv run pytest tests/convention -n 2
 
 The first command runs the tests of the phase and epic reports and of their models. The second checks the rules of the repository on the new files.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 31087 passed, 58 skipped.
 - [mypy](tests-evidences/mypy.txt): no issues in 4711 source files.
@@ -116,7 +116,7 @@ The first command runs the tests of the phase and epic reports and of their mode
 - [Ticket references](tests-evidences/ticket-refs.txt) and [plan view](tests-evidences/plan-view.txt): nothing to report.
 - [Review findings](tests-evidences/review-findings.json): the findings recorded by the review.
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - K01: `epic=None` raises `SEEpicFactsInvalidEpic`, as `PhaseFacts` does for `phase`: it matches the model rules (a required field has no default).
 - K01: the frozen-model and exception-hierarchy tests are copied from [`tests/model/module/rule/efficiency/phase/test_phase.py`](../../../tests/model/module/rule/efficiency/phase/test_phase.py).

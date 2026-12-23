@@ -1,4 +1,4 @@
-# T0.08: Logging and error messages
+# 🎫 T0.08: Logging and error messages
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - A failure the tool foresaw prints its cause and action on two lines of stderr and ends with its exit code.
 - A registered secret is masked in every log line and every error report.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Entry:** the console script calls `HscaffoldCommand.main`, which builds one `SecretMask` and configures logging, in [`src/hscaffold/commands/hscaffold_command.py:92-95`](../../../src/hscaffold/commands/hscaffold_command.py#L92-L95).
 2. **Mask:** `SecretMask` keeps a set of secrets, registers them without logging the value ([`secret_mask.py:34`](../../../src/hscaffold/terminal/secret_mask.py#L34)) and replaces them with `***`, longest first ([`secret_mask.py:49`](../../../src/hscaffold/terminal/secret_mask.py#L49)).
@@ -30,7 +30,7 @@ flowchart LR
     guard --> exit[sys.exit code]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -82,14 +82,14 @@ uv run mypy src tests
 
 The second command prints debug lines on stderr and the version alone on stdout.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 364 passed.
 - [mypy](tests-evidences/mypy.txt): no issues found in 108 source files.
 - [ruff check](tests-evidences/ruff-check.txt) and [ruff format](tests-evidences/ruff-format.txt): clean.
 - [Onto develop](tests-evidences/onto-develop.txt), [ticket refs](tests-evidences/ticket-refs.txt), [plan view](tests-evidences/plan-view.txt) and [planner facts](tests-evidences/planner-facts.md).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 None.
 

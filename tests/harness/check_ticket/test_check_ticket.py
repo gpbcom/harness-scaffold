@@ -110,6 +110,8 @@ class TestCheckTicket:
 
     def test_the_template_has_the_nine_headings_in_order(self) -> None:
         text = template_path().read_text(encoding="utf-8")
-        found: List[str] = re.findall(r"^## (.+)$", text, flags=re.MULTILINE)
+        found: List[str] = [
+            re.sub(r"^\W+", "", heading) for heading in re.findall(r"^## (.+)$", text, flags=re.MULTILINE)
+        ]
         expected: Tuple[str, ...] = (*HEADINGS, "Assumptions")
         assert tuple(found) == expected

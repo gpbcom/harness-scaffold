@@ -4,7 +4,7 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Purpose
+## 🧭 Purpose
 
 The question catalogue holds every topic the requirements interview asks about, functional (`FT-nn`) and technical
 (`TT-nn`), with each topic's questions, its proposed options, the recommended one first, the condition under which it is
@@ -14,7 +14,7 @@ gives. It is the data behind the page [question catalogue](../question-catalogue
 [technical coverage](../technical-coverage.md) that proves the technical part covers every technical topic SimpleERP
 covers ([D30](../../../06-decisions/product/d30-requirements-interview-skill.md)).
 
-## Fields
+## 🏷️ Fields
 
 One entry per topic (Proposed):
 
@@ -33,7 +33,7 @@ One entry per topic (Proposed):
 | `version` | Text | Yes, once per catalogue | The catalogue's version, the tool's version that ships it | `1.0.0` |
 | `added-by` | Text | No | The language pack that added a question or an option; empty for the catalogue's own | `python` |
 
-## Relations
+## 🧬 Relations
 
 - Holds the topics, [E-F11-03](../../../02-functional/f11-requirements-interview/data/e-f11-03-topic.md), one entry
   each.
@@ -48,7 +48,7 @@ One entry per topic (Proposed):
 - A language pack ([I-T02-01](../../../03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md))
   adds questions and options to its topics through a fragment (Proposed).
 
-## Lifecycle
+## ♻️ Lifecycle
 
 | State | Meaning | Moved by |
 | --- | --- | --- |
@@ -59,7 +59,7 @@ One entry per topic (Proposed):
 A released topic of the technical part is never removed while a row of the technical coverage maps to it only: the
 coverage test fails first ([BR-F11-02](../../../02-functional/f11-requirements-interview/business-rules/br-f11-02-the-technical-catalogue-covers-every-technical-topic-simpleerp-covers.md)).
 
-## Where it is stored
+## 📍 Where it is stored
 
 - **The catalogue:** data files of the engine's interview module, `src/hscaffold/module/interview/catalogue/`, one
   YAML file for the functional part and one for the technical part (Proposed). It is the same for both scopes
@@ -70,7 +70,7 @@ coverage test fails first ([BR-F11-02](../../../02-functional/f11-requirements-i
 - **In the project:** nothing but the record, which names the catalogue version, and `specs.interview.topics` in
   `harness.yaml` (Proposed key), the topics or parts a run asks, by default every topic whose condition holds.
 
-## Format and validation
+## 🛂 Format and validation
 
 YAML, validated when the engine loads it (Proposed):
 
@@ -81,7 +81,7 @@ YAML, validated when the engine loads it (Proposed):
 - A pack fragment that names a topic the catalogue does not hold, removes or renames anything, or adds a topic is
   refused when the pack is loaded, with the pack, the file, the line and the reason.
 
-## Used by
+## 🔗 Used by
 
 [UC-F11-01](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-01-start-the-requirements-interview.md),
 [UC-F11-02](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-02-define-the-functional-requirements.md),
@@ -90,7 +90,7 @@ YAML, validated when the engine loads it (Proposed):
 [UC-F11-07](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-07-interview-the-team-of-an-existing-project.md),
 [UC-F4-04](../../../02-functional/f04-specifications/use-cases/uc-f4-04-generate-the-specifications-from-the-interview-record.md).
 
-## Open questions
+## ❓ Open questions
 
 [Q7](../../../07-questions/q7-several-language-packs-in-one-project.md): whether a project combines several language
 packs, which decides whether a pack's questions are asked once per pack.

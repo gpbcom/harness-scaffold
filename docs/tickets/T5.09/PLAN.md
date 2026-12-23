@@ -1,4 +1,4 @@
-# T5.09: Review and the person's push approval
+# 🎫 T5.09: Review and the person's push approval
 
 **Plan:** 🟢 Approved
 
@@ -9,19 +9,19 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [UC-F5-06](../../specs/02-functional/f05-tickets/use-cases/uc-f5-06-review-a-ticket.md)
-- [UC-F5-07](../../specs/02-functional/f05-tickets/use-cases/uc-f5-07-review-the-code-and-approve-the-push.md)
-- [BR-F5-07](../../specs/02-functional/f05-tickets/business-rules/br-f5-07-a-person-reviews-the-code-before-the-push.md)
+- [📝 UC-F5-06](../../specs/02-functional/f05-tickets/use-cases/uc-f5-06-review-a-ticket.md)
+- [📝 UC-F5-07](../../specs/02-functional/f05-tickets/use-cases/uc-f5-07-review-the-code-and-approve-the-push.md)
+- [📏 BR-F5-07](../../specs/02-functional/f05-tickets/business-rules/br-f5-07-a-person-reviews-the-code-before-the-push.md)
 - [📏 BR-F5-06 A ticket states nothing the specifications and the roadmap do not state](../../specs/02-functional/f05-tickets/business-rules/br-f5-06-a-ticket-states-nothing-the-specifications-and-the-roadmap-do-not-state.md)
 - [📏 BR-F5-10 Each agent kind runs on its tier](../../specs/02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md)
 - [🗃️ E-F5-02 Plan and task](../../specs/02-functional/f05-tickets/data/e-f5-02-plan-and-task.md)
 - [📌 REQ-T08-04 Agents never take the actions reserved to a person](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)
 - [🏗️ Architecture](../../technical/architecture.md#managed-files-and-the-orchestrator)
 - [🖥️ S-F5-02 Plan view](../../specs/02-functional/f05-tickets/screens/s-f5-02-plan-view.md)
-- [BR-F9-02](../../specs/02-functional/f09-team-collaboration/business-rules/br-f9-02-only-the-people-named-for-an-approval-may-give-it.md)
+- [📏 BR-F9-02](../../specs/02-functional/f09-team-collaboration/business-rules/br-f9-02-only-the-people-named-for-an-approval-may-give-it.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T5.09 is planned as 15 tasks in 7 waves. Wave 1 has seven test-writer tasks (K01 to K07), one per behaviour:
 - the review models
@@ -47,7 +47,7 @@ No task touches a file another open ticket holds (T5.26, T6.08). That includes `
 
 The relayed request to claim all tickets was addressed to the coordinator, not to the planner. It is not acted on here.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The commands `hscaffold ticket diff` and `hscaffold ticket review <ID> --start|--end`, the key `tickets.fix-rounds-max` and the file name `review-findings.json` are Proposed in the specifications and are not named in the roadmap row. The ticket builds the review and the push gate the row names, and treats those as conservative extras to settle in the plan.
 - Who may approve (`team.approvers`, [BR-F9-02](../../specs/02-functional/f09-team-collaboration/business-rules/br-f9-02-only-the-people-named-for-an-approval-may-give-it.md)) belongs to P6, so the gate here refuses only an approval written by an agent.
@@ -84,7 +84,7 @@ Both are refused, logged at ERROR and recorded in `PROGRESS.md`. Who may approve
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -114,7 +114,7 @@ Both are refused, logged at ERROR and recorded in `PROGRESS.md`. Who may approve
 | 6 | [K14](#k14) Wire the review and the push gate into the ticket run | 🐍 implementer | [K07](#k07), [K09](#k09), [K12](#k12), [K13](#k13) | [K15](#k15) |
 | 7 | [K15](#k15) Update the READMEs of the ticket module, its models and conf | 📝 doc-writer | [K08](#k08), [K09](#k09), [K10](#k10), [K11](#k11), [K12](#k12), [K13](#k13), [K14](#k14) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -183,7 +183,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Write the tests of the review models
 
@@ -297,10 +297,10 @@ SEInvalidModelException is imported from hscaffold.core.exception.
 **Brief:**
 
 Write the tests of the gate on the `**Push:**` line of `PLAN.md`, before the code exists, on the interface below. They follow:
-- [UC-F5-07](docs/specs/02-functional/f05-tickets/use-cases/uc-f5-07-review-the-code-and-approve-the-push.md): main flow, alternative flow 3, error flows 1 and 3
-- [BR-F5-07](docs/specs/02-functional/f05-tickets/business-rules/br-f5-07-a-person-reviews-the-code-before-the-push.md): its table of examples
-- [E-F5-02](docs/specs/02-functional/f05-tickets/data/e-f5-02-plan-and-task.md): lifecycle step 4
-- [REQ-T08-04](docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md): criterion 2, an approval written by an agent is refused and logged
+- [📝 UC-F5-07](docs/specs/02-functional/f05-tickets/use-cases/uc-f5-07-review-the-code-and-approve-the-push.md): main flow, alternative flow 3, error flows 1 and 3
+- [📏 BR-F5-07](docs/specs/02-functional/f05-tickets/business-rules/br-f5-07-a-person-reviews-the-code-before-the-push.md): its table of examples
+- [🗃️ E-F5-02](docs/specs/02-functional/f05-tickets/data/e-f5-02-plan-and-task.md): lifecycle step 4
+- [📌 REQ-T08-04](docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md): criterion 2, an approval written by an agent is refused and logged
 
 Cases to cover:
 - `test_check.py`:
@@ -453,9 +453,9 @@ Models used (hscaffold.model.module.ticket.review): ReviewRecord(ticket: str, mo
 **Brief:**
 
 Write the tests of `ReviewAgent`, the call that asks the reviewer agent for a structured verdict, before the code exists, on the interface below. They follow:
-- [UC-F5-06](docs/specs/02-functional/f05-tickets/use-cases/uc-f5-06-review-a-ticket.md): main flow steps 1 to 3, error flow 3, `AI involvement` (the reviewer is read-only), acceptance criteria 5 and 6
-- [BR-F5-06](docs/specs/02-functional/f05-tickets/business-rules/br-f5-06-a-ticket-states-nothing-the-specifications-and-the-roadmap-do-not-state.md): an assumption that contradicts the specifications is blocking
-- [BR-F5-10](docs/specs/02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md): the reviewer is the `reviewer` agent kind
+- [📝 UC-F5-06](docs/specs/02-functional/f05-tickets/use-cases/uc-f5-06-review-a-ticket.md): main flow steps 1 to 3, error flow 3, `AI involvement` (the reviewer is read-only), acceptance criteria 5 and 6
+- [📏 BR-F5-06](docs/specs/02-functional/f05-tickets/business-rules/br-f5-06-a-ticket-states-nothing-the-specifications-and-the-roadmap-do-not-state.md): an assumption that contradicts the specifications is blocking
+- [📏 BR-F5-10](docs/specs/02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md): the reviewer is the `reviewer` agent kind
 
 `stand_in_reviewer.py` holds one class, a stand-in AI tool built on the `StandInAiToolAdapter` that `tests/module/ticket/run/stand_in_worker.py` uses. It starts a real process that answers, in turn, each JSON answer of a scripted list, and keeps every request it got.
 
@@ -511,8 +511,8 @@ Types used: HarnessConfig from hscaffold.model.core.config.harness.config.config
 **Brief:**
 
 Write the tests of `TicketReview`, the step that reviews a ticket until no blocking finding is left, before the code exists, on the interface below. They follow:
-- [UC-F5-06](docs/specs/02-functional/f05-tickets/use-cases/uc-f5-06-review-a-ticket.md): main flow, alternative flows 1 and 2, error flows 1 and 2, postconditions, criteria 1 to 4
-- [BR-F5-07](docs/specs/02-functional/f05-tickets/business-rules/br-f5-07-a-person-reviews-the-code-before-the-push.md)
+- [📝 UC-F5-06](docs/specs/02-functional/f05-tickets/use-cases/uc-f5-06-review-a-ticket.md): main flow, alternative flows 1 and 2, error flows 1 and 2, postconditions, criteria 1 to 4
+- [📏 BR-F5-07](docs/specs/02-functional/f05-tickets/business-rules/br-f5-07-a-person-reviews-the-code-before-the-push.md)
 - TICKET.md criteria 1, 3 and 4
 
 The stand-ins, with no mocks:
@@ -616,10 +616,10 @@ Types used: PlanTask from hscaffold.model.engine.orchestrator.run.graph.task.tas
 **Brief:**
 
 Write the tests of `hscaffold ticket run` with the review and the push gate wired in, before the code exists, on the interface below. They follow:
-- [UC-F5-07](docs/specs/02-functional/f05-tickets/use-cases/uc-f5-07-review-the-code-and-approve-the-push.md): criteria 1, 2 and 5, alternative flow 3
-- [BR-F5-07](docs/specs/02-functional/f05-tickets/business-rules/br-f5-07-a-person-reviews-the-code-before-the-push.md)
-- [UC-F5-06](docs/specs/02-functional/f05-tickets/use-cases/uc-f5-06-review-a-ticket.md): step 6
-- [REQ-T08-04](docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)
+- [📝 UC-F5-07](docs/specs/02-functional/f05-tickets/use-cases/uc-f5-07-review-the-code-and-approve-the-push.md): criteria 1, 2 and 5, alternative flow 3
+- [📏 BR-F5-07](docs/specs/02-functional/f05-tickets/business-rules/br-f5-07-a-person-reviews-the-code-before-the-push.md)
+- [📝 UC-F5-06](docs/specs/02-functional/f05-tickets/use-cases/uc-f5-06-review-a-ticket.md): step 6
+- [📌 REQ-T08-04](docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)
 - TICKET.md criteria 2, 6 and 7
 
 Changes to the stand-ins:
@@ -783,10 +783,10 @@ Build the gate on the `**Push:**` line of `PLAN.md`, on the interface below, unt
 - the push-line tests added to `tests/module/ticket/plan/document/test_approve.py`.
 
 It applies:
-- [UC-F5-07](docs/specs/02-functional/f05-tickets/use-cases/uc-f5-07-review-the-code-and-approve-the-push.md): main flow step 1, alternative flow 3, error flows 1 and 3
-- [BR-F5-07](docs/specs/02-functional/f05-tickets/business-rules/br-f5-07-a-person-reviews-the-code-before-the-push.md): the run that completes a ticket commits and pushes nothing
-- [E-F5-02](docs/specs/02-functional/f05-tickets/data/e-f5-02-plan-and-task.md): lifecycle step 4
-- [REQ-T08-04](docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md): criterion 2
+- [📝 UC-F5-07](docs/specs/02-functional/f05-tickets/use-cases/uc-f5-07-review-the-code-and-approve-the-push.md): main flow step 1, alternative flow 3, error flows 1 and 3
+- [📏 BR-F5-07](docs/specs/02-functional/f05-tickets/business-rules/br-f5-07-a-person-reviews-the-code-before-the-push.md): the run that completes a ticket commits and pushes nothing
+- [🗃️ E-F5-02](docs/specs/02-functional/f05-tickets/data/e-f5-02-plan-and-task.md): lifecycle step 4
+- [📌 REQ-T08-04](docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md): criterion 2
 
 Model `PushApprovalGate` on `PlanApprovalGate` (`src/hscaffold/module/ticket/plan/approval/gate.py`). Read the agent's process the way `BoardRelease._agent` does (`src/hscaffold/module/board/release/release.py`): `self.console.probe.environment.get(AGENT_VARIABLE)`.
 
@@ -929,9 +929,9 @@ Models used (hscaffold.model.module.ticket.review): ReviewRecord(ticket: str, mo
 **Brief:**
 
 Build `ReviewAgent` and its two prompt templates on the interface below, until the tests of K04 in `tests/module/ticket/review/agent/` pass. It applies:
-- [UC-F5-06](docs/specs/02-functional/f05-tickets/use-cases/uc-f5-06-review-a-ticket.md): steps 1 to 3, error flow 3, `AI involvement`
-- [BR-F5-06](docs/specs/02-functional/f05-tickets/business-rules/br-f5-06-a-ticket-states-nothing-the-specifications-and-the-roadmap-do-not-state.md): an assumption that contradicts the specifications is blocking
-- [BR-F5-10](docs/specs/02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md): the `reviewer` kind, on its tier through `TicketAgent`, which gives read-only tools
+- [📝 UC-F5-06](docs/specs/02-functional/f05-tickets/use-cases/uc-f5-06-review-a-ticket.md): steps 1 to 3, error flow 3, `AI involvement`
+- [📏 BR-F5-06](docs/specs/02-functional/f05-tickets/business-rules/br-f5-06-a-ticket-states-nothing-the-specifications-and-the-roadmap-do-not-state.md): an assumption that contradicts the specifications is blocking
+- [📏 BR-F5-10](docs/specs/02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md): the `reviewer` kind, on its tier through `TicketAgent`, which gives read-only tools
 
 The reviewer receives:
 - `TICKET.md`'s path;
@@ -1076,10 +1076,10 @@ Collaborators (built by other tasks):
 **Brief:**
 
 Wire the review and the push gate into `TicketRun` (`src/hscaffold/module/ticket/run/run.py`) on the interface below, until `tests/module/ticket/run/run/test_push.py` (K07) and every other test of `tests/module/ticket/run/` pass. It applies:
-- [UC-F5-07](docs/specs/02-functional/f05-tickets/use-cases/uc-f5-07-review-the-code-and-approve-the-push.md): main flow step 1, alternative flow 3, error flows 1 and 3, criteria 1, 2 and 5
-- [BR-F5-07](docs/specs/02-functional/f05-tickets/business-rules/br-f5-07-a-person-reviews-the-code-before-the-push.md)
-- [UC-F5-06](docs/specs/02-functional/f05-tickets/use-cases/uc-f5-06-review-a-ticket.md): the review after the waves
-- [REQ-T08-04](docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)
+- [📝 UC-F5-07](docs/specs/02-functional/f05-tickets/use-cases/uc-f5-07-review-the-code-and-approve-the-push.md): main flow step 1, alternative flow 3, error flows 1 and 3, criteria 1, 2 and 5
+- [📏 BR-F5-07](docs/specs/02-functional/f05-tickets/business-rules/br-f5-07-a-person-reviews-the-code-before-the-push.md)
+- [📝 UC-F5-06](docs/specs/02-functional/f05-tickets/use-cases/uc-f5-06-review-a-ticket.md): the review after the waves
+- [📌 REQ-T08-04](docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)
 
 The run that completes a ticket commits and pushes nothing, and ends with `**Push:** 🟡 Awaiting code review`. A run started while that line still awaits exits non-zero, naming the line. An approval written by an agent is refused and logged. A person's approval of a complete ticket keeps the approval: the commit and the pull request are T5.10, out of scope here.
 
@@ -1139,17 +1139,17 @@ Update three READMEs for what T5.09 adds, keeping each in the shape the `readme`
 - `src/hscaffold/conf/README.md`: the three templates of `conf/templates/ticket/review/`.
 
 Link the pages the code applies, by their IDs:
-- [UC-F5-06](docs/specs/02-functional/f05-tickets/use-cases/uc-f5-06-review-a-ticket.md)
-- [UC-F5-07](docs/specs/02-functional/f05-tickets/use-cases/uc-f5-07-review-the-code-and-approve-the-push.md)
-- [BR-F5-07](docs/specs/02-functional/f05-tickets/business-rules/br-f5-07-a-person-reviews-the-code-before-the-push.md)
-- [BR-F5-06](docs/specs/02-functional/f05-tickets/business-rules/br-f5-06-a-ticket-states-nothing-the-specifications-and-the-roadmap-do-not-state.md)
-- [REQ-T08-04](docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)
+- [📝 UC-F5-06](docs/specs/02-functional/f05-tickets/use-cases/uc-f5-06-review-a-ticket.md)
+- [📝 UC-F5-07](docs/specs/02-functional/f05-tickets/use-cases/uc-f5-07-review-the-code-and-approve-the-push.md)
+- [📏 BR-F5-07](docs/specs/02-functional/f05-tickets/business-rules/br-f5-07-a-person-reviews-the-code-before-the-push.md)
+- [📏 BR-F5-06](docs/specs/02-functional/f05-tickets/business-rules/br-f5-06-a-ticket-states-nothing-the-specifications-and-the-roadmap-do-not-state.md)
+- [📌 REQ-T08-04](docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)
 
 Write in British English, with no em dash. Draw no graph and touch no `.graphify/` folder: graphs are drawn when the phase ends. Do not change the container READMEs (`src/hscaffold/module/README.md`, `src/hscaffold/model/README.md`, `src/hscaffold/README.md`), nor anything in `docs/specs/`.
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

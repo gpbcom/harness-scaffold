@@ -1,8 +1,8 @@
-# T2.03: Implementation choices
+# 🎫 T2.03: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - One class per file, nothing at module level but imports and classes, and no `@classmethod` in `src/` ([`AGENT.md`](../../../AGENT.md)).
 - A pack imports the engine's interfaces and never another pack, and the contract suite must pass ([TICKET.md](TICKET.md), AC 10).
@@ -10,27 +10,27 @@
 - CI minutes are budgeted by the scope job (D42).
 - The pack adds no new dependency to the engine, which the settings and scanner choices respect.
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | CI job scope | Follows the scope job | Fixed three-system matrix | A PR runs on Linux only |
-| [D2](#d2) | Playwright port clash | One process for generated projects | One port per project | Slower step |
-| [D3](#d3) | Tool versions | TypeScript 5.9, ESLint 9, Vite 7, Vitest 3 | Latest majors | Later bump |
-| [D4](#d4) | Command tables | ClassVar tables, jest reuses pnpm | match/case, dict of dicts | Jest on pnpm in this ticket |
-| [D5](#d5) | `checks_of` | Filter the default commands | A second table | Small filtering per call |
-| [D6](#d6) | ESLint settings | Own tokenizer | Regex, node evaluation | Regex literals ignored |
-| [D7](#d7) | tsconfig settings | Own blanking pass then `json.loads` | json5 dependency | Two scanners |
-| [D8](#d8) | Prettier lines | YAML key nodes | Text search, custom scanner | Composes twice |
-| [D9](#d9) | Code item scanner | Own tokenizer and regexes | tree-sitter, raw regexes | Nested templates approximated |
-| [D10](#d10) | Tokenizer result and `.vue` | Tuple, blank outside `<script>` | Result class, block extraction | Less self-describing tuple |
-| [D11](#d11) | Pack helpers | Public attributes, three recognition helpers | Underscore attributes | Helpers built once |
-| [D12](#d12) | Skeleton details | RelativePath checker, order-stable dedupe | Own path rules | Dependency on the models helper |
-| [D13](#d13) | Templates | Playwright on `vite preview`, `.cjs` override in ESLint | Dev server, ignore the file | `npm run build` first |
-| [D14](#d14) | Tests | Contract checks as explicit tests, tables and samples as test-class constants | Shared parametrisation, conftest | Duplicated lines and generic contract run |
-| [D15](#d15) | Node tools in the generated-project test | Check once, fail | Skip | Fails without Node |
+| [📜 D1](#d1) | CI job scope | Follows the scope job | Fixed three-system matrix | A PR runs on Linux only |
+| [📜 D2](#d2) | Playwright port clash | One process for generated projects | One port per project | Slower step |
+| [📜 D3](#d3) | Tool versions | TypeScript 5.9, ESLint 9, Vite 7, Vitest 3 | Latest majors | Later bump |
+| [📜 D4](#d4) | Command tables | ClassVar tables, jest reuses pnpm | match/case, dict of dicts | Jest on pnpm in this ticket |
+| [📜 D5](#d5) | `checks_of` | Filter the default commands | A second table | Small filtering per call |
+| [📜 D6](#d6) | ESLint settings | Own tokenizer | Regex, node evaluation | Regex literals ignored |
+| [📜 D7](#d7) | tsconfig settings | Own blanking pass then `json.loads` | json5 dependency | Two scanners |
+| [📜 D8](#d8) | Prettier lines | YAML key nodes | Text search, custom scanner | Composes twice |
+| [📜 D9](#d9) | Code item scanner | Own tokenizer and regexes | tree-sitter, raw regexes | Nested templates approximated |
+| [📜 D10](#d10) | Tokenizer result and `.vue` | Tuple, blank outside `<script>` | Result class, block extraction | Less self-describing tuple |
+| [📜 D11](#d11) | Pack helpers | Public attributes, three recognition helpers | Underscore attributes | Helpers built once |
+| [📜 D12](#d12) | Skeleton details | RelativePath checker, order-stable dedupe | Own path rules | Dependency on the models helper |
+| [📜 D13](#d13) | Templates | Playwright on `vite preview`, `.cjs` override in ESLint | Dev server, ignore the file | `npm run build` first |
+| [📜 D14](#d14) | Tests | Contract checks as explicit tests, tables and samples as test-class constants | Shared parametrisation, conftest | Duplicated lines and generic contract run |
+| [📜 D15](#d15) | Node tools in the generated-project test | Check once, fail | Skip | Fails without Node |
 
-## <a id="d1"></a>D1: Scope of the CI job
+## <a id="d1"></a>📜 D1: Scope of the CI job
 
 **Chosen:** `needs: scope`, `if` code changed, matrix from `fromJSON(systems)` · **Where:** [`.github/workflows/ci.yml:187-196`](../../../.github/workflows/ci.yml#L187-L196) · **Source:** K12 first, then review round 1 fix
 
@@ -43,7 +43,7 @@
 
 **Revisit when:** the budget of D42 changes, or a Windows-only break reaches `develop`.
 
-## <a id="d2"></a>D2: Port clash of the generated projects
+## <a id="d2"></a>📜 D2: Port clash of the generated projects
 
 **Chosen:** run them in one process with `-p no:xdist` · **Where:** [`.github/workflows/ci.yml:215-218`](../../../.github/workflows/ci.yml#L215-L218) · **Source:** review fix
 
@@ -56,7 +56,7 @@
 
 **Revisit when:** the step's duration becomes the slowest of the job.
 
-## <a id="d3"></a>D3: Pinned tool versions
+## <a id="d3"></a>📜 D3: Pinned tool versions
 
 **Chosen:** TypeScript 5.9.3, ESLint 9.39.5, Vite 7.3.8, Vitest 3.2.7 · **Where:** [`src/hscaffold/packs/typescript/templates/vitest/package.json.tpl:14-22`](../../../src/hscaffold/packs/typescript/templates/vitest/package.json.tpl#L14-L22) and [`src/hscaffold/packs/typescript/templates/jest/package.json.tpl`](../../../src/hscaffold/packs/typescript/templates/jest/package.json.tpl) · **Source:** K08
 
@@ -69,7 +69,7 @@
 
 **Revisit when:** typescript-eslint and ts-jest accept TypeScript 6 and later.
 
-## <a id="d4"></a>D4: Command tables
+## <a id="d4"></a>📜 D4: Command tables
 
 **Chosen:** tuples as ClassVars, one `TABLES` dict by toolchain name, jest reusing the pnpm table · **Where:** [`src/hscaffold/packs/typescript/toolchains/toolchain.py:46-76`](../../../src/hscaffold/packs/typescript/toolchains/toolchain.py#L46-L76) · **Source:** K07
 
@@ -83,7 +83,7 @@
 
 **Revisit when:** the owner confirms the toolchains.
 
-## <a id="d5"></a>D5: Checks derived from the default commands
+## <a id="d5"></a>📜 D5: Checks derived from the default commands
 
 **Chosen:** `checks_of` filters `commands_of('default')` by `CHECK_NAMES`, with a private `_counts` helper using `fnmatchcase` and a `node_modules` test · **Where:** [`src/hscaffold/packs/typescript/toolchains/toolchain.py:99-122`](../../../src/hscaffold/packs/typescript/toolchains/toolchain.py#L99-L122) · **Source:** K07
 
@@ -95,7 +95,7 @@
 
 **Trade-off:** filtering on each call. **Revisit when:** checks must differ from the default commands.
 
-## <a id="d6"></a>D6: Reading ESLint settings
+## <a id="d6"></a>📜 D6: Reading ESLint settings
 
 **Chosen:** a single-pass tokenizer, then a walk of the `rules` object at depth 1 · **Where:** [`src/hscaffold/packs/typescript/settings/setting_eslint.py:78`](../../../src/hscaffold/packs/typescript/settings/setting_eslint.py#L78) · **Source:** K09
 
@@ -109,7 +109,7 @@ An unclosed bracket reports the outermost opener ([`src/hscaffold/packs/typescri
 
 **Trade-off:** configs using spreads give fewer rules. **Revisit when:** a real config's rules go missing.
 
-## <a id="d7"></a>D7: Reading tsconfig
+## <a id="d7"></a>📜 D7: Reading tsconfig
 
 **Chosen:** blank comments and trailing commas in one string-aware pass, then `json.loads`, then a second scan for each option's line · **Where:** [`src/hscaffold/packs/typescript/settings/setting_tsconfig.py:36`](../../../src/hscaffold/packs/typescript/settings/setting_tsconfig.py#L36) · **Source:** K09
 
@@ -121,7 +121,7 @@ An unclosed bracket reports the outermost opener ([`src/hscaffold/packs/typescri
 
 **Trade-off:** more code to maintain. **Revisit when:** a parser dependency is accepted for the engine.
 
-## <a id="d8"></a>D8: Reading Prettier settings
+## <a id="d8"></a>📜 D8: Reading Prettier settings
 
 **Chosen:** lines from `yaml.compose` key nodes, values from `yaml.safe_load` · **Where:** [`src/hscaffold/packs/typescript/settings/setting_prettier.py:62`](../../../src/hscaffold/packs/typescript/settings/setting_prettier.py#L62) · **Source:** K09
 
@@ -133,7 +133,7 @@ An unclosed bracket reports the outermost opener ([`src/hscaffold/packs/typescri
 
 **Trade-off:** double parse of a small file. **Revisit when:** large Prettier configs are slow.
 
-## <a id="d9"></a>D9: Scanning code items
+## <a id="d9"></a>📜 D9: Scanning code items
 
 **Chosen:** a hand-written tokenizer that blanks comments and literals but keeps newlines, then ClassVar regexes · **Where:** [`src/hscaffold/packs/typescript/code_items/code_item_scanner.py:129`](../../../src/hscaffold/packs/typescript/code_items/code_item_scanner.py#L129) · **Source:** K10
 
@@ -147,7 +147,7 @@ Methods are skipped by testing whether a name lies inside a class body ([`:240`]
 
 **Trade-off:** exotic syntax and `.tsx` text with apostrophes are misread. **Revisit when:** the follow-up on `.tsx` is taken.
 
-## <a id="d10"></a>D10: Tokenizer result and `.vue` files
+## <a id="d10"></a>📜 D10: Tokenizer result and `.vue` files
 
 **Chosen:** the tokenizer returns a tuple, and for `.vue` everything outside `<script>` is replaced by spaces · **Where:** [`src/hscaffold/packs/typescript/code_items/code_item_scanner.py:129`](../../../src/hscaffold/packs/typescript/code_items/code_item_scanner.py#L129), [`:200`](../../../src/hscaffold/packs/typescript/code_items/code_item_scanner.py#L200) · **Source:** K10
 
@@ -159,7 +159,7 @@ Methods are skipped by testing whether a name lies inside a class body ([`:240`]
 
 **Trade-off:** readability of the tuple. **Revisit when:** the tokenizer returns more than three values.
 
-## <a id="d11"></a>D11: Shape of the pack facade
+## <a id="d11"></a>📜 D11: Shape of the pack facade
 
 **Chosen:** helpers as public attributes built without a logger, recognition split into `_owned_folders`, `_lock_manager` and `_field_manager` · **Where:** [`src/hscaffold/packs/typescript/typescript_pack.py:111-125`](../../../src/hscaffold/packs/typescript/typescript_pack.py#L111-L125), [`:132-190`](../../../src/hscaffold/packs/typescript/typescript_pack.py#L132-L190) · **Source:** K11
 
@@ -171,7 +171,7 @@ Methods are skipped by testing whether a name lies inside a class body ([`:240`]
 
 **Trade-off:** more small methods, each logging. **Revisit when:** the helpers need the pack's logger.
 
-## <a id="d12"></a>D12: Skeleton folder checks and repeats
+## <a id="d12"></a>📜 D12: Skeleton folder checks and repeats
 
 **Chosen:** `RelativePath` checker with a private `_clean_folder`, and a `seen` list in `files_of` · **Where:** [`src/hscaffold/packs/typescript/skeletons/skeleton.py:71-97`](../../../src/hscaffold/packs/typescript/skeletons/skeleton.py#L71-L97), [`:128-134`](../../../src/hscaffold/packs/typescript/skeletons/skeleton.py#L128-L134) · **Source:** K08
 
@@ -183,7 +183,7 @@ Methods are skipped by testing whether a name lies inside a class body ([`:240`]
 
 **Trade-off:** coupling to the helper. **Revisit when:** the path rules change.
 
-## <a id="d13"></a>D13: Template choices
+## <a id="d13"></a>📜 D13: Template choices
 
 **Chosen:** Playwright serves `vite preview --port 4173 --strictPort` from `dist/`, and `eslint.config.js` treats `*.cjs` as CommonJS · **Where:** [`src/hscaffold/packs/typescript/templates/common/playwright.config.ts.tpl:5-10`](../../../src/hscaffold/packs/typescript/templates/common/playwright.config.ts.tpl#L5-L10), [`src/hscaffold/packs/typescript/templates/common/eslint.config.js.tpl:9-12`](../../../src/hscaffold/packs/typescript/templates/common/eslint.config.js.tpl#L9-L12) · **Source:** K08
 
@@ -195,7 +195,7 @@ Methods are skipped by testing whether a name lies inside a class body ([`:240`]
 
 **Trade-off:** the build precedes Playwright. **Revisit when:** the port clash of [D2](#d2) is solved by a per-project port.
 
-## <a id="d14"></a>D14: Test organisation
+## <a id="d14"></a>📜 D14: Test organisation
 
 **Chosen:** the contract checks are explicit tests on `TypeScriptPack`, the config built inside each class, tables and samples as ClassVars where the scanner allows · **Where:** [`tests/packs/typescript/typescript_pack/test_typescript_pack_contract.py:35`](../../../tests/packs/typescript/typescript_pack/test_typescript_pack_contract.py#L35), [`tests/packs/typescript/code_items/test_code_item_scanner.py:15`](../../../tests/packs/typescript/code_items/test_code_item_scanner.py#L15) · **Source:** K02 to K05
 
@@ -209,7 +209,7 @@ Open point: K05 first reported using one `harness_config` fixture in `conftest.p
 
 **Trade-off:** duplication for standalone files. **Revisit when:** a shared conftest is accepted by the hand-off.
 
-## <a id="d15"></a>D15: Missing Node tools in the generated-project test
+## <a id="d15"></a>📜 D15: Missing Node tools in the generated-project test
 
 **Chosen:** check the tools once up front and fail with the tool's name; identify the test step by `is` on one command list · **Where:** [`tests/packs/typescript/generated_projects/test_generated_project.py:55`](../../../tests/packs/typescript/generated_projects/test_generated_project.py#L55), [`:75`](../../../tests/packs/typescript/generated_projects/test_generated_project.py#L75) · **Source:** K06
 
@@ -221,6 +221,6 @@ Open point: K05 first reported using one `harness_config` fixture in `conftest.p
 
 **Trade-off:** none locally unless `HSCAFFOLD_NODE_PROJECTS=1`, so no evidence of a run is saved (follow-up). **Revisit when:** the evidence is saved.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 - AC 2 is judged by the nightly, release and `full-matrix` runs, and a PR runs on Linux only: supports [D1](#d1).

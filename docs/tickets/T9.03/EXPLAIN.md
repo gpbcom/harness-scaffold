@@ -1,4 +1,4 @@
-# T9.03: Homebrew tap
+# 🎫 T9.03: Homebrew tap
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - Homebrew refuses an archive with one changed byte, because its checksum differs.
 - A README says how to add the tap and install. Publishing to a real tap is left to T9.07.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **The generator is read:** `HomebrewFormula` takes a version, the sums file, an optional base URL and template, in [`packaging/homebrew/formula.py:50`](../../../packaging/homebrew/formula.py#L50). The default URL is the GitHub release of the version ([`packaging/homebrew/formula.py:41`](../../../packaging/homebrew/formula.py#L41)).
 2. **The sums are read:** `archives()` refuses a blank version, a missing file and a malformed line, keeps the four known archive names and ignores the others, in [`packaging/homebrew/formula.py:79-114`](../../../packaging/homebrew/formula.py#L79-L114). The line pattern is [`packaging/homebrew/formula.py:48`](../../../packaging/homebrew/formula.py#L48) and the platform to Homebrew block map [`packaging/homebrew/formula.py:42-47`](../../../packaging/homebrew/formula.py#L42-L47).
@@ -30,7 +30,7 @@ flowchart LR
     L --> B[brew install, test, audit]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -67,14 +67,14 @@ HSCAFFOLD_FROZEN_ARCHIVE=build/archive HSCAFFOLD_BREW_TAP=hscaffold-test/local u
 
 The first line runs anywhere. The second needs Homebrew and a frozen archive, so it runs in the `package-homebrew` job.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [Verdict](tests-evidences/verdict.json): every check passed.
 - [pytest](tests-evidences/pytest.txt): 28236 passed, 34 skipped (the brew tests skip on this machine).
 - [ruff check](tests-evidences/ruff-check.txt), [ruff format](tests-evidences/ruff-format.txt), [mypy](tests-evidences/mypy.txt): clean on the five test files.
 - [Ticket references](tests-evidences/ticket-refs.txt), [plan view](tests-evidences/plan-view.txt), [structure with open tickets](tests-evidences/structure-with-open-tickets.txt), [merge onto develop](tests-evidences/onto-develop.txt): pass.
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 None.
 

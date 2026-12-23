@@ -1,4 +1,4 @@
-# T9.06: Checksums and signing
+# 🎫 T9.06: Checksums and signing
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -10,7 +10,7 @@
 - Checks the sums on Linux, macOS and Windows with each system's tool, and proves that a changed byte fails.
 - Does no platform signing, as Q4 is open.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **The artefacts are gathered:** the `checksums` job downloads the `hscaffold-*` archives and `pypi-dist` into `release/`, from the run named by `run-id`, in [`.github/workflows/package-checksums.yml:46-60`](../../../.github/workflows/package-checksums.yml#L46-L60).
 2. **The sums are written:** `ChecksumFile.artefacts()` lists the files, refuses an unknown one or a missing kind ([`packaging/checksums/sums.py:66`](../../../packaging/checksums/sums.py#L66)), `digest()` hashes in chunks ([`sums.py:99`](../../../packaging/checksums/sums.py#L99)) and `write()` writes UTF-8 with `\n` ([`sums.py:127`](../../../packaging/checksums/sums.py#L127)). The workflow step is at [`package-checksums.yml:61-64`](../../../.github/workflows/package-checksums.yml#L61-L64).
@@ -26,7 +26,7 @@ flowchart LR
     v1 & v2 & v3 --> t[Tampered check must fail]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -68,14 +68,14 @@ HSCAFFOLD_RELEASE_FOLDER=release uv run --no-project python packaging/checksums/
 
 The first runs the tests, where the tests of `pwsh` run only if it is installed. The second writes the sums of a release folder.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 28301 passed, 34 skipped.
 - [ruff check](tests-evidences/ruff-check.txt) and [ruff format](tests-evidences/ruff-format.txt): clean.
 - [mypy](tests-evidences/mypy.txt): clean.
 - [Onto develop](tests-evidences/onto-develop.txt), [plan view](tests-evidences/plan-view.txt), [ticket refs](tests-evidences/ticket-refs.txt), [verdict](tests-evidences/verdict.json): passed.
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 None.
 

@@ -1,4 +1,4 @@
-## Review of T0.11 (round 2: checking the fixes)
+## 🔍 Review of T0.11 (round 2: checking the fixes)
 
 **Verdict:** approve. The one blocking finding from round 1 is fixed. The fix diff adds no new blocking defect.
 

@@ -1,4 +1,4 @@
-# T6.09: Claim a ticket
+# 🎫 T6.09: Claim a ticket
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - The holder hands a ticket over to another person (`handover`), releases it (`release`), and claims left idle for seven days are released (`idle`).
 - GitHub Projects, Jira and GitLab issues now read, set and remove the assignee of an item, never from `git config`.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Command:** the `claim` group holds no logic. Each sub-command builds a `TicketClaim` and calls it, in [`src/hscaffold/command/claim.py:56`](../../../src/hscaffold/command/claim.py#L56) and [`:70`](../../../src/hscaffold/command/claim.py#L70). The group is registered in [`src/hscaffold/command/hscaffold.py`](../../../src/hscaffold/command/hscaffold.py).
 2. **Who claims:** `Claimant.verified` asks the identity for the verified account and its person, and refuses an unverified one before anything is written, in [`src/hscaffold/module/board/claim/person/person.py:55`](../../../src/hscaffold/module/board/claim/person/person.py#L55).
@@ -33,7 +33,7 @@ flowchart LR
     T --> D[IdleClaim]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -144,7 +144,7 @@ uv run mypy src
 
 They run the claim, conflict, hand-over, release and idle flows against stand-in tools, and the three adapters' assignee reads.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [Pytest](tests-evidences/pytest.txt): 30653 passed, 39 skipped.
 - [Ruff check](tests-evidences/ruff-check.txt) and [ruff format](tests-evidences/ruff-format.txt): clean.
@@ -153,7 +153,7 @@ They run the claim, conflict, hand-over, release and idle flows against stand-in
 - [Ticket references](tests-evidences/ticket-refs.txt), [plan view](tests-evidences/plan-view.txt) and [structure with open tickets](tests-evidences/structure-with-open-tickets.txt).
 - [Verdict](tests-evidences/verdict.json): passed.
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 None.
 

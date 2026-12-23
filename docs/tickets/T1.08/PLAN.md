@@ -1,4 +1,4 @@
-# PLAN: T1.08 Gemini CLI adapter
+# 🎫 PLAN: T1.08 Gemini CLI adapter
 
 **Plan:** 🟢 Approved
 
@@ -9,7 +9,7 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T05-04](../../specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-04-gemini-cli.md)
+- [📌 REQ-T05-04](../../specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-04-gemini-cli.md)
 - [📌 REQ-T05-01 One interface for every AI coding tool](../../specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-01-one-interface-for-every-ai-coding-tool.md)
 - [📌 REQ-T05-06 Project and global scopes](../../specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-06-project-and-global-scopes.md)
 - [📌 REQ-T05-07 What a tool lacks is degraded and reported, never silently dropped](../../specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)
@@ -22,16 +22,16 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📜 D7 AI coding tools of the first release](../../specs/06-decisions/product/d7-ai-coding-tools-of-the-first-release.md)
 - [📜 D24 Project or global scope for the AI coding tool](../../specs/06-decisions/product/d24-project-or-global-scope.md)
 - [🔌 I-T05-01 AI coding tool adapter interface](../../specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md)
-- [🔁 Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md)
+- [Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T1.08 builds the Gemini CLI adapter, `GeminiAdapter(AiToolAdapter)`, in `src/hscaffold/adapters/ai/gemini/`. It covers both scopes: the project root `.` holding `GEMINI.md` and `.gemini/` (agents, skills, TOML commands, `settings.json` with hooks and MCP servers), and the global root `~/.gemini` holding instructions, agents, skills and commands, with nothing repository-only there. It builds the `gemini -p` command line, reads the JSON output through its own `GeminiOutputReader`, reports one lack (structured-output), registers under the `hscaffold.ai_tools` entry point so the shared contract suite runs it, and keeps its templates beside it in `templates/` with a `templates.yaml`.
 
 The plan has four waves. Wave 1 is six test-writers: the output reader; scopes and paths; files; the headless command; lacks, instruction files and forbidden actions; the contract and the registry; the templates catalogue with a render-and-Generation test that proves AC1 and AC2. Wave 2 is the output reader and the template files. Wave 3 is the adapter with its `pyproject.toml` and `uv.lock` registration. Wave 4 is the READMEs of `gemini/` and `ai/`. No file is shared within a wave, no other ticket holds a file, and no folder goes past five Python files.
 
-## Assumptions
+## 🧐 Assumptions
 
 - Kept the existing complete TICKET.md and PROGRESS.md; nothing rewritten.
 - Q14 is open (Gemini CLI limited to enterprise and paid API keys since 2026-06-18); nothing assumed about who may use the adapter.
@@ -62,7 +62,7 @@ The plan has four waves. Wave 1 is six test-writers: the output reader; scopes a
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -84,7 +84,7 @@ The plan has four waves. Wave 1 is six test-writers: the output reader; scopes a
 | 3 | [K09](#k09) Gemini CLI adapter | 🐍 implementer | [K02](#k02), [K03](#k03), [K04](#k04), [K05](#k05), [K06](#k06), [K07](#k07), [K08](#k08) | [K10](#k10) |
 | 4 | [K10](#k10) README of the Gemini adapter | 📝 doc-writer | [K09](#k09) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -125,7 +125,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the Gemini output reader
 
@@ -1002,7 +1002,7 @@ Do not change src/hscaffold/adapters/ai/README.md: T1.11 names the Gemini adapte
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

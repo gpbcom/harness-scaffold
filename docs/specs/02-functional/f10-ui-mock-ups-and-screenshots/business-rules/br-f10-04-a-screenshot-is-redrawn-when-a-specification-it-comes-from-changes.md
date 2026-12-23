@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 A screenshot is redrawn when a specification it comes from changes, and only then: it carries the fingerprint of its sources, and the freshness check fails on a screenshot whose sources have another fingerprint.
 
-## Why
+## 💭 Why
 
 A picture that no longer matches its specification is worse than none, because people trust it. Redrawing everything on every change would bury real changes in noise and slow every run, so each picture is redrawn only when its own sources change ([D28](../../../06-decisions/product/d28-gui-mock-ups-and-screenshots.md)).
 
-## Examples
+## 🔎 Examples
 
 | Case | Result |
 | --- | --- |
@@ -23,19 +23,19 @@ A picture that no longer matches its specification is worse than none, because p
 | Only a footer or a link of a source page changes | Not stale: the fingerprint covers the sections the mock-up is drawn from (Proposed) |
 | Nothing changes and the screenshots are taken again | The files are identical ([REQ-T12-06](../../../03-technical/t12-rendering-and-capture/requirements/req-t12-06-stable-screenshots.md)) |
 
-## Applies to
+## 📍 Applies to
 
 [UC-F10-03](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-03-generate-the-mock-up-of-every-screen-state.md), [UC-F10-04](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-04-take-the-screenshots-of-the-mock-ups.md), [UC-F10-05](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-05-check-that-every-screen-state-has-a-fresh-mock-up-and-screenshot.md), [E-F10-03](../../../02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-03-mock-up.md), [E-F10-04](../../../02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-04-screenshot.md), [FL-F10-01](../../../02-functional/f10-ui-mock-ups-and-screenshots/flows/fl-f10-01-from-specifications-to-screenshots.md).
 
-## Exceptions
+## 🚧 Exceptions
 
 None. A person may pass `--force` to redraw a picture that is not stale (Proposed).
 
-## Configurable
+## 🎛️ Configurable
 
 The sources of a picture are fixed: its screen page, the entity pages it shows, its persona page, the design tokens, the interface's devices and themes and the capture settings. A project cannot leave one out.
 
-## Open questions
+## ❓ Open questions
 
 None.
 

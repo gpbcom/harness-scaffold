@@ -1,4 +1,4 @@
-# T7.01: Scan of an existing project
+# 🎫 T7.01: Scan of an existing project
 
 **Plan:** 🟢 Approved
 
@@ -9,21 +9,21 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [UC-F2-01](../../specs/02-functional/f02-project-adoption/use-cases/uc-f2-01-scan-an-existing-project.md)
-- [REQ-T01-05](../../specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md)
-- [S-F2-01](../../specs/02-functional/f02-project-adoption/screens/s-f2-01-scan-results.md)
-- [E-F2-01](../../specs/02-functional/f02-project-adoption/data/e-f2-01-extracted-rule.md)
-- [E-F2-02](../../specs/02-functional/f02-project-adoption/data/e-f2-02-rule-source.md)
-- [FL-F2-01](../../specs/02-functional/f02-project-adoption/flows/fl-f2-01-adopt-an-existing-project.md)
+- [📝 UC-F2-01](../../specs/02-functional/f02-project-adoption/use-cases/uc-f2-01-scan-an-existing-project.md)
+- [📌 REQ-T01-05](../../specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md)
+- [🖥️ S-F2-01](../../specs/02-functional/f02-project-adoption/screens/s-f2-01-scan-results.md)
+- [🗃️ E-F2-01](../../specs/02-functional/f02-project-adoption/data/e-f2-01-extracted-rule.md)
+- [🗃️ E-F2-02](../../specs/02-functional/f02-project-adoption/data/e-f2-02-rule-source.md)
+- [🔀 FL-F2-01](../../specs/02-functional/f02-project-adoption/flows/fl-f2-01-adopt-an-existing-project.md)
 - [📏 BR-F2-01 Adoption changes no existing file without a backup and a confirmation](../../specs/02-functional/f02-project-adoption/business-rules/br-f2-01-adoption-changes-no-existing-file-without-a-backup-and-a-confirmation.md)
 - [📏 BR-F2-02 Every extracted rule cites its source file and line](../../specs/02-functional/f02-project-adoption/business-rules/br-f2-02-every-extracted-rule-cites-its-source-file-and-line.md)
 - [🔌 I-T02-01 Language pack interface](../../specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md)
 - [🔌 I-T03-01 Git host adapter interface](../../specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md)
 - [🔌 I-T05-01 AI coding tool adapter interface](../../specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md)
+- [Platforms](../../specs/05-non-functional/platforms.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 `hscaffold adopt` starts with a read-only scan. It lists the languages, package managers, Git host, CI files, hooks, code owners, AI tool files and specifications of the current folder. Every pack and adapter is asked through the registry, and the result is printed as S-F2-01. The ticket also delivers the extracted-rule and rule-source models, and the registry of steps that later P7 tickets extend.
 
@@ -39,7 +39,7 @@ BLOCKER TO DECIDE AT APPROVAL: acceptance criterion 1, for the Python sample, ne
 
 Shared files: several READMEs and `.graphify/` graphs are also held by T5.07 or T5.28, but they are mergeable (TKT-16). No task lists a non-mergeable file another ticket holds.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The page of S-F2-01 is named `s-f2-01-scan-results.md`, which the ticket checker's screen pattern (`s-fNN-MM-*.md`) refuses, so "Screens touched" says no screen and S-F2-01 stays linked in the other sections; renaming the page is a change to the specifications.
 - The flag `--scan-only` is Proposed in the specifications and named by the roadmap row; it is built as the row says.
@@ -77,7 +77,7 @@ Shared files: several READMEs and `.graphify/` graphs are also held by T5.07 or 
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -137,7 +137,7 @@ Shared files: several READMEs and `.graphify/` graphs are also held by T5.07 or 
 | 10 | [K36](#k36) README of the adoption module | 📝 doc-writer | [K33](#k33) | none |
 | 11 | [K37](#k37) README of the commands | 📝 doc-writer | [K34](#k34) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -270,7 +270,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the rule source model and the secret check
 
@@ -2060,7 +2060,7 @@ Draw the graph with `python3 .claude/scripts/docs/readmes.py graph --folder src/
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

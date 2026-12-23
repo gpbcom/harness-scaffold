@@ -1,15 +1,15 @@
-# T7.01: Scan of an existing project
+# 🎫 T7.01: Scan of an existing project
 
 **Status:** ✅ Done
 
-## Roadmap
+## 🛣️ Roadmap
 
 - **Ticket:** [T7.01](../../specs/00-vision/roadmap/phases/08-p7-project-adoption.md#s19) in [🛣️ P7: Project adoption](../../specs/00-vision/roadmap/phases/08-p7-project-adoption.md)
 - **Phase:** [🛣️ P7: Project adoption](../../specs/00-vision/roadmap/phases/08-p7-project-adoption.md)
 - **Sprint:** [S19](../../specs/00-vision/roadmap/phases/08-p7-project-adoption.md#s19), no fixed dates (sprints are ordering groups): the scan, three deterministic extractors and the screens found
 - **Epic:** [E7.1 Extraction](../../specs/00-vision/roadmap/phases/08-p7-project-adoption.md#epics): the scan, then one extractor per source of D11, all producing the same extracted-rule model with its sources
 
-## What it delivers
+## 🔭 What it delivers
 
 - `hscaffold adopt` starts by scanning the folder: languages, package managers, Git host (from the remote), CI files, AI coding tool files and specifications if any, through the registries of packs and adapters, in `src/hscaffold/module/adoption/scan/` and `src/hscaffold/model/adoption/scan/`, as [UC-F2-01](../../specs/02-functional/f02-project-adoption/use-cases/uc-f2-01-scan-an-existing-project.md) and [REQ-T01-05](../../specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md) state.
 - The scan changes nothing and is shown as [S-F2-01](../../specs/02-functional/f02-project-adoption/screens/s-f2-01-scan-results.md), through `src/hscaffold/command/adopt.py`, with the flag `--scan-only` (a flag proposed here) that stops after the scan.
@@ -17,7 +17,7 @@
 - The registry of steps of the `adopt` flow, through which the later tickets add their step, as [FL-F2-01](../../specs/02-functional/f02-project-adoption/flows/fl-f2-01-adopt-an-existing-project.md) orders the steps.
 - Tests in `tests/module/adoption/scan/`.
 
-## Features, use cases and business rules
+## 📚 Features, use cases and business rules
 
 - [📝 UC-F2-01 Scan an existing project](../../specs/02-functional/f02-project-adoption/use-cases/uc-f2-01-scan-an-existing-project.md)
 - [🖥️ S-F2-01 Scan results](../../specs/02-functional/f02-project-adoption/screens/s-f2-01-scan-results.md)
@@ -28,22 +28,22 @@
 - [📏 BR-F2-02 Every extracted rule cites its source file and line](../../specs/02-functional/f02-project-adoption/business-rules/br-f2-02-every-extracted-rule-cites-its-source-file-and-line.md)
 - [📌 REQ-T01-05 Packs and adapters found through a registry, third-party ones included](../../specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md)
 
-## Technical pages it builds on
+## 🏗️ Technical pages it builds on
 
 - [🔌 I-T02-01 Language pack interface](../../specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md): each registered language pack is asked whether it recognises the folder, from its marker files.
 - [🔌 I-T03-01 Git host adapter interface](../../specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md): the Git host adapters are asked which one claims the remote and which CI files they know.
 - [🔌 I-T05-01 AI coding tool adapter interface](../../specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md): each AI coding tool adapter names the instruction files it owns.
 - [🗂️ Repository layout](../../specs/03-technical/repository-layout.md): `adopt` is a command class of `command/` that calls the `module/adoption/` code, and the models go in `model/`.
 
-## Screens touched
+## 🖥️ Screens touched
 
 - ➖ No screen: the ticket changes no front end (`frontend/`); the scan results of S-F2-01 are printed by the command line.
 
-## Budgets touched
+## 📊 Budgets touched
 
 - [💻 Platforms](../../specs/05-non-functional/platforms.md): the scan runs on Windows, macOS and Linux in CI, and paths print with forward slashes on every system.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. **Given** a Python sample and a TypeScript sample, **when** `hscaffold adopt --scan-only` runs, **then** each sample's languages, package managers, Git host, CI files and AI tool files are listed, on Windows, macOS and Linux. ([📏 BR-F2-02](../../specs/02-functional/f02-project-adoption/business-rules/br-f2-02-every-extracted-rule-cites-its-source-file-and-line.md), [📝 UC-F2-01](../../specs/02-functional/f02-project-adoption/use-cases/uc-f2-01-scan-an-existing-project.md))
 2. **Given** any sample, **when** the scan ends, **then** the hash of the folder is the same as before and no file is written. ([📏 BR-F2-01](../../specs/02-functional/f02-project-adoption/business-rules/br-f2-01-adoption-changes-no-existing-file-without-a-backup-and-a-confirmation.md), [📝 UC-F2-01](../../specs/02-functional/f02-project-adoption/use-cases/uc-f2-01-scan-an-existing-project.md))
@@ -56,7 +56,7 @@
 9. **Given** the extracted-rule and rule-source models, **when** a rule has no source or a source has no path, **then** it is refused with the field name. ([📏 BR-F2-02](../../specs/02-functional/f02-project-adoption/business-rules/br-f2-02-every-extracted-rule-cites-its-source-file-and-line.md), [📝 UC-F2-01](../../specs/02-functional/f02-project-adoption/use-cases/uc-f2-01-scan-an-existing-project.md))
 10. **Given** the registry of steps of the `adopt` flow, **when** a later ticket registers its step, **then** it runs after the scan with no change to the scan. ([📏 BR-F2-02](../../specs/02-functional/f02-project-adoption/business-rules/br-f2-02-every-extracted-rule-cites-its-source-file-and-line.md), [📝 UC-F2-01](../../specs/02-functional/f02-project-adoption/use-cases/uc-f2-01-scan-an-existing-project.md))
 
-## Out of scope
+## 🚫 Out of scope
 
 - The rules of the AI coding tool instructions, see [T7.02](../../specs/00-vision/roadmap/phases/08-p7-project-adoption.md#s19).
 - The rules of the linter and formatter configuration, see [T7.03](../../specs/00-vision/roadmap/phases/08-p7-project-adoption.md#s19).
@@ -65,7 +65,7 @@
 - The review of the proposed rules and the installation with backups, see [T7.06 and T7.07](../../specs/00-vision/roadmap/phases/08-p7-project-adoption.md#s20).
 - The screens of a running application, see [T7.08](../../specs/00-vision/roadmap/phases/08-p7-project-adoption.md#s19).
 
-## Assumptions
+## 🧐 Assumptions
 
 - The page of S-F2-01 is named `s-f2-01-scan-results.md`, which the ticket checker's screen pattern (`s-fNN-MM-*.md`) refuses, so "Screens touched" says no screen and S-F2-01 stays linked in the other sections; renaming the page is a change to the specifications.
 - The flag `--scan-only` is Proposed in the specifications and named by the roadmap row; it is built as the row says.

@@ -1,4 +1,4 @@
-# T5.11: Groups of tickets and the start rule
+# 🎫 T5.11: Groups of tickets and the start rule
 
 **Plan:** 🟢 Approved
 
@@ -9,25 +9,25 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [UC-F5-09](../../specs/02-functional/f05-tickets/use-cases/uc-f5-09-plan-and-run-a-group-of-tickets.md)
-- [FL-F5-03](../../specs/02-functional/f05-tickets/flows/fl-f5-03-run-a-group-of-tickets.md)
-- [BR-F5-08](../../specs/02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md)
-- [D52](../../specs/06-decisions/product/d52-tickets-that-share-only-mergeable-files-run-at-once.md)
-- [I-T02-01](../../specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md)
+- [📝 UC-F5-09](../../specs/02-functional/f05-tickets/use-cases/uc-f5-09-plan-and-run-a-group-of-tickets.md)
+- [🔀 FL-F5-03](../../specs/02-functional/f05-tickets/flows/fl-f5-03-run-a-group-of-tickets.md)
+- [📏 BR-F5-08](../../specs/02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md)
+- [📜 D52](../../specs/06-decisions/product/d52-tickets-that-share-only-mergeable-files-run-at-once.md)
+- [🔌 I-T02-01](../../specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md)
 - [📏 BR-F5-09 The machine is never saturated](../../specs/02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md)
 - [📏 BR-F5-05 One commit per ticket, with only its own files](../../specs/02-functional/f05-tickets/business-rules/br-f5-05-one-commit-per-ticket-with-only-its-own-files.md)
 - [🗃️ E-F5-01 Ticket](../../specs/02-functional/f05-tickets/data/e-f5-01-ticket.md)
 - [📜 D33 As many tickets at once as allowed, the cap set by the team](../../specs/06-decisions/product/d33-as-many-tickets-at-once-as-allowed.md)
 - [📜 D48 Each ticket names its real prerequisites](../../specs/06-decisions/product/d48-each-ticket-names-its-real-prerequisites.md)
 - [📌 REQ-T06-08 Limits on agents, CPU and memory](../../specs/03-technical/t06-orchestrator/requirements/req-t06-08-limits-on-agents-cpu-and-memory.md)
-- [⏱️ Performance](../../specs/05-non-functional/performance.md#measure)
+- [Performance](../../specs/05-non-functional/performance.md#measure)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T5.11 adds two features. The first is groups of tickets: `hscaffold ticket plan|approve|run <refs>`, where a reference is a ticket, an epic or a phase. The second is the start rule of BR-F5-08, with D52's mergeable files. The plan has three layers: models (MergeableFile, StartVerdict), the start rule in `module/ticket/start/rule/` and the group flows in `module/ticket/group/`. The rule's parts are done, run record, mergeable set and judge. The group flows are resolve, checkout and merge, plan, approve and run. The tasks also add `LanguagePack.mergeable_files()`, `Roadmap.rows()`, `TicketPlanFile.approve()` and the Typer command. Wave 1 holds all 13 test-writer tasks: each builds its sample roadmap with the helpers of its own folder, so no test-writer waits for another. Then come 13 implementer tasks, each pinned to its tests by the same interface text, and 3 doc-writer tasks for the README folders the change touches. Two conflicts with other open tickets shape the plan. T7.01 holds `extension/pack/python/python.py`, so the packs' mergeable lists are data in `conf/app.yaml`, which the base class reads. `command/README.md` is held by T3.37 and T7.01, and check_plan requires a task to own it (TKT-29), so K29 owns it and the ticket waits for those two (TKT-16). The relayed user request ("claim and plan all 15") was addressed to the coordinator, not to this planner. Nothing was done for it.
 
-## Assumptions
+## 🧐 Assumptions
 
 - UC-F5-09, BR-F5-08, FL-F5-03 and I-T02-01 are Proposed, so the ticket keeps their wording until the owner confirms it, and `mergeable_files()` is a Proposed name.
 - The roadmap row names UC-F5-09, FL-F5-03, BR-F5-08, D52 and I-T02-01. BR-F5-09, BR-F5-05, E-F5-01, D33, D48 and REQ-T06-08 are linked because those pages cite them for the start rule, the machine limits and one commit per ticket.
@@ -71,7 +71,7 @@ T5.11 adds two features. The first is groups of tickets: `hscaffold ticket plan|
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -116,7 +116,7 @@ T5.11 adds two features. The first is groups of tickets: `hscaffold ticket plan|
 | 7 | [K27](#k27) README of module/ticket: groups and the start rule | 📝 doc-writer | [K17](#k17), [K18](#k18), [K19](#k19), [K20](#k20), [K21](#k21), [K22](#k22), [K23](#k23), [K24](#k24), [K25](#k25) | none |
 | 8 | [K29](#k29) README of command: ticket approve and references | 📝 doc-writer | [K26](#k26) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -220,7 +220,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the MergeableFile model and the MergeKind enum
 
@@ -1235,7 +1235,7 @@ Update the README of `src/hscaffold/command/` for the new `hscaffold ticket appr
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

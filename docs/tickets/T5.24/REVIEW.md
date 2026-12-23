@@ -1,4 +1,4 @@
-## Review of T5.24, confirm fixes (round 1, continued)
+## 🔍 Review of T5.24, confirm fixes (round 1, continued)
 
 **Verdict:** approve. Both earlier blocking findings are fixed, and the fix adds no new blocking defect. Two follow-ups remain.
 

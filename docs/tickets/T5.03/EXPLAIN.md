@@ -1,4 +1,4 @@
-# T5.03: Worktrees and hand-offs
+# 🎫 T5.03: Worktrees and hand-offs
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -10,7 +10,7 @@
 - Refuses commit, merge, rebase, stash, reset and push in an agent's command line, and records each attempt.
 - Removes every worktree of a failed or killed run.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Run Git safely:** `GitProcess` runs Git with a list of arguments (no shell), `core.quotepath=false` and a timeout, so paths with spaces and non-ASCII letters work, in [`src/hscaffold/orchestrator/worktrees/processes/worktree_process.py:76`](../../../src/hscaffold/orchestrator/worktrees/processes/worktree_process.py#L76).
 2. **Create a worktree:** `WorktreeFolder.create` runs `git worktree add --detach ... HEAD` in `.<repo>-hscaffold/<ticket>-<task>`, in [`src/hscaffold/orchestrator/worktrees/worktree.py:208`](../../../src/hscaffold/orchestrator/worktrees/worktree.py#L208).
@@ -20,7 +20,7 @@
 6. **Integrate the wave:** `WaveIntegration.integrate` takes the tasks in order, checks ownership of each patched file, allows a new file beside an owned one ([`src/hscaffold/orchestrator/handoffs/integrations/handoff_integration.py:103`](../../../src/hscaffold/orchestrator/handoffs/integrations/handoff_integration.py#L103)), refuses foreign files and carries on, runs `git apply --check` then `git apply`, and on a failure stops and lists the owners and the pending tasks, in [`handoff_integration.py:157`](../../../src/hscaffold/orchestrator/handoffs/integrations/handoff_integration.py#L157). The outcome is an `IntegrationResult` ([`src/hscaffold/models/orchestrator/integration_results/integration_result.py:22`](../../../src/hscaffold/models/orchestrator/integration_results/integration_result.py#L22)).
 7. **Clean up:** `remove_all` removes the worktrees Git lists and the folders a killed run left, prunes, and deletes the folder when empty; a second call removes nothing, in [`src/hscaffold/orchestrator/worktrees/worktree.py:260`](../../../src/hscaffold/orchestrator/worktrees/worktree.py#L260).
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -97,7 +97,7 @@ uv run pytest tests/conventions -n 2
 
 The first runs the worktree, guard, hand-off and integration tests on a real temporary repository; the second checks the code conventions.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [Pytest](tests-evidences/pytest.txt): 7184 passed.
 - [Ruff check](tests-evidences/ruff-check.txt) and [ruff format](tests-evidences/ruff-format.txt): clean.
@@ -106,7 +106,7 @@ The first runs the worktree, guard, hand-off and integration tests on a real tem
 - [Structure with open tickets](tests-evidences/structure-with-open-tickets.txt), [ticket references](tests-evidences/ticket-refs.txt) and [plan view](tests-evidences/plan-view.txt): clean.
 - [Verdict](tests-evidences/verdict.json): all checks passed.
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - The worktree folder `<parent>/.<repository>-hscaffold/` and the patch location `.git/hscaffold/<ID>/pending/<task>.patch` are Proposed in REQ-T06-04 and E-F5-04. The ticket keeps them as stated.
 - BR-F5-03 and UC-F5-04 are linked because the hand-off and business-rule pages cite them.

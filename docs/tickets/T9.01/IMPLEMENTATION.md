@@ -1,8 +1,8 @@
-# T9.01: Implementation choices
+# 🎫 T9.01: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - The binary needs no Python, on Windows, macOS and Linux (NFR-PLAT-02, [Platforms](../../specs/05-non-functional/platforms.md#measure)).
 - No copyleft library is bundled and the archive carries the Apache-2.0 licence (NFR-LIC-01, NFR-LIC-02, [Licences of dependencies](../../specs/05-non-functional/licences-of-dependencies.md#measure), [D8](../../specs/06-decisions/vision/d8-apache-2-licence.md)).
@@ -11,17 +11,17 @@
 - `ci.yml` and its `freeze` job stay as they are: they are outside the ticket's areas (see [PLAN.md](PLAN.md)).
 - Code follows [`AGENT.md`](../../../AGENT.md): classes with banners, docstrings, no module-level code but `main`.
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | Where the three-system build runs | A new workflow `package-binaries.yml` | Extend the `freeze` job of `ci.yml` | Two freeze jobs overlap on `src/**` changes |
-| [D2](#d2) | Which libraries' licences are bundled | The installed runtime closure of `harness-scaffold`, copyleft refused | Copy everything installed, or no gate | The Python runtime's licence is a follow-up |
-| [D3](#d3) | Archive format and name | `.zip` on Windows, `.tar.gz` elsewhere, `hscaffold-<version>-<os>-<arch>` | One format, or the full architecture split | The name is Proposed and unsigned |
-| [D4](#d4) | How the work is proved | Tests on the frozen build, skipped unless the build is set | Run them in the normal suite | They run only in CI |
-| [D5](#d5) | `freeze_setup.py` | Left unchanged | Change it to add files | Relies on T0.10 freezing the whole package |
+| [📜 D1](#d1) | Where the three-system build runs | A new workflow `package-binaries.yml` | Extend the `freeze` job of `ci.yml` | Two freeze jobs overlap on `src/**` changes |
+| [📜 D2](#d2) | Which libraries' licences are bundled | The installed runtime closure of `harness-scaffold`, copyleft refused | Copy everything installed, or no gate | The Python runtime's licence is a follow-up |
+| [📜 D3](#d3) | Archive format and name | `.zip` on Windows, `.tar.gz` elsewhere, `hscaffold-<version>-<os>-<arch>` | One format, or the full architecture split | The name is Proposed and unsigned |
+| [📜 D4](#d4) | How the work is proved | Tests on the frozen build, skipped unless the build is set | Run them in the normal suite | They run only in CI |
+| [📜 D5](#d5) | `freeze_setup.py` | Left unchanged | Change it to add files | Relies on T0.10 freezing the whole package |
 
-## <a id="d1"></a>D1: Where the three-system build runs
+## <a id="d1"></a>📜 D1: Where the three-system build runs
 
 **Chosen:** a workflow of its own · **Where:** [`.github/workflows/package-binaries.yml:1-59`](../../../.github/workflows/package-binaries.yml#L1-L59) · **Source:** PLAN.md assumption, and the review follow-up
 
@@ -35,7 +35,7 @@
 
 **Revisit when:** CI minutes matter, or T9.07 builds the release archives and makes this job redundant.
 
-## <a id="d2"></a>D2: Which libraries' licences are bundled
+## <a id="d2"></a>📜 D2: Which libraries' licences are bundled
 
 **Chosen:** runtime closure of the distribution, copyleft refused · **Where:** [`packaging/freeze/bundled_licences.py:129`](../../../packaging/freeze/bundled_licences.py#L129) and [`:229`](../../../packaging/freeze/bundled_licences.py#L229) · **Source:** PLAN.md assumption
 
@@ -48,7 +48,7 @@
 
 **Revisit when:** the allow-list of NFR-LIC-03 is accepted, or the PSF licence is added.
 
-## <a id="d3"></a>D3: Archive format and name
+## <a id="d3"></a>📜 D3: Archive format and name
 
 **Chosen:** `.zip` on Windows, `.tar.gz` elsewhere, keeping modes · **Where:** [`packaging/freeze/build_archive.py:89-113`](../../../packaging/freeze/build_archive.py#L89-L113) · **Source:** PLAN.md assumption
 
@@ -62,7 +62,7 @@
 
 **Revisit when:** T9.07 releases on a tag, or Q4 settles signing.
 
-## <a id="d4"></a>D4: How the work is proved
+## <a id="d4"></a>📜 D4: How the work is proved
 
 **Chosen:** tests that skip unless `HSCAFFOLD_FROZEN_BUILD` or `HSCAFFOLD_FROZEN_ARCHIVE` is set · **Where:** [`.github/workflows/package-binaries.yml:47-51`](../../../.github/workflows/package-binaries.yml#L47-L51) · **Source:** PLAN.md
 
@@ -75,7 +75,7 @@
 
 **Revisit when:** a cheaper way to freeze appears.
 
-## <a id="d5"></a>D5: `freeze_setup.py` unchanged
+## <a id="d5"></a>📜 D5: `freeze_setup.py` unchanged
 
 **Chosen:** no change · **Where:** [`packaging/freeze/build_archive.py:18`](../../../packaging/freeze/build_archive.py#L18) works on the existing build · **Source:** plan task K07 ("changed only if the binary tests show the build lacks something")
 
@@ -88,7 +88,7 @@
 
 **Revisit when:** the `binary` job reports a missing file.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 - Only the three systems of the roadmap are built: supports [D1](#d1) and [D3](#d3).
 - The 2-second target and third-party packs are not criteria: supports [D4](#d4).

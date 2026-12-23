@@ -4,11 +4,11 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Purpose
+## 🧭 Purpose
 
 A scenario is one test design tied to one rule of the specifications, for one persona and one release: what is given, what is done and what the specification says must happen. It makes the fleet's checks readable by the product team and traceable to the specifications.
 
-## Fields
+## 🏷️ Fields
 
 | Field | Type | Required | Rule | Example |
 | --- | --- | --- | --- | --- |
@@ -30,29 +30,29 @@ A scenario is one test design tied to one rule of the specifications, for one pe
 | `script` | path | when accepted | Points to the generated script | `qa/scripts/1.4/test_sc_0042.py` |
 | `status` | `draft`, `candidate`, `accepted` or `retired` | yes | See the lifecycle | `candidate` |
 
-## Relations
+## 🧬 Relations
 
 - Belongs to one persona ([E-F8-01](../../../02-functional/f08-qa-persona-fleet/data/e-f8-01-qa-persona.md)) and one release manifest.
 - Raises results of [E-F8-03](../../../02-functional/f08-qa-persona-fleet/data/e-f8-03-verdict.md) and, through a failed result, a bug of [E-F8-04](../../../02-functional/f08-qa-persona-fleet/data/e-f8-04-bug-report.md).
 - Cites specification items of [F4](../../../02-functional/f04-specifications/README.md) ([BR-F8-03](../../../02-functional/f08-qa-persona-fleet/business-rules/br-f8-03-every-bug-cites-the-specification-it-contradicts.md)).
 
-## Lifecycle
+## ♻️ Lifecycle
 
 `draft` (written, or waiting on an ambiguity), `candidate` (compiled, its script passes lint), `accepted` (its script has run green on its own pre-check and a person or the policy accepted it), `retired` (its specification text changed and it was recompiled, or the item was removed). Only an accepted scenario can create a bug.
 
-## Where it is stored
+## 📍 Where it is stored
 
 In the project: `<qa.scenarios-dir>/<release>/<id>.yaml` and the script under `<qa.scripts-dir>/<release>/` (Proposed paths).
 
-## Format and validation
+## 🛂 Format and validation
 
 YAML, UTF-8, sorted keys, so compiling twice gives identical bytes. A model refuses a `then` with no citation, a `judge` oracle outside a `ux` scenario, a citation to an ID that is not in the manifest, and a missing fixture or clock. A JSON Schema and an example ship with the module (T8.01).
 
-## Used by
+## 🔗 Used by
 
-- [UC-F8-02](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-02-plan-the-scenarios-of-a-release.md) (created), [UC-F8-03](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-03-run-the-fleet-against-a-test-environment.md), [UC-F8-04](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-04-judge-the-results-deterministically.md), [UC-F8-06](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-06-replay-a-reported-bug.md).
+- [📝 UC-F8-02](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-02-plan-the-scenarios-of-a-release.md) (created), [UC-F8-03](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-03-run-the-fleet-against-a-test-environment.md), [UC-F8-04](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-04-judge-the-results-deterministically.md), [UC-F8-06](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-06-replay-a-reported-bug.md).
 
-## Open questions
+## ❓ Open questions
 
 None.
 

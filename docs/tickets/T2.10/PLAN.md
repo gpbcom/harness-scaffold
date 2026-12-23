@@ -1,4 +1,4 @@
-# T2.10 plan
+# 🎫 T2.10 plan
 
 **Plan:** 🟢 Approved
 
@@ -23,7 +23,7 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📜 D3 Language packs](../../specs/06-decisions/product/d3-language-packs.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T2.10 delivers the question catalogue of the requirements interview, the language packs' catalogue fragments and the SimpleERP coverage mapping. All three are data of the engine, and tests guard them.
 
@@ -47,7 +47,7 @@ Wave 1 has ten test-writer tasks. Then come:
 
 The two F11 pages already exist and stay read-only. Page tests fail when the YAML data and those pages differ, and that is how acceptance criterion 7 is checked. `config/`, `pyproject.toml` and `uv.lock` stay unchanged.
 
-## Assumptions
+## 🧐 Assumptions
 
 - Catalogue and coverage mapping are placed in `src/hscaffold/modules/setup/` as the roadmap row states. E-F11-02 and E-F11-05 name a (Proposed) `src/hscaffold/modules/interview/` folder that the repository layout does not have. The roadmap wins and the plan fixes the sub-folders.
 - Topic IDs, topics, questions, options, conditions, keys and the SimpleERP mapping are all (Proposed) in the F11 pages and wait for the owner. They are built as stated, and none is treated as confirmed.
@@ -84,7 +84,7 @@ The two F11 pages already exist and stay read-only. Page tests fail when the YAM
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -123,7 +123,7 @@ The two F11 pages already exist and stay read-only. Page tests fail when the YAM
 | 7 | [K23](#k23) READMEs of modules/setup and of the new models/interview package, with their graphs | 📝 doc-writer | [K19](#k19), [K20](#k20), [K21](#k21) | none |
 | 7 | [K24](#k24) READMEs of the Python and TypeScript packs: their interview fragment | 📝 doc-writer | [K22](#k22) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -211,7 +211,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the topic models: enums, condition, option, question, topic
 
@@ -1627,7 +1627,7 @@ The container README src/hscaffold/packs/README.md is not this task's. Write in 
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

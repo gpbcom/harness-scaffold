@@ -1,8 +1,8 @@
-# T7.06: Review note
+# 🎫 T7.06: Review note
 
 **Verdict:** ✅ Approved · **Branch:** `feature/T7.06`
 
-## What changed
+## 🆕 What changed
 
 - Two new steps of `adopt` run after the scan, MERGE then REVIEW. The step registry finds them by stage, so the flow itself did not change.
 - `RuleMerge` turns rules whose statements match after normalising into one rule, with all their sources and enforcers. Rules that share a (tool, setting) but have different statements are flagged with `conflicts_with` and never merged (BR-F2-05).
@@ -10,7 +10,7 @@
 - Without a TTY, nothing is asked and no file is written. Decisions are read from the file. Undecided rules, and confirmed rules still held by a conflict, stay out, and a line says how many are waiting.
 - `ReviewDecision` refers to a rule by id plus the statement as extracted. A saved decision whose statement no longer matches is ignored, so that rule is asked about again.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 | Criterion | Evidence | Result |
 | --- | --- | --- |
@@ -27,14 +27,14 @@
 
 All gates pass in `tests-evidences/verdict.json`: ruff, ruff format, mypy, and the full pytest suite (24541 passed). The tests use real files and a real console, with no mocks.
 
-## Look at first
+## 🔦 Look at first
 
 - How the conflict round ends, and what counts as accepted or waiting: `src/hscaffold/module/adoption/review/interaction/interaction.py` (`ask`) and `src/hscaffold/module/adoption/review/ledger/ledger.py` (`unresolved_conflicts`, `accepted`, `waiting`).
 - Line numbers and the no-overwrite promise of the review file: `src/hscaffold/module/adoption/review/file/file.py` (`_decision`, `FIELD_BY_ERROR`, `write`).
 - Keeping secrets out: statements are never logged, and an edited statement or saved statement holding a secret is refused (`interaction/statement.py`, `model/module/adoption/review/decision/decision.py`). There is no company data in this tool.
 - The merge key: `src/hscaffold/module/adoption/review/merge/merge.py`. Merging uses the normalised statement, and a shared (tool, setting) with a different statement is flagged as a conflict.
 
-## Assumptions accepted
+## 🧐 Assumptions accepted
 
 - The waiting-items key and field name: accepted (D38).
 - How the review file locates errors, line by line: accepted, it meets AC 9.
@@ -43,7 +43,7 @@ All gates pass in `tests-evidences/verdict.json`: ruff, ruff format, mypy, and t
 - `conflict_line` accepting ids: accepted, with a follow-up.
 - The ticket's own assumptions: accepted as the conservative reading of Proposed items. These are exit code 130, nothing installed without a decision, confirm-by-group as the only bulk action, and no merge or split by hand.
 
-## Follow-ups
+## 🔜 Follow-ups
 
 - The conflict-round warning shows `(unknown)` citations. Pass the rules, not their ids.
 - Bring the '(x)' marker and S-F2-02's '[x]' into line.

@@ -1,17 +1,17 @@
-# T4.14: Review note
+# 🎫 T4.14: Review note
 
 **Verdict:** ✅ Approved · **Branch:** `feature/T4.14`
 
 Round 2 only confirmed the fixes: both blocking findings of round 1 are resolved, and the fixes introduce no blocking defect. I ran no test myself. The results below come from the tests read and from the recorded checks, which all passed on Linux: 12,960 tests passed and 16 skipped, 3,386 harness tests passed, and mypy and ruff are clean.
 
-## What changed
+## 🆕 What changed
 
 - A truncated or malformed answer from Notion is now reported as "Notion cannot be reached", instead of a raw Python error.
 - A database setting with a space, such as `My roadmap`, is now sent escaped, so Notion refuses it and the person gets a clear error.
 - The README no longer says that `hscaffold doctor` checks Notion today: that wiring comes with P6.
 - The README now describes what a 401 or 403 really shows, and that the assignee goes in the first people property, whatever its name.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 | Criterion | Evidence | Result |
 | --- | --- | --- |
@@ -24,13 +24,13 @@ Round 2 only confirmed the fixes: both blocking findings of round 1 are resolved
 | 7. A missing token is named, and its value is never shown | `test_a_missing_token_is_refused_naming_notion_and_the_command_that_sets_it`, `test_the_token_appears_in_no_error_log_or_answer_across_a_full_run` | ✅ Pass; one unusual case is the first follow-up |
 | 8. A project without Notion sees no change | `test_the_lookup_still_builds_the_no_tool_adapter_for_none`, `tests-evidences/pytest.txt` | ✅ Pass |
 
-## Look at first
+## 🔦 Look at first
 
 - **The token and the failures of a call**, line by line: `_token`, `_send` and `request` in `src/hscaffold/adapter/pm/notion/client/client.py`.
 - **The database id in the address of a call:** `_schema` and `_query` in `src/hscaffold/adapter/pm/notion/notion.py`.
 - **Who a page is assigned to:** `find_account` and `assign` in `src/hscaffold/adapter/pm/notion/notion.py`. A handle is matched on the Notion name, the email or the part of the email before the `@`.
 
-## Assumptions accepted
+## 🧐 Assumptions accepted
 
 - **The recorded API is a local stand-in server:** accepted, CI must not call the real Notion.
 - **`project-management.project` holds the database id, and the adapter never creates a database:** accepted as the conservative reading of REQ-T04-10.
@@ -40,7 +40,7 @@ Round 2 only confirmed the fixes: both blocking findings of round 1 are resolved
 - **`doctor` is wired in P6:** accepted, and the README now says so.
 - **The three systems are Windows, macOS and Linux:** accepted, they are those of the CI matrix.
 
-## Follow-ups
+## 🔜 Follow-ups
 
 - **Token safety, the one to do first:** a token pasted with a line break in its middle would cause a raw Python error that quotes it. This was found by reading the code and was there before the fixes. Refuse such a token in `client.py`, or in `CredentialToken` for every adapter.
 - The README says `doctor` checks "the Git host only", but it also checks the overrides, the drift and the AI tools.

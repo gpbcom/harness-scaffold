@@ -1,4 +1,4 @@
-# T3.17: A verified assignee before a ticket is planned or run
+# 🎫 T3.17: A verified assignee before a ticket is planned or run
 
 **Plan:** 🟢 Approved
 
@@ -9,9 +9,9 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [BR-F5-11](../../specs/02-functional/f05-tickets/business-rules/br-f5-11-a-verified-assignee-before-a-ticket-is-planned-or-run.md)
-- [D44](../../specs/06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md)
-- [D47](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
+- [📏 BR-F5-11](../../specs/02-functional/f05-tickets/business-rules/br-f5-11-a-verified-assignee-before-a-ticket-is-planned-or-run.md)
+- [📜 D44](../../specs/06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md)
+- [📜 D47](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)
 - [📏 BR-F5-08 The start rule](../../specs/02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md)
 - [📝 UC-F5-02 Plan a ticket as a task graph](../../specs/02-functional/f05-tickets/use-cases/uc-f5-02-plan-a-ticket-as-a-task-graph.md)
 - [📝 UC-F5-04 Run a ticket in waves](../../specs/02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md)
@@ -21,7 +21,7 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📌 REQ-T03-07 The person behind each account](../../specs/03-technical/t03-git-host-adapters/requirements/req-t03-07-the-person-behind-each-account.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T3.17 gives the bootstrap harness the claim rule of BR-F5-11 and D44, which becomes TKT-36: a ticket is planned or run only when it is assigned on the tracker to the person's verified account. Nothing about the claim rule changes in this version. The only fix is that K12, the byte-budget task, is now a test-writer in wave 1 with no dependencies, as check_plan.py asks.
 
@@ -42,7 +42,7 @@ The implementers follow:
 
 K11 is a doc-writer task that writes the rule: its page, its index entry (kept within the 500 bytes K12 reserved), its enforcers and its row in the rules README. The start rule (`tickets.py check`, BR-F5-08) is unchanged (D47).
 
-## Assumptions
+## 🧐 Assumptions
 
 - The roadmap row names the skill tickets-claim and the rule TKT-36 but not the exact check commands or how the account is verified in the bootstrap harness; the plan fixes them, most conservatively (nothing starts when the account cannot be verified).
 - Reassignment (ticket reassign) and hscaffold whoami --set are Proposed by BR-F5-11 for the engine; this ticket builds neither.
@@ -62,7 +62,7 @@ K11 is a doc-writer task that writes the rule: its page, its index entry (kept w
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -87,7 +87,7 @@ K11 is a doc-writer task that writes the rule: its page, its index entry (kept w
 | 4 | [K09](#k09) tickets.py claim sub-command and the tickets-claim skill | 🐍 implementer | [K04](#k04), [K08](#k08) | [K11](#k11) |
 | 5 | [K11](#k11) The rule TKT-36: its page, index entry, enforcers and row | 📝 doc-writer | [K09](#k09), [K10](#k10) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -133,7 +133,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the TicketClaim data holder
 
@@ -636,7 +636,7 @@ British English, no em dash. If a budget test of `tests/harness/rules` fails alt
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

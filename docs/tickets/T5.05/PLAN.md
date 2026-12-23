@@ -1,4 +1,4 @@
-# T5.05: Progress report every two minutes
+# 🎫 T5.05: Progress report every two minutes
 
 **Plan:** 🟢 Approved
 
@@ -9,21 +9,21 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T06-06](../../specs/03-technical/t06-orchestrator/requirements/req-t06-06-progress-report-every-two-minutes.md)
-- [REQ-T09-03](../../specs/03-technical/t09-terminal-experience/requirements/req-t09-03-plain-output-without-a-tty-or-with-no-color.md)
-- [REQ-T06-08](../../specs/03-technical/t06-orchestrator/requirements/req-t06-08-limits-on-agents-cpu-and-memory.md)
+- [📌 REQ-T06-06](../../specs/03-technical/t06-orchestrator/requirements/req-t06-06-progress-report-every-two-minutes.md)
+- [📌 REQ-T09-03](../../specs/03-technical/t09-terminal-experience/requirements/req-t09-03-plain-output-without-a-tty-or-with-no-color.md)
+- [📌 REQ-T06-08](../../specs/03-technical/t06-orchestrator/requirements/req-t06-08-limits-on-agents-cpu-and-memory.md)
 - [🖥️ S-F5-01 Progress report](../../specs/02-functional/f05-tickets/screens/s-f5-01-progress-report.md)
 - [📝 UC-F5-10 Follow the progress of the runs](../../specs/02-functional/f05-tickets/use-cases/uc-f5-10-follow-the-progress-of-the-runs.md)
 - [📏 BR-F5-09 The machine is never saturated](../../specs/02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md)
-- [⏱️ Performance](../../specs/05-non-functional/performance.md#measure)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
+- [Performance](../../specs/05-non-functional/performance.md#measure)
+- [Platforms](../../specs/05-non-functional/platforms.md#measure)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T5.05 is planned as 18 tasks in 6 waves. Nothing is built on the journal of T5.04 or the agent runs of T5.02, since the facts say neither is committed yet. The report reads the journal through a ProgressSource abstract base (sources/source.py) whose read() returns a RunSnapshot model, and T5.07 plugs the real journal in. The report is built by one class, ProgressReporter (src/hscaffold/orchestrator/progress/), as REQ-T06-06 says. It reads only that source and a MachineMeter, and with an injected clock it prints exactly one report per elapsed report-interval-s (tick/arm). A source that fails still gives a report with `not known`. MachineMeter (src/hscaffold/orchestrator/machines/) reads CPU and RAM on the three systems through psutil, added with its lock. Any figure that cannot be read becomes None and prints as `not known`, and nothing raises. LimitGate (src/hscaffold/orchestrator/limits/) answers may_start and startable against max-agents (default 8) and the CPU and memory limits (85 and 80). It has no stop method, so a running agent is never stopped. ProgressReportPrinter (src/hscaffold/terminal/progress/report.py) prints the S-F5-01 block as one block, never redrawn: theme icons in rich mode, ASCII markers with no ESC or CR in plain mode or with NO_COLOR. Under 80 columns it leaves out the Tier and Tokens columns. The data are D37 Pydantic models: OrchestratorConfig (a HarnessSection with kebab-case keys) in models/config/orchestrator/, and in models/progress/ ProgressAgentLine with AgentLineState, MachineReading, RunSnapshot and ProgressReport. Wave 1 is seven test-writer tasks, one per behaviour. Waves 2 to 5 are the implementers in dependency order. Four doc-writer tasks own the non-container READMEs: orchestrator, terminal, models/config and the new models/progress. pyproject.toml and uv.lock belong only to the meter task K11. src/hscaffold/terminal and tests/terminal are at 5 of 5 files, so no file is added there: new files go in progress/ sub-folders. No other ticket is open.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The roadmap row names S-F5-01, REQ-T06-06, REQ-T06-08, BR-F5-09 and T9. UC-F5-10 and REQ-T09-03 are linked because REQ-T06-06 and S-F5-01 state them for this report.
 - The specifications and the default of eight agents at once are Proposed, so the ticket keeps their wording until the owner confirms them.
@@ -53,7 +53,7 @@ T5.05 is planned as 18 tasks in 6 waves. Nothing is built on the journal of T5.0
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -85,7 +85,7 @@ T5.05 is planned as 18 tasks in 6 waves. Nothing is built on the journal of T5.0
 | 5 | [K16](#k16) README of src/hscaffold/terminal/: the progress report printer | 📝 doc-writer | [K13](#k13) | none |
 | 6 | [K15](#k15) README of src/hscaffold/orchestrator/: progress report, machine meter and limits | 📝 doc-writer | [K11](#k11), [K12](#k12), [K14](#k14) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -153,7 +153,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests: OrchestratorConfig, the orchestrator section of harness.yaml
 
@@ -1004,7 +1004,7 @@ Use British English and no em dash. Do not name an AI coding tool beyond what th
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

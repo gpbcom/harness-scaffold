@@ -4,11 +4,11 @@
 
 **Status:** ✅ decided by the owner on 2026-12-11
 
-## Context
+## 🗺️ Context
 
 [D46](d46-scope-of-v2-and-the-head-to-head.md) adds 21 things to Harness-Scaffold, and many are checks: wording rules, a glossary, drift, contradictions, measurable quality words, plan questions, a scan of skills. A check that refuses or rewrites can change what a project does today, and a team that adopted the tool for its present behaviour would find it different after an upgrade. The owner set the rule on 2026-12-11: the checks of V2 "MUST add safety during any specification modification BUT MUST NOT MODIFY the overall behavior. The only modification is asking for clarification when there is something fishy."
 
-## Options
+## ⚖️ Options
 
 | Option | Trade-off |
 |---|---|
@@ -16,7 +16,7 @@
 | New checks refuse, with an opt-out | Stricter, but the first run after an upgrade can stop work that passed before |
 | New checks refuse only in new projects | Two behaviours to explain and to test |
 
-## Choice
+## 🔑 Choice
 
 **V2 adds safety and choice. It never changes today's behaviour.** Four rules follow, for every page and every ticket of V2.
 
@@ -79,19 +79,19 @@ The exit code is the one the run had without the check.
 - Each new check has a test that runs it on an input that today passes and finds the same exit code and the same files, with the questions added.
 - Each ticket of V2 states "today's behaviour unchanged" in its Done when, and for a check, "a finding is a clarification question, the exit code unchanged".
 
-## Decided by
+## 🖋️ Decided by
 
 The owner, on 2026-12-11, in the words quoted above.
 
-## Consequences
+## 🌱 Consequences
 
 - Every page of V2 is written to this rule, and the reviewer of a V2 ticket checks it (TKT-8, TKT-12).
-- [BR-F4-08](../../02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md) applies it to the specification checks, [BR-F5-14](../../02-functional/f05-tickets/business-rules/br-f5-14-the-plan-check-asks-about-what-a-plan-seems-to-miss.md) to the plan check, and [BR-F7-08](../../02-functional/f07-rules-and-enforcement/business-rules/br-f7-08-a-new-rule-on-existing-code-starts-as-a-warning.md) to new rules. [S-F4-02](../../02-functional/f04-specifications/screens/s-f4-02-clarification-questions.md) is the screen of the questions.
-- [NFR-MAINT-10](../../05-non-functional/maintainability.md) states the requirement, measured by the existing tests.
+- [📏 BR-F4-08](../../02-functional/f04-specifications/business-rules/br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md) applies it to the specification checks, [BR-F5-14](../../02-functional/f05-tickets/business-rules/br-f5-14-the-plan-check-asks-about-what-a-plan-seems-to-miss.md) to the plan check, and [BR-F7-08](../../02-functional/f07-rules-and-enforcement/business-rules/br-f7-08-a-new-rule-on-existing-code-starts-as-a-warning.md) to new rules. [S-F4-02](../../02-functional/f04-specifications/screens/s-f4-02-clarification-questions.md) is the screen of the questions.
+- [🎚️ NFR-MAINT-10](../../05-non-functional/maintainability.md) states the requirement, measured by the existing tests.
 - A fishy finding that nobody answers stays a warning. The person, not the engine, decides what a requirement means.
 - It rules out a new check that refuses, that rewrites a page on its own, that changes an exit code, or that asks nothing and guesses. The exception of D44 is the only one.
 
-## Related
+## 🔗 Related
 
 [D43](../technical/d43-workflows-as-provider-neutral-data.md), [D44](../product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md), [D45](../product/d45-rules-in-any-language-and-rule-packs.md), [D46](d46-scope-of-v2-and-the-head-to-head.md), [D49](../product/d49-nothing-written-without-the-person-s-approval.md), [F4 Specifications](../../02-functional/f04-specifications/README.md)
 

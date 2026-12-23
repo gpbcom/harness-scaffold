@@ -1,4 +1,4 @@
-# T0.05 plan: Package, entry point and `hscaffold --version`
+# 🎫 T0.05 plan: Package, entry point and `hscaffold --version`
 
 **Plan:** 🟢 Approved
 
@@ -9,17 +9,17 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T01-01](../../specs/03-technical/t01-engine-core/requirements/req-t01-01-one-installable-package-with-one-command.md)
-- [I-T01-01](../../specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md)
-- [REQ-T01-03](../../specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)
+- [📌 REQ-T01-01](../../specs/03-technical/t01-engine-core/requirements/req-t01-01-one-installable-package-with-one-command.md)
+- [🔌 I-T01-01](../../specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md)
+- [📌 REQ-T01-03](../../specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)
 - [📜 D2: Python, with rich and Typer](../../specs/06-decisions/vision/d2-python-with-rich-and-typer.md)
 - [📜 D16: Name: harness-scaffold, command `hscaffold`](../../specs/06-decisions/vision/d16-name-harness-scaffold-and-hscaffold.md)
 - [⚙️ T1 Engine core](../../specs/03-technical/t01-engine-core/README.md)
-- [⏱️ Performance](../../specs/05-non-functional/performance.md#measure)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md)
+- [Performance](../../specs/05-non-functional/performance.md#measure)
+- [Platforms](../../specs/05-non-functional/platforms.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T0.05 adds the `harness-scaffold` package's Typer application and its `hscaffold` console script. Two modules go in `src/hscaffold/commands/`, the ticket's area, and one in `src/hscaffold/terminal/`. `PackageVersion` reads the installed version. `HscaffoldCommand` is the root command class: it builds the Typer application, whose root callback hands its `--version` option to `VersionFlag`, which prints the version, so the command class holds no branch, which the `command-logic` scanner requires. Its classmethod `main` is the one console script declared in `pyproject.toml`.
 
@@ -27,7 +27,7 @@ Four test-writer tasks run first, each on its own file in `tests/commands/`: the
 
 The facts file reports no other open ticket, every shared file is free, and no folder is near the five-file limit (`tests/commands/` ends with four files). No prerequisite has a Python interface to build on, so the plan defines the whole interface itself.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The roadmap row names no use case, business rule, entity or flow, so the acceptance criteria cite the technical requirements and interface instead of BR/UC IDs.
 - The unknown-command behaviour of REQ-T01-01 (usage with nearest name, exit 2) is Proposed and absent from the row's done-when, so it is left out of the criteria.
@@ -51,7 +51,7 @@ The facts file reports no other open ticket, every shared file is free, and no f
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -71,7 +71,7 @@ The facts file reports no other open ticket, every shared file is free, and no f
 | 4 | [K08](#k08) READMEs of src/hscaffold/commands and src/hscaffold, and the commands graph | 📝 doc-writer | [K05](#k05), [K06](#k06), [K07](#k07) | none |
 | 1 | [K09](#k09) Tests of HscaffoldCommand without click, and of VersionFlag (replaces K02, plan change) | 🧪 test-writer | none | [K07](#k07) |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -110,7 +110,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of PackageVersion, the installed version reader
 
@@ -615,7 +615,7 @@ Exceptions: the engine raises none of its own in T0.05 (the SE bases come with T
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 The engine's own code must follow SimpleERP's `AGENT.md`, enforced by convention tests that run in CI, so that a broken file fails before it is merged.
 
-## Why
+## 💭 Why
 
 [D21](../../../06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md): the engine is the first project that follows the rules its Python pack ships, which proves them. The rules (one class per file, five files per folder, banners, sync before async, Google docstrings, typing, `SE` exceptions, logging) keep the code uniform for the agents that write it.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given a file with two classes, when `pytest tests/convention` runs, then it fails and names the file.
 2. Given a folder with six Python files, a method outside its banner, an async method before a sync one, a missing docstring section or a union written with `|`, when the conventions run, then each fails once, shown by a broken fixture.
@@ -21,23 +21,23 @@ The engine's own code must follow SimpleERP's `AGENT.md`, enforced by convention
 5. Given the engine's commands, when they are read, then none reads `sys.argv` outside Typer's entry, and the layers keep the rule that a pack or an adapter imports the engine's interfaces and never another pack or adapter (Proposed, the repository layout page).
 6. Given the engine's `AGENT.md`, when it is read, then it names every rule a test enforces and each test that enforces it.
 
-## Measure
+## 📊 Measure
 
 Rules of `AGENT.md` with a convention test and a broken fixture: all that a test can judge. Violations on the main branch: 0.
 
-## Priority
+## 🚦 Priority
 
 Must.
 
-## Capabilities served
+## 🔗 Capabilities served
 
 All capabilities (every ticket's done check), [T2](../../../03-technical/t02-language-packs/README.md) (the Python pack ships the same rules), [F7](../../../02-functional/f07-rules-and-enforcement/README.md).
 
-## Tests
+## 🧪 Tests
 
 `tests/convention/` runs on the repository and on fixtures, in CI on the three systems ([P0](../../../00-vision/roadmap/phases/01-p0-foundations.md), ticket T0.02). A new empty package passes with no change.
 
-## Open questions
+## ❓ Open questions
 
 [D34](../../../06-decisions/technical/d34-bootstrap-harness-copied-from-simpleerp.md) (the bootstrap harness that enforces the rules while the engine is built).
 

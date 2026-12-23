@@ -1,8 +1,8 @@
-# T2.12: Implementation choices
+# 🎫 T2.12: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 - Six acceptance criteria: check names a topic with no state, coverage report, resume, revisit with history, keys carried, unconfirmed record reported ([TICKET.md](TICKET.md)).
 - A command class holds no logic and calls a module; Typer only in `commands/` ([`AGENT.md`](../../../AGENT.md)).
@@ -12,19 +12,19 @@
 - An invalid value prints the field, the value and the expected values, exit 2 (REQ-T09-06).
 - The specifications fix no exit code for an unconfirmed record and mark the option names Proposed (TKT-8, [`PLAN.md`](PLAN.md)).
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | Differences between `harness.yaml` and the record | List them, overwrite nothing | Ask the person which value stands | The person edits the file or revisits the topic |
-| [D2](#d2) | Where the keys are written | `write_keys` of `HarnessConfigFile`, atomic, validated | Write them from the interview module | One more method in the config class |
-| [D3](#d3) | Exit codes of the modes | 2 for two modes, 0 or 1 for `--report` | Fix an exit code for an unconfirmed record | A confirmed and a ready record both exit 0 |
-| [D4](#d4) | Folder check after an interview | Ignore `docs/` holding only `INTERVIEW.md` | Keep refusing `docs/` | Strays in `docs/` still refuse the folder |
-| [D5](#d5) | Resume | Never rewrite the record | Write a resume date in the header | No "Paused on" line |
-| [D6](#d6) | Logging in `_left_by_interview` | One DEBUG log before the listing | Log in the early return too, or exempt the function | Silent early return |
-| [D7](#d7) | Unknown topic id | Nearest topics by difflib | Plain error | Heuristic cutoff 0.4 |
+| [📜 D1](#d1) | Differences between `harness.yaml` and the record | List them, overwrite nothing | Ask the person which value stands | The person edits the file or revisits the topic |
+| [📜 D2](#d2) | Where the keys are written | `write_keys` of `HarnessConfigFile`, atomic, validated | Write them from the interview module | One more method in the config class |
+| [📜 D3](#d3) | Exit codes of the modes | 2 for two modes, 0 or 1 for `--report` | Fix an exit code for an unconfirmed record | A confirmed and a ready record both exit 0 |
+| [📜 D4](#d4) | Folder check after an interview | Ignore `docs/` holding only `INTERVIEW.md` | Keep refusing `docs/` | Strays in `docs/` still refuse the folder |
+| [📜 D5](#d5) | Resume | Never rewrite the record | Write a resume date in the header | No "Paused on" line |
+| [📜 D6](#d6) | Logging in `_left_by_interview` | One DEBUG log before the listing | Log in the early return too, or exempt the function | Silent early return |
+| [📜 D7](#d7) | Unknown topic id | Nearest topics by difflib | Plain error | Heuristic cutoff 0.4 |
 
-## <a id="d1"></a>D1: Differences between `harness.yaml` and the record
+## <a id="d1"></a>📜 D1: Differences between `harness.yaml` and the record
 
 **Chosen:** list the differing keys and overwrite nothing · **Where:** [`src/hscaffold/modules/setup/interviews/keys/interview_key_carrier.py:163`](../../../src/hscaffold/modules/setup/interviews/keys/interview_key_carrier.py#L163) · **Source:** [`PLAN.md`](PLAN.md), accepted by the reviewer
 
@@ -37,7 +37,7 @@
 
 **Revisit when:** a ticket adds the interactive choice.
 
-## <a id="d2"></a>D2: Where the keys are written
+## <a id="d2"></a>📜 D2: Where the keys are written
 
 **Chosen:** `HarnessConfigFile.write_keys` · **Where:** [`src/hscaffold/config/harness_config_file.py:394`](../../../src/hscaffold/config/harness_config_file.py#L394) · **Source:** [`PLAN.md`](PLAN.md)
 
@@ -50,7 +50,7 @@
 
 **Revisit when:** another module writes `harness.yaml` keys and needs a different policy.
 
-## <a id="d3"></a>D3: Exit codes of the modes
+## <a id="d3"></a>📜 D3: Exit codes of the modes
 
 **Chosen:** 2 for two modes at once, and for `--report` 0 when confirmed or confirmable, 1 otherwise · **Where:** [`src/hscaffold/modules/setup/interviews/reports/interview_report.py:112`](../../../src/hscaffold/modules/setup/interviews/reports/interview_report.py#L112) and [`interview.py:243`](../../../src/hscaffold/modules/setup/interviews/interview.py#L243) · **Source:** [`PLAN.md`](PLAN.md), accepted by the reviewer
 
@@ -63,7 +63,7 @@
 
 **Revisit when:** the specifications fix an exit code for an unconfirmed record.
 
-## <a id="d4"></a>D4: Folder check after an interview
+## <a id="d4"></a>📜 D4: Folder check after an interview
 
 **Chosen:** ignore `docs/` when it holds exactly `INTERVIEW.md` · **Where:** [`src/hscaffold/modules/setup/folders/folder_check.py:42`](../../../src/hscaffold/modules/setup/folders/folder_check.py#L42) · **Source:** review round 1
 
@@ -77,7 +77,7 @@
 
 **Revisit when:** the follow-up on strays is taken.
 
-## <a id="d5"></a>D5: Resume never rewrites the record
+## <a id="d5"></a>📜 D5: Resume never rewrites the record
 
 **Chosen:** `resume` reads and prints only · **Where:** [`src/hscaffold/modules/setup/interviews/resumes/interview_resume.py:178`](../../../src/hscaffold/modules/setup/interviews/resumes/interview_resume.py#L178) · **Source:** [`PLAN.md`](PLAN.md)
 
@@ -90,7 +90,7 @@
 
 **Revisit when:** UC-F11-04 stops being Proposed.
 
-## <a id="d6"></a>D6: Logging in `_left_by_interview`
+## <a id="d6"></a>📜 D6: Logging in `_left_by_interview`
 
 **Chosen:** one DEBUG log before the directory listing · **Where:** [`src/hscaffold/modules/setup/folders/folder_check.py:49`](../../../src/hscaffold/modules/setup/folders/folder_check.py#L49) · **Source:** K14
 
@@ -104,7 +104,7 @@
 
 **Revisit when:** the check is debugged and needs the other branch traced.
 
-## <a id="d7"></a>D7: Unknown topic id
+## <a id="d7"></a>📜 D7: Unknown topic id
 
 **Chosen:** the three nearest topics by difflib, cutoff 0.4, ids before titles · **Where:** [`src/hscaffold/modules/setup/interviews/revisits/interview_revisit.py:101`](../../../src/hscaffold/modules/setup/interviews/revisits/interview_revisit.py#L101) · **Source:** [`PLAN.md`](PLAN.md), UC-F11-06 error flow 1
 
@@ -117,7 +117,7 @@
 
 **Revisit when:** the T2.10 catalogue shows suggestions that mislead.
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 - Differences between `harness.yaml` and the record are listed, not settled: supports [D1](#d1).
 - Keys are carried only for the sections the wizard reads: supports [D1](#d1) and [D2](#d2).

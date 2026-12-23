@@ -1,24 +1,24 @@
-# T3.08: Progress
+# 🎫 T3.08: Progress
 
-**Status:** 🟡 Planned
+**Status:** 📋 Planned
 
 <!-- ticket:specs -->
 ## 📚 Specifications
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [UC-F4-05](../../specs/02-functional/f04-specifications/use-cases/uc-f4-05-specify-existing-code-from-the-code.md)
-- [I-T02-01](../../specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md)
-- [E-F4-03](../../specs/02-functional/f04-specifications/data/e-f4-03-coverage-row.md)
-- [BR-F4-04](../../specs/02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md)
-- [UC-F4-07](../../specs/02-functional/f04-specifications/use-cases/uc-f4-07-collect-the-findings-of-a-retro-spec-run.md)
-- [UC-F4-06](../../specs/02-functional/f04-specifications/use-cases/uc-f4-06-gate-the-code-a-change-adds.md)
-- [BR-F4-05](../../specs/02-functional/f04-specifications/business-rules/br-f4-05-every-item-the-code-adds-is-specified.md)
+- [📝 UC-F4-05](../../specs/02-functional/f04-specifications/use-cases/uc-f4-05-specify-existing-code-from-the-code.md)
+- [🔌 I-T02-01](../../specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md)
+- [🗃️ E-F4-03](../../specs/02-functional/f04-specifications/data/e-f4-03-coverage-row.md)
+- [📏 BR-F4-04](../../specs/02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md)
+- [📝 UC-F4-07](../../specs/02-functional/f04-specifications/use-cases/uc-f4-07-collect-the-findings-of-a-retro-spec-run.md)
+- [📝 UC-F4-06](../../specs/02-functional/f04-specifications/use-cases/uc-f4-06-gate-the-code-a-change-adds.md)
+- [📏 BR-F4-05](../../specs/02-functional/f04-specifications/business-rules/br-f4-05-every-item-the-code-adds-is-specified.md)
 - [🔀 FL-F4-02 Specify code from the code](../../specs/02-functional/f04-specifications/flows/fl-f4-02-specify-code-from-the-code.md)
-- [⏱️ Performance](../../specs/05-non-functional/performance.md#measure)
+- [Performance](../../specs/05-non-functional/performance.md#measure)
 <!-- /ticket:specs -->
 
-## 📝 Events
+## 📆 Events
 
 | Time | Event | By | Result |
 | --- | --- | --- | --- |

@@ -1,4 +1,4 @@
-# T1.05 · PLAN
+# 🎫 T1.05 · PLAN
 
 **Plan:** 🟢 Approved
 
@@ -18,15 +18,15 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📝 UC-F3-03 Install the AI coding tool files at project or global scope](../../specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-03-install-the-ai-coding-tool-files-at-project-or-global-scope.md)
 - [📜 D24 Project or global scope for the AI coding tool](../../specs/06-decisions/product/d24-project-or-global-scope.md)
 - [📜 D7 AI coding tools of the first release](../../specs/06-decisions/product/d7-ai-coding-tools-of-the-first-release.md)
-- [🤖 T5 AI coding tool adapters](../../specs/03-technical/t05-ai-coding-tool-adapters/README.md)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
+- [⚙️ T5 AI coding tool adapters](../../specs/03-technical/t05-ai-coding-tool-adapters/README.md)
+- [Platforms](../../specs/05-non-functional/platforms.md#measure)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T1.05 builds the AI coding tool adapter interface of I-T05-01 as an abstract base class, `AiToolAdapter`, in `src/hscaffold/adapters/ai/ai_tool_adapter.py`. Its Pydantic models go in two new model domains, per D37: `src/hscaffold/models/ai_adapters/` holds ScopeSpec, FileSpec, Lack, AdapterDescription, ToolAvailability, HeadlessCommand, their enums and the SEAdapter error family, and `src/hscaffold/models/agent_runs/` holds AgentRequest and AgentOutput, the subset of I-T06-01 that a headless command line needs. A fake adapter and the contract suite go in `tests/contracts/ai_adapters/`. The suite runs on the fake and on every adapter the registry finds. It checks scopes and kinds, that `target_path` stays inside the root, that no repository-only kind reaches the global scope, that every capability is implemented or listed in `lacks()`, that `headless_command` is built for each tier against a stand-in executable (`sys.executable`), and that a missing executable gives an answer, not a crash. A silent fake and a project-only fake prove that the suite fails by name (criterion 5) and that an undeclared scope is refused by name (criterion 2). There are 10 tasks. Wave 1 has five test-writers: agent-run models, scope/file/lack models, description/availability/headless/error models, the base-class behaviour, and the contract suite. Then come the implementers: K06 and K07 in parallel, then K08 (it imports K07's enums), then K09, the base class. Last, a doc-writer handles `tests/contracts/README.md` and its graph, the only README folder above the ticket's files that is not a container. The container READMEs (`src/hscaffold/adapters/ai`, `src/hscaffold/models`, `tests`) are left to the run, as TKT-29 and LV-P0-02 say. No open ticket holds any file, and `pyproject.toml` and `uv.lock` are not changed.
 
-## Assumptions
+## 🧐 Assumptions
 
 - Operation and type names (Lack, FileSpec, ScopeSpec) are Proposed in I-T05-01; taken as written.
 - The roadmap row has no anchor of its own, so the ticket links the sprint anchor #s04.
@@ -57,7 +57,7 @@ T1.05 builds the AI coding tool adapter interface of I-T05-01 as an abstract bas
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -80,7 +80,7 @@ T1.05 builds the AI coding tool adapter interface of I-T05-01 as an abstract bas
 | 4 | [K09](#k09) Adapter interface: the AiToolAdapter abstract base class | 🐍 implementer | [K04](#k04), [K05](#k05), [K06](#k06), [K07](#k07), [K08](#k08) | [K10](#k10) |
 | 5 | [K10](#k10) README of tests/contracts/: the AI coding tool adapter contract suite | 📝 doc-writer | [K05](#k05), [K09](#k09) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -125,7 +125,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests: agent-run models AgentRequest, AgentOutput and their enums
 
@@ -778,7 +778,7 @@ Draw its graph with `python3 .claude/scripts/docs/readmes.py graph --folder test
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

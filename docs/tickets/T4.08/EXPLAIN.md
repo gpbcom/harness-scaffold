@@ -1,4 +1,4 @@
-# T4.08: Project-management adapter interface
+# 🎫 T4.08: Project-management adapter interface
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -9,7 +9,7 @@
 - Ships the "no tool" adapter, registered in the group `hscaffold.pm_tools`, whose every call is a no-op that says so once.
 - Ships a lookup that builds the adapter named by `project-management.tool` through the registry, and a contract suite every adapter runs.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Models:** every model subclasses [`src/hscaffold/models/pm_adapters/pm_model.py:14-21`](../../../src/hscaffold/models/pm_adapters/pm_model.py#L14-L21), which forbids extra keys, freezes the model and reads and writes kebab-case keys.
 2. **Enums:** the five enums (`BoardItemKind`, `FiledIssueKind`, `LinkKind`, `PmCapability`, `TicketState`) are in [`src/hscaffold/models/pm_adapters/enums.py`](../../../src/hscaffold/models/pm_adapters/enums.py).
@@ -23,7 +23,7 @@
 10. **Contract suite:** [`PmAdapterContract.check_all`](../../../tests/contracts/pm_adapters/pm_adapter_contract.py#L259) runs each check on a fresh adapter. [`check_operations`](../../../tests/contracts/pm_adapters/pm_adapter_contract.py#L65) fails naming the operation and the adapter when one is missing, not callable or abstract. The other checks cover version, create twice, link, move through the mapping, assignee, second claim, filed issue twice and degradations.
 11. **Stand-ins:** [`fake_pm_tool.py`](../../../tests/contracts/pm_adapters/fakes/fake_pm_tool.py) passes the suite, [`forgetful_pm_tool.py`](../../../tests/contracts/pm_adapters/fakes/forgetful_pm_tool.py) breaks a check, and [`incomplete_pm_tool.py`](../../../tests/contracts/pm_adapters/fakes/incomplete_pm_tool.py) lacks an operation; [`test_pm_adapter_registration.py`](../../../tests/contracts/pm_adapters/test_pm_adapter_registration.py#L22) loads them through an entry point.
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -128,7 +128,7 @@ uv run pytest tests/conventions -n 2
 uv run mypy src tests
 ```
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [Verdict](tests-evidences/verdict.json): every check passed.
 - [pytest](tests-evidences/pytest.txt): 8960 passed, 13 skipped.
@@ -138,7 +138,7 @@ uv run mypy src tests
 - [Folder limit with open tickets](tests-evidences/structure-with-open-tickets.txt): passes.
 - [Merge onto develop](tests-evidences/onto-develop.txt) and [ticket references](tests-evidences/ticket-refs.txt).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 None.
 

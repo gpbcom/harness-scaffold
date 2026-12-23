@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 The engine must send its logs to stderr at a level the environment chooses, and a command's stdout must be the same at every log level, so that scripts, hooks and agents can parse it.
 
-## Why
+## 💭 Why
 
 A hook, a workflow or a person's script reads stdout. A log line there would break it. SimpleERP's harness does this with `ERP_HARNESS_LOG_LEVEL` and the engine keeps the rule.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given the same command and input, when it runs with the log level `DEBUG` and then `ERROR`, then stdout is byte-for-byte the same and only stderr differs.
 2. Given no setting, when a command runs, then it logs `WARNING` and above to stderr.
@@ -22,23 +22,23 @@ A hook, a workflow or a person's script reads stdout. A log line there would bre
 6. Given an output that is not a terminal, when a command runs, then stderr holds no colour code ([REQ-T09-03](../../../03-technical/t09-terminal-experience/requirements/req-t09-03-plain-output-without-a-tty-or-with-no-color.md)).
 7. Given the log settings, when the engine starts, then they are read from `src/hscaffold/conf/logger.yaml` ([D56](../../../06-decisions/technical/d56-the-engine-s-data-and-templates-in-one-conf-folder.md)): the console handler writes to stderr, and the file handler writes to the user's log folder, never to stdout.
 
-## Measure
+## 📊 Measure
 
 Differences between the stdout of two runs at different levels: 0 bytes. Log lines that hold a secret in a DEBUG run of every command: 0.
 
-## Priority
+## 🚦 Priority
 
 Must.
 
-## Capabilities served
+## 🔗 Capabilities served
 
 Every capability that a script or an agent runs, mainly [F5](../../../02-functional/f05-tickets/README.md), [F6](../../../02-functional/f06-board-gitflow-and-release/README.md), [F7](../../../02-functional/f07-rules-and-enforcement/README.md) and [T6](../../../03-technical/t06-orchestrator/README.md). It serves the hooks of [F7](../../../02-functional/f07-rules-and-enforcement/README.md) and the agents of [T5](../../../03-technical/t05-ai-coding-tool-adapters/README.md).
 
-## Tests
+## 🧪 Tests
 
 `tests/command/` runs each command at two levels and compares stdout. A test of the credentials ([T8](../../../03-technical/t08-credentials-and-safety/README.md)) fails on any DEBUG line that holds the token. Run on the three systems ([P0](../../../00-vision/roadmap/phases/01-p0-foundations.md), ticket T0.08).
 
-## Open questions
+## ❓ Open questions
 
 None.
 

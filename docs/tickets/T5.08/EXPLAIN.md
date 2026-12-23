@@ -1,4 +1,4 @@
-# T5.08: Done check from the language packs
+# 🎫 T5.08: Done check from the language packs
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -10,7 +10,7 @@
 - Reports the first failures with the file and line the tool prints, and names a missing tool before any command runs.
 - It is a flow only: no command of the command line reaches it yet.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Own files:** `DoneCheck.own_files` lists the ticket's folder first, then the files of each plan task, in [`src/hscaffold/module/ticket/done/check/check.py:203`](../../../src/hscaffold/module/ticket/done/check/check.py#L203).
 2. **Entry point:** `DoneCheck.check` validates the ID, reads the configuration and builds the evidence writer and the tree, in [`src/hscaffold/module/ticket/done/check/check.py:257`](../../../src/hscaffold/module/ticket/done/check/check.py#L257).
@@ -40,7 +40,7 @@ flowchart LR
     H --> I[tree removed, event, show]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -133,7 +133,7 @@ uv run pytest tests/convention -n 2
 
 The first runs the models, the tree, the gate and the end-to-end checks; the second builds a real TypeScript project; the third checks the repository's rules.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 15,399 passed, 21 skipped on Linux.
 - [pytest, TypeScript project](tests-evidences/pytest-typescript.txt): 2 passed.
@@ -141,7 +141,7 @@ The first runs the models, the tree, the gate and the end-to-end checks; the sec
 - [onto develop](tests-evidences/onto-develop.txt): the ticket's files merge onto `origin/develop`.
 - [verdict](tests-evidences/verdict.json), [ticket refs](tests-evidences/ticket-refs.txt), [plan view](tests-evidences/plan-view.txt) and [structure with open tickets](tests-evidences/structure-with-open-tickets.txt): the check's verdict and the plan checks.
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 - The fix rounds, the document checks of UC-F5-05 step 5 and the `hscaffold ticket check` command are left to later tickets: the roadmap row does not deliver them, and the README says they are not built.
 - The pack interface of I-T02-01 is used as written. `PythonPack.checks` returns nothing yet, so the selection falls back on the toolchain's lint, typecheck and test commands, and the stand-in pack is used only in tests.

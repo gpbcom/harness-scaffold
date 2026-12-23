@@ -4,11 +4,11 @@
 
 **Status:** ✅ decided by the owner on 2026-12-03
 
-## Context
+## 🗺️ Context
 
 Harness-Scaffold is open source; it needs a licence.
 
-## Options
+## ⚖️ Options
 
 | Option | Trade-off |
 |---|---|
@@ -16,20 +16,20 @@ Harness-Scaffold is open source; it needs a licence.
 | MIT | The shortest permissive licence, no patent clause |
 | Same as SimpleERP (AGPL-3.0) | Copyleft, including over a network |
 
-## Choice
+## 🔑 Choice
 
 Harness-Scaffold is licensed under Apache-2.0.
 
-## Decided by
+## 🖋️ Decided by
 
 The owner, in the founding interview of 2026-12-03 ([record](../../../INTERVIEW.md)).
 
-## Consequences
+## 🌱 Consequences
 
 - Its dependencies must be compatible with Apache-2.0 (non-functional requirement "Licences of dependencies").
 - SimpleERP stays under AGPL-3.0.
 
-## Related
+## 🔗 Related
 
 [Vision](../../00-vision/README.md)
 

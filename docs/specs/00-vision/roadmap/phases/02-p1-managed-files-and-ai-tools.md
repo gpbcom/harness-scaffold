@@ -57,8 +57,8 @@ Sprints are ordering groups with no fixed length or dates: a ticket starts as so
 
 | Sprint | Tickets | Sprint goal | What can be shown |
 | --- | --- | --- | --- |
-| [S04](#s04) | T1.01 Template rendering · T1.02 Manifest of managed files · T1.03 Overrides folder merged at generation · T1.04 Drift check of hand-edited files · T1.05 AI coding tool adapter interface and its two scopes | Managed files and the adapter interface | A template rendered with a `harness.yaml`; a manifest with hashes; an override kept; a hand-edited file caught; a fake adapter passing the contract tests |
-| [S05](#s05) | T1.06 Claude Code adapter · T1.07 Codex adapter · T1.08 Gemini CLI adapter · T1.09 Cursor adapter · T1.10 `upgrade`, `uninstall` and `doctor` · T1.11 Settings of each AI coding tool, managed key by key, and its whole folder accounted for · T1.12 Antigravity CLI adapter | The adapters, their settings and the lifecycle | The harness installed at project then global scope for each tool, upgraded with a preview, diagnosed, uninstalled |
+| [🗓️ S04](#s04) | T1.01 Template rendering · T1.02 Manifest of managed files · T1.03 Overrides folder merged at generation · T1.04 Drift check of hand-edited files · T1.05 AI coding tool adapter interface and its two scopes | Managed files and the adapter interface | A template rendered with a `harness.yaml`; a manifest with hashes; an override kept; a hand-edited file caught; a fake adapter passing the contract tests |
+| [🗓️ S05](#s05) | T1.06 Claude Code adapter · T1.07 Codex adapter · T1.08 Gemini CLI adapter · T1.09 Cursor adapter · T1.10 `upgrade`, `uninstall` and `doctor` · T1.11 Settings of each AI coding tool, managed key by key, and its whole folder accounted for · T1.12 Antigravity CLI adapter | The adapters, their settings and the lifecycle | The harness installed at project then global scope for each tool, upgraded with a preview, diagnosed, uninstalled |
 
 **Total: 12 tickets** (S04 5, S05 7).
 
@@ -84,7 +84,7 @@ Sprints are ordering groups with no fixed length or dates: a ticket starts as so
 | T1.11 Settings of each AI coding tool, managed key by key, and its whole folder accounted for | The harness's keys of each tool's settings (hooks, permissions, environment, worktree base, status line) merged with the team's own (REQ-T13-03), personal settings never written and ignored by Git (REQ-T13-04), the CI settings file (REQ-T13-05), the settings check (REQ-T13-07), the check that every file of the tool's folder is managed or an exception (REQ-T13-08), and every surface of each chosen tool configured fully, what a tool lacks kept by Git hooks, the checks at hand-back or CI (REQ-T13-09), and the registration of the Gemini CLI, Cursor and Antigravity CLI adapters under `hscaffold.ai_tools` ([I-T01-03](../../../03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md)), moved from T1.08, T1.09 and T1.12 so that those three run in parallel (owner, 2026-12-06), on [T13](../../../03-technical/t13-ai-tool-settings-and-hooks/README.md) and [D35](../../../06-decisions/technical/d35-ai-tool-settings-and-hooks-are-managed-files.md) | `src/hscaffold/engine/managed/`, `src/hscaffold/extension/adapter/ai/`, `tests/extension/adapter/ai/` | A team's own allow entry and hook survive two upgrades; a removed deny entry fails the drift check and names the key; `settings.local.json` keeps its hash and is in `.gitignore`; a file planted by hand in `.claude/` fails the check and is named; uninstall leaves only the exceptions and the team's keys; for each of the five tools, a sample project has every surface of the table of REQ-T13-09 the tool has, and a forbidden push by that tool's agent is refused |
 | T1.12 Antigravity CLI adapter | The adapter for Antigravity CLI (REQ-T05-08, Proposed until [Q14](../../../07-questions/q14-gemini-cli-and-cursor-changed-in-2026.md) is answered): `AGENTS.md` and `.agents/` at project scope, `~/.gemini/config/` at global scope, the command line of `agy -p` for P5, the lacks reported (no project permissions file, no CI sign-in) | `src/hscaffold/extension/adapter/ai/antigravity/`, `tests/extension/adapter/ai/antigravity/` | The contract tests pass; both scopes written and listed; a rule whose front matter the tool would drop fails the settings check; output lost when piped is reported as a failed run |
 
-## <a id="demo"></a>🎤 Demo
+## <a id="demo"></a>📽️ Demo
 
 A [U04 Platform engineer](../../../01-users/personas/u04-platform-engineer.md) shows, on a temporary folder, on Windows, macOS and Linux:
 
@@ -129,10 +129,10 @@ A [U04 Platform engineer](../../../01-users/personas/u04-platform-engineer.md) s
 
 | Phase | Takes from P1 |
 | --- | --- |
-| [P2 Language packs and project setup](03-p2-language-packs-and-init.md) | The renderer, manifest and overrides that `init` generates through, the adapters the wizard asks for, the scopes |
-| [P3 Rules and specifications](04-p3-rules-and-specifications.md) | The templates and adapters that render the rules for each AI coding tool |
-| [P5 Orchestrator and tickets](06-p5-orchestrator-and-tickets.md) | The command line of each tool's headless run and its tiers, declared by each adapter |
-| [P7 Project adoption](08-p7-project-adoption.md) | The manifest and backups of an installation on an existing project |
+| [🛣️ P2 Language packs and project setup](03-p2-language-packs-and-init.md) | The renderer, manifest and overrides that `init` generates through, the adapters the wizard asks for, the scopes |
+| [🛣️ P3 Rules and specifications](04-p3-rules-and-specifications.md) | The templates and adapters that render the rules for each AI coding tool |
+| [🛣️ P5 Orchestrator and tickets](06-p5-orchestrator-and-tickets.md) | The command line of each tool's headless run and its tiers, declared by each adapter |
+| [🛣️ P7 Project adoption](08-p7-project-adoption.md) | The manifest and backups of an installation on an existing project |
 
 ## <a id="risks"></a>🎲 Risks
 

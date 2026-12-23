@@ -4,28 +4,28 @@
 
 **Status:** ✅ decided by the owner on 2026-12-03
 
-## Context
+## 🗺️ Context
 
 Claude Code and Gemini CLI read their files from the repository and from the user's own folder.
 
-## Options
+## ⚖️ Options
 
 The owner asked, after the interview, that the setup for Claude Code or Gemini can be done for the project or globally.
 
-## Choice
+## 🔑 Choice
 
 Each AI coding tool adapter supports a project scope, in the repository and shared by the team, and a global scope, in the user's own configuration (`~/.claude/`, `~/.gemini/`); what only makes sense in one repository always stays in the project, and a project file wins over the global one of the same name.
 
-## Decided by
+## 🖋️ Decided by
 
 The owner, after the founding interview of 2026-12-03 ([record](../../../INTERVIEW.md)).
 
-## Consequences
+## 🌱 Consequences
 
 - `upgrade` and `uninstall` act on the scope they are given.
 - Each adapter declares the scopes it supports.
 
-## Related
+## 🔗 Related
 
 [T5 AI coding tool adapters](../../03-technical/t05-ai-coding-tool-adapters/README.md)
 

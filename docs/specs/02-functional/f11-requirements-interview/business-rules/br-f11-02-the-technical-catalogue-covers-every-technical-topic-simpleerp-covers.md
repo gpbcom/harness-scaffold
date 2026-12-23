@@ -4,12 +4,12 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 Every technical topic SimpleERP covers maps to at least one topic of the technical part of the question catalogue, and
 a test of the tool fails when one maps to none.
 
-## Why
+## 💭 Why
 
 The owner decided that the interview's technical requirements must cover everything SimpleERP covers
 ([D30](../../../06-decisions/product/d30-requirements-interview-skill.md)): SimpleERP is the project the tool
@@ -18,7 +18,7 @@ interview would never ask, and a requirement the generated specifications would 
 would rot as the catalogue changes, so it is data the tests check at every change
 ([E-F11-05](../../../02-functional/f11-requirements-interview/data/e-f11-05-technical-coverage.md), [technical coverage](../technical-coverage.md)).
 
-## Examples
+## 🔎 Examples
 
 | Case | Result |
 | --- | --- |
@@ -31,26 +31,26 @@ would rot as the catalogue changes, so it is data the tests check at every chang
 | A topic judged out of a generic tool's scope, with its reason, confirmed by the owner | Passes, listed under Gaps of the [technical coverage](../technical-coverage.md) |
 | A gap with no reason | Fails |
 
-## Applies to
+## 📍 Applies to
 
 [E-F11-02](../../../02-functional/f11-requirements-interview/data/e-f11-02-question-catalogue.md),
 [E-F11-05](../../../02-functional/f11-requirements-interview/data/e-f11-05-technical-coverage.md),
 [UC-F11-03](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-03-define-the-technical-requirements.md),
 the [question catalogue](../question-catalogue.md) and the [technical coverage](../technical-coverage.md).
 
-## Exceptions
+## 🚧 Exceptions
 
 A SimpleERP topic judged out of a generic tool's scope is a gap, kept as a row with its reason instead of a catalogue
 topic; only the owner confirms a gap (Proposed). The current list has none.
 
-## Configurable
+## 🎛️ Configurable
 
 No. A project cannot change the catalogue's coverage: it may skip topics in its own interview
 (`specs.interview.topics`, Proposed), each then left open or not applicable with its reason
 ([BR-F11-01](../../../02-functional/f11-requirements-interview/business-rules/br-f11-01-every-topic-is-answered-left-open-or-not-applicable-with-its-reason.md)),
 but the catalogue it is asked from still covers every topic.
 
-## Open questions
+## ❓ Open questions
 
 None.
 

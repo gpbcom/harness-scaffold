@@ -1,4 +1,4 @@
-# T6.08: People and their approval roles
+# 🎫 T6.08: People and their approval roles
 
 **Plan:** 🟢 Approved
 
@@ -9,13 +9,13 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [E-F9-01](../../specs/02-functional/f09-team-collaboration/data/e-f9-01-person.md)
-- [E-F9-02](../../specs/02-functional/f09-team-collaboration/data/e-f9-02-role.md)
-- [REQ-T03-07](../../specs/03-technical/t03-git-host-adapters/requirements/req-t03-07-the-person-behind-each-account.md)
-- [FL-F9-02](../../specs/02-functional/f09-team-collaboration/flows/fl-f9-02-a-newcomer-joins-the-project.md)
-- [UC-F9-02](../../specs/02-functional/f09-team-collaboration/use-cases/uc-f9-02-join-a-project-already-on-the-harness.md)
-- [UC-F9-08](../../specs/02-functional/f09-team-collaboration/use-cases/uc-f9-08-change-the-shared-configuration-through-a-pull-request.md)
-- [D44](../../specs/06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md)
+- [🗃️ E-F9-01](../../specs/02-functional/f09-team-collaboration/data/e-f9-01-person.md)
+- [🗃️ E-F9-02](../../specs/02-functional/f09-team-collaboration/data/e-f9-02-role.md)
+- [📌 REQ-T03-07](../../specs/03-technical/t03-git-host-adapters/requirements/req-t03-07-the-person-behind-each-account.md)
+- [🔀 FL-F9-02](../../specs/02-functional/f09-team-collaboration/flows/fl-f9-02-a-newcomer-joins-the-project.md)
+- [📝 UC-F9-02](../../specs/02-functional/f09-team-collaboration/use-cases/uc-f9-02-join-a-project-already-on-the-harness.md)
+- [📝 UC-F9-08](../../specs/02-functional/f09-team-collaboration/use-cases/uc-f9-08-change-the-shared-configuration-through-a-pull-request.md)
+- [📜 D44](../../specs/06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md)
 - [📝 UC-F9-01 Name the people of the project and their roles](../../specs/02-functional/f09-team-collaboration/use-cases/uc-f9-01-name-the-people-of-the-project-and-their-roles.md)
 - [🗃️ E-F9-05 Personal settings](../../specs/02-functional/f09-team-collaboration/data/e-f9-05-personal-settings.md)
 - [📏 BR-F9-05 The shared configuration changes only through a pull request](../../specs/02-functional/f09-team-collaboration/business-rules/br-f9-05-the-shared-configuration-changes-only-through-a-pull-request.md)
@@ -27,11 +27,11 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [🔐 Security](../../specs/05-non-functional/security.md#measure)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T6.08 adds the people of the project and their approval roles. harness.yaml gets an optional `team` section (team.people, team.roles, team.approvers), validated when it is read, and a refusal names the file and the line. Personal settings hold only team.me, outside the repository. The Git host adapters give the verified account: in a CI run they fall back to the verified actor, and plain Git uses the handle the person stated, never git config. `hscaffold whoami [--set <handle>]` shows or records who the person is. `hscaffold doctor` gets a Team section that lists each person with their roles, the approvals nobody may give and the person behind the credential. The plan has 18 tasks: 7 test-writer tasks in wave 1, then 8 implementer tasks from the models up to the command, then 3 doc-writer tasks for the READMEs, their graphs and the GitHub adapter page. The start rule makes the ticket wait for T5.28 and T5.07, which hold READMEs that TKT-29 requires it to update.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The key names of the configuration (`team.people`, `team.roles`, `team.approvers`, `team.me`) and the command `hscaffold whoami --set` are Proposed in the specifications; the ticket sets them as the roadmap row says.
 - The `hscaffold team add`, `remove`, `list` and `init` commands of [UC-F9-01](../../specs/02-functional/f09-team-collaboration/use-cases/uc-f9-01-name-the-people-of-the-project-and-their-roles.md) are Proposed and are not named in the roadmap row, so they are not built here; the people are edited in the configuration.
@@ -60,7 +60,7 @@ T6.08 adds the people of the project and their approval roles. harness.yaml gets
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -93,7 +93,7 @@ T6.08 adds the people of the project and their approval roles. harness.yaml gets
 | 6 | [K17](#k17) READMEs of the configuration, its models and the lifecycle models | 📝 doc-writer | [K11](#k11), [K16](#k16) | none |
 | 6 | [K19](#k19) READMEs of the lifecycle module and of the commands | 📝 doc-writer | [K15](#k15), [K16](#k16) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -164,7 +164,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the person, role and approvers models
 
@@ -1073,7 +1073,7 @@ Name no command that does not exist yet, such as `hscaffold team add`. Draw each
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

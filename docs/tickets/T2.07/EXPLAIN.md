@@ -1,4 +1,4 @@
-# T2.07: Generation of the skeleton and the harness with progress bars
+# 🎫 T2.07: Generation of the skeleton and the harness with progress bars
 
 **Status:** ✅ Done · **Ticket:** [TICKET.md](TICKET.md) · **Choices and trade-offs:** [IMPLEMENTATION.md](IMPLEMENTATION.md) · **Review:** [REVIEW.md](REVIEW.md)
 
@@ -10,7 +10,7 @@
 - Records a step as done only after its files are written, failed with its cause on an error, and skipped with its reason for an adapter not built yet.
 - Ends on a done screen with the files written, the skipped steps, any problem and the next steps.
 
-## ⚙️ How it works
+## 🏗️ How it works
 
 1. **Entry point:** `SetupGeneration.generate()` loads `harness.yaml`, plans the steps, runs them and shows the done screen, in [`generation.py:124`](../../../src/hscaffold/modules/setup/generations/generation.py#L124). It returns an exit code.
 2. **Packs and toolchains:** `PackSet` turns the `languages` entries into packs, their toolchain and their folders, in [`pack_set.py:37`](../../../src/hscaffold/modules/setup/pack_sets/pack_set.py#L37) (`entries`), [`pack_set.py:56`](../../../src/hscaffold/modules/setup/pack_sets/pack_set.py#L56) (`packs`), [`pack_set.py:103`](../../../src/hscaffold/modules/setup/pack_sets/pack_set.py#L103) (`toolchain`) and [`pack_set.py:121`](../../../src/hscaffold/modules/setup/pack_sets/pack_set.py#L121) (`folders`).
@@ -33,7 +33,7 @@ flowchart LR
     G --> C[CompletionScreen.show]
 ```
 
-## 🧱 Files and lines changed
+## 📁 Files and lines changed
 
 <!-- changes -->
 | File | Change | Lines in the new version | Added | Removed |
@@ -111,14 +111,14 @@ uv run mypy src tests
 
 The first checks each class, the second generates real projects and runs their toolchain commands (`-rs` names the skipped tests), the third checks the types.
 
-## 🔗 Evidence
+## 🧾 Evidence
 
 - [pytest](tests-evidences/pytest.txt): 6328 passed, 13 skipped.
 - [mypy](tests-evidences/mypy.txt): no issues.
 - [ruff check](tests-evidences/ruff-check.txt) and [ruff format](tests-evidences/ruff-format.txt): clean.
 - [Checks onto develop](tests-evidences/onto-develop.txt), [plan view](tests-evidences/plan-view.txt), [ticket references](tests-evidences/ticket-refs.txt) and [planner facts](tests-evidences/planner-facts.md).
 
-## 📝 Assumptions accepted
+## 🧐 Assumptions accepted
 
 None.
 

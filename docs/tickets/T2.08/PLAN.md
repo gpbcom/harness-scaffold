@@ -7,11 +7,11 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [BR-F1-03 A replay asks no question](../../specs/02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md#statement)
-- [UC-F1-08 Replay a setup from `harness.yaml`](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md#main-flow)
-- [UC-F1-07 Generate the skeleton and the harness](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md)
-- [FL-F1-02 Replay a setup in CI](../../specs/02-functional/f01-project-setup/flows/fl-f1-02-replay-a-setup-in-ci.md)
-- [D39](../../specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md#choice)
+- [📏 BR-F1-03 A replay asks no question](../../specs/02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md#statement)
+- [📝 UC-F1-08 Replay a setup from `harness.yaml`](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md#main-flow)
+- [📝 UC-F1-07 Generate the skeleton and the harness](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md)
+- [🔀 FL-F1-02 Replay a setup in CI](../../specs/02-functional/f01-project-setup/flows/fl-f1-02-replay-a-setup-in-ci.md)
+- [📜 D39](../../specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md#choice)
 - [error flows of UC-F1-08](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md#error-flows)
 - [errors of FL-F1-02](../../specs/02-functional/f01-project-setup/flows/fl-f1-02-replay-a-setup-in-ci.md#errors)
 - [non-functional notes of UC-F1-08](../../specs/02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md#non-functional-notes)
@@ -33,10 +33,10 @@ The specification and design pages of [TICKET.md](TICKET.md), copied by `python3
 - [📜 D39 The toolchain of each language pack is chosen in the wizard](../../specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md)
 - [🔌 I-T01-02 `harness.yaml` schema](../../specs/03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md)
 - [🔌 I-T01-01 Command line](../../specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md)
-- [🔁 Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
+- [Reliability and repeatability](../../specs/05-non-functional/reliability-and-repeatability.md#measure)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T2.08 is planned as 18 tasks in 7 waves. It adds `hscaffold init --config harness.yaml`, a replay of a saved setup that asks no question, on top of the wizard (T2.05), the summary (T2.06), the generation (T2.07) and the setup state (T2.09). Those four must merge first: the plan pins the interfaces their approved plans give.
 
@@ -64,7 +64,7 @@ Three doc-writer tasks then update the READMEs and `.graphify/` folders of `src/
 
 The prompt relayed no user request. Nothing in the plan was changed for one (TKT-19).
 
-## Assumptions
+## 🧐 Assumptions
 
 - PROGRESS.md and tests-evidences/ already existed and were kept; only TICKET.md was missing and was written.
 - The summary of T2.06 and the generation of T2.07 are not committed yet, so the replay calls them through the interfaces those tickets deliver and starts after both merge.
@@ -96,7 +96,7 @@ The prompt relayed no user request. Nothing in the plan was changed for one (TKT
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -129,7 +129,7 @@ The prompt relayed no user request. Nothing in the plan was changed for one (TKT
 | 7 | [K17](#k17) README and graph of commands: the --config option of init | 📝 doc-writer | [K15](#k15) | none |
 | 7 | [K18](#k18) README and graph of tests/e2e: the replay suite | 📝 doc-writer | [K15](#k15) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -197,7 +197,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of CredentialScan: a value of harness.yaml that looks like a token is refused, its field named, its value never shown
 
@@ -214,9 +214,9 @@ flowchart LR
 **Brief:**
 
 Write the tests of CredentialScan before the code exists. CredentialScan is the replay's check that no value of harness.yaml holds a credential. Specified by:
-- [BR-F1-06](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md);
+- [📏 BR-F1-06](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md);
 - the error flow 'A field would hold a secret' of [UC-F1-08](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md#error-flows);
-- [E-F1-01](docs/specs/02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md);
+- [🗃️ E-F1-01](docs/specs/02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md);
 - acceptance criterion 5 of docs/tickets/T2.08/TICKET.md.
 
 File: tests/setup/credential_scans/test_credential_scan.py, with one TestCredentialScan class. Build each HarnessConfig with hscaffold.config.harness_config_file.HarnessConfigFile().validate(data). Read src/hscaffold/models/config/ for the keys. The free-text fields project.description, git.main_branch and project-management.project accept any one-line string. Use the real TokenCheck. Cover:
@@ -261,8 +261,8 @@ It builds on:
 Write the tests of RegistryCheck before the code exists. RegistryCheck is step 3 of the replay: each name harness.yaml uses must be in the registry. Specified by:
 - main flow step 3 and the error flow '3. A name is not in the registry' of [UC-F1-08](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md#main-flow);
 - check_registry of [I-T01-02](docs/specs/03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md);
-- [D39](docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md) (a toolchain must be one its pack declares);
-- [BR-F1-03](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md);
+- [📜 D39](docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md) (a toolchain must be one its pack declares);
+- [📏 BR-F1-03](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md);
 - acceptance criterion 4 of docs/tickets/T2.08/TICKET.md.
 
 Files:
@@ -324,10 +324,10 @@ It builds on:
 
 Write the tests of UnattendedSummary before the code exists. It is step 5 of the replay: the summary of UC-F1-06, printed without asking to confirm, because the file is the confirmation. Specified by:
 - main flow step 5 and the error flow 'The tool would have to ask' of [UC-F1-08](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md#main-flow);
-- [UC-F1-06](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-06-confirm-the-summary-and-save-harness-yaml.md) (the summary);
-- [BR-F1-03](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md);
-- [BR-F1-01](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md);
-- [REQ-T09-03](docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-03-plain-output-without-a-tty-or-with-no-color.md).
+- [📝 UC-F1-06](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-06-confirm-the-summary-and-save-harness-yaml.md) (the summary);
+- [📏 BR-F1-03](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md);
+- [📏 BR-F1-01](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md);
+- [📌 REQ-T09-03](docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-03-plain-output-without-a-tty-or-with-no-color.md).
 
 Files:
 - tests/setup/unattended_summaries/clashing_summary.py holds one class, ClashingSummary(UnattendedSummary). Its groups(config) returns two SummaryFileGroup that both claim 'README.md': kind skeleton, sources 'python' and 'typescript', step languages. Read hscaffold.models.setup.summaries for the models.
@@ -392,7 +392,7 @@ It builds on:
 Write the tests of the replay's error family before the code exists. Every refusal of a replay ends with exit code 2 and names what is at fault. Specified by:
 - the error flows of [UC-F1-08](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md#error-flows);
 - the errors of [FL-F1-02](docs/specs/02-functional/f01-project-setup/flows/fl-f1-02-replay-a-setup-in-ci.md#errors);
-- [BR-F1-03](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md);
+- [📏 BR-F1-03](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md);
 - the exit codes of [I-T01-01](docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md).
 
 File: tests/setup/replays/exceptions/test_replay_errors.py, with one TestReplayErrors class. Cover:
@@ -432,11 +432,11 @@ Interface (the tests and the code meet on it): Package hscaffold.modules.setup.r
 **Brief:**
 
 Write the tests of SetupReplay before the code exists. SetupReplay is the replay of a saved setup behind `hscaffold init --config harness.yaml`. Specified by:
-- [UC-F1-08](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md): main flow, error flows, non-functional notes;
-- [FL-F1-02](docs/specs/02-functional/f01-project-setup/flows/fl-f1-02-replay-a-setup-in-ci.md);
-- [BR-F1-03](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md), [BR-F1-04](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-04-init-refuses-a-folder-that-holds-a-project.md), [BR-F1-05](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-05-each-step-can-run-again-and-skips-what-is-done.md) and [BR-F1-06](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md);
-- [REQ-T01-02](docs/specs/03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md), [REQ-T01-03](docs/specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md), [REQ-T09-02](docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md) and [REQ-T09-03](docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-03-plain-output-without-a-tty-or-with-no-color.md);
-- [E-F1-01](docs/specs/02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md) and [I-T01-02](docs/specs/03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md).
+- [📝 UC-F1-08](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md): main flow, error flows, non-functional notes;
+- [🔀 FL-F1-02](docs/specs/02-functional/f01-project-setup/flows/fl-f1-02-replay-a-setup-in-ci.md);
+- [📏 BR-F1-03](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md), [BR-F1-04](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-04-init-refuses-a-folder-that-holds-a-project.md), [BR-F1-05](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-05-each-step-can-run-again-and-skips-what-is-done.md) and [BR-F1-06](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md);
+- [📌 REQ-T01-02](docs/specs/03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md), [REQ-T01-03](docs/specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md), [REQ-T09-02](docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md) and [REQ-T09-03](docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-03-plain-output-without-a-tty-or-with-no-color.md);
+- [🗃️ E-F1-01](docs/specs/02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md) and [I-T01-02](docs/specs/03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md).
 
 Files:
 - tests/setup/replays/conftest.py holds the fixtures:
@@ -535,9 +535,9 @@ It builds on:
 **Brief:**
 
 Write the tests of SetupLaunch before the code exists. SetupLaunch is what the init command calls. It starts the wizard of T2.05 when no --config is given, and the replay otherwise, so that the command holds no branch. Specified by:
-- [UC-F1-08](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md) (trigger);
-- [BR-F1-03](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md);
-- [REQ-T09-02](docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md);
+- [📝 UC-F1-08](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md) (trigger);
+- [📏 BR-F1-03](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md);
+- [📌 REQ-T09-02](docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md);
 - the init command of [I-T01-01](docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md);
 - the rule that commands/ holds no logic, in [Repository layout](docs/specs/03-technical/repository-layout.md#rules-of-the-layout).
 
@@ -581,10 +581,10 @@ It builds on:
 
 Write the tests of the `--config` option of `hscaffold init` before the code exists. They run the installed console script as a child process. Specified by:
 - the init command and its exit codes in [I-T01-01](docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md);
-- [UC-F1-08](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md);
-- [BR-F1-03](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md);
-- [REQ-T01-04](docs/specs/03-technical/t01-engine-core/requirements/req-t01-04-logs-on-stderr-a-stable-stdout-for-scripts.md);
-- [REQ-T09-02](docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md).
+- [📝 UC-F1-08](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md);
+- [📏 BR-F1-03](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md);
+- [📌 REQ-T01-04](docs/specs/03-technical/t01-engine-core/requirements/req-t01-04-logs-on-stderr-a-stable-stdout-for-scripts.md);
+- [📌 REQ-T09-02](docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md).
 
 File: tests/setup/commands/test_init_config.py, with one TestInitConfig class.
 
@@ -632,10 +632,10 @@ It builds on:
 **Brief:**
 
 Write the end-to-end tests of `hscaffold init --config harness.yaml` before the code exists. They follow acceptance criteria 1 to 7 of docs/tickets/T2.08/TICKET.md. Specified by:
-- [UC-F1-08](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md) and [FL-F1-02](docs/specs/02-functional/f01-project-setup/flows/fl-f1-02-replay-a-setup-in-ci.md);
-- [BR-F1-03](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md), [BR-F1-04](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-04-init-refuses-a-folder-that-holds-a-project.md), [BR-F1-05](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-05-each-step-can-run-again-and-skips-what-is-done.md) and [BR-F1-06](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md);
-- [D39](docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md);
-- [REQ-T01-03](docs/specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md), [REQ-T01-04](docs/specs/03-technical/t01-engine-core/requirements/req-t01-04-logs-on-stderr-a-stable-stdout-for-scripts.md) and [REQ-T09-03](docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-03-plain-output-without-a-tty-or-with-no-color.md);
+- [📝 UC-F1-08](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md) and [FL-F1-02](docs/specs/02-functional/f01-project-setup/flows/fl-f1-02-replay-a-setup-in-ci.md);
+- [📏 BR-F1-03](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md), [BR-F1-04](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-04-init-refuses-a-folder-that-holds-a-project.md), [BR-F1-05](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-05-each-step-can-run-again-and-skips-what-is-done.md) and [BR-F1-06](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md);
+- [📜 D39](docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md);
+- [📌 REQ-T01-03](docs/specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md), [REQ-T01-04](docs/specs/03-technical/t01-engine-core/requirements/req-t01-04-logs-on-stderr-a-stable-stdout-for-scripts.md) and [REQ-T09-03](docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-03-plain-output-without-a-tty-or-with-no-color.md);
 - the budget of [Reliability and repeatability](docs/specs/05-non-functional/reliability-and-repeatability.md#measure).
 
 Files, in tests/e2e/replays/:
@@ -700,7 +700,7 @@ It builds on:
 Create the replay's error family. Every refusal of a replay exits with code 2 and names what is at fault. Specified by:
 - the error flows of [UC-F1-08](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md#error-flows);
 - the errors of [FL-F1-02](docs/specs/02-functional/f01-project-setup/flows/fl-f1-02-replay-a-setup-in-ci.md#errors);
-- [BR-F1-03](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md);
+- [📏 BR-F1-03](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md);
 - the exit codes of [I-T01-01](docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md).
 
 Write:
@@ -736,9 +736,9 @@ Interface (the tests and the code meet on it): Package hscaffold.modules.setup.r
 **Brief:**
 
 Build CredentialScan, the replay's refusal of any value of harness.yaml that looks like a credential. Specified by:
-- [BR-F1-06](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md);
+- [📏 BR-F1-06](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md);
 - the error flow 'A field would hold a secret' of [UC-F1-08](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md#error-flows);
-- [E-F1-01](docs/specs/02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md).
+- [🗃️ E-F1-01](docs/specs/02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md).
 
 The model already refuses a key that names a credential. This class adds the check of the values, with T2.05's TokenCheck.
 
@@ -779,8 +779,8 @@ It builds on:
 Build RegistryCheck, step 3 of the replay: every language and AI coding tool harness.yaml names is installed, and every toolchain a languages entry names is one its pack declares. Specified by:
 - main flow step 3 and the error flow '3. A name is not in the registry' of [UC-F1-08](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md#main-flow);
 - check_registry of [I-T01-02](docs/specs/03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md);
-- [D39](docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md#choice);
-- [REQ-T01-02](docs/specs/03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md).
+- [📜 D39](docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md#choice);
+- [📌 REQ-T01-02](docs/specs/03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md).
 
 The Git host and the project-management tool are already restricted by their enums at validation. Their adapters come in P4, and the generation skips their steps, so they are not looked up.
 
@@ -836,9 +836,9 @@ It builds on:
 
 Build UnattendedSummary, step 5 of the replay. It prints the S-F1-03 summary of UC-F1-06 without asking to confirm, because the file is the confirmation. A clash, which only a question could settle, is refused with exit code 2. Specified by:
 - main flow step 5 and the error flow 'The tool would have to ask' of [UC-F1-08](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md#main-flow);
-- [UC-F1-06](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-06-confirm-the-summary-and-save-harness-yaml.md);
-- [BR-F1-03](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md) and [BR-F1-01](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md);
-- [REQ-T09-03](docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-03-plain-output-without-a-tty-or-with-no-color.md).
+- [📝 UC-F1-06](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-06-confirm-the-summary-and-save-harness-yaml.md);
+- [📏 BR-F1-03](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md) and [BR-F1-01](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md);
+- [📌 REQ-T09-03](docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-03-plain-output-without-a-tty-or-with-no-color.md).
 
 Write an empty __init__.py and unattended_summary.py with the one class. It prints only through the console and never with print. Follow AGENT.md: the banners, Google docstrings, lazy logging (INFO for the summary shown, ERROR just before the raise) and the exception-and-log-messages skill. The tests are in tests/setup/unattended_summaries/ (K03).
 
@@ -896,12 +896,12 @@ Build SetupReplay in src/hscaffold/modules/setup/replays/replay.py. It replays a
 6. runs T2.07's generation, which prints its progress and the done screen.
 
 Specified by:
-- [UC-F1-08](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md) and [FL-F1-02](docs/specs/02-functional/f01-project-setup/flows/fl-f1-02-replay-a-setup-in-ci.md);
-- [BR-F1-03](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md), [BR-F1-01](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md), [BR-F1-04](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-04-init-refuses-a-folder-that-holds-a-project.md), [BR-F1-05](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-05-each-step-can-run-again-and-skips-what-is-done.md) and [BR-F1-06](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md);
-- [UC-F1-07](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md);
-- [REQ-T01-02](docs/specs/03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md), [REQ-T01-03](docs/specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md), [REQ-T01-04](docs/specs/03-technical/t01-engine-core/requirements/req-t01-04-logs-on-stderr-a-stable-stdout-for-scripts.md), [REQ-T09-02](docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md) and [REQ-T09-03](docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-03-plain-output-without-a-tty-or-with-no-color.md);
-- [D39](docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md);
-- [I-T01-02](docs/specs/03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md).
+- [📝 UC-F1-08](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md) and [FL-F1-02](docs/specs/02-functional/f01-project-setup/flows/fl-f1-02-replay-a-setup-in-ci.md);
+- [📏 BR-F1-03](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md), [BR-F1-01](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md), [BR-F1-04](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-04-init-refuses-a-folder-that-holds-a-project.md), [BR-F1-05](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-05-each-step-can-run-again-and-skips-what-is-done.md) and [BR-F1-06](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md);
+- [📝 UC-F1-07](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md);
+- [📌 REQ-T01-02](docs/specs/03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md), [REQ-T01-03](docs/specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md), [REQ-T01-04](docs/specs/03-technical/t01-engine-core/requirements/req-t01-04-logs-on-stderr-a-stable-stdout-for-scripts.md), [REQ-T09-02](docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md) and [REQ-T09-03](docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-03-plain-output-without-a-tty-or-with-no-color.md);
+- [📜 D39](docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md);
+- [🔌 I-T01-02](docs/specs/03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md).
 
 Rules:
 - The entry method is named replay, not run. The runnable-lifecycle convention makes a class with run subclass Runnable.
@@ -983,8 +983,8 @@ It builds on:
 
 Build SetupLaunch, the module the init command calls. With no --config it starts T2.05's wizard, unchanged, and with --config it starts SetupReplay. This way the command class holds no branch, as [Repository layout](docs/specs/03-technical/repository-layout.md#rules-of-the-layout) and AGENT.md's Harness-Scaffold section require. Specified by:
 - the trigger of [UC-F1-08](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md);
-- [BR-F1-03](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md);
-- [REQ-T09-02](docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md);
+- [📏 BR-F1-03](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md);
+- [📌 REQ-T09-02](docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md);
 - the init command of [I-T01-01](docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md).
 
 Write an empty __init__.py and launch.py with the one class. The entry method is launch, not run: the runnable-lifecycle convention makes a class with run subclass Runnable. Follow AGENT.md: the banners, Google docstrings and lazy DEBUG logging of the path taken. The tests are in tests/setup/launches/ (K06).
@@ -1016,9 +1016,9 @@ It builds on:
 **Brief:**
 
 Change T2.05's InitCommand in src/hscaffold/commands/init/init.py. Add the `--config <file>` option of [I-T01-01](docs/specs/03-technical/t01-engine-core/interfaces/i-t01-01-command-line.md), and make the callback call SetupLaunch instead of SetupWizard. Applies:
-- [UC-F1-08](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md) and [FL-F1-02](docs/specs/02-functional/f01-project-setup/flows/fl-f1-02-replay-a-setup-in-ci.md);
-- [BR-F1-03](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md);
-- [REQ-T01-04](docs/specs/03-technical/t01-engine-core/requirements/req-t01-04-logs-on-stderr-a-stable-stdout-for-scripts.md);
+- [📝 UC-F1-08](docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md) and [FL-F1-02](docs/specs/02-functional/f01-project-setup/flows/fl-f1-02-replay-a-setup-in-ci.md);
+- [📏 BR-F1-03](docs/specs/02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md);
+- [📌 REQ-T01-04](docs/specs/03-technical/t01-engine-core/requirements/req-t01-04-logs-on-stderr-a-stable-stdout-for-scripts.md);
 - [Repository layout](docs/specs/03-technical/repository-layout.md#rules-of-the-layout).
 
 Rules:
@@ -1133,7 +1133,7 @@ Keep what the README says about the other suites. Link [UC-F1-08](docs/specs/02-
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

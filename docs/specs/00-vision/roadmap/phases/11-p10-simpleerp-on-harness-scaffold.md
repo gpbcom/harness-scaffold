@@ -61,7 +61,7 @@ A sprint groups tickets for reading, with no fixed length or dates. A ticket sta
 
 | Sprint | Tickets | Sprint goal | What can be shown |
 | --- | --- | --- | --- |
-| [S26](#s26) | T10.01 SimpleERP's harness mapped to `harness.yaml` and overrides · T10.02 Adoption run on SimpleERP and its review · T10.03 `erp_harness` replaced by the engine, its redundant code removed · T10.04 QA fleet of SimpleERP moved onto F8 · T10.05 A real SimpleERP ticket run end to end on the engine | SimpleERP on the engine | The [demo](#demo) of this page |
+| [🗓️ S26](#s26) | T10.01 SimpleERP's harness mapped to `harness.yaml` and overrides · T10.02 Adoption run on SimpleERP and its review · T10.03 `erp_harness` replaced by the engine, its redundant code removed · T10.04 QA fleet of SimpleERP moved onto F8 · T10.05 A real SimpleERP ticket run end to end on the engine | SimpleERP on the engine | The [demo](#demo) of this page |
 
 **Total: 5 tickets** (S26 5). T10.01, T10.02 and T10.04 start together once 1.0 is released, T10.03 waits for the first two, and T10.05 for T10.03 (the prerequisites of the ticket graph, [D48](../../../06-decisions/product/d48-each-ticket-names-its-real-prerequisites.md)).
 
@@ -75,7 +75,7 @@ A sprint groups tickets for reading, with no fixed length or dates. A ticket sta
 | T10.04 QA fleet of SimpleERP moved onto F8 | SimpleERP's `qa/` rebuilt on the F8 module: its seven contracts replaced by the module's, its orchestrator, isolation and verdict code deleted from `qa/src/qa_orchestrator/`, and what is SimpleERP's own kept as data and tools: its personas, rules and scenarios, its test-environment contract client and its simulators. Its phases Q1 to Q11 continue on the module ([D14](../../../06-decisions/product/d14-qa-fleet-module-built-with-it.md)). | SimpleERP: `qa/`. A gap found in the module is a ticket of P8 | `hscaffold qa` runs SimpleERP's QA for one release against its test environment (or the stub of `qa/tools/qa_tools/`). The contracts of `qa/contracts/` that the module defines are gone from `qa/`. `qa/` holds no orchestrator, isolation or verdict code of its own. |
 | T10.05 A real SimpleERP ticket run end to end on the engine | One ticket of SimpleERP's roadmap, chosen with the owner, opened, planned, approved by a person, run in waves in worktrees through the Claude Code adapter, verified by the done check, reviewed, its code reviewed by the person, then committed once with its pull request, all by the engine ([F5](../../../02-functional/f05-tickets/README.md), SimpleERP's TKT-18). The run's timings, tokens and efficiency report are compared with a ticket of the same size run by `erp_harness` (Proposed). | SimpleERP: `docs/tickets/<ID>/`. Harness-Scaffold: `tests/e2e/simpleerp/ticket/` (Proposed) | The pull request of the ticket is merged by `automerge` once CI passes, with one commit holding only the ticket's files. `PROGRESS.md` holds the timings and tokens of the run. No file of `erp_harness` was used, and no step was done by hand outside the person's approvals. |
 
-## <a id="demo"></a>🎤 Demo
+## <a id="demo"></a>📽️ Demo
 
 A [team lead](../../../01-users/personas/u01-team-lead.md) of SimpleERP shows, in its repository:
 

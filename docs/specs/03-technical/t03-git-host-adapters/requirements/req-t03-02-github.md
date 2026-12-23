@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 The GitHub adapter must implement [I-T03-01](../../../03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md) on the GitHub API with the token of the credential store: branches, pull requests, labels, automerge, check status, branch protection read and set, milestones, issue forms and workflows.
 
-## Why
+## 💭 Why
 
 GitHub is the host of SimpleERP's harness and of the engine's own repository. The adapter is the generalisation of what SimpleERP does through `gh` ([D5](../../../06-decisions/product/d5-git-hosts-of-the-first-release.md)).
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given a recorded GitHub API, when the contract suite runs, then the adapter passes it on Windows, macOS and Linux.
 2. Given a branch and a title, when a pull request is opened, then it targets the base GitFlow gives, carries the automerge label, and is not opened twice for the same branch ([UC-F6-04](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-04-publish-a-branch-with-its-automerge-pull-request.md)).
@@ -23,23 +23,23 @@ GitHub is the host of SimpleERP's harness and of the engine's own repository. Th
 7. Given the adapter, when `hscaffold doctor` runs, then it reports the scopes the token has against the scopes the adapter needs, which are listed in `docs/technical/` ([REQ-T08-05](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md)).
 8. Given `harness.yaml` names a GitHub Enterprise address in `git.site` (Proposed), when a call is made, then it goes to that address.
 
-## Measure
+## 📊 Measure
 
 Contract tests passed: all. Calls of the adapter that read the token anywhere but the store: 0. Time of `open_pull_request` against the recorded API: under 1 second (Proposed).
 
-## Priority
+## 🚦 Priority
 
 Must.
 
-## Capabilities served
+## 🔗 Capabilities served
 
 [F5](../../../02-functional/f05-tickets/README.md) (the pull request of each ticket), [F6](../../../02-functional/f06-board-gitflow-and-release/README.md) (GitFlow, branches, release), [F2](../../../02-functional/f02-project-adoption/README.md) (what the host enforces), [F8](../../../02-functional/f08-qa-persona-fleet/README.md) (the QA fleet's pull requests), [F9](../../../02-functional/f09-team-collaboration/README.md) (accounts and approvals).
 
-## Tests
+## 🧪 Tests
 
 `tests/contract/` and `tests/extension/adapter/git/github/` against a recorded GitHub API ([P4](../../../00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md), ticket T4.03). A live smoke test against a throw-away repository is run by hand before a release (Proposed).
 
-## Open questions
+## ❓ Open questions
 
 None.
 

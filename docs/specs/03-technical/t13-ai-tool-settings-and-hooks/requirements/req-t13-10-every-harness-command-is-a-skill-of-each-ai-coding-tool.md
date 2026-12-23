@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 For every command of `hscaffold` that a person runs while working with the harness, the engine must render a skill in each AI coding tool chosen in `ai-tools`, at its scope, so that the person runs it from the tool's chat and never from a terminal ([D40](../../../06-decisions/product/d40-every-harness-command-is-a-skill.md)). The skill is named after the command and its action in kebab-case (`tickets-approve <refs>` for `hscaffold ticket approve <refs>`, Proposed), passes its arguments through, runs the command and shows its output in the chat.
 
-## Why
+## 💭 Why
 
 [D40](../../../06-decisions/product/d40-every-harness-command-is-a-skill.md): the owner asked that no harness command be typed in a terminal. The harness is worked from the chat, and a step that sends the person to a terminal breaks the flow and is the step most often forgotten.
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given a project with Claude Code and Codex chosen, when `hscaffold upgrade` runs, then each command of the catalogue of harness commands has its skill in `.claude/skills/` and in Codex's skills folder, each a managed file of the manifest ([REQ-T13-08](req-t13-08-the-whole-ai-tool-folder-is-set-up-by-the-engine.md)).
 2. Given the skill `tickets-approve` with the arguments `P2`, when it runs, then it runs `hscaffold ticket approve P2` in the project's folder and shows its output, its exit code deciding whether the skill reports a failure.
@@ -21,23 +21,23 @@ For every command of `hscaffold` that a person runs while working with the harne
 5. Given `hscaffold init`, `hscaffold adopt` and the install of `hscaffold`, when the catalogue is read, then they are terminal commands, since they run before any skill exists (Proposed).
 6. Given a tool that has no skills, when its folder is set up, then its commands are rendered in the form the tool offers (a custom command or a prompt file), or the gap is reported ([REQ-T05-07](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)).
 
-## Measure
+## 📊 Measure
 
 Person's commands without a skill in a chosen tool: 0.
 
-## Priority
+## 🚦 Priority
 
 Must.
 
-## Capabilities served
+## 🔗 Capabilities served
 
 [F5 Tickets](../../../02-functional/f05-tickets/README.md), [F6 Board, GitFlow and release](../../../02-functional/f06-board-gitflow-and-release/README.md), [F3 Harness lifecycle](../../../02-functional/f03-harness-lifecycle/README.md), [T5 AI coding tool adapters](../../../03-technical/t05-ai-coding-tool-adapters/README.md).
 
-## Tests
+## 🧪 Tests
 
 A sample project generated with every tool chosen: one skill per command of the catalogue, in each tool's folder; a skill run with a stand-in `hscaffold` that records its arguments; a command added to the catalogue without its skill fails the check and names it. On Windows, macOS and Linux.
 
-## Open questions
+## ❓ Open questions
 
 None.
 

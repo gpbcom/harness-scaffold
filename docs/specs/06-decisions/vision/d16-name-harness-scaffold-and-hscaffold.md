@@ -4,11 +4,11 @@
 
 **Status:** ✅ decided by the owner on 2026-12-03
 
-## Context
+## 🗺️ Context
 
 The package and its command need names.
 
-## Options
+## ⚖️ Options
 
 | Option | Trade-off |
 |---|---|
@@ -16,19 +16,19 @@ The package and its command need names.
 | harness-scaffold / `hs` | Short, may clash with other tools |
 | harness-scaffold / `harness` | Generic, likely to clash |
 
-## Choice
+## 🔑 Choice
 
 The package is `harness-scaffold` and its command `hscaffold` (`hscaffold init`, `hscaffold adopt`, `hscaffold upgrade`).
 
-## Decided by
+## 🖋️ Decided by
 
 The owner, in the founding interview of 2026-12-03 ([record](../../../INTERVIEW.md)).
 
-## Consequences
+## 🌱 Consequences
 
 - Every channel installs the command `hscaffold`.
 
-## Related
+## 🔗 Related
 
 [T1 Engine core](../../03-technical/t01-engine-core/README.md)
 

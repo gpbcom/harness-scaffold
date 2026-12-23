@@ -1,4 +1,4 @@
-# T0.06 Plan
+# 🎫 T0.06 Plan
 
 **Plan:** 🟢 Approved
 
@@ -9,20 +9,20 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [I-T01-02](../../specs/03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md)
-- [E-F1-01](../../specs/02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md)
-- [REQ-T01-02](../../specs/03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md)
-- [BR-F1-06](../../specs/02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md)
-- [I-T01-02](../../specs/03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md#tests)
+- [🔌 I-T01-02](../../specs/03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md)
+- [🗃️ E-F1-01](../../specs/02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md)
+- [📌 REQ-T01-02](../../specs/03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md)
+- [📏 BR-F1-06](../../specs/02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md)
+- [🔌 I-T01-02](../../specs/03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md#tests)
 - [📜 D21 Harness-Scaffold's own code follows SimpleERP's AGENT.md](../../specs/06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md)
 - [📜 D36 Runnables and generic base classes](../../specs/06-decisions/technical/d36-runnables-and-generic-base-classes.md)
 - [📜 D37 Pydantic models in one models package, in layers, with no class methods](../../specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md)
 - [📜 D38 Data names in kebab-case, Python names in snake_case](../../specs/06-decisions/technical/d38-kebab-case-data-names.md)
 - [⚙️ T1 Engine core](../../specs/03-technical/t01-engine-core/README.md)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md)
+- [Platforms](../../specs/05-non-functional/platforms.md)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T0.06 is planned as 15 tasks in six waves.
 
@@ -32,7 +32,7 @@ T0.06 is planned as 15 tasks in six waves.
 
 The models are Pydantic models in `src/hscaffold/models/config/<entity>/`, built on the exception roots that already exist in `src/hscaffold/exceptions/`. Each model's exceptions sit beside it in `exceptions/<model>_exceptions.py`, and the file errors (an `SEError` family) are in `src/hscaffold/config/exceptions/harness_file_errors.py`. Every test-writer task and the implementer task it feeds carry the same interface text, written in full.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The existing TICKET.md and PROGRESS.md of T0.06 were complete, so they were kept unchanged.
 - The roadmap row names no use case, so the acceptance criteria cite the technical requirement, the interface, the entity and the business rule that state them.
@@ -61,7 +61,7 @@ The models are Pydantic models in `src/hscaffold/models/config/<entity>/`, built
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -90,7 +90,7 @@ The models are Pydantic models in `src/hscaffold/models/config/<entity>/`, built
 | 5 | [K15](#k15) README of src/hscaffold/models/config/ | 📝 doc-writer | [K08](#k08), [K09](#k09), [K10](#k10), [K12](#k12) | none |
 | 6 | [K14](#k14) READMEs of src/hscaffold/config/ and src/hscaffold/ | 📝 doc-writer | [K08](#k08), [K09](#k09), [K10](#k10), [K11](#k11), [K12](#k12), [K13](#k13) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -158,7 +158,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of HarnessSection, the base of every harness.yaml model, and of the root exceptions
 
@@ -632,7 +632,7 @@ Plain British English, no em dash, every path a working relative link. Change no
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

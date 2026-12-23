@@ -4,11 +4,11 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Purpose
+## 🧭 Purpose
 
 A change proposal states a change of the specifications as items added, modified and removed, against the living pages, so that the change is read and checked apart and merged when its ticket is done ([UC-F4-11](../use-cases/uc-f4-11-propose-a-change-as-a-delta.md)).
 
-## Fields
+## 🏷️ Fields
 
 | Field | Type | Required | Rule | Example |
 | --- | --- | --- | --- | --- |
@@ -21,12 +21,12 @@ A change proposal states a change of the specifications as items added, modified
 
 The field names are Proposed. At least one of `added`, `modified` and `removed` is not empty.
 
-## Relations
+## 🧬 Relations
 
 - Targets the pages of [E-F4-01](e-f4-01-specification-page.md) by their IDs ([E-F4-02](e-f4-02-specification-id.md)).
 - An OpenSpec change imported by [UC-F2-08](../../f02-project-adoption/use-cases/uc-f2-08-import-a-bmad-or-openspec-project.md) becomes one proposal.
 
-## Lifecycle
+## ♻️ Lifecycle
 
 | State | Meaning | Moved by |
 | --- | --- | --- |
@@ -34,19 +34,19 @@ The field names are Proposed. At least one of `added`, `modified` and `removed` 
 | Merged | Its items are in the living pages | `hscaffold spec change merge`, after the person's confirmation |
 | Archived | Kept for the record | `hscaffold spec change archive` |
 
-## Where it is stored
+## 📍 Where it is stored
 
 `docs/harness/changes/<ticket>.md` while open, and `docs/harness/changes/archive/<ticket>.md` afterwards (Proposed), in the project.
 
-## Format and validation
+## 🛂 Format and validation
 
 Markdown with the sections `## Added`, `## Modified` and `## Removed`, each a table of ID and text. `spec change check` reports an unknown or taken ID and names the item.
 
-## Used by
+## 🔗 Used by
 
 [UC-F4-11](../use-cases/uc-f4-11-propose-a-change-as-a-delta.md), [BR-F4-11](../business-rules/br-f4-11-in-place-editing-stays-the-default.md), [UC-F2-08](../../f02-project-adoption/use-cases/uc-f2-08-import-a-bmad-or-openspec-project.md).
 
-## Open questions
+## ❓ Open questions
 
 None.
 

@@ -29,7 +29,7 @@
 
 ## 🏗️ Technical pages it builds on
 
-- [📦 T10 Distribution](../../specs/03-technical/t10-distribution/README.md): the install scripts are one channel of the capability.
+- [⚙️ T10 Distribution](../../specs/03-technical/t10-distribution/README.md): the install scripts are one channel of the capability.
 - [📌 REQ-T10-05 Install scripts](../../specs/03-technical/t10-distribution/requirements/req-t10-05-install-scripts.md): the statement, acceptance criteria and tests of the scripts.
 - [📌 REQ-T10-01 Frozen binaries for every platform](../../specs/03-technical/t10-distribution/requirements/req-t10-01-frozen-binaries-for-every-platform.md): the binaries the scripts download.
 - [🏗️ Repository layout](../../technical/layout.md): `packaging/` holds the install scripts.

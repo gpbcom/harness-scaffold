@@ -2,15 +2,20 @@ from __future__ import annotations
 
 # Standard library imports
 from logging import Logger, getLogger
-from typing import Optional
+from re import Pattern
+from re import compile as compile_pattern
+from typing import ClassVar, Optional
 
 
 class DocumentHeading:
-    """Compare headings by their words, whatever their icons.
+    """Compare headings by their words, whatever their icons and anchors.
 
     Attributes:
+        ANCHOR (ClassVar[Pattern[str]]): The opening or closing tag of an HTML anchor.
         logger (Logger): The logger of the class.
     """
+
+    ANCHOR: ClassVar[Pattern[str]] = compile_pattern(r"<a(?:\s[^>]*)?>|</a>")
 
     def __init__(self, logger: Optional[Logger] = None) -> None:
         """Create the comparer.
@@ -25,18 +30,19 @@ class DocumentHeading:
     ############################
 
     def words(self, line: str) -> str:
-        """Give a heading line without its icons.
+        """Give a heading line without its anchors and icons.
 
         Args:
             line (str): The line, such as ``## 📑 Summary``.
 
         Returns:
-            str: The line with its leading ``#`` run kept and every leading token without a letter or a digit dropped.
+            str: The line with its HTML anchor tags dropped, its leading ``#`` run kept and every leading token
+                without a letter or a digit dropped.
 
         Notes:
             - A line with no leading ``#`` run is treated the same way, from its first character.
         """
-        text = line.rstrip()
+        text = self.ANCHOR.sub("", line).rstrip()
         marks = len(text) - len(text.lstrip("#"))
         prefix = text[:marks]
         tokens = text[marks:].split()

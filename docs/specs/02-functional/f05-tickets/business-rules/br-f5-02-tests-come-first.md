@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Statement
+## 🗣️ Statement
 
 Tests come first: the tests of a ticket are written by tasks in the first wave, each task that builds code depends on its tests, and tests that cannot load are sent back before their hand-off.
 
-## Why
+## 💭 Why
 
 Tests and code written apart guess each other's interface. A pinned interface and tests that load keep the fix rounds few: in SimpleERP's first phase, 25 rounds sent 49 test files back because the tests and the code each guessed it.
 
-## Examples
+## 🔎 Examples
 
 | Case | Result |
 |---|---|
@@ -21,21 +21,21 @@ Tests and code written apart guess each other's interface. A pinned interface an
 | A test importing a module the pinned interface names and no task has written yet | Accepted, reported as expected |
 | An implementer task with no test task before it | The plan is refused |
 
-## Applies to
+## 📍 Applies to
 
-- [UC-F5-02](../../../02-functional/f05-tickets/use-cases/uc-f5-02-plan-a-ticket-as-a-task-graph.md)
-- [UC-F5-04](../../../02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md)
-- [E-F5-02](../../../02-functional/f05-tickets/data/e-f5-02-plan-and-task.md)
+- [📝 UC-F5-02](../../../02-functional/f05-tickets/use-cases/uc-f5-02-plan-a-ticket-as-a-task-graph.md)
+- [📝 UC-F5-04](../../../02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md)
+- [🗃️ E-F5-02](../../../02-functional/f05-tickets/data/e-f5-02-plan-and-task.md)
 
-## Exceptions
+## 🚧 Exceptions
 
 A task that writes no testable code (documents, configuration data) needs no test task. The planner says so in the task's brief.
 
-## Configurable
+## 🎛️ Configurable
 
 The command that loads a test comes from the language pack ([T2](../../../03-technical/t02-language-packs/README.md)). The rule itself is not configurable.
 
-## Open questions
+## ❓ Open questions
 
 None.
 

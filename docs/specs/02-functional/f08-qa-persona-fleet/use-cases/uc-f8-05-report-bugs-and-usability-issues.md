@@ -4,39 +4,39 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Summary
+## 📑 Summary
 
 The engine writes the run report and files each bug, usability issue and ambiguity through the project-management adapter, deduplicated by fingerprint, each citing its specification and carrying the command that replays it.
 
-## Personas
+## 👤 Personas
 
-- [U06 QA lead](../../../01-users/personas/u06-qa-lead.md)
-- [U05 Product owner](../../../01-users/personas/u05-product-owner.md)
+- [👤 U06 QA lead](../../../01-users/personas/u06-qa-lead.md)
+- [👤 U05 Product owner](../../../01-users/personas/u05-product-owner.md)
 
-## Goal
+## 🎯 Goal
 
 The product team finds, in its own project-management tool, one item per distinct problem with its specification line, its steps and its evidence, and the same problem seen again adds an occurrence and files nothing new.
 
-## Trigger
+## ⚡ Trigger
 
 The end of the judging ([UC-F8-04](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-04-judge-the-results-deterministically.md)), or `hscaffold qa report --run <run-id> [--dry-run]` (Proposed, named as in the design this module is drawn from).
 
-## Frequency
+## ⏰ Frequency
 
 Once per run.
 
-## Preconditions
+## 🛫 Preconditions
 
 - The findings of the run are classified and fingerprinted ([UC-F8-04](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-04-judge-the-results-deterministically.md)).
 - A project-management adapter is configured and its credentials are in the keyring or the environment ([REQ-T08-01](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-01-credentials-in-the-operating-system-s-keyring.md), [REQ-T08-02](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-02-environment-variables-override-the-keyring-in-ci.md)), or the file sink is chosen.
 - For a bug, its specification citation exists ([BR-F8-03](../../../02-functional/f08-qa-persona-fleet/business-rules/br-f8-03-every-bug-cites-the-specification-it-contradicts.md)).
 
-## Postconditions
+## 🛬 Postconditions
 
 - Success: each new finding is a filed item with its fingerprint stored, each known finding has one more occurrence, the ledger and the report are written, and nothing carries a secret.
 - Failure: the report and the ledger are written, the items not filed are listed, and a re-run files only what is missing.
 
-## Main flow
+## 👣 Main flow
 
 1. The engine reads the ledger and asks the adapter for the current state of each item filed earlier, so that closed, "won't fix" and duplicate decisions of the team are followed.
 2. For each finding, the engine looks up its fingerprint in the adapter ([BR-F8-05](../../../02-functional/f08-qa-persona-fleet/business-rules/br-f8-05-bugs-are-filed-through-the-project-management-adapter.md)).
@@ -47,7 +47,7 @@ Once per run.
 7. The engine renders the run report ([S-F8-01](../../../02-functional/f08-qa-persona-fleet/screens/s-f8-01-qa-run-report.md)) with the counts, the coverage, the findings, the verdicts, and the cost by stage and model, and writes the ledger.
 8. The engine prints the report.
 
-## Alternative flows
+## 🛤️ Alternative flows
 
 1. At step 2, no project-management adapter is configured: the engine files to the file sink, a folder of Markdown and JSON files in the run folder, and says so.
 2. `--dry-run`: the engine files to the file sink and the project-management tool is not called.
@@ -55,7 +55,7 @@ Once per run.
 4. At step 4, the finding is a test defect: it is listed in the report and never filed on the product's board (Proposed).
 5. At step 4, the finding is an ambiguity: it is filed for the product owner, as a question, not as a bug.
 
-## Error flows
+## 🚨 Error flows
 
 1. Step 2: the tool is unreachable. The engine retries with a growing delay, then stops the filing as resumable and keeps the report.
 2. Step 2: the credential is missing or lacks the right to create items. The engine names the credential and how to set it ([REQ-T08-05](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md)) and files nothing.
@@ -64,40 +64,40 @@ Once per run.
 5. Step 6: more items than the cap. The extra ones stay in the ledger as unfiled and the report says so.
 6. Any step: a write other than through the adapter or the file sink is attempted. It is refused ([BR-F8-05](../../../02-functional/f08-qa-persona-fleet/business-rules/br-f8-05-bugs-are-filed-through-the-project-management-adapter.md)).
 
-## Business rules
+## 📏 Business rules
 
-- [BR-F8-05](../../../02-functional/f08-qa-persona-fleet/business-rules/br-f8-05-bugs-are-filed-through-the-project-management-adapter.md) (filing through the adapter), [BR-F8-03](../../../02-functional/f08-qa-persona-fleet/business-rules/br-f8-03-every-bug-cites-the-specification-it-contradicts.md) (the citation), [BR-F8-02](../../../02-functional/f08-qa-persona-fleet/business-rules/br-f8-02-verdicts-come-from-deterministic-scripts.md) (only script-reproduced bugs).
+- [📏 BR-F8-05](../../../02-functional/f08-qa-persona-fleet/business-rules/br-f8-05-bugs-are-filed-through-the-project-management-adapter.md) (filing through the adapter), [BR-F8-03](../../../02-functional/f08-qa-persona-fleet/business-rules/br-f8-03-every-bug-cites-the-specification-it-contradicts.md) (the citation), [BR-F8-02](../../../02-functional/f08-qa-persona-fleet/business-rules/br-f8-02-verdicts-come-from-deterministic-scripts.md) (only script-reproduced bugs).
 
-## Entities
+## 🗃️ Entities
 
-- [E-F8-04](../../../02-functional/f08-qa-persona-fleet/data/e-f8-04-bug-report.md) (created, updated), [E-F8-03](../../../02-functional/f08-qa-persona-fleet/data/e-f8-03-verdict.md) (read).
+- [🗃️ E-F8-04](../../../02-functional/f08-qa-persona-fleet/data/e-f8-04-bug-report.md) (created, updated), [E-F8-03](../../../02-functional/f08-qa-persona-fleet/data/e-f8-03-verdict.md) (read).
 
-## Commands and configuration
+## 🎛️ Commands and configuration
 
 - `hscaffold qa report --run <run-id> [--dry-run]` (Proposed).
 - `harness.yaml`: `project-management` (the adapter and its project), `qa.sink` (Proposed: `adapter` or `file`), `qa.max-new-items` (Proposed, default 50), `qa.labels` (Proposed, a prefix for the fingerprint label or field, default `qa-fp-`).
 
-## Files written
+## 📁 Files written
 
 - `<qa.runs-dir>/<run-id>/REPORT.md` and, for the file sink, `<qa.runs-dir>/<run-id>/sink/` (Proposed paths).
 - `<qa.ledger-dir>/<fingerprint>.json`, committed with the project (Proposed).
 - Items in the project-management tool.
 
-## Adapters involved
+## 🪛 Adapters involved
 
 - The project-management adapter: [I-T04-01](../../../03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md), [REQ-T04-01](../../../03-technical/t04-project-management-adapters/requirements/req-t04-01-one-interface-for-every-project-management-tool.md). The fleet needs find by fingerprint, create, add an occurrence, propose a close, reopen and read the status of an item. Which of them the interface already has is for T4 to state (Proposed).
 - The Git host adapter only if the file sink is committed by a person.
 
-## AI involvement
+## 🤖 AI involvement
 
 - An agent may write the summary text of the report from its numbers.
 - It never changes a verdict, a severity or a count, never files an item itself, and never sees a credential.
 
-## Terminal screens
+## 🖥️ Terminal screens
 
-- [S-F8-01](../../../02-functional/f08-qa-persona-fleet/screens/s-f8-01-qa-run-report.md).
+- [🖥️ S-F8-01](../../../02-functional/f08-qa-persona-fleet/screens/s-f8-01-qa-run-report.md).
 
-## Flowchart
+## 🔀 Flowchart
 
 ```mermaid
 flowchart TD
@@ -127,7 +127,7 @@ flowchart TD
     Q --> R["Render the report"]
 ```
 
-## Sequence diagram
+## 🎬 Sequence diagram
 
 ```mermaid
 sequenceDiagram
@@ -154,7 +154,7 @@ sequenceDiagram
     H-->>QA: run report screen
 ```
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given two runs on the same inputs, when both are reported, then the same items are filed once with the same fingerprints and the second run files nothing new.
 2. Given a token planted in a sample evidence file, when the item is filed, then the token is absent from the filed text and the uploaded files.
@@ -164,17 +164,17 @@ sequenceDiagram
 6. Given an item the team closed as "won't fix", when the finding fails again, then it is not reopened.
 7. Given each filed item, when it is read, then it names the command that replays it ([UC-F8-06](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-06-replay-a-reported-bug.md)).
 
-## Non-functional notes
+## 🎚️ Non-functional notes
 
 - The filing is resumable and does nothing twice, so it is safe to run again after a network failure.
 - The token for the tool should only create and update the fleet's items (Proposed, the write-only credential of the design). No credential is written to the configuration, the ledger or a log ([REQ-T08-03](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
 - Filing speed follows the tool's rate limits, which the adapter respects.
 
-## Related use cases
+## 📝 Related use cases
 
 - Before: [UC-F8-04](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-04-judge-the-results-deterministically.md). After: [UC-F8-06](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-06-replay-a-reported-bug.md). The tool's side of the filing is covered by [UC-F6-07](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-07-report-a-customer-issue.md) for customer issues.
 
-## Open questions
+## ❓ Open questions
 
 None.
 

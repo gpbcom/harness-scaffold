@@ -1,4 +1,4 @@
-## Review: T5.04, round 2 (confirm fixes)
+## 🔍 Review: T5.04, round 2 (confirm fixes)
 
 **Verdict:** approve. No blocking finding is left.
 

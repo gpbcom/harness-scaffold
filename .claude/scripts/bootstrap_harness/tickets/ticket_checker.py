@@ -8,6 +8,7 @@ from typing import ClassVar, Dict, List, Optional, Tuple
 
 # First-party imports
 from bootstrap_harness.markdown.markdown_anchors import MarkdownAnchors
+from bootstrap_harness.markdown.markdown_heading_words import MarkdownHeadingWords
 from bootstrap_harness.markdown.markdown_section_parser import MarkdownSectionParser
 from bootstrap_harness.specs.spec_id_index import SpecIdIndex
 from bootstrap_harness.specs.spec_id_parser import SpecIdParser
@@ -20,6 +21,7 @@ class TicketChecker:
 
     Attributes:
         STATUSES (Tuple[str, ...]): The status a ticket may have.
+        OLD_STATUSES (Tuple[str, ...]): The statuses written before the icons, accepted and never refused (D47).
         HEADINGS (Tuple[str, ...]): The headings of the template, in order.
         OPTIONAL_HEADING (str): The one heading a ticket may add, after the others.
         ROADMAP_KEYS (Tuple[str, ...]): The lines the Roadmap section holds.
@@ -35,6 +37,7 @@ class TicketChecker:
         links (TicketLinks): Reads the links of the ticket.
         anchors (MarkdownAnchors): Reads the anchors of the pages it links.
         sections (MarkdownSectionParser): Cuts the ticket into its sections.
+        words (MarkdownHeadingWords): Reads a heading by its words, without its icon.
         parser (SpecIdParser): Reads the ID of a specification page from its file name.
         index (SpecIdIndex): Finds the page of each specification ID.
         screens (TicketScreens): Checks the screens of a front-end ticket.
@@ -48,7 +51,8 @@ class TicketChecker:
         - Comments are removed before the links and IDs are read, so that the template's instructions never count.
     """
 
-    STATUSES: ClassVar[Tuple[str, ...]] = ("🟡 Planned", "🔵 In progress", "✅ Done")
+    STATUSES: ClassVar[Tuple[str, ...]] = ("📋 Planned", "🔄 In progress", "✅ Done")
+    OLD_STATUSES: ClassVar[Tuple[str, ...]] = ("🟡 Planned", "🔵 In progress")
     HEADINGS: ClassVar[Tuple[str, ...]] = (
         "Roadmap",
         "What it delivers",
@@ -81,6 +85,7 @@ class TicketChecker:
         self.links = TicketLinks()
         self.anchors = MarkdownAnchors()
         self.sections = MarkdownSectionParser()
+        self.words = MarkdownHeadingWords()
         self.parser = SpecIdParser()
         self.index = SpecIdIndex(root)
         self.screens = TicketScreens()
@@ -104,13 +109,13 @@ class TicketChecker:
         problems: List[str] = []
         lines = self.sections.without_comments(text).strip().splitlines()
         first = lines[0] if lines else ""
-        match = re.match(rf"^# {re.escape(ticket_id)}: (.+)$", first)
-        if not match or not match.group(1).strip():
+        match = re.match(rf"^{re.escape(ticket_id)}: (.+)$", self.words.words(first))
+        if self.words.level(first) != 1 or not match or not match.group(1).strip():
             problems.append(f"the first line must be '# {ticket_id}: <title>': {first!r}.")
         status = re.search(r"^\*\*Status:\*\* (.*)$", text, re.MULTILINE)
         if not status:
             problems.append("missing the '**Status:**' line.")
-        elif status.group(1).strip() not in self.STATUSES:
+        elif status.group(1).strip() not in (*self.STATUSES, *self.OLD_STATUSES):
             problems.append(f"unknown status: {status.group(1).strip()!r}. Use one of {', '.join(self.STATUSES)}.")
         return problems
 
@@ -118,7 +123,7 @@ class TicketChecker:
         """Check that the headings are the template's, in order.
 
         Args:
-            headings (List[str]): The ``## `` headings of the ticket, in order.
+            headings (List[str]): The words of the ``## `` headings of the ticket, in order.
 
         Returns:
             List[str]: The problems found.
@@ -333,8 +338,9 @@ class TicketChecker:
             return [f"{relative}: the file does not exist: {ticket_id}."]
         text = ticket.read_text(encoding="utf-8")
         sections = self.sections.parse(text)
-        bodies = sections.bodies
-        problems = self._check_head(text, ticket_id) + self._check_headings(sections.headings)
+        headings = [self.words.words(heading) for heading in sections.headings]
+        bodies = {self.words.words(heading): body for heading, body in sections.bodies.items()}
+        problems = self._check_head(text, ticket_id) + self._check_headings(headings)
         if "Roadmap" in bodies:
             problems += self._check_roadmap(bodies["Roadmap"], ticket_id)
         problems += self._check_ids(text) + self._check_links(text, ticket_id)

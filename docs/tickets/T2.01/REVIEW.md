@@ -1,8 +1,8 @@
-# T2.01: Review note
+# 🎫 T2.01: Review note
 
 **Verdict:** ✅ Approved · **Branch:** `ticket/T2.01`
 
-## What changed
+## 🆕 What changed
 
 - `LanguagePack` (`src/hscaffold/packs/language_pack.py`) is now the abstract interface of I-T02-01. It has twelve abstract operations, `INTERFACE_VERSION = "1"`, the five command names, and a `RegistryContract` for the kind `language-pack`. The P0 registry checks third-party packs against it.
 - New frozen Pydantic models in `models/language_packs/` carry what packs return. Each has its own validators and `SE` exceptions. Every path a pack declares must be relative POSIX: no `..`, no leading `/` or `~`, no drive letter, no backslash. This is how a target cannot leave the pack's folders.
@@ -10,7 +10,7 @@
 - `tests/contracts/language_packs/` holds the contract suite. It runs on the fake pack and on every pack the registry finds. A pack missing an operation fails and the failure names that operation.
 - The `languages` error message in `harness.yaml` no longer names `python` or `typescript`, so the engine's source holds no language name (AC4).
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 | Criterion | Evidence | Result |
 | --- | --- | --- |
@@ -24,7 +24,7 @@
 
 Checks: tests-evidences/ruff-check.txt, ruff-format.txt, mypy.txt, pytest.txt (4079 passed), onto-develop.txt, reused-verdict.txt.
 
-## Look at first
+## 🔦 Look at first
 
 - Where the interface lives. It sits in `src/hscaffold/packs/language_pack.py`, a module above the pack folders. The `pack-adapter-imports` scanner treats it as an interface, so T2.02 and T2.03 can import it: `tests/conventions/scanners/layout/pack_adapter_import.py`.
 - The path safety a pack cannot get around: `src/hscaffold/models/language_packs/relative_paths/relative_path.py`, used by `skeleton_files/skeleton_file.py`, `toolchain_commands/toolchain_command.py` and `ci_steps/ci_step.py`.
@@ -32,7 +32,7 @@ Checks: tests-evidences/ruff-check.txt, ruff-format.txt, mypy.txt, pytest.txt (4
 - An unknown toolchain exits 2 (`EXIT_CODE = USAGE`) because it comes from the configuration: `src/hscaffold/models/language_packs/exceptions/language_pack_errors.py`.
 - No identity, permission or company-data code is touched.
 
-## Assumptions accepted
+## 🧐 Assumptions accepted
 
 - The Proposed model and error names of I-T02-01 are followed. Accepted, and the three extra models (`PackRecognition`, `PackRule`, `CiStep`) are outputs the operation table needs.
 - Criteria cite the requirement and interfaces because the roadmap row names no use case. Accepted (TKT-8).
@@ -41,7 +41,7 @@ Checks: tests-evidences/ruff-check.txt, ruff-format.txt, mypy.txt, pytest.txt (4
 - Every operation of I-T02-01 is built, not only the roadmap's five. Accepted. There are twelve, not eleven, because the page lists twelve.
 - Running on Windows, macOS and Linux is left to CI. Accepted: paths are POSIX and relative.
 
-## Follow-ups
+## 🔜 Follow-ups
 
 - `src/hscaffold/packs/README.md` is still a stub and does not describe the interface. `src/hscaffold/models/README.md` does not list `language_packs/` (TKT-29).
 - `PackSetting` and `SkeletonFile` put a banner above their validators, unlike the other models. `PackRule` and `CodeItem` list `model_config` under Attributes and order it differently from the rest.

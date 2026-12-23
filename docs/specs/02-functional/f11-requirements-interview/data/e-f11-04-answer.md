@@ -4,11 +4,11 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Purpose
+## 🧭 Purpose
 
 An answer: what the person said to one question of a topic, with the date, who said it and what it set. It is the unit that becomes a decision of the specifications, and the unit that [BR-F11-03](../../../02-functional/f11-requirements-interview/business-rules/br-f11-03-only-the-person-answers-a-proposal-stays-a-proposal-until-chosen.md) protects: no answer without a person behind it.
 
-## Fields
+## 🏷️ Fields
 
 | Field | Type | Required | Rule | Example |
 | --- | --- | --- | --- | --- |
@@ -25,32 +25,32 @@ An answer: what the person said to one question of a topic, with the date, who s
 | `reason` | string | when `open` or `not-applicable` | One line | `waiting for the budget` |
 | `history` | list | no | The earlier answers of this question with their date and author ([UC-F11-06](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-06-revisit-a-topic-after-a-change.md)) | |
 
-## Relations
+## 🧬 Relations
 
 - Belongs to a topic ([E-F11-03](../../../02-functional/f11-requirements-interview/data/e-f11-03-topic.md)) of the record ([E-F11-01](../../../02-functional/f11-requirements-interview/data/e-f11-01-interview-record.md)).
 - Sets a key of [E-F1-01](../../../02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md) when it has `harness-key`.
 - Becomes a decision, or an open question, in the generated specifications ([UC-F4-04](../../../02-functional/f04-specifications/use-cases/uc-f4-04-generate-the-specifications-from-the-interview-record.md)).
 
-## Lifecycle
+## ♻️ Lifecycle
 
 - **proposed:** created by the agent, the scan or a pack, on request, marked "(Proposed)".
 - **answered:** the person chose it, or typed it. The date and the name are set.
 - **open** and **not-applicable:** the person said "later" or "not applicable", with a reason.
 - A change keeps the old answer in `history`. An answer is never deleted ([UC-F11-06](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-06-revisit-a-topic-after-a-change.md)).
 
-## Where it is stored
+## 📍 Where it is stored
 
 In its topic's table and in the machine-readable block of the record ([E-F11-01](../../../02-functional/f11-requirements-interview/data/e-f11-01-interview-record.md)). Its `harness-key` value is also in `harness.yaml`.
 
-## Format and validation
+## 🛂 Format and validation
 
 A row of the topic's table and an item of the block. The tool refuses an `answered` answer with no `given-by`, no `on` or no text, a `proposed` answer with no source, and a value that is invalid for its `harness-key` ([REQ-T09-06](../../../03-technical/t09-terminal-experience/requirements/req-t09-06-errors-that-say-what-to-do.md)). Free text is kept as typed, only stripped.
 
-## Used by
+## 🔗 Used by
 
 [UC-F11-02](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-02-define-the-functional-requirements.md), [UC-F11-03](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-03-define-the-technical-requirements.md), [UC-F11-05](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md), [UC-F11-06](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-06-revisit-a-topic-after-a-change.md), [UC-F11-07](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-07-interview-the-team-of-an-existing-project.md), [BR-F11-03](../../../02-functional/f11-requirements-interview/business-rules/br-f11-03-only-the-person-answers-a-proposal-stays-a-proposal-until-chosen.md), [BR-F11-06](../../../02-functional/f11-requirements-interview/business-rules/br-f11-06-the-interview-record-is-the-only-input-of-the-generated-specifications.md).
 
-## Open questions
+## ❓ Open questions
 
 None: no choice of this page is waiting for an answer, apart from its "(Proposed)" items.
 

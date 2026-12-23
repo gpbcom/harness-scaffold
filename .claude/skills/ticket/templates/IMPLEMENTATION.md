@@ -7,11 +7,11 @@
 <!-- [`path/file.py:42`](../../../path/file.py#L42), [`path/file.py:42-50`](../../../path/file.py#L42-L50), -->
 <!-- [`path/file.py`](../../../path/file.py). Check: python3 .claude/scripts/tickets/ticket_tree.py docs --ticket {{ID}} -->
 
-# {{ID}}: Implementation choices
+# 🎫 {{ID}}: Implementation choices
 
 **Ticket:** [TICKET.md](TICKET.md) · **How it works:** [EXPLAIN.md](EXPLAIN.md) · **Review:** [REVIEW.md](REVIEW.md)
 
-## 🎯 Constraints
+## ⛓️ Constraints
 
 <!-- What any solution had to respect, each with its source: acceptance criteria of TICKET.md, rules (AGENT.md, -->
 <!-- CS, TEST, TKT), the measures of docs/specs/05-non-functional/, the decisions of docs/specs/06-decisions/, the -->
@@ -19,15 +19,15 @@
 
 - {{Constraint}} ({{source link}}).
 
-## ⚖️ Choices at a glance
+## 🔑 Choices at a glance
 
 <!-- One row per decision below, in the same order. -->
 
 | # | Decision | Chosen | Main alternative | Trade-off accepted |
 | --- | --- | --- | --- | --- |
-| [D1](#d1) | {{What had to be decided}} | {{Option chosen}} | {{Best rejected option}} | {{What the choice costs}} |
+| [📜 D1](#d1) | {{What had to be decided}} | {{Option chosen}} | {{Best rejected option}} | {{What the choice costs}} |
 
-## <a id="d1"></a>D1: {{What had to be decided}}
+## <a id="d1"></a>📜 D1: {{What had to be decided}}
 
 **Chosen:** {{option}} · **Where:** [`{{path}}:{{line}}`](../../../{{path}}#L{{line}}) · **Source:** {{task id, plan, reviewer, or read from the diff}}
 
@@ -42,7 +42,7 @@
 
 <!-- Repeat one section per decision: D2, D3... Order them by impact, the decision that would cost most to undo first. -->
 
-## 📝 Assumptions behind the choices
+## 🧐 Assumptions behind the choices
 
 <!-- The assumptions accepted by the reviewer (TKT-8) that a choice above relies on, with the decision it supports. -->
 <!-- Write "None." when there are none. -->

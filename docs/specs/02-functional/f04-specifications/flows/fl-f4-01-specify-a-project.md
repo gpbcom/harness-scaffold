@@ -4,15 +4,15 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Summary
+## 📑 Summary
 
 A project is specified before it is built: the folder is created from the templates, the pages are created with their IDs and filled, the checks pass, and the owner confirms every "(Proposed)" item. The pages can also be generated from the record of the requirements interview ([F11](../../../02-functional/f11-requirements-interview/README.md), decided by [D30](../../../06-decisions/product/d30-requirements-interview-skill.md), which answers [Q6](../../../07-questions/q6-specification-interview-module.md)).
 
-## Personas
+## 👤 Personas
 
 [U05](../../../01-users/personas/u05-product-owner.md), [U01](../../../01-users/personas/u01-team-lead.md), [U02](../../../01-users/personas/u02-developer.md).
 
-## Flowchart
+## 🔀 Flowchart
 
 ```mermaid
 flowchart TD
@@ -38,7 +38,7 @@ flowchart TD
     N --> O["Tickets are written from the specifications"]
 ```
 
-## Sequence diagram
+## 🎬 Sequence diagram
 
 ```mermaid
 sequenceDiagram
@@ -59,7 +59,7 @@ sequenceDiagram
     Owner->>F: confirm the Proposed items
 ```
 
-## Steps
+## 👣 Steps
 
 1. **Create the folder.** The persona runs `hscaffold spec init` ([UC-F4-01](../../../02-functional/f04-specifications/use-cases/uc-f4-01-create-the-specifications-folder.md)). The folder holds the templates adapted to a developer tool, or the project's overrides ([BR-F4-06](../../../02-functional/f04-specifications/business-rules/br-f4-06-a-project-may-override-the-templates.md)).
 2. **Generate from the interview (optional, built in P5).** If the owner has run the interview ([F11](../../../02-functional/f11-requirements-interview/README.md)) and confirmed `INTERVIEW.md`, agents generate the pages from the record ([UC-F4-04](../../../02-functional/f04-specifications/use-cases/uc-f4-04-generate-the-specifications-from-the-interview-record.md)). Otherwise this step is the persona writing the answers down.
@@ -69,7 +69,7 @@ sequenceDiagram
 6. **Confirm.** The owner reads the "(Proposed)" items and confirms or changes them. A confirmed page takes the status `✅ specified`.
 7. **Build.** The tickets are written from the specifications, and nothing they do not state is built ([BR-F5-06](../../../02-functional/f05-tickets/business-rules/br-f5-06-a-ticket-states-nothing-the-specifications-and-the-roadmap-do-not-state.md)).
 
-## Errors
+## 🚨 Errors
 
 - **Step 1 fails** (invalid `harness.yaml`, foreign files in the folder, write error): the command names the cause and writes nothing, or lists what it wrote; the persona fixes it and runs it again.
 - **Step 3 fails** (unknown kind, owner with no folder, lock held): no ID is taken; the persona fixes the command.
@@ -77,7 +77,7 @@ sequenceDiagram
 - **The owner disagrees at step 6:** the item is changed, or becomes a question page; the page stays "proposed" until confirmed.
 - **No confirmed interview record:** the flow runs without step 2, and the persona writes the pages.
 
-## Open questions
+## ❓ Open questions
 
 None: [Q6](../../../07-questions/q6-specification-interview-module.md) is answered yes by D30, and the interview is [F11](../../../02-functional/f11-requirements-interview/README.md).
 

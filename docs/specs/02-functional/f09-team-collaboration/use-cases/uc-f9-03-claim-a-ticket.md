@@ -4,39 +4,39 @@
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
-## Summary
+## 📑 Summary
 
 A person claims a ticket, so that the claim is written on its board item and everyone sees who works on it.
 
-## Personas
+## 👤 Personas
 
 [U02 Developer](../../../01-users/personas/u02-developer.md), [U01 Team lead](../../../01-users/personas/u01-team-lead.md).
 
-## Goal
+## 🎯 Goal
 
 The ticket's item names the person, and no one else can claim or run it ([BR-F9-01](../../../02-functional/f09-team-collaboration/business-rules/br-f9-01-one-person-per-ticket-at-a-time.md)).
 
-## Trigger
+## ⚡ Trigger
 
 `hscaffold ticket claim <ID>` (Proposed). `hscaffold ticket plan <ID>` and `hscaffold ticket run <ID>` claim the ticket first, before the plan or the run starts, when it has no claimant. The claim shows "T3.04 will be assigned to you (@login)" and waits for the person to confirm, before any agent starts ([BR-F5-11](../../../02-functional/f05-tickets/business-rules/br-f5-11-a-verified-assignee-before-a-ticket-is-planned-or-run.md), [D44](../../../06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md)).
 
-## Frequency
+## ⏰ Frequency
 
 Once per ticket, a few times a day per person on an active project.
 
-## Preconditions
+## 🛫 Preconditions
 
 - The person's account is verified: the host's own credential, or a handle they stated once with `hscaffold whoami --set <handle>` (Proposed). It is never read from `git config` ([BR-F5-11](../../../02-functional/f05-tickets/business-rules/br-f5-11-a-verified-assignee-before-a-ticket-is-planned-or-run.md)).
 - The person is in `team.people` and active, and `team.me` is set ([UC-F9-02](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-02-join-a-project-already-on-the-harness.md)).
 - The ticket exists in the roadmap and its board item exists ([UC-F6-01](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-01-create-the-board-from-the-roadmap.md)).
 - The ticket is not Done.
 
-## Postconditions
+## 🛬 Postconditions
 
 - **Success:** the item's assignee is the person, a claim record exists ([E-F9-03](../../../02-functional/f09-team-collaboration/data/e-f9-03-claim.md)), and the cache is updated.
 - **Failure:** the item is unchanged and the command exits non-zero, naming the holder when there is one.
 
-## Main flow
+## 👣 Main flow
 
 1. The person types `hscaffold ticket claim T6.09`.
 2. `hscaffold` finds the person from the verified account of the credential and `team.me`, never from `git config`, and shows who the ticket will be assigned to. The person confirms.
@@ -47,13 +47,13 @@ Once per ticket, a few times a day per person on an active project.
 7. It reads the item back, to catch a claim written at the same moment by another person.
 8. It prints `T6.09 claimed by ana` and the next command: `hscaffold ticket plan T6.09`.
 
-## Alternative flows
+## 🛤️ Alternative flows
 
 - **1a. A group.** `hscaffold ticket claim T6.09 T6.10` or an epic claims each ticket that is free, and reports the ones it left ([UC-F5-09](../../../02-functional/f05-tickets/use-cases/uc-f5-09-plan-and-run-a-group-of-tickets.md)).
 - **4a. The person already holds it.** Nothing is written and the command exits zero.
 - **4b. The claimant is released by time.** The old claim is released first ([BR-F9-07](../../../02-functional/f09-team-collaboration/business-rules/br-f9-07-a-claim-left-idle-is-released-after-a-set-time.md)), then the new one is written.
 
-## Error flows
+## 🚨 Error flows
 
 - **3a. The item has a claimant.** The command shows the claim conflict screen ([S-F9-02](../../../02-functional/f09-team-collaboration/screens/s-f9-02-claim-conflict.md)) and exits non-zero.
 - **3b. The tool is unreachable.** The command stops with the reason. It never claims by guess, because a second person could do the same.
@@ -63,36 +63,36 @@ Once per ticket, a few times a day per person on an active project.
 - **1b. The ticket is Done.** Refused: nothing is left to claim.
 - **2a. The person is not in the team or has left.** Refused, with the way to ask the lead ([UC-F9-01](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-01-name-the-people-of-the-project-and-their-roles.md)).
 
-## Business rules
+## 📏 Business rules
 
 [BR-F5-11](../../../02-functional/f05-tickets/business-rules/br-f5-11-a-verified-assignee-before-a-ticket-is-planned-or-run.md), [BR-F9-01](../../../02-functional/f09-team-collaboration/business-rules/br-f9-01-one-person-per-ticket-at-a-time.md), [BR-F9-04](../../../02-functional/f09-team-collaboration/business-rules/br-f9-04-the-start-rule-holds-across-every-person-s-open-tickets.md), [BR-F9-07](../../../02-functional/f09-team-collaboration/business-rules/br-f9-07-a-claim-left-idle-is-released-after-a-set-time.md).
 
-## Entities
+## 🗃️ Entities
 
 [E-F9-03](../../../02-functional/f09-team-collaboration/data/e-f9-03-claim.md), [E-F9-01](../../../02-functional/f09-team-collaboration/data/e-f9-01-person.md), [E-F6-01](../../../02-functional/f06-board-gitflow-and-release/data/e-f6-01-board-item.md).
 
-## Commands and configuration
+## 🎛️ Commands and configuration
 
 - `hscaffold ticket claim <ID>|<refs>`, `hscaffold ticket release <ID>` (Proposed).
 - `harness.yaml`: `project-management.tool`, `team.claim-idle-days` (Proposed), `team.people`.
 
-## Files written
+## 📁 Files written
 
 The board cache (`.git/hscaffold/board-items.json`, Proposed). On the tool, the assignee and a comment. No tracked file.
 
-## Adapters involved
+## 🪛 Adapters involved
 
 The project-management adapter (read an item, set its assignee, comment, [REQ-T04-07](../../../03-technical/t04-project-management-adapters/requirements/req-t04-07-assignees-of-the-board-items.md)); the Git host adapter, to find the person from the account ([REQ-T03-07](../../../03-technical/t03-git-host-adapters/requirements/req-t03-07-the-person-behind-each-account.md)).
 
-## AI involvement
+## 🤖 AI involvement
 
 An agent never claims a ticket for a person. A claim is written under the person's own credential, run by them ([REQ-T08-04](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)).
 
-## Terminal screens
+## 🖥️ Terminal screens
 
 [S-F9-02](../../../02-functional/f09-team-collaboration/screens/s-f9-02-claim-conflict.md) on a conflict.
 
-## Flowchart
+## 🔀 Flowchart
 
 ```mermaid
 flowchart TD
@@ -118,7 +118,7 @@ flowchart TD
     J -->|"yes"| K["Print claimed and next command"]
 ```
 
-## Sequence diagram
+## 🎬 Sequence diagram
 
 ```mermaid
 sequenceDiagram
@@ -139,7 +139,7 @@ sequenceDiagram
     HS-->>Ana: T6.09 claimed by ana
 ```
 
-## Acceptance criteria
+## ☑️ Acceptance criteria
 
 1. Given a ticket with no claimant on a stand-in tool, when Ana claims it, then the item names Ana.
 2. Given Ana holds it, when Ben claims it, then the command exits non-zero, names Ana, and the item is unchanged.
@@ -150,17 +150,17 @@ sequenceDiagram
 5. Given the tool is unreachable, when a claim is made, then nothing is written and the reason is printed.
 6. Given the same commands on Windows, macOS and Linux, then the outcomes are identical.
 
-## Non-functional notes
+## 🎚️ Non-functional notes
 
 - The claim is read back to settle a race: the tool's own write order decides.
 - Two calls to the tool at most, plus one read-back.
 - The conflict message prints no email, only the person's name and id.
 
-## Related use cases
+## 📝 Related use cases
 
 [UC-F9-06](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-06-hand-a-ticket-over-to-another-person.md) (hand over), [UC-F9-04](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-04-run-tickets-from-several-machines-at-once.md) (run from several machines), [UC-F5-01](../../../02-functional/f05-tickets/use-cases/uc-f5-01-open-a-ticket-from-the-roadmap.md) (open a ticket), [UC-F6-02](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-02-move-a-card-as-its-ticket-progresses.md).
 
-## Open questions
+## ❓ Open questions
 
 None.
 

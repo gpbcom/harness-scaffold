@@ -1,4 +1,4 @@
-# Plan of T5.03: Worktrees and hand-offs
+# 🎫 Plan of T5.03: Worktrees and hand-offs
 
 **Plan:** 🟢 Approved
 
@@ -9,20 +9,20 @@
 
 The specification and design pages of [TICKET.md](TICKET.md), copied by `python3 .claude/scripts/tickets/ticket_refs.py sync`.
 
-- [REQ-T06-04](../../specs/03-technical/t06-orchestrator/requirements/req-t06-04-worktrees-and-hand-offs.md)
-- [E-F5-04](../../specs/02-functional/f05-tickets/data/e-f5-04-hand-off.md)
-- [BR-F5-04](../../specs/02-functional/f05-tickets/business-rules/br-f5-04-workers-hand-off-uncommitted-patches-from-their-own-worktrees.md)
-- [BR-F5-03](../../specs/02-functional/f05-tickets/business-rules/br-f5-03-a-file-is-owned-by-one-task-per-wave.md)
-- [REQ-T08-04](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)
+- [📌 REQ-T06-04](../../specs/03-technical/t06-orchestrator/requirements/req-t06-04-worktrees-and-hand-offs.md)
+- [🗃️ E-F5-04](../../specs/02-functional/f05-tickets/data/e-f5-04-hand-off.md)
+- [📏 BR-F5-04](../../specs/02-functional/f05-tickets/business-rules/br-f5-04-workers-hand-off-uncommitted-patches-from-their-own-worktrees.md)
+- [📏 BR-F5-03](../../specs/02-functional/f05-tickets/business-rules/br-f5-03-a-file-is-owned-by-one-task-per-wave.md)
+- [📌 REQ-T08-04](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)
 - [📝 UC-F5-04 Run a ticket in waves](../../specs/02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md)
-- [💻 Platforms](../../specs/05-non-functional/platforms.md#measure)
+- [Platforms](../../specs/05-non-functional/platforms.md#measure)
 <!-- /ticket:specs -->
 
-## Summary
+## 📑 Summary
 
 T5.03 builds the worktrees and hand-offs of the orchestrator in 14 tasks. Wave 1 has six test-writers, one per behaviour: the Worktree and GitRefusal models, the Handoff and IntegrationResult models, the git process and the worktree folder (with the shared sample-repository fixture in tests/orchestrator/conftest.py), the guard against reserved Git actions, the hand-off file, and the wave integration. The implementers follow in dependency order. K07 and K08 write the Pydantic models in src/hscaffold/models/orchestrator/{worktrees,git_refusals,handoffs,integration_results}/, as D37 requires. K09 writes GitProcess, WorktreeFolder and the worktree errors in src/hscaffold/orchestrator/worktrees/. K10 writes GitGuard in worktrees/guards/. K11 writes HandoffFile in src/hscaffold/orchestrator/handoffs/, and K12 writes WaveIntegration in handoffs/integrations/. K13 updates the README and .graphify/ of src/hscaffold/orchestrator, and K14 writes the README and .graphify/ of the new package src/hscaffold/models/orchestrator. Every file below orchestrator/worktrees/ and orchestrator/handoffs/ starts with its entity's name, as the entity-folder scanner requires. No method is named run, start or stop. No dependency is added, so pyproject.toml and uv.lock stay as they are. The container READMEs (src/hscaffold/README.md, src/hscaffold/models/README.md, tests/README.md) belong to no task. The planner facts name no open ticket, no folder at the limit and no prerequisite. The relayed request was only the workflow's planning step, and the plan does nothing else.
 
-## Assumptions
+## 🧐 Assumptions
 
 - The roadmap row names REQ-T06-04, E-F5-04, BR-F5-04 and REQ-T08-04 only; BR-F5-03 and UC-F5-04 are linked because the hand-off and business rule pages cite them.
 - The worktree folder and the patch location are Proposed in the specifications; kept as they stand until the owner confirms them.
@@ -54,7 +54,7 @@ T5.03 builds the worktrees and hand-offs of the orchestrator in 14 tasks. Wave 1
 > Generated from the json block at the end of this page by `python3 .claude/scripts/tickets/plan.py render`.
 > To change a task, edit the json block, then render again: never edit this view by hand.
 
-## Waves
+## 🌊 Waves
 
 | Wave | Tasks | Agents running at once |
 | --- | --- | --- |
@@ -82,7 +82,7 @@ T5.03 builds the worktrees and hand-offs of the orchestrator in 14 tasks. Wave 1
 | 5 | [K12](#k12) WaveIntegration: apply a wave's hand-offs in task order, refuse foreign files, stop at a conflict | 🐍 implementer | [K06](#k06), [K08](#k08), [K11](#k11) | [K13](#k13) |
 | 6 | [K13](#k13) README and code graph of src/hscaffold/orchestrator | 📝 doc-writer | [K09](#k09), [K10](#k10), [K11](#k11), [K12](#k12) | none |
 
-## Dependency graph
+## 🕸️ Dependency graph
 
 ```mermaid
 flowchart LR
@@ -142,7 +142,7 @@ flowchart LR
   classDef test_writer fill:#fff4d6,stroke:#b8860b,color:#3d2e00
 ```
 
-## Tasks
+## 🔧 Tasks
 
 ### <a id="k01"></a>K01: Tests of the Worktree and GitRefusal models and of GitAction
 
@@ -916,7 +916,7 @@ Say that the folder name and the pending place are Proposed in the specification
 
 <!-- /plan:graph -->
 
-## Task graph
+## 🕸️ Task graph
 
 <details>
 <summary>🤖 Task graph as read by <code>/ticket-run</code> (json)</summary>

@@ -1,6 +1,6 @@
 🏠 [Harness-Scaffold specifications](../../../README.md) › 🎯 [Vision](../../README.md) › 🛣️ [Roadmap](../README.md) › 🗓️ Phases
 
-# 🗓️ Phases
+# 🛣️ Phases
 
 **Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
 
@@ -12,7 +12,7 @@ groups tickets for reading only: a ticket starts as soon as its own prerequisite
 it ([D48](../../../06-decisions/product/d48-each-ticket-names-its-real-prerequisites.md)). The phases hold 35 epics and
 175 tickets in all: P0 11, P1 12, P2 13, P3 37, P4 17, P5 31, P6 16, P7 11, P8 7, P9 15 and P10 5.
 
-## Contents
+## 🗂️ Contents
 
 | | ID | Page | Status |
 |---|---|---|---|

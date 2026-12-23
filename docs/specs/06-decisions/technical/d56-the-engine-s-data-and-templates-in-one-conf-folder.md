@@ -4,7 +4,7 @@
 
 **Status:** ✅ decided by the owner on 2026-12-14 and 2026-12-17
 
-## Context
+## 🗺️ Context
 
 The engine's data had spread over the source tree: YAML catalogues beside the packs and adapters, the logging set in
 code, and templates in a `templates/` folder under each pack and adapter. Several YAML and Markdown files sat among the
@@ -12,7 +12,7 @@ Python modules, and nothing said where a new file of data had to go. The owner a
 2026-12-17, for one file of the engine's data, one file of logging and one folder of templates, with no other data
 among the code.
 
-## Options
+## ⚖️ Options
 
 | Option | Trade-off |
 |---|---|
@@ -20,7 +20,7 @@ among the code.
 | Keep each catalogue beside the module that reads it | The data sits next to its code, but the source tree holds YAML and Markdown, and a reader must search for it |
 | One YAML file per catalogue in `conf/`, with no section | Each catalogue is a small file, but the number of files grows with each pack and adapter, and the engine's data is spread again |
 
-## Choice
+## 🔑 Choice
 
 **One `app.yaml` and one `logger.yaml`, under `src/hscaffold/conf/`.**
 
@@ -38,12 +38,12 @@ of the harness holds it.
 **A third party keeps its own files beside its module.** A pack or an adapter from another package keeps its templates,
 and any YAML or Markdown it needs, in its own folder beside its module. The engine does not read them from `conf/`.
 
-## Decided by
+## 🖋️ Decided by
 
 The owner, on 2026-12-14 and 2026-12-17: the request for one `app.yaml`, one `logger.yaml` and the templates in one
 folder, and the exception for third-party packs and adapters.
 
-## Consequences
+## 🌱 Consequences
 
 - The [repository layout](../../03-technical/repository-layout.md) shows `conf/` in the tree, and the packs and adapters
   no longer hold a `templates/` folder.
@@ -62,7 +62,7 @@ folder, and the exception for third-party packs and adapters.
 - It rules out a YAML or a Markdown file in the source tree that is not in `conf/`, and a template folder beside a
   first-party pack or adapter.
 
-## Related
+## 🔗 Related
 
 [D34 A bootstrap harness copied from SimpleERP's](d34-bootstrap-harness-copied-from-simpleerp.md),
 [D38 Data names in kebab-case, Python names in snake_case](d38-kebab-case-data-names.md),

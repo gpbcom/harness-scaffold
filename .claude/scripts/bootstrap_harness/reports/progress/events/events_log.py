@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import ClassVar, List, Optional, Set, Tuple
 
 # First-party imports
+from bootstrap_harness.markdown.markdown_heading_words import MarkdownHeadingWords
 from bootstrap_harness.reports.progress.models.events.event_row import EventRow
 from bootstrap_harness.reports.progress.models.exceptions import SEProgressRowInvalid
 from bootstrap_harness.reports.progress.progress_format import ProgressFormat
@@ -15,7 +16,7 @@ from bootstrap_harness.reports.progress.progress_paths import ProgressPaths
 
 
 class EventsLog:
-    """The 📝 Events table of a ticket's ``PROGRESS.md``: timed rows added once, and the person's code review (TKT-10).
+    """The 📆 Events table of a ticket's ``PROGRESS.md``: timed rows added once, and the person's code review (TKT-10).
 
     Attributes:
         HEADING (str): The heading of the section.
@@ -26,7 +27,9 @@ class EventsLog:
         REVIEW_STARTED (str): The event of the start of the person's code review.
         REVIEW_ENDED (str): The event of its end.
         PERSON (str): Who a code review is by.
-        AFTER_EVENTS (Tuple[str, ...]): The sections that follow the table: a new table goes before the first of them.
+        WORDS (str): The words of the section's heading, whatever icon it has.
+        AFTER_EVENTS (Tuple[str, ...]): The words of the ``##`` headings the section goes before.
+        TIMINGS_MARKER (str): The marker line the section also goes before.
         paths (ProgressPaths): Finds the ticket's folder.
         formatter (ProgressFormat): Writes the cells.
         logger (Logger): Logger instance.
@@ -36,7 +39,7 @@ class EventsLog:
         command can run twice.
     """
 
-    HEADING: ClassVar[str] = "## 📝 Events"
+    HEADING: ClassVar[str] = "## 📆 Events"
     HEAD: ClassVar[Tuple[str, str]] = ("| Time | Event | By | Result |", "| --- | --- | --- | --- |")
     EVENT_TIME: ClassVar[str] = "%Y-%m-%d %H:%M"
     REVIEW_TIME: ClassVar[str] = "%Y-%m-%d %H:%M:%S"
@@ -44,7 +47,9 @@ class EventsLog:
     REVIEW_STARTED: ClassVar[str] = "Code review started by the person"
     REVIEW_ENDED: ClassVar[str] = "Code review ended by the person"
     PERSON: ClassVar[str] = "👤 person"
-    AFTER_EVENTS: ClassVar[Tuple[str, ...]] = ("## 🔜 Follow-ups", "<!-- timings -->", "## ⏱️ Timings")
+    WORDS: ClassVar[str] = "Events"
+    AFTER_EVENTS: ClassVar[Tuple[str, ...]] = ("Follow-ups", "Timings")
+    TIMINGS_MARKER: ClassVar[str] = "<!-- timings -->"
 
     def __init__(
         self,
@@ -94,10 +99,20 @@ class EventsLog:
         self.logger.debug(
             "Returning where the table of ``lines`` starts and ends, made when missing, as indices into ``lines``."
         )
-        if self.HEADING not in lines:
-            where = next((i for i, line in enumerate(lines) if line.strip().startswith(self.AFTER_EVENTS)), len(lines))
+        words = MarkdownHeadingWords()
+        heading = words.find(lines, 2, self.WORDS)
+        if heading is None:
+            where = next(
+                (
+                    i
+                    for i, line in enumerate(lines)
+                    if line.strip() == self.TIMINGS_MARKER
+                    or (words.level(line) == 2 and words.words(line) in self.AFTER_EVENTS)
+                ),
+                len(lines),
+            )
             lines[where:where] = [self.HEADING, "", *self.HEAD, ""]
-        heading = lines.index(self.HEADING)
+            heading = where
         following = next((i for i in range(heading + 1, len(lines)) if lines[i].startswith("## ")), len(lines))
         start = next((i for i in range(heading + 1, following) if lines[i].startswith("|")), None)
         if start is None:
@@ -135,7 +150,7 @@ class EventsLog:
     def add_events(
         self, ticket: str, rows: List[EventRow], path: Optional[Path] = None, once: bool = True
     ) -> List[str]:
-        """Append each row missing from the 📝 Events table of the ticket's ``PROGRESS.md``.
+        """Append each row missing from the 📆 Events table of the ticket's ``PROGRESS.md``.
 
         Args:
             ticket (str): The ticket ID.
@@ -147,7 +162,7 @@ class EventsLog:
             List[str]: The lines added. The file and the table are made when missing.
         """
         target = path if path is not None else self.paths.ticket_folder(ticket) / "PROGRESS.md"
-        text = target.read_text(encoding="utf-8") if target.is_file() else f"# {ticket}: Progress\n"
+        text = target.read_text(encoding="utf-8") if target.is_file() else f"# 🎫 {ticket}: Progress\n"
         lines = text.splitlines()
         start, end = self._events_table(lines)
         present: Set[str] = {self._same_row(line) for line in lines[start : end + 1]}

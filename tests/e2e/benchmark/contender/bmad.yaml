@@ -1,0 +1,224 @@
+# The commands of BMAD are not stated by the specifications: the maintainer confirms them before the full run.
+requires:
+- claude
+- node
+- npx
+- git
+- python3
+version:
+- npx
+- --yes
+- bmad-method@{version}
+- --version
+steps:
+  install:
+    new:
+    - kind: command
+      run:
+      - npx
+      - --yes
+      - bmad-method@{version}
+      - --version
+      interventions: 0
+    existing:
+    - kind: command
+      run:
+      - npx
+      - --yes
+      - bmad-method@{version}
+      - --version
+      interventions: 0
+  set-up:
+    new:
+    - kind: command
+      run:
+      - npx
+      - --yes
+      - bmad-method@{version}
+      - install
+      - --directory
+      - '{project}'
+      - --modules
+      - bmm
+      - --tools
+      - claude-code
+      - --yes
+      interventions: 0
+    existing:
+    - kind: command
+      run:
+      - npx
+      - --yes
+      - bmad-method@{version}
+      - install
+      - --directory
+      - '{project}'
+      - --modules
+      - bmm
+      - --tools
+      - claude-code
+      - --yes
+      interventions: 0
+  specify:
+    new:
+    - kind: agent
+      run:
+      - claude
+      - -p
+      - /bmad-bmm-create-prd {brief}
+      - --output-format
+      - json
+      interventions: 1
+    existing:
+    - kind: agent
+      run:
+      - claude
+      - -p
+      - /bmad-bmm-create-prd {brief}
+      - --output-format
+      - json
+      interventions: 1
+  plan:
+    new:
+    - kind: agent
+      run:
+      - claude
+      - -p
+      - /bmad-bmm-create-architecture {brief}
+      - --output-format
+      - json
+      interventions: 0
+    - kind: agent
+      run:
+      - claude
+      - -p
+      - /bmad-bmm-create-epics-and-stories {brief}
+      - --output-format
+      - json
+      interventions: 0
+    - kind: agent
+      run:
+      - claude
+      - -p
+      - /bmad-bmm-sprint-planning {brief}
+      - --output-format
+      - json
+      interventions: 0
+    - kind: agent
+      run:
+      - claude
+      - -p
+      - /bmad-bmm-create-story {brief}
+      - --output-format
+      - json
+      interventions: 1
+    existing:
+    - kind: agent
+      run:
+      - claude
+      - -p
+      - /bmad-bmm-create-architecture {brief}
+      - --output-format
+      - json
+      interventions: 0
+    - kind: agent
+      run:
+      - claude
+      - -p
+      - /bmad-bmm-create-epics-and-stories {brief}
+      - --output-format
+      - json
+      interventions: 0
+    - kind: agent
+      run:
+      - claude
+      - -p
+      - /bmad-bmm-sprint-planning {brief}
+      - --output-format
+      - json
+      interventions: 0
+    - kind: agent
+      run:
+      - claude
+      - -p
+      - /bmad-bmm-create-story {brief}
+      - --output-format
+      - json
+      interventions: 1
+  build:
+    new:
+    - kind: agent
+      run:
+      - claude
+      - -p
+      - /bmad-bmm-dev-story {brief}
+      - --output-format
+      - json
+      interventions: 0
+    existing:
+    - kind: agent
+      run:
+      - claude
+      - -p
+      - /bmad-bmm-dev-story {brief}
+      - --output-format
+      - json
+      interventions: 0
+  review:
+    new:
+    - kind: agent
+      run:
+      - claude
+      - -p
+      - /bmad-bmm-code-review {brief}
+      - --output-format
+      - json
+      interventions: 0
+    existing:
+    - kind: agent
+      run:
+      - claude
+      - -p
+      - /bmad-bmm-code-review {brief}
+      - --output-format
+      - json
+      interventions: 0
+  merge:
+    new:
+    - kind: agent
+      run:
+      - claude
+      - -p
+      - 'Commit the reviewed work of this brief in one commit: {brief}'
+      - --output-format
+      - json
+      interventions: 1
+    existing:
+    - kind: agent
+      run:
+      - claude
+      - -p
+      - 'Commit the reviewed work of this brief in one commit: {brief}'
+      - --output-format
+      - json
+      interventions: 1
+probes:
+  one-commit-per-ticket:
+  - - python3
+    - -c
+    - |
+      import subprocess
+      import sys
+
+      git = ["git", "rev-list"]
+      root = subprocess.check_output(git + ["--max-parents=0", "HEAD"], text=True).split()[0]
+      count = subprocess.check_output(git + ["--count", root + "..HEAD", "--", "src"], text=True).strip()
+      sys.exit(0 if count == "1" else 1)
+  elicitation:
+  - - python3
+    - -c
+    - |
+      import pathlib
+      import sys
+
+      sys.exit(0 if pathlib.Path("_bmad").is_dir() else 1)

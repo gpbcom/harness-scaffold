@@ -8054,3 +8054,133 @@ workflow-pack:
 workflow-proposal:
   S: quick
   L: thorough
+
+# The samples, steps, measures and criteria of the head-to-head against BMAD and OpenSpec (REQ-T11-06).
+head-to-head:
+  samples: [new, existing]
+  steps: [install, set-up, specify, plan, build, review, merge]
+  measures: [tokens, cost-usd, time-s, person-minutes, defects-after-merge, ambiguities-found]
+  model-measures: [tokens, cost-usd, time-s, person-minutes, defects-after-merge, ambiguities-found]
+  checks:
+    [
+      approval-gates, one-commit-per-ticket, file-ownership, start-rule, drift-checked-files, spec-ids,
+      ai-tool-reach, tracker-reach, elicitation, change-format, wording-checks, contradictions, terminology-drift,
+      corpus-meaning,
+    ]
+  tracked: [community, maturity]
+  minutes-per-intervention: 2.0
+  criteria:
+    - id: approval-gates
+      title: Approval gates
+      measure: approval-gates
+      better: higher
+      next-step: Add a probe that proves the gate on the existing sample, or close the gap in the engine
+      nobody-wins: false
+    - id: one-commit-per-ticket
+      title: One commit per ticket
+      measure: one-commit-per-ticket
+      better: higher
+      next-step: Add a probe that counts the commits of a merged ticket, or make the finish step write only one
+      nobody-wins: false
+    - id: file-ownership
+      title: File ownership
+      measure: file-ownership
+      better: higher
+      next-step: Add a probe where two tasks claim one file, or make the plan check refuse it
+      nobody-wins: false
+    - id: start-rule
+      title: Start rule
+      measure: start-rule
+      better: higher
+      next-step: Add a probe that starts a ticket before its prerequisites, or make the start gate refuse it
+      nobody-wins: false
+    - id: drift-checked-files
+      title: Managed and drift-checked files
+      measure: drift-checked-files
+      better: higher
+      next-step: Add a probe that edits a managed file, or make the drift check report it
+      nobody-wins: false
+    - id: spec-ids
+      title: Specifications with IDs
+      measure: spec-ids
+      better: higher
+      next-step: Add a probe that breaks a specification link, or make the specification check report it
+      nobody-wins: false
+    - id: ai-tool-reach
+      title: Reach of AI coding tools
+      measure: ai-tool-reach
+      better: higher
+      next-step: Add the adapter of an AI coding tool that a contender reaches and the engine does not
+      nobody-wins: false
+    - id: tracker-reach
+      title: Reach of trackers
+      measure: tracker-reach
+      better: higher
+      next-step: Add the adapter of a tracker that a contender reaches and the engine does not
+      nobody-wins: false
+    - id: elicitation
+      title: Elicitation
+      measure: elicitation
+      better: higher
+      next-step: Add a probe of the interview, or add the facilitation that a contender offers
+      nobody-wins: false
+    - id: change-format
+      title: Change format
+      measure: change-format
+      better: higher
+      next-step: Add a probe of a change proposal, or close the gap in the change as a delta
+      nobody-wins: false
+    - id: wording-checks
+      title: Checks of wording
+      measure: wording-checks
+      better: higher
+      next-step: Add a probe of a vague sentence, or add the wording rule that reports it
+      nobody-wins: false
+    - id: contradictions
+      title: Contradictions across the specifications
+      measure: contradictions
+      better: higher
+      next-step: Add a probe with two contradicting requirements, or close the gap in the contradiction search
+      nobody-wins: true
+    - id: terminology-drift
+      title: Terminology drift
+      measure: terminology-drift
+      better: higher
+      next-step: Add a probe with two words for one term, or close the gap in the glossary check
+      nobody-wins: true
+    - id: corpus-meaning
+      title: Meaning across the whole corpus
+      measure: corpus-meaning
+      better: higher
+      next-step: Add a probe that needs two distant pages, or add a check that reads the whole corpus
+      nobody-wins: true
+    - id: tokens
+      title: Tokens used
+      measure: tokens
+      better: lower
+      next-step: Find the step that uses the most tokens, then send the model less in it
+      nobody-wins: false
+    - id: time-s
+      title: Elapsed time
+      measure: time-s
+      better: lower
+      next-step: Find the slowest step, then run its work in parallel or remove its waiting
+      nobody-wins: false
+    - id: person-minutes
+      title: Minutes of the person
+      measure: person-minutes
+      better: lower
+      next-step: Find the step that asks the person most, then merge or remove its questions
+      nobody-wins: false
+    - id: defects-after-merge
+      title: Defects found after the merge
+      measure: defects-after-merge
+      better: lower
+      next-step: Turn each defect found after the merge into a check that stops it before the merge
+      nobody-wins: false
+    - id: ambiguities-found
+      title: Ambiguities found
+      measure: ambiguities-found
+      better: higher
+      next-step: Add the wording rule or the plan question that finds each ambiguity the run missed
+      nobody-wins: false

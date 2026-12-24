@@ -24,6 +24,8 @@
 > directly, except the two command checks of the interview and every replay, which run the `hscaffold` script.
 > `init/` runs the real `hscaffold init` under a pseudo-terminal (T2.13), with its wizard, its summary and its resume.
 > `packaging/install/` runs the install scripts `install.sh` and `install.ps1` against a stand-in release (T9.05).
+> `benchmark/` checks the head-to-head against BMAD and OpenSpec (REQ-T11-06, T9.15): its harness part runs in CI with
+> stand-in agents, and its full run is paid and left to the maintainer.
 
 ## 📑 Table of contents
 
@@ -60,6 +62,11 @@ The replay is specified by the use case
 [UC-F1-08](../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md), its flow
 [FL-F1-02](../../docs/specs/02-functional/f01-project-setup/flows/fl-f1-02-replay-a-setup-in-ci.md), and the measure of
 [reliability and repeatability](../../docs/specs/05-non-functional/reliability-and-repeatability.md#measure).
+`benchmark/` holds the head-to-head: the measures, the scores, the spreads, the result page and the claim check of the
+comparison, specified by [REQ-T11-06](../../docs/specs/03-technical/t11-documentation/requirements/req-t11-06-the-head-to-head-against-bmad-and-openspec.md)
+and [D46](../../docs/specs/06-decisions/vision/d46-scope-of-v2-and-the-head-to-head.md). Its own page is
+[benchmark/README.md](benchmark/README.md).
+
 The folder is filled from P2 of the [roadmap](../../docs/specs/00-vision/roadmap/README.md) on.
 
 ## 💼 Business logic
@@ -342,6 +349,10 @@ e2e/
 │   ├── test_replay.py       # TestInitReplay: the replay of harness.yaml with --config
 │   ├── test_resume.py       # TestInitResume: the killed setup and the finished one
 │   └── test_setup.py        # TestInitSetup: the screens in order and the saved harness.yaml
+├── benchmark/               # The head-to-head against BMAD and OpenSpec, its harness part (see its README)
+│   ├── catalog/             # The catalogue of the head-to-head, read from app.yaml
+│   ├── claim/               # ClaimCheck: the lines of the documentation that claim what no result shows
+│   └── run/                 # HeadToHead: every contender through the same steps on both samples
 ├── interview/               # The interview flow of F11, checked on its record
 │   └── test_flow.py         # TestInterviewFlow: the report, the resume, the revisit and the scripted keys
 ├── packaging/
@@ -366,6 +377,8 @@ uv run pytest tests/e2e/replay -n 2
 uv run pytest tests/e2e/generation -n 2
 uv run pytest tests/e2e/interview -n 2
 uv run pytest tests/e2e/packaging/install -n 2
+uv run pytest tests/e2e/benchmark/run -n 2
+uv run pytest tests/e2e/benchmark/claim -n 2
 ```
 
 The tests run from the repository root, with the environment of `uv sync`. A test that needs a missing tool is skipped.
@@ -390,6 +403,8 @@ uv run pytest tests/e2e/interview -n 2
 uv run pytest tests/e2e/packaging/install/shell -n 2
 uv run pytest tests/e2e/packaging/install/powershell -n 2
 uv run pytest tests/e2e/packaging/install/test_lint.py -n 2
+uv run pytest tests/e2e/benchmark/catalog -n 2
+uv run pytest tests/e2e/benchmark/claim -n 2
 ```
 
 ## 📖 Related documentation

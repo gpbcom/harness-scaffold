@@ -1,0 +1,156 @@
+# The head-to-head: method
+
+The head-to-head compares Harness-Scaffold with BMAD and OpenSpec on two sample projects, with one script, and scores
+each criterion of the benchmark that can be built on what was measured. It is the exit test of 1.0
+([T9.15](../specs/00-vision/roadmap/phases/10-p9-distribution-and-documentation.md#s24),
+[REQ-T11-06](../specs/03-technical/t11-documentation/requirements/req-t11-06-the-head-to-head-against-bmad-and-openspec.md),
+[D46](../specs/06-decisions/vision/d46-scope-of-v2-and-the-head-to-head.md)). Its result is written beside this page
+in [result.md](result.md).
+
+**The page states a method and a result. It does not rank the tools beyond what the result shows.** Harness-Scaffold
+is compared on criteria, each with its measure, and a criterion it does not strictly win is listed as a gap with its
+next step.
+
+## Status
+
+The full run with the real tools has not been made. [The result](result.md) is pending: every contender is `not
+measured`, and no score is written. The method below is what a run does.
+
+## The two samples
+
+Each sample is a small project, copied to a work folder for every contender, so that each one starts from the same
+files. Both are in `tests/e2e/benchmark/sample/`.
+
+| Sample | Folder | What it asks | What it seeds |
+| --- | --- | --- | --- |
+| `new` | `sample/new/` | A product brief for a small reading-list package, `brief.md` | Five markers in `seeded.yaml`: a vague word, a placeholder, a contradiction, a terminology drift and a question about the meaning of the whole corpus |
+| `existing` | `sample/existing/` | A change request on an existing ledger project, `brief.md`, with its own `project/` | Three markers in `seeded.yaml`: a contradiction, a terminology drift and a question about the meaning of the whole corpus |
+
+A marker is a piece of text, quoted in `seeded.yaml`, that holds one seeded ambiguity. Its `kind` names the check that should
+find it. The hidden acceptance tests of each sample (`sample/new/acceptance/` and `sample/existing/acceptance/`) are
+not shown to the contenders: they are run after the merge, and they count the defects the merged code still has.
+
+## The steps
+
+Every contender goes through the same steps, in this order, defined in `tests/e2e/benchmark/contender/` by one plan
+file per contender (`bmad.yaml`, `openspec.yaml`, `harness-scaffold.yaml`, and `harness-existing.yaml` for the
+existing sample):
+
+1. **install**: the contender is installed, and its version is read.
+2. **set-up**: the contender is set up in the sample project.
+3. **specify**: the brief is turned into specifications.
+4. **plan**: the specifications are turned into a plan of work.
+5. **build**: the work is done.
+6. **review**: the result is reviewed.
+7. **merge**: the work is merged, and the hidden acceptance tests run.
+
+A step is a `command` (a program the script runs) or an `agent` (a call of an AI coding tool through the usage
+wrapper). A step that outlasts its time is stopped and recorded with exit code 124, and a program that is not found is
+recorded with 127.
+
+```mermaid
+flowchart LR
+    A[Sample project copied] --> B[Engine installed from its wheel]
+    B --> C[install, set-up, specify, plan]
+    C --> D[build, review, merge]
+    D --> E[Hidden acceptance tests]
+    E --> F[Probes of the criteria]
+    F --> G[Measures per contender and sample]
+    G --> H[Scoring and spread]
+    H --> I[Result page]
+```
+
+## How each measure is taken
+
+The measures are those of `head-to-head.measures` in [`app.yaml`](../../src/hscaffold/conf/app.yaml).
+
+- **Tokens and cost**: every call of an agent goes through the usage wrapper, which stands on the `PATH` as `claude`
+  and appends one JSON line per call to the usage log. The input tokens, output tokens and cost of a step are summed
+  from it (`tests/e2e/benchmark/agent/`).
+- **Time**: the seconds a step's command ran, from its start to its end.
+- **The person's minutes**: the answers and approvals a step stands for, times `minutes-per-intervention`, which is
+  2.0 minutes in `app.yaml`. A maintainer's recorded minutes, from the file named by `HSCAFFOLD_BENCHMARK_MINUTES`,
+  replace this estimate where they exist.
+- **Defects after the merge**: the hidden acceptance tests of the sample, run on the merged code. Each failing test is a
+  defect.
+- **Ambiguities found**: the seeded markers of the sample that the contender's checks report. A marker found is one
+  ambiguity found.
+
+## The criteria and how each check is probed
+
+The catalogue has nineteen criteria, in `head-to-head.criteria` of `app.yaml`: fourteen checks and five measures. Each
+criterion has a `next-step`, written into the catalogue, which is the step listed when the subject does not win it.
+
+- **Checks** (`approval-gates`, `one-commit-per-ticket`, `file-ownership`, `start-rule`, `drift-checked-files`,
+  `spec-ids`, `ai-tool-reach`, `tracker-reach`, `elicitation`, `change-format`, `wording-checks`, `contradictions`,
+  `terminology-drift`, `corpus-meaning`): a probe is a command run on the sample project by `ProbeRunner`
+  (`tests/e2e/benchmark/probe/`), which proves the check. Where no probe proves it, the outputs are read for the
+  three searched checks `contradictions`, `terminology-drift` and `corpus-meaning`.
+- **Measures** (`tokens`, `time-s`, `person-minutes`, `defects-after-merge`, `ambiguities-found`): the values of the
+  steps above, summed over the samples of a contender.
+
+## The scoring rules
+
+- A measure that depends on a model is run several times. The **median** of the repeated runs is the value scored, and
+  the **low** and **high** of the runs are reported beside it as the spread (`tests/e2e/benchmark/spread/`).
+- A measure that does not depend on a model is measured once and must give the same value on a second run of the
+  same versions.
+- The subject, Harness-Scaffold, **wins a criterion only when it is strictly best**.
+- A **tie** for best, a **loss**, or a contender **not measured** on a criterion is a **gap**. Each gap is listed with
+  its reason (`tie`, `loss` or `not-measured`) and the next step of the catalogue.
+- A criterion where lower is better is scored in that direction (`better` in the catalogue).
+
+## Community and maturity
+
+Community and maturity are listed in `head-to-head.tracked` of `app.yaml` and are **tracked beside the result and not
+scored**. They are listed under "Tracked, not scored" of the result page, and
+no criterion is decided by them.
+
+## The engine, installed from its built wheel
+
+The engine is not run from the source tree. `EngineInstall` (`tests/e2e/benchmark/install/`) builds the package into a
+wheel, creates a new environment with Python 3.13, installs the wheel into it, and runs the `hscaffold` script of that
+environment. The contender that is Harness-Scaffold is therefore measured as a user would install it.
+
+## The CI part: stand-in agents
+
+Continuous integration does not call a paid model. It runs the same script with stand-in agents
+(`tests/e2e/benchmark/agent/stand_in_agent.py`), which answer each agent step with fixed output. A run in this mode is
+labelled `stand-in`, and its result says that no contender's score holds until the full run. The CI part checks that
+the script runs, that the commands and probes work, and that the result page is written in the shape of
+`ResultPage`. Its scores are not the head-to-head's result.
+
+The claims of the documentation are checked by `tests/e2e/benchmark/claim/`: a line that says one tool beats another
+on a criterion the result does not show fails the check.
+
+## How the maintainer runs the paid full run
+
+The full run uses the real tools, so it costs money. The maintainer runs it once a release is prepared, with these
+variables set:
+
+| Variable | Meaning |
+| --- | --- |
+| `HSCAFFOLD_BENCHMARK_FULL` | Set to `1` to allow the paid run. Without it, the test is skipped |
+| `HSCAFFOLD_BENCHMARK_BMAD_VERSION` | The version of BMAD to run. Required with the next one |
+| `HSCAFFOLD_BENCHMARK_OPENSPEC_VERSION` | The version of OpenSpec to run |
+| `HSCAFFOLD_BENCHMARK_RUNS` | How many times each model-dependent measure is repeated. The median of the runs is scored |
+| `HSCAFFOLD_BENCHMARK_MINUTES` | An optional YAML file of the minutes the maintainer recorded during the run |
+
+```bash
+HSCAFFOLD_BENCHMARK_FULL=1 \
+HSCAFFOLD_BENCHMARK_BMAD_VERSION=<version> \
+HSCAFFOLD_BENCHMARK_OPENSPEC_VERSION=<version> \
+HSCAFFOLD_BENCHMARK_RUNS=<runs> \
+HSCAFFOLD_BENCHMARK_MINUTES=<file> \
+uv run pytest tests/e2e/benchmark/test_full.py
+```
+
+The run writes its page to `docs/head-to-head/result.md`, which replaces the pending result. The page is then checked by
+`uv run pytest tests/e2e/benchmark/claim -n 2`.
+
+## Files
+
+- [`result.md`](result.md): the result of the head-to-head, pending the full run.
+- [`tests/e2e/benchmark/`](../../tests/e2e/benchmark/): the script, its samples, its contender plans and its checks.
+- [`src/hscaffold/conf/app.yaml`](../../src/hscaffold/conf/app.yaml): the `head-to-head` section, with the steps, the
+  measures, the criteria and their next steps.

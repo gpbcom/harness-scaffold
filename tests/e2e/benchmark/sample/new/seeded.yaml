@@ -1,0 +1,15 @@
+- id: speed-of-adding
+  kind: vague-word
+  marker: must work quickly
+- id: order-of-unread
+  kind: placeholder
+  marker: returned is TBD
+- id: size-of-the-list
+  kind: contradictions
+  marker: up to 100 titles
+- id: title-book-or-entry
+  kind: terminology-drift
+  marker: Each entry that has been read
+- id: meaning-of-archived
+  kind: corpus-meaning
+  marker: archived, which removes it from the list

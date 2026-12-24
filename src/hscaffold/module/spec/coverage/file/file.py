@@ -328,3 +328,41 @@ class SpecCoverageFile:
         written = self.files.replace_text(self.path, text)
         self.logger.info("Added %d rows to %s (written: %s).", len(added), self.relative, written)
         return len(added)
+
+    def cover(self, kind: CodeItemKind, item: str, page_id: str) -> bool:
+        """Write a page into the empty Covered by cell of the row of an item.
+
+        Args:
+            kind (CodeItemKind): The kind of the item.
+            item (str): The name of the item, as the Item cell reads.
+            page_id (str): The ID of the page that covers the item.
+
+        Returns:
+            bool: ``True`` when the file was written, ``False`` when the file does not exist, has no such row, or the
+                cell is not empty.
+
+        Raises:
+            SESpecCoverageUnreadable: If the file is not UTF-8, cannot be read or its table cannot be parsed.
+
+        Notes:
+            - Of several rows with the same kind and item, only the first is considered.
+            - **A cell that holds anything is never overwritten**, and every other byte of the file is kept, its line
+              ends and its byte order mark included.
+        """
+        row = next((found for found in self.rows() if found.kind is kind and found.item == item), None)
+        if row is None or row.covered_by:
+            self.logger.debug("No empty cell of %s in %s.", item, self.relative)
+            return False
+        try:
+            lines = self.path.read_bytes().splitlines(keepends=True)
+        except OSError as error:
+            self.logger.error("The coverage file %s is unreadable.", self.relative)
+            raise self._unreadable("it cannot be read.") from error
+        line = lines[row.row_line - 1]
+        body = line.rstrip(b"\r\n")
+        parts = re.split(self.CELL_SPLIT, body.decode(self.files.ENCODING))
+        parts[-2] = f" {self._escape(page_id)} "
+        lines[row.row_line - 1] = "|".join(parts).encode(self.files.ENCODING) + line[len(body) :]
+        written = self.files.replace(self.path, b"".join(lines))
+        self.logger.info("Covered %s by %s in %s.", item, page_id, self.relative)
+        return written

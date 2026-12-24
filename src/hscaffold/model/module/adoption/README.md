@@ -25,7 +25,9 @@
 > and the enum `AdoptStage` are written, with their exceptions. The instruction step's models `InstructionExtraction`
 > and `InstructionGap`, with its enum `InstructionGapReason`, are written too. The import's models `ImportSource`,
 > `ImportItem`, `ImportedChange`, `ImportReading`, `ImportMap` and `ImportPlan` (T7.11) are written too, with the stage
-> `AdoptStage.IMPORTER` and the field `AdoptState.import_from`. The steps that read the project, merge
+> `AdoptStage.IMPORTER` and the field `AdoptState.import_from`. The drawing's models `DraftCause`, `DraftOutcome`,
+> `DraftFinding`, `DraftResult`, `DraftRecord` and `DraftEntry` (T7.10) are written too, with the stage
+> `AdoptStage.DRAW`. The steps that read the project, merge
 > and review the rules and install the harness are not written here: their logic is in
 > [`module/adoption/`](../../../module/adoption/README.md), and this folder holds only their data.
 
@@ -66,6 +68,11 @@ rule asks:
 | [`screen/found/`](screen/found/) | `FoundScreen` | One screen found in an existing application, Proposed until a person confirms it, with its route and its source |
 | [`screen/miss/`](screen/miss/) | `ScreenMiss` | One screen or state that was not reached, with its account and its cause |
 | [`screen/inventory/`](screen/inventory/) | `ScreenInventory` | The content of `screen-inventory.json`: the screens found and the misses |
+| [`screen/draft/`](screen/draft/) | `DraftOutcome`, `DraftCause` | What the drawing of one screen specification did, and why a statement of a drawn page is a finding (T7.10) |
+| [`screen/draft/result/`](screen/draft/result/) | `DraftResult` | The outcome of one screen of the drawing: its page, the statements that wait and its findings |
+| [`screen/draft/finding/`](screen/draft/finding/) | `DraftFinding` | One statement of a drawn page that cannot be accepted as it is, with its line and its cause |
+| [`screen/draft/record/`](screen/draft/record/) | `DraftRecord` | The content of `screen-drawing.json`: one entry per screen the drawing wrote |
+| [`screen/draft/record/entry/`](screen/draft/record/entry/) | `DraftEntry` | What the drawing remembers about one screen specification it wrote: its interface, route, page, digest and whether it is a skeleton |
 | [`capture/`](capture/) | `ApplicationShotOutcome` | What one run did with one shot of a running application: taken, unchanged, failed, not reached, refused or not captured (T7.09) |
 | [`capture/target/`](capture/target/) | `ApplicationTarget` | One screen of a running application to reach, with its route, state, test account and interface |
 | [`capture/shot/`](capture/shot/) | `ApplicationShot` | One PNG to take of a running application, with its path, device, theme and sources digest |
@@ -79,14 +86,15 @@ rule asks:
 | [`instruction/gap/`](instruction/gap/) | `InstructionGap`, `InstructionGapReason` | One instruction file not read, or one include not followed, with its reason |
 | [`instruction/extraction/`](instruction/extraction/) | `InstructionExtraction` | What the instruction step found: the files read, the rules, the context and the gaps |
 | [`state/`](state/) | `AdoptState` | What the steps of `adopt` share while they run, and the sources they could not read |
-| [`step/`](step/) | `AdoptStage` | The steps of `adopt`, in the order of the flow, including `SCREEN` for the screen step (T7.08) and `CAPTURE` for the capture step (T7.09) |
+| [`step/`](step/) | `AdoptStage` | The steps of `adopt`, in the order of the flow, including `SCREEN` for the screen step (T7.08), `CAPTURE` for the capture step (T7.09) and `DRAW` for the draw step (T7.10) |
 
 The enums are in each folder's `enums.py`: `ExtractedRuleOrigin` and `ExtractedRuleStatus` in
 [`rule/enums.py`](rule/enums.py), `RuleSourceKind` in [`rule/source/enums.py`](rule/source/enums.py), `ReviewAction` and
 `ReviewGroup` in [`review/enums.py`](review/enums.py), `DecisionStatus` in [`review/decision/enums.py`](review/decision/enums.py),
 `UnreadFileReason` in [`linter/file/enums.py`](linter/file/enums.py), `GapKind` and `ScanPart` in
 [`scan/enums.py`](scan/enums.py), `InstructionGapReason` in [`instruction/gap/enums.py`](instruction/gap/enums.py), `ApplicationShotOutcome` in [`capture/enums.py`](capture/enums.py), and
-`AdoptStage` in [`step/enums.py`](step/enums.py). The models deliver the following specifications:
+`DraftOutcome` and `DraftCause` in [`screen/draft/enums.py`](screen/draft/enums.py), and `AdoptStage` in
+[`step/enums.py`](step/enums.py). The models deliver the following specifications:
 
 | Delivers | Specification |
 | --- | --- |
@@ -94,6 +102,7 @@ The enums are in each folder's `enums.py`: `ExtractedRuleOrigin` and `ExtractedR
 | A rule source: one file and line, one host setting, or inferred evidence | [E-F2-02](../../../../../docs/specs/02-functional/f02-project-adoption/data/e-f2-02-rule-source.md) |
 | The review of the proposed rules: the actions, the decisions and the outcome | [UC-F2-06](../../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-06-review-and-confirm-the-proposed-rules.md) |
 | The steps of the flow of an existing project, from the scan to the installation | [FL-F2-01](../../../../../docs/specs/02-functional/f02-project-adoption/flows/fl-f2-01-adopt-an-existing-project.md) |
+| The screen specification drawn for each screen, its outcome, its findings and the record of what was written | [UC-F10-08](../../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-08-draw-the-screen-specifications-from-the-code-and-the-screenshots.md) |
 | The sources the extraction could not read, with the reason and the token to give, listed in the report | [UC-F2-04](../../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-04-extract-what-ci-hooks-codeowners-and-branch-protection-enforce.md) |
 | The adoption report, which lists the sources that could not be read | [E-F2-03](../../../../../docs/specs/02-functional/f02-project-adoption/data/e-f2-03-adoption-report.md) |
 
@@ -325,7 +334,7 @@ The mechanism, in the order the flow runs:
 8. **The stages are ordered.** [`AdoptStage`](step/enums.py) lists the steps of `adopt` in the order of FL-F2-01: scan,
    instruction, linter, pipeline, inference, merge, review and install. `SCREEN` (T7.08) is the stage of the screen step,
    which runs only with a graphical interface. `CAPTURE` (T7.09) follows it, for the screenshots of the running
-   application.
+   application. `DRAW` (T7.10) follows `CAPTURE`, since it draws from the screenshots.
 **The screens are proposed.** [`FoundScreen`](screen/found/found.py) is one screen of an existing application, with its
    route, its `ScreenOrigin` and, when a language pack found it, its file and line. [`ScreenMiss`](screen/miss/miss.py)
    records a screen or state that was not reached, with its account and its cause. [`ScreenInventory`](screen/inventory/inventory.py)
@@ -362,7 +371,6 @@ The mechanism, in the order the flow runs:
    last import. Its validator refuses an alias that names a page missing from `pages`.
 13. **The state knows the import.** `AdoptState.import_from` is the [`ImportSource`](importer/enums.py) given by `--from`,
    or `None`. `AdoptStage.IMPORTER` is the last stage of the flow, run only with that source.
-
 ```mermaid
 classDiagram
     direction LR
@@ -418,6 +426,46 @@ classDiagram
 Nothing in this folder logs: the models raise, and the step that runs the flow logs the outcome. The folder imports only
 `hscaffold.model` and `hscaffold.core.exception`, as the layer rule of D37 requires. `SecretText` is a plain class with
 no validator of its own: the validators of `ExtractedRule`, `RuleSource` and `ReviewDecision` call it.
+
+**The drawing describes what it wrote.** [`DraftResult`](screen/draft/result/result.py) is the outcome of one screen:
+   its `interface`, its `route`, its `outcome` (a `DraftOutcome`: `written`, `skeleton`, `proposal`, `unchanged`,
+   `refused` or `unowned`), its `page` (a root-relative path, or `None`), its `waiting_items` (the statements still marked
+   `(Proposed)`) and its `findings`. Each [`DraftFinding`](screen/draft/finding/finding.py) is one statement that cannot
+   be accepted as it is, with its `line`, its `statement` and its `cause` (a `DraftCause`: `missing-source`, `no-mark`,
+   `no-source`, `section` or `unknown-state`). [`DraftRecord`](screen/draft/record/record.py) is the content of
+   `screen-drawing.json`, a `version` and one [`DraftEntry`](screen/draft/record/entry/entry.py) per interface and route,
+   with its `page`, its `digest` and whether it is a `skeleton`. Its validator refuses two entries for one screen.
+
+```mermaid
+classDiagram
+    direction LR
+    class DraftResult {
+        +str interface
+        +str route
+        +DraftOutcome outcome
+        +str page
+        +int waiting_items
+        +List findings
+    }
+    class DraftFinding {
+        +int line
+        +str statement
+        +DraftCause cause
+    }
+    class DraftRecord {
+        +int version
+        +List entries
+    }
+    class DraftEntry {
+        +str interface
+        +str route
+        +str page
+        +str digest
+        +bool skeleton
+    }
+    DraftResult "1" o-- "*" DraftFinding
+    DraftRecord "1" o-- "*" DraftEntry
+```
 
 ## 🕸️ Code graph
 
@@ -491,6 +539,17 @@ adoption/
 │   └── outcome/           # LinterOutcome, the rules and the files the linter step found
 │       ├── outcome.py     # Rules and unread files, with their validators
 │       └── exception/     # SELinterOutcomeInvalid* and their field errors
+├── screen/                # The screens of an existing application (T7.08), and their drawn specifications (T7.10)
+│   ├── enums.py           # ScreenOrigin
+│   ├── draft/             # The drawn screen specifications (T7.10)
+│   │   ├── enums.py       # DraftCause and DraftOutcome
+│   │   ├── finding/       # DraftFinding: one statement that cannot be accepted, with its cause
+│   │   ├── record/        # DraftRecord: the content of screen-drawing.json
+│   │   │   └── entry/     # DraftEntry: what the drawing remembers about one screen specification
+│   │   └── result/        # DraftResult: the outcome of one screen, with its findings
+│   ├── found/             # FoundScreen: one screen found, Proposed until confirmed
+│   ├── inventory/         # ScreenInventory: the content of screen-inventory.json
+│   └── miss/              # ScreenMiss: one screen or state that was not reached
 ├── state/                 # AdoptState, what the steps of adopt share
 │   ├── state.py           # Root, scan result, rules and sources not read, with their validators
 │   └── exception/         # SEInvalidAdoptStateException and its field errors

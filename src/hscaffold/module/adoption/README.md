@@ -4,7 +4,7 @@
 
 <p align="center">
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
-  <img alt="Status: scan, instructions, linter, pipeline, review and import built" src="https://img.shields.io/badge/status-scan%2C%20instructions%2C%20linter%2C%20pipeline%2C%20review%20and%20import%20built-yellow">
+  <img alt="Status: scan, instructions, linter, pipeline, review, import and screen specifications built" src="https://img.shields.io/badge/status-scan%2C%20instructions%2C%20linter%2C%20pipeline%2C%20review%2C%20import%20and%20screen%20specifications%20built-yellow">
   <img alt="Phase P7" src="https://img.shields.io/badge/roadmap-P7-6f42c1">
   <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
 </p>
@@ -18,12 +18,13 @@
   extracts the rules of the linter and formatter configuration, the pipeline reads what CI, hooks, CODEOWNERS and branch
   protection enforce, and the review keeps the decisions in a file of the project.
   The import reads a BMAD or OpenSpec project into the specifications, with a preview and a backup, when the person
-  names it with <code>--from</code>. <b>Nothing is installed yet.</b>
+  names it with <code>--from</code>. The draw step writes a screen specification per screen of a graphical application,
+  from its code and its screenshots, every statement <b>Proposed</b>. <b>Nothing is installed yet.</b>
 </p>
 
 > [!NOTE]
-> **Status: the scan (T7.01), the extraction of the AI coding tool instructions (T7.02), the linter step (T7.03), the pipeline rules (T7.04), the review (T7.06), the screen step (T7.08), the capture step (T7.09) and the import of a BMAD or OpenSpec project (T7.11) are built, in phase [P7](../../../../docs/specs/00-vision/roadmap/phases/08-p7-project-adoption.md).**
-> The inference (T7.05), the installation (T7.07) and the screen specifications (T7.10) are **not built
+> **Status: the scan (T7.01), the extraction of the AI coding tool instructions (T7.02), the linter step (T7.03), the pipeline rules (T7.04), the review (T7.06), the screen step (T7.08), the capture step (T7.09), the screen specifications drawn by the draw step (T7.10) and the import of a BMAD or OpenSpec project (T7.11) are built, in phase [P7](../../../../docs/specs/00-vision/roadmap/phases/08-p7-project-adoption.md).**
+> The inference (T7.05) and the installation (T7.07) are **not built
 > yet**. Until the inference comes, the review shows only the rules of the instructions, of the linter and of the
 > pipeline, and says so when it has none. `hscaffold adopt` runs the scan, the instruction step, the linter step and the
 > pipeline step, with `--scan-only`, and `hscaffold adopt --from bmad|openspec` imports a project after them: the
@@ -73,7 +74,7 @@ third-party ones included.
 | T7.07 | To come. The installation with backups, the manifest and the adoption report | `module/adoption/install/`, `model/adoption/report/`, `tests/e2e/adoption/` | [UC-F2-07](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-07-install-the-harness-on-the-adopted-project.md) |
 | T7.08 | **Built.** The screen step, for a graphical application only: the screens found from the routes the packs scan, written as Proposed | `module/adoption/screen/`, `extension/pack/<pack>/route/` | [UC-F10-06](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/README.md), [REQ-T12-07](../../../../docs/specs/03-technical/t12-rendering-and-capture/README.md) |
 | T7.09 | **Built.** A screenshot per screen, state, device and theme, with test accounts only | `module/adoption/capture/` | [UC-F10-07](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/README.md) |
-| T7.10 | To come. A screen specification per screen, every statement "(Proposed)" and citing its source | `module/adoption/screen/spec/` | [UC-F10-08](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/README.md) |
+| T7.10 | **Built.** A screen specification per screen, every statement "(Proposed)" and citing its source, drawn from the code and the screenshots by a read-only agent, or as a skeleton without an AI coding tool | `module/adoption/draw/step/`, `module/adoption/screen/spec/`, `model/module/adoption/screen/draft/` | [UC-F10-08](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-08-draw-the-screen-specifications-from-the-code-and-the-screenshots.md) |
 | T7.11 | **Built.** The import of a BMAD or OpenSpec project into the specifications, every source ID kept as an alias, with a preview, a backup before any replaced page and the import map `.hscaffold/imports/<source>.json`. The roadmap's `import/` is not a Python name, so the package is `importer/` | `module/adoption/importer/`, `model/module/adoption/importer/`, `command/adoption/adopt.py` (`--from`) | [UC-F2-08](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-08-import-a-bmad-or-openspec-project.md) |
 
 The test folders named in the table, such as `tests/e2e/adoption/` (T7.07), are planned by their tickets and do not
@@ -126,7 +127,7 @@ What F2 requires of the module, and why a company needs it:
 | The four sources of rules are fixed | Instructions, linter configuration, CI with hooks and branch protection, and inference | [D11](../../../../docs/specs/06-decisions/product/d11-adopt-extracts-from-four-sources.md) |
 | No secret is read into a rule, a file or a log | A CI command or a host's answer never carries a token into the extracted rules or the logs | [REQ-T08-03](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md) |
 | A person who has no terminal asks nothing | The review of a script or a CI job reports what waits and writes no file | [REQ-T09-02](../../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md) |
-| Screens are reverse-engineered for a graphical interface only, and stay "(Proposed)" | A command-line project is told it has none, and no screenshot shows real personal data. Built in T7.08, with the captures of T7.09; the screen specifications (T7.10) are not yet built | [D28](../../../../docs/specs/06-decisions/product/d28-gui-mock-ups-and-screenshots.md) |
+| Screens are reverse-engineered for a graphical interface only, and stay "(Proposed)" | A command-line project is told it has none, and no screenshot shows real personal data. Built in T7.08, with the captures of T7.09 and the drawing of the specifications of T7.10, every statement Proposed | [D28](../../../../docs/specs/06-decisions/product/d28-gui-mock-ups-and-screenshots.md) |
 | Screenshots of a running application use test accounts only and never show real personal data | A capture refuses any account that is not `kind: test` before anything starts, refuses a page with real-looking personal data and writes no picture of it, and records the test account the screen inventory says reached the screen. Built in T7.09 | [UC-F10-07](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-07-take-the-screenshots-of-an-existing-application.md), [BR-F10-06](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-06-screenshots-never-show-real-personal-data.md) |
 | Without the import flag, `adopt` does what it did | The import of BMAD or OpenSpec is opt-in, given by `--from`, and it changes no existing file without a backup and a confirmation (T7.11) | [D47](../../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md) |
 
@@ -159,6 +160,7 @@ flowchart LR
     scan -. graphical interface only .-> scr[Screen step, built in T7.08]
     ins2 -.-> scr
     scr -.-> cap[Capture step, built in T7.09]
+    cap --> drw[Draw step, built in T7.10]
 ```
 
 Today's run, in the order the code runs it:
@@ -227,6 +229,8 @@ Today's run, in the order the code runs it:
     and only with a graphical interface. It is described in the next section.
 15. **Capture.** `AdoptCaptureStep` runs at `AdoptStage.CAPTURE`, after the screen step, and takes the screenshots
     of the running application. It is described in the next section.
+16. **Draw.** `AdoptDrawStep` runs at `AdoptStage.DRAW`, after the capture step, and writes the screen specifications
+    from the code and the screenshots. It is described in the next section.
 
 ### The screen step of adopt (T7.08)
 
@@ -339,6 +343,91 @@ flowchart LR
     app -.-> kill[Application stopped, always]
 ```
 
+### The draw step of adopt (T7.10)
+
+`AdoptDrawStep` ([`draw/step/step.py`](draw/step/step.py)) draws the screen specifications of an existing graphical
+application from its code and its screenshots, following
+[UC-F10-08](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-08-draw-the-screen-specifications-from-the-code-and-the-screenshots.md)
+and [FL-F10-02](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/flows/fl-f10-02-from-an-existing-application-to-screen-specifications.md).
+It runs at `AdoptStage.DRAW`, after the capture step, and does its work in `ScreenDrawing`
+([`screen/spec/drawing/drawing.py`](screen/spec/drawing/drawing.py)).
+
+**Business logic**
+
+- **No interface, no work.** A project that declares no graphical interface gets no screen and exits with success
+  ([BR-F10-01](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-01-only-a-project-with-a-graphical-interface-has-mock-ups-and-screenshots.md)).
+- **Proposed, never confirmed.** Every statement written is marked `(Proposed)` until a person confirms it
+  ([BR-F10-05](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-05-reverse-engineered-screens-stay-proposed-until-confirmed.md)).
+- **The agent only reads.** The AI coding tool runs with read-only tools only, as an agent started through the AI tool
+  adapter ([REQ-T06-02](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-02-agents-started-through-the-ai-coding-tool-adapter.md)).
+  The project's files are not changed by the run.
+- **Screenshots come from the capture step.** The step reads the screenshots and the manifest that the capture step
+  wrote ([D28](../../../../docs/specs/06-decisions/product/d28-gui-mock-ups-and-screenshots.md)).
+
+**How it works**
+
+1. **Inputs.** `DrawingSource` ([`screen/spec/source/source.py`](screen/spec/source/source.py)) reads `harness.yaml`, the
+   screen inventory `screen-inventory.json` of the screen step and the entries of the screenshots manifest that the
+   capture step wrote. A missing inventory, or a manifest with no entry, is an input error of exit code `2` (usage), which
+   names the step to run first, and nothing is drawn.
+2. **Read-only agent and its brief.** `DrawingAgent` ([`screen/spec/agent/agent.py`](screen/spec/agent/agent.py)) runs
+   the first AI coding tool of the configuration with project scope, never one of global scope, through its read-only
+   tools. Its brief,
+   `DrawingBrief` ([`screen/spec/brief/brief.py`](screen/spec/brief/brief.py)), gives the screen, its file, its
+   screenshots and the template of the screen page. The agent records the size and modification time of every file of
+   the project before and after its run. A run during which a project file changed, appeared or vanished is refused, and
+   the step stops with exit code `1` before any write.
+3. **Engine check.** `DraftCheck` ([`screen/spec/check/check.py`](screen/spec/check/check.py)) checks each draft before
+   it may be written: its sections against the template (missing, out of order, blank or extra), that each statement has
+   a mark and a source, that each source is a file below the project with the cited line, and that each row of the
+   States section names a state the screen was found in. Each problem is a `DraftFinding`, with its line and its
+   `DraftCause`.
+4. **Retry once.** A draft with findings is asked again once, with a brief that lists them. If the retry fails, the
+   screen keeps the findings of the draft before it and is refused.
+5. **Skeleton without an AI coding tool.** When the configuration names no AI coding tool of project scope, no agent
+   runs. The page is
+   built from the template, the states and the screenshots of the screen (`DrawnPage.skeleton_body`), the same check runs
+   on it, and its outcome is `skeleton`.
+6. **Writing after every screen.** The step draws every screen first, and only then writes. A screen with findings, or
+   whose agent failed, is refused and written nothing, so a refused write of an agent changes no file.
+7. **Proposal for a drawn page.** When the record holds a page for the screen and that page exists, the page is not
+   changed: the draft is written as a proposal to `screen-proposals/<page name>.proposal.md` in the retro-specs folder,
+   the report gives its path, and the outcome is `proposal`. It is kept out of the specifications, where the second page
+   with the same ID would fail the specification check. A screen whose sources have the same digest as its
+   record entry, with its page still on disk, is `unchanged` and is left as it is. Otherwise a new page of the screen kind is created by `SpecPageCreation`, owned by
+   the `screens-owner` of its interface, and an interface with no owner gives the outcome `unowned`.
+8. **Record.** `DraftRecordFile` ([`screen/spec/record/record.py`](screen/spec/record/record.py)) writes
+   `screen-drawing.json` in the retro-specs folder: one `DraftEntry` per interface and route, with its page, its digest
+   and whether it is a skeleton. The record is written last, so a screen left half written is drawn again, and the same
+   record gives the same bytes.
+9. **Coverage rows.** `ScreenCoverage` writes the screen rows of the coverage file, and each drawn page's identifier goes
+   into the row's `Covered by` cell, with the mark `(Proposed)`.
+10. **Report.** `DrawingReport` ([`screen/spec/report/report.py`](screen/spec/report/report.py)) prints one line per screen,
+    then the counts of pages written and refused and of the statements that wait, as the S-F10-01 report of
+    [S-F10-01](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/screens/s-f10-01-mock-up-and-screenshot-report.md)
+    gives them. A statement of a refused draft is printed, but never logged. The exit code is `1` when a screen is
+    refused, and `0` otherwise.
+
+```mermaid
+flowchart LR
+    step[AdoptDrawStep, AdoptStage.DRAW] --> cfg{Graphical interface declared?}
+    cfg -- no --> none[Nothing, exit 0]
+    cfg -- yes --> inp{Inventory and manifest present?}
+    inp -- no --> usage[Exit 2, the step to run first]
+    inp -- yes --> tool{AI coding tool configured?}
+    tool -- no --> skel[Skeleton from the template]
+    tool -- yes --> agent[Read-only agent with its brief]
+    agent -- "project file changed" --> stop[Exit 1, nothing written]
+    agent --> check[DraftCheck: sections, marks, sources, states]
+    skel --> check
+    check -- findings --> retry[Asked again once]
+    retry --> check
+    check -- "findings after the retry" --> refused[Refused, not written]
+    check -- clean --> all{Every screen drawn?}
+    all -- yes --> write[Pages, coverage rows, screen-drawing.json]
+    write --> rep[DrawingReport, S-F10-01]
+```
+
 ### The import of a BMAD or OpenSpec project (T7.11)
 
 The import turns the items a BMAD or OpenSpec project states into pages of the specifications
@@ -425,7 +514,7 @@ extraction of [UC-F2-02](../../../../docs/specs/02-functional/f02-project-adopti
    `outside-project` gap. A file read once is not read again, so a cycle ends.
 4. **Secrets are removed.** `SecretRemoval` ([`instruction/secret/secret.py`](instruction/secret/secret.py)) replaces the
    value that follows a key word such as `api_key` with `[removed]`, and the checker of
-   [`SecretText`](../../../model/module/adoption/rule/secret/secret.py) refuses what still looks like a credential. A
+   [`SecretText`](../../model/module/adoption/rule/secret/secret.py) refuses what still looks like a credential. A
    statement keeps no secret, and no text of a secret reaches the log.
 5. **Rules are built.** `InstructionRules` ([`instruction/rule/rule.py`](instruction/rule/rule.py)) turns each
    instruction the readers gave into an `ExtractedRule` with a `RuleSource` that cites its file and lines. Statements
@@ -566,6 +655,8 @@ adoption/
 │   ├── run/              # ApplicationCaptureRun: takes the shots, writes the PNG files and rows
 │   ├── source/           # CaptureSource: reads the configuration and the screen inventory
 │   └── step/             # AdoptCaptureStep: the step of AdoptStage.CAPTURE
+├── draw/                 # The drawing of the screen specifications (T7.10)
+│   └── step/             # AdoptDrawStep: the step of AdoptStage.DRAW
 ├── exception/            # adoption_errors.py: SEAdoptionError and its subclasses
 ├── flow/                 # flow.py: AdoptFlow, the flow of hscaffold adopt
 ├── importer/             # The import of a BMAD or OpenSpec project (T7.11), last, only with --from
@@ -623,6 +714,26 @@ adoption/
 │   ├── tool/             # ToolFinder
 │   ├── tree/             # ProjectTree: the files of the project, walked once
 │   └── view/             # ScanView: prints the result through the terminal kit
+├── screen/               # The screens of an existing application (T7.08), and their specifications (T7.10)
+│   ├── account/          # ScreenAccounts: the accounts the running application signs in with
+│   ├── application/      # RunningApplication: started and stopped with its child processes, and its factory
+│   ├── coverage/         # ScreenCoverage: the screen rows of the coverage file
+│   ├── drive/            # ScreenDrive: drives the running application to each screen and state
+│   ├── inventory/        # ScreenInventoryFile: writes screen-inventory.json
+│   ├── link/             # ScreenLinks: follows the links of each page, within gui.adopt.max-screens
+│   ├── route/            # ScreenRouteFinder: the routes the language packs scan
+│   ├── spec/             # The screen specifications, drawn by ScreenDrawing (T7.10)
+│   │   ├── agent/        # DrawingAgent: one read-only agent that draws one screen
+│   │   ├── brief/        # DrawingBrief: the brief the agent is given
+│   │   ├── check/        # DraftCheck: the sections, marks, sources and states of a draft
+│   │   ├── drawing/      # ScreenDrawing: draws every screen, then writes what may be written
+│   │   ├── exception/    # drawing_errors.py: SEDrawingError and its subclasses
+│   │   ├── page/         # DrawnPage: the body of a page, its proposal and its skeleton
+│   │   ├── record/       # DraftRecordFile: reads and writes screen-drawing.json
+│   │   ├── report/       # DrawingReport: prints one line per screen and the counts
+│   │   └── source/       # DrawingSource: reads the configuration, the inventory and the manifest
+│   ├── step/             # ScreenStep: the screen step of the flow, at AdoptStage.SCREEN
+│   └── view/             # ScreenView: prints the screens found, and what failed
 └── step/                 # The steps: AdoptStep, its registry and its factory
     ├── step.py           # AdoptStep: the base of the steps, one runnable per run
     ├── factory/          # AdoptStepFactory: builds a step
@@ -665,6 +776,12 @@ adoption/
   [E-F2-02, rule source](../../../../docs/specs/02-functional/f02-project-adoption/data/e-f2-02-rule-source.md) and
   [REQ-T02-01, a language is added by a pack, never by changing the engine](../../../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-01-a-language-is-added-by-a-pack-never-by-changing-the-engine.md).
 - [D11, adopt extracts from four sources](../../../../docs/specs/06-decisions/product/d11-adopt-extracts-from-four-sources.md).
+- [UC-F10-08, draw the screen specifications from the code and the screenshots](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-08-draw-the-screen-specifications-from-the-code-and-the-screenshots.md),
+  [FL-F10-02, from an existing application to screen specifications](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/flows/fl-f10-02-from-an-existing-application-to-screen-specifications.md),
+  [BR-F10-05, reverse-engineered screens stay proposed until confirmed](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-05-reverse-engineered-screens-stay-proposed-until-confirmed.md),
+  [S-F10-01, mock-up and screenshot report](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/screens/s-f10-01-mock-up-and-screenshot-report.md),
+  [REQ-T06-02, agents started through the AI coding tool adapter](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-02-agents-started-through-the-ai-coding-tool-adapter.md)
+  and [D28, GUI mock-ups and screenshots](../../../../docs/specs/06-decisions/product/d28-gui-mock-ups-and-screenshots.md).
 - [The modules](../README.md), [the setup module](../setup/README.md) and
   [the repository layout](../../../../docs/specs/03-technical/repository-layout.md).
 

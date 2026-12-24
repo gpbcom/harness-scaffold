@@ -17,6 +17,7 @@ class TestEnums:
             ("INSTALL", "install"),
             ("SCREEN", "screen"),
             ("CAPTURE", "capture"),
+            ("DRAW", "draw"),
             ("IMPORTER", "importer"),
         ]
 
@@ -32,6 +33,17 @@ class TestEnums:
         step_class = AdoptStepRegistry().by_stage[AdoptStage.CAPTURE]
         assert step_class.__name__ == "AdoptCaptureStep"
         assert step_class.__module__ == "hscaffold.module.adoption.capture.step.step"
+
+    def test_the_draw_stage_comes_between_the_capture_stage_and_the_importer_stage(self) -> None:
+        stages = list(AdoptStage)
+        assert AdoptStage.DRAW == "draw"
+        assert stages.index(AdoptStage.DRAW) == stages.index(AdoptStage.CAPTURE) + 1
+        assert stages.index(AdoptStage.IMPORTER) == stages.index(AdoptStage.DRAW) + 1
+
+    def test_the_registry_finds_the_draw_step_in_the_module_of_its_stage(self) -> None:
+        step_class = AdoptStepRegistry().by_stage[AdoptStage.DRAW]
+        assert step_class.__name__ == "AdoptDrawStep"
+        assert step_class.__module__ == "hscaffold.module.adoption.draw.step.step"
 
     def test_adopt_stage_values_are_unique(self) -> None:
         assert len({member.value for member in AdoptStage}) == len(list(AdoptStage))

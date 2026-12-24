@@ -1177,6 +1177,14 @@ flowchart TD
     `FAIL <file>  line <line>  <kind> <name>: <reason>`, and exits `1`. Lines are sorted by file and line, and a clean
     change prints nothing and exits `0`.
 
+**The cover of a row.** [`SpecCoverageFile.cover`](coverage/file/file.py) writes a page ID into the Covered by cell of
+one row of a coverage file, the empty cell an item of the code has when no page covers it yet. It fills only a cell
+that is empty: a cell a person filled is never overwritten, and every other byte of the file, its line ends and its
+byte order mark included, is kept. It returns `False` and writes nothing when the file, the row or the empty cell is
+missing. The screen drawing of [`module/adoption/screen/spec/`](../../adoption/screen/spec/) uses it to cover the screen
+items it has drawn a page for, as [UC-F10-08](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-08-draw-the-screen-specifications-from-the-code-and-the-screenshots.md)
+sets out. The row format is [E-F4-03](../../../../docs/specs/02-functional/f04-specifications/data/e-f4-03-coverage-row.md).
+
 **The base is never guessed.** A base that cannot be read, a reference that starts with a dash or is unknown, and a
 Git failure all raise `SESpecBaseUnreadable`, which exits `2`, so the gate never passes by default. Git is never asked
 to prompt, and nothing is written by the gate.

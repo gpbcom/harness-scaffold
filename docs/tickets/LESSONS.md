@@ -175,6 +175,7 @@ happened, so that each problem is closed once and never met twice
 | [L-173](#l-173) | 2026-12-24 | The plan outline was cut into parts by task count, so its parts grew with the plan | 🟢 Closed |
 | [L-174](#l-174) | 2026-12-24 | A document fixer ran the full checks.py after its one fixed command | 🟢 Closed |
 | [L-175](#l-175) | 2026-12-24 | Fixers blocked by each other's files were retried one by one | 🟢 Closed |
+| [L-176](#l-176) | 2026-12-24 | A verdict page held a command line far bigger than the page | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -2601,3 +2602,16 @@ happened, so that each problem is closed once and never met twice
 - **Test:** `tests/harness/workflows/deadlock/test_deadlocked_fixers.py`,
   `tests/harness/progress/live/test_agent_state.py`
 - **Rule:** [TKT-19](../../.claude/rules/tickets.md#tkt-19)
+
+### <a id="l-176"></a>L-176: A verdict page held a command line far bigger than the page
+
+- **Status:** 🟢 Closed
+- **Seen:** T7.05, Verify rounds 1 to 3 (2026-12-24)
+- **What happened:** The page that held ruff check carried its whole command, every one of 1054 files, 68.5 KB for a
+  page of 20000 characters: the runner saw only a preview, could not read its exit code, and each verdict page 1 failed,
+  so the workflow fell back to the verifier's report three rounds in a row.
+- **Cause:** VerdictFile.page never cuts a check, and a check's command line was counted in it whole.
+- **Fix:** A page shows a command of at most COMMAND_CHARS_MAX (1000) characters, saying how many more the verdict file
+  holds; failures are never cut and the file keeps the whole command.
+- **Test:** `tests/harness/checks/verdicts/test_verdict_file.py`
+- **Rule:** [TKT-6](../../.claude/rules/tickets.md#tkt-6)

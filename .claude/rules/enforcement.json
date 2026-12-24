@@ -476,6 +476,11 @@
     "kind": "test",
     "path": "tests/harness/checks/failures/test_checks_failing_tests.py",
     "what": "a pytest failure whose output names no changed file goes to each test file pytest names as failing, never to the folder of the tests"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/checks/verdicts/test_verdict_file.py",
+    "what": "a verdict page shows a check's command cut to COMMAND_CHARS_MAX characters, so a check run on every file of a large ticket still fits the page its reader sees; its failures are never cut, and the file and its routes keep the whole command (L-176)"
    }
   ],
   "TKT-7": [

@@ -1,0 +1,41 @@
+---
+name: hscaffold-install
+description: Install the Harness-Scaffold engine, version $version, after asking the person to confirm.
+---
+
+The other skills of this plugin run the `hscaffold` command. This skill installs it, and only after the person says yes.
+
+1. Run this command first:
+
+   ```shell
+   hscaffold --version
+   ```
+
+   If it prints a version, the engine is already installed. Tell the person which version it is, that this plugin is
+   at version $version, and stop. Change nothing.
+
+2. Otherwise, look for `uv` and then for `pipx` on the path (`command -v uv`, `command -v pipx`, or `Get-Command` in
+   PowerShell). Take the first one found.
+
+3. Show the person the exact command for the tool found. With `uv`:
+
+   ```shell
+   uv tool install $distribution==$version
+   ```
+
+   With `pipx`, when `uv` is not on the path:
+
+   ```shell
+   pipx install $distribution==$version
+   ```
+
+4. In the chat, ask the person whether to run that command, then wait for their answer. Never answer for them, and
+   never take silence or an earlier message as a yes. Run the command only after a yes.
+
+5. After the installation, run `hscaffold --version` and show its output as it is. Report a failure when the exit code
+   is not 0.
+
+When neither `uv` nor `pipx` is on the path, install nothing, neither the engine nor a package manager. Tell the person
+about the other install channels of the engine: the binaries of each GitHub release, the Homebrew tap, winget, Scoop,
+and the install scripts for shells and PowerShell. The releases are at
+<https://github.com/gpbcom/harness-scaffold/releases>.

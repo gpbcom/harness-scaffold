@@ -812,10 +812,18 @@ async function integrate(results, label) {
 
 // Fix loop: send each failure or finding to every task that owns one of its files, each fixer only its own problems
 const ROOTS = ['backend/', 'frontend/', 'plugins/', 'sdk/', 'infra/', 'packs/', 'tests/', 'docs/', '.claude/', '.github/', '.githooks/']
+// TKT-19 (T9.15): a worker may name a file by its path in its own worktree, "<home>/.claude/worktrees/<name>/mkdocs.yml":
+// the path below the last worker worktree is the repository's, as RepositoryPath of ticket_tree.py reads it.
+const WORKER_TREE = /^(.*\/)?\.claude\/worktrees\/[^/]+\//
 // L-45: a path is read as tools and agents print it: quoted or in brackets ("['a/b.py:49"), with a pytest node
 // ("a/b.py::TestX::test_y"), a line and a column ("a/b.py:27:18") or a range ("a/b.py:4-9").
 function normalise(file) {
   let f = String(file || '').trim().replace(/^[`'"[(<{]+|[`'"\])>},.;]+$/g, '').replace(/::.*$/, '').replace(/(:\d+)+(-\d+)?:?$/, '')
+  // TKT-19 (T9.15, T7.05): a path in a worker worktree, under whatever checkout, is what follows its last worktree
+  // segment; then an absolute path under the home is the file relative to it.
+  f = f.replace(WORKER_TREE, '')
+  const home = typeof HOME === 'string' ? HOME.replace(/\/+$/, '') : ''
+  if (home && f.startsWith(home + '/')) f = f.slice(home.length + 1)
   // A path printed from another folder (the clean tree of the checks) is cut at its first root folder, so that
   // ".claude/scripts/x.py" never becomes "scripts/x.py"; a path already relative to the root stays as it is.
   if (!ROOTS.some(r => f.startsWith(r))) {

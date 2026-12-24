@@ -31,11 +31,14 @@ def outcome(
 
 NOT_IN_REPOSITORY = "tests/convention/fixtures/builtin-generics/src/demo/pkg/generic.py.txt"
 NAMES_A_TEST = f"FAILED {A}::test_unchanged: the skeleton writes {NOT_IN_REPOSITORY} with an old header."
+HOME = "/work/harness-scaffold"
+WORKER_TREE = f"{HOME}/.claude/worktrees/wf_6c3cddeb-d77-54"
 
 
-def route(tmp_path: Path, blocker: Dict[str, str], by: str, wave: int, absent: str = "") -> JsonValue:
+def route(tmp_path: Path, blocker: Dict[str, str], by: str, wave: int, absent: str = "", home: str = "") -> JsonValue:
     blocked = next(task for task in ROUTING_TASKS if task["id"] == by)
     known = f"notInRepository.add({json.dumps(absent)}), " if absent else ""
+    known += f"globalThis.HOME = {json.dumps(home)}, " if home else ""
     expression = f"({known}routeBlocker({json.dumps(blocker)}, {json.dumps(blocked)}, {wave}))"
     return run_js(tmp_path, ROUTING_FUNCTIONS, ROUTING_CONSTANTS, ROUTING_TASKS, expression)
 
@@ -128,3 +131,23 @@ class TestRoutingCases:
     def test_a_path_adopt_has_not_found_absent_is_still_unowned(self, tmp_path: Path) -> None:
         found = route(tmp_path, {"file": NOT_IN_REPOSITORY, "problem": NAMES_A_TEST}, "K02", 1)
         assert found == outcome(unowned=[NOT_IN_REPOSITORY])
+
+    def test_a_root_file_named_in_a_worker_worktree_is_unowned_under_its_repository_path(self, tmp_path: Path) -> None:
+        found = route(tmp_path, {"file": f"{WORKER_TREE}/mkdocs.yml", "problem": PROBLEM}, "K02", 1, home=HOME)
+        assert found == outcome(unowned=["mkdocs.yml"])
+
+    def test_a_relative_path_in_a_worker_worktree_loses_its_prefix(self, tmp_path: Path) -> None:
+        relative = ".claude/worktrees/wf_6c3cddeb-d77-54/pyproject.toml"
+        found = route(tmp_path, {"file": relative, "problem": PROBLEM}, "K01", 2)
+        assert found == outcome(sent=[item("pyproject.toml", "K02")])
+
+    def test_an_absolute_path_under_the_home_is_its_repository_path(self, tmp_path: Path) -> None:
+        found = route(tmp_path, {"file": f"{HOME}/src/hscaffold/a.py", "problem": PROBLEM}, "K02", 1, home=HOME)
+        assert found == outcome(unowned=["src/hscaffold/a.py"])
+
+    def test_an_absolute_path_in_a_worker_worktree_of_another_checkout_is_its_repository_path(
+        self, tmp_path: Path
+    ) -> None:
+        other = "/work/main/.claude/worktrees/wf_cdc65427-b9e-12"
+        found = route(tmp_path, {"file": f"{other}/src/hscaffold/a.py", "problem": PROBLEM}, "K02", 1, home=HOME)
+        assert found == outcome(unowned=["src/hscaffold/a.py"])

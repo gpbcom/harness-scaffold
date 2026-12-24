@@ -46,7 +46,7 @@ ROUTING_FUNCTIONS: List[str] = [
     "isTestPath",
     "ownedTestsIn",
 ]
-ROUTING_CONSTANTS: List[str] = ["ROOTS", "DOC_OWNERS", "notInRepository"]
+ROUTING_CONSTANTS: List[str] = ["ROOTS", "WORKER_TREE", "DOC_OWNERS", "notInRepository"]
 
 
 def run_js(

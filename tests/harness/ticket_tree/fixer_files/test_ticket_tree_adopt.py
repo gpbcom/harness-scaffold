@@ -34,6 +34,8 @@ LANGUAGE_GUARD = "tests/extension/pack/test_language_name.py"
 CONVENTION = "tests/convention/scanner/style/em_dash.py"
 ORDINARY = "tests/core/plain/test_plain.py"
 NOT_IN_REPOSITORY = "tests/convention/fixtures/builtin-generics/src/demo/pkg/generic.py.txt"
+MKDOCS = "mkdocs.yml"
+WORKER_TREE = ".claude/worktrees/wf_6c3cddeb-d77-54"
 
 
 def readme_repo(tmp_path: Path) -> Path:
@@ -53,6 +55,14 @@ def guard_repo(tmp_path: Path) -> Path:
     write(main, {LANGUAGE_GUARD: guard, CONVENTION: "class EmDash:\n    pass\n", ORDINARY: ordinary})
     git(main, "add", "--", LANGUAGE_GUARD, CONVENTION, ORDINARY)
     git(main, "commit", "-q", "-m", "tests")
+    return main
+
+
+def mkdocs_repo(tmp_path: Path) -> Path:
+    main = planned_repo(tmp_path)
+    write(main, {MKDOCS: "site_name: demo\n"})
+    git(main, "add", "--", MKDOCS)
+    git(main, "commit", "-q", "-m", "mkdocs")
     return main
 
 
@@ -182,3 +192,43 @@ class TestTicketTreeAdopt:
         result = adopt(main, "K02", CONVENTION)
         assert result["adopted"] == []
         assert [name for name, _ in refused_guards(result)] == [CONVENTION]
+
+    def test_an_absolute_path_in_a_worker_worktree_is_given_as_its_repository_path(self, tmp_path: Path) -> None:
+        main = mkdocs_repo(tmp_path)
+        result = adopt(main, "K02", f"{main}/{WORKER_TREE}/{MKDOCS}")
+        assert result["adopted"] == [{"task": "K02", "file": MKDOCS}]
+        assert result["refused"] == []
+        assert MKDOCS in plan_files(main, "K02")
+        assert not [name for name in plan_files(main, "K02") if ".claude/worktrees" in name]
+        assert MKDOCS in own_paths(main)
+
+    def test_a_relative_path_in_a_worker_worktree_is_given_without_its_prefix(self, tmp_path: Path) -> None:
+        main = mkdocs_repo(tmp_path)
+        result = adopt(main, "K02", f"{WORKER_TREE}/{MKDOCS}", f"{main}/{MKDOCS}")
+        assert result["adopted"] == [{"task": "K02", "file": MKDOCS}]
+        assert plan_files(main, "K02").count(MKDOCS) == 1
+        assert not [name for name in plan_files(main, "K02") if ".claude/worktrees" in name]
+
+    def test_a_path_outside_the_repository_is_refused_and_never_given(self, tmp_path: Path) -> None:
+        main = mkdocs_repo(tmp_path)
+        elsewhere = str(tmp_path / "elsewhere" / MKDOCS)
+        result = adopt(main, "K02", elsewhere, f"../elsewhere/{MKDOCS}", WORKER_TREE)
+        assert result["adopted"] == []
+        assert sorted(refused_owners(result)) == sorted(
+            [[elsewhere, ""], [f"../elsewhere/{MKDOCS}", ""], [WORKER_TREE, ""]]
+        )
+        refused = result["refused"]
+        assert isinstance(refused, list)
+        assert all(isinstance(entry, dict) and "outside the repository" in str(entry["reason"]) for entry in refused)
+        assert MKDOCS not in plan_files(main, "K02")
+        assert not [name for name in plan_files(main, "K02") if "elsewhere" in name or ".claude/worktrees" in name]
+
+    def test_an_absolute_path_in_a_worker_worktree_of_another_checkout_is_given_as_its_repository_path(
+        self, tmp_path: Path
+    ) -> None:
+        main = mkdocs_repo(tmp_path)
+        other = tmp_path / "other-checkout" / ".claude" / "worktrees" / "wf_cdc65427-b9e-12"
+        result = adopt(main, "K02", f"{other}/{MKDOCS}", f"{tmp_path / 'other-checkout' / WORKER_TREE}")
+        assert result["adopted"] == [{"task": "K02", "file": MKDOCS}]
+        assert refused_owners(result) == [[f"{tmp_path / 'other-checkout' / WORKER_TREE}", ""]]
+        assert not [name for name in plan_files(main, "K02") if ".claude/worktrees" in name]

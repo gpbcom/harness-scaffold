@@ -418,13 +418,15 @@ class TicketIntegrator:
             top (Path): The ticket's home.
             ticket (str): The ticket ID.
             task (str): The task blocked by them.
-            paths (List[str]): The files that block it.
+            paths (List[str]): The files that block it, relative to the repository, absolute under the home or in a
+                worker worktree.
             present_only (bool): Whether only the paths that name a file or a folder of the repository are given.
 
         Returns:
             JsonTypes.Object: ``adopted`` (each file given, with its ``task``), ``tracked`` (the files given that
                 became the ticket's own files now), ``refused`` (each file another task or ticket holds, or a guard
-                test no task owns, with its ``owner``, ``reason`` and ``guard``, true for a guard test), ``derived``
+                test no task owns, or a path outside the repository, as given, with its ``owner``, ``reason`` and
+                ``guard``, true for a guard test), ``derived``
                 (the derived files, which block nothing: the importers map is written again by ``integrate``, and the
                 README graphs are drawn when the phase ends) and ``problems`` (what
                 ``check_plan.py`` says of the plan now and did not say before: the push run's gate would stop on it) and
@@ -438,6 +440,10 @@ class TicketIntegrator:
         Notes:
             - A file the task already lists is in none of them: it was the task's already.
             - Run again, it gives nothing twice (TKT-23).
+            - **Each path is read as the repository names it, before anything else** (TKT-19, T9.15): an absolute path
+              under the home, or a path under a worker worktree ``.claude/worktrees/<name>/``, is given as the file
+              relative to that tree (``RepositoryPath``), never as written; a path still outside the repository is
+              refused, and neither derived nor ``absent``.
             - **A README is given alone** (TKT-29, L-144): its folder's graph is derived, drawn when the phase ends, so
               no task owns it and a graph file asked for is listed under ``derived``. A README used to be given with
               its graph files, or not at all (L-92).
@@ -452,14 +458,16 @@ class TicketIntegrator:
               those, so an adopted file left out was neither checked nor committed (T5.28). A file not written yet is
               recorded by ``integrate``, once a hand-off brings it.
         """
-        names = sorted({name.strip().removeprefix("./") for name in paths if name.strip()})
+        found = {name.strip(): self.scope.paths.relative(top, name) for name in paths if name.strip()}
+        outside = sorted(given for given, name in found.items() if name is None)
+        names = sorted({name for name in found.values() if name})
         derived = [name for name in names if self.derived.is_derived(name)]
         absent = [
             name for name in names if present_only and name not in derived and not self.tracker.names_a_file(top, name)
         ]
         for name in absent:
             self.logger.info("%s names no file or folder of the repository: not given to %s (TKT-19).", name, task)
-        asked = [name for name in names if name not in derived and name not in absent]
+        asked = [*(name for name in names if name not in derived and name not in absent), *outside]
         verdict = self.scope.adopt(top, ticket, task, asked)
         plan = top / self.states.ticket_folder(ticket) / "PLAN.md"
         before = self.checker.check_plan(plan, 1)

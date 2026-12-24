@@ -169,6 +169,7 @@ happened, so that each problem is closed once and never met twice
 | [L-167](#l-167) | 2026-12-23 | The start rule let a second run start on a live ticket | 🟢 Closed |
 | [L-168](#l-168) | 2026-12-23 | The plan check refused a plan past 99 tasks | 🟢 Closed |
 | [L-169](#l-169) | 2026-12-23 | The Python test job's 20-minute limit cut a passing run | 🟢 Closed |
+| [L-170](#l-170) | 2026-12-24 | A blocked file was adopted under its worker worktree path | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -2463,3 +2464,29 @@ happened, so that each problem is closed once and never met twice
   at least.
 - **Test:** `tests/ci/workflows/test_ci_workflow.py`
 - **Rule:** [TKT-15](../../.claude/rules/tickets.md#tkt-15)
+
+### <a id="l-170"></a>L-170: A blocked file was adopted under its worker worktree path
+
+- **Status:** 🟢 Closed
+- **Seen:** T9.15, run wf_6c3cddeb-d77, 2026-12-24
+- **What happened:** A doc-writer worker of T9.15 named mkdocs.yml in blocked_by by its absolute path in its own
+  worktree, <home>/.claude/worktrees/wf_6c3cddeb-d77-54/mkdocs.yml. adoptUnowned ran ticket_tree.py adopt, which gave
+  K20 the path .claude/worktrees/wf_6c3cddeb-d77-54/mkdocs.yml in PLAN.md, its Files list and its json block: K20 owned
+  a path that is no file of the repository, while the mkdocs.yml it changed was owned by nobody, so ownership, the start
+  rule's locks and finish all saw the wrong path.
+- **Cause:** normalise of ticket-run.js cuts an absolute path at its first root folder, and .claude/ is one, so a root
+  file in a worker worktree kept the .claude/worktrees/<name>/ prefix; TaskScope.adopt and TicketIntegrator.adopt took
+  every path as written, only without ./, and never checked that it named a path of the repository.
+- **Fix:** RepositoryPath reads a path as the repository names it: an absolute path in a worker worktree, whatever
+  checkout holds it, is what follows its last .claude/worktrees/<name>/ (T7.05: the workers of a ticket whose home is a
+  ticket worktree sit under the main checkout), then an absolute path under the home becomes relative to it, a relative
+  .claude/worktrees/<name>/ prefix is removed, and a path outside the repository or a worktree's root has none.
+  TaskScope.adopt and TicketIntegrator.adopt read each path through it before they judge it or write it into PLAN.md,
+  and refuse a path outside the repository with its reason; normalise of ticket-run.js strips the worker worktree prefix
+  (WORKER_TREE, under any checkout), then the home, before a blocker is routed. Proof: the three adopt tests and the
+  three routing tests of #511 fail on origin/develop and pass with the fix; the adopt test of a worker worktree under
+  another checkout failed on #511's first commit and passes with the second; its routing twin passed already, the greedy
+  WORKER_TREE regex having read that case right, and is kept as a guard; tests/harness and tests/convention pass.
+- **Test:** `tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt.py`,
+  `tests/harness/workflows/routing/test_routing_cases.py`
+- **Rule:** [TKT-19](../../.claude/rules/tickets.md#tkt-19)

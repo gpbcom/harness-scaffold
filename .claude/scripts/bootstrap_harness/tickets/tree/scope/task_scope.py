@@ -14,6 +14,7 @@ from bootstrap_harness.tickets.start.ticket_plans import TicketPlans
 from bootstrap_harness.tickets.tree.git.ticket_git import TicketGit
 from bootstrap_harness.tickets.tree.models.scope_verdict import ScopeVerdict
 from bootstrap_harness.tickets.tree.scope.guard_tests import GuardTests
+from bootstrap_harness.tickets.tree.scope.repository_path import RepositoryPath
 from bootstrap_harness.tickets.tree.state.ticket_states import TicketStates
 
 
@@ -30,6 +31,7 @@ class TaskScope:
         plans (Optional[TicketPlans]): The files the other open tickets hold, made when first needed.
         mergeable (MergeableFiles): Says which files two tickets in two worktrees may both change.
         guards (GuardTests): Says which tests guard code no task owns.
+        paths (RepositoryPath): Reads a path a worker named as the repository names it.
         logger (Logger): Logger instance.
 
     Notes:
@@ -54,6 +56,10 @@ class TaskScope:
           convention test, or a test that walks the whole source tree, fails on the ticket's own code. ``adopt`` refuses
           it, and ``judge`` refuses a hand-off that changes it, so that the run stops for a design change of the
           ticket's code or a plan change the person approves, never an exemption written into the test.
+        - **``adopt`` judges a path as the repository names it** (TKT-19, T9.15): a worker may name a file by its
+          absolute path in its own worktree, ``<home>/.claude/worktrees/<name>/mkdocs.yml``, and K20 of T9.15 was given
+          that path, which is no file of the repository, while ``mkdocs.yml`` was owned by nobody. ``RepositoryPath``
+          makes it ``mkdocs.yml``, and a path still outside the repository is refused, never given.
         - The repository root is no folder of a task: a top-level file owns no folder. The ticket's own folder,
           ``docs/tickets/<ID>/``, is the ticket's, never judged.
     """
@@ -85,6 +91,7 @@ class TaskScope:
         self.plans = plans
         self.mergeable = MergeableFiles()
         self.guards = GuardTests(self.git)
+        self.paths = RepositoryPath()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -334,19 +341,28 @@ class TaskScope:
             top (Path): The ticket's home.
             ticket (str): The ticket ID.
             task (str): The task that needs them, a fix task of several tasks included (``FIX-K01+K02``).
-            paths (List[str]): The files.
+            paths (List[str]): The files, relative to the repository, absolute under the home or in a worker worktree.
 
         Returns:
-            ScopeVerdict: Under ``added``, each path given to the task (the first of a fix task's); under ``refused``,
-                each path another task of the plan or another open ticket holds, with it, each guard test no task owns,
-                or every path when the plan does not know the task. A path the task already lists is in neither.
+            ScopeVerdict: Under ``added``, each path given to the task (the first of a fix task's), as the repository
+                names it; under ``refused``, each path another task of the plan or another open ticket holds, with it,
+                each guard test no task owns, each path outside the repository, as given, or every path when the plan
+                does not know the task. A path the task already lists is in neither.
         """
         graph = self.plan_tasks(top, ticket)
         mine = self.tasks_of(task, graph)
         verdict = ScopeVerdict()
         own = [entry for item in mine for entry in self._files(item)]
         others = [item for item in graph if item not in mine]
-        for name in sorted(set(paths)):
+        names: Set[str] = set()
+        for given in sorted({path.strip() for path in paths if path.strip()}):
+            name = self.paths.relative(top, given)
+            if name is None:
+                verdict.refused[given] = ""
+                verdict.reasons[given] = f"outside the repository of {ticket}: no file of it to give to {task} (TKT-19)"
+                continue
+            names.add(name)
+        for name in sorted(names):
             if not mine:
                 verdict.refused[name] = ""
                 verdict.reasons[name] = f"{task} is no task of the plan of {ticket}"

@@ -38,9 +38,8 @@ class TestTemplateGeneration:
         data = AppConfigFile().section("adapter", "ai", "gemini", "templates")
         assert isinstance(data, dict)
         entries = TypeAdapter(List[Dict[str, JsonValue]]).validate_python(data["templates"])
-        return [
-            Template(id=str(e["id"]), version=str(e["version"]), path=self.FOLDER / str(e["file"])) for e in entries
-        ]
+        own = [Template(id=str(e["id"]), version=str(e["version"]), path=self.FOLDER / str(e["file"])) for e in entries]
+        return own + GeminiAdapter().command_templates()
 
     def _generate(self, scope_root: Path, scope: AiToolScope) -> Tuple[Manifest, List[FileSpec]]:
         config = self._config()
@@ -62,7 +61,7 @@ class TestTemplateGeneration:
         root = tmp_path / "project"
         manifest, specs = self._generate(root, AiToolScope.PROJECT)
         paths = [spec.path for spec in specs]
-        assert len(paths) == 9
+        assert len(paths) == 9 + len(GeminiAdapter().command_files(AiToolScope.PROJECT))
         assert all((root / path).is_file() for path in paths)
         assert (root / "GEMINI.md").is_file()
         assert (root / ".gemini" / "settings.json").is_file()
@@ -71,7 +70,7 @@ class TestTemplateGeneration:
         assert read is not None
         assert sorted(entry.path for entry in read.files) == sorted(paths)
 
-    def test_the_global_scope_writes_the_eight_files_below_the_gemini_folder(self, tmp_path: Path) -> None:
+    def test_the_global_scope_writes_every_file_below_the_gemini_folder(self, tmp_path: Path) -> None:
         home = tmp_path / "home"
         root = home / ".gemini"
         manifest, specs = self._generate(root, AiToolScope.GLOBAL)
@@ -87,6 +86,7 @@ class TestTemplateGeneration:
                 "commands/ticket-plan.toml",
                 "commands/ticket-run.toml",
             ]
+            + [spec.path for spec in GeminiAdapter().command_files(AiToolScope.GLOBAL)]
         )
         assert all((root / path).is_file() for path in paths)
         assert sorted(entry.path for entry in manifest.files) == sorted(paths)

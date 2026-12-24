@@ -11,6 +11,7 @@ from typing import ClassVar, Dict, FrozenSet, Generic, List, Optional, Tuple, Ty
 # First-party imports
 from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.core.instruction.reader import InstructionReader
+from hscaffold.core.skill.catalog.catalog import HarnessCommandCatalogFile
 from hscaffold.extension.adapter.ai.hook import HookMapping
 from hscaffold.extension.adapter.ai.layout import RuleLayout
 from hscaffold.extension.adapter.ai.output import AgentOutputReader
@@ -18,6 +19,9 @@ from hscaffold.extension.adapter.ai.version.factory.factory import ToolVersionPr
 from hscaffold.extension.catalog.provider.provider import ProviderCatalogFile
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.core.file.template.template import Template
+from hscaffold.model.core.skill.catalog.catalog import HarnessCommandCatalog
+from hscaffold.model.core.skill.command.command import HarnessCommand
 from hscaffold.model.extension.adapter.ai.availability.availability import ToolAvailability
 from hscaffold.model.extension.adapter.ai.description.description import AdapterDescription
 from hscaffold.model.extension.adapter.ai.enums import AdapterCapability, FileKind
@@ -63,6 +67,9 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
         REASONING_LACK (ClassVar[Tuple[str, str]]): The replacement and message of the missing reasoning levels,
             ``{name}`` standing for the display name.
         TURN_LACK (ClassVar[Tuple[str, str]]): The replacement and message of the missing turn limit.
+        COMMAND_TEMPLATE_OWNER (ClassVar[Tuple[str, ...]]): The folders of the templates of the command skills.
+        COMMAND_LACK (ClassVar[Tuple[str, str]]): The replacement and message of a tool with neither skills nor
+            custom commands.
         FORBIDDEN_ACTIONS (ClassVar[Tuple[str, ...]]): The actions an agent never takes, set by each adapter.
         VERSION_OPTION (ClassVar[str]): The option that prints the version.
         VERSION_TIMEOUT_S (ClassVar[int]): The time allowed to read the version, in seconds.
@@ -89,9 +96,12 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
         executable (str): The executable name or path in use.
         logger (Logger): Logger of the adapter.
         catalog_cache (Optional[ProviderCatalog]): The catalogue read once, ``None`` until it is first read.
+        command_catalog (Optional[HarnessCommandCatalog]): The harness commands read once, ``None`` until they are
+            first read.
 
     Notes:
-        - **The adapter never writes a file and opens none**: it only says what to write and where.
+        - **The adapter never writes a file**: it only says what to write and where. The only files it opens are
+          the packaged catalogues it reads.
         - An adapter declares its tool in the class variables above, and the base class turns them into the
           answers of the interface: it writes only what its tool does differently.
         - The optional operations ``rule_layout``, ``hook_mapping`` and ``instruction_reader`` return ``None`` unless
@@ -116,6 +126,11 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
     TURN_LACK: ClassVar[Tuple[str, str]] = (
         "The engine's time limit, the timeout_s of the request, stands in for the turns.",
         "{name} has no turn limit, so the engine's time limit stands in for it.",
+    )
+    COMMAND_TEMPLATE_OWNER: ClassVar[Tuple[str, ...]] = ("adapter", "ai", "command")
+    COMMAND_LACK: ClassVar[Tuple[str, str]] = (
+        "The person runs the harness commands in a terminal, as hscaffold <command>.",
+        "{name} has no skills and no custom commands, so the harness commands cannot be run from its chat.",
     )
     FORBIDDEN_ACTIONS: ClassVar[Tuple[str, ...]]
     VERSION_OPTION: ClassVar[str] = "--version"
@@ -146,6 +161,7 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
         self.executable: str = executable if executable else self.EXECUTABLE
         self.logger = logger if logger else getLogger(__name__)
         self.catalog_cache: Optional[ProviderCatalog] = None
+        self.command_catalog: Optional[HarnessCommandCatalog] = None
 
     ############################
     # Internal Helpers Methods #
@@ -372,6 +388,17 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
         """
         return Lack(capability=capability, replacement=row[0], message=row[1].format(name=self.DISPLAY_NAME))
 
+    def _command_names(self, command: HarnessCommand) -> List[str]:
+        """Give the file names of the copies of the skill of one command.
+
+        Args:
+            command (HarnessCommand): The command.
+
+        Returns:
+            List[str]: The command's name alone by default.
+        """
+        return [command.name]
+
     async def _version(self, executable: str) -> Optional[str]:
         """Read the version of the tool through a ``ToolVersionProbe``.
 
@@ -474,14 +501,16 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
             scope (AiToolScope): The scope to generate for.
 
         Returns:
-            List[FileSpec]: The files to generate.
+            List[FileSpec]: The files of the adapter, then those of the command skills.
 
         Raises:
             SEAdapterKindUnsupported: When a file has a kind the scope lacks, or belongs to one repository at
                 the global scope.
+            SEAdapterScopeUnsupported: When the adapter does not declare the scope.
+            SESkillCatalogInvalid: When the catalogue of the harness commands is invalid.
         """
         spec = self.scope(scope)
-        specs = self._files(config, spec)
+        specs = [*self._files(config, spec), *self.command_files(scope)]
         for file_spec in specs:
             outside = file_spec.kind not in spec.kinds
             repository_only = file_spec.repository_only and scope == AiToolScope.GLOBAL
@@ -621,12 +650,134 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
             return None
         return ReasoningSetting(level=level, kind=catalog.reasoning_kind, value=catalog.reasoning[level])
 
+    def commands(self) -> HarnessCommandCatalog:
+        """Give the catalogue of the harness commands, read once.
+
+        Returns:
+            HarnessCommandCatalog: The commands, in catalogue order.
+
+        Raises:
+            SESkillCatalogInvalid: When the catalogue of the harness commands is invalid.
+        """
+        if self.command_catalog is None:
+            self.logger.debug("Reading the harness commands for %s.", self.ID)
+            self.command_catalog = HarnessCommandCatalogFile().read()
+        return self.command_catalog
+
+    def command_form(self) -> Optional[FileKind]:
+        """Give the form the tool offers for the harness commands.
+
+        Returns:
+            Optional[FileKind]: ``SKILL``, otherwise ``COMMAND``, each only when the adapter has the capability and
+                the kind at the project scope, otherwise ``None``.
+        """
+        forms = (
+            (AdapterCapability.SKILLS, FileKind.SKILL),
+            (AdapterCapability.COMMANDS, FileKind.COMMAND),
+        )
+        for capability, kind in forms:
+            if capability in self.CAPABILITIES and kind in self.PROJECT_KINDS:
+                self.logger.debug("%s offers the harness commands as %s files.", self.ID, kind.value)
+                return kind
+        self.logger.debug("%s offers no form for the harness commands.", self.ID)
+        return None
+
+    def command_templates(self) -> List[Template]:
+        """List the templates of the command skills.
+
+        Returns:
+            List[Template]: One template per copy of each person command, empty when the tool has no command form.
+
+        Raises:
+            SESkillCatalogInvalid: When the catalogue of the harness commands is invalid.
+        """
+        if self.command_form() is None:
+            return []
+        folder = AppConfigFile().templates(*self.COMMAND_TEMPLATE_OWNER)
+        found = [
+            Template(id=f"{self.ID}-command-{copy}", version=self.TEMPLATE_VERSION, path=folder / f"{command.name}.md")
+            for command in self.commands().person_commands()
+            for copy in self._command_names(command)
+        ]
+        self.logger.debug("%s holds %d command templates.", self.ID, len(found))
+        return found
+
+    def command_files(self, scope: AiToolScope) -> List[FileSpec]:
+        """List the files of the command skills at one scope.
+
+        Args:
+            scope (AiToolScope): The scope to generate for.
+
+        Returns:
+            List[FileSpec]: One file per copy of each person command, empty when the tool has no command form or
+                the scope does not hold it.
+
+        Raises:
+            SEAdapterScopeUnsupported: When the adapter does not declare the scope.
+            SESkillCatalogInvalid: When the catalogue of the harness commands is invalid.
+        """
+        kinds = self.scope(scope).kinds
+        form = self.command_form()
+        if form is None or form not in kinds:
+            self.logger.debug("%s lists no command file at %s.", self.ID, scope.value)
+            return []
+        specs = [
+            FileSpec(
+                kind=form,
+                path=self.target_path(form, copy, scope),
+                template=f"{self.ID}-command-{copy}",
+                template_version=self.TEMPLATE_VERSION,
+                repository_only=False,
+            )
+            for command in self.commands().person_commands()
+            for copy in self._command_names(command)
+        ]
+        self.logger.debug("%s lists %d command files at %s.", self.ID, len(specs), scope.value)
+        return specs
+
+    def command_paths(self, command: HarnessCommand, scope: AiToolScope) -> List[str]:
+        """List the paths of the copies of the skill of one command, listed in the catalogue or not.
+
+        Args:
+            command (HarnessCommand): The command.
+            scope (AiToolScope): The scope the files are for.
+
+        Returns:
+            List[str]: The relative paths, empty when the tool has no command form or the scope does not hold it.
+
+        Raises:
+            SEAdapterScopeUnsupported: When the adapter does not declare the scope.
+        """
+        kinds = self.scope(scope).kinds
+        form = self.command_form()
+        if form is None or form not in kinds:
+            self.logger.debug("%s has no path for %s at %s.", self.ID, command.name, scope.value)
+            return []
+        paths = [self.target_path(form, copy, scope) for copy in self._command_names(command)]
+        self.logger.debug("%s has %d paths for %s.", self.ID, len(paths), command.name)
+        return paths
+
+    def templates(self) -> List[Template]:
+        """List the templates of the adapter.
+
+        Returns:
+            List[Template]: The templates of the command skills by default.
+
+        Raises:
+            SESkillCatalogInvalid: When the catalogue of the harness commands is invalid.
+
+        Notes:
+            - An adapter with templates of its own returns them followed by ``command_templates``, each id once.
+        """
+        return self.command_templates()
+
     def lacks(self) -> List[Lack]:
         """List what the tool lacks and what replaces it.
 
         Returns:
             List[Lack]: One lack per row of ``LACKS``, then the reasoning-levels and turn-limit lacks when the
-                capability is neither implemented nor already a row.
+                capability is neither implemented nor already a row, then the skills lack when the tool has no
+                command form and no row for it.
         """
         found = self._lacks_of(self.LACKS)
         listed = {lack.capability for lack in found}
@@ -638,6 +789,9 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
             if capability not in self.CAPABILITIES and capability not in listed:
                 self.logger.warning("The %s adapter lacks %s.", self.ID, capability.value)
                 found.append(self._derived_lack(capability, row))
+        if self.command_form() is None and AdapterCapability.SKILLS not in listed:
+            self.logger.warning("The %s adapter has no form for the harness commands.", self.ID)
+            found.append(self._derived_lack(AdapterCapability.SKILLS, self.COMMAND_LACK))
         return found
 
     def lacks_for(self, request: AgentRequest) -> List[Lack]:

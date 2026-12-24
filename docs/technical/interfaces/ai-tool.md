@@ -17,7 +17,13 @@ The public operations an adapter provides or overrides. The two abstract private
 | `scopes` | Lists the scopes the adapter declares, project and global. |
 | `scope` | Returns the declaration of one scope. |
 | `target_path` | Returns the path a kind of file takes in one scope, inside that scope's root. |
-| `files` | Lists the files the harness writes for one scope, from the configuration. |
+| `files` | Lists the files the harness writes for one scope, from the configuration, then those of the command skills. |
+| `commands` | Returns the catalogue of the harness commands, read once. |
+| `command_form` | Returns the form the tool offers for the harness commands, a skill, otherwise a custom command, or nothing. |
+| `command_templates` | Lists the templates of the command skills. |
+| `command_files` | Lists the files of the command skills at one scope. |
+| `command_paths` | Lists the paths of the copies of the skill of one command at one scope. |
+| `templates` | Lists the templates of the adapter, the command templates by default. |
 | `tool_folders` | Lists the folders the tool reads in one scope. |
 | `folder_exceptions` | Lists the folders of one scope that the harness leaves alone. |
 | `key_managed_paths` | Lists the paths of one scope whose keys the harness manages. |
@@ -58,6 +64,18 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
     def target_path(self, kind: FileKind, name: str, scope: AiToolScope) -> str: ...
 
     def files(self, config: HarnessConfig, scope: AiToolScope) -> List[FileSpec]: ...
+
+    def commands(self) -> HarnessCommandCatalog: ...
+
+    def command_form(self) -> Optional[FileKind]: ...
+
+    def command_templates(self) -> List[Template]: ...
+
+    def command_files(self, scope: AiToolScope) -> List[FileSpec]: ...
+
+    def command_paths(self, command: HarnessCommand, scope: AiToolScope) -> List[str]: ...
+
+    def templates(self) -> List[Template]: ...
 
     def tool_folders(self, scope: AiToolScope) -> List[str]: ...
 
@@ -113,6 +131,13 @@ The class declares each lack in `LACKS` as a capability, what replaces it and a 
 of the CI. `lacks()` returns them, and the report of `hscaffold doctor` prints each one with its replacement. A
 capability that the adapter neither implements nor lists as a lack fails the contract suite.
 
+## Command skills
+
+Every harness command a person runs is a skill of each tool
+([REQ-T13-10](../../specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-10-every-harness-command-is-a-skill-of-each-ai-coding-tool.md)).
+A tool with no skills gets custom commands, and a tool with neither reports a lack of skills through `lacks()`. An
+adapter with templates of its own overrides `templates()` and returns them followed by `command_templates()`.
+
 ## Models
 
 The models the operations take and return. Each is a Pydantic model of the engine's models layer.
@@ -123,6 +148,9 @@ The models the operations take and return. Each is a Pydantic model of the engin
 | `AgentOutput` | `hscaffold.model.extension.adapter.ai.run.output.output` |
 | `AgentRequest` | `hscaffold.model.extension.adapter.ai.run.request.request` |
 | `FileSpec` | `hscaffold.model.extension.adapter.ai.file.spec.spec` |
+| `HarnessCommand` | `hscaffold.model.core.skill.command.command` |
+| `HarnessCommandCatalog` | `hscaffold.model.core.skill.catalog.catalog` |
+| `Template` | `hscaffold.model.core.file.template.template` |
 | `HeadlessCommand` | `hscaffold.model.extension.adapter.ai.headless.command.command` |
 | `Lack` | `hscaffold.model.extension.adapter.ai.lack.lack` |
 | `ScopeSpec` | `hscaffold.model.extension.adapter.ai.scope.spec.spec` |

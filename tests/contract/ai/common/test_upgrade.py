@@ -23,7 +23,23 @@ ENVIRONMENT = {"NO_COLOR": "1", "COLUMNS": "120", "TERM": "dumb"}
 START = "<!-- hscaffold:rules:start -->"
 END = "<!-- hscaffold:rules:end -->"
 SKILLS = ("hscaffold", "board", "interview", "release", "ticket-plan", "ticket-run")
-WRITTEN = ["AGENTS.md", *[f".agents/skills/{name}/SKILL.md" for name in SKILLS]]
+COMMAND_SKILLS = (
+    "tickets-open",
+    "tickets-plan",
+    "tickets-approve",
+    "tickets-run",
+    "board-show",
+    "board-create",
+    "board-publish",
+    "board-branches",
+    "board-prune",
+    "board-release",
+    "claim-take",
+    "claim-handover",
+    "claim-release",
+    "claim-idle",
+)
+WRITTEN = ["AGENTS.md", *[f".agents/skills/{name}/SKILL.md" for name in (*SKILLS, *COMMAND_SKILLS)]]
 
 
 class TestCommonLayerUpgrade:
@@ -80,7 +96,7 @@ class TestCommonLayerUpgrade:
                 out[managed.path] = (data, managed.tool)
         return out
 
-    def test_an_upgrade_of_the_common_layer_writes_agents_md_and_the_six_skills_and_lists_them(
+    def test_an_upgrade_of_the_common_layer_writes_agents_md_and_every_skill_and_lists_them(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         project = self._project(tmp_path, ["agents-md"])

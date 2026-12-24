@@ -44,6 +44,12 @@ declares 17 files, listed in [`CursorAdapter`](cursor.py):
 - `.grok/` for the `grok` command line: a rule, three skills (`hscaffold`, `interview` and `rule-add`), the hooks of
   `hooks/hscaffold.json` and the settings of `config.toml`.
 
+Each person command of the harness is also a skill of both surfaces: `.cursor/skills/<name>/SKILL.md` for the editor and
+`.grok/skills/<name>/SKILL.md` for `grok`, so fourteen commands make 28 more files, two copies each
+([REQ-T13-10](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-10-every-harness-command-is-a-skill-of-each-ai-coding-tool.md)).
+They are listed by `command_files()` from the shared templates of [`conf/templates/adapter/ai/command/`](../../../../conf/templates/adapter/ai/command/),
+not in `TEMPLATES`: `_command_names()` gives the copies `cursor-<name>` and `grok-<name>`, and each template id is `cursor-command-` followed by the copy: `cursor-command-cursor-<name>` and `cursor-command-grok-<name>`.
+
 The contents of those files are the templates of the [`conf/templates/adapter/ai/cursor/`](../../../../conf/templates/adapter/ai/cursor/) folder. Its
 The catalogue `adapter.ai.cursor.templates` of [`app.yaml`](../../../../conf/app.yaml) lists each one with its identifier, version, path, kind and whether it is
 written only in a repository (`repository-only`). The adapter declares the same paths in `TEMPLATES`, and its tests keep the two
@@ -66,7 +72,7 @@ and the requirement that [Cursor is configured](../../../../../../docs/specs/03-
   repository, never for the global scope of the person's machine. A request for the global scope is refused, and the
   error names the project scope as the one supported.
 - **Every chosen tool is configured fully** ([REQ-T13-09](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-09-every-chosen-ai-coding-tool-is-configured-fully.md)).
-  The 17 files cover the editor, the command line and the shared instructions, so no surface is left out.
+  The 17 files and the 28 command skills cover the editor, the command line and the shared instructions, so no surface is left out.
 - **A managed file belongs to the tool** ([BR-F3-01](../../../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-01-a-managed-file-belongs-to-the-tool.md)).
   The engine installs the files listed here, and only those.
 - **What belongs to one repository never goes to the global scope** ([BR-F3-05](../../../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-05-what-belongs-to-one-repository-never-goes-to-the-global-scope.md)).
@@ -198,6 +204,7 @@ has no global scope, so each file is written at the project scope only. "Reposit
 | [`grok/skills/interview/SKILL.md`](../../../../conf/templates/adapter/ai/cursor/grok/skills/interview/SKILL.md) | `grok-skill-interview` | Skill | `.grok/skills/interview/SKILL.md` | No | The same interview text as the editor's, byte for byte |
 | [`cursor/skills/rule-add/SKILL.md`](../../../../conf/templates/adapter/ai/cursor/cursor/skills/rule-add/SKILL.md) | `cursor-skill-rule-add` | Skill | `.cursor/skills/rule-add/SKILL.md` | No | Add a rule from the chat, proved on a broken and a clean example before the person approves it |
 | [`grok/skills/rule-add/SKILL.md`](../../../../conf/templates/adapter/ai/cursor/grok/skills/rule-add/SKILL.md) | `grok-skill-rule-add` | Skill | `.grok/skills/rule-add/SKILL.md` | No | The same text, for `grok` |
+| [`command/<name>.md`](../../../../conf/templates/adapter/ai/command/) (14, shared, each written twice) | `cursor-command-cursor-<name>`, `cursor-command-grok-<name>` (not in `TEMPLATES`) | Skill | `.cursor/skills/<name>/SKILL.md` and `.grok/skills/<name>/SKILL.md` | No | The skill of one person command: the one command line `hscaffold <words> <arguments>` it runs, with the output shown in the chat |
 | [`cursor/commands/ticket-plan.md`](../../../../conf/templates/adapter/ai/cursor/cursor/commands/ticket-plan.md) | `cursor-command-ticket-plan` | Command | `.cursor/commands/ticket-plan.md` | No | Read the ticket and the specifications it links, write its plan as a graph of tasks, and stop for the person's approval |
 | [`cursor/commands/ticket-run.md`](../../../../conf/templates/adapter/ai/cursor/cursor/commands/ticket-run.md) | `cursor-command-ticket-run` | Command | `.cursor/commands/ticket-run.md` | No | Run the approved plan wave by wave, each task changing only its own files, and stop for the person's code review without committing or pushing |
 | [`cursor/hooks.json`](../../../../conf/templates/adapter/ai/cursor/cursor/hooks.json) | `cursor-hooks` | Hook | `.cursor/hooks.json` | Yes | `beforeShellExecution` runs `hscaffold hook guard-git` and `hscaffold hook guard-confirm`, both failing closed, `afterFileEdit` runs `format-edited`, `stop` runs `check-touched` |

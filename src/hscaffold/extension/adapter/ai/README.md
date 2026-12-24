@@ -94,6 +94,10 @@ The adapters keep the harness the same whichever tool a team chooses, and keep e
   ([TKT-7](../../../../../docs/harness/rules/tkt-7.md)).
 - **An agent never takes a forbidden action.** Each adapter lists the actions an agent never takes, such as a commit, a
   merge, a push or a release, and the base class returns that list. Nothing enforces it yet.
+- **Every harness command is a skill** ([REQ-T13-10](../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-10-every-harness-command-is-a-skill-of-each-ai-coding-tool.md)).
+  Each person command of the catalogue (`harness-commands` of [`app.yaml`](../../../conf/app.yaml), fourteen today) is
+  written in the form the tool offers: a skill, or else a custom command. A tool with neither has the command
+  listed as a lack of the `skills` capability, with the replacement and message of `COMMAND_LACK` ([REQ-T05-07](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)).
 - **What belongs to one repository stays there** ([BR-F3-05](../../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-05-what-belongs-to-one-repository-never-goes-to-the-global-scope.md)),
   and the adapter says which scopes a tool supports.
 
@@ -224,6 +228,11 @@ method is the base class's.
 | `headless_command(request)` | The `HeadlessCommand` of one request, built with the executable found on the `PATH` and the model of the request's tier | `SEAdapterHeadlessUnavailable` without the `HEADLESS` capability or without the executable |
 | `read_output(stdout, stderr, exit_code)` | The `AgentOutput` read by the adapter's reader | `SEAdapterOutputUnreadable` |
 | `forbidden_actions()` | A copy of `FORBIDDEN_ACTIONS` | Nothing |
+| `commands()` | The catalogue of the harness commands, read once from `harness-commands` of `app.yaml` | `SESkillCatalogInvalid` |
+| `command_form()` | `SKILL` when the tool has the skills capability and a project skill kind, else `COMMAND` under the same test, else `None` | Nothing |
+| `command_files(scope)` | One `FileSpec` per copy of each person command, at the form's path, from the template `<tool>-command-<copy>`; empty when the tool has no form or the scope does not hold it | `SEAdapterScopeUnsupported`, `SESkillCatalogInvalid` |
+| `command_paths(command, scope)` | The relative paths of the copies of one command's skill, listed in the catalogue or not | `SEAdapterScopeUnsupported` |
+| `command_templates()` | One `Template` per copy of each person command, from the shared folder `conf/templates/adapter/ai/command/<name>.md` | `SESkillCatalogInvalid` |
 | `check_available()` (async) | A `ToolAvailability`: installed or not, the version when readable, and whether the tool has a headless mode. A missing executable is a result, not an error | Nothing: an `OSError` while reading the version leaves the version empty |
 
 The protected helpers an adapter relies on: `_target_path` and `_headless_command` (abstract, one per adapter),
@@ -232,7 +241,27 @@ The protected helpers an adapter relies on: `_target_path` and `_headless_comman
 `_turn_arguments(request)` (the argument templates filled in, empty when the request sets nothing or the capability is
 missing), `_headless(arguments, request, stdin_text)` (the `HeadlessCommand` run in the request's worktree with an empty
 environment), `_unsupported(kind, scope)`, `_templates_folder()` (the adapter's folder of `conf/templates/adapter/ai/<tool>/` for a shipped adapter, the `templates/` folder beside the module of a third-party one),
-`_resolve_executable()` (a lookup on the `PATH`) and the async `_version(executable)`.
+`_resolve_executable()` (a lookup on the `PATH`), `_command_names(command)` (the file names of the copies of one command's
+skill, the command's name alone by default; Cursor writes two copies) and the async `_version(executable)`.
+
+### The command skills
+
+Every person command of the harness is a skill of each tool that has the form, so a person runs it from the tool's chat
+(D40). The shared templates are in [`conf/templates/adapter/ai/command/`](../../../conf/templates/adapter/ai/command/),
+one `<name>.md` per command (`tickets-approve.md`, `board-show.md`...). Each holds the front matter and the one command
+line the skill runs, with the arguments passed through. The base class writes the copies, so no adapter repeats the list.
+
+| Adapter | Form | Project scope | Global scope | Copies per command |
+| --- | --- | --- | --- | --- |
+| [`claude/`](claude/README.md) | Skill | `.claude/skills/<name>/SKILL.md` | `~/.claude/skills/<name>/SKILL.md` | 1 |
+| [`codex/`](codex/README.md) | Skill | `.agents/skills/<name>/SKILL.md` | Not declared | 1 |
+| [`cursor/`](cursor/README.md) | Skill | `.cursor/skills/<name>/SKILL.md` and `.grok/skills/<name>/SKILL.md` | Not declared | 2 |
+| [`common/`](common/README.md) | Skill | `.agents/skills/<name>/SKILL.md`, without the paths the layer leaves | Not declared | 1 |
+
+A tool that offers neither form has the commands listed as a lack of the `skills` capability, with the replacement and
+message of `COMMAND_LACK`, so no command is dropped silently.
+
+### The readers of a headless run
 
 ### The readers of a headless run
 

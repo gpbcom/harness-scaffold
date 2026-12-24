@@ -53,7 +53,8 @@ the interface of AI coding tool adapters, [I-T05-01](../../../../../../docs/spec
   hooks and headless runs, and for each one says what the project does instead
   ([REQ-T05-07](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)).
 - **Every command is a skill.** The six skills (`hscaffold`, `board`, `interview`, `release`, `ticket-plan` and
-  `ticket-run`) are the commands of the harness, as [REQ-T13-10](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-10-every-harness-command-is-a-skill-of-each-ai-coding-tool.md) asks.
+  `ticket-run`) are the commands of the harness, and each person command of the catalogue has its own skill too, as
+  [REQ-T13-10](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-10-every-harness-command-is-a-skill-of-each-ai-coding-tool.md) asks.
 - **The instructions stay under their budget.** The rules are written into `AGENTS.md` between the rule markers, and
   the file may hold at most 12,000 UTF-8 bytes. A rule that does not fit is left out, and the block says which ones
   ([BR-F7-02](../../../../../../docs/specs/02-functional/f07-rules-and-enforcement/business-rules/br-f7-02-what-every-session-loads-stays-under-its-byte-budget.md)).
@@ -69,7 +70,7 @@ flowchart TD
     lookup --> full["Full adapters of the same scope"]
     full --> leave["AgentsMdAdapter.leave: the paths they write"]
     leave --> layer
-    layer --> files["Seven files: AGENTS.md and six skills"]
+    layer --> files["AGENTS.md, six skills and fourteen command skills"]
     layer --> templates["conf/templates/adapter/ai/common/"]
     templates --> files
     layer --> rules["AgentsMdRuleLayout: block in AGENTS.md, 12,000 bytes"]
@@ -85,7 +86,9 @@ flowchart TD
    layout (`rule_layout()` returns nothing).
 3. **The layer names its files.** `AgentsMdAdapter._entries()` lists the instructions file, `AGENTS.md`, and one skill
    per name of `SKILL_NAMES`, each with its template id. `AgentsMdAdapter._target_path()` gives `AGENTS.md` and
-   `.agents/skills/<name>/SKILL.md`, and raises `SEAdapterKindUnsupported` for any other kind.
+   `.agents/skills/<name>/SKILL.md`, and raises `SEAdapterKindUnsupported` for any other kind. Then `command_files()`
+   adds one skill per person command, at `.agents/skills/<name>/SKILL.md`, and drops the paths the full adapters of the
+   scope write.
 4. **The templates are read in place.** `AgentsMdAdapter.templates()` returns one `Template` per file, found in
    [`conf/templates/adapter/ai/common/`](../../../../conf/templates/adapter/ai/common), at the template version of
    the layer.
@@ -108,6 +111,7 @@ flowchart TD
 | [`skills/release/SKILL.md`](../../../../conf/templates/adapter/ai/common/skills/release/SKILL.md) | `.agents/skills/release/SKILL.md` | The skill that runs the release command of `hscaffold`, when this version has one |
 | [`skills/ticket-plan/SKILL.md`](../../../../conf/templates/adapter/ai/common/skills/ticket-plan/SKILL.md) | `.agents/skills/ticket-plan/SKILL.md` | The skill that runs `hscaffold ticket plan <ID>` for a ticket |
 | [`skills/ticket-run/SKILL.md`](../../../../conf/templates/adapter/ai/common/skills/ticket-run/SKILL.md) | `.agents/skills/ticket-run/SKILL.md` | The skill that runs `hscaffold ticket run <ID>` for a ticket |
+| [`command/<name>.md`](../../../../conf/templates/adapter/ai/command/) (14, shared) | `.agents/skills/<name>/SKILL.md` | The skill of one person command: the one command line `hscaffold <words> <arguments>` it runs, with the output shown in the chat |
 
 ### What the layer lacks
 

@@ -27,10 +27,15 @@ class TestAgentsMdAdapter:
     contract = AiAdapterContract()
     NAMES = ("hscaffold", "board", "interview", "release", "ticket-plan", "ticket-run")
 
+    def _command_names(self) -> List[str]:
+        return [command.name for command in AgentsMdAdapter().commands().person_commands()]
+
     def _expected(self) -> List[Tuple[FileKind, str, str]]:
         found = [(FileKind.INSTRUCTIONS, "AGENTS.md", "agents-md-instructions")]
         for name in self.NAMES:
             found.append((FileKind.SKILL, f".agents/skills/{name}/SKILL.md", f"agents-md-skill-{name}"))
+        for name in self._command_names():
+            found.append((FileKind.SKILL, f".agents/skills/{name}/SKILL.md", f"agents-md-command-{name}"))
         return found
 
     def _listed(self, adapter: AgentsMdAdapter, config: HarnessConfig) -> List[Tuple[FileKind, str, str]]:
@@ -70,7 +75,7 @@ class TestAgentsMdAdapter:
     def test_the_interface_version_is_one(self) -> None:
         self.contract.check_interface_version(AgentsMdAdapter())
 
-    def test_the_project_files_are_the_instructions_then_each_skill(self, harness_config: HarnessConfig) -> None:
+    def test_the_project_files_are_the_instructions_then_the_skills(self, harness_config: HarnessConfig) -> None:
         assert self._listed(AgentsMdAdapter(), harness_config) == self._expected()
 
     def test_every_file_is_version_one_and_not_repository_only(self, harness_config: HarnessConfig) -> None:
@@ -101,11 +106,13 @@ class TestAgentsMdAdapter:
         assert {template.version for template in templates} == {"1"}
 
     def test_the_template_paths_are_below_the_folder_of_the_interface(self) -> None:
-        folder = Path(hscaffold.__file__).resolve().parent / "conf" / "templates" / "adapter" / "ai" / "common"
+        root = Path(hscaffold.__file__).resolve().parent / "conf" / "templates" / "adapter" / "ai"
+        folder = root / "common"
 
         paths = [template.path.resolve() for template in AgentsMdAdapter().templates()]
 
         expected = [folder / "AGENTS.md"] + [folder / "skills" / name / "SKILL.md" for name in self.NAMES]
+        expected += [root / "command" / f"{name}.md" for name in self._command_names()]
         assert paths == expected
 
     def test_nothing_is_left_at_construction(self) -> None:

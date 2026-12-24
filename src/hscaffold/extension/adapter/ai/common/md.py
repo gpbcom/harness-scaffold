@@ -44,6 +44,8 @@ class AgentsMdAdapter(AiToolAdapter[AgentsMdOutputReader]):
         logger (Logger): Logger instance.
 
     Notes:
+        - Beside its own skills, it lists one skill per harness command a person runs, at
+          ``.agents/skills/<command>/SKILL.md``.
         - No class of another adapter is imported: the layer is a model of ``CodexAdapter``, never a user of it.
         - The class is not registered in ``pyproject.toml``: the lookup finds it.
     """
@@ -253,16 +255,37 @@ class AgentsMdAdapter(AiToolAdapter[AgentsMdOutputReader]):
             return None
         return AgentsMdRuleLayout()
 
+    def command_files(self, scope: AiToolScope) -> List[FileSpec]:
+        """List the files of the command skills at one scope, without the paths a full adapter writes.
+
+        Args:
+            scope (AiToolScope): The scope to generate for.
+
+        Returns:
+            List[FileSpec]: The files of the base, without those of ``left_paths``.
+
+        Raises:
+            SEAdapterScopeUnsupported: When the layer does not declare the scope.
+            SESkillCatalogInvalid: When the catalogue of the harness commands is invalid.
+        """
+        specs = [spec for spec in super().command_files(scope) if spec.path not in self.left_paths]
+        self.logger.debug("The common layer keeps %d command files.", len(specs))
+        return specs
+
     def templates(self) -> List[Template]:
         """List the templates of the adapter, in the order of its files, whatever is left.
 
         Returns:
-            List[Template]: One template per file.
+            List[Template]: One template per file, then those of the command skills.
+
+        Raises:
+            SESkillCatalogInvalid: When the catalogue of the harness commands is invalid.
         """
         folder = self._templates_folder()
         found = [
             Template(id=template, version=self.TEMPLATE_VERSION, path=folder / file)
             for _, _, template, file in self._entries()
         ]
+        found.extend(self.command_templates())
         self.logger.debug("The common layer holds %d templates.", len(found))
         return found

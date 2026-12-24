@@ -1,0 +1,722 @@
+# 🧭 Planner facts: T6.13
+
+Written by `.claude/scripts/tickets/planning/planner_facts.py` on `0ede8e7f6` before the planner ran (LV-P0-06, TKT-3). The planner uses them as they are and does not search for them again.
+
+## 🔒 Open tickets and the files they hold (file lock, TKT-16)
+
+A task of this plan that changes one of these files, or a file under one of these folders, makes the ticket wait for its holder: plan around them.
+
+- **T5.26** (open): `src/hscaffold/extension/adapter/ai/open/__init__.py`, `src/hscaffold/extension/adapter/ai/open/agent/README.md`, `src/hscaffold/extension/adapter/ai/open/agent/__init__.py`, `src/hscaffold/extension/adapter/ai/open/agent/agent.py`, `tests/extension/adapter/ai/open/agent/stand_in_tool.py`, `tests/extension/adapter/ai/open/agent/test_command.py`, `tests/extension/adapter/ai/open/agent/test_contract.py`, `tests/extension/adapter/ai/open/agent/test_provider.py`
+- **T6.14** (open): `src/hscaffold/command/board/board.py`, `src/hscaffold/command/board/sync/README.md`, `src/hscaffold/command/board/sync/__init__.py`, `src/hscaffold/command/board/sync/sync.py`, `src/hscaffold/module/board/README.md`, `src/hscaffold/module/board/move/exception/__init__.py`, `src/hscaffold/module/board/move/exception/board_move_errors.py`, `src/hscaffold/module/board/move/move.py`, `src/hscaffold/module/board/move/pace/__init__.py`, `src/hscaffold/module/board/move/pace/pace.py`, `src/hscaffold/module/board/move/waiting/__init__.py`, `src/hscaffold/module/board/move/waiting/waiting.py`, `src/hscaffold/module/board/sync/__init__.py`, `src/hscaffold/module/board/sync/card/__init__.py`, `src/hscaffold/module/board/sync/card/card.py`, `src/hscaffold/module/board/sync/exception/__init__.py`, `src/hscaffold/module/board/sync/exception/board_sync_errors.py`, `src/hscaffold/module/board/sync/state/__init__.py`, `src/hscaffold/module/board/sync/state/state.py`, `src/hscaffold/module/board/sync/sync.py`, `tests/command/board/sync/test_sync.py`, `tests/module/board/move/exception/test_board_move_errors.py`, `tests/module/board/move/move/waiting/conftest.py`, `tests/module/board/move/move/waiting/stand_in_paced.py`, `tests/module/board/move/move/waiting/test_pending.py`, `tests/module/board/move/move/waiting/test_ready.py`, `tests/module/board/move/move/waiting/test_spacing.py`, `tests/module/board/move/move/waiting/test_tracked.py`, `tests/module/board/move/pace/test_pace.py`, `tests/module/board/move/waiting/test_waiting.py`, `tests/module/board/sync/card/test_card.py`, `tests/module/board/sync/exception/test_board_sync_errors.py`, `tests/module/board/sync/state/conftest.py`, `tests/module/board/sync/state/test_state.py`, `tests/module/board/sync/sync/conftest.py`, `tests/module/board/sync/sync/test_close.py`, `tests/module/board/sync/sync/test_dry_run.py`, `tests/module/board/sync/sync/test_repair.py`, `tests/module/board/sync/sync/test_second_run.py`, `tests/module/board/sync/sync/test_tool.py`
+- **T7.05** (open): `.github/workflows/README.md`, `.github/workflows/package-pypi.yml`, `.github/workflows/package-winget-scoop.yml`, `.github/workflows/release.yml`, `AGENT.md`, `packaging/README.md`, `packaging/freeze/registry_listing_entry.py`, `packaging/homebrew/README.md`, `packaging/homebrew/formula.py`, `packaging/pypi/environment.py`, `packaging/pypi/metadata.py`, `packaging/release/summary.py`, `packaging/scoop/manifest.py`, `packaging/winget/manifest.py`, `src/hscaffold/engine/managed/README.md`, `src/hscaffold/engine/managed/file/settings/settings.py`, `src/hscaffold/engine/orchestrator/README.md`, `src/hscaffold/engine/orchestrator/limit/credit/check.py`, `src/hscaffold/engine/orchestrator/routing/routing.py`, `src/hscaffold/engine/orchestrator/run/journal/journal.py`, `src/hscaffold/engine/orchestrator/run/journal/resume/resume.py`, `src/hscaffold/engine/orchestrator/run/progress/deadlock/deadlock.py`, `src/hscaffold/engine/orchestrator/run/progress/state/state.py`, `src/hscaffold/extension/adapter/ai/hook.py`, `src/hscaffold/extension/adapter/git/github/README.md`, `src/hscaffold/extension/adapter/git/github/github.py`, `src/hscaffold/extension/adapter/git/github/reader/reader.py`, `src/hscaffold/extension/adapter/pm/github/README.md`, `src/hscaffold/extension/adapter/pm/github/client/client.py`, `src/hscaffold/extension/adapter/pm/github/github.py`, `src/hscaffold/extension/adapter/pm/gitlab/README.md`, `src/hscaffold/extension/adapter/pm/gitlab/assignee/assignee.py`, `src/hscaffold/extension/adapter/pm/gitlab/board/board.py`, `src/hscaffold/extension/adapter/pm/gitlab/client/client.py`, `src/hscaffold/extension/adapter/pm/gitlab/gitlab.py`, `src/hscaffold/extension/adapter/pm/gitlab/link/link.py`, `src/hscaffold/extension/adapter/pm/gitlab/reader/reader.py`, `src/hscaffold/extension/adapter/pm/jira/README.md`, `src/hscaffold/extension/adapter/pm/jira/jira.py`, `src/hscaffold/extension/adapter/pm/jira/reader/reader.py`, `src/hscaffold/extension/adapter/pm/linear/README.md`, `src/hscaffold/extension/adapter/pm/linear/client/client.py`, `src/hscaffold/extension/adapter/pm/linear/linear.py`, `src/hscaffold/extension/adapter/pm/linear/reader/reader.py`, `src/hscaffold/extension/adapter/pm/notion/README.md`, `src/hscaffold/extension/adapter/pm/notion/client/client.py`, `src/hscaffold/extension/adapter/pm/notion/notion.py`, `src/hscaffold/extension/adapter/pm/notion/reader/reader.py`, `src/hscaffold/extension/adapter/pm/trello/README.md`, `src/hscaffold/extension/adapter/pm/trello/reader/reader.py`, `src/hscaffold/extension/adapter/pm/trello/trello.py`, `src/hscaffold/model/core/config/README.md`, `src/hscaffold/model/core/config/harness/config/config.py`, `src/hscaffold/model/core/config/language/toolchain/__init__.py`, `src/hscaffold/model/core/config/language/toolchain/exception/__init__.py`, `src/hscaffold/model/core/config/language/toolchain/exception/pack_toolchains_exceptions.py`, `src/hscaffold/model/core/config/language/toolchain/toolchain.py`, `src/hscaffold/model/core/config/team/approver/approver.py`, `src/hscaffold/model/core/config/team/config.py`, `src/hscaffold/model/core/config/team/step/`, `src/hscaffold/model/core/packaging/__init__.py`, `src/hscaffold/model/core/packaging/freeze/__init__.py`, `src/hscaffold/model/core/packaging/freeze/listing/`, `src/hscaffold/model/core/packaging/homebrew/__init__.py`, `src/hscaffold/model/core/packaging/homebrew/archive/`, `src/hscaffold/model/core/packaging/pypi/__init__.py`, `src/hscaffold/model/core/packaging/pypi/header/`, `src/hscaffold/model/core/packaging/pypi/script/`, `src/hscaffold/model/core/packaging/release/__init__.py`, `src/hscaffold/model/core/packaging/release/state/`, `src/hscaffold/model/core/packaging/scoop/__init__.py`, `src/hscaffold/model/core/packaging/scoop/architecture/`, `src/hscaffold/model/core/packaging/scoop/document/`, `src/hscaffold/model/core/packaging/scoop/installer/`, `src/hscaffold/model/core/packaging/winget/__init__.py`, `src/hscaffold/model/core/packaging/winget/file/`, `src/hscaffold/model/engine/orchestrator/README.md`, `src/hscaffold/model/engine/orchestrator/routing/__init__.py`, `src/hscaffold/model/engine/orchestrator/routing/route/`, `src/hscaffold/model/engine/orchestrator/run/journal/README.md`, `src/hscaffold/model/engine/orchestrator/run/journal/digest/__init__.py`, `src/hscaffold/model/engine/orchestrator/run/journal/digest/digest.py`, `src/hscaffold/model/engine/orchestrator/run/journal/digest/exception/__init__.py`, `src/hscaffold/model/engine/orchestrator/run/journal/digest/exception/task_digest_exceptions.py`, `src/hscaffold/model/engine/orchestrator/run/progress/README.md`, `src/hscaffold/model/engine/orchestrator/run/progress/partner/`, `src/hscaffold/model/extension/adapter/pm/README.md`, `src/hscaffold/model/extension/adapter/pm/github/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/answer.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/mutation/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/mutation/assignee/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/mutation/assignee/addition/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/mutation/assignee/addition/addition.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/mutation/assignee/addition/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/mutation/assignee/addition/exception/add_assignees_answer_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/mutation/assignee/removal/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/mutation/assignee/removal/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/mutation/assignee/removal/exception/remove_assignees_answer_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/mutation/assignee/removal/removal.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/mutation/issue/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/mutation/issue/closure/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/mutation/issue/closure/closure.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/mutation/issue/closure/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/mutation/issue/closure/exception/close_issue_answer_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/mutation/issue/creation/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/mutation/issue/creation/creation.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/mutation/issue/creation/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/mutation/issue/creation/exception/create_issue_answer_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/mutation/issue/subissue/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/mutation/issue/subissue/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/mutation/issue/subissue/exception/add_sub_issue_answer_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/mutation/issue/subissue/subissue.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/mutation/issue/update/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/mutation/issue/update/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/mutation/issue/update/exception/update_issue_answer_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/mutation/issue/update/update.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/mutation/label/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/mutation/label/creation/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/mutation/label/creation/creation.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/mutation/label/creation/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/mutation/label/creation/exception/create_label_answer_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/mutation/label/removal/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/mutation/label/removal/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/mutation/label/removal/exception/remove_labels_answer_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/mutation/label/removal/removal.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/mutation/project/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/mutation/project/creation/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/mutation/project/creation/creation.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/mutation/project/creation/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/mutation/project/creation/exception/create_project_answer_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/mutation/project/item/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/mutation/project/item/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/mutation/project/item/exception/add_project_item_answer_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/mutation/project/item/item.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/mutation/project/status/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/mutation/project/status/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/mutation/project/status/exception/set_status_answer_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/mutation/project/status/status.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/query/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/query/issue/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/query/issue/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/query/issue/exception/issue_answer_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/query/issue/issue.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/query/project/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/query/project/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/query/project/exception/projects_answer_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/query/project/item/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/query/project/item/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/query/project/item/exception/project_items_answer_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/query/project/item/item.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/query/project/project.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/query/repository/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/query/repository/backlog/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/query/repository/backlog/backlog.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/query/repository/backlog/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/query/repository/backlog/exception/repository_issues_answer_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/query/repository/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/query/repository/exception/repository_answer_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/query/repository/repository.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/query/user/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/query/user/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/query/user/exception/user_answer_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/query/user/user.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/query/viewer/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/query/viewer/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/query/viewer/exception/viewer_answer_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/github/answer/query/viewer/viewer.py`, `src/hscaffold/model/extension/adapter/pm/github/comment/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/comment/comment.py`, `src/hscaffold/model/extension/adapter/pm/github/comment/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/comment/exception/comment_resource_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/github/milestone/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/milestone/enums.py`, `src/hscaffold/model/extension/adapter/pm/github/milestone/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/milestone/exception/milestone_resource_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/github/milestone/milestone.py`, `src/hscaffold/model/extension/adapter/pm/github/model.py`, `src/hscaffold/model/extension/adapter/pm/github/node/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/node/connection/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/node/connection/connection.py`, `src/hscaffold/model/extension/adapter/pm/github/node/connection/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/node/connection/exception/node_connection_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/github/node/issue/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/node/issue/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/node/issue/exception/issue_node_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/github/node/issue/issue.py`, `src/hscaffold/model/extension/adapter/pm/github/node/issue/milestone/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/node/issue/milestone/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/node/issue/milestone/exception/milestone_node_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/github/node/issue/milestone/milestone.py`, `src/hscaffold/model/extension/adapter/pm/github/node/issue/parent/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/node/issue/parent/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/node/issue/parent/exception/parent_node_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/github/node/issue/parent/parent.py`, `src/hscaffold/model/extension/adapter/pm/github/node/issue/placement/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/node/issue/placement/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/node/issue/placement/exception/placement_node_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/github/node/issue/placement/placement.py`, `src/hscaffold/model/extension/adapter/pm/github/node/label/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/node/label/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/node/label/exception/label_node_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/github/node/label/label.py`, `src/hscaffold/model/extension/adapter/pm/github/node/page/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/node/page/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/node/page/exception/node_page_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/github/node/page/info/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/node/page/info/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/node/page/info/exception/page_info_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/github/node/page/info/info.py`, `src/hscaffold/model/extension/adapter/pm/github/node/page/page.py`, `src/hscaffold/model/extension/adapter/pm/github/node/project/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/node/project/board/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/node/project/board/board.py`, `src/hscaffold/model/extension/adapter/pm/github/node/project/board/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/node/project/board/exception/board_node_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/github/node/project/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/node/project/exception/project_node_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/github/node/project/field/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/node/project/field/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/node/project/field/exception/status_field_node_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/github/node/project/field/field.py`, `src/hscaffold/model/extension/adapter/pm/github/node/project/field/option/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/node/project/field/option/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/node/project/field/option/exception/status_option_node_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/github/node/project/field/option/option.py`, `src/hscaffold/model/extension/adapter/pm/github/node/project/item/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/node/project/item/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/node/project/item/exception/project_item_node_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/github/node/project/item/item.py`, `src/hscaffold/model/extension/adapter/pm/github/node/project/owner/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/node/project/owner/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/node/project/owner/exception/project_owner_node_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/github/node/project/owner/owner.py`, `src/hscaffold/model/extension/adapter/pm/github/node/project/project.py`, `src/hscaffold/model/extension/adapter/pm/github/node/reference/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/node/reference/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/node/reference/exception/reference_node_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/github/node/reference/reference.py`, `src/hscaffold/model/extension/adapter/pm/github/node/repository/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/node/repository/backlog/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/node/repository/backlog/backlog.py`, `src/hscaffold/model/extension/adapter/pm/github/node/repository/backlog/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/node/repository/backlog/exception/backlog_node_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/github/node/repository/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/node/repository/exception/repository_node_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/github/node/repository/repository.py`, `src/hscaffold/model/extension/adapter/pm/github/node/status/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/node/status/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/node/status/exception/status_value_node_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/github/node/status/status.py`, `src/hscaffold/model/extension/adapter/pm/github/node/user/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/node/user/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/node/user/exception/user_node_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/github/node/user/user.py`, `src/hscaffold/model/extension/adapter/pm/github/payload/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/payload/assignable/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/payload/assignable/assignable.py`, `src/hscaffold/model/extension/adapter/pm/github/payload/assignable/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/payload/assignable/exception/assignable_payload_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/github/payload/issue/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/payload/issue/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/payload/issue/exception/issue_payload_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/github/payload/issue/issue.py`, `src/hscaffold/model/extension/adapter/pm/github/payload/item/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/payload/item/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/payload/item/exception/item_payload_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/github/payload/item/item.py`, `src/hscaffold/model/extension/adapter/pm/github/payload/label/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/payload/label/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/payload/label/exception/label_payload_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/github/payload/label/label.py`, `src/hscaffold/model/extension/adapter/pm/github/payload/mutation/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/payload/mutation/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/payload/mutation/exception/mutation_payload_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/github/payload/mutation/mutation.py`, `src/hscaffold/model/extension/adapter/pm/github/payload/project/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/payload/project/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/payload/project/exception/project_payload_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/github/payload/project/project.py`, `src/hscaffold/model/extension/adapter/pm/github/payload/status/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/payload/status/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/payload/status/exception/status_payload_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/github/payload/status/status.py`, `src/hscaffold/model/extension/adapter/pm/github/payload/subissue/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/payload/subissue/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/github/payload/subissue/exception/sub_issue_payload_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/github/payload/subissue/subissue.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/__init__.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/board/__init__.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/board/board.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/board/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/board/exception/git_lab_board_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/board/exception/gitlab_board_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/board/list/__init__.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/board/list/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/board/list/exception/git_lab_board_list_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/board/list/exception/gitlab_board_list_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/board/list/list.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/epic/__init__.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/epic/epic.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/epic/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/epic/exception/git_lab_epic_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/epic/exception/gitlab_epic_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/issue/__init__.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/issue/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/issue/exception/git_lab_issue_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/issue/exception/gitlab_issue_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/issue/issue.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/label/__init__.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/label/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/label/exception/git_lab_label_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/label/exception/gitlab_label_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/label/label.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/link/__init__.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/link/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/link/exception/git_lab_issue_link_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/link/exception/gitlab_issue_link_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/link/link.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/milestone/__init__.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/milestone/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/milestone/exception/git_lab_milestone_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/milestone/exception/gitlab_milestone_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/milestone/milestone.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/project/__init__.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/project/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/project/exception/git_lab_project_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/project/exception/gitlab_project_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/project/project.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/token/__init__.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/token/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/token/exception/git_lab_access_token_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/token/exception/gitlab_access_token_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/token/token.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/user/__init__.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/user/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/user/exception/git_lab_user_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/user/exception/gitlab_user_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/gitlab/user/user.py`, `src/hscaffold/model/extension/adapter/pm/linear/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/account/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/account/account.py`, `src/hscaffold/model/extension/adapter/pm/linear/account/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/account/exception/linear_account_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/linear/account/user/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/account/user/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/account/user/exception/linear_user_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/linear/account/user/user.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/answer.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/issue/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/issue/create/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/issue/create/create.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/issue/create/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/issue/create/exception/linear_issue_create_answer_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/issue/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/issue/exception/linear_issue_answer_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/issue/issue.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/issue/label/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/issue/label/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/issue/label/exception/linear_issue_label_create_answer_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/issue/label/label.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/issue/page/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/issue/page/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/issue/page/exception/linear_issues_answer_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/issue/page/page.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/issue/relation/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/issue/relation/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/issue/relation/exception/linear_issue_relation_create_answer_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/issue/relation/relation.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/issue/update/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/issue/update/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/issue/update/exception/linear_issue_update_answer_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/issue/update/update.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/project/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/project/create/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/project/create/create.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/project/create/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/project/create/exception/linear_project_create_answer_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/project/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/project/exception/linear_projects_answer_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/project/project.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/project/update/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/project/update/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/project/update/exception/linear_project_update_answer_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/project/update/update.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/team/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/team/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/team/exception/linear_team_answer_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/team/label/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/team/label/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/team/label/exception/linear_team_labels_answer_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/team/label/label.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/team/team.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/user/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/user/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/user/exception/linear_users_answer_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/user/user.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/viewer/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/viewer/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/viewer/exception/linear_viewer_answer_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/linear/answer/viewer/viewer.py`, `src/hscaffold/model/extension/adapter/pm/linear/connection/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/connection/connection.py`, `src/hscaffold/model/extension/adapter/pm/linear/connection/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/connection/exception/linear_connection_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/linear/connection/page/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/connection/page/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/connection/page/exception/linear_page_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/linear/connection/page/info/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/connection/page/info/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/connection/page/info/exception/linear_page_info_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/linear/connection/page/info/info.py`, `src/hscaffold/model/extension/adapter/pm/linear/connection/page/page.py`, `src/hscaffold/model/extension/adapter/pm/linear/issue/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/issue/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/issue/exception/linear_issue_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/linear/issue/inverse/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/issue/inverse/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/issue/inverse/exception/linear_inverse_relation_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/linear/issue/inverse/inverse.py`, `src/hscaffold/model/extension/adapter/pm/linear/issue/issue.py`, `src/hscaffold/model/extension/adapter/pm/linear/issue/reference/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/issue/reference/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/issue/reference/exception/linear_issue_reference_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/linear/issue/reference/reference.py`, `src/hscaffold/model/extension/adapter/pm/linear/issue/relation/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/issue/relation/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/issue/relation/exception/linear_issue_relation_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/linear/issue/relation/relation.py`, `src/hscaffold/model/extension/adapter/pm/linear/label/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/label/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/label/exception/linear_label_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/linear/label/holder/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/label/holder/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/label/holder/exception/linear_label_holder_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/linear/label/holder/holder.py`, `src/hscaffold/model/extension/adapter/pm/linear/label/label.py`, `src/hscaffold/model/extension/adapter/pm/linear/model.py`, `src/hscaffold/model/extension/adapter/pm/linear/organization/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/organization/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/organization/exception/linear_organization_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/linear/organization/organization.py`, `src/hscaffold/model/extension/adapter/pm/linear/payload/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/payload/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/payload/exception/linear_payload_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/linear/payload/issue/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/payload/issue/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/payload/issue/exception/linear_issue_payload_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/linear/payload/issue/issue.py`, `src/hscaffold/model/extension/adapter/pm/linear/payload/label/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/payload/label/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/payload/label/exception/linear_issue_label_payload_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/linear/payload/label/label.py`, `src/hscaffold/model/extension/adapter/pm/linear/payload/payload.py`, `src/hscaffold/model/extension/adapter/pm/linear/payload/project/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/payload/project/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/payload/project/exception/linear_project_payload_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/linear/payload/project/project.py`, `src/hscaffold/model/extension/adapter/pm/linear/payload/relation/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/payload/relation/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/payload/relation/exception/linear_issue_relation_payload_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/linear/payload/relation/relation.py`, `src/hscaffold/model/extension/adapter/pm/linear/project/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/project/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/project/exception/linear_project_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/linear/project/project.py`, `src/hscaffold/model/extension/adapter/pm/linear/state/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/state/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/state/exception/linear_state_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/linear/state/state.py`, `src/hscaffold/model/extension/adapter/pm/linear/team/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/team/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/linear/team/exception/linear_team_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/linear/team/team.py`, `src/hscaffold/model/extension/adapter/pm/notion/__init__.py`, `src/hscaffold/model/extension/adapter/pm/notion/database/__init__.py`, `src/hscaffold/model/extension/adapter/pm/notion/database/database.py`, `src/hscaffold/model/extension/adapter/pm/notion/database/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/notion/database/exception/notion_database_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/notion/page/__init__.py`, `src/hscaffold/model/extension/adapter/pm/notion/page/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/notion/page/exception/notion_page_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/notion/page/page.py`, `src/hscaffold/model/extension/adapter/pm/notion/paragraph/__init__.py`, `src/hscaffold/model/extension/adapter/pm/notion/paragraph/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/notion/paragraph/exception/notion_paragraph_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/notion/paragraph/paragraph.py`, `src/hscaffold/model/extension/adapter/pm/notion/property/__init__.py`, `src/hscaffold/model/extension/adapter/pm/notion/property/enums.py`, `src/hscaffold/model/extension/adapter/pm/notion/property/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/notion/property/exception/notion_property_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/notion/property/property.py`, `src/hscaffold/model/extension/adapter/pm/notion/user/__init__.py`, `src/hscaffold/model/extension/adapter/pm/notion/user/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/notion/user/exception/notion_user_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/notion/user/user.py`, `src/hscaffold/model/extension/adapter/pm/tool/column/__init__.py`, `src/hscaffold/model/extension/adapter/pm/tool/column/column.py`, `src/hscaffold/model/extension/adapter/pm/tool/column/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/tool/column/exception/tool_column_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/tool/label/__init__.py`, `src/hscaffold/model/extension/adapter/pm/tool/label/exception/__init__.py`, `src/hscaffold/model/extension/adapter/pm/tool/label/exception/tool_label_exceptions.py`, `src/hscaffold/model/extension/adapter/pm/tool/label/label.py`, `src/hscaffold/model/module/adoption/README.md`, `src/hscaffold/model/module/adoption/inference/__init__.py`, `src/hscaffold/model/module/adoption/inference/config/__init__.py`, `src/hscaffold/model/module/adoption/inference/config/config.py`, `src/hscaffold/model/module/adoption/inference/config/exception/__init__.py`, `src/hscaffold/model/module/adoption/inference/config/exception/inference_config_exceptions.py`, `src/hscaffold/model/module/adoption/inference/convention/__init__.py`, `src/hscaffold/model/module/adoption/inference/convention/convention.py`, `src/hscaffold/model/module/adoption/inference/convention/evidence/__init__.py`, `src/hscaffold/model/module/adoption/inference/convention/evidence/evidence.py`, `src/hscaffold/model/module/adoption/inference/convention/evidence/exception/__init__.py`, `src/hscaffold/model/module/adoption/inference/convention/evidence/exception/convention_evidence_exceptions.py`, `src/hscaffold/model/module/adoption/inference/convention/exception/__init__.py`, `src/hscaffold/model/module/adoption/inference/convention/exception/inferred_convention_exceptions.py`, `src/hscaffold/model/module/adoption/inference/digest/__init__.py`, `src/hscaffold/model/module/adoption/inference/digest/digest.py`, `src/hscaffold/model/module/adoption/inference/digest/exception/__init__.py`, `src/hscaffold/model/module/adoption/inference/digest/exception/file_digest_exceptions.py`, `src/hscaffold/model/module/adoption/screen/owner/`, `src/hscaffold/model/module/adoption/state/exception/__init__.py`, `src/hscaffold/model/module/adoption/state/exception/adopt_state_exceptions.py`, `src/hscaffold/model/module/adoption/state/state.py`, `src/hscaffold/model/module/board/README.md`, `src/hscaffold/model/module/board/branch/reference/__init__.py`, `src/hscaffold/model/module/board/branch/reference/exception/__init__.py`, `src/hscaffold/model/module/board/branch/reference/exception/branch_reference_exceptions.py`, `src/hscaffold/model/module/board/branch/reference/reference.py`, `src/hscaffold/model/module/board/branch/worktree/__init__.py`, `src/hscaffold/model/module/board/branch/worktree/exception/__init__.py`, `src/hscaffold/model/module/board/branch/worktree/exception/branch_worktree_exceptions.py`, `src/hscaffold/model/module/board/branch/worktree/worktree.py`, `src/hscaffold/model/module/qa/README.md`, `src/hscaffold/model/module/qa/persona/draw/__init__.py`, `src/hscaffold/model/module/qa/persona/draw/draw.py`, `src/hscaffold/model/module/qa/persona/draw/exception/__init__.py`, `src/hscaffold/model/module/qa/persona/draw/exception/persona_draw_exceptions.py`, `src/hscaffold/model/module/qa/scenario/text/`, `src/hscaffold/model/module/qa/verdict/count/`, `src/hscaffold/model/module/rule/README.md`, `src/hscaffold/model/module/rule/pack/pack.py`, `src/hscaffold/model/module/rule/pack/snapshot/__init__.py`, `src/hscaffold/model/module/rule/pack/snapshot/exception/__init__.py`, `src/hscaffold/model/module/rule/pack/snapshot/exception/rule_pack_snapshot_exceptions.py`, `src/hscaffold/model/module/rule/pack/snapshot/snapshot.py`, `src/hscaffold/model/module/rule/status/__init__.py`, `src/hscaffold/model/module/rule/status/count/__init__.py`, `src/hscaffold/model/module/rule/status/count/count.py`, `src/hscaffold/model/module/rule/status/count/exception/__init__.py`, `src/hscaffold/model/module/rule/status/count/exception/ticket_state_count_exceptions.py`, `src/hscaffold/model/module/setup/generation/__init__.py`, `src/hscaffold/model/module/setup/generation/raw/__init__.py`, `src/hscaffold/model/module/setup/generation/raw/file/__init__.py`, `src/hscaffold/model/module/setup/generation/raw/file/exception/__init__.py`, `src/hscaffold/model/module/setup/generation/raw/file/exception/raw_file_exceptions.py`, `src/hscaffold/model/module/setup/generation/raw/file/file.py`, `src/hscaffold/model/module/setup/interview/README.md`, `src/hscaffold/model/module/setup/interview/answer/carry/__init__.py`, `src/hscaffold/model/module/setup/interview/answer/carry/carry.py`, `src/hscaffold/model/module/setup/interview/answer/carry/exception/__init__.py`, `src/hscaffold/model/module/setup/interview/answer/carry/exception/answer_carry_exceptions.py`, `src/hscaffold/model/module/setup/interview/count/__init__.py`, `src/hscaffold/model/module/setup/interview/count/count.py`, `src/hscaffold/model/module/setup/interview/count/exception/__init__.py`, `src/hscaffold/model/module/setup/interview/count/exception/part_count_exceptions.py`, `src/hscaffold/model/module/setup/language/choice/choice.py`, `src/hscaffold/model/module/spec/README.md`, `src/hscaffold/model/module/spec/change/text/__init__.py`, `src/hscaffold/model/module/spec/change/text/exception/__init__.py`, `src/hscaffold/model/module/spec/change/text/exception/spec_change_text_exceptions.py`, `src/hscaffold/model/module/spec/change/text/text.py`, `src/hscaffold/model/module/spec/contradiction/citation/`, `src/hscaffold/model/module/spec/data/model/README.md`, `src/hscaffold/model/module/spec/data/model/section/`, `src/hscaffold/model/module/spec/duplicate/term/__init__.py`, `src/hscaffold/model/module/spec/duplicate/term/exception/__init__.py`, `src/hscaffold/model/module/spec/duplicate/term/exception/term_aliases_exceptions.py`, `src/hscaffold/model/module/spec/duplicate/term/term.py`, `src/hscaffold/model/module/spec/usage/__init__.py`, `src/hscaffold/model/module/spec/usage/line/__init__.py`, `src/hscaffold/model/module/spec/usage/line/exception/__init__.py`, `src/hscaffold/model/module/spec/usage/line/exception/cited_line_exceptions.py`, `src/hscaffold/model/module/spec/usage/line/line.py`, `src/hscaffold/model/module/ticket/README.md`, `src/hscaffold/model/module/ticket/approval/holder/`, `src/hscaffold/model/module/ticket/done/pack/__init__.py`, `src/hscaffold/model/module/ticket/done/pack/exception/__init__.py`, `src/hscaffold/model/module/ticket/done/pack/exception/done_pack_exceptions.py`, `src/hscaffold/model/module/ticket/done/pack/pack.py`, `src/hscaffold/model/module/ticket/draft/draft.py`, `src/hscaffold/model/module/ticket/plan/holding/__init__.py`, `src/hscaffold/model/module/ticket/plan/holding/exception/__init__.py`, `src/hscaffold/model/module/ticket/plan/holding/exception/ticket_holding_exceptions.py`, `src/hscaffold/model/module/ticket/plan/holding/holding.py`, `src/hscaffold/model/module/ticket/review/owner/`, `src/hscaffold/model/module/ticket/review/placeholder/`, `src/hscaffold/model/module/ticket/run/__init__.py`, `src/hscaffold/model/module/ticket/run/refusal/__init__.py`, `src/hscaffold/model/module/ticket/run/refusal/exception/__init__.py`, `src/hscaffold/model/module/ticket/run/refusal/exception/handoff_refusal_exceptions.py`, `src/hscaffold/model/module/ticket/run/refusal/refusal.py`, `src/hscaffold/model/module/ticket/timing/total/`, `src/hscaffold/module/adoption/README.md`, `src/hscaffold/module/adoption/inference/__init__.py`, `src/hscaffold/module/adoption/inference/answer/__init__.py`, `src/hscaffold/module/adoption/inference/answer/answer.py`, `src/hscaffold/module/adoption/inference/brief/__init__.py`, `src/hscaffold/module/adoption/inference/brief/brief.py`, `src/hscaffold/module/adoption/inference/digest/__init__.py`, `src/hscaffold/module/adoption/inference/digest/digest.py`, `src/hscaffold/module/adoption/inference/evidence/__init__.py`, `src/hscaffold/module/adoption/inference/evidence/evidence.py`, `src/hscaffold/module/adoption/inference/exception/__init__.py`, `src/hscaffold/module/adoption/inference/exception/inference_errors.py`, `src/hscaffold/module/adoption/inference/inference.py`, `src/hscaffold/module/adoption/inference/inference/__init__.py`, `src/hscaffold/module/adoption/inference/inference/inference.py`, `src/hscaffold/module/adoption/inference/request/__init__.py`, `src/hscaffold/module/adoption/inference/request/request.py`, `src/hscaffold/module/adoption/inference/rule/__init__.py`, `src/hscaffold/module/adoption/inference/rule/rule.py`, `src/hscaffold/module/adoption/inference/secret/__init__.py`, `src/hscaffold/module/adoption/inference/secret/secret.py`, `src/hscaffold/module/adoption/inference/step/__init__.py`, `src/hscaffold/module/adoption/inference/step/step.py`, `src/hscaffold/module/adoption/inference/tool/__init__.py`, `src/hscaffold/module/adoption/inference/tool/tool.py`, `src/hscaffold/module/adoption/screen/coverage/coverage.py`, `src/hscaffold/module/adoption/screen/spec/drawing/drawing.py`, `src/hscaffold/module/board/README.md`, `src/hscaffold/module/board/branch/repository/repository.py`, `src/hscaffold/module/board/branch/survey/survey.py`, `src/hscaffold/module/board/issue/form/form.py`, `src/hscaffold/module/lifecycle/README.md`, `src/hscaffold/module/lifecycle/upgrade/render/render.py`, `src/hscaffold/module/lifecycle/upgrade/upgrade.py`, `src/hscaffold/module/qa/README.md`, `src/hscaffold/module/qa/contract/contract.py`, `src/hscaffold/module/qa/persona/agent/agent.py`, `src/hscaffold/module/qa/persona/flow.py`, `src/hscaffold/module/qa/scenario/run/run.py`, `src/hscaffold/module/qa/scenario/source/source.py`, `src/hscaffold/module/qa/verdict/rule/tally/tally.py`, `src/hscaffold/module/qa/verdict/run/run.py`, `src/hscaffold/module/rule/README.md`, `src/hscaffold/module/rule/efficiency/fact/fact.py`, `src/hscaffold/module/rule/hook/flow.py`, `src/hscaffold/module/rule/pack/file/file.py`, `src/hscaffold/module/rule/pack/install/install.py`, `src/hscaffold/module/rule/pack/removal/removal.py`, `src/hscaffold/module/rule/status/board/board.py`, `src/hscaffold/module/rule/status/line.py`, `src/hscaffold/module/setup/README.md`, `src/hscaffold/module/setup/generation/pack/set.py`, `src/hscaffold/module/setup/generation/pipeline/render.py`, `src/hscaffold/module/setup/generation/step/file/file.py`, `src/hscaffold/module/setup/init/replay/replay.py`, `src/hscaffold/module/setup/init/summary/summary.py`, `src/hscaffold/module/setup/interview/answer/config/config.py`, `src/hscaffold/module/setup/interview/mode/report/report.py`, `src/hscaffold/module/setup/wizard/wizard.py`, `src/hscaffold/module/spec/README.md`, `src/hscaffold/module/spec/change/check/check.py`, `src/hscaffold/module/spec/change/merge/merge.py`, `src/hscaffold/module/spec/change/plan/plan.py`, `src/hscaffold/module/spec/contradiction/pair/pair.py`, `src/hscaffold/module/spec/data/model/README.md`, `src/hscaffold/module/spec/data/model/page/page.py`, `src/hscaffold/module/spec/duplicate/candidate/candidate.py`, `src/hscaffold/module/spec/duplicate/edit/edit.py`, `src/hscaffold/module/spec/usage/graph/graph.py`, `src/hscaffold/module/spec/usage/scope/scope.py`, `src/hscaffold/module/ticket/README.md`, `src/hscaffold/module/ticket/agent/agent.py`, `src/hscaffold/module/ticket/approval/guard.py`, `src/hscaffold/module/ticket/done/check/check.py`, `src/hscaffold/module/ticket/done/check/selection/selection.py`, `src/hscaffold/module/ticket/opening/opening.py`, `src/hscaffold/module/ticket/plan/fact/fact.py`, `src/hscaffold/module/ticket/plan/planning.py`, `src/hscaffold/module/ticket/review/agent/agent.py`, `src/hscaffold/module/ticket/review/fix/fix.py`, `src/hscaffold/module/ticket/run/integration/integration.py`, `src/hscaffold/module/ticket/run/wave/wave.py`, `src/hscaffold/module/ticket/start/rule/rule.py`, `src/hscaffold/module/ticket/timing/timing.py`, `tests/command/adoption/sample_project.py`, `tests/command/adoption/test_adopt.py`, `tests/command/adoption/test_failure.py`, `tests/command/qa/test_replay.py`, `tests/contract/hook/contract.py`, `tests/contract/pm/github/api/test_client.py`, `tests/contract/pm/github/query/test_document.py`, `tests/contract/pm/gitlab/item/test_item.py`, `tests/contract/pm/gitlab/test_move.py`, `tests/contract/pm/gitlab/test_token.py`, `tests/contract/pm/jira/test_board.py`, `tests/contract/pm/linear/fake/workspace.py`, `tests/contract/pm/linear/test_board.py`, `tests/contract/pm/linear/test_move.py`, `tests/contract/pm/notion/server/handler.py`, `tests/contract/pm/notion/server/server.py`, `tests/contract/qa/test_example.py`, `tests/contract/qa/test_failures.py`, `tests/contract/qa/test_schema.py`, `tests/convention/README.md`, `tests/convention/catalog/rule_catalog.py`, `tests/convention/fixtures/public-raw-dict/packaging/release/answer.py.txt`, `tests/convention/scanner/annotation/raw_dict.py`, `tests/core/credential/leak/test_unusable_token.py`, `tests/core/exception/test_catalog.py`, `tests/e2e/qa/replay/replay/helpers.py`, `tests/e2e/qa/replay/script/run/helpers.py`, `tests/engine/managed/file/settings/settings/test_merge.py`, `tests/engine/managed/file/settings/settings/test_report.py`, `tests/engine/managed/file/settings/settings/test_upgrade.py`, `tests/engine/orchestrator/limit/credit/check/test_check.py`, `tests/engine/orchestrator/routing/test_routing.py`, `tests/engine/orchestrator/run/journal/resume/test_plan_digest.py`, `tests/engine/orchestrator/run/journal/resume/test_resume.py`, `tests/engine/orchestrator/run/journal/test_tool.py`, `tests/engine/orchestrator/run/progress/deadlock/test_deadlock.py`, `tests/extension/adapter/ai/hook/test_mapping.py`, `tests/extension/adapter/git/github/github/repository/test_protection.py`, `tests/extension/adapter/git/github/test_answer.py`, `tests/extension/adapter/git/pipeline/project/check/test_syntax.py`, `tests/extension/adapter/git/pipeline/project/image/test_scan.py`, `tests/extension/adapter/git/pipeline/project/image/test_tag.py`, `tests/extension/adapter/git/pipeline/project/test_bare.py`, `tests/extension/adapter/git/pipeline/project/test_openapi.py`, `tests/extension/adapter/git/pipeline/project/test_playwright.py`, `tests/extension/adapter/git/pipeline/test_release.py`, `tests/extension/adapter/git/pipeline/test_syntax.py`, `tests/extension/adapter/git/rebase/run/test_github.py`, `tests/extension/adapter/git/rebase/run/test_gitlab.py`, `tests/extension/adapter/git/rebase/test_lack.py`, `tests/extension/adapter/git/rebase/test_render.py`, `tests/extension/adapter/git/rebase/test_syntax.py`, `tests/extension/adapter/pm/gitlab/board/test_board.py`, `tests/extension/adapter/pm/gitlab/client/test_client.py`, `tests/extension/adapter/pm/gitlab/link/test_link.py`, `tests/extension/adapter/pm/gitlab/reader/test_reader.py`, `tests/extension/adapter/pm/jira/reader/test_issue.py`, `tests/extension/adapter/pm/linear/client/test_client.py`, `tests/extension/adapter/pm/linear/reader/test_reader.py`, `tests/extension/adapter/pm/notion/client/test_client.py`, `tests/extension/adapter/pm/notion/reader/test_database.py`, `tests/extension/adapter/pm/notion/reader/test_page.py`, `tests/extension/adapter/pm/trello/reader/test_board.py`, `tests/model/core/config/harness/config/test_config.py`, `tests/model/core/config/language/toolchain/test_toolchain.py`, `tests/model/core/config/team/approver/test_approver.py`, `tests/model/core/config/team/step/test_step.py`, `tests/model/core/config/team/test_config.py`, `tests/model/core/packaging/freeze/listing/test_listing.py`, `tests/model/core/packaging/homebrew/archive/test_archive.py`, `tests/model/core/packaging/pypi/header/test_header.py`, `tests/model/core/packaging/pypi/script/test_script.py`, `tests/model/core/packaging/release/state/test_state.py`, `tests/model/core/packaging/scoop/architecture/test_architecture.py`, `tests/model/core/packaging/scoop/document/test_document.py`, `tests/model/core/packaging/scoop/installer/test_installer.py`, `tests/model/core/packaging/winget/file/test_file.py`, `tests/model/engine/orchestrator/routing/route/test_route.py`, `tests/model/engine/orchestrator/run/journal/digest/test_digest.py`, `tests/model/engine/orchestrator/run/progress/partner/test_partner.py`, `tests/model/extension/adapter/pm/github/answer/mutation/assignee/addition/test_addition.py`, `tests/model/extension/adapter/pm/github/answer/mutation/assignee/removal/test_removal.py`, `tests/model/extension/adapter/pm/github/answer/mutation/issue/closure/test_closure.py`, `tests/model/extension/adapter/pm/github/answer/mutation/issue/creation/test_creation.py`, `tests/model/extension/adapter/pm/github/answer/mutation/issue/subissue/test_subissue.py`, `tests/model/extension/adapter/pm/github/answer/mutation/issue/update/test_update.py`, `tests/model/extension/adapter/pm/github/answer/mutation/label/creation/test_creation.py`, `tests/model/extension/adapter/pm/github/answer/mutation/label/removal/test_removal.py`, `tests/model/extension/adapter/pm/github/answer/mutation/project/creation/test_creation.py`, `tests/model/extension/adapter/pm/github/answer/mutation/project/item/test_item.py`, `tests/model/extension/adapter/pm/github/answer/mutation/project/status/test_status.py`, `tests/model/extension/adapter/pm/github/answer/query/issue/test_issue.py`, `tests/model/extension/adapter/pm/github/answer/query/project/item/test_item.py`, `tests/model/extension/adapter/pm/github/answer/query/project/test_project.py`, `tests/model/extension/adapter/pm/github/answer/query/repository/backlog/test_backlog.py`, `tests/model/extension/adapter/pm/github/answer/query/repository/test_repository.py`, `tests/model/extension/adapter/pm/github/answer/query/user/test_user.py`, `tests/model/extension/adapter/pm/github/answer/query/viewer/test_viewer.py`, `tests/model/extension/adapter/pm/github/answer/test_answer.py`, `tests/model/extension/adapter/pm/github/comment/test_comment.py`, `tests/model/extension/adapter/pm/github/helpers.py`, `tests/model/extension/adapter/pm/github/milestone/test_enums.py`, `tests/model/extension/adapter/pm/github/milestone/test_milestone.py`, `tests/model/extension/adapter/pm/github/node/connection/test_connection.py`, `tests/model/extension/adapter/pm/github/node/issue/milestone/test_milestone.py`, `tests/model/extension/adapter/pm/github/node/issue/parent/test_parent.py`, `tests/model/extension/adapter/pm/github/node/issue/placement/test_placement.py`, `tests/model/extension/adapter/pm/github/node/issue/test_issue.py`, `tests/model/extension/adapter/pm/github/node/label/test_label.py`, `tests/model/extension/adapter/pm/github/node/page/info/test_info.py`, `tests/model/extension/adapter/pm/github/node/page/test_page.py`, `tests/model/extension/adapter/pm/github/node/project/board/test_board.py`, `tests/model/extension/adapter/pm/github/node/project/field/option/test_option.py`, `tests/model/extension/adapter/pm/github/node/project/field/test_field.py`, `tests/model/extension/adapter/pm/github/node/project/item/test_item.py`, `tests/model/extension/adapter/pm/github/node/project/owner/test_owner.py`, `tests/model/extension/adapter/pm/github/node/project/test_project.py`, `tests/model/extension/adapter/pm/github/node/reference/test_reference.py`, `tests/model/extension/adapter/pm/github/node/repository/backlog/test_backlog.py`, `tests/model/extension/adapter/pm/github/node/repository/test_repository.py`, `tests/model/extension/adapter/pm/github/node/status/test_status.py`, `tests/model/extension/adapter/pm/github/node/user/test_user.py`, `tests/model/extension/adapter/pm/github/payload/assignable/test_assignable.py`, `tests/model/extension/adapter/pm/github/payload/issue/test_issue.py`, `tests/model/extension/adapter/pm/github/payload/item/test_item.py`, `tests/model/extension/adapter/pm/github/payload/label/test_label.py`, `tests/model/extension/adapter/pm/github/payload/mutation/test_mutation.py`, `tests/model/extension/adapter/pm/github/payload/project/test_project.py`, `tests/model/extension/adapter/pm/github/payload/status/test_status.py`, `tests/model/extension/adapter/pm/github/payload/subissue/test_subissue.py`, `tests/model/extension/adapter/pm/github/test_model.py`, `tests/model/extension/adapter/pm/gitlab/board/list/test_list.py`, `tests/model/extension/adapter/pm/gitlab/board/test_board.py`, `tests/model/extension/adapter/pm/gitlab/epic/test_epic.py`, `tests/model/extension/adapter/pm/gitlab/issue/test_issue.py`, `tests/model/extension/adapter/pm/gitlab/label/test_label.py`, `tests/model/extension/adapter/pm/gitlab/link/test_link.py`, `tests/model/extension/adapter/pm/gitlab/milestone/test_milestone.py`, `tests/model/extension/adapter/pm/gitlab/project/test_project.py`, `tests/model/extension/adapter/pm/gitlab/token/test_token.py`, `tests/model/extension/adapter/pm/gitlab/user/test_user.py`, `tests/model/extension/adapter/pm/linear/account/test_account.py`, `tests/model/extension/adapter/pm/linear/account/user/test_user.py`, `tests/model/extension/adapter/pm/linear/answer/issue/create/test_create.py`, `tests/model/extension/adapter/pm/linear/answer/issue/label/test_label.py`, `tests/model/extension/adapter/pm/linear/answer/issue/page/test_page.py`, `tests/model/extension/adapter/pm/linear/answer/issue/relation/test_relation.py`, `tests/model/extension/adapter/pm/linear/answer/issue/test_issue.py`, `tests/model/extension/adapter/pm/linear/answer/issue/update/test_update.py`, `tests/model/extension/adapter/pm/linear/answer/project/create/test_create.py`, `tests/model/extension/adapter/pm/linear/answer/project/test_project.py`, `tests/model/extension/adapter/pm/linear/answer/project/update/test_update.py`, `tests/model/extension/adapter/pm/linear/answer/team/label/test_label.py`, `tests/model/extension/adapter/pm/linear/answer/team/test_team.py`, `tests/model/extension/adapter/pm/linear/answer/test_answer.py`, `tests/model/extension/adapter/pm/linear/answer/user/test_user.py`, `tests/model/extension/adapter/pm/linear/answer/viewer/test_viewer.py`, `tests/model/extension/adapter/pm/linear/connection/page/info/test_info.py`, `tests/model/extension/adapter/pm/linear/connection/page/test_page.py`, `tests/model/extension/adapter/pm/linear/connection/test_connection.py`, `tests/model/extension/adapter/pm/linear/issue/inverse/test_inverse.py`, `tests/model/extension/adapter/pm/linear/issue/reference/test_reference.py`, `tests/model/extension/adapter/pm/linear/issue/relation/test_relation.py`, `tests/model/extension/adapter/pm/linear/issue/test_issue.py`, `tests/model/extension/adapter/pm/linear/label/holder/test_holder.py`, `tests/model/extension/adapter/pm/linear/label/test_label.py`, `tests/model/extension/adapter/pm/linear/organization/test_organization.py`, `tests/model/extension/adapter/pm/linear/payload/issue/test_issue.py`, `tests/model/extension/adapter/pm/linear/payload/label/test_label.py`, `tests/model/extension/adapter/pm/linear/payload/project/test_project.py`, `tests/model/extension/adapter/pm/linear/payload/relation/test_relation.py`, `tests/model/extension/adapter/pm/linear/payload/test_payload.py`, `tests/model/extension/adapter/pm/linear/project/test_project.py`, `tests/model/extension/adapter/pm/linear/state/test_state.py`, `tests/model/extension/adapter/pm/linear/team/test_team.py`, `tests/model/extension/adapter/pm/linear/test_model.py`, `tests/model/extension/adapter/pm/notion/database/test_database.py`, `tests/model/extension/adapter/pm/notion/page/test_page.py`, `tests/model/extension/adapter/pm/notion/paragraph/test_paragraph.py`, `tests/model/extension/adapter/pm/notion/property/test_enums.py`, `tests/model/extension/adapter/pm/notion/property/test_property.py`, `tests/model/extension/adapter/pm/notion/user/test_user.py`, `tests/model/extension/adapter/pm/tool/column/test_column.py`, `tests/model/extension/adapter/pm/tool/label/test_label.py`, `tests/model/module/adoption/inference/config/test_config.py`, `tests/model/module/adoption/inference/convention/evidence/test_evidence.py`, `tests/model/module/adoption/inference/convention/test_convention.py`, `tests/model/module/adoption/inference/digest/test_digest.py`, `tests/model/module/adoption/screen/owner/test_owner.py`, `tests/model/module/adoption/state/test_state.py`, `tests/model/module/board/branch/reference/test_reference.py`, `tests/model/module/board/branch/worktree/test_worktree.py`, `tests/model/module/qa/persona/draw/test_draw.py`, `tests/model/module/qa/scenario/text/test_text.py`, `tests/model/module/qa/verdict/count/test_count.py`, `tests/model/module/rule/pack/snapshot/test_snapshot.py`, `tests/model/module/rule/pack/test_pack.py`, `tests/model/module/rule/status/count/test_count.py`, `tests/model/module/setup/generation/raw/file/test_file.py`, `tests/model/module/setup/interview/answer/carry/test_carry.py`, `tests/model/module/setup/interview/count/test_count.py`, `tests/model/module/setup/language/choice/test_choice.py`, `tests/model/module/spec/change/text/test_text.py`, `tests/model/module/spec/contradiction/citation/test_citation.py`, `tests/model/module/spec/data/model/section/test_section.py`, `tests/model/module/spec/duplicate/term/test_term.py`, `tests/model/module/spec/usage/line/test_line.py`, `tests/model/module/ticket/approval/holder/test_holder.py`, `tests/model/module/ticket/done/pack/test_pack.py`, `tests/model/module/ticket/draft/test_draft.py`, `tests/model/module/ticket/plan/holding/test_holding.py`, `tests/model/module/ticket/review/owner/test_owner.py`, `tests/model/module/ticket/review/placeholder/test_placeholder.py`, `tests/model/module/ticket/run/refusal/test_refusal.py`, `tests/model/module/ticket/timing/total/test_total.py`, `tests/module/adoption/inference/answer/test_answer.py`, `tests/module/adoption/inference/brief/test_brief.py`, `tests/module/adoption/inference/digest/test_digest.py`, `tests/module/adoption/inference/evidence/test_evidence.py`, `tests/module/adoption/inference/exception/test_inference_errors.py`, `tests/module/adoption/inference/fake/tool.py`, `tests/module/adoption/inference/inference/conftest.py`, `tests/module/adoption/inference/inference/helpers.py`, `tests/module/adoption/inference/inference/test_merge.py`, `tests/module/adoption/inference/inference/test_proposal.py`, `tests/module/adoption/inference/inference/test_refusal.py`, `tests/module/adoption/inference/inference/test_retry.py`, `tests/module/adoption/inference/request/test_request.py`, `tests/module/adoption/inference/rule/test_rule.py`, `tests/module/adoption/inference/secret/test_secret.py`, `tests/module/adoption/inference/step/test_step.py`, `tests/module/adoption/inference/test_neutrality.py`, `tests/module/adoption/inference/tool/test_tool.py`, `tests/module/adoption/screen/coverage/test_coverage.py`, `tests/module/board/branch/repository/test_deletion.py`, `tests/module/board/branch/repository/test_reading.py`, `tests/module/board/branch/repository/test_worktree.py`, `tests/module/board/issue/form/form/test_github.py`, `tests/module/board/issue/form/form/test_gitlab.py`, `tests/module/board/issue/form/form/test_off.py`, `tests/module/lifecycle/upgrade/render/test_pipeline.py`, `tests/module/lifecycle/upgrade/render/test_scope_render.py`, `tests/module/qa/bug/filing/conftest.py`, `tests/module/qa/bug/ledger/test_ledger.py`, `tests/module/qa/contract/test_contract.py`, `tests/module/qa/persona/agent/test_agent.py`, `tests/module/qa/report/run/run/conftest.py`, `tests/module/qa/scenario/check/test_check.py`, `tests/module/qa/scenario/persona/test_persona.py`, `tests/module/qa/scenario/run/run/helpers.py`, `tests/module/qa/scenario/run/run/test_answer.py`, `tests/module/qa/scenario/source/test_source.py`, `tests/module/qa/scenario/store/test_store.py`, `tests/module/qa/verdict/rule/tally/test_tally.py`, `tests/module/qa/verdict/run/run/helpers.py`, `tests/module/rule/pack/file/test_restore.py`, `tests/module/rule/status/board/test_board.py`, `tests/module/setup/generation/pack/test_set.py`, `tests/module/setup/generation/pipeline/test_release.py`, `tests/module/setup/generation/pipeline/test_render.py`, `tests/module/setup/init/replay/test_names.py`, `tests/module/setup/init/summary/summary/test_build.py`, `tests/module/setup/init/summary/summary/test_groups.py`, `tests/module/setup/interview/answer/config/test_carry.py`, `tests/module/setup/interview/mode/report/test_display.py`, `tests/module/setup/wizard/step/language/test_step.py`, `tests/module/setup/wizard/step/language/test_toolchain.py`, `tests/module/setup/wizard/wizard/test_flow.py`, `tests/module/spec/change/check/test_check.py`, `tests/module/spec/change/plan/test_plan.py`, `tests/module/spec/change/tree/test_tree.py`, `tests/module/spec/contradiction/pair/test_pair.py`, `tests/module/spec/data/model/page/test_page.py`, `tests/module/spec/duplicate/candidate/candidate/test_alias.py`, `tests/module/spec/usage/graph/test_graph.py`, `tests/module/ticket/agent/conftest.py`, `tests/module/ticket/agent/test_agent.py`, `tests/module/ticket/approval/guard/test_covering.py`, `tests/module/ticket/done/check/selection/test_selection.py`, `tests/module/ticket/plan/fact/test_holding.py`, `tests/module/ticket/review/agent/test_agent.py`, `tests/module/ticket/review/agent/test_lens.py`, `tests/module/ticket/review/fix/test_fix.py`, `tests/module/ticket/run/integration/test_integration.py`, `tests/module/ticket/run/integration/test_reading.py`, `tests/module/ticket/run/integration/test_tests_first.py`, `tests/module/ticket/timing/test_timing.py`, `tests/packaging/freeze/test_registry_listing_entry.py`, `tests/packaging/homebrew/formula/test_text.py`, `tests/packaging/pypi/test_build.py`, `tests/packaging/pypi/test_environment.py`, `tests/packaging/pypi/test_metadata.py`, `tests/packaging/pypi/test_workflow.py`, `tests/packaging/release/test_summary.py`, `tests/packaging/release/workflow/test_build.py`, `tests/packaging/release/workflow/test_summary.py`, `tests/packaging/scoop/test_manifest.py`, `tests/packaging/winget/test_manifest.py`, `tests/packaging/winget/workflow/test_package_winget_scoop.py`
+
+## 🧩 Shared files
+
+Files no area lock covers, that several tickets tend to change. Give each to one task only, and only when the ticket must change it.
+
+| File | Held by |
+| --- | --- |
+| `AGENT.md` | T7.05 |
+| `packaging/README.md` | T7.05 |
+| `pyproject.toml` | free |
+| `src/hscaffold/README.md` | free |
+| `src/hscaffold/command/README.md` | free |
+| `src/hscaffold/core/README.md` | free |
+| `src/hscaffold/engine/README.md` | free |
+| `src/hscaffold/extension/README.md` | free |
+| `src/hscaffold/extension/adapter/README.md` | free |
+| `src/hscaffold/extension/adapter/ai/README.md` | free |
+| `src/hscaffold/extension/adapter/git/README.md` | free |
+| `src/hscaffold/extension/adapter/pm/README.md` | free |
+| `src/hscaffold/extension/pack/README.md` | free |
+| `src/hscaffold/model/README.md` | free |
+| `src/hscaffold/model/engine/orchestrator/README.md` | T7.05 |
+| `src/hscaffold/model/module/setup/README.md` | free |
+| `src/hscaffold/model/module/spec/README.md` | T7.05 |
+| `src/hscaffold/module/README.md` | free |
+| `src/hscaffold/module/spec/README.md` | T7.05 |
+| `uv.lock` | free |
+
+The other 16 page(s) of `docs/technical/` are free.
+
+## 📁 Folders at or near the folder limit (AGENT.md, File shape)
+
+The limit is 5 Python files a folder, `__init__.py` and `conftest.py` left out, counted in the folders of the ticket's areas (src/hscaffold/engine/managed/skill, src/hscaffold/extension/adapter/ai/antigravity/templates/skills, src/hscaffold/extension/adapter/ai/claude/templates/skills, src/hscaffold/extension/adapter/ai/codex/templates/skills, src/hscaffold/extension/adapter/ai/cursor/templates/skills, src/hscaffold/extension/adapter/ai/gemini/templates/skills, tests/contract/ai/skill). A task that adds a file to a folder at the limit plans a sub-folder and moves the files by entity type.
+
+- None: every such folder holds fewer than 4 Python files.
+
+## 🔌 Interfaces of the prerequisites
+
+What each prerequisite delivered, read on `origin/develop`, or on `feature/tickets` for a prerequisite committed there and not merged yet. Pin the tests and the code of this ticket on these names and signatures, and never redefine them. Validators and private helpers are left out.
+
+### T6.03
+
+Commits on `origin/develop`: `0aa87750a` T6.03: Board in the terminal.
+
+- `hscaffold.command.board.board`: class `BoardCommand(LifecycleCommand)`
+  - `NAME: ClassVar[str]`
+  - `HELP: ClassVar[str]`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def callback(self) -> Callable[..., None]`
+  - `def register(self, app: typer.Typer) -> None`
+- `hscaffold.command.board.show.show`: class `ShowCommand(LifecycleCommand)`
+  - `NAME: ClassVar[str]`
+  - `HELP: ClassVar[str]`
+  - `SYNC_HELP: ClassVar[str]`
+  - `PLAIN_HELP: ClassVar[str]`
+  - `PHASE_HELP: ClassVar[str]`
+  - `JSON_HELP: ClassVar[str]`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def callback(self) -> Callable[..., None]`
+  - `def register(self, app: typer.Typer) -> None`
+  - `def show(self, ctx: typer.Context, sync: Annotated[bool, typer.Option('--sync', help=ShowCommand.SYNC_HELP)]=False, plain: Annotated[bool, typer.Option('--plain', help=ShowCommand.PLAIN_HELP)]=False, phase: Annotated[Optional[str], typer.Option('--phase', help=ShowCommand.PHASE_HELP)]=None, as_json: Annotated[bool, typer.Option('--json', help=ShowCommand.JSON_HELP)]=False) -> None`
+- `hscaffold.core.terminal.output.view.board.board`: class `BoardScreenView(TerminalView[BoardScreen])`
+  - `COMMAND: ClassVar[str]`
+  - `WIDE_COLS_MIN: ClassVar[int]`
+  - `LINE_COLS_MAX: ClassVar[int]`
+  - `TITLE_COLS_MAX: ClassVar[int]`
+  - `COLUMN_ICONS: ClassVar[Dict[TicketState, str]]`
+  - `COLUMN_NAMES: ClassVar[Dict[TicketState, str]]`
+  - `COLUMN_WORDS: ClassVar[Dict[TicketState, str]]`
+  - `COLUMN_ROLES: ClassVar[Dict[TicketState, ThemeRole]]`
+  - `COMPACT: ClassVar[FrozenSet[TicketState]]`
+  - `EMPTY_LINE: ClassVar[str]`
+  - `NO_TOOL_LINE: ClassVar[str]`
+  - `TOOL_UNREAD_LINE: ClassVar[str]`
+  - `TOOL_UNREAD_BARE_LINE: ClassVar[str]`
+  - `PLAIN_GIT_CELL: ClassVar[str]`
+  - `UNKNOWN_CELL: ClassVar[str]`
+  - `def __init__(self, console: Optional[TerminalConsole]=None, logger: Optional[Logger]=None) -> None`
+  - `def age_text(self, age_s: int) -> str`
+  - `def display(self, shown: BoardScreen) -> None`
+- `hscaffold.model.module.board.view.enums`: class `BoardDataSource(StrEnum)`; class `PullRequestCell(StrEnum)`
+- `hscaffold.model.module.board.view.link.exception`: re-exports `SEBoardLinkCellMismatch`, `SEBoardLinkInvalidBranch`, `SEBoardLinkInvalidCell`, `SEBoardLinkInvalidChecksFailed`, `SEBoardLinkInvalidPullRequest`, `SEBoardLinkInvalidWorktree`, `SEInvalidBoardLinkException`
+- `hscaffold.model.module.board.view.link.exception.board_link_exceptions`: class `SEInvalidBoardLinkException(SEInvalidModelException)`; class `SEBoardLinkCellMismatch(SEInvalidBoardLinkException)`; class `SEBoardLinkInvalidBranch(SEInvalidBoardLinkException)`; class `SEBoardLinkInvalidCell(SEInvalidBoardLinkException)`; class `SEBoardLinkInvalidChecksFailed(SEInvalidBoardLinkException)`; class `SEBoardLinkInvalidPullRequest(SEInvalidBoardLinkException)`; class `SEBoardLinkInvalidWorktree(SEInvalidBoardLinkException)`
+- `hscaffold.model.module.board.view.link.link`: class `BoardLink(BaseModel)`
+  - `CHECKS_FAILED_MIN: ClassVar[int]`
+  - `PULL_REQUEST_MIN: ClassVar[int]`
+  - `worktree: Optional[str]`
+  - `branch: Optional[str]`
+  - `pull_request: Optional[int]`
+  - `cell: PullRequestCell`
+  - `checks_failed: int`
+- `hscaffold.model.module.board.view.link.reading.entry.entry`: class `LinkEntry(BaseModel)`
+  - `REQUIRED: ClassVar[Dict[str, str]]`
+  - `roadmap_id: str`
+  - `link: BoardLink`
+- `hscaffold.model.module.board.view.link.reading.entry.exception`: re-exports `SEInvalidLinkEntryException`, `SELinkEntryInvalidLink`, `SELinkEntryInvalidRoadmapId`
+- `hscaffold.model.module.board.view.link.reading.entry.exception.link_entry_exceptions`: class `SEInvalidLinkEntryException(SEInvalidModelException)`; class `SELinkEntryInvalidLink(SEInvalidLinkEntryException)`; class `SELinkEntryInvalidRoadmapId(SEInvalidLinkEntryException)`
+- `hscaffold.model.module.board.view.link.reading.exception`: re-exports `SEInvalidLinkReadingException`, `SELinkReadingDuplicateTicket`, `SELinkReadingInvalidEntries`, `SELinkReadingInvalidWarnings`
+- `hscaffold.model.module.board.view.link.reading.exception.link_reading_exceptions`: class `SEInvalidLinkReadingException(SEInvalidModelException)`; class `SELinkReadingDuplicateTicket(SEInvalidLinkReadingException)`; class `SELinkReadingInvalidEntries(SEInvalidLinkReadingException)`; class `SELinkReadingInvalidWarnings(SEInvalidLinkReadingException)`
+- `hscaffold.model.module.board.view.link.reading.reading`: class `LinkReading(BaseModel)`
+  - `entries: List[LinkEntry]`
+  - `warnings: List[str]`
+  - `def link_of(self, roadmap_id: str) -> BoardLink`
+- `hscaffold.model.module.board.view.phase.exception`: re-exports `SEBoardPhaseBlockDuplicateTicket`, `SEBoardPhaseBlockInvalidRoadmapId`, `SEBoardPhaseBlockInvalidTickets`, `SEBoardPhaseBlockInvalidTitle`, `SEInvalidBoardPhaseBlockException`
+- `hscaffold.model.module.board.view.phase.exception.board_phase_block_exceptions`: class `SEInvalidBoardPhaseBlockException(SEInvalidModelException)`; class `SEBoardPhaseBlockDuplicateTicket(SEInvalidBoardPhaseBlockException)`; class `SEBoardPhaseBlockInvalidRoadmapId(SEInvalidBoardPhaseBlockException)`; class `SEBoardPhaseBlockInvalidTickets(SEInvalidBoardPhaseBlockException)`; class `SEBoardPhaseBlockInvalidTitle(SEInvalidBoardPhaseBlockException)`
+- `hscaffold.model.module.board.view.phase.phase`: class `BoardPhaseBlock(BaseModel)`
+  - `PHASE_ID_PATTERN: ClassVar[str]`
+  - `REQUIRED: ClassVar[Dict[str, str]]`
+  - `COLUMN_ORDER: ClassVar[List[TicketState]]`
+  - `roadmap_id: str`
+  - `title: str`
+  - `tickets: List[BoardTicketLine]`
+  - `@property def done_count(self) -> int`
+  - `@property def ticket_count(self) -> int`
+  - `def in_state(self, state: TicketState) -> List[BoardTicketLine]`
+  - `def columns(self) -> List[TicketState]`
+- `hscaffold.model.module.board.view.screen.exception`: re-exports `SEBoardScreenDuplicatePhase`, `SEBoardScreenInvalidAdvice`, `SEBoardScreenInvalidDataAge`, `SEBoardScreenInvalidPhases`, `SEBoardScreenInvalidProject`, `SEBoardScreenInvalidSource`, `SEBoardScreenInvalidTool`, `SEBoardScreenInvalidToolUnread`, `SEBoardScreenInvalidWarnings`, `SEInvalidBoardScreenException`
+- `hscaffold.model.module.board.view.screen.exception.board_screen_exceptions`: class `SEInvalidBoardScreenException(SEInvalidModelException)`; class `SEBoardScreenDuplicatePhase(SEInvalidBoardScreenException)`; class `SEBoardScreenInvalidAdvice(SEInvalidBoardScreenException)`; class `SEBoardScreenInvalidDataAge(SEInvalidBoardScreenException)`; class `SEBoardScreenInvalidPhases(SEInvalidBoardScreenException)`; class `SEBoardScreenInvalidProject(SEInvalidBoardScreenException)`; class `SEBoardScreenInvalidSource(SEInvalidBoardScreenException)`; class `SEBoardScreenInvalidTool(SEInvalidBoardScreenException)`; class `SEBoardScreenInvalidToolUnread(SEInvalidBoardScreenException)`; class `SEBoardScreenInvalidWarnings(SEInvalidBoardScreenException)`
+- `hscaffold.model.module.board.view.screen.screen`: class `BoardScreen(BaseModel)`
+  - `ADVICE_MAX: ClassVar[int]`
+  - `DATA_AGE_S_MIN: ClassVar[int]`
+  - `REQUIRED: ClassVar[Dict[str, str]]`
+  - `project: str`
+  - `tool: Optional[str]`
+  - `source: BoardDataSource`
+  - `data_age_s: Optional[int]`
+  - `tool_unread: bool`
+  - `phases: List[BoardPhaseBlock]`
+  - `warnings: List[str]`
+  - `advice: List[str]`
+  - `def count(self, state: TicketState) -> int`
+- `hscaffold.model.module.board.view.state.entry.entry`: class `StateEntry(BaseModel)`
+  - `REQUIRED: ClassVar[Dict[str, str]]`
+  - `roadmap_id: str`
+  - `state: TicketState`
+- `hscaffold.model.module.board.view.state.entry.exception`: re-exports `SEInvalidStateEntryException`, `SEStateEntryInvalidRoadmapId`, `SEStateEntryInvalidState`
+- `hscaffold.model.module.board.view.state.entry.exception.state_entry_exceptions`: class `SEInvalidStateEntryException(SEInvalidModelException)`; class `SEStateEntryInvalidRoadmapId(SEInvalidStateEntryException)`; class `SEStateEntryInvalidState(SEInvalidStateEntryException)`
+- `hscaffold.model.module.board.view.state.exception`: re-exports `SEBoardStatesDuplicateTicket`, `SEBoardStatesInvalidEntries`, `SEInvalidBoardStatesException`
+- `hscaffold.model.module.board.view.state.exception.board_states_exceptions`: class `SEInvalidBoardStatesException(SEInvalidModelException)`; class `SEBoardStatesDuplicateTicket(SEInvalidBoardStatesException)`; class `SEBoardStatesInvalidEntries(SEInvalidBoardStatesException)`
+- `hscaffold.model.module.board.view.state.state`: class `BoardStates(BaseModel)`
+  - `entries: List[StateEntry]`
+  - `def state_of(self, roadmap_id: str) -> Optional[TicketState]`
+  - `def ticket_ids(self) -> List[str]`
+- `hscaffold.model.module.board.view.ticket.exception`: re-exports `SEBoardTicketLineInvalidAssignee`, `SEBoardTicketLineInvalidBlockedBy`, `SEBoardTicketLineInvalidLink`, `SEBoardTicketLineInvalidRoadmapId`, `SEBoardTicketLineInvalidState`, `SEBoardTicketLineInvalidTitle`, `SEInvalidBoardTicketLineException`
+- `hscaffold.model.module.board.view.ticket.exception.board_ticket_line_exceptions`: class `SEInvalidBoardTicketLineException(SEInvalidModelException)`; class `SEBoardTicketLineInvalidAssignee(SEInvalidBoardTicketLineException)`; class `SEBoardTicketLineInvalidBlockedBy(SEInvalidBoardTicketLineException)`; class `SEBoardTicketLineInvalidLink(SEInvalidBoardTicketLineException)`; class `SEBoardTicketLineInvalidRoadmapId(SEInvalidBoardTicketLineException)`; class `SEBoardTicketLineInvalidState(SEInvalidBoardTicketLineException)`; class `SEBoardTicketLineInvalidTitle(SEInvalidBoardTicketLineException)`
+- `hscaffold.model.module.board.view.ticket.ticket`: class `BoardTicketLine(BaseModel)`
+  - `TICKET_ID_PATTERN: ClassVar[str]`
+  - `REQUIRED: ClassVar[Dict[str, str]]`
+  - `roadmap_id: str`
+  - `title: str`
+  - `state: TicketState`
+  - `assignee: Optional[str]`
+  - `blocked_by: List[str]`
+  - `link: BoardLink`
+- `hscaffold.module.board.view.advice.advice`: class `BoardAdvice`
+  - `READY_LINE: ClassVar[str]`
+  - `REVIEW_LINE: ClassVar[str]`
+  - `MERGED_LINE: ClassVar[str]`
+  - `LINES_MAX: ClassVar[int]`
+  - `def __init__(self, root: Path, config: HarnessConfig, rule: Optional[StartRule]=None, done: Optional[BoardDoneTickets]=None, record: Optional[BoardRunRecord]=None, logger: Optional[Logger]=None) -> None`
+  - `async def lines(self, phases: Sequence[BoardPhaseBlock], rows: Mapping[str, RoadmapTicketRow]) -> List[str]`
+- `hscaffold.module.board.view.advice.limit.limit`: class `BoardLimitGate(LimitGate)`
+  - `def __init__(self, config: Optional[OrchestratorConfig]=None, meter: Optional[MachineMeter]=None, logger: Optional[Logger]=None) -> None`
+  - `def over_machine_limit(self) -> bool`
+- `hscaffold.module.board.view.link.link`: class `TicketLinkReader`
+  - `HEADS: ClassVar[str]`
+  - `UNREACHABLE_LINE: ClassVar[str]`
+  - `def __init__(self, root: Path, host: Optional[GitHostAdapter], plain_git: bool, git: Optional[GitProcess]=None, logger: Optional[Logger]=None) -> None`
+  - `async def links(self, tickets: Sequence[str]) -> LinkReading`
+- `hscaffold.module.board.view.screen.screen`: class `BoardScreenBuilder`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def phases(self, records: Sequence[BoardRecord], states: BoardStates, links: LinkReading, claims: ClaimRegister, phase: Optional[str]=None) -> List[BoardPhaseBlock]`
+- `hscaffold.module.board.view.state.done.done`: class `BoardDoneTickets(DoneTickets)`
+  - `def __init__(self, root: Path, development_branch: str, git: Optional[GitProcess]=None, logger: Optional[Logger]=None) -> None`
+  - `def finished(self) -> Set[str]`
+  - `async def merged(self) -> Set[str]`
+- `hscaffold.module.board.view.state.record.record`: class `BoardRunRecord(TicketRunRecord)`
+  - `def __init__(self, root: Path, logger: Optional[Logger]=None) -> None`
+- `hscaffold.module.board.view.state.state`: class `TicketStateReader`
+  - `TICKETS_FOLDER: ClassVar[str]`
+  - `def __init__(self, root: Path, config: HarnessConfig, done: Optional[DoneTickets]=None, record: Optional[TicketRunRecord]=None, logger: Optional[Logger]=None) -> None`
+  - `async def states(self, records: Sequence[BoardRecord], cache: BoardCache) -> BoardStates`
+- `hscaffold.module.board.view.sync.sync`: class `BoardSync`
+  - `def __init__(self, adapter: ProjectToolAdapter, cache_file: BoardCacheFile, logger: Optional[Logger]=None) -> None`
+  - `def sync(self, cache: BoardCache) -> Optional[BoardCache]`
+- `hscaffold.module.board.view.view`: class `BoardView(BoardFlow)`
+  - `SYNC_LINE: ClassVar[str]`
+  - `ERROR_LINE: ClassVar[str]`
+  - `PHASE_LINE: ClassVar[str]`
+  - `def __init__(self, root: Path, plain: bool=False, console: Optional[TerminalConsole]=None, adapter: Optional[ProjectToolAdapter]=None, host: Optional[GitHostAdapter]=None, cache_file: Optional[BoardCacheFile]=None, outline: Optional[BoardOutline]=None, rule: Optional[StartRule]=None, logger: Optional[Logger]=None) -> None`
+  - `def entry(self, subcommand: Optional[str], leave: Callable[[int], None], sync: bool, phase: Optional[str], as_json: bool) -> None`
+  - `async def show(self, sync: bool=False, phase: Optional[str]=None, as_json: bool=False) -> ExitCode`
+
+### T6.04
+
+Commits on `origin/develop`: `131562db9` T6.04: Publish a branch with its automerge pull request.
+
+- `hscaffold.command.board.board`: class `BoardCommand(LifecycleCommand)`
+  - `NAME: ClassVar[str]`
+  - `HELP: ClassVar[str]`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def callback(self) -> Callable[..., None]`
+  - `def register(self, app: typer.Typer) -> None`
+- `hscaffold.command.board.publish`: class `PublishCommand(LifecycleCommand)`
+  - `NAME: ClassVar[str]`
+  - `HELP: ClassVar[str]`
+  - `TITLE_HELP: ClassVar[str]`
+  - `BODY_FILE_HELP: ClassVar[str]`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def callback(self) -> Callable[..., None]`
+  - `def register(self, app: typer.Typer) -> None`
+  - `def publish(self, ctx: typer.Context, title: Annotated[Optional[str], typer.Option('--title', help=PublishCommand.TITLE_HELP)]=None, body_file: Annotated[Optional[Path], typer.Option('--body-file', help=PublishCommand.BODY_FILE_HELP)]=None) -> None`
+- `hscaffold.module.board.publication.branch.branch`: class `PublicationBranch`
+  - `PREFIXES: ClassVar[Tuple[str, ...]]`
+  - `MAIN_PREFIXES: ClassVar[Tuple[str, ...]]`
+  - `SHARED_BRANCH: ClassVar[str]`
+  - `def __init__(self, root: Path, config: GitConfig, git: Optional[GitProcess]=None, logger: Optional[Logger]=None) -> None`
+  - `def check(self, branch: str) -> None`
+  - `def base(self, branch: str) -> str`
+  - `async def current(self) -> str`
+- `hscaffold.module.board.publication.exception`: re-exports `SEPublicationAutomergeRefused`, `SEPublicationBodyUnreadable`, `SEPublicationBranchRefused`, `SEPublicationCredentialMissing`, `SEPublicationError`, `SEPublicationPullRequestRefused`, `SEPublicationPushFailed`
+- `hscaffold.module.board.publication.exception.publication_errors`: class `SEPublicationError(SEBoardError)`; class `SEPublicationAutomergeRefused(SEPublicationError)`; class `SEPublicationBodyUnreadable(SEPublicationError)`; class `SEPublicationBranchRefused(SEPublicationError)`; class `SEPublicationCredentialMissing(SEPublicationError)`; class `SEPublicationPullRequestRefused(SEPublicationError)`; class `SEPublicationPushFailed(SEPublicationError)`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+- `hscaffold.module.board.publication.publication`: class `BranchPublication(BoardFlow)`
+  - `AUTOMERGE_LABEL: ClassVar[str]`
+  - `LABEL_COLOUR: ClassVar[str]`
+  - `BRANCH_LINE: ClassVar[str]`
+  - `BASE_LINE: ClassVar[str]`
+  - `ADDRESS_LINE: ClassVar[str]`
+  - `NOT_PUSHED_LINE: ClassVar[str]`
+  - `NO_PULL_REQUEST_LINE: ClassVar[str]`
+  - `MERGE_TITLE: ClassVar[str]`
+  - `MERGE_COMMANDS: ClassVar[Tuple[str, ...]]`
+  - `DEGRADED_LINE: ClassVar[str]`
+  - `NO_AUTOMERGE_LINE: ClassVar[str]`
+  - `def __init__(self, root: Path, title: Optional[str]=None, body_file: Optional[Path]=None, host: Optional[GitHostAdapter]=None, console: Optional[TerminalConsole]=None, git: Optional[GitProcess]=None, logger: Optional[Logger]=None) -> None`
+  - `async def publish(self) -> int`
+
+### T6.05
+
+Commits on `origin/develop`: `9c72024f2` T6.05: Branch verdicts and prune.
+
+- `hscaffold.command.board.board`: class `BoardCommand(LifecycleCommand)`
+  - `NAME: ClassVar[str]`
+  - `HELP: ClassVar[str]`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def callback(self) -> Callable[..., None]`
+  - `def register(self, app: typer.Typer) -> None`
+- `hscaffold.command.board.branches`: class `BranchesCommand(LifecycleCommand)`
+  - `NAME: ClassVar[str]`
+  - `HELP: ClassVar[str]`
+  - `PRUNE_NAME: ClassVar[str]`
+  - `PRUNE_HELP: ClassVar[str]`
+  - `DRY_RUN_HELP: ClassVar[str]`
+  - `REBASE_LIVE_HELP: ClassVar[str]`
+  - `FORCE_HELP: ClassVar[str]`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def callback(self) -> Callable[..., None]`
+  - `def register(self, app: typer.Typer) -> None`
+  - `def branches(self, ctx: typer.Context) -> None`
+  - `def prune(self, ctx: typer.Context, dry_run: Annotated[bool, typer.Option('--dry-run', help=BranchesCommand.DRY_RUN_HELP)]=False, rebase_live: Annotated[bool, typer.Option('--rebase-live', help=BranchesCommand.REBASE_LIVE_HELP)]=False, force: Annotated[bool, typer.Option('--force', help=BranchesCommand.FORCE_HELP)]=False) -> None`
+- `hscaffold.command.hscaffold`: class `HscaffoldCommand`
+  - `NAME: ClassVar[str]`
+  - `HELP: ClassVar[str]`
+  - `VERSION_HELP: ClassVar[str]`
+  - `def __init__(self, version: Optional[PackageVersion]=None, probe: Optional[ModeProbe]=None, telemetry: Optional[Telemetry]=None, logger: Optional[Logger]=None) -> None`
+  - `def application(self) -> typer.Typer`
+  - `def main() -> None`
+- `hscaffold.core.git.command.command`: class `GitCommand(AsyncRunnable)`
+  - `ACTION: ClassVar[str]`
+  - `def __init__(self, executable: str, arguments: List[str], cwd: Path, timeout_s: int, environment: Optional[Dict[str, str]]=None, logger: Optional[Logger]=None) -> None`
+  - `@property def sub_command(self) -> str`
+  - `async def initialize(self) -> None`
+  - `async def run(self) -> None`
+  - `async def close(self) -> None`
+- `hscaffold.core.git.command.factory.factory`: class `GitCommandFactory(RunnableFactory[GitCommand])`
+  - `def __init__(self, executable: str, arguments: List[str], cwd: Path, timeout_s: int, environment: Optional[Dict[str, str]]=None, logger: Optional[Logger]=None) -> None`
+  - `def create(self) -> GitCommand`
+- `hscaffold.core.git.process.process`: class `GitProcess`
+  - `GIT_TIMEOUT_S: ClassVar[int]`
+  - `ACTION: ClassVar[str]`
+  - `def __init__(self, executable: str='git', logger: Optional[Logger]=None) -> None`
+  - `async def call(self, arguments: List[str], cwd: Path, environment: Optional[Dict[str, str]]=None) -> str`
+  - `async def call_bytes(self, arguments: List[str], cwd: Path, environment: Optional[Dict[str, str]]=None) -> bytes`
+  - `async def probe(self, arguments: List[str], cwd: Path, environment: Optional[Dict[str, str]]=None) -> Tuple[int, str]`
+- `hscaffold.model.module.board.branch.enums`: class `BranchAction(StrEnum)`; class `BranchLocation(StrEnum)`; class `BranchReason(StrEnum)`; class `BranchVerdictKind(StrEnum)`
+- `hscaffold.model.module.board.branch.report.exception`: re-exports `SEBranchReportInvalidBase`, `SEBranchReportInvalidBaseReference`, `SEBranchReportInvalidNotes`, `SEBranchReportInvalidRemote`, `SEBranchReportInvalidVerdicts`, `SEInvalidBranchReportException`
+- `hscaffold.model.module.board.branch.report.exception.branch_report_exceptions`: class `SEInvalidBranchReportException(SEInvalidModelException)`; class `SEBranchReportInvalidBase(SEInvalidBranchReportException)`; class `SEBranchReportInvalidBaseReference(SEInvalidBranchReportException)`; class `SEBranchReportInvalidNotes(SEInvalidBranchReportException)`; class `SEBranchReportInvalidRemote(SEInvalidBranchReportException)`; class `SEBranchReportInvalidVerdicts(SEInvalidBranchReportException)`
+- `hscaffold.model.module.board.branch.report.report`: class `BranchReport(BaseModel)`
+  - `REQUIRED: ClassVar[List[str]]`
+  - `base: str`
+  - `base_reference: str`
+  - `remote: Optional[str]`
+  - `notes: List[str]`
+  - `verdicts: List[BranchVerdict]`
+  - `def doomed(self) -> List[BranchVerdict]`
+  - `def live(self) -> List[BranchVerdict]`
+- `hscaffold.model.module.board.branch.verdict.exception`: re-exports `SEBranchVerdictActionMismatch`, `SEBranchVerdictInvalidAction`, `SEBranchVerdictInvalidBase`, `SEBranchVerdictInvalidBranch`, `SEBranchVerdictInvalidLocation`, `SEBranchVerdictInvalidReason`, `SEBranchVerdictInvalidTicket`, `SEBranchVerdictInvalidVerdict`, `SEBranchVerdictInvalidWorktree`, `SEInvalidBranchVerdictException`
+- `hscaffold.model.module.board.branch.verdict.exception.branch_verdict_exceptions`: class `SEInvalidBranchVerdictException(SEInvalidModelException)`; class `SEBranchVerdictActionMismatch(SEInvalidBranchVerdictException)`; class `SEBranchVerdictInvalidAction(SEInvalidBranchVerdictException)`; class `SEBranchVerdictInvalidBase(SEInvalidBranchVerdictException)`; class `SEBranchVerdictInvalidBranch(SEInvalidBranchVerdictException)`; class `SEBranchVerdictInvalidLocation(SEInvalidBranchVerdictException)`; class `SEBranchVerdictInvalidReason(SEInvalidBranchVerdictException)`; class `SEBranchVerdictInvalidTicket(SEInvalidBranchVerdictException)`; class `SEBranchVerdictInvalidVerdict(SEInvalidBranchVerdictException)`; class `SEBranchVerdictInvalidWorktree(SEInvalidBranchVerdictException)`
+- `hscaffold.model.module.board.branch.verdict.verdict`: class `BranchVerdict(BaseModel)`
+  - `TICKET_PATTERN: ClassVar[str]`
+  - `REQUIRED: ClassVar[List[str]]`
+  - `ALLOWED_ACTIONS: ClassVar[Dict[BranchVerdictKind, List[BranchAction]]]`
+  - `branch: str`
+  - `location: BranchLocation`
+  - `verdict: BranchVerdictKind`
+  - `reason: BranchReason`
+  - `base: str`
+  - `worktree: Optional[Path]`
+  - `ticket: Optional[str]`
+  - `action: BranchAction`
+  - `def accepts(name: str) -> bool`
+- `hscaffold.module.board.branch.backup.backup`: class `BranchBackup`
+  - `FOLDER: ClassVar[str]`
+  - `REFERENCES: ClassVar[str]`
+  - `ACTION: ClassVar[str]`
+  - `NO_LFS: ClassVar[List[str]]`
+  - `IDENTITY: ClassVar[Dict[str, str]]`
+  - `def __init__(self, repository: BranchRepository, logger: Optional[Logger]=None) -> None`
+  - `def restore_command(self, bundle: Path) -> str`
+  - `async def write(self, doomed: List[BranchVerdict], remote: Optional[str]) -> Path`
+- `hscaffold.module.board.branch.exception`: re-exports `SEBranchBackupFailed`, `SEBranchBaseMissing`, `SEBranchError`, `SEBranchRepositoryMissing`
+- `hscaffold.module.board.branch.exception.branch_errors`: class `SEBranchError(SEError)`; class `SEBranchBackupFailed(SEBranchError)`; class `SEBranchBaseMissing(SEBranchError)`; class `SEBranchRepositoryMissing(SEBranchError)`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+- `hscaffold.module.board.branch.judge.judge`: class `BranchJudge`
+  - `MERGED_RANK: ClassVar[int]`
+  - `ABANDONED_RANK: ClassVar[int]`
+  - `LIVE_RANK: ClassVar[int]`
+  - `NOT_COMPARABLE_RANK: ClassVar[int]`
+  - `def __init__(self, repository: BranchRepository, config: GitConfig, base: str, base_reference: str, logger: Optional[Logger]=None) -> None`
+  - `async def judge(self, name: str, references: List[str], location: BranchLocation, done: Set[str], in_use: Set[str], worktree: Optional[Path]=None) -> BranchVerdict`
+- `hscaffold.module.board.branch.listing.listing`: class `BranchListing(BoardFlow)`
+  - `def __init__(self, root: Path, host: Optional[GitHostAdapter]=None, console: Optional[TerminalConsole]=None, logger: Optional[Logger]=None) -> None`
+  - `async def branches(self) -> ExitCode`
+- `hscaffold.module.board.branch.prune.prune`: class `BranchPrune(BoardFlow)`
+  - `NOTHING: ClassVar[str]`
+  - `DRY_RUN: ClassVar[str]`
+  - `WOULD_DELETE: ClassVar[str]`
+  - `WOULD_REBASE: ClassVar[str]`
+  - `DELETED: ClassVar[str]`
+  - `KEPT: ClassVar[str]`
+  - `BUNDLE: ClassVar[str]`
+  - `RESTORE: ClassVar[str]`
+  - `FORCE_REFUSED: ClassVar[str]`
+  - `def __init__(self, root: Path, dry_run: bool=False, rebase_live: bool=False, force: bool=False, host: Optional[GitHostAdapter]=None, console: Optional[TerminalConsole]=None, logger: Optional[Logger]=None) -> None`
+  - `async def prune(self) -> ExitCode`
+- `hscaffold.module.board.branch.rebase.rebase`: class `BranchRebase`
+  - `REBASED: ClassVar[str]`
+  - `CURRENT: ClassVar[str]`
+  - `REMOTE_ONLY: ClassVar[str]`
+  - `DIRTY: ClassVar[str]`
+  - `CONFLICT: ClassVar[str]`
+  - `SETTINGS: ClassVar[List[str]]`
+  - `TASK: ClassVar[str]`
+  - `def __init__(self, repository: BranchRepository, console: TerminalConsole, logger: Optional[Logger]=None) -> None`
+  - `async def rebase(self, verdicts: List[BranchVerdict], base: str, base_reference: str) -> bool`
+- `hscaffold.module.board.branch.repository.repository`: class `BranchRepository`
+  - `HEADS: ClassVar[str]`
+  - `REMOTES: ClassVar[str]`
+  - `PREFERRED_REMOTE: ClassVar[str]`
+  - `ACTION: ClassVar[str]`
+  - `def __init__(self, root: Path, git: Optional[GitProcess]=None, logger: Optional[Logger]=None) -> None`
+  - `async def check(self) -> None`
+  - `async def remote(self) -> Optional[str]`
+  - `async def fetch(self, remote: str) -> bool`
+  - `async def shallow(self) -> bool`
+  - `async def heads(self) -> Dict[str, str]`
+  - `async def tracked(self, remote: str) -> Dict[str, str]`
+  - `async def resolves(self, reference: str) -> bool`
+  - `async def compared(self, base: str, reference: str) -> bool`
+  - `async def ancestor(self, reference: str, base: str) -> bool`
+  - `async def own_subjects(self, base: str, reference: str) -> List[str]`
+  - `async def subjects(self, reference: str) -> List[str]`
+  - `async def in_use(self) -> Set[str]`
+  - `async def worktrees(self) -> Dict[str, Path]`
+  - `async def common_folder(self) -> Path`
+  - `async def delete_local(self, name: str) -> None`
+  - `async def delete_tracked(self, remote: str, name: str) -> None`
+  - `async def remove_worktree(self, path: Path) -> None`
+- `hscaffold.module.board.branch.survey.survey`: class `BranchSurvey`
+  - `NO_DEVELOPMENT: ClassVar[str]`
+  - `NOT_READ: ClassVar[str]`
+  - `NO_PULL_REQUEST: ClassVar[str]`
+  - `SHALLOW: ClassVar[str]`
+  - `SKIPPED: ClassVar[str]`
+  - `BASE_ACTION: ClassVar[str]`
+  - `def __init__(self, root: Path, config: HarnessConfig, host: Optional[GitHostAdapter]=None, logger: Optional[Logger]=None) -> None`
+  - `def adapter(self) -> GitHostAdapter`
+  - `async def survey(self) -> BranchReport`
+- … 22 more line(s) left out: read the files above.
+
+### T6.06
+
+Commits on `origin/develop`: `c1f19a584` T6.06: a Windows input is a terminal only when it is a console, so NUL asks nothing; `e5b72de92` T6.06: Release with its changelog and notes.
+
+- `hscaffold.command.board.board`: class `BoardCommand(LifecycleCommand)`
+  - `NAME: ClassVar[str]`
+  - `HELP: ClassVar[str]`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def callback(self) -> Callable[..., None]`
+  - `def register(self, app: typer.Typer) -> None`
+- `hscaffold.command.board.release`: class `ReleaseCommand(LifecycleCommand)`
+  - `NAME: ClassVar[str]`
+  - `HELP: ClassVar[str]`
+  - `VERSION_HELP: ClassVar[str]`
+  - `DRY_RUN_HELP: ClassVar[str]`
+  - `LOCAL_HELP: ClassVar[str]`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def callback(self) -> Callable[..., None]`
+  - `def register(self, app: typer.Typer) -> None`
+  - `def release(self, ctx: typer.Context, version: Annotated[Optional[str], typer.Argument(help=ReleaseCommand.VERSION_HELP)]=None, dry_run: Annotated[bool, typer.Option('--dry-run', help=ReleaseCommand.DRY_RUN_HELP)]=False, local: Annotated[bool, typer.Option('--local', help=ReleaseCommand.LOCAL_HELP, hidden=True)]=False) -> None`
+- `hscaffold.core.terminal.output.mode.mode`: class `ModeProbe`
+  - `NO_COLOR_VARIABLE: ClassVar[str]`
+  - `TERM_VARIABLE: ClassVar[str]`
+  - `DUMB_TERM: ClassVar[str]`
+  - `CI_VARIABLE: ClassVar[str]`
+  - `COLUMNS_VARIABLE: ClassVar[str]`
+  - `WIDTH_COLS_MIN: ClassVar[int]`
+  - `RICH_MARKUP: ClassVar[Literal['rich']]`
+  - `WINDOWS_NAME: ClassVar[str]`
+  - `WINDOWS_MODULE: ClassVar[str]`
+  - `WINDOWS_LIBRARIES: ClassVar[str]`
+  - `def __init__(self, environment: Optional[Mapping[str, str]]=None, stdout: Optional[TextIO]=None, stdin: Optional[TextIO]=None, plain: bool=False, non_interactive: bool=False, logger: Optional[Logger]=None) -> None`
+  - `def out_stream(self) -> TextIO`
+  - `def in_stream(self) -> TextIO`
+  - `def encoding(self) -> str`
+  - `def is_interactive(self) -> bool`
+  - `def is_plain(self) -> bool`
+  - `def width(self) -> Optional[int]`
+  - `def help_markup(self) -> Optional[Literal['rich']]`
+- `hscaffold.model.module.board.release.change.change`: class `ReleaseChange(BaseModel)`
+  - `REQUIRED: ClassVar[List[str]]`
+  - `number: Optional[int]`
+  - `title: str`
+  - `branch: Optional[str]`
+  - `kind: ChangeKind`
+- `hscaffold.model.module.board.release.change.exception`: re-exports `SEInvalidReleaseChangeException`, `SEReleaseChangeInvalidBranch`, `SEReleaseChangeInvalidKind`, `SEReleaseChangeInvalidNumber`, `SEReleaseChangeInvalidTitle`
+- `hscaffold.model.module.board.release.change.exception.release_change_exceptions`: class `SEInvalidReleaseChangeException(SEInvalidModelException)`; class `SEReleaseChangeInvalidBranch(SEInvalidReleaseChangeException)`; class `SEReleaseChangeInvalidKind(SEInvalidReleaseChangeException)`; class `SEReleaseChangeInvalidNumber(SEInvalidReleaseChangeException)`; class `SEReleaseChangeInvalidTitle(SEInvalidReleaseChangeException)`
+- `hscaffold.model.module.board.release.enums`: class `ChangeKind(StrEnum)`; class `ReleaseOutcome(StrEnum)`; class `ReleaseState(StrEnum)`
+- `hscaffold.model.module.board.release.record.exception`: re-exports `SEInvalidReleaseRecordException`, `SEReleaseRecordInvalidBranch`, `SEReleaseRecordInvalidCommit`, `SEReleaseRecordInvalidPath`, `SEReleaseRecordInvalidSuites`, `SEReleaseRecordInvalidTag`, `SEReleaseRecordInvalidVerdict`, `SEReleaseRecordInvalidVersion`
+- `hscaffold.model.module.board.release.record.exception.release_record_exceptions`: class `SEInvalidReleaseRecordException(SEInvalidModelException)`; class `SEReleaseRecordInvalidBranch(SEInvalidReleaseRecordException)`; class `SEReleaseRecordInvalidCommit(SEInvalidReleaseRecordException)`; class `SEReleaseRecordInvalidPath(SEInvalidReleaseRecordException)`; class `SEReleaseRecordInvalidSuites(SEInvalidReleaseRecordException)`; class `SEReleaseRecordInvalidTag(SEInvalidReleaseRecordException)`; class `SEReleaseRecordInvalidVerdict(SEInvalidReleaseRecordException)`; class `SEReleaseRecordInvalidVersion(SEInvalidReleaseRecordException)`
+- `hscaffold.model.module.board.release.record.record`: class `ReleaseRecord(BaseModel)`
+  - `VERSION_PATTERN: ClassVar[str]`
+  - `REQUIRED: ClassVar[Dict[str, str]]`
+  - `version: str`
+  - `tag: str`
+  - `branch: str`
+  - `from_commit: str`
+  - `last_tag: Optional[str]`
+  - `started_by: Optional[str]`
+  - `suites: List[SuiteResult]`
+  - `verdict: ReleaseOutcome`
+  - `changes: List[ReleaseChange]`
+  - `notes_path: str`
+  - `report_path: str`
+  - `raw_reports_dir: str`
+  - `pull_requests: List[int]`
+  - `state: ReleaseState`
+- `hscaffold.model.module.board.release.suite.exception`: re-exports `SEInvalidSuiteResultException`, `SESuiteResultInvalidCount`, `SESuiteResultInvalidName`, `SESuiteResultInvalidTime`
+- `hscaffold.model.module.board.release.suite.exception.suite_result_exceptions`: class `SEInvalidSuiteResultException(SEInvalidModelException)`; class `SESuiteResultInvalidCount(SEInvalidSuiteResultException)`; class `SESuiteResultInvalidName(SEInvalidSuiteResultException)`; class `SESuiteResultInvalidTime(SEInvalidSuiteResultException)`
+- `hscaffold.model.module.board.release.suite.suite`: class `SuiteResult(BaseModel)`
+  - `REQUIRED: ClassVar[List[str]]`
+  - `name: str`
+  - `passed: int`
+  - `failed: int`
+  - `skipped: int`
+  - `time_s: float`
+- `hscaffold.module.board.release.document.document`: class `ReleaseDocuments`
+  - `CHANGELOG_FILE: ClassVar[str]`
+  - `CHANGELOG_TITLE: ClassVar[str]`
+  - `NOTES_FOLDER: ClassVar[str]`
+  - `NOTES_FILE: ClassVar[str]`
+  - `REPORT_FILE: ClassVar[str]`
+  - `RAW_FOLDER: ClassVar[str]`
+  - `TEMPLATE_OWNER: ClassVar[Tuple[str, ...]]`
+  - `SECTION_START: ClassVar[str]`
+  - `def __init__(self, root: Path, logger: Optional[Logger]=None) -> None`
+  - `def paths(self, version: str) -> Tuple[str, str, str]`
+  - `def changelog_section(self, record: ReleaseRecord) -> str`
+  - `def write(self, record: ReleaseRecord, reports: Path) -> List[str]`
+- `hscaffold.module.board.release.exception`: re-exports `SEReleaseBranchNotPushed`, `SEReleaseCredentialMissing`, `SEReleaseError`, `SEReleaseReportMissing`, `SEReleaseReserved`, `SEReleaseSuiteFailed`, `SEReleaseVersionRefused`, `SEReleaseWorkflowRefused`
+- `hscaffold.module.board.release.exception.release_errors`: class `SEReleaseError(SEError)`; class `SEReleaseBranchNotPushed(SEReleaseError)`; class `SEReleaseCredentialMissing(SEReleaseError)`; class `SEReleaseReportMissing(SEReleaseError)`; class `SEReleaseReserved(SEReleaseError)`; class `SEReleaseSuiteFailed(SEReleaseError)`; class `SEReleaseVersionRefused(SEReleaseError)`; class `SEReleaseWorkflowRefused(SEReleaseError)`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+  - `EXIT_CODE: ClassVar[ExitCode]`
+- `hscaffold.module.board.release.history.history`: class `ReleaseHistory`
+  - `KIND_PREFIXES: ClassVar[Dict[str, ChangeKind]]`
+  - `GIT_TIMEOUT_S: ClassVar[int]`
+  - `REMOTE: ClassVar[str]`
+  - `NUMBER_PATTERN: ClassVar[str]`
+  - `BRANCH_PATTERN: ClassVar[str]`
+  - `MERGE_SUBJECT: ClassVar[str]`
+  - `RECORD_SEPARATOR: ClassVar[str]`
+  - `FIELD_SEPARATOR: ClassVar[str]`
+  - `ACTION: ClassVar[str]`
+  - `def __init__(self, root: Path, logger: Optional[Logger]=None) -> None`
+  - `async def tags(self) -> List[str]`
+  - `async def head(self, branch: str) -> str`
+  - `async def pushed(self, branch: str) -> bool`
+  - `async def changes(self, since: Optional[str], branch: str) -> List[ReleaseChange]`
+- `hscaffold.module.board.release.release`: class `ReleaseFlow(BoardFlow)`
+  - `AGENT_VARIABLE: ClassVar[str]`
+  - `CONFIRM_QUESTION: ClassVar[str]`
+  - `DECLINED: ClassVar[str]`
+  - `FOLLOW_INTERVAL_S: ClassVar[float]`
+  - `FOLLOW_TIMEOUT_S: ClassVar[float]`
+  - `INPUT: ClassVar[str]`
+  - `NOT_DONE: ClassVar[Tuple[str, ...]]`
+  - `UPGRADE: ClassVar[str]`
+  - `PLAN: ClassVar[str]`
+  - `NO_TAG: ClassVar[str]`
+  - `WRITTEN: ClassVar[str]`
+  - `NOT_DONE_LINE: ClassVar[str]`
+  - `COMMANDS_TITLE: ClassVar[str]`
+  - `COMMANDS: ClassVar[Tuple[str, ...]]`
+  - `STATE_LINE: ClassVar[str]`
+  - `TIMED_OUT: ClassVar[str]`
+  - `KEEP_APPROVAL: ClassVar[str]`
+  - `def __init__(self, root: Path, version: Optional[str]=None, dry_run: bool=False, local: bool=False, host: Optional[GitHostAdapter]=None, packs: Optional[PackSet]=None, console: Optional[TerminalConsole]=None, guard: Optional[ApprovalGuard]=None, logger: Optional[Logger]=None) -> None`
+  - `async def release(self) -> int`
+- `hscaffold.module.board.release.report.report`: class `ReleaseReports`
+  - `REPORT_SUFFIX: ClassVar[str]`
+  - `SUITES_TAG: ClassVar[str]`
+  - `SUITE_TAG: ClassVar[str]`
+  - `ACTION: ClassVar[str]`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def read(self, folder: Path, suites: Sequence[str]) -> List[SuiteResult]`
+  - `def verdict(self, results: Sequence[SuiteResult]) -> ReleaseOutcome`
+- `hscaffold.module.board.release.suite.factory.factory`: class `ReleaseSuitesFactory(RunnableFactory[ReleaseSuites])`
+  - `def __init__(self, root: Path, config: HarnessConfig, folder: Path, packs: Optional[PackSet]=None, logger: Optional[Logger]=None) -> None`
+  - `def create(self) -> ReleaseSuites`
+- `hscaffold.module.board.release.suite.suite`: class `ReleaseSuites(AsyncRunnable)`
+  - `REPORT_SUFFIX: ClassVar[str]`
+  - `def __init__(self, root: Path, config: HarnessConfig, folder: Path, packs: Optional[PackSet]=None, logger: Optional[Logger]=None) -> None`
+  - `async def initialize(self) -> None`
+  - `async def run(self) -> None`
+  - `async def close(self) -> None`
+- `hscaffold.module.board.release.version.version`: class `ReleaseVersions`
+  - `FIRST_VERSION: ClassVar[str]`
+  - `TAG_PREFIX: ClassVar[str]`
+- … 20 more line(s) left out: read the files above.
+
+### T6.09
+
+Commits on `origin/develop`: `d9e102462` T6.09: keep the install script executable; `ad8d05c57` T6.09: Claim a ticket.
+
+- `hscaffold.command.claim`: class `ClaimCommand(LifecycleCommand)`
+  - `NAME: ClassVar[str]`
+  - `HELP: ClassVar[str]`
+  - `TAKE_OVER_HELP: ClassVar[str]`
+  - `TO_HELP: ClassVar[str]`
+  - `def __init__(self, lookup: Optional[AdapterLookup]=None, logger: Optional[Logger]=None) -> None`
+  - `def callback(self) -> Callable[..., None]`
+  - `def register(self, app: typer.Typer) -> None`
+  - `def take(self, ctx: typer.Context, tickets: Annotated[List[str], typer.Argument(help='Tickets to claim, such as T2.04.')], take_over: Annotated[bool, typer.Option('--take-over', help=ClaimCommand.TAKE_OVER_HELP)]=False) -> None`
+  - `def handover(self, ctx: typer.Context, ticket: Annotated[str, typer.Argument(help='Ticket to hand over, such as T2.04.')], to: Annotated[str, typer.Option('--to', help=ClaimCommand.TO_HELP)]) -> None`
+  - `def release(self, ctx: typer.Context, ticket: Annotated[str, typer.Argument(help='Ticket to release, such as T2.04.')]) -> None`
+  - `def idle(self, ctx: typer.Context) -> None`
+- `hscaffold.command.hscaffold`: class `HscaffoldCommand`
+  - `NAME: ClassVar[str]`
+  - `HELP: ClassVar[str]`
+  - `VERSION_HELP: ClassVar[str]`
+  - `def __init__(self, version: Optional[PackageVersion]=None, probe: Optional[ModeProbe]=None, telemetry: Optional[Telemetry]=None, logger: Optional[Logger]=None) -> None`
+  - `def application(self) -> typer.Typer`
+  - `def main() -> None`
+- `hscaffold.core.config.file`: class `HarnessConfigFile`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def load(self, path: Path) -> HarnessConfig`
+  - `def read_data(self, path: Path) -> JsonValue`
+  - `def is_telemetry_on(self, path: Path) -> bool`
+  - `def validate(self, data: JsonValue) -> HarnessConfig`
+  - `def dump(self, config: HarnessSection) -> str`
+  - `def write(self, config: HarnessSection, path: Path) -> None`
+  - `def write_keys(self, values: Mapping[str, JsonValue], path: Path) -> bool`
+- `hscaffold.core.config.people.people`: class `People`
+  - `def __init__(self, path: Path, logger: Optional[Logger]=None) -> None`
+  - `def find(self, text: str, location: Tuple[Union[str, int], ...]) -> Optional[int]`
+  - `def line_of(self, location: Tuple[Union[str, int], ...]) -> Optional[int]`
+  - `def check(self, team: TeamConfig, find: Callable[[str], Optional[Union[GitAccount, Degradation]]]) -> None`
+- `hscaffold.extension.adapter.pm.assignee`: class `ItemAssignee(ABC)`
+  - `ADAPTER_ID: ClassVar[str]`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def holder(self, issue: Dict[str, JsonValue]) -> Optional[ToolAccount]`
+  - `def check(self, operation: str, tool_id: str, holder: Optional[ToolAccount], account: ToolAccount) -> bool`
+- `hscaffold.extension.adapter.pm.github.assignee.assignee`: class `GitHubAssignee(ItemAssignee)`
+  - `ADAPTER_ID: ClassVar[str]`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def holder(self, issue: Dict[str, JsonValue]) -> Optional[ToolAccount]`
+- `hscaffold.extension.adapter.pm.github.github`: class `GitHubProjectAdapter(ProjectToolAdapter)`
+  - `ID: ClassVar[str]`
+  - `DISPLAY_NAME: ClassVar[str]`
+  - `CAPABILITIES: ClassVar[FrozenSet[PmCapability]]`
+  - `CREDENTIAL: ClassVar[CredentialName]`
+  - `TOKEN_SCOPES: ClassVar[Dict[str, Tuple[str, ...]]]`
+  - `STATUS_FIELD: ClassVar[str]`
+  - `LABEL_COLOUR: ClassVar[str]`
+  - `MILESTONE_PAGE: ClassVar[int]`
+  - `COMMENTS_PAGE: ClassVar[int]`
+  - `KIND_MARKER: ClassVar[str]`
+  - `FINGERPRINT_MARKER: ClassVar[str]`
+  - `TASK_LINE: ClassVar[str]`
+  - `BLOCKED_LINE: ClassVar[str]`
+  - `HOSTS: ClassVar[Tuple[str, ...]]`
+  - `def __init__(self, project: Optional[ProjectManagementConfig]=None, mapping: Optional[ColumnMapping]=None, client: Optional[GitHubApiClient]=None, logger: Optional[Logger]=None) -> None`
+  - `def check_access(self) -> Union[AccessCheck, Degradation]`
+  - `def ensure_project(self) -> Union[ProjectBoard, Degradation]`
+  - `def columns(self) -> Union[List[str], Degradation]`
+  - `def check_columns(self, mapping: ColumnMapping) -> List[TicketState]`
+  - `def create_item(self, kind: BoardItemKind, roadmap_id: str, title: str, body: str, labels: List[str], milestone: Optional[str]) -> Union[BoardItem, Degradation]`
+  - `def update_item(self, tool_id: str, title: str, body: str, labels: List[str]) -> Union[BoardItem, Degradation]`
+  - `def read_item(self, tool_id: str) -> Union[BoardItem, Degradation]`
+  - `def list_items(self) -> List[BoardItem]`
+  - `def link(self, kind: LinkKind, from_id: str, to_id: str) -> Union[ItemLink, Degradation]`
+  - `def move_item(self, tool_id: str, state: TicketState) -> Union[BoardItem, Degradation]`
+  - `def close_item(self, tool_id: str) -> Union[BoardItem, Degradation]`
+  - `def ensure_milestone(self, name: str) -> Optional[Degradation]`
+  - `def close_milestone(self, name: str) -> Optional[Degradation]`
+  - `def ensure_labels(self, labels: List[str]) -> Optional[Degradation]`
+  - `def assign(self, tool_id: str, account: ToolAccount) -> Union[BoardItem, Degradation]`
+  - `def unassign(self, tool_id: str) -> Optional[Degradation]`
+  - `def find_account(self, handle: str) -> Optional[ToolAccount]`
+  - `def remove_label(self, tool_id: str, label: str) -> Optional[Degradation]`
+  - `def comment(self, tool_id: str, body: str) -> Optional[Degradation]`
+  - `def comments(self, tool_id: str) -> Union[List[str], Degradation]`
+  - `def file_issue(self, title: str, body: str, labels: List[str], fingerprint: str, kind: FiledIssueKind) -> Union[FiledIssue, Degradation]`
+  - `def board_url(self) -> Optional[str]`
+- `hscaffold.extension.adapter.pm.gitlab.assignee.assignee`: class `GitLabAssignee(ItemAssignee)`
+  - `ADAPTER_ID: ClassVar[str]`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def holder(self, issue: Dict[str, JsonValue]) -> Optional[ToolAccount]`
+- `hscaffold.extension.adapter.pm.gitlab.gitlab`: class `GitLabIssueAdapter(ProjectToolAdapter)`
+  - `ID: ClassVar[str]`
+  - `DISPLAY_NAME: ClassVar[str]`
+  - `CAPABILITIES: ClassVar[FrozenSet[PmCapability]]`
+  - `TOKEN_SCOPES: ClassVar[Dict[str, Tuple[str, ...]]]`
+  - `FINGERPRINT_MARKER: ClassVar[str]`
+  - `SELF_LINK: ClassVar[str]`
+  - `ISSUE_QUERY: ClassVar[Dict[str, str]]`
+  - `def __init__(self, project: Optional[ProjectManagementConfig]=None, mapping: Optional[ColumnMapping]=None, client: Optional[GitLabIssueClient]=None, logger: Optional[Logger]=None) -> None`
+  - `def check_access(self) -> Union[AccessCheck, Degradation]`
+  - `def ensure_project(self) -> Union[ProjectBoard, Degradation]`
+  - `def columns(self) -> Union[List[str], Degradation]`
+  - `def check_columns(self, mapping: ColumnMapping) -> List[TicketState]`
+  - `def create_item(self, kind: BoardItemKind, roadmap_id: str, title: str, body: str, labels: List[str], milestone: Optional[str]) -> Union[BoardItem, Degradation]`
+  - `def update_item(self, tool_id: str, title: str, body: str, labels: List[str]) -> Union[BoardItem, Degradation]`
+  - `def read_item(self, tool_id: str) -> Union[BoardItem, Degradation]`
+  - `def list_items(self) -> List[BoardItem]`
+  - `def link(self, kind: LinkKind, from_id: str, to_id: str) -> Union[ItemLink, Degradation]`
+  - `def move_item(self, tool_id: str, state: TicketState) -> Union[BoardItem, Degradation]`
+  - `def close_item(self, tool_id: str) -> Union[BoardItem, Degradation]`
+  - `def ensure_milestone(self, name: str) -> Optional[Degradation]`
+  - `def close_milestone(self, name: str) -> Optional[Degradation]`
+  - `def ensure_labels(self, labels: List[str]) -> Optional[Degradation]`
+  - `def assign(self, tool_id: str, account: ToolAccount) -> Union[BoardItem, Degradation]`
+  - `def unassign(self, tool_id: str) -> Optional[Degradation]`
+  - `def find_account(self, handle: str) -> Optional[ToolAccount]`
+  - `def remove_label(self, tool_id: str, label: str) -> Optional[Degradation]`
+  - `def file_issue(self, title: str, body: str, labels: List[str], fingerprint: str, kind: FiledIssueKind) -> Union[FiledIssue, Degradation]`
+  - `def board_url(self) -> Optional[str]`
+- `hscaffold.extension.adapter.pm.jira.assignee.assignee`: class `JiraAssignee(ItemAssignee)`
+  - `ADAPTER_ID: ClassVar[str]`
+  - `def __init__(self, logger: Optional[Logger]=None) -> None`
+  - `def holder(self, issue: Dict[str, JsonValue]) -> Optional[ToolAccount]`
+- `hscaffold.extension.adapter.pm.jira.jira`: class `JiraAdapter(ProjectToolAdapter)`
+  - `ID: ClassVar[str]`
+  - `DISPLAY_NAME: ClassVar[str]`
+  - `CAPABILITIES: ClassVar[FrozenSet[PmCapability]]`
+  - `FIELDS: ClassVar[str]`
+  - `PAGE_SIZE_ITEMS: ClassVar[int]`
+  - `FINGERPRINT_LABEL: ClassVar[str]`
+  - `PERMISSIONS: ClassVar[Dict[str, Tuple[str, ...]]]`
+  - `NEEDED: ClassVar[Tuple[str, ...]]`
+  - `ACCOUNT_TYPE: ClassVar[str]`
+  - `CREDENTIAL_ACTION: ClassVar[str]`
+  - `REFUSED_ACTION: ClassVar[str]`
+  - `SETTINGS_ACTION: ClassVar[str]`
+  - `def __init__(self, project: Optional[ProjectManagementConfig]=None, mapping: Optional[ColumnMapping]=None, credentials: Optional[CredentialStore]=None, logger: Optional[Logger]=None) -> None`
+  - `def check_access(self) -> AccessCheck`
+  - `def ensure_project(self) -> ProjectBoard`
+  - `def columns(self) -> List[str]`
+  - `def check_columns(self, mapping: ColumnMapping) -> List[TicketState]`
+  - `def create_item(self, kind: BoardItemKind, roadmap_id: str, title: str, body: str, labels: List[str], milestone: Optional[str]) -> Union[BoardItem, Degradation]`
+  - `def update_item(self, tool_id: str, title: str, body: str, labels: List[str]) -> BoardItem`
+  - `def read_item(self, tool_id: str) -> BoardItem`
+  - `def list_items(self) -> List[BoardItem]`
+  - `def link(self, kind: LinkKind, from_id: str, to_id: str) -> ItemLink`
+  - `def move_item(self, tool_id: str, state: TicketState) -> BoardItem`
+  - `def close_item(self, tool_id: str) -> BoardItem`
+  - `def ensure_milestone(self, name: str) -> None`
+  - `def close_milestone(self, name: str) -> None`
+  - `def ensure_labels(self, labels: List[str]) -> None`
+  - `def assign(self, tool_id: str, account: ToolAccount) -> BoardItem`
+  - `def unassign(self, tool_id: str) -> None`
+  - `def find_account(self, handle: str) -> Optional[ToolAccount]`
+  - `def remove_label(self, tool_id: str, label: str) -> None`
+  - `def file_issue(self, title: str, body: str, labels: List[str], fingerprint: str, kind: FiledIssueKind) -> FiledIssue`
+- … 129 more line(s) left out: read the files above.

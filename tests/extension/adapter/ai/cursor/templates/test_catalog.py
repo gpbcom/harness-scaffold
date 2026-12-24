@@ -77,5 +77,7 @@ class TestCursorTemplatesCatalog:
         assert len(set(ids)) == len(ids)
 
     def test_the_ids_are_the_templates_of_the_project_files(self, harness_config: HarnessConfig) -> None:
-        specs = CursorAdapter().files(harness_config, AiToolScope.PROJECT)
+        adapter = CursorAdapter()
+        commands = adapter.command_files(AiToolScope.PROJECT)
+        specs = [spec for spec in adapter.files(harness_config, AiToolScope.PROJECT) if spec not in commands]
         assert [entry["id"] for entry in self._entries()] == [spec.template for spec in specs]

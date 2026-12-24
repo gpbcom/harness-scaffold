@@ -90,7 +90,7 @@ class TestCodexAdapterFiles:
                 repository_only=True,
             ),
         ]
-        return specs
+        return specs + CodexAdapter().command_files(AiToolScope.PROJECT)
 
     def _render(self, template: str) -> str:
         return TemplateRenderer(CodexAdapter().templates()).render(template, self._config()).text
@@ -115,9 +115,9 @@ class TestCodexAdapterFiles:
         manifest = Generation(project, AiToolScope.PROJECT, "0.1.0").generate(batch)
         return project, manifest, specs
 
-    def test_the_project_files_are_the_twenty_one_of_the_interface(self) -> None:
+    def test_the_project_files_are_the_twenty_one_of_the_interface_then_the_command_skills(self) -> None:
         specs = CodexAdapter().files(self._config(), AiToolScope.PROJECT)
-        assert len(specs) == 21
+        assert len(specs) == 21 + len(CodexAdapter().command_files(AiToolScope.PROJECT))
         assert specs == self._expected()
 
     def test_only_the_hook_and_the_rule_belong_to_one_repository(self) -> None:
@@ -140,19 +140,11 @@ class TestCodexAdapterFiles:
         assert all(template.version == "1" for template in templates)
 
     def test_every_template_path_is_a_file_under_the_templates_folder(self) -> None:
-        folder = (
-            Path(__file__).resolve().parents[5]
-            / "src"
-            / "hscaffold"
-            / "conf"
-            / "templates"
-            / "adapter"
-            / "ai"
-            / "codex"
-        )
+        root = Path(__file__).resolve().parents[5] / "src" / "hscaffold" / "conf" / "templates" / "adapter" / "ai"
+        folders = {root / "codex", root / "command"}
         for template in CodexAdapter().templates():
             assert template.path.is_file()
-            assert folder in template.path.resolve().parents
+            assert folders & set(template.path.resolve().parents)
 
     def test_the_instructions_hold_the_project_name(self) -> None:
         assert "demo" in self._render("codex-instructions")

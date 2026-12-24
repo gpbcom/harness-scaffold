@@ -109,7 +109,7 @@ class TestAgentTiers:
     def test_the_ticket_run_workflow_holds_its_constants(self) -> None:
         workflows = read_json(self.HARNESS).get("workflows")
         assert isinstance(workflows, dict)
-        assert workflows["ticket-run"] == {"max_parallel": 8, "max_fix_rounds": 2, "outline_parts": 3}
+        assert workflows["ticket-run"] == {"max_parallel": 8, "max_fix_rounds": 2}
 
     def test_workflows_and_agents_name_no_model_provider_or_tool(self) -> None:
         data = read_json(self.HARNESS)

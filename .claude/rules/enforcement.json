@@ -492,12 +492,12 @@
    {
     "kind": "test",
     "path": "tests/harness/plan/test_plan_outline_parts.py",
-    "what": "plan.py outline --part I/N prints one slice of the outline, and the slices join into the whole"
+    "what": "plan.py outline cuts its parts by size: each part of an uneven plan of 117 tasks stays under 8,000 characters, a larger task is alone, the parts join into the whole in order, and --parts prints only their number"
    },
    {
     "kind": "test",
     "path": "tests/harness/workflows/gate_output/test_outline_parts.py",
-    "what": "the run reads the outline in three runner calls after the gate, never inside it"
+    "what": "the gate reads only the number of outline parts, and the run reads that many parts after it, each in its own runner call, stopping before any wave when one cannot be read"
    },
    {
     "kind": "test",

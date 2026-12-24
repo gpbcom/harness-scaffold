@@ -18,8 +18,7 @@
     "workflows": {
         "ticket-run": {
             "max_parallel": 8,
-            "max_fix_rounds": 2,
-            "outline_parts": 3
+            "max_fix_rounds": 2
         }
     },
     "agents": {

@@ -109,6 +109,7 @@ def gate_commands(**changes: Dict[str, JsonValue]) -> STEPS:
     """Return the outputs of every command of the run gate of an approved plan, with ``changes`` by command."""
     commands: STEPS = {
         "grep -m1": step(["**Plan:** 🟢 Approved"]),
+        "--parts": step(["1"]),
         "plan.py outline": step([json.dumps(TASKS)]),
         "ticket_tree.py status": step([json.dumps({"integrated": [], "tree": ""})]),
         "review-findings.json": step(["cat: no such file"], 1),

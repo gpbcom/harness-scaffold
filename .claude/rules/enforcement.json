@@ -603,6 +603,11 @@
     "kind": "test",
     "path": "tests/harness/workflows/plan_fixes/test_ticket_refs_fixes.py",
     "what": "the scribe of a failed ticket refs is given ticket_refs.py sync and its check, and every document fixer is told never to run the full checks (L-174)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/gate_output/test_garbled_outline_parts.py",
+    "what": "a part of the plan outline its runner relayed so that it no longer reads as a JSON list is asked again, never a stop at once"
    }
   ],
   "TKT-8": [

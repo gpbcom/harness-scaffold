@@ -218,6 +218,16 @@ function unreportedOf(parsed, steps) {
     .map(s => s.name)
     .filter(n => parsed[n].ran === false || parsed[n].exit_code === null)
 }
+// TKT-7, L-177: the steps that print a JSON list (``json: 'list'``), exited 0, and whose output the runner relayed so
+// that it no longer reads as one. T7.05's push run stopped twice at its gate while plan.py outline printed clean
+// lists: the haiku runner of part 11/11 dropped the leading [ of its one-task list, then the runner of part 6/11 added
+// a " after the closing ]. Such an answer is refused like a silence, so the part's runner is asked again.
+function garbledOf(parsed, steps) {
+  return steps
+    .filter(s => s.json === 'list' && parsed[s.name] && parsed[s.name].exit_code === 0)
+    .filter(s => !Array.isArray(jsonOf(parsed[s.name].output)))
+    .map(s => s.name)
+}
 // TKT-7, L-112: why a runner's answer is refused, or '' when it counts. A batch prints a mark first and DONE_MARK last,
 // so an answer with neither came before its command's result: the T5.28 gate's runner called Bash and StructuredOutput
 // in the same turn, twice, and gave {"exit_code": 0, "output": []} while the command printed many lines. An answer with
@@ -264,7 +274,10 @@ async function runSteps(dir, steps, opts) {
     }
     const lines = ran && Array.isArray(ran.output) ? ran.output : []
     const parsed = parseSteps(lines, steps.map(s => s.name), ran ? ran.exit_code : null)
-    const silence = silenceOf(ran, lines, unreportedOf(parsed, steps))
+    const garbled = garbledOf(parsed, steps)
+    const silence =
+      silenceOf(ran, lines, unreportedOf(parsed, steps)) ||
+      (garbled.length ? `relayed the output of ${garbled.join(', ')} so that it does not read as a JSON list` : '')
     if (!silence) {
       delete RUNNER_SILENCES[label]
       return parsed
@@ -1466,7 +1479,7 @@ if (!Number.isInteger(partCount) || partCount < 1) {
   return { ticket: ID, stopped: 'The plan outline or the integrated tasks could not be read', problems: [`plan.py outline --parts gave no number of parts (exit ${gate.parts.exit_code})`, ...gate.parts.output] }
 }
 const outlineParts = await Promise.all(Array.from({ length: partCount }, (_, i) => runSteps('', [
-  { name: 'outline', command: `python3 .claude/scripts/tickets/plan.py outline --ticket ${ID} --part ${i + 1}/${partCount}` },
+  { name: 'outline', json: 'list', command: `python3 .claude/scripts/tickets/plan.py outline --ticket ${ID} --part ${i + 1}/${partCount}` },
 ], { label: `outline ${i + 1}/${partCount} ${ID}` })))
 const outlineRead = outlineParts.map(p => (p && p.outline.exit_code === 0 ? jsonOf(p.outline.output) : null))
 const outlineById = new Map()

@@ -10,7 +10,17 @@ from pydantic import JsonValue
 
 from tests.harness.workflows.helpers import PLAN, RUN, js_constant, js_function
 
-FUNCTIONS = ("stepLine", "batchLine", "parseSteps", "verdictOf", "unreportedOf", "silenceOf", "runSteps")
+FUNCTIONS = (
+    "stepLine",
+    "batchLine",
+    "parseSteps",
+    "verdictOf",
+    "unreportedOf",
+    "silenceOf",
+    "runSteps",
+    "garbledOf",
+    "jsonOf",
+)
 
 
 class TestBatchedSteps:

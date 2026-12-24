@@ -1,0 +1,5 @@
+from __future__ import annotations
+
+
+class IndexNode:
+    """Hold one node of the index: named like a node, but no task graph node."""

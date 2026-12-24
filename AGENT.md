@@ -99,7 +99,7 @@ without it) fails it exactly once and names the file. `fixtures/clean/` and a ne
 | `message-lines` | Messages: one sentence per line, the first ending with `# noqa: E501` | `scanner/message/line.py` | `fixtures/message-lines/` |
 | `silent-function` | Logging: every function of several statements logs, but the exempt kinds | `scanner/log/silent_function.py` | `fixtures/silent-function/` |
 | `runnable-lifecycle` | Lifecycle: a class that runs subclasses `Runnable` or `AsyncRunnable`, no `start` or `stop` | `scanner/lifecycle/runnable.py` | `fixtures/runnable-lifecycle/` |
-| `task-node` | File shape: a task graph node works in `async def __call__`, never `run` | `scanner/lifecycle/task_node.py` | `fixtures/task-node/` |
+| `task-node` | File shape: a subclass of `TaskNode` works in `async def __call__`, never `run` | `scanner/lifecycle/task_node.py` | `fixtures/task-node/` |
 | `runnable-factory` | Lifecycle: a runnable is built only in `factory/` | `scanner/lifecycle/runnable_factory.py` | `fixtures/runnable-factory/` |
 | `process-runnable` | Lifecycle: only an `AsyncRunnable`, one per run, starts a process | `scanner/lifecycle/process.py` | `fixtures/process-runnable/` |
 | `command-line-library` | Typer only in `src/hscaffold/command/`, never `argparse` | `scanner/command/line_library.py` | `fixtures/command-line-library/` |

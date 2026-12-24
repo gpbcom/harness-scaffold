@@ -1,5 +1,9 @@
 from __future__ import annotations
 
-class CheckNode:
+# First-party imports
+from hscaffold.engine.graph.node import TaskNode
+
+
+class CheckNode(TaskNode):
     def run(self) -> None:
         pass

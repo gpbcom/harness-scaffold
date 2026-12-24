@@ -50,9 +50,11 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   the wave as before, and a wave retries at most three times (`MAX_WAVE_RETRIES`), so that it always ends; the stop
   says how many retries it made.
 - **A blocking file is judged by its repository path** (L-170): a worker may name it by its path in its own worktree,
-  `<home>/.claude/worktrees/<name>/mkdocs.yml`. The workflow and `ticket_tree.py adopt` read an absolute path under
-  the home, or one under a worker worktree, as the path relative to that tree (`mkdocs.yml`), before they look for its
-  owner or write it into `PLAN.md`; `adopt` refuses a path that still points outside the repository. T9.15's K20 was
+  `<home>/.claude/worktrees/<name>/mkdocs.yml`. The workflow and `ticket_tree.py adopt` read an absolute path in a
+  worker worktree, whatever checkout holds it (the main checkout's, for a ticket whose home is a ticket worktree), as
+  what follows its last `.claude/worktrees/<name>/`, then an absolute path under the home as the path relative to it
+  (`mkdocs.yml`), before they look for its owner or write it into `PLAN.md`; `adopt` refuses a path that still points
+  outside the repository. T9.15's K20 was
   given `.claude/worktrees/wf_6c3cddeb-d77-54/mkdocs.yml`, which is no file of the repository, while `mkdocs.yml`
   was owned by nobody.
 - **A blocking file that no task of the plan owns is given to the task it blocks** (LV-P0-02): `ticket_tree.py adopt`
@@ -238,6 +240,7 @@ given as before; and `tests/harness/ticket_tree/unchanged/test_ticket_tree_uncha
 unchanged` takes for unchanged a file changed in the home, not in `HEAD`, integrated for the ticket or in a pending
 hand-off (L-135).
 `tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt.py` also fails when `adopt` gives a file named by its
-absolute path in a worker worktree, or by a path under `.claude/worktrees/<name>/`, under any path but its repository
+absolute path in a worker worktree, under the home or another checkout, or by a path under `.claude/worktrees/<name>/`,
+under any path but its repository
 path, or gives a path outside the repository; and `tests/harness/workflows/routing/test_routing_cases.py` when
 `routeBlocker` judges such a blocker under any path but its repository path (L-170).

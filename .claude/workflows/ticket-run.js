@@ -819,10 +819,11 @@ const WORKER_TREE = /^(.*\/)?\.claude\/worktrees\/[^/]+\//
 // ("a/b.py::TestX::test_y"), a line and a column ("a/b.py:27:18") or a range ("a/b.py:4-9").
 function normalise(file) {
   let f = String(file || '').trim().replace(/^[`'"[(<{]+|[`'"\])>},.;]+$/g, '').replace(/::.*$/, '').replace(/(:\d+)+(-\d+)?:?$/, '')
-  // TKT-19 (T9.15): an absolute path under the home, or one in a worker worktree, is the file relative to that tree.
+  // TKT-19 (T9.15, T7.05): a path in a worker worktree, under whatever checkout, is what follows its last worktree
+  // segment; then an absolute path under the home is the file relative to it.
+  f = f.replace(WORKER_TREE, '')
   const home = typeof HOME === 'string' ? HOME.replace(/\/+$/, '') : ''
   if (home && f.startsWith(home + '/')) f = f.slice(home.length + 1)
-  f = f.replace(WORKER_TREE, '')
   // A path printed from another folder (the clean tree of the checks) is cut at its first root folder, so that
   // ".claude/scripts/x.py" never becomes "scripts/x.py"; a path already relative to the root stays as it is.
   if (!ROOTS.some(r => f.startsWith(r))) {

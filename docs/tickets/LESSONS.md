@@ -2477,12 +2477,16 @@ happened, so that each problem is closed once and never met twice
 - **Cause:** normalise of ticket-run.js cuts an absolute path at its first root folder, and .claude/ is one, so a root
   file in a worker worktree kept the .claude/worktrees/<name>/ prefix; TaskScope.adopt and TicketIntegrator.adopt took
   every path as written, only without ./, and never checked that it named a path of the repository.
-- **Fix:** RepositoryPath reads a path as the repository names it: an absolute path under the home becomes relative to
-  it, a .claude/worktrees/<name>/ prefix is removed, and a path outside the repository has none. TaskScope.adopt and
-  TicketIntegrator.adopt read each path through it before they judge it or write it into PLAN.md, and refuse a path
-  outside the repository with its reason; normalise of ticket-run.js strips the home and the worker worktree prefix
-  (WORKER_TREE) before a blocker is routed. Proof: the three new adopt tests and the three new routing tests fail on
-  origin/develop and pass with the fix; tests/harness (4008) and tests/convention (297) pass.
+- **Fix:** RepositoryPath reads a path as the repository names it: an absolute path in a worker worktree, whatever
+  checkout holds it, is what follows its last .claude/worktrees/<name>/ (T7.05: the workers of a ticket whose home is a
+  ticket worktree sit under the main checkout), then an absolute path under the home becomes relative to it, a relative
+  .claude/worktrees/<name>/ prefix is removed, and a path outside the repository or a worktree's root has none.
+  TaskScope.adopt and TicketIntegrator.adopt read each path through it before they judge it or write it into PLAN.md,
+  and refuse a path outside the repository with its reason; normalise of ticket-run.js strips the worker worktree prefix
+  (WORKER_TREE, under any checkout), then the home, before a blocker is routed. Proof: the three adopt tests and the
+  three routing tests of #511 fail on origin/develop and pass with the fix; the adopt test of a worker worktree under
+  another checkout failed on #511's first commit and passes with the second; its routing twin passed already, the greedy
+  WORKER_TREE regex having read that case right, and is kept as a guard; tests/harness and tests/convention pass.
 - **Test:** `tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt.py`,
   `tests/harness/workflows/routing/test_routing_cases.py`
 - **Rule:** [TKT-19](../../.claude/rules/tickets.md#tkt-19)

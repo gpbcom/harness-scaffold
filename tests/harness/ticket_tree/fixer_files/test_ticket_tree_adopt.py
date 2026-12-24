@@ -222,3 +222,13 @@ class TestTicketTreeAdopt:
         assert all(isinstance(entry, dict) and "outside the repository" in str(entry["reason"]) for entry in refused)
         assert MKDOCS not in plan_files(main, "K02")
         assert not [name for name in plan_files(main, "K02") if "elsewhere" in name or ".claude/worktrees" in name]
+
+    def test_an_absolute_path_in_a_worker_worktree_of_another_checkout_is_given_as_its_repository_path(
+        self, tmp_path: Path
+    ) -> None:
+        main = mkdocs_repo(tmp_path)
+        other = tmp_path / "other-checkout" / ".claude" / "worktrees" / "wf_cdc65427-b9e-12"
+        result = adopt(main, "K02", f"{other}/{MKDOCS}", f"{tmp_path / 'other-checkout' / WORKER_TREE}")
+        assert result["adopted"] == [{"task": "K02", "file": MKDOCS}]
+        assert refused_owners(result) == [[f"{tmp_path / 'other-checkout' / WORKER_TREE}", ""]]
+        assert not [name for name in plan_files(main, "K02") if ".claude/worktrees" in name]

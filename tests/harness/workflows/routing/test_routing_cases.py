@@ -144,3 +144,10 @@ class TestRoutingCases:
     def test_an_absolute_path_under_the_home_is_its_repository_path(self, tmp_path: Path) -> None:
         found = route(tmp_path, {"file": f"{HOME}/src/hscaffold/a.py", "problem": PROBLEM}, "K02", 1, home=HOME)
         assert found == outcome(unowned=["src/hscaffold/a.py"])
+
+    def test_an_absolute_path_in_a_worker_worktree_of_another_checkout_is_its_repository_path(
+        self, tmp_path: Path
+    ) -> None:
+        other = "/work/main/.claude/worktrees/wf_cdc65427-b9e-12"
+        found = route(tmp_path, {"file": f"{other}/src/hscaffold/a.py", "problem": PROBLEM}, "K02", 1, home=HOME)
+        assert found == outcome(unowned=["src/hscaffold/a.py"])

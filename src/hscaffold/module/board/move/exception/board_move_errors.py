@@ -10,3 +10,7 @@ class SEBoardMoveError(SEBoardError):
 
 class SEBoardMoveCacheUnwritable(SEBoardMoveError):
     """Raised when the board cache cannot be written."""
+
+
+class SEBoardMovePaceInvalid(SEBoardMoveError):
+    """Raised when a write pace is not a whole number of writes per minute of at least one."""

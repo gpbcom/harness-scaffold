@@ -35,8 +35,10 @@ from hscaffold.module.board.flow import BoardFlow
 from hscaffold.module.board.move.cache.cache import BoardCacheFile
 from hscaffold.module.board.move.closing.closing import BoardClosing
 from hscaffold.module.board.move.exception import SEBoardMoveCacheUnwritable
+from hscaffold.module.board.move.pace.pace import WritePace
 from hscaffold.module.board.move.parent.parent import ParentMove
 from hscaffold.module.board.move.replay.replay import PendingReplay
+from hscaffold.module.board.move.waiting.waiting import WaitingMove
 
 
 class BoardMove(BoardFlow):
@@ -52,10 +54,12 @@ class BoardMove(BoardFlow):
         adapter (Optional[ProjectToolAdapter]): The project tool, built at the first move when not given.
         board_file (BoardFile): The tracked board file, only read.
         cache_file (BoardCacheFile): The untracked board cache.
+        pace (WritePace): The pace that spaces the writes of the tickets a Done move unblocks.
         logger (Logger): Logger instance.
 
     Notes:
         - A ticket command needs only ``BoardMove(root, console).step(ticket_id, TicketStep.<STEP>)``.
+        - A move to Done also moves to Ready the tickets it unblocked, their writes paced (BR-F6-07).
         - A move never raises and never stops a run: the outcome says what came of it.
         - **No tracked file is ever written** (BR-F6-02), and no assignee is changed.
         - **No credential is logged.**
@@ -87,6 +91,7 @@ class BoardMove(BoardFlow):
         adapter: Optional[ProjectToolAdapter] = None,
         board_file: Optional[BoardFile] = None,
         cache_file: Optional[BoardCacheFile] = None,
+        pace: Optional[WritePace] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the move.
@@ -97,12 +102,14 @@ class BoardMove(BoardFlow):
             adapter (Optional[ProjectToolAdapter]): The project tool, that of ``harness.yaml`` when ``None``.
             board_file (Optional[BoardFile]): The tracked board file, that of the root when ``None``.
             cache_file (Optional[BoardCacheFile]): The board cache, that of the root when ``None``.
+            pace (Optional[WritePace]): The pace of the unblocked tickets' writes, one with no limit when ``None``.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
         """
         super().__init__(root, console)
         self.adapter = adapter
         self.board_file = board_file if board_file else BoardFile(root)
         self.cache_file = cache_file if cache_file else BoardCacheFile(root)
+        self.pace = pace if pace else WritePace()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -240,7 +247,7 @@ class BoardMove(BoardFlow):
         record: BoardRecord,
         state: TicketState,
     ) -> BoardCache:
-        """Move the epic and the phase of a moved ticket, and close what is done.
+        """Move the epic and the phase of a moved ticket, the tickets it unblocks, and close what is done.
 
         Args:
             config (HarnessConfig): The harness configuration.
@@ -254,9 +261,12 @@ class BoardMove(BoardFlow):
             BoardCache: The new cache.
         """
         cache = ParentMove(adapter, self.console).follow(cache, register, record)
-        if state == TicketState.DONE and (config.board is None or config.board.close_done):
-            self.logger.debug("Closing what %s leaves done.", record.roadmap_id)
-            cache = BoardClosing(adapter, self.console).close(cache, register, record)
+        if state == TicketState.DONE:
+            self.logger.debug("Moving the tickets that waited on %s.", record.roadmap_id)
+            cache = WaitingMove(adapter, self.console, self.pace).unblock(cache, register, record)
+            if config.board is None or config.board.close_done:
+                self.logger.debug("Closing what %s leaves done.", record.roadmap_id)
+                cache = BoardClosing(adapter, self.console).close(cache, register, record)
         return cache
 
     def _write(self, cache: BoardCache) -> None:

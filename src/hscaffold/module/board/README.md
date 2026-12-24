@@ -23,7 +23,7 @@
 > T6.03 builds the board in the terminal (`hscaffold board`), the flow [`view/`](view/), and
 > T6.07 builds the customer issue forms and the approval label of an agent's issue, with the models of
 > [`model/module/board/`](../../model/module/board/README.md), and T6.09 builds the claims of a ticket, the flow
-> [`claim/`](claim/) (take, hand over, release and release when idle), which the [`claim` command](../../command/claim.py) calls as `hscaffold claim take|handover|release|idle`, and T6.04 builds the publication of a branch with its automerge pull request, `hscaffold board publish`, in the folder [`publication/`](publication/). T6.02 builds the columns of the ticket states and the card moves of a ticket, which the ticket commands
+> [`claim/`](claim/) (take, hand over, release and release when idle), which the [`claim` command](../../command/claim.py) calls as `hscaffold claim take|handover|release|idle`, and T6.04 builds the publication of a branch with its automerge pull request, `hscaffold board publish`, in the folder [`publication/`](publication/). T6.14 builds the waiting moves of a card, in [`move/waiting/`](move/waiting/waiting.py) and [`move/pace/`](move/pace/pace.py), and `hscaffold board sync [--dry-run]`, in [`sync/`](sync/sync.py), which the [`sync` command](../../command/board/sync/sync.py) calls. T6.02 builds the columns of the ticket states and the card moves of a ticket, which the ticket commands
 > call once T5.24 is released, and the other tickets of P6 (the work in progress) are still to come, in the sprints S17 and S18. What the adapters
 > those tickets will call can do today is listed in the overview.
 
@@ -69,7 +69,6 @@ The planned paths are those of the roadmap, and each ticket's plan may name them
 | T6.02 | The six ticket states mapped to columns, the first column of a new item, the local cache of the board, and the moves the ticket commands make at each step | `module/board/column/`, `module/board/move/`, `module/ticket/run/` | [UC-F6-02](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-02-move-a-card-as-its-ticket-progresses.md), [FL-F6-01](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/flows/fl-f6-01-a-ticket-from-backlog-to-done.md), [BR-F6-06](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-06-columns-map-to-each-tool-s-own-states.md) |
 | T6.03 | `hscaffold board`: the board in the terminal, with each ticket's worktree and pull request, and a plain form for CI | `module/board/view/`, `core/terminal/output/view/board/`, `command/board/show.py` | [UC-F6-03](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-03-show-the-board-in-the-terminal.md), [S-F6-01](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/screens/s-f6-01-board-in-the-terminal.md) |
 | T6.12 | Everyone's work in progress: each person, their claimed tickets and pull requests | `module/board/work/in/progress/` | [UC-F9-07](../../../../docs/specs/02-functional/f09-team-collaboration/use-cases/uc-f9-07-see-everyone-s-work-in-progress.md), [S-F9-01](../../../../docs/specs/02-functional/f09-team-collaboration/README.md) |
-| T6.14 | A card move also recomputes the tickets blocked by the moved one, paced under the tracker's write limits | `module/board/move/` | [BR-F6-07](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-07-a-card-move-updates-the-tickets-that-waited-on-it.md) |
 
 The other tickets of P6 land in other folders: T6.08, T6.10, T6.11 (people, start rule and approvals) in `core/config/`,
 `module/ticket/` and the adapters, T6.13 (a skill per command) in `engine/managed/`, T6.15 in `module/rule/`, and T6.16 (the
@@ -77,7 +76,7 @@ rebase of open pull requests) in the Git adapters' templates.
 
 The `upgrade` refresh of the issue forms is built with T6.08 and follows the pipeline: they are rendered under the same
 gate, so an upgrade refreshes them and never reports them as removed. The `doctor` line that reports them is still to
-come. `board sync` is not yet given to a ticket, so it is not built here.
+come.
 
 ### What the adapters already give it
 
@@ -257,11 +256,17 @@ The steps of a move are these:
    ticket to the column their children give. `ParentColumn` ([`parent.py`](column/parent/parent.py)) works the state out
    from the children: done when every child is done, running when a child is planned, running or in review, or when one
    is done, ready when a child is ready, else backlog. **A parent whose children only wait never shows as running.**
-4. **Done.** `BoardClosing` ([`closing.py`](move/closing/closing.py)) closes the item of a done ticket first, then the
+4. **Waiting tickets.** On Done, `WaitingMove` ([`waiting.py`](move/waiting/waiting.py)) moves to Ready each ticket whose
+   `blocked_by` are now all Done, and only from Backlog. A card that a person moved by hand is left as it is until a full
+   sync. The writes are spaced by `WritePace` ([`pace.py`](move/pace/pace.py)), which has no limit unless one is given, so
+   the adapter's own wait-and-retry applies. A refused write or a tool that is down keeps the remaining moves pending,
+   reported in one line, and the next move replays them ([BR-F6-07](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-07-a-card-move-updates-the-tickets-that-waited-on-it.md),
+   [UC-F6-02](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-02-move-a-card-as-its-ticket-progresses.md)).
+5. **Done.** `BoardClosing` ([`closing.py`](move/closing/closing.py)) closes the item of a done ticket first, then the
    epic, the phase and the milestone left with nothing open.
-5. **A tool that is down.** The move stays pending in the cache, and the next move replays it, in order, through
+6. **A tool that is down.** The move stays pending in the cache, and the next move replays it, in order, through
    `PendingReplay` ([`replay.py`](move/replay/replay.py)). A failure is reported on the console and never stops a run.
-6. **No tool.** When no project tool is set, or the item is missing, no move is made and the outcome says so.
+7. **No tool.** When no project tool is set, or the item is missing, no move is made and the outcome says so.
 
 `BoardMove.step(ticket_id, TicketStep)` is the one call each ticket command makes. The plan, run and finish commands
 of the ticket module are not wired to it yet: that comes after T5.24 releases
@@ -280,6 +285,38 @@ flowchart TD
     parents --> done{state is done?}
     done -->|yes| closing[BoardClosing.close: item, epic, phase, milestone]
     pending --> replay[PendingReplay: next move replays it]
+    closing --> waiting[WaitingMove: Backlog tickets whose prerequisites are Done move to Ready]
+    waiting --> pace[WritePace: spaced writes, no limit unless given]
+    waiting -->|refused or tool down| pending
+```
+
+### How the sync works
+
+`hscaffold board sync [--dry-run]` gives the whole board the state of the repository. `BoardSync` ([`sync.py`](sync/sync.py))
+reads `harness.yaml` and recomputes every column with `TicketStates` ([`state.py`](sync/state/state.py)) from the
+repository: Done when merged on the development branch, In review once committed, a cached Running or In review kept,
+Running once the run journal exists, Planned once the plan is written, Ready when every prerequisite is merged, Backlog
+otherwise, and epics and phases from their children. It reads the tool once, moves each card that differs with
+`CardAlignment` ([`card.py`](sync/card/card.py)), paced by `WritePace`, closes what is done with `BoardClosing`, and
+rebuilds the cache, which is written only when it changed. `--dry-run` prints the moves and the closes, and writes
+nothing. With no tool there is no move and no error. A tool that cannot be read raises `SEBoardSyncToolFailed`
+([`board_sync_errors.py`](sync/exception/board_sync_errors.py)). A merged ticket whose prerequisite is not Done stays
+Done and is reported. The command is `SyncCommand` of [`command/board/sync/sync.py`](../../command/board/sync/sync.py).
+The rules are [UC-F6-02](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-02-move-a-card-as-its-ticket-progresses.md) (A1, A2),
+[FL-F6-01](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/flows/fl-f6-01-a-ticket-from-backlog-to-done.md),
+[BR-F6-02](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-02-moving-a-card-never-changes-a-tracked-file.md) and
+[NFR-REL-09](../../../../docs/specs/05-non-functional/reliability-and-repeatability.md).
+
+```mermaid
+flowchart TD
+    read[BoardSync.sync: read harness.yaml] --> tool[Read the tool once: no tool means no move]
+    tool -->|cannot be read| failed[SEBoardSyncToolFailed]
+    tool --> states[TicketStates.recompute: every column from the repository]
+    states --> align[CardAlignment.align: each card that differs, paced by WritePace]
+    align --> closing[BoardClosing.close: each closable item]
+    closing --> dry{dry-run?}
+    dry -->|yes| print[Print the moves and the closes, write nothing]
+    dry -->|no| write[Rebuild the cache, written only when changed]
 ```
 
 ### How a claim is taken
@@ -524,6 +561,33 @@ classDiagram
     BoardMove --> PendingReplay
     BoardMove --> ParentMove
     BoardMove --> BoardClosing
+    BoardMove --> WaitingMove
+    WaitingMove --> WritePace
+    BoardFlow <|-- BoardSync
+    BoardSync --> TicketStates
+    BoardSync --> CardAlignment
+    BoardSync --> BoardClosing
+    CardAlignment --> WritePace
+    class WaitingMove {
+        +waiting(register, roadmap_id) List~BoardRecord~
+        +ready(cache, record) bool
+        +unblock(cache, register, record) BoardCache
+    }
+    class WritePace {
+        +wait() float
+    }
+    class BoardSync {
+        +sync() ExitCode
+    }
+    class TicketStates {
+        +recompute(register, cache) BoardCache
+        +committed() Set~str~
+        +planned(ticket_id) bool
+    }
+    class CardAlignment {
+        +align(cache, register, items, target, missing) BoardCache
+        +closable(cache, register, target) List~BoardRecord~
+    }
     ParentMove --> ParentColumn
     class BoardColumn {
         +mapping(config) ColumnMapping
@@ -783,14 +847,21 @@ board/
 │   ├── cache/         # BoardCacheFile: the untracked cache of the items and their columns
 │   ├── closing/       # BoardClosing: the items, epics, phases and milestones closed on Done
 │   ├── exception/     # The SEBoardMove errors
+│   ├── pace/          # WritePace: the spacing of the card writes, no limit unless one is given
 │   ├── parent/        # ParentMove: the epic and the phase follow their children
 │   ├── replay/        # PendingReplay: the moves kept pending while the tool was down
+│   ├── waiting/       # WaitingMove: the Backlog tickets whose prerequisites are Done move to Ready
 │   └── move.py        # BoardMove: the one call each ticket command makes, step(ticket_id, TicketStep)
 ├── publication/       # The publication of a branch with its automerge pull request
 │   ├── branch/        # PublicationBranch: the GitFlow rule of the branch, its base and its refusals
 │   ├── exception/     # The SEPublication errors
 │   └── publication.py # BranchPublication: push, pull request, automerge label and automerge
 ├── release/           # ReleaseFlow: the release, its suites, its reports and its documents, one entity per folder
+├── sync/              # BoardSync: the whole board recomputed from the repository, for hscaffold board sync
+│   ├── card/          # CardAlignment: each card moved to its target column, paced by WritePace
+│   ├── exception/     # The SEBoardSync errors
+│   ├── state/         # TicketStates: the column of each ticket, recomputed from the repository
+│   └── sync.py        # BoardSync: read the tool once, align, close and rebuild the cache
 ├── view/              # The board in the terminal: BoardView, one entity per folder
 │   ├── advice/        # BoardAdvice: the advice lines under the screen, at most three
 │   ├── link/          # TicketLinkReader: a LinkReading, the branch, worktree and pull request of each ticket
@@ -805,7 +876,7 @@ board/
 ## 🧪 Testing
 
 The tests of the folder are in `tests/module/board/`, mirroring its tree (`board/`, `branch/`, `claim/`, `issue/`,
-`publication/` and `release/`), and the test of the `board publish` command is in `tests/command/board/publish/`. They
+`publication/`, `release/`, `move/` and `sync/`). The test of the `board publish` command is in `tests/command/board/publish/`, and the test of `board sync` is in `tests/command/board/sync/`. The waiting moves are tested in `tests/module/board/move/move/waiting/` and `tests/module/board/move/waiting/`, and the pace in `tests/module/board/move/pace/`. They
 run with:
 
 ```bash

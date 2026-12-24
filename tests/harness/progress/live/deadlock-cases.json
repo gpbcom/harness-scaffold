@@ -1,0 +1,12 @@
+{
+  "cases": [
+    {"id": "a 2-cycle", "blocked": {"K01": ["a.py"], "K02": ["b.py"]}, "owners": {"a.py": "K02", "b.py": "K01"}, "deadlocked": ["K01", "K02"], "cycles": [["K01", "K02"]]},
+    {"id": "a 3-cycle", "blocked": {"K01": ["a.py"], "K02": ["b.py"], "K03": ["c.py"]}, "owners": {"a.py": "K02", "b.py": "K03", "c.py": "K01"}, "deadlocked": ["K01", "K02", "K03"], "cycles": [["K01", "K02", "K03"]]},
+    {"id": "a task blocked by a cycle member but outside the cycle", "blocked": {"K01": ["a.py"], "K02": ["b.py"], "K04": ["a.py"]}, "owners": {"a.py": "K02", "b.py": "K01"}, "deadlocked": ["K01", "K02"], "cycles": [["K01", "K02"]]},
+    {"id": "two cycles apart", "blocked": {"K01": ["a.py"], "K02": ["b.py"], "K03": ["c.py"], "K04": ["d.py"]}, "owners": {"a.py": "K02", "b.py": "K01", "c.py": "K04", "d.py": "K03"}, "deadlocked": ["K01", "K02", "K03", "K04"], "cycles": [["K01", "K02"], ["K03", "K04"]]},
+    {"id": "a one-way block", "blocked": {"K01": ["a.py"]}, "owners": {"a.py": "K02"}, "deadlocked": [], "cycles": []},
+    {"id": "a task's own file adds no edge", "blocked": {"K01": ["a.py"]}, "owners": {"a.py": "K01"}, "deadlocked": [], "cycles": []},
+    {"id": "a file no task owns adds no edge", "blocked": {"K01": ["unowned.py"]}, "owners": {"a.py": "K02"}, "deadlocked": [], "cycles": []},
+    {"id": "nothing blocked", "blocked": {}, "owners": {}, "deadlocked": [], "cycles": []}
+  ]
+}

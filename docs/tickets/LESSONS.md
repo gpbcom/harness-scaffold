@@ -174,6 +174,7 @@ happened, so that each problem is closed once and never met twice
 | [L-172](#l-172) | 2026-12-24 | Finish handed git a ticket path inside a worker worktree | 🟢 Closed |
 | [L-173](#l-173) | 2026-12-24 | The plan outline was cut into parts by task count, so its parts grew with the plan | 🟢 Closed |
 | [L-174](#l-174) | 2026-12-24 | A document fixer ran the full checks.py after its one fixed command | 🟢 Closed |
+| [L-175](#l-175) | 2026-12-24 | Fixers blocked by each other's files were retried one by one | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -2575,3 +2576,28 @@ happened, so that each problem is closed once and never met twice
   again; scribe.md and doc-writer.md say the same.
 - **Test:** `tests/harness/checks/guard/test_checks_guard.py`
 - **Rule:** [TKT-7](../../.claude/rules/tickets.md#tkt-7)
+
+### <a id="l-175"></a>L-175: Fixers blocked by each other's files were retried one by one
+
+- **Status:** 🟢 Closed
+- **Seen:** T7.05, 2026-12-24
+- **What happened:** In the Verify phase of run wf_a9023da3-2cb, K102 asked in its blocked_by that the raise of
+  inference.py must pass (cause, action, changed), while the approved interface of K08, K11 and K02 pinned
+  SEInferenceFolderChangedError(changed, cause, action). K02 and K08 followed the request, K11 kept the plan's order,
+  and the fixers of K08 (inference_errors.py) and K11 (inference.py) were each blocked by the other's file. The progress
+  report showed them as deadlocked, but the workflow gave each its own pass, and the cycle stayed until the run stopped.
+- **Cause:** fixRound sent each blocked fixer's files to their owners and retried each fixer on its own; a blocked
+  hand-off is never integrated, so neither half of the shared interface ever reached the other. groupFixes merged fix
+  groups that share a file, never fixers whose blocked_by files the others own, and nothing told a fixer that a request
+  contradicting the plan's pinned interface is a plan change.
+- **Fix:** ticket-run.js reads a deadlock as deadlocked() of agent_state.py does (blockGraph, reaches, deadlocked,
+  cyclesOf, held to the same cases in tests/harness/progress/live/deadlock-cases.json). In a fix round, fixers blocked
+  by each other's files are merged into one fixer (mergeDeadlocks, deadlockFixer): it owns the union of their files,
+  under a FIX- ID ticket_tree.py reads as their plan tasks, gets their items and every blocked_by entry of the cycle,
+  and is their retry; their other blocking files still go to their owners first. Owners blocked by each other, or by a
+  fixer waiting for its retry, are merged once too; each merged fixer runs and is integrated before the other retries
+  and is never routed again. Every fixer sent another task's request is told that the interface of its approved brief
+  wins and that changing it is a plan change the person approves (TKT-3).
+- **Test:** `tests/harness/workflows/deadlock/test_deadlocked_fixers.py`,
+  `tests/harness/progress/live/test_agent_state.py`
+- **Rule:** [TKT-19](../../.claude/rules/tickets.md#tkt-19)

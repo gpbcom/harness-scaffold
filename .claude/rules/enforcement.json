@@ -1462,6 +1462,16 @@
     "kind": "test",
     "path": "tests/core/credential/keyring/test_priority.py",
     "what": "a test keyring ranks below every keyring of the library, so a test that leaves no keyring set never hands it to a later test, whose ticket would stop on a file it does not own (L-140)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/deadlock/test_deadlocked_fixers.py",
+    "what": "fixers of a round blocked by each other's files are merged into one fixer owning both, briefed with every blocked_by entry of the cycle and run once in place of a retry each; a blocking file outside the cycle still reaches its owner first; owners blocked by each other are merged once before the blocked fixer's retry; a fixer sent another task's request is told the pinned interface wins (L-175)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/progress/live/test_agent_state.py",
+    "what": "deadlocked() of agent_state.py reads tests/harness/progress/live/deadlock-cases.json, the cases deadlocked() of ticket-run.js is held to, so the 🪢 of the report and the merge of the workflow are one reading (L-175)"
    }
   ],
   "TKT-20": [

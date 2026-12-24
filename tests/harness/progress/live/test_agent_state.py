@@ -1,12 +1,19 @@
 from __future__ import annotations
 
-from typing import Dict, Optional, Set, Tuple
+import json
+from pathlib import Path
+from typing import Dict, List, Optional
 
 import pytest
+from pydantic import JsonValue
 
 from bootstrap_harness.reports.progress.live.agent_state import AgentState
 from bootstrap_harness.reports.progress.models.transcripts.agent_activity import AgentActivity
 
+# The cases the deadlock of the workflow (deadlocked() of ticket-run.js) is held to as well.
+DEADLOCK_CASES: List[Dict[str, JsonValue]] = json.loads(
+    (Path(__file__).parent / "deadlock-cases.json").read_text(encoding="utf-8")
+)["cases"]
 NOW = 1_000_000.0
 LIMIT = 10
 
@@ -160,36 +167,12 @@ class TestAgentState:
     def test_capped_at_the_turn_limit(self, turns: int, limit: Optional[int], expected: bool) -> None:
         assert AgentState().capped(an_activity(turns=turns), limit) is expected
 
-    @pytest.mark.parametrize(
-        ("blocked", "owners", "expected"),
-        [
-            ({"K01": ("a.py",), "K02": ("b.py",)}, {"a.py": "K02", "b.py": "K01"}, {"K01", "K02"}),
-            (
-                {"K01": ("a.py",), "K02": ("b.py",), "K03": ("c.py",)},
-                {"a.py": "K02", "b.py": "K03", "c.py": "K01"},
-                {"K01", "K02", "K03"},
-            ),
-            (
-                {"K01": ("a.py",), "K02": ("b.py",), "K04": ("a.py",)},
-                {"a.py": "K02", "b.py": "K01"},
-                {"K01", "K02"},
-            ),
-            ({"K01": ("a.py",)}, {"a.py": "K02"}, set()),
-            ({"K01": ("a.py",)}, {"a.py": "K01"}, set()),
-            ({"K01": ("unowned.py",)}, {"a.py": "K02"}, set()),
-            ({}, {}, set()),
-        ],
-        ids=[
-            "a 2-cycle",
-            "a 3-cycle",
-            "a task blocked by a cycle member but outside the cycle",
-            "a one-way block",
-            "a task's own file adds no edge",
-            "a file no task owns adds no edge",
-            "nothing blocked",
-        ],
-    )
-    def test_deadlocked_tasks_lie_on_a_cycle(
-        self, blocked: Dict[str, Tuple[str, ...]], owners: Dict[str, str], expected: Set[str]
-    ) -> None:
-        assert AgentState().deadlocked(blocked, owners) == expected
+    @pytest.mark.parametrize("case", DEADLOCK_CASES, ids=[str(case["id"]) for case in DEADLOCK_CASES])
+    def test_deadlocked_tasks_lie_on_a_cycle(self, case: Dict[str, JsonValue]) -> None:
+        blocked, owners, expected = case["blocked"], case["owners"], case["deadlocked"]
+        assert isinstance(blocked, dict)
+        assert isinstance(owners, dict)
+        assert isinstance(expected, list)
+        files = {task: tuple(str(name) for name in names) for task, names in blocked.items() if isinstance(names, list)}
+        owned = {name: str(task) for name, task in owners.items()}
+        assert AgentState().deadlocked(files, owned) == {str(task) for task in expected}

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 # Standard library imports
 import json
+from dataclasses import replace
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple, Union
 
@@ -158,6 +159,27 @@ class TestVerdictFile:
         assert [check["name"] for check in page["checks"]] == ["big"]
         assert page["checks"][0] == big.to_json()
         assert page["next_offset"] == 1
+
+    def test_a_page_cuts_a_long_command_but_keeps_its_failures_whole(self, tmp_path: Path) -> None:
+        verdict_file = VerdictFile(tmp_path)
+        long = entry("ruff check", CheckStatus.FAILED, (failure(0, "y" * 3000),))
+        long = replace(long, command="uv run ruff check " + " ".join(f"src/file_{i}.py" for i in range(5000)))
+        verdict_file.write(TICKET, {"passed": False}, [long])
+        shown = verdict_file.page(TICKET, 0)["checks"][0]
+        limit = VerdictFile.COMMAND_CHARS_MAX
+        assert shown["command"].startswith(long.command[:limit])
+        assert f"{len(long.command) - limit} more characters" in shown["command"]
+        assert len(shown["command"]) < limit + 100
+        assert shown["failures"] == long.to_json()["failures"]
+        assert len(json.dumps(verdict_file.page(TICKET, 0))) < VerdictFile.PAGE_SIZE_CHARS
+
+    def test_the_file_and_its_routes_keep_the_whole_command(self, tmp_path: Path) -> None:
+        verdict_file = VerdictFile(tmp_path)
+        long = replace(entry("mypy", CheckStatus.FAILED, (failure(0),)), command="uv run mypy " + "a" * 50000)
+        verdict_file.write(TICKET, {"passed": False}, [long])
+        verdict_file.page(TICKET, 0)
+        assert verdict_file.read(TICKET)["checks"][0]["command"] == long.command
+        assert verdict_file.routes(TICKET) == [failure(0)]
 
     def test_following_next_offset_gives_every_check_once_in_order(self, tmp_path: Path) -> None:
         verdict_file = VerdictFile(tmp_path)

@@ -20,6 +20,7 @@ class VerdictFile:
     Attributes:
         FILE_NAME (str): The name of the verdict file.
         PAGE_SIZE_CHARS (int): The default size of a page, in characters of JSON.
+        COMMAND_CHARS_MAX (int): The longest command a page shows, in characters; a longer one is cut.
         repository (Path): The root of the checkout the file is written in.
         logger (Logger): Logger instance.
 
@@ -27,12 +28,16 @@ class VerdictFile:
         - A verdict printed on screen is cut when it is long, and the failures at its end are lost (REQ-T06-12): the
           verdict is written whole in this file, beside the full outputs it points to, and read in pages.
         - **A page never cuts a check in two**: a check bigger than the page is alone in it.
+        - **A page shows a command of at most ``COMMAND_CHARS_MAX`` characters**: a check run on every file of a
+          large ticket has a command line of tens of kilobytes, which no reader of the page can see whole. Its
+          failures are never cut, and the file itself keeps the whole command.
         - The file is written without a timestamp, so the same input gives the same bytes, and the routes of its
           failures (REQ-T06-10) are the same each time it is read.
     """
 
     FILE_NAME: ClassVar[str] = "verdict.json"
     PAGE_SIZE_CHARS: ClassVar[int] = 20000
+    COMMAND_CHARS_MAX: ClassVar[int] = 1000
 
     def __init__(self, repository: Optional[Path] = None, logger: Optional[Logger] = None) -> None:
         """Create the verdict file's access.
@@ -43,6 +48,31 @@ class VerdictFile:
         """
         self.repository = repository if repository else CheckRepository.ROOT
         self.logger = logger if logger else getLogger(__name__)
+
+    ###########################
+    # Internal Helpers Methods #
+    ###########################
+
+    def _shown(self, check: JsonTypes.Value) -> JsonTypes.Value:
+        """Return a check as a page shows it, its command cut to ``COMMAND_CHARS_MAX`` characters.
+
+        Args:
+            check (JsonTypes.Value): A check of the verdict file.
+
+        Returns:
+            JsonTypes.Value: The check, unchanged when its command is short enough.
+        """
+        command = check.get("command") if isinstance(check, dict) else None
+        if not isinstance(check, dict) or not isinstance(command, str) or len(command) <= self.COMMAND_CHARS_MAX:
+            return check
+        hidden = len(command) - self.COMMAND_CHARS_MAX
+        self.logger.debug("Cut the command of the check %s by %d characters.", check.get("name"), hidden)
+        shown = dict(check)
+        shown["command"] = (
+            f"{command[: self.COMMAND_CHARS_MAX]} ... "
+            f"({hidden} more characters, the whole command is in the verdict file)"
+        )
+        return shown
 
     ############################
     # Publicly Exposed Methods #
@@ -160,7 +190,7 @@ class VerdictFile:
         taken: List[JsonTypes.Value] = []
         used = 0
         if isinstance(checks, list):
-            for check in checks[offset:]:
+            for check in (self._shown(check) for check in checks[offset:]):
                 length = len(json.dumps(check))
                 if taken and used + length > size:
                     break

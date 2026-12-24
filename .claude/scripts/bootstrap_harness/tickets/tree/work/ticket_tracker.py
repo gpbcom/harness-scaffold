@@ -69,18 +69,25 @@ class TicketTracker:
 
         Args:
             home (Path): The ticket's home.
-            path (str): The path, relative to the repository root.
+            path (str): The path, relative to the repository root, absolute under the home or in a worker worktree.
 
         Returns:
-            str: The path, without ``./`` or a trailing slash.
+            str: The repository path, without ``./``, a trailing slash or a worker worktree prefix.
 
         Raises:
-            SETicketTreeError: When the path is empty, absolute, leaves the repository, is inside ``.git``, or names
-                a file that is neither in the home nor in ``HEAD``.
+            SETicketTreeError: When the path is empty, outside the repository, inside ``.git`` or still under
+                ``.claude/worktrees/``, or names a file that is neither in the home nor in ``HEAD``.
+
+        Notes:
+            - **A path is read as the repository names it first** (``RepositoryPath``, TKT-5, L-172): a worker
+              worktree's ``.claude/worktrees/<name>/mkdocs.yml`` is tracked as ``mkdocs.yml``. Stored as given, it
+              named a file of the home that git ignores, and ``finish`` exited 1 on ``git add`` (T9.15).
         """
-        parts = PurePosixPath(path.strip()).parts
-        name = "/".join(part for part in parts if part != ".")
-        if not name or PurePosixPath(name).is_absolute() or ".." in parts or parts[0] == ".git":
+        found = self.states.paths.relative(home, path) if path.strip() else None
+        parts = PurePosixPath(found).parts if found else ()
+        name = "/".join(parts)
+        worktrees = self.states.paths.WORKTREES
+        if not name or parts[0] == ".git" or parts[: len(worktrees)] == worktrees:
             self.logger.error("Refused to track %r: not a path of the repository.", path)
             raise SETicketTreeError(
                 f"Invalid path: {path!r}. "  # noqa: E501

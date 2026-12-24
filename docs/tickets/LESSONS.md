@@ -171,6 +171,7 @@ happened, so that each problem is closed once and never met twice
 | [L-169](#l-169) | 2026-12-23 | The Python test job's 20-minute limit cut a passing run | 🟢 Closed |
 | [L-170](#l-170) | 2026-12-24 | A blocked file was adopted under its worker worktree path | 🟢 Closed |
 | [L-171](#l-171) | 2026-12-24 | A task given files in new folders was refused their package markers | 🟢 Closed |
+| [L-172](#l-172) | 2026-12-24 | Finish handed git a ticket path inside a worker worktree | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -2515,3 +2516,19 @@ happened, so that each problem is closed once and never met twice
   tests/harness/ticket_tree, tests/harness/workflows/blockers and tests/convention pass.
 - **Test:** `tests/harness/ticket_tree/fixer_files/test_ticket_tree_fixer_files.py`
 - **Rule:** [TKT-19](../../.claude/rules/tickets.md#tkt-19)
+
+### <a id="l-172"></a>L-172: Finish handed git a ticket path inside a worker worktree
+
+- **Status:** 🟢 Closed
+- **Seen:** T9.15, 2026-12-24
+- **What happened:** ticket_tree.py finish --ticket T9.15 --mark-readmes exited 1: git add refused the ignored path
+  .claude/worktrees/wf_6c3cddeb-d77-54/mkdocs.yml, which the ticket's state.json listed beside mkdocs.yml.
+- **Cause:** The path was recorded as a worker saw it, before adopt read paths through RepositoryPath (L-170), and track
+  still stored a relative worker worktree path as given; finish passed every recorded path to git as it was.
+- **Fix:** TicketTracker._normalised reads a path through RepositoryPath before storing it, so track and adopt record
+  mkdocs.yml, never .claude/worktrees/<name>/mkdocs.yml; TicketStates.ticket_paths reads every recorded path the same
+  way and lists it once, so finish and every other reader of a state written before the fix get repository paths, a path
+  still under .claude/worktrees/ left out with a WARNING.
+- **Test:** `tests/harness/ticket_tree/track/test_ticket_tree_worktree_paths.py`,
+  `tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt.py`
+- **Rule:** [TKT-5](../../.claude/rules/tickets.md#tkt-5)

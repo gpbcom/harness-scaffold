@@ -3,7 +3,7 @@ from __future__ import annotations
 # Standard library imports
 from logging import Logger, getLogger
 from pathlib import Path, PurePosixPath
-from typing import ClassVar, List, Optional, Set
+from typing import ClassVar, List, Optional, Set, Tuple
 
 # First-party imports
 from bootstrap_harness.layout.mergeable_files import MergeableFiles
@@ -26,6 +26,8 @@ class TaskScope:
         FIX_JOIN (str): What joins their IDs.
         NEW_STATUSES (str): The ``git diff --name-status`` letters whose last path is new in the ticket.
         MARKER (str): The name of the file that makes a folder a Python package.
+        DOCUMENTS (Tuple[str, ...]): The ticket's own documents in its folder, which the person, the scribe, the
+            ticket-writer or the explainer write, never a task.
         git (TicketGit): Runs git.
         states (TicketStates): Reads the tickets' states and folders.
         reader (PlanReader): Reads the task graph of a ``PLAN.md``.
@@ -69,13 +71,26 @@ class TaskScope:
           that path, which is no file of the repository, while ``mkdocs.yml`` was owned by nobody. ``RepositoryPath``
           makes it ``mkdocs.yml``, and a path still outside the repository is refused, never given.
         - The repository root is no folder of a task: a top-level file owns no folder. The ticket's own folder,
-          ``docs/tickets/<ID>/``, is the ticket's, never judged.
+          ``docs/tickets/<ID>/``, is the ticket's, never judged, but for its documents.
+        - **The ticket's own documents are never given to a task, nor changed by its hand-off** (TKT-11, L-178): K05 of
+          T7.07 named ``PLAN.md`` as its blocker, ``adopt`` gave it the approved plan, and its retry changed another
+          task's interface and files in the json block. ``TICKET.md``, ``PLAN.md``, ``PROGRESS.md``, ``REVIEW.md``,
+          ``EXPLAIN.md`` and ``IMPLEMENTATION.md`` of ``docs/tickets/<ID>/`` are refused, so that the run stops for a
+          plan change the person approves (TKT-3). Only a task whose plan entry lists the document itself keeps it.
     """
 
     FIX_PREFIX: ClassVar[str] = "FIX-"
     FIX_JOIN: ClassVar[str] = "+"
     NEW_STATUSES: ClassVar[str] = "ACR"
     MARKER: ClassVar[str] = "__init__.py"
+    DOCUMENTS: ClassVar[Tuple[str, ...]] = (
+        "TICKET.md",
+        "PLAN.md",
+        "PROGRESS.md",
+        "REVIEW.md",
+        "EXPLAIN.md",
+        "IMPLEMENTATION.md",
+    )
 
     def __init__(
         self,
@@ -250,6 +265,23 @@ class TaskScope:
             "never an exemption (TKT-19)"
         )
 
+    def _document_reason(self, document: str, ticket: str, task: str) -> str:
+        """Return why a document of the ticket is not given to a task, nor changed by its hand-off.
+
+        Args:
+            document (str): The document, such as ``PLAN.md``.
+            ticket (str): The ticket ID.
+            task (str): The task.
+
+        Returns:
+            str: The reason, which names the only fix.
+        """
+        self.logger.info("The document %s of %s is refused to %s.", document, ticket, task)
+        return (
+            f"{document}, a document of the ticket {ticket} that no task of the plan lists: never given to {task} "
+            "nor changed by it. A change to it is a plan change the person approves (TKT-3, TKT-11), never a worker's"
+        )
+
     def _holder(self, top: Path, ticket: str, name: str) -> str:
         """Return another open ticket that holds a new path: in its folder, its tasks' files or its plan (TKT-16).
 
@@ -297,6 +329,22 @@ class TaskScope:
         except SEPlanError as error:
             self.logger.debug("The plan of %s cannot be read (%s): no task is judged.", ticket, error)
             return []
+
+    def document_of(self, ticket: str, name: str) -> str:
+        """Return the document of the ticket a path is, or ``""`` when it is none (TKT-11).
+
+        Args:
+            ticket (str): The ticket ID.
+            name (str): The path, relative to the repository.
+
+        Returns:
+            str: The document's name, one of ``DOCUMENTS``, or ``""``.
+        """
+        path = name.strip().removeprefix("./")
+        folder = self.states.ticket_folder(ticket)
+        found = path.removeprefix(folder) if path.startswith(folder) else ""
+        self.logger.debug("Document of %s: %s.", path, found if found in self.DOCUMENTS else "none")
+        return found if found in self.DOCUMENTS else ""
 
     def tasks_of(self, task: str, graph: List[JsonTypes.Object]) -> List[JsonTypes.Object]:
         """Return the tasks of the plan a hand-off is for: the task itself, or each task a fix task is made of.
@@ -346,10 +394,15 @@ class TaskScope:
         names = sorted(
             name
             for name in {name for line in lines for name in line[1:]} - skipped
-            if not self._covers(folder_of_ticket, name)
+            if not self._covers(folder_of_ticket, name) or self.document_of(ticket, name)
         )
         existing: Optional[Set[str]] = None
         for name in names:
+            document = self.document_of(ticket, name)
+            if document and name not in own and not any(name in self._files(o) for o in others):
+                verdict.refused[name] = ""
+                verdict.reasons[name] = self._document_reason(document, ticket, task)
+                continue
             if any(self._covers(entry, name) for entry in own):
                 continue
             owner = next((str(o.get("id")) for o in others if any(self._covers(e, name) for e in self._files(o))), "")
@@ -410,8 +463,9 @@ class TaskScope:
         Returns:
             ScopeVerdict: Under ``added``, each path given to the task (the first of a fix task's), as the repository
                 names it; under ``refused``, each path another task of the plan or another open ticket holds, with it,
-                each guard test no task owns, each path outside the repository, as given, or every path when the plan
-                does not know the task. A path the task already lists is in neither.
+                each guard test no task owns, each document of the ticket no task lists, each path outside the
+                repository, as given, or every path when the plan does not know the task. A path the task already
+                lists is in neither.
         """
         graph = self.plan_tasks(top, ticket)
         mine = self.tasks_of(task, graph)
@@ -430,6 +484,11 @@ class TaskScope:
             if not mine:
                 verdict.refused[name] = ""
                 verdict.reasons[name] = f"{task} is no task of the plan of {ticket}"
+                continue
+            document = self.document_of(ticket, name)
+            if document and name not in own and not any(name in self._files(o) for o in others):
+                verdict.refused[name] = ""
+                verdict.reasons[name] = self._document_reason(document, ticket, task)
                 continue
             if any(self._covers(entry, name) for entry in own):
                 continue

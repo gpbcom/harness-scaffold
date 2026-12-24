@@ -426,8 +426,9 @@ class TicketIntegrator:
         Returns:
             JsonTypes.Object: ``adopted`` (each file given, with its ``task``), ``tracked`` (the files given that
                 became the ticket's own files now), ``refused`` (each file another task or ticket holds, or a guard
-                test no task owns, or a path outside the repository, as given, with its ``owner``, ``reason`` and
-                ``guard``, true for a guard test), ``derived``
+                test no task owns, or a document of the ticket no task lists, or a path outside the repository, as
+                given, with its ``owner``, ``reason``, ``guard``, true for a guard test, and ``document``, true for a
+                document of the ticket), ``derived``
                 (the derived files, which block nothing: the importers map is written again by ``integrate``, and the
                 README graphs are drawn when the phase ends) and ``problems`` (what
                 ``check_plan.py`` says of the plan now and did not say before: the push run's gate would stop on it) and
@@ -450,6 +451,9 @@ class TicketIntegrator:
               its graph files, or not at all (L-92).
             - **A guard test no task of the plan owns is never given** (TKT-19, T3.24): a convention test, or a test
               that walks the whole source tree, is refused with ``guard`` true, and the workflow stops the run.
+            - **A document of the ticket its task does not list is never given** (TKT-11, T7.07): ``PLAN.md``,
+              ``TICKET.md`` and the documents the scribe and the explainer write are refused with ``document`` true,
+              and the workflow stops the run for the plan change the person approves.
             - **A path that names no file or folder of the repository is never a guard test** (TKT-19, T3.28): K14 of
               T3.28 named a path the Python pack's skeleton writes into a user's project, under ``tests/convention/``,
               and the run stopped on it as a guard. With ``present_only`` such a path is not given either: it is listed
@@ -490,6 +494,7 @@ class TicketIntegrator:
                 "owner": owner,
                 "reason": verdict.reasons.get(name, ""),
                 "guard": bool(self.scope.guards.kind(top, name)),
+                "document": bool(self.scope.document_of(ticket, name)),
             }
             for name, owner in sorted(verdict.refused.items())
         ]

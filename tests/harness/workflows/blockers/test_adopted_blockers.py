@@ -23,6 +23,10 @@ Before the run stops on a guard test, the test runs again in the ticket's home o
 (TKT-19): in T7.04 K08 reported ``test_repository_conventions.py`` for the failure K09 reported in K03's folder, K03's
 fix made the convention tests pass, and the run still stopped on K08's stale guard blocker. A guard test that passes now
 is dropped and the task it blocked is retried once; one that still fails stops the run as before.
+
+A document of the ticket that no task lists (``PLAN.md``, ``TICKET.md``...) is never given (TKT-11): in T7.07 K05 named
+``PLAN.md`` as its blocker, was given the approved plan, and changed another task's interface and files. ``adopt``
+refuses it with ``document`` true, and the run stops for the change the person approves, naming the file and problem.
 """
 
 from __future__ import annotations
@@ -112,6 +116,19 @@ def adopt_finds_it_absent() -> Dict[str, Dict[str, JsonValue]]:
     return gate_commands(
         **{"--present-only": step([json.dumps(absent)]), "ticket_tree.py adopt": step([json.dumps(guard)])}
     )
+
+
+PLAN = "docs/tickets/T9.99/PLAN.md"
+
+
+def document_refused() -> Dict[str, Dict[str, JsonValue]]:
+    reason = "PLAN.md, a document of the ticket T9.99 that no task of the plan lists: never given to K02"
+    printed = {
+        "adopted": [],
+        "refused": [{"file": PLAN, "owner": "", "reason": reason, "guard": False, "document": True}],
+        "derived": [],
+    }
+    return gate_commands(**{"ticket_tree.py adopt": step([json.dumps(printed)])})
 
 
 def blocked_by_guard() -> Dict[str, JsonValue]:
@@ -278,3 +295,15 @@ class TestAdoptedBlockers:
         ran = simulate(tmp_path, RUN, adopt_finds_it_absent(), {"implementer": [reported, DONE]})
         assert "stopped" not in ran["result"]
         assert "K01 test-writer (fix)" in [c["label"] for c in calls_of(ran, "test-writer")]
+
+    def test_a_document_of_the_ticket_adopt_refuses_stops_the_wave(self, tmp_path: Path) -> None:
+        ran = simulate(tmp_path, RUN, document_refused(), {"implementer": [blocked(PLAN), DONE]})
+        assert [c["label"] for c in calls_of(ran, "implementer")] == ["K02 implementer"]
+        stopped = str(ran["result"]["stopped"])
+        assert stopped.startswith("Wave 2: the ticket's own document(s) blocked a task, never given to it")
+        assert f"{PLAN} blocks K02 ({PROBLEM})" in stopped
+        following = str(ran["result"]["next"])
+        assert f"{PLAN} is a document of the ticket" in following
+        assert "show the person the change K02 reported" in following
+        assert "No task of the approved plan owns" not in following
+        assert "a document of the ticket never given to a task: K02 not retried" in runner_prompts(ran)

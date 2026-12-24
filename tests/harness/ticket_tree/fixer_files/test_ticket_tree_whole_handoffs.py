@@ -10,6 +10,9 @@ hand-off was refused twice and the fix was lost. That file is sent to its owner 
 
 A guard test no task owns is never changed by a hand-off (TKT-19): in T3.24 a fixer exempted its own file from
 ``tests/extension/pack/test_language_name.py``, which scans the whole source tree. Its hand-off applies nothing.
+
+Nor is a document of the ticket its task does not list (TKT-11): in T7.07 K05's retry changed the approved
+``PLAN.md``, another task's interface and files, a change only the person approves.
 """
 
 from __future__ import annotations
@@ -29,7 +32,16 @@ from tests.harness.ticket_tree.fixer_files.helpers import (
     planned_repo,
     write,
 )
-from tests.harness.ticket_tree.helpers import TICKET, add_worktree, git, repo_root, run, run_json, worker_writes
+from tests.harness.ticket_tree.helpers import (
+    TICKET,
+    TICKET_FOLDER,
+    add_worktree,
+    git,
+    repo_root,
+    run,
+    run_json,
+    worker_writes,
+)
 
 OUTSIDE = "backend/svc/src/erp_svc/builders/problem_builder.py"
 GUARD = "tests/extension/pack/test_language_name.py"
@@ -205,4 +217,22 @@ class TestTicketTreeWholeHandoffs:
         assert (main / BASE_SERVICE).read_text(encoding="utf-8") == SERVICE
         assert result["integrated"] == []
         assert blocked_files(result) == {"K01": [GUARD]}
+        assert "K01" not in integrated_tasks(main)
+
+    def test_a_hand_off_that_changes_the_ticket_s_plan_applies_nothing(self, tmp_path: Path) -> None:
+        main = planned_repo(tmp_path)
+        plan = f"{TICKET_FOLDER}/PLAN.md"
+        before = (main / plan).read_text(encoding="utf-8")
+        changed = before.replace("Write the other thing and the registry.", "Write the registry only.")
+        assert changed != before
+        worker_writes(main, "w1", "K01", {BASE_SERVICE: IMPORTS_RENAMED, plan: changed})
+        result = run_json(main, "integrate", "--task", "K01")
+        assert (main / plan).read_text(encoding="utf-8") == before
+        assert (main / BASE_SERVICE).read_text(encoding="utf-8") == SERVICE
+        assert result["integrated"] == []
+        assert blocked_files(result) == {"K01": [plan]}
+        refused = result["refused"]
+        assert isinstance(refused, list)
+        assert [entry["owner"] for entry in refused] == [""]
+        assert str(refused[0]["reason"]).startswith(f"PLAN.md, a document of the ticket {TICKET}")
         assert "K01" not in integrated_tasks(main)

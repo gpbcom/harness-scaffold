@@ -12,6 +12,7 @@ from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.extension.registry.registry import Registry
 from hscaffold.model.module.adoption.state.state import AdoptState
 from hscaffold.model.module.adoption.step.enums import AdoptStage
+from hscaffold.model.module.adoption.step.option.option import AdoptOptions
 
 
 class AdoptStep(AsyncRunnable):
@@ -22,6 +23,7 @@ class AdoptStep(AsyncRunnable):
         state (AdoptState): The state the steps of the flow share.
         console (TerminalConsole): The console the step talks to the person through.
         registry (Registry): The registry of packs and adapters.
+        options (AdoptOptions): The options of the command, the default ones unless the factory sets others.
         exit_code (ExitCode): The exit code, read after the run. Any value but success stops the flow.
         logger (Logger): Logger instance.
 
@@ -51,6 +53,7 @@ class AdoptStep(AsyncRunnable):
         self.state = state
         self.console = console
         self.registry = registry
+        self.options = AdoptOptions()
         self.exit_code = ExitCode.SUCCESS
         self.logger = logger if logger else getLogger(__name__)
 

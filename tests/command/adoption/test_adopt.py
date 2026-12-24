@@ -75,8 +75,9 @@ class TestAdoptCommand:
     ) -> None:
         project = sample.python(tmp_path / "project", remote=None)
         code, out, _ = sample.run(["adopt"], project, tmp_path / "home")
-        assert code == 0
+        assert code == 1
         assert re.search(r"\] skipped .*(Claude Code|claude-code)", " ".join(out.split()))
+        assert "Nothing written: no terminal to confirm." in " ".join(out.split())
 
     def test_an_installed_pack_is_listed(self, sample: SampleProject, tmp_path: Path) -> None:
         project = sample.python(tmp_path / "project")

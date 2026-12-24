@@ -176,6 +176,7 @@ happened, so that each problem is closed once and never met twice
 | [L-174](#l-174) | 2026-12-24 | A document fixer ran the full checks.py after its one fixed command | 🟢 Closed |
 | [L-175](#l-175) | 2026-12-24 | Fixers blocked by each other's files were retried one by one | 🟢 Closed |
 | [L-176](#l-176) | 2026-12-24 | A verdict page held a command line far bigger than the page | 🟢 Closed |
+| [L-177](#l-177) | 2026-12-24 | A garbled plan outline part stopped the run | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -2615,3 +2616,18 @@ happened, so that each problem is closed once and never met twice
   holds; failures are never cut and the file keeps the whole command.
 - **Test:** `tests/harness/checks/verdicts/test_verdict_file.py`
 - **Rule:** [TKT-6](../../.claude/rules/tickets.md#tkt-6)
+
+### <a id="l-177"></a>L-177: A garbled plan outline part stopped the run
+
+- **Status:** 🟢 Closed
+- **Seen:** T7.05 push runs wf_71e94218-624 and wf_a411a37f-27e
+- **What happened:** The run stopped at its gate on 'The plan outline or the integrated tasks could not be read' twice,
+  while plan.py outline --part printed a clean JSON list each time: the haiku runner of part 11/11 dropped the leading [
+  of its one-task list, then the runner of part 6/11 added a quote after the closing ].
+- **Cause:** runSteps refused a runner's answer only when it came too early, was cut short or left out marks; an answer
+  whose output no longer read as JSON counted, so one garbled part out of eleven stopped the whole run.
+- **Fix:** A step can declare json: 'list'; runSteps refuses an answer whose such step exited 0 with output that does
+  not read as a JSON list, and asks the runner again, at most RUNNER_ATTEMPTS times. The outline parts declare it, in
+  ticket-run.js and ticket-plan.js alike.
+- **Test:** `tests/harness/workflows/gate_output/test_garbled_outline_parts.py`
+- **Rule:** [TKT-7](../../.claude/rules/tickets.md#tkt-7)

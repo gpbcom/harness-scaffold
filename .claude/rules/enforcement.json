@@ -299,6 +299,11 @@
     "kind": "test",
     "path": "tests/harness/ticket_tree/finish_onto_develop/test_finish_own_files.py",
     "what": "a finish in a checkout holding another ticket's and the person's uncommitted files pushes one commit of the ticket's own files and leaves the others uncommitted and unchanged, run again to repair its published branch too; a commit of the ticket holding another file is never pushed (L-123)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/track/test_ticket_tree_worktree_paths.py",
+    "what": "a ticket's own files are repository paths: a state naming mkdocs.yml also by its worker worktree path finishes and commits it once, and track records a worker worktree path as its repository path (L-172)"
    }
   ],
   "TKT-6": [

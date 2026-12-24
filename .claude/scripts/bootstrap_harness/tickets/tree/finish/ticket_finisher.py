@@ -306,6 +306,11 @@ class TicketFinisher:
         Raises:
             SETicketTreeError: When the state records no own files (``["."]``, written before TKT-16) and the home is
                 the shared branch, where the whole checkout holds the other tickets' work.
+
+        Notes:
+            - **Each file is a repository path, listed once** (``TicketStates.ticket_paths``, L-172): a state that names
+              ``.claude/worktrees/<name>/mkdocs.yml`` commits ``mkdocs.yml``, and git is never handed an ignored path
+              of a worker worktree (T9.15).
         """
         if not self.states.has_state(home, ticket):
             self.logger.info("%s has no state: finish commits nothing, it only publishes.", ticket)

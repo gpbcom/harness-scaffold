@@ -209,6 +209,15 @@ class TestTicketTreeAdopt:
         assert plan_files(main, "K02").count(MKDOCS) == 1
         assert not [name for name in plan_files(main, "K02") if ".claude/worktrees" in name]
 
+    def test_a_path_in_a_worker_worktree_is_recorded_in_the_state_by_its_repository_path(self, tmp_path: Path) -> None:
+        main = mkdocs_repo(tmp_path)
+        copy = main / WORKER_TREE / MKDOCS
+        copy.parent.mkdir(parents=True)
+        copy.write_text("site_name: demo\n", encoding="utf-8")
+        adopt(main, "K02", f"{WORKER_TREE}/{MKDOCS}", f"{main}/{WORKER_TREE}/{MKDOCS}")
+        assert own_paths(main).count(MKDOCS) == 1
+        assert not [name for name in own_paths(main) if ".claude/worktrees" in name]
+
     def test_a_path_outside_the_repository_is_refused_and_never_given(self, tmp_path: Path) -> None:
         main = mkdocs_repo(tmp_path)
         elsewhere = str(tmp_path / "elsewhere" / MKDOCS)

@@ -26,6 +26,12 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   fixer's `blocked_by`: `integrate` never applies a file of another task, nor a new path outside the task's folders
   (an existing sub-folder it does not own, another folder, the repository root), and lists it under `refused` with
   its reason.
+- **The package marker of a new folder a task has a file in is the task's** (L-171). A new `__init__.py` whose folder
+  is absent from the tree the worker started from is added to the task with a file in that folder, or, when no other
+  task of the plan has one there, in a folder below it that the same new chain creates, as a fixer's new file is. A
+  marker of a new folder another task has a file in is refused with that task as its owner, and any other new path,
+  or a marker of a folder that exists, is judged as above. T7.05's K84 was given two files in new folders by `adopt`,
+  its hand-off was then refused for their two `__init__.py`, and it ran a third time once they were adopted too.
 - **An existing file of another task is sent to it, and the rest is applied** (L-69). `integrate` leaves the file out,
   lists it under `sent` with its owner and the patch to read, and integrates the rest of the hand-off; the workflow
   writes an event and sends the file to its owner in a fix round, without retrying the task. In T0.09 K16's fix came
@@ -195,7 +201,9 @@ task owns gets one, or when a fixer blocked by a file no task owns does not stop
 next verifier round; `tests/harness/ticket_tree/fixer_files/test_ticket_tree_fixer_files.py` fails when a fixer's new
 file under its task's folder, or its files moved to a new sub-folder, is not integrated, appended to its task in
 `PLAN.md` (still passing `check_plan.py` and `plan.py check`, still approved) and written in 📝 Events once, or when
-a new path outside the task's folders, a file of another task or a path another open ticket holds is applied;
+a new path outside the task's folders, a file of another task or a path another open ticket holds is applied, or
+when the `__init__.py` of a new folder a task was given a file in, or of a new folder above it, is refused, or the
+marker of a new folder another task has a file in is given to the task that handed it off (L-171);
 `tests/harness/workflows/blockers/test_fixer_new_files.py` fails when a fixer is not told it may add files under its
 task's folders and nothing else, or when a path `integrate` added does not go to its task in the next fix round;
 `tests/harness/ticket_tree/fixer_files/test_ticket_tree_whole_handoffs.py` fails when any part of a hand-off with a

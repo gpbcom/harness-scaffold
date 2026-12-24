@@ -47,8 +47,9 @@ class TicketIntegrator:
           ticket's own. Once every hand-off is in, the map is written again in the shared checkout from what it holds,
           and listed under ``derived``; no graph is drawn, since the graphs are drawn when the phase ends (L-144).
         - **A hand-off's file its task does not list is judged against the plan** (TKT-19): a new path under the
-          task's own folders (a fixer's new module, or its own files moved to a new sub-folder) is applied, appended
-          to the task's ``files`` in ``PLAN.md`` and written in 📝 Events, listed under ``added``; a new file of
+          task's own folders (a fixer's new module, its own files moved to a new sub-folder, or the ``__init__.py`` of
+          a new folder it has a file in, L-171) is applied, appended to the task's ``files`` in ``PLAN.md`` and written
+          in 📝 Events, listed under ``added``; a new file of
           another task, or a new path outside the task's folders, is never applied and is listed under ``refused``
           with its reason. Integrated again, an added path is the task's own and is added nothing twice (TKT-23).
         - **An existing file another task of the plan owns is sent to that task** (L-69): it is never applied, it is

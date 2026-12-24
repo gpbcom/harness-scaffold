@@ -13,6 +13,7 @@ from hscaffold.command.board.create import CreateCommand
 from hscaffold.command.board.publish import PublishCommand
 from hscaffold.command.board.release import ReleaseCommand
 from hscaffold.command.board.show.show import ShowCommand
+from hscaffold.command.board.sync.sync import SyncCommand
 from hscaffold.command.lifecycle.lifecycle import LifecycleCommand
 
 
@@ -27,6 +28,7 @@ class BoardCommand(LifecycleCommand):
         publish (PublishCommand): The command class of ``publish``.
         release (ReleaseCommand): The command class of the top-level ``release``.
         show (ShowCommand): The command class of ``board`` with no sub-command.
+        sync (SyncCommand): The command class of ``sync``.
         logger (Logger): Logger instance.
     """
 
@@ -45,6 +47,7 @@ class BoardCommand(LifecycleCommand):
         self.create = CreateCommand()
         self.publish = PublishCommand()
         self.release = ReleaseCommand()
+        self.sync = SyncCommand()
         self.show = ShowCommand()
 
     ############################
@@ -71,5 +74,6 @@ class BoardCommand(LifecycleCommand):
         self.branches.register(group)
         self.create.register(group)
         self.publish.register(group)
+        self.sync.register(group)
         app.add_typer(group, name=self.NAME, help=self.HELP)
         self.logger.debug("Registered the %s group.", self.NAME)

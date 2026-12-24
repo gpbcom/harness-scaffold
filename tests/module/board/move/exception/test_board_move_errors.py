@@ -7,9 +7,13 @@ import pytest
 from hscaffold.core.exception.enums import ExitCode
 from hscaffold.module.board.exception import SEBoardError
 from hscaffold.module.board.move import exception
-from hscaffold.module.board.move.exception import SEBoardMoveCacheUnwritable, SEBoardMoveError
+from hscaffold.module.board.move.exception import (
+    SEBoardMoveCacheUnwritable,
+    SEBoardMoveError,
+    SEBoardMovePaceInvalid,
+)
 
-ERROR_CLASSES = [SEBoardMoveError, SEBoardMoveCacheUnwritable]
+ERROR_CLASSES = [SEBoardMoveError, SEBoardMoveCacheUnwritable, SEBoardMovePaceInvalid]
 
 
 class TestBoardMoveErrors:
@@ -18,6 +22,9 @@ class TestBoardMoveErrors:
 
     def test_an_unwritable_cache_is_a_move_error(self) -> None:
         assert issubclass(SEBoardMoveCacheUnwritable, SEBoardMoveError)
+
+    def test_an_invalid_pace_is_a_move_error(self) -> None:
+        assert issubclass(SEBoardMovePaceInvalid, SEBoardMoveError)
 
     @pytest.mark.parametrize("error_class", ERROR_CLASSES)
     def test_every_move_error_fails(self, error_class: Type[SEBoardMoveError]) -> None:

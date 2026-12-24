@@ -100,7 +100,7 @@ class WaitingApprovals:
             Tuple[List[str], List[str]]: The approving roles, in their order, and the ids of the active people holding
                 one of them, in team order.
         """
-        roles = list(self.team.approvers.by_kind()[kind.value])
+        roles = [role for step in self.team.approvers.by_kind() if step.kind == kind.value for role in step.roles]
         people = [person.id for person in self.team.people if person.active and set(person.roles) & set(roles)]
         self.logger.debug("%d people may approve a %s.", len(people), kind.value)
         return roles, people

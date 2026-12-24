@@ -16,7 +16,7 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   the blocked fixer is retried once with its original items, before the next verifier or reviewer runs. It is one extra
   pass, never a recursion, and a file no task owns is not sent: the L-44 stop below applies, at the end of that
   round, with no further verifier or reviewer round, since none can reach that file.
-- **Fixers blocked by each other's files are merged into one fixer** (L-173). When blocked fixers of a round lie on a
+- **Fixers blocked by each other's files are merged into one fixer** (L-175). When blocked fixers of a round lie on a
   cycle, each blocked by a file another one of the cycle owns (the 🪢 deadlock of the progress report, one reading for
   both: `deadlocked()` of `agent_state.py` and of `ticket-run.js`, held to the same cases in
   `tests/harness/progress/live/deadlock-cases.json`), their files are not sent to each other: one fixer owns the
@@ -273,4 +273,4 @@ are sent each other's files or retried one by one instead of merged into one fix
 reaches its owner first, when owners blocked by each other are not merged once before the blocked fixer's retry, when
 `deadlocked()` of the workflow reads `deadlock-cases.json` otherwise than `agent_state.py`
 (`tests/harness/progress/live/test_agent_state.py`), or when a fixer sent another task's request is not told that the
-pinned interface wins (L-173).
+pinned interface wins (L-175).

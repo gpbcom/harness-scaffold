@@ -172,7 +172,7 @@ happened, so that each problem is closed once and never met twice
 | [L-170](#l-170) | 2026-12-24 | A blocked file was adopted under its worker worktree path | 🟢 Closed |
 | [L-171](#l-171) | 2026-12-24 | A task given files in new folders was refused their package markers | 🟢 Closed |
 | [L-172](#l-172) | 2026-12-24 | Finish handed git a ticket path inside a worker worktree | 🟢 Closed |
-| [L-173](#l-173) | 2026-12-24 | Fixers blocked by each other's files were retried one by one | 🟢 Closed |
+| [L-175](#l-175) | 2026-12-24 | Fixers blocked by each other's files were retried one by one | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -2534,7 +2534,7 @@ happened, so that each problem is closed once and never met twice
   `tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt.py`
 - **Rule:** [TKT-5](../../.claude/rules/tickets.md#tkt-5)
 
-### <a id="l-173"></a>L-173: Fixers blocked by each other's files were retried one by one
+### <a id="l-175"></a>L-175: Fixers blocked by each other's files were retried one by one
 
 - **Status:** 🟢 Closed
 - **Seen:** T7.05, 2026-12-24

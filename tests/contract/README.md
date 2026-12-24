@@ -38,6 +38,8 @@
 > of `git/host/gitlab/`, which checks GitLab's merge requests.
 > The catalog suite, built by ticket `T5.16` (`ai/catalog/`), checks the headless command of each adapter for every tier
 > and level against the same stand-in.
+> The pack suite, built by ticket `T5.17` (`ai/pack/`), checks the workflow packs that name no provider, tool or model,
+> the agent pack that each adapter renders, and the run of each shipped pack on every headless adapter's stand-in.
 > The QA fleet contract suite, built by ticket `T8.01` (`qa/`), checks the JSON Schema files and the examples of the
 > fleet's contracts, and that each example loads into its model.
 > The guide suite, built by ticket `T9.09` (`guide/`), follows the two guides that teach a person to write a language
@@ -543,6 +545,45 @@ flowchart LR
    for is reported as a lack, in order, with the level first and then the turns, and that a request without the new
    keys has no lack.
 
+### The pack suite
+
+[`ai/pack/`](ai/pack/) checks the workflow packs, which are provider-neutral data
+([REQ-T05-09](../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-09-packs-and-agent-instructions-are-provider-neutral.md),
+[D43](../../docs/specs/06-decisions/technical/d43-workflows-as-provider-neutral-data.md)). A pack names no model, provider
+or tool ([BR-F5-13](../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-13-a-workflow-pack-names-no-provider-tool-or-model.md)),
+and a tool that lacks a capability the pack needs is reported, never silently dropped
+([REQ-T05-07](../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)).
+The adapter interface is [I-T05-01](../../docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md).
+
+```mermaid
+flowchart LR
+    pconf[conftest.py] -->|builds stand-in adapters| padapter[Claude Code, Codex, Gemini or Cursor adapter]
+    pcheck[TestShippedPackCheck] -->|reads| pfile[WorkflowPackFile]
+    pcheck -->|refuses a model, provider or tool word| pcheckrule[WorkflowPackCheck]
+    prender[TestAgentPackRendering] -->|calls files| padapter
+    prun[TestShippedPackRun] -->|runs each pack| pfactory[WorkflowPackRunFactory]
+    pfactory -->|steps performed by| pperformer[StandInStepPerformer]
+    pperformer -->|agent steps| padapter
+    padapter -->|launches| ptool[PackStandInTool]
+    plack[TestPackLack] -->|reports lacks| pfactory
+```
+
+1. **The shipped packs pass the check.** [`test_check.py`](ai/pack/test_check.py) (`TestShippedPackCheck`) checks that
+   `default`, `quick` and `thorough` pass `WorkflowPackCheck`, that a neutral pack of a folder passes it too, and that a
+   pack naming `opus`, `openai` or `codex` is refused, with the pack, the line and the word.
+2. **The agent pack is rendered for every adapter.** [`test_rendering.py`](ai/pack/test_rendering.py)
+   (`TestAgentPackRendering`) renders the agent pack of each registered adapter through `files()`. The neutral text names
+   no provider, tool or model, and holds no tool's own name: the generic tools `read`, `search`, `edit`, `write` and
+   `shell` are the only ones used.
+3. **Each shipped pack runs on every headless adapter.** [`test_run.py`](ai/pack/test_run.py) (`TestShippedPackRun`) runs
+   `default`, `quick` and `thorough` on each headless adapter's stand-in, [`fake/tool.py`](ai/pack/fake/tool.py)
+   (`PackStandInTool`), with [`fake/performer.py`](ai/pack/fake/performer.py) (`StandInStepPerformer`) performing the
+   agent steps. Every step ends `done`, and the results are the same on every adapter. An adapter without a headless mode
+   must stop the run before any step.
+4. **A lack is reported, and a lacking headless does not start.** [`test_lack.py`](ai/pack/test_lack.py) (`TestPackLack`)
+   checks that the lacks are exactly the needed capabilities the adapter misses, that the run still finishes its steps, and
+   that an adapter with no headless mode stops the pack before any step.
+
 ### The Git host and rule folders the walk-through leaves out
 
 | Folder or file | What it proves |
@@ -804,6 +845,15 @@ tests/contract/
 │   │   ├── project_only_ai_tool.py
 │   │   ├── silent_ai_tool.py
 │   │   └── tool.py
+│   ├── pack/                            # The pack suite: the workflow packs, neutral and run on every headless adapter
+│   │   ├── conftest.py                  # Parametrises the adapters and the stand-in adapter builder
+│   │   ├── test_check.py                # TestShippedPackCheck: the shipped packs pass, a named model, provider or tool is refused
+│   │   ├── test_lack.py                 # TestPackLack: the lacks are reported, and a lacking headless does not start
+│   │   ├── test_rendering.py            # TestAgentPackRendering: the agent pack is provider-neutral for every adapter
+│   │   ├── test_run.py                  # TestShippedPackRun: default, quick and thorough give the same results everywhere
+│   │   └── fake/                        # The stand-in executable and the performer of agent steps
+│   │       ├── performer.py
+│   │       └── tool.py
 │   └── headless/                        # The headless suite: each tool run end to end against a stand-in
 │       ├── conftest.py                  # Parametrises tool_case over the four tools and writes the launchers
 │       ├── stand_in_tool.py             # StandInTool: records the call and prints a canned answer
@@ -1030,6 +1080,9 @@ uv run pytest tests/contract -n 2
 ```
 
 The catalog suite alone runs with `uv run pytest tests/contract/ai/catalog -n 2`, and it uses the same stand-in.
+
+The pack suite alone runs with `uv run pytest tests/contract/ai/pack -n 2`. Its run tests start the stand-in executable
+in the same way as the headless suite, so they need the packages of the repository installed, as `uv sync` does.
 
 The guide suite alone runs with `uv run pytest tests/contract/guide -n 2`. Its two guide tests start the contract
 suites in child processes, so they need the packages of the repository installed, as `uv sync` does.

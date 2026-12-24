@@ -27,6 +27,8 @@
 > The workflow packs (`pack/`, REQ-T06-14) are built: the step kinds, the reader of the packs and the choice of the
 > pack of a project, and the run that gives each step to its performer. The performers of the kinds are not wired to the
 > agents and commands yet: that is the work of the ticket that runs a ticket through a pack (T5.07).
+> The check that a pack names no provider, AI coding tool or model (`pack/check/`, BR-F5-13, T5.17) and the lacks of the
+> tool a pack's steps meet (REQ-T05-07) are built. `hscaffold workflow check` will call the check once T5.19 builds it.
 > The routing of the agent kinds to the AI coding tools (`routing/`, REQ-T06-16, T5.20) is built: the tool of each kind,
 > its availability check and the routed performer of a pack. The key `orchestrator.routing` is **Proposed**, awaiting the
 > owner's confirmation (see [Routing of the agent kinds](#the-routing-of-the-agent-kinds)).
@@ -65,6 +67,7 @@ run of the machine, through files in the user's folder, so that runs of several 
 | A running agent is never stopped, the machine is never saturated | [BR-F5-09](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md) |
 | Each agent kind run on the AI coding tool its `orchestrator.routing` names, the first tool of `ai-tools` for the others | [REQ-T06-16](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-16-agent-kinds-routed-to-several-ai-coding-tools.md), [BR-F5-10](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md) |
 | A ticket run through a versioned workflow pack, the `default` one when the project names none | [REQ-T06-14](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-14-the-engine-runs-versioned-workflow-packs.md), [D43](../../../../docs/specs/06-decisions/technical/d43-workflows-as-provider-neutral-data.md), [UC-F5-12](../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-12-choose-the-workflow-pack-of-a-ticket.md) |
+| A workflow pack that names no provider, AI coding tool or model, and the lacks of the tool its steps meet, reported and never dropped | [REQ-T05-09](../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-09-packs-and-agent-instructions-are-provider-neutral.md), [BR-F5-13](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-13-a-workflow-pack-names-no-provider-tool-or-model.md), [REQ-T05-07](../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md) |
 | Running a ticket in waves, with agents that wait for their share | [UC-F5-04](../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md) |
 | The progress report, in which a waiting agent is shown | [S-F5-01](../../../../docs/specs/02-functional/f05-tickets/screens/s-f5-01-progress-report.md), [REQ-T06-06](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-06-progress-report-every-two-minutes.md) |
 
@@ -290,7 +293,9 @@ flowchart TD
     F --> K[StepKindRegistry: every kind known]
     K --> V[WorkflowPack: schema and engine range]
     V --> R[WorkflowPackRunFactory: create]
+    F -.->|workflow check, T5.19| N[WorkflowPackCheck: no provider, tool or model word]
     R --> P[WorkflowPackRun: each step to its StepPerformer]
+    P -->|adapter given, in initialize| CAP[PackCapabilityCheck: the lacks of the tool]
     P -->|one performer per kind| X[perform step]
     X -->|agent step, routed| RS[RoutedStepPerformer: the tool of the kind]
     RS --> X2[inner StepPerformer]
@@ -323,6 +328,24 @@ The mechanism, in the order it runs:
    `initialize()` refuses the run with `SEWorkflowPackStepUnperformed` before any step when a kind of the pack has no
    performer. `run()` performs the steps in order, records each name in `done`, and stops at the first step that fails.
    `close()` releases nothing.
+9. **The check refuses a pack that names a vendor.** [`WorkflowPackCheck`](pack/check/check.py) reads a pack's text
+   and refuses it when it names a provider, an AI coding tool or a model. The words are the vendor words of the
+   `app.yaml` manifest, the providers of the catalogues, their model names and their tier names, in lower case, without
+   the word `default`, which the shipped pack names. A word matches as a whole word, case-insensitively: `claude` in
+   `claude-code` matches, `claudette` does not. `findings()` gives each occurrence as a `PackWordFinding` with its pack,
+   line and word. `ensure_text()` raises `SEWorkflowPackCheckNotNeutral` at the first one, naming the pack, the line and
+   the word, with the action to name a tier, a reasoning level or a generic tool instead. The check reads the pack's
+   file, or its entry of `app.yaml` when the pack has no folder, and logs no content of the pack. `check(name)` returns
+   the checked pack, and `check_all()` checks every pack available.
+10. **The capability check finds what the tool lacks.** [`PackCapabilityCheck`](pack/check/capability/capability.py)
+    lists the capabilities the steps of a pack need, each once, and keeps those the adapter of the tool lacks. A lack is
+    the adapter's own when it lists one, or a generic one naming the tool, the capability and the pack, with a
+    replacement that says nothing replaces it. Each lack is logged as a warning. `ensure_startable()` refuses a pack that
+    needs a headless mode the tool lacks with `SEWorkflowPackCheckHeadlessMissing`, and returns the other lacks.
+11. **The adapter is optional.** [`WorkflowPackRunFactory`](pack/run/factory/factory.py) and `WorkflowPackRun` take an
+    optional adapter of the AI coding tool. The run checks the lacks in `initialize()` only when it has one, and keeps
+    them in `lacks`. Without an adapter, no capability is checked and the run behaves as before: only the performers
+    are checked.
 
 The pack and its steps are models, described in
 [the pack models](../../model/engine/orchestrator/pack/README.md). The controls of [BR-F5-12](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-12-no-workflow-pack-removes-the-person-s-controls.md)
@@ -554,6 +577,7 @@ exit code is `1`, except the graph's, which is `2`.
 | `SEWorktreeError` | Base. `SEWorktreeActionRefusedError`: `GitGuard.check` finds a command that commits, merges, rebases, stashes, resets or pushes. A worktree that cannot be created raises `SEGitError` of `core`, not this family |
 | `SEHandoffError` | Base. `SEHandoffCommittedError`: the worktree's `HEAD` moved from its start commit. `SEHandoffMissingError`: no record exists for the task. `SEHandoffUnreadableError`: the record cannot be read, is not UTF-8, or is not a valid hand-off |
 | `SEWorkflowPackError` | Base of the workflow packs, in `pack/exception/workflow_pack_errors.py`. `SEWorkflowPackMissing`: there is no pack of the name asked for. `SEWorkflowPackUnreadable`: a pack's file or the `app.yaml` section cannot be read, or is not YAML. `SEWorkflowPackStepKindUnknown`: a step names a kind the registry lacks. `SEWorkflowPackInvalid`: the data fails the schema, or names another pack. `SEWorkflowPackEngineExcluded`: the pack's engine range excludes the running engine. `SEWorkflowPackStepUnperformed`: a kind of the pack has no performer when the run starts |
+| `SEWorkflowPackCheckError` | Base of the checks of a workflow pack, in `pack/check/exception/workflow_pack_check_errors.py`. `SEWorkflowPackCheckNotNeutral`: the pack names a provider, an AI coding tool or a model, at the first word found, with its line. `SEWorkflowPackCheckHeadlessMissing`: the pack needs a headless mode that the tool lacks |
 
 ## 🕸️ Code graph
 
@@ -588,6 +612,10 @@ orchestrator/
 │   └── machine/
 │       └── meter.py                   # MachineMeter: the CPU and the memory, through psutil
 ├── pack/
+│   ├── check/
+│   │   ├── check.py                   # WorkflowPackCheck: refuses a pack that names a provider, a tool or a model
+│   │   ├── capability/capability.py   # PackCapabilityCheck: the lacks of the tool the steps of a pack meet
+│   │   └── exception/workflow_pack_check_errors.py  # SEWorkflowPackCheckError and its two subclasses
 │   ├── choice/choice.py               # WorkflowPackChoice: the pack of a project, default when it names none
 │   ├── exception/workflow_pack_errors.py        # SEWorkflowPackError and its six subclasses
 │   ├── file/file.py                   # WorkflowPackFile: reads and checks a pack from app.yaml or a folder
@@ -736,6 +764,9 @@ files rather than mocks.
 - [REQ-T06-14, the engine runs versioned workflow packs](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-14-the-engine-runs-versioned-workflow-packs.md).
 - [I-T06-01, agent run contract](../../../../docs/specs/03-technical/t06-orchestrator/interfaces/i-t06-01-agent-run-contract.md), which names `step_kinds()`.
 - [D43, workflows as provider-neutral data](../../../../docs/specs/06-decisions/technical/d43-workflows-as-provider-neutral-data.md).
+- [REQ-T05-09, packs and agent instructions are provider-neutral](../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-09-packs-and-agent-instructions-are-provider-neutral.md).
+- [BR-F5-13, a workflow pack names no provider, tool or model](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-13-a-workflow-pack-names-no-provider-tool-or-model.md).
+- [REQ-T05-07, what a tool lacks is degraded and reported, never silently dropped](../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md).
 - [UC-F5-12, choose the workflow pack of a ticket](../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-12-choose-the-workflow-pack-of-a-ticket.md).
 - [BR-F5-12, no workflow pack removes the person's controls](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-12-no-workflow-pack-removes-the-person-s-controls.md).
 - [FL-F5-02, run a ticket](../../../../docs/specs/02-functional/f05-tickets/flows/fl-f5-02-run-a-ticket.md).

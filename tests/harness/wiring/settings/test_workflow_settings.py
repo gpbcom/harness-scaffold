@@ -10,7 +10,7 @@ from tests.harness.workflows.helpers import RUN, calls_of, gate_commands, js_con
 
 HARNESS_JSON = ".claude/harness.json"
 SETTINGS: Dict[str, JsonValue] = {
-    "workflows": {"ticket-run": {"max_parallel": 8, "max_fix_rounds": 2, "outline_parts": 3}},
+    "workflows": {"ticket-run": {"max_parallel": 8, "max_fix_rounds": 2}},
     "agents": {"runner": {"tier": "light", "reasoning": "low", "max_turns": 10}},
     "catalogue": {
         "tiers": {"strong": "opus", "mid": "sonnet", "light": "haiku"},
@@ -34,7 +34,7 @@ CHANGES: Dict[str, JsonValue] = {
 
 
 def with_workflow(**values: int) -> Dict[str, JsonValue]:
-    workflows = {"ticket-run": {"max_parallel": 8, "max_fix_rounds": 2, "outline_parts": 3, **values}}
+    workflows = {"ticket-run": {"max_parallel": 8, "max_fix_rounds": 2, **values}}
     return {**SETTINGS, "workflows": workflows}
 
 
@@ -54,16 +54,20 @@ class TestWorkflowSettings:
         assert len(gates) == 1
         assert HARNESS_JSON in str(gates[0]["prompt"])
 
-    def test_the_outline_parts_come_from_the_settings(self, tmp_path: Path) -> None:
-        ran = simulate(tmp_path, RUN, settings_commands(with_workflow(outline_parts=2)), {})
+    def test_an_old_outline_parts_setting_no_longer_sets_the_number_of_parts(self, tmp_path: Path) -> None:
+        settings = {
+            **SETTINGS,
+            "workflows": {"ticket-run": {"max_parallel": 8, "max_fix_rounds": 2, "outline_parts": 3}},
+        }
+        ran = simulate(tmp_path, RUN, settings_commands(settings), {})
         outlines = [label for label in self.runner_labels(ran) if label.startswith("outline")]
-        assert outlines == ["outline 1/2 T9.99", "outline 2/2 T9.99"]
+        assert outlines == ["outline 1/1 T9.99"]
         assert ran["result"]["awaitingReview"] is True
 
     def test_without_settings_the_run_has_today_values_and_says_so(self, tmp_path: Path) -> None:
         ran = simulate(tmp_path, RUN, gate_commands(), {})
         outlines = [label for label in self.runner_labels(ran) if label.startswith("outline")]
-        assert outlines == [f"outline {part}/3 T9.99" for part in (1, 2, 3)]
+        assert outlines == ["outline 1/1 T9.99"]
         assert ran["result"]["awaitingReview"] is True
         assert [line for line in ran["logs"] if "Workflow settings" in line] == [NOT_READ]
 
@@ -79,7 +83,7 @@ class TestWorkflowSettings:
         line = js_constant(RUN, "DEFAULT_WORKFLOW")
         assert "max_parallel: 8" in line
         assert "max_fix_rounds: 2" in line
-        assert "outline_parts: 3" in line
+        assert "outline_parts" not in line
 
     def test_the_source_no_longer_hard_codes_the_constants(self) -> None:
         lines = (repo_root() / RUN).read_text(encoding="utf-8").splitlines()

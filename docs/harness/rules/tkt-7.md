@@ -12,14 +12,14 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
 | doc-writer, scribe, verifier, runner | haiku | low | Mechanical work: documents, running checks; the runner runs the fixed commands of one gate in one command line and reports each exit code |
 
 - **Where the settings live (D43, D47):** the tier, reasoning level and turn limit of each agent, and the constants of
-  the ticket run (`max_parallel`, `max_fix_rounds`, `outline_parts`), are data in `.claude/harness.json`, not in the
+  the ticket run (`max_parallel`, `max_fix_rounds`), are data in `.claude/harness.json`, not in the
   workflow code. Its `agents` map holds each agent kind's `tier` (`strong`, `mid`, `light`), `reasoning` (`low`,
   `medium`, `high`) and `max_turns`, and its `workflows` map holds the ticket run's constants. Its `catalogue` maps
   each tier to the model (`strong` is opus, `mid` sonnet, `light` haiku) and each reasoning level to the effort, as
   the agent files' frontmatter holds them, unchanged. Each agent's instructions end with `**Turn limit:** <n> turns.`,
   equal to its `max_turns`.
 - **The gate reads the data once:** the run gate of `ticket-run.js` reads `.claude/harness.json` in its one runner
-  step, and falls back to today's values (`max_parallel` 8, `max_fix_rounds` 2, `outline_parts` 3) when it cannot.
+  step, and falls back to today's values (`max_parallel` 8, `max_fix_rounds` 2) when it cannot.
 - **Every step logs its agent, tier, model and reasoning level** (REQ-T06-18), so `PROGRESS.md` shows which setting
   each call ran on.
 - Workers of one wave share the same tools and folder, so their prompt prefix is cached across the wave.
@@ -51,6 +51,12 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
 - **What a gate prints must stay small enough for the runner to relay whole.** `plan.py outline` leaves out the fields
   the gate never reads (`brief`, `done_when` and the pinned `interface`, which the brief already holds): a plan of 30
   tasks with long interfaces prints under 4,000 bytes. A runner that cannot relay its output ends without a result.
+- **The outline is read in parts cut by size, never by task count.** The gate reads only how many parts the outline
+  has (`plan.py outline --parts`, one integer); the run then reads each part (`plan.py outline --part I/N`) in its own
+  runner call, all at once, and joins them by task id. A part holds the tasks of the plan, in order, until the next one
+  would take it past 8,000 characters (`PART_SIZE_CHARS_MAX` of `PlanCommand`), and a task larger than that is alone in
+  its part, so the size of a part never grows with the plan. A part past the count prints `[]`, and fewer parts than
+  the outline has are refused.
 - **The sonnet integrator is called only when `ticket_tree.py integrate` stops** (a conflict to resolve by hand, or any
   other refusal), with what it printed, and for `finish`. A wave that applies cleanly is integrated by the runner.
 - The planner has 40 turns: its facts are gathered before it runs (TKT-3), so it reads only the code the ticket
@@ -60,8 +66,12 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
 the review. In P0 (`docs/tickets/HARNESS-EFFICIENCY-P0.md`, LV-P0-04 and LV-P0-05) the runner took 404 steps and
 36.64M tokens, at least 35k a step for one command, and the integrator 302 steps and 47.98M sonnet tokens of which
 0.05 % was output: it mostly ran one command that needed no model. In T1.19 the outline printed every task's pinned interface, 33 KB of which 27.7 KB were interfaces, and the runner
-ended without a result twice. In T1.17 the gate printed the list of the ticket's
-90 files twice, from `status` and `prepare`, some 40 KB that overflowed the runner. In T1.39 the gate's runner
+ended without a result twice. In T1.44 the outline of 83 tasks was a 28.6 KB line,
+and in T7.05 three parts cut by count from 117 tasks were 22.5 KB, 25.9 KB and 29.0 KB: the haiku runners summed the
+larger parts up ("[the JSON outline ... as shown in the Bash result]") in place of copying them, and the run stopped
+on "The plan outline or the integrated tasks could not be read"; eight parts by count still left one of 14.3 KB, as
+tasks differ in size, while cut by size T7.05 gives ten parts of at most 8.0 KB. In T1.17 the gate printed the list of
+the ticket's 90 files twice, from `status` and `prepare`, some 40 KB that overflowed the runner. In T1.39 the gate's runner
 returned `{"exit_code": 0, "output": []}` and the run stopped on "Plan not approved (no status line)" although the
 plan was approved: a relaunch passed the same gate. In T4.14 the runner of an integration set no timeout, although its
 file asked for one: the command went to the background after 2 minutes, the runner ended without a result, and both the
@@ -79,7 +89,11 @@ reasoning level, in `tests/harness/wiring/steps/test_step_records.py`. The token
 (`test_run_gate_and_integration.py`), each run under node with stand-in agents, and the gate's `status` and
 `prepare`, as `ticket-run.js` writes them, print under 2,000 bytes for a ticket of 90 files and still give the
 integrated tasks, the home and the tree (`gate_output/test_gate_output_size.py`), and the outline of a plan with long interfaces holds only the keys the gate
-reads and stays under 4,000 bytes, and the outline of 44 tasks and 300 long paths stays under the runner's 30,000-character limit because `plan.py outline` groups each task's files by folder (`tests/harness/plan/test_plan_outline.py`), which `ticket-run.js` expands again (`tests/harness/workflows/gate_output/test_grouped_outline.py`). A runner step that reports nothing is
+reads and stays under 4,000 bytes, and the outline of 44 tasks and 300 long paths stays under the runner's 30,000-character limit because `plan.py outline` groups each task's files by folder (`tests/harness/plan/test_plan_outline.py`), which `ticket-run.js` expands again (`tests/harness/workflows/gate_output/test_grouped_outline.py`); the parts of an uneven
+plan of 117 tasks each stay under 8,000 characters and join into the whole outline in order, a task larger than that is
+alone in its part, and `--parts` prints only their number (`tests/harness/plan/test_plan_outline_parts.py`), and the
+gate reads that number and the run reads that many parts, each in its own runner call, stopping before any wave when
+the number or a part cannot be read (`tests/harness/workflows/gate_output/test_outline_parts.py`). A runner step that reports nothing is
 retried, at most three attempts, and never read as a verdict, one that ends without a result included; an answer
 without the closing `HS_DONE` line is refused, each retry is told why, the gate's stop says what the runner did, and
 every runner prompt gives its time limit and says to answer only after the Bash result, in both workflows

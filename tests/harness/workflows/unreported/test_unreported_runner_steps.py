@@ -127,11 +127,12 @@ class TestUnreportedRunnerSteps:
     def test_an_integration_whose_runner_ends_without_a_result_is_run_again_and_the_run_goes_on(
         self, tmp_path: Path
     ) -> None:
-        integrating = ["shell"] * 4 + [{"throws": "subagent completed without calling StructuredOutput"}]
+        integrating = ["shell"] * 2 + [{"throws": "subagent completed without calling StructuredOutput"}]
         ran = simulate(tmp_path, RUN, gate_commands(), {}, replies=list(integrating))
         runners = [call["label"] for call in calls_of(ran, "runner")]
-        assert runners[4] == runners[5]
-        assert str(runners[4]).startswith("integrate ")
+        assert runners[:2] == ["gate T9.99", "outline 1/1 T9.99"]
+        assert runners[2] == runners[3]
+        assert str(runners[2]).startswith("integrate ")
         assert "error" not in ran
         assert calls_of(ran, "integrator") == []
         assert ran["result"]["awaitingReview"] is True

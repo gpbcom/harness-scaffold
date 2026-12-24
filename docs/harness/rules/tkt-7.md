@@ -31,6 +31,12 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   `HS_EXIT_CODE=<name>:<code>` lines, its verdict its own exit code, never the runner's reading (L-31, L-40). A
   command that needs others to pass first is guarded in the shell (`prepare` runs only when the status, the plan check
   and the start rule passed). The run gate is one runner step instead of a scribe, two runners and an integrator.
+- **A document's fixer runs only the fixed command of its failure, never the full checks** (L-174). The scribe or
+  doc-writer sent to fix a ticket document (`PLAN.md`, `PROGRESS.md`) is given that command in its prompt
+  (`ticket_refs.py sync --ticket <ID>` for a `ticket refs` failure, `checks.py --ticket <ID> --render-plan` for a
+  `plan view` one) and runs only it and the document's own check: the verifier runs every check again after the
+  round. `guard_git.py` refuses to a scribe, doc-writer, explainer or ticket-writer any run of `checks.py` without
+  `--render-plan` or `--page` (`ChecksGuard`); the verifier, the runner and the main session keep it.
 - **A runner step that reports nothing is retried and never read as a verdict.** When the runner returns no result,
   an empty output, lines without the marks of the steps the shell ran, or no closing `HS_DONE` line, `runSteps` gives
   the same command line to a new runner, at most three attempts in all (`RUNNER_ATTEMPTS`); refused every time, the
@@ -77,7 +83,10 @@ plan was approved: a relaunch passed the same gate. In T4.14 the runner of an in
 file asked for one: the command went to the background after 2 minutes, the runner ended without a result, and both the
 integration and the run ended with it. In T5.28 the gate's runner called Bash and StructuredOutput in the same turn,
 twice in a row, and answered `{"exit_code": 0, "output": []}` while the command printed many lines: the run stopped on
-"The gate's runner returned no output twice", which did not say what had happened.
+"The gate's runner returned no output twice", which did not say what had happened. In T7.05 (2026-12-24) the
+`DOC-PLAN.md` scribe sent to fix a `ticket refs` failure ran `ticket_refs.py sync`, which fixed it in seconds, then
+on its own the whole `checks.py --ticket T7.05`, which tests the whole ticket: it spent 10 minutes 12 s on it, until
+its Bash timeout, while the verifier was to run the same checks again after the round.
 
 **Check:** the tiers, reasoning levels and turn limits match the catalogue and the agent files, in
 `tests/harness/wiring/tiers/test_agent_tiers.py` and `tests/harness/wiring/turns/test_agent_turn_limits.py`; the
@@ -98,4 +107,8 @@ retried, at most three attempts, and never read as a verdict, one that ends with
 without the closing `HS_DONE` line is refused, each retry is told why, the gate's stop says what the runner did, and
 every runner prompt gives its time limit and says to answer only after the Bash result, in both workflows
 (`tests/harness/workflows/unreported/test_unreported_runner_steps.py`); every batch prints `HS_DONE` last, after a
-skipped step too (`test_batched_steps.py`).
+skipped step too (`test_batched_steps.py`); a document agent is refused the full `checks.py` by
+`guard_git.py`, the command the T7.05 scribe ran included, while its fixed commands, the verifier, the runner and
+the main session are not (`tests/harness/checks/guard/test_checks_guard.py`), and the scribe of a failed
+`ticket refs` is given `ticket_refs.py sync` and its check, every document fixer being told never to run the full
+checks (`tests/harness/workflows/plan_fixes/test_ticket_refs_fixes.py`).

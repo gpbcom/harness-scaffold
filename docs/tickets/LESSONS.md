@@ -173,6 +173,7 @@ happened, so that each problem is closed once and never met twice
 | [L-171](#l-171) | 2026-12-24 | A task given files in new folders was refused their package markers | 🟢 Closed |
 | [L-172](#l-172) | 2026-12-24 | Finish handed git a ticket path inside a worker worktree | 🟢 Closed |
 | [L-173](#l-173) | 2026-12-24 | The plan outline was cut into parts by task count, so its parts grew with the plan | 🟢 Closed |
+| [L-174](#l-174) | 2026-12-24 | A document fixer ran the full checks.py after its one fixed command | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -2554,4 +2555,23 @@ happened, so that each problem is closed once and never met twice
   test_run_gate_and_integration.py that fail on origin/develop pass with the fix; tests/harness and tests/convention
   pass.
 - **Test:** `tests/harness/plan/test_plan_outline_parts.py`
+- **Rule:** [TKT-7](../../.claude/rules/tickets.md#tkt-7)
+
+### <a id="l-174"></a>L-174: A document fixer ran the full checks.py after its one fixed command
+
+- **Status:** 🟢 Closed
+- **Seen:** T7.05, run wf_a9023da3-2cb, Verify: the DOC-PLAN.md scribe (fix) of a ticket refs failure
+- **What happened:** The scribe ran ticket_refs.py sync --ticket T7.05, which fixed the 📚 Specifications section in
+  seconds, then on its own the whole checks.py --ticket T7.05, which tests the whole ticket: it spent 10 minutes 12 s on
+  it, until its Bash timeout moved it to the background, and killed it itself. The verifier was to run the same checks
+  again after the round.
+- **Cause:** The prompt of a direct document fixer (runFixers in ticket-run.js) gave only the failures as JSON and named
+  no command for a ticket refs failure, and told no fixer not to verify with the full checks; nothing stopped a document
+  agent from running checks.py. scribe.md named only checks.py --render-plan, which does run no check.
+- **Fix:** guard_git.py now asks ChecksGuard (bootstrap_harness/hooks/checks_guard/) to refuse to a scribe, doc-writer,
+  explainer or ticket-writer any run of checks.py without --render-plan or --page, and the prompt of a ticket document's
+  fixer (runFixers in ticket-run.js) names the fixed command of a ticket refs failure (ticket_refs.py sync --ticket
+  <ID>, then its check) and tells it to run only that and the document's check, since the verifier runs every check
+  again; scribe.md and doc-writer.md say the same.
+- **Test:** `tests/harness/checks/guard/test_checks_guard.py`
 - **Rule:** [TKT-7](../../.claude/rules/tickets.md#tkt-7)

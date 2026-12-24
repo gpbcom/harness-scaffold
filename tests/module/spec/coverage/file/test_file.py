@@ -23,6 +23,12 @@ def _job(name: str = "nightly", file: str = "src/jobs/nightly.py", line: int = 7
     return SpecInventoryItem(kind=CodeItemKind.JOB, name=name, file=file, line=line, pack="python")
 
 
+def _screen(route: str = "/imports", line: int = 3) -> SpecInventoryItem:
+    return SpecInventoryItem(
+        kind=CodeItemKind.SCREEN, name=f"{route} (Proposed)", file="src/screens/imports.vue", line=line, pack="vue"
+    )
+
+
 class TestFile:
     def _file(self, tmp_path: Path, owner: str = "F3") -> SpecCoverageFile:
         return SpecCoverageFile(CheckProject(tmp_path).root, FOLDER, owner)
@@ -175,3 +181,82 @@ class TestFile:
         coverage = self._file(tmp_path)
         coverage.write(items, [CodeItemKind.STATE, CodeItemKind.ROUTE])
         assert "**Scanned:** state, route\n" in self._text(coverage)
+
+    def _screens(self, tmp_path: Path) -> SpecCoverageFile:
+        coverage = self._file(tmp_path)
+        coverage.write([_route(), _screen(), _screen("/reports")], [CodeItemKind.ROUTE, CodeItemKind.SCREEN])
+        return coverage
+
+    def test_cover_fills_the_empty_cell_of_a_screen_row_and_changes_no_other_byte(self, tmp_path: Path) -> None:
+        coverage = self._screens(tmp_path)
+        text = self._text(coverage).replace("\n| Kind |", "\nA note a person wrote.\n\n| Kind |", 1)
+        coverage.path.write_bytes(text.encode("utf-8"))
+        before = coverage.path.read_bytes().split(b"\n")
+        assert coverage.cover(CodeItemKind.SCREEN, "/imports (Proposed)", "S-F1-01") is True
+        after = coverage.path.read_bytes().split(b"\n")
+        assert len(after) == len(before)
+        changed = [(old, new) for old, new in zip(before, after, strict=True) if old != new]
+        assert len(changed) == 1
+        old, new = changed[0]
+        assert old.startswith(b"| screen | /imports (Proposed) |")
+        assert old.endswith(b" |  |")
+        assert new == old[: -len(b"  |")] + b" S-F1-01 |"
+        assert [row.covered_by for row in coverage.rows()] == ["", "S-F1-01", ""]
+
+    def test_a_second_cover_with_the_same_id_returns_false_and_does_not_touch_the_file(self, tmp_path: Path) -> None:
+        coverage = self._screens(tmp_path)
+        assert coverage.cover(CodeItemKind.SCREEN, "/imports (Proposed)", "S-F1-01") is True
+        before = coverage.path.read_bytes()
+        mtime = coverage.path.stat().st_mtime_ns
+        assert coverage.cover(CodeItemKind.SCREEN, "/imports (Proposed)", "S-F1-01") is False
+        assert coverage.path.read_bytes() == before
+        assert coverage.path.stat().st_mtime_ns == mtime
+
+    @pytest.mark.parametrize("cell", ["S-F9-09", "UC-F4-01, BR-F4-01", "none, a person said so"])
+    def test_a_cell_a_person_filled_is_never_overwritten(self, tmp_path: Path, cell: str) -> None:
+        coverage = self._file(tmp_path)
+        coverage.write([_screen()], [CodeItemKind.SCREEN])
+        text = self._text(coverage).replace("#L3) |  |", f"#L3) | {cell} |", 1)
+        coverage.path.write_bytes(text.encode("utf-8"))
+        mtime = coverage.path.stat().st_mtime_ns
+        assert coverage.cover(CodeItemKind.SCREEN, "/imports (Proposed)", "S-F1-01") is False
+        assert coverage.path.read_bytes() == text.encode("utf-8")
+        assert coverage.path.stat().st_mtime_ns == mtime
+
+    @pytest.mark.parametrize(
+        ("kind", "item"),
+        [
+            (CodeItemKind.SCREEN, "/unknown (Proposed)"),
+            (CodeItemKind.SCREEN, "/imports"),
+            (CodeItemKind.ROUTE, "/imports (Proposed)"),
+        ],
+    )
+    def test_cover_without_a_row_of_that_kind_and_item_returns_false_and_changes_nothing(
+        self, tmp_path: Path, kind: CodeItemKind, item: str
+    ) -> None:
+        coverage = self._screens(tmp_path)
+        before = coverage.path.read_bytes()
+        mtime = coverage.path.stat().st_mtime_ns
+        assert coverage.cover(kind, item, "S-F1-01") is False
+        assert coverage.path.read_bytes() == before
+        assert coverage.path.stat().st_mtime_ns == mtime
+
+    def test_cover_without_a_file_returns_false_and_creates_nothing(self, tmp_path: Path) -> None:
+        coverage = self._file(tmp_path)
+        assert coverage.cover(CodeItemKind.SCREEN, "/imports (Proposed)", "S-F1-01") is False
+        assert not coverage.path.exists()
+        assert not coverage.path.parent.exists()
+
+    @pytest.mark.parametrize(
+        "content",
+        [b"# Coverage \xff\xfe\n", b"# Coverage of F3\n\nno table at all\n"],
+    )
+    def test_cover_of_an_unreadable_file_raises_unreadable_and_changes_nothing(
+        self, tmp_path: Path, content: bytes
+    ) -> None:
+        coverage = self._file(tmp_path)
+        coverage.path.parent.mkdir(parents=True)
+        coverage.path.write_bytes(content)
+        with pytest.raises(SESpecCoverageUnreadable):
+            coverage.cover(CodeItemKind.SCREEN, "/imports (Proposed)", "S-F1-01")
+        assert coverage.path.read_bytes() == content

@@ -19,11 +19,13 @@ class AdoptStage(StrEnum):
         INSTALL: Install the harness.
         SCREEN: Find the screens of a running application.
         CAPTURE: Take the screenshots of the running application.
+        DRAW: Draw the screen specifications from the code and the screenshots.
         IMPORTER: Import a BMAD or OpenSpec project into the specifications, only with --from.
 
     Notes:
         - **The members stay in the order of FL-F2-01: that order is the order of the steps.**
         - ``SCREEN`` comes after ``INSTALL``, so that it writes its files only once the adoption is confirmed.
+        - ``DRAW`` follows ``CAPTURE``, since it draws from the screenshots.
         - The importer runs only with ``--from``.
     """
 
@@ -37,4 +39,5 @@ class AdoptStage(StrEnum):
     INSTALL = "install"
     SCREEN = "screen"
     CAPTURE = "capture"
+    DRAW = "draw"
     IMPORTER = "importer"

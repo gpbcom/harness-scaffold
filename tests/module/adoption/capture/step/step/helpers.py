@@ -235,12 +235,17 @@ def watched_processes() -> Iterator[Dict[int, Tuple[psutil.Process, str]]]:
     stop = threading.Event()
 
     def sample() -> None:
+        lines: Dict[int, List[str]] = {}
         while not stop.is_set():
             for process in descendants():
                 if process.pid in before:
                     continue
                 try:
-                    seen[process.pid] = (process, " ".join([process.name(), *process.cmdline()]).lower())
+                    line = " ".join([process.name(), *process.cmdline()]).lower()
+                    known = lines.setdefault(process.pid, [])
+                    if line not in known:
+                        known.append(line)
+                    seen[process.pid] = (process, " ".join(known))
                 except psutil.Error:
                     continue
             stop.wait(0.01)

@@ -1331,6 +1331,18 @@ const PLAN_VIEW = 'plan view'
 const PLAN_VIEW_FIX = `A "plan view" failure means the readable view of PLAN.md is not the one the check's renderer draws. ` +
   `Draw it with python3 .claude/scripts/tickets/checks.py --ticket ${ID} --render-plan, which draws it in the tree the check ` +
   'ran in and writes back PLAN.md only. Never run plan.py render in the main checkout for it, and never edit the view or the json block by hand.'
+// TKT-7 (T7.05, 2026-12-24, L-174): the DOC-PLAN.md scribe sent to fix a "ticket refs" failure ran ticket_refs.py sync,
+// which fixed it in seconds, then the whole checks.py --ticket T7.05 on its own, for 10 minutes 12 s until its Bash
+// timeout. A document's fixer is given the fixed command of its failure and told to run nothing more than it and the
+// document's own check: the verifier runs every check again after the round. guard_git.py refuses the full checks.py to
+// a document agent (ChecksGuard), so a fixer that tries anyway loses one call, not ten minutes.
+const TICKET_REFS = 'ticket refs'
+const TICKET_REFS_FIX = 'A "ticket refs" failure means the 📚 Specifications section of PLAN.md or PROGRESS.md is out of date. ' +
+  `Fix it with python3 .claude/scripts/tickets/ticket_refs.py sync --ticket ${ID}, which copies it from TICKET.md into both, ` +
+  `then confirm with python3 .claude/scripts/tickets/ticket_refs.py check --ticket ${ID}, which prints nothing once it is fixed. ` +
+  'Never write that section by hand.'
+const DOC_FIX_SCOPE = 'Run only the command that fixes your document and its own check, nothing else: never a full ' +
+  'checks.py run, and no tests. The verifier runs every check again after this fix (TKT-7), and the hook refuses the full checks.py to a document agent.'
 // TKT-3, TKT-19 (T7.05, 2026-12-24): K102's blocked_by asked that a raise "must pass (cause, action, changed)", while the
 // approved interface of K08, K11 and K02 pinned SEInferenceFolderChangedError(changed, cause, action). K02 and K08
 // followed the request, K11 kept the plan's order, and the three fixers deadlocked. A request another task writes is a
@@ -1341,6 +1353,7 @@ const PINNED_INTERFACE = 'A problem another task reported (its blocked_by) is a 
 const REQUESTED = new Set(['blocked', 'blocked by each other', 'a problem another task reported'])
 function fixNotes(items) {
   return [FIX_NEW_FILES, ...(items.some(i => i.check === ONTO_DEVELOP) ? [ONTO_DEVELOP_FIX] : []),
+    ...(items.some(i => i.check === TICKET_REFS) ? [TICKET_REFS_FIX] : []),
     ...(items.some(i => REQUESTED.has(i.check)) ? [PINNED_INTERFACE] : [])].join('\n')
 }
 async function runFixers(groups, label) {
@@ -1349,7 +1362,8 @@ async function runFixers(groups, label) {
       // The ticket's own documents are in the main checkout, uncommitted: no worktree and no hand-off.
       const onto = g.items.some(i => i.check === ONTO_DEVELOP) ? `\n${ONTO_DEVELOP_FIX}` : ''
       const view = g.items.some(i => i.check === PLAN_VIEW) ? `\n${PLAN_VIEW_FIX}` : ''
-      return agent(inHome(`Fix only these problems in ${g.task.files.join(', ')}, and change no other file: ${JSON.stringify(g.items)}${onto}${view}`), {
+      const refs = g.items.some(i => i.check === TICKET_REFS) ? `\n${TICKET_REFS_FIX}` : ''
+      return agent(inHome(`Fix only these problems in ${g.task.files.join(', ')}, and change no other file: ${JSON.stringify(g.items)}${onto}${view}${refs}\n${DOC_FIX_SCOPE}`), {
         agentType: g.task.agent, phase: label, label: `${g.task.id} ${g.task.agent} (fix)`,
       }).then(r => ({ task: g.task, result: r ? { status: 'done', blocked_by: [], assumptions: [], decisions: [] } : null, direct: true }))
     }

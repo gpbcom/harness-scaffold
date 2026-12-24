@@ -77,7 +77,7 @@ class TestOneReadingOfTheGlobs:
             recorder.task_started(writer)
             recorder.task_ended(writer, JournalTaskState.HANDED_OFF, handoff.patch)
             refused = asyncio.run(integration.integrate([writer]))
-            if refused == {}:
+            if refused == []:
                 integrated.append(writer)
         return integrated[0] if len(integrated) == 1 else None
 

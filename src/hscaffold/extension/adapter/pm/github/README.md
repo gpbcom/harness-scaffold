@@ -100,7 +100,10 @@ flowchart LR
 5. **Each operation is one or more requests.** `graphql` and `rest` send the request, retry a rate limit up to
    `RETRIES_MAX` times with a wait of at most `RETRY_WAIT_S_MAX` seconds, and turn an HTTP or GraphQL failure into one of the
    project-management errors (`SEProjectToolUnauthorizedError`, `SEProjectToolRateLimitedError`,
-   `SEProjectToolUnreachableError`, `SEProjectToolRefusedError`).
+   `SEProjectToolUnreachableError`, `SEProjectToolRefusedError`). Every answer is read into the model it is given:
+   `graphql(operation, answer, variables)` sends the document named by the model's `DOCUMENT`, `rest(operation, method,
+   path, answer, body)` reads one resource, and `rest_list(operation, path, answer)` reads a list of them. An answer the
+   model refuses is `SEProjectToolRefusedError`, so no caller reads a raw dictionary.
 6. **The project is found or created once.** `ensure_project` and `board_url` read the project titled with
    `project-management.project` (else the repository's name), and cache its ID and its Status field in the adapter.
 7. **A move sends few requests.** `move_item` sends `Projects` once, to find the project, then `Issue` to read the
@@ -188,10 +191,10 @@ holds it. `update_item`, `move_item`, `close_item` and `link` never send the ass
 | Timeout | 30 seconds a request |
 | Paging | GraphQL connections are followed with `after` cursor and `pageInfo.hasNextPage`. Milestones are read 100 a page until a short page |
 | Retries | A `403` or `429` with `Retry-After` or `x-ratelimit-remaining: 0`, or a GraphQL error of type `RATE_LIMITED`, is retried at most 3 times, waiting `Retry-After` when sent, else not at all, never more than 60 seconds. Then `SEProjectToolRateLimitedError` |
-| Errors | `401` and `403` are `SEProjectToolUnauthorizedError`. `5xx` is `SEProjectToolUnreachableError`, as is a network failure. Any other status, a GraphQL error and an answer with no `data` are `SEProjectToolRefusedError`, and a GraphQL error `INSUFFICIENT_SCOPES` is `SEProjectToolUnauthorizedError` |
+| Errors | `401` and `403` are `SEProjectToolUnauthorizedError`. `5xx` is `SEProjectToolUnreachableError`, as is a network failure. Any other status, a GraphQL error, an answer with no `data`, and a `data` object its answer model refuses are `SEProjectToolRefusedError`, and a GraphQL error `INSUFFICIENT_SCOPES` is `SEProjectToolUnauthorizedError` |
 
 `GitHubApiClient` has `document` (reads one `.graphql` file by name, and refuses a name that is not alphanumeric or has
-no file), `names` (lists the documents), `graphql` and `rest`.
+no file), `names` (lists the documents), `graphql`, `rest` and `rest_list`, the last three returning answer models.
 
 ## 🕸️ Code graph
 

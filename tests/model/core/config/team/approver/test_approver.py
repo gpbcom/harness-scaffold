@@ -21,6 +21,7 @@ from hscaffold.model.core.config.team.approver.exception import (
     SETeamApproversInvalidPush,
     SETeamApproversInvalidRelease,
 )
+from hscaffold.model.core.config.team.step.step import ApprovalStep
 
 
 class TestTeamApprovers:
@@ -92,8 +93,11 @@ release:
     def test_by_kind_lists_the_roles_in_the_order_plan_push_release(self) -> None:
         approvers = TeamApprovers.model_validate(yaml.safe_load(self.FULL_YAML))
 
-        assert list(approvers.by_kind()) == ["plan", "push", "release"]
-        assert approvers.by_kind() == {"plan": ["lead"], "push": ["lead", "reviewer"], "release": ["lead"]}
+        assert approvers.by_kind() == [
+            ApprovalStep(kind="plan", roles=["lead"]),
+            ApprovalStep(kind="push", roles=["lead", "reviewer"]),
+            ApprovalStep(kind="release", roles=["lead"]),
+        ]
 
     def test_a_credential_key_is_refused(self) -> None:
         with pytest.raises(SEHarnessConfigCredential):

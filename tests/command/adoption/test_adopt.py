@@ -70,6 +70,14 @@ class TestAdoptCommand:
         assert "plain Git" in out
         assert "GitHub" not in out
 
+    def test_an_ai_tool_file_without_its_executable_says_why_inference_did_not_run(
+        self, sample: SampleProject, tmp_path: Path
+    ) -> None:
+        project = sample.python(tmp_path / "project", remote=None)
+        code, out, _ = sample.run(["adopt"], project, tmp_path / "home")
+        assert code == 0
+        assert re.search(r"\] skipped .*(Claude Code|claude-code)", " ".join(out.split()))
+
     def test_an_installed_pack_is_listed(self, sample: SampleProject, tmp_path: Path) -> None:
         project = sample.python(tmp_path / "project")
         site = tmp_path / "site"

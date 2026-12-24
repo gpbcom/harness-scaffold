@@ -8,7 +8,7 @@ from typing import Dict, List, Mapping, Optional, Sequence, Tuple
 # First-party imports
 from hscaffold.core.runnable.asynchronous import AsyncRunnable
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
-from hscaffold.model.module.qa.enums import PersonaVerdict, ReleaseStatus
+from hscaffold.model.module.qa.enums import FindingKind, PersonaVerdict, ReleaseStatus
 from hscaffold.model.module.qa.judge.attempt.attempt import ScriptAttempt
 from hscaffold.model.module.qa.judge.candidate.candidate import TriageCandidate
 from hscaffold.model.module.qa.judge.enums import FindingSource, MissionOutcome, RerunOutcome
@@ -206,6 +206,22 @@ class JudgeRun(AsyncRunnable):
             coverage=self.tally.coverage(self.scenarios, self.manifest),
         )
 
+    def _counts(self, outcomes: Sequence[TriageOutcome]) -> Dict[FindingKind, Dict[str, int]]:
+        """Arrange the counts of the outcomes as the verdict file writes them.
+
+        Args:
+            outcomes (Sequence[TriageOutcome]): The triage outcomes.
+
+        Returns:
+            Dict[FindingKind, Dict[str, int]]: The counts, by kind then by rating.
+        """
+        assert self.tally is not None
+        counts: Dict[FindingKind, Dict[str, int]] = {}
+        for item in self.tally.counts(outcomes):
+            counts.setdefault(item.kind, {})[item.rating] = item.count
+        self.logger.debug("Arranged the counts of %d kinds of finding.", len(counts))
+        return counts
+
     async def _replay(self) -> Tuple[List[ScriptResult], List[TriageCandidate]]:
         """Re-run the failed scripts and reproduce the agent findings.
 
@@ -281,7 +297,7 @@ class JudgeRun(AsyncRunnable):
             provisional=provisional,
             release_status=status,
             degraded=self.record.degraded,
-            counts=self.tally.counts(outcomes),
+            counts=self._counts(outcomes),
             coverage=self.tally.coverage(self.scenarios, self.manifest),
         )
 

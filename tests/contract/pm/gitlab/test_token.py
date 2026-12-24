@@ -25,6 +25,7 @@ from hscaffold.model.extension.adapter.pm.exception import (
     SEProjectToolUnauthorizedError,
     SEProjectToolUnreachableError,
 )
+from hscaffold.model.extension.adapter.pm.gitlab.user.user import GitLabUser
 from tests.contract.pm.gitlab.fake.server import GitLabStandIn
 from tests.core.credential.keyring.stand_in_keyring import StandInKeyring
 
@@ -91,7 +92,7 @@ class TestGitLabToken:
             site=gitlab_stand_in.url, project=GitLabStandIn.PROJECT, store=store, retry_wait_s=0.0
         )
         host = GitLabApi(gitlab_stand_in.url, GitLabStandIn.PROJECT, store)
-        issues.request("read-user", "GET", "/user")
+        issues.request("read-user", "GET", "/user", GitLabUser)
         host.user("read-user")
         assert len(gitlab_stand_in.tokens) >= 2
         assert set(gitlab_stand_in.tokens) == {GitLabStandIn.TOKEN}

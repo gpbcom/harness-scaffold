@@ -228,7 +228,7 @@ class HookFlow:
         if mapping is None:
             self.logger.debug("The tool of the hook %s has no mapping.", name.value)
             return "not available"
-        entry = mapping.hook_events()[name]
+        entry = mapping.hook_event(name)
         if isinstance(entry, HookWiring):
             return entry.event
         return f"not available, {entry.replacement}"

@@ -17,6 +17,7 @@ from hscaffold.model.core.file.enums import ManagedFileKind
 from hscaffold.model.module.board.issue.enums import CustomerIssueKind
 from hscaffold.model.module.board.issue.label.label import IssueLabels
 from hscaffold.model.module.board.issue.report.report import IssueFormReport
+from hscaffold.model.module.setup.generation.raw.file.file import RawFile
 
 
 class IssueFormRender:
@@ -152,19 +153,23 @@ class IssueFormRender:
     # Publicly Exposed Methods #
     ############################
 
-    def render(self, config: HarnessConfig) -> Tuple[Dict[str, str], Dict[str, Tuple[str, str, ManagedFileKind]]]:
+    def render(self, config: HarnessConfig) -> List[RawFile]:
         """Render the issue forms of the configured host.
 
         Args:
             config (HarnessConfig): The validated ``harness.yaml``.
 
         Returns:
-            Tuple[Dict[str, str], Dict[str, Tuple[str, str, ManagedFileKind]]]: The text of each path, and its
-            adapter id, template id and kind. Both are empty when the host gives no issue form.
+            List[RawFile]: One per form rendered, sorted by path, its tool the Git host adapter's id. Empty when the
+            host gives no issue form.
         """
         texts, origins, _ = self._collect(config)
-        self.logger.debug("Gave %d rendered forms.", len(texts))
-        return texts, origins
+        rendered: List[RawFile] = []
+        for path in sorted(texts):
+            tool, template, kind = origins[path]
+            rendered.append(RawFile(path=path, text=texts[path], tool=tool, template=template, kind=kind))
+        self.logger.debug("Gave %d rendered forms.", len(rendered))
+        return rendered
 
     def report(self, config: HarnessConfig) -> IssueFormReport:
         """Report what rendering the issue forms gives.

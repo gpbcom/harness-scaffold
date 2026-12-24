@@ -14,6 +14,7 @@ from hscaffold.engine.orchestrator.worktree.worktree import WorktreeFolder
 from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
 from hscaffold.model.engine.orchestrator.run.journal.enums import JournalTaskState
 from hscaffold.model.engine.orchestrator.worktree.handoff.enums import HandoffStatus
+from hscaffold.model.module.ticket.run.refusal.refusal import HandoffRefusal
 from hscaffold.module.ticket.progress.progress import TicketProgressFile
 from hscaffold.module.ticket.run.exception import SETicketRunConflictUnresolved
 from hscaffold.module.ticket.run.integration.integration import TicketIntegration
@@ -86,7 +87,7 @@ class TestTicketIntegration:
         self._hand_off(root, recorder, "K02", {"README.md": "# Changed\n"})
         head = git(root, "rev-parse", "HEAD")
         refused = asyncio.run(integration.integrate(["K01", "K02"]))
-        assert refused == {}
+        assert refused == []
         assert (root / "src/app.py").read_text(encoding="utf-8") == "VALUE = 1\n"
         assert (root / "README.md").read_text(encoding="utf-8") == "# Changed\n"
         assert git(root, "diff", "--cached", "--name-only") == ""
@@ -115,7 +116,7 @@ class TestTicketIntegration:
         self._hand_off(root, recorder, "K03", {"tests/test_app.py": "X = 3\n"})
         readme = (root / "README.md").read_text(encoding="utf-8")
         refused = asyncio.run(integration.integrate(["K01", "K03"]))
-        assert refused == {"K01": [path]}
+        assert refused == [HandoffRefusal(task="K01", files=[path])]
         assert not (root / path).exists() or (root / path).read_text(encoding="utf-8") == readme
         assert self._state(recorder, "K01") == JournalTaskState.HANDED_OFF
         assert self._state(recorder, "K03") == JournalTaskState.INTEGRATED
@@ -126,7 +127,7 @@ class TestTicketIntegration:
         root, integration, recorder, progress, _ = self._wave(tmp_path)
         self._hand_off(root, recorder, "K01", {"src/app.py": "VALUE = 1\n", "src/extra.py": "EXTRA = 1\n"})
         refused = asyncio.run(integration.integrate(["K01"]))
-        assert refused == {}
+        assert refused == []
         assert (root / "src/extra.py").read_text(encoding="utf-8") == "EXTRA = 1\n"
         journal = recorder.journal()
         assert journal is not None
@@ -138,7 +139,7 @@ class TestTicketIntegration:
         root, integration, recorder, _, _ = self._wave(tmp_path)
         self._hand_off(root, recorder, "K01", {"src/app.py": "VALUE = 1\n"}, HandoffStatus.BLOCKED)
         refused = asyncio.run(integration.integrate(["K01"]))
-        assert refused == {}
+        assert refused == []
         assert (root / "src/app.py").read_text(encoding="utf-8") == "VALUE = 1\n"
         assert self._state(recorder, "K01") == JournalTaskState.BLOCKED
 
@@ -152,7 +153,7 @@ class TestTicketIntegration:
         (root / "src/app.py").write_text("VALUE = 2\n", encoding="utf-8")
         head = git(root, "rev-parse", "HEAD")
         refused = asyncio.run(integration.integrate(["K01", "K02"]))
-        assert refused == {}
+        assert refused == []
         assert [line["event"] for line in adapter.runs()] == ["start", "end"]
         assert (root / "src/app.py").read_text(encoding="utf-8") == "merged\n"
         assert (root / "README.md").read_text(encoding="utf-8") == "# Changed\n"
@@ -185,7 +186,7 @@ class TestTicketIntegration:
         )
         (root / "src/app.py").write_text("VALUE = 2\n", encoding="utf-8")
         refused = asyncio.run(integration.integrate(["K01"]))
-        assert refused == {}
+        assert refused == []
         assert (root / "src/app.py").read_text(encoding="utf-8") == "merged\n"
         assert (root / "src/second.py").read_text(encoding="utf-8") == "SECOND = 1\n"
         assert (root / "src/extra.py").read_text(encoding="utf-8") == "EXTRA = 1\n"
@@ -219,7 +220,7 @@ class TestTicketIntegration:
     def test_an_empty_list_does_nothing(self, tmp_path: Path) -> None:
         root, integration, recorder, progress, adapter = self._wave(tmp_path)
         before = git(root, "status", "--porcelain")
-        assert asyncio.run(integration.integrate([])) == {}
+        assert asyncio.run(integration.integrate([])) == []
         assert git(root, "status", "--porcelain") == before
         assert adapter.runs() == []
         assert progress.events() == []
@@ -231,7 +232,7 @@ class TestTicketIntegration:
         integration.ownership["K01"].append(graph)
         self._hand_off(root, recorder, "K01", {"src/app.py": "VALUE = 1\n", graph: "<svg></svg>\n"})
         refused = asyncio.run(integration.integrate(["K01"]))
-        assert refused == {"K01": [graph]}
+        assert refused == [HandoffRefusal(task="K01", files=[graph])]
         assert not self._pending(root, "K01")
         assert not (root / graph).exists()
         assert not (root / "src/a/.graphify").exists()
@@ -245,7 +246,7 @@ class TestTicketIntegration:
         self._hand_off(root, recorder, "K01", {graph: "<svg></svg>\n"})
         self._hand_off(root, recorder, "K02", {"README.md": "# Changed\n"})
         refused = asyncio.run(integration.integrate(["K01", "K02"]))
-        assert refused == {"K01": [graph]}
+        assert refused == [HandoffRefusal(task="K01", files=[graph])]
         assert (root / "README.md").read_text(encoding="utf-8") == "# Changed\n"
         assert self._state(recorder, "K02") == JournalTaskState.INTEGRATED
         assert not self._pending(root, "K02")

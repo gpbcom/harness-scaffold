@@ -1,11 +1,10 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import Dict, List
+from typing import List
 
 # Third-party imports
 import pytest
-from pydantic import JsonValue
 
 # First-party imports
 from hscaffold.extension.adapter.pm.gitlab.client.client import GitLabIssueClient
@@ -15,6 +14,7 @@ from hscaffold.model.extension.adapter.pm.board.item.item import BoardItem
 from hscaffold.model.extension.adapter.pm.column.mapping.mapping import ColumnMapping
 from hscaffold.model.extension.adapter.pm.enums import BoardItemKind, TicketState
 from hscaffold.model.extension.adapter.pm.exception import SEProjectToolColumnError
+from hscaffold.model.extension.adapter.pm.gitlab.issue.issue import GitLabIssue
 from hscaffold.model.extension.adapter.pm.tool.account.account import ToolAccount
 from tests.contract.pm.gitlab.fake.server import GitLabStandIn
 
@@ -43,15 +43,11 @@ class TestGitLabMove:
         assert item.tool_id
         return str(item.tool_id)
 
-    def _issue(self, client: GitLabIssueClient, tool_id: str) -> Dict[str, JsonValue]:
-        issue = client.request("read-issue", "GET", client.issue_path("read-issue", tool_id))
-        assert isinstance(issue, dict)
-        return issue
+    def _issue(self, client: GitLabIssueClient, tool_id: str) -> GitLabIssue:
+        return client.request("read-issue", "GET", client.issue_path("read-issue", tool_id), GitLabIssue)
 
     def _labels(self, client: GitLabIssueClient, tool_id: str) -> List[str]:
-        labels = self._issue(client, tool_id)["labels"]
-        assert isinstance(labels, list)
-        return [str(label) for label in labels]
+        return self._issue(client, tool_id).labels
 
     def _puts(self, stand_in: GitLabStandIn, tool_id: str) -> int:
         return stand_in.count("PUT", f"{ISSUES}/{tool_id}")
@@ -109,9 +105,9 @@ class TestGitLabMove:
         adapter = self._adapter(gitlab_project, gitlab_client, column_mapping)
         tool_id = self._create(adapter, [])
         adapter.move_item(tool_id, TicketState.DONE)
-        assert self._issue(gitlab_client, tool_id)["state"] == "closed"
+        assert self._issue(gitlab_client, tool_id).state == "closed"
         adapter.move_item(tool_id, TicketState.RUNNING)
-        assert self._issue(gitlab_client, tool_id)["state"] == "opened"
+        assert self._issue(gitlab_client, tool_id).state == "opened"
 
     def test_a_move_is_one_put(
         self,
@@ -184,7 +180,7 @@ class TestGitLabMove:
     ) -> None:
         adapter = self._adapter(gitlab_project, gitlab_client, column_mapping)
         tool_id = self._create(adapter, [])
-        gitlab_client.request(
+        gitlab_client.send(
             "close-by-hand", "PUT", gitlab_client.issue_path("close-by-hand", tool_id), body={"state_event": "close"}
         )
         read = adapter.read_item(tool_id)
@@ -205,10 +201,8 @@ class TestGitLabMove:
         gitlab_stand_in.requests.clear()
         item = adapter.close_item(tool_id)
         issue = self._issue(gitlab_client, tool_id)
-        assignees = issue["assignees"]
-        assert isinstance(assignees, list)
-        assert issue["state"] == "closed"
-        assert [assignee["username"] for assignee in assignees if isinstance(assignee, dict)] == ["account-a"]
+        assert issue.state == "closed"
+        assert [assignee.username for assignee in issue.assignees] == ["account-a"]
         assert isinstance(item, BoardItem)
         assert item.closed is True
         for body in gitlab_stand_in.bodies("PUT", f"{ISSUES}/{tool_id}"):

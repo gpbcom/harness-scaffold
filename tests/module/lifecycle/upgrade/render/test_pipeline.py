@@ -53,7 +53,8 @@ class TestScopeRenderPipeline:
         return root
 
     def _raw(self, root: Path, host: str = "github", scope: AiToolScope = AiToolScope.PROJECT) -> Dict[str, str]:
-        return ScopeRender(root, scope).render_raw(self._config(host))
+        files = ScopeRender(root, scope).render_raw(self._config(host))
+        return {file.path: file.text for file in files}
 
     def _bare(self, tmp_path: Path) -> Path:
         root = tmp_path / "bare"

@@ -15,11 +15,11 @@ from hscaffold.model.extension.adapter.pm.board.item.item import BoardItem
 from hscaffold.model.extension.adapter.pm.column.mapping.mapping import ColumnMapping
 from hscaffold.model.extension.adapter.pm.enums import BoardItemKind, TicketState
 from hscaffold.model.extension.adapter.pm.exception import SEProjectToolColumnError, SEProjectToolTransitionError
+from hscaffold.model.extension.adapter.pm.linear.answer.issue.issue import LinearIssueAnswer
 from tests.contract.pm.linear.fake.server import LinearStandIn
 
 
 class TestLinearMove:
-    ISSUE_QUERY = "query Issue($id: String!) { issue(id: $id) { id state { id name type } } }"
     STATE_NAMES = {
         TicketState.BACKLOG: "Backlog",
         TicketState.READY: "Ready",
@@ -36,14 +36,8 @@ class TestLinearMove:
         return created.tool_id
 
     def _state_name(self, adapter: LinearAdapter, tool_id: str) -> str:
-        data = adapter.client.execute("read", "Issue", self.ISSUE_QUERY, {"id": tool_id})
-        issue = data["issue"]
-        assert isinstance(issue, dict)
-        state = issue["state"]
-        assert isinstance(state, dict)
-        name = state["name"]
-        assert isinstance(name, str)
-        return name
+        answer = adapter.client.execute("read", "Issue", LinearGraphqlClient.ISSUE, {"id": tool_id}, LinearIssueAnswer)
+        return answer.issue.state.name
 
     def _updates(self, stand_in: LinearStandIn) -> List[str]:
         return [

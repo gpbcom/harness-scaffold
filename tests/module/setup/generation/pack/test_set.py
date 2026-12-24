@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from pathlib import Path
 from typing import List, Optional, Tuple
 
 import pytest
@@ -42,8 +43,10 @@ class TestPackSet:
         packs = PackSet().packs(config)
         assert [pack.describe().id for pack in packs] == ["typescript", "python"]
 
-    def test_the_comment_styles_are_those_of_every_listed_pack(self) -> None:
-        styles = PackSet().comment_styles(self._config("  - typescript\n  - python\n"))
+    def test_the_override_folder_has_the_comment_styles_of_every_listed_pack(self, tmp_path: Path) -> None:
+        folder = PackSet().overrides(self._config("  - typescript\n  - python\n"), tmp_path)
+        assert folder.root == tmp_path
+        styles = folder.styles
         assert styles[".tsx"] == CommentStyle.SLASH
         assert styles[".vue"] == CommentStyle.MARKUP
         assert styles[".py"] == CommentStyle.HASH

@@ -8,6 +8,7 @@ from typing import ClassVar, Dict, List, Optional
 
 # First-party imports
 from hscaffold.core.file.text.text import TextFile
+from hscaffold.model.module.ticket.plan.holding.holding import TicketHolding
 from hscaffold.model.module.ticket.row.row import RoadmapTicketRow
 from hscaffold.module.ticket.exception import SETicketPlanUnreadable
 from hscaffold.module.ticket.plan.document.document import TicketPlanFile
@@ -60,34 +61,35 @@ class PlannerFacts:
     # Internal Helpers Methods #
     ############################
 
-    def _open(self, held: Dict[str, List[str]]) -> List[str]:
+    def _open(self, held: List[TicketHolding]) -> List[str]:
         """Write the section of the open tickets.
 
         Args:
-            held (Dict[str, List[str]]): The files of each other open ticket.
+            held (List[TicketHolding]): The files of each other open ticket.
 
         Returns:
             List[str]: The lines.
         """
         lines = ["## Open tickets", ""]
-        for other, files in held.items():
-            lines.append(f"- {other}: {', '.join(f'`{path}`' for path in files) if files else 'no file'}")
+        for item in held:
+            files = ", ".join(f"`{path}`" for path in item.files) if item.files else "no file"
+            lines.append(f"- {item.ticket}: {files}")
         self.logger.debug("Writing %d open tickets.", len(held))
         return lines if held else [*lines, "None."]
 
-    def _shared(self, held: Dict[str, List[str]]) -> List[str]:
+    def _shared(self, held: List[TicketHolding]) -> List[str]:
         """Write the section of the files several open tickets hold.
 
         Args:
-            held (Dict[str, List[str]]): The files of each other open ticket.
+            held (List[TicketHolding]): The files of each other open ticket.
 
         Returns:
             List[str]: The lines.
         """
         owners: Dict[str, List[str]] = {}
-        for other, files in held.items():
-            for path in files:
-                owners.setdefault(path, []).append(other)
+        for item in held:
+            for path in item.files:
+                owners.setdefault(path, []).append(item.ticket)
         lines = ["## Shared files", ""]
         shared = [f"- `{path}`: {', '.join(owners[path])}" for path in sorted(owners) if len(owners[path]) > 1]
         self.logger.debug("Writing %d shared files.", len(shared))
@@ -184,16 +186,16 @@ class PlannerFacts:
     # Publicly Exposed Methods #
     ############################
 
-    def held(self, ticket_id: str) -> Dict[str, List[str]]:
+    def held(self, ticket_id: str) -> List[TicketHolding]:
         """Give the files each other open ticket lists.
 
         Args:
             ticket_id (str): The ticket asked about, which is left out.
 
         Returns:
-            Dict[str, List[str]]: Each other open ticket, sorted, with its sorted files.
+            List[TicketHolding]: Each other open ticket, sorted by ticket, with its sorted files.
         """
-        held: Dict[str, List[str]] = {}
+        held: List[TicketHolding] = []
         if not self.tickets.is_dir():
             self.logger.debug("No tickets folder at %s.", self.tickets)
             return held
@@ -202,7 +204,7 @@ class PlannerFacts:
                 continue
             files = self._held_files(folder)
             if files is not None:
-                held[folder.name] = files
+                held.append(TicketHolding(ticket=folder.name, files=files))
         self.logger.debug("Found %d other open tickets.", len(held))
         return held
 
@@ -218,10 +220,10 @@ class PlannerFacts:
         """
         wanted = set(files)
         holders: List[str] = []
-        for other, held in self.held(ticket_id).items():
-            shared = [path for path in held if path in wanted]
+        for item in self.held(ticket_id):
+            shared = [path for path in item.files if path in wanted]
             if shared:
-                holders.append(f"{other} ({', '.join(shared)})")
+                holders.append(f"{item.ticket} ({', '.join(shared)})")
         self.logger.debug("Found %d holders of %d files.", len(holders), len(files))
         return holders
 

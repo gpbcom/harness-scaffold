@@ -179,9 +179,9 @@ class TestPackagePypiWorkflow:
         [
             ("build", "Build", "uv build --out-dir dist"),
             ("build", "Twine", "uvx twine check --strict dist/*"),
-            ("build", "Metadata", "uv run --no-project python packaging/pypi/metadata.py"),
+            ("build", "Metadata", "uv run --locked --no-dev python packaging/pypi/metadata.py"),
             ("install", "Sample pack", "uv run --no-project python packaging/pypi/sample.py"),
-            ("install", "Registry", "uv run --no-project python packaging/pypi/environment.py"),
+            ("install", "Registry", "uv run --locked --no-dev python packaging/pypi/environment.py"),
             ("test-index", "Exists", "uv run --no-project python packaging/pypi/index.py"),
             ("pypi", "Exists", "uv run --no-project python packaging/pypi/index.py"),
         ],

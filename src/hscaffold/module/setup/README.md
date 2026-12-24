@@ -397,8 +397,9 @@ flowchart TD
    `github_pat_`, `glpat-`, `xoxb-`, `xoxp-` or `ATATT`, or holds 32 characters or more of letters, digits, `_` and `-` with at
    least one letter and one digit. It refuses without logging the value ([BR-F1-06](../../../../docs/specs/02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md)).
 3. **Check the names.** [`SetupReplay.check_names()`](init/replay/replay.py) checks each language pack and AI coding tool
-   against the registry, and refuses the first unknown one with `SESetupReplayUnknownNameError`. Each toolchain is checked
-   against the pack that declares it: an unknown one raises `SELanguageConfigUnknownToolchain`. The Git host and the
+   against the registry, and refuses the first unknown one with `SESetupReplayUnknownNameError`. It gives back one
+   `PackToolchains` per language pack, the toolchains that pack declares ([`language/toolchain/`](../../model/core/config/language/toolchain/)),
+   and each toolchain is checked against it: an unknown one raises `SELanguageConfigUnknownToolchain`. The Git host and the
    project-management tool are not looked up here: their adapters come in P4.
 4. **Check the folder.** [`FolderCheck`](check/folder/folder.py) refuses a folder that holds a project. A folder that holds
    a finished setup prints `Already set up from <path>: nothing to do.`, then ``Use `hscaffold upgrade` to change it.``, with exit code 0: the replay writes nothing.
@@ -465,7 +466,7 @@ classDiagram
         +render_pipeline(config, scope_root) List
     }
     class PipelineRender {
-        +render(config) Tuple
+        +render(config) List
         +paths(config) List
         +rebase_lack(config) Optional
     }
@@ -924,7 +925,7 @@ flowchart TD
 
 - **The check and coverage report.** [`InterviewReport.report()`](interview/mode/report/report.py) reads the record and
   prints [S-F11-02](../../../../docs/specs/02-functional/f11-requirements-interview/screens/s-f11-02-interview-coverage-report.md)
-  with its `display()`: a row of counts per part, with
+  with its `display()`: a row of counts per part, from the `PartCount` models that `counts()` gives, with
   the proposals, the open topics, the topics not applicable with their reasons, and the topics to do. It names the next
   action, and it never writes a file. It exits `SUCCESS` for a confirmed or confirmable record and `FAILURE` for any other. Only key names of `harness.yaml` are shown, never a value.
 - **The resume.** [`InterviewResume.resume()`](interview/mode/resume/resume.py) refuses without a terminal, and prints
@@ -948,7 +949,7 @@ nothing: every key is computed first, then `harness.yaml` is written once.
 
 ```mermaid
 flowchart TD
-    rec[(docs/INTERVIEW.md: answered topics)] --> vals[InterviewAnswers.values: answered keys of the wizard's sections]
+    rec[(docs/INTERVIEW.md: answered topics)] --> vals[InterviewAnswers.values: AnswerCarry models of the answered keys of the wizard's sections]
     vals --> held{Key held by harness.yaml?}
     held -- no --> write[Written to harness.yaml]
     held -- yes, same value --> kept[Left as it is]
@@ -961,7 +962,7 @@ flowchart TD
 ```
 
 1. **Compute the keys.** [`InterviewAnswers.values()`](interview/answer/config/config.py) keeps the answered answers
-   whose key is one the wizard reads, and gives each its value: the id of the chosen option, or the typed text for the free option.
+   whose key is one the wizard reads, and gives each as an [`AnswerCarry`](../../model/module/setup/interview/answer/carry/carry.py), a key with its value: the id of the chosen option, or the typed text for the free option.
 2. **Compare with the file.** [`InterviewAnswers.differences()`](interview/answer/config/config.py) lists the keys that
    `harness.yaml` already holds with another value. Such a key is never written by a resume, and a review refuses to confirm
    while one differs.
@@ -992,13 +993,14 @@ The flows above name the main methods. These are the others, with what each one 
 | `RepositoryInit.close()` | Kills `git init` if it still runs, and waits for it | Nothing |
 | `StepRun.close()` | Releases nothing: what the step wrote stays, and its outcome is in `reason` | Nothing |
 | `PackSet.entries(config)` | Lists each language of the configuration with its toolchain, `None` for a bare id | `List[Tuple[str, Optional[str]]]` |
-| `PackSet.comment_styles(config)` | Merges the comment style of each file type of every listed pack | `Dict[str, CommentStyle]`, by extension. Raises `SEPackSetPackInvalid` |
+| `PackSet.overrides(config, root)` | Gives the overrides folder of a scope, with the comment style of each file type of every listed pack, read from the packs' comment styles | `OverrideFolder`. Raises `SEPackSetPackInvalid` |
 | `PackSet.lacks(config)` | Lists the commands each listed pack lacks, because its `languages` entry does not declare them, and logs each one | `List[PackLack]`, in pack order |
 | `SetupSequence.config_hash()` | Hashes the project's `harness.yaml` through `TextFile.digest_of`, the value the resume compares | `str`, `sha256:<hex>`. Raises `SESetupSequenceConfigUnreadable` on an `OSError` |
 | `SetupStateFile.location(project_root)` | Gives the place of `setup.json` below the project root | `Path` |
 | `SetupStateFile.parse(path)` | Reads, parses and validates one `setup.json` | `SetupState`. Raises the unreadable, unparsable and invalid state file errors |
 | `SetupStateFile.to_json(state)` | Renders a state as JSON with kebab-case keys, `None` values left out, keys sorted, steps sorted by order, indented by two and ending with one line end | `str` |
 | `StepFiles.pack_templates_folder(pack)` | Gives the pack's folder of `conf/templates/pack/<pack>/` for a shipped pack, and the `templates` folder beside the module of a third-party one | `Path` |
+| `SetupReplay.check_names(config)` | Checks each language pack and AI coding tool against the registry, and gives the toolchains each pack declares | `List[PackToolchains]`. Raises `SESetupReplayUnknownNameError` for an unknown name, or `SELanguageConfigUnknownToolchain` |
 | `SetupReplay.load_config()` | Loads and validates the file to replay | `HarnessConfig`. Raises `SESetupReplayConfigElsewhereError` or `SESetupReplayFileError` |
 | `SummaryFlow.groups(config)` | Gathers the skeleton group of each pack, then the group of each configured AI tool whose adapter the lookup finds, without the harness group. A tool with no adapter is logged at `WARNING` and left out | `List[SummaryFileGroup]` |
 | `SummaryFlow.groups_by_scope(config)` | The grouping the replay uses: one group per pack, then, for each scope in the order `AdapterLookup.scopes` gives, the tools of that scope paired with their adapters | `List[SummaryFileGroup]` |
@@ -1011,6 +1013,7 @@ The flows above name the main methods. These are the others, with what each one 
 | `CatalogFile.add_fragment(catalog, pack, folder)` | Adds the fragment of a pack to a catalogue, leaving the given one as it is | A new validated catalogue, the same one when the pack has no fragment. Raises the file errors and `SEInterviewFragmentRefused` |
 | `CoverageFile.uncovered(coverage, reference)` | Names every row that no topic of the catalogue covers | One line per problem, in row order |
 | `TopicSelection.select(catalogue, facts)` | Selects the topics a project is asked, with their applying questions and options | Copies of the topics, in catalogue order |
+| `InterviewReport.counts(record)` | Counts the topics of each part of the interview, then a `total` part | `List[PartCount]`, one model per part, in the order of the parts |
 | `InterviewReport.keys_written(record)` | Lists the keys of the answered answers that `harness.yaml` holds | Sorted dotted keys, empty when the file is missing or unreadable |
 | `InterviewResume.next_topic(record)` | Finds the topic to go on with: first in progress, else first pending, else first to review | `Optional[InterviewTopic]` |
 | `InterviewResume.next_question(record)` | Takes the question source's questions of the next topic and gives the first with no answered, open or not-applicable answer. It needs a question source | `Optional[InterviewQuestion]`: `None` without a source, without a topic or when every question is settled |

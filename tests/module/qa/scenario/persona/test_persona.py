@@ -17,7 +17,9 @@ from hscaffold.module.qa.scenario.persona.persona import ScenarioPersonas
 
 class TestScenarioPersonas:
     def _persona(self, folder: Path, name: str, refs: List[str]) -> None:
-        data: Dict[str, JsonValue] = dict(FleetContract(ContractName.PERSONA).example())
+        data: Dict[str, JsonValue] = dict(
+            FleetContract(ContractName.PERSONA).example().model_dump(mode="json", exclude_unset=True)
+        )
         data["id"] = name
         data["spec-refs"] = list(refs)
         folder.mkdir(parents=True, exist_ok=True)

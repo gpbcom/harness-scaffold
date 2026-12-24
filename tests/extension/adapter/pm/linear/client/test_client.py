@@ -22,6 +22,14 @@ from hscaffold.model.extension.adapter.pm.exception import (
     SEProjectToolUnauthorizedError,
     SEProjectToolUnreachableError,
 )
+from hscaffold.model.extension.adapter.pm.linear.answer.answer import LinearAnswer
+from hscaffold.model.extension.adapter.pm.linear.answer.issue.issue import LinearIssueAnswer
+from hscaffold.model.extension.adapter.pm.linear.answer.issue.page.page import LinearIssuesAnswer
+from hscaffold.model.extension.adapter.pm.linear.answer.project.project import LinearProjectsAnswer
+from hscaffold.model.extension.adapter.pm.linear.answer.team.label.label import LinearTeamLabelsAnswer
+from hscaffold.model.extension.adapter.pm.linear.answer.team.team import LinearTeamAnswer
+from hscaffold.model.extension.adapter.pm.linear.answer.user.user import LinearUsersAnswer
+from hscaffold.model.extension.adapter.pm.linear.answer.viewer.viewer import LinearViewerAnswer
 from tests.contract.pm.linear.fake.graphql_selection import GraphqlSelection
 from tests.contract.pm.linear.fake.server import LinearStandIn
 from tests.core.credential.keyring.stand_in_keyring import StandInKeyring
@@ -44,18 +52,18 @@ class TestLinearGraphqlClient:
         store = CredentialStore(environment=environment, backend=StandInKeyring(), masks=[])
         return LinearGraphqlClient(endpoint=url, store=store, retry_wait_s=0.0, timeout_s=5.0)
 
-    def viewer(self, client: LinearGraphqlClient) -> Dict[str, JsonValue]:
-        return client.execute(OPERATION, "Viewer", LinearGraphqlClient.VIEWER, {})
+    def viewer(self, client: LinearGraphqlClient) -> LinearViewerAnswer:
+        return client.execute(OPERATION, "Viewer", LinearGraphqlClient.VIEWER, {}, LinearViewerAnswer)
 
-    def test_execute_returns_the_data_object_of_a_viewer_call(self, stand_in: LinearStandIn) -> None:
-        data = self.viewer(self.client_for(stand_in.url, LinearStandIn.TOKEN))
-        viewer = data["viewer"]
-        assert isinstance(viewer, dict)
-        assert viewer["id"] == "viewer-1"
+    def test_execute_returns_the_answer_model_of_a_viewer_call(self, stand_in: LinearStandIn) -> None:
+        answer = self.viewer(self.client_for(stand_in.url, LinearStandIn.TOKEN))
+        assert isinstance(answer, LinearViewerAnswer)
+        assert answer.viewer.id == "viewer-1"
+        assert answer.viewer.display_name == "viewer"
 
     def test_the_request_carries_the_operation_name_the_query_and_the_variables(self, stand_in: LinearStandIn) -> None:
         self.client_for(stand_in.url, LinearStandIn.TOKEN).execute(
-            OPERATION, "Team", LinearGraphqlClient.TEAM, {"key": "ENG"}
+            OPERATION, "Team", LinearGraphqlClient.TEAM, {"key": "ENG"}, LinearTeamAnswer
         )
         assert stand_in.requests == [
             {"operationName": "Team", "query": LinearGraphqlClient.TEAM, "variables": {"key": "ENG"}}
@@ -94,8 +102,8 @@ class TestLinearGraphqlClient:
 
     def test_a_429_is_retried_and_then_succeeds(self, stand_in: LinearStandIn) -> None:
         stand_in.fail_next(429, None, 2)
-        data = self.viewer(self.client_for(stand_in.url, LinearStandIn.TOKEN))
-        assert "viewer" in data
+        answer = self.viewer(self.client_for(stand_in.url, LinearStandIn.TOKEN))
+        assert answer.viewer.id == "viewer-1"
         assert len(stand_in.requests) == 3
 
     def test_a_rate_limit_that_lasts_raises_after_the_retries(self, stand_in: LinearStandIn) -> None:
@@ -116,7 +124,7 @@ class TestLinearGraphqlClient:
     def test_another_graphql_error_is_refused_and_quotes_its_message(self, stand_in: LinearStandIn) -> None:
         client = self.client_for(stand_in.url, LinearStandIn.TOKEN)
         with pytest.raises(SEProjectToolRefusedError) as raised:
-            client.execute(OPERATION, "Issue", LinearGraphqlClient.ISSUE, {"id": MISSING_ID})
+            client.execute(OPERATION, "Issue", LinearGraphqlClient.ISSUE, {"id": MISSING_ID}, LinearIssueAnswer)
         assert "Entity not found: Issue" in str(raised.value)
 
     @pytest.mark.parametrize(
@@ -144,9 +152,42 @@ class TestLinearGraphqlClient:
     def test_a_refused_error_names_the_adapter_and_the_operation(self, stand_in: LinearStandIn) -> None:
         client = self.client_for(stand_in.url, LinearStandIn.TOKEN)
         with pytest.raises(SEProjectToolRefusedError) as raised:
-            client.execute(OPERATION, "Issue", LinearGraphqlClient.ISSUE, {"id": MISSING_ID})
+            client.execute(OPERATION, "Issue", LinearGraphqlClient.ISSUE, {"id": MISSING_ID}, LinearIssueAnswer)
         assert raised.value.adapter_id == "linear"
         assert raised.value.operation == OPERATION
+
+    def test_an_answer_its_model_refuses_is_refused_without_quoting_it(self, stand_in: LinearStandIn) -> None:
+        client = self.client_for(stand_in.url, LinearStandIn.TOKEN)
+        with pytest.raises(SEProjectToolRefusedError) as raised:
+            client.execute(OPERATION, "Viewer", "query Viewer { viewer { id } }", {}, LinearViewerAnswer)
+        assert raised.value.adapter_id == "linear"
+        assert raised.value.operation == OPERATION
+        text = str(raised.value)
+        assert "Viewer" in text
+        assert "viewer-1" not in text
+        assert LinearStandIn.TOKEN not in text
+
+    @pytest.mark.parametrize(
+        ("document", "name", "variables", "model"),
+        [
+            (LinearGraphqlClient.VIEWER, "Viewer", {}, LinearViewerAnswer),
+            (LinearGraphqlClient.TEAM, "Team", {"key": "ENG"}, LinearTeamAnswer),
+            (LinearGraphqlClient.TEAM_LABELS, "TeamLabels", {"id": "team-eng", "after": None}, LinearTeamLabelsAnswer),
+            (LinearGraphqlClient.ISSUES, "Issues", {"teamId": "team-eng", "after": None}, LinearIssuesAnswer),
+            (LinearGraphqlClient.USERS, "Users", {"after": None}, LinearUsersAnswer),
+            (LinearGraphqlClient.PROJECTS, "Projects", {"after": None}, LinearProjectsAnswer),
+        ],
+    )
+    def test_each_query_is_read_as_its_answer_model(
+        self,
+        stand_in: LinearStandIn,
+        document: str,
+        name: str,
+        variables: Dict[str, JsonValue],
+        model: Type[LinearAnswer],
+    ) -> None:
+        client = self.client_for(stand_in.url, LinearStandIn.TOKEN)
+        assert isinstance(client.execute(OPERATION, name, document, variables, model), model)
 
     def test_the_token_appears_in_no_result_error_or_log_line(
         self, stand_in: LinearStandIn, caplog: pytest.LogCaptureFixture
@@ -157,7 +198,7 @@ class TestLinearGraphqlClient:
         stand_in.fail_next(429, None, 1)
         texts.append(repr(self.viewer(client)))
         with pytest.raises(SEProjectToolRefusedError) as refused:
-            client.execute(OPERATION, "Issue", LinearGraphqlClient.ISSUE, {"id": MISSING_ID})
+            client.execute(OPERATION, "Issue", LinearGraphqlClient.ISSUE, {"id": MISSING_ID}, LinearIssueAnswer)
         texts.append(str(refused.value))
         stand_in.fail_next(401, None)
         with pytest.raises(SEProjectToolUnauthorizedError) as unauthorized:
@@ -195,9 +236,12 @@ class TestLinearGraphqlClient:
             assert "relations(" not in document.replace("inverseRelations(", "")
 
     def test_the_stand_in_returns_only_the_fields_a_query_selects(self, stand_in: LinearStandIn) -> None:
-        client = self.client_for(stand_in.url, LinearStandIn.TOKEN)
-        data = client.execute(OPERATION, "Viewer", "query Viewer { viewer { id } }", {})
-        assert data == {"viewer": {"id": "viewer-1"}}
+        body: Dict[str, JsonValue] = {
+            "operationName": "Viewer",
+            "query": "query Viewer { viewer { id } }",
+            "variables": {},
+        }
+        assert stand_in.respond(LinearStandIn.TOKEN, body) == (200, {"data": {"viewer": {"id": "viewer-1"}}})
 
     def _cost(self, node: Dict[str, JsonValue]) -> float:
         fields = node["fields"]

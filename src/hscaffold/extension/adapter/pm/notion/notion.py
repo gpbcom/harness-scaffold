@@ -3,7 +3,6 @@ from __future__ import annotations
 # Standard library imports
 from logging import Logger, getLogger
 from typing import ClassVar, Dict, FrozenSet, List, Optional, Tuple, Union
-from urllib.parse import quote
 
 # Third-party imports
 from pydantic import JsonValue
@@ -32,6 +31,8 @@ from hscaffold.model.extension.adapter.pm.exception import (
 )
 from hscaffold.model.extension.adapter.pm.filed.issue.issue import FiledIssue
 from hscaffold.model.extension.adapter.pm.item.link.link import ItemLink
+from hscaffold.model.extension.adapter.pm.notion.page.page import NotionPage
+from hscaffold.model.extension.adapter.pm.notion.user.user import NotionUser
 from hscaffold.model.extension.adapter.pm.project.board.board import ProjectBoard
 from hscaffold.model.extension.adapter.pm.tool.account.account import ToolAccount
 
@@ -44,7 +45,6 @@ class NotionAdapter(ProjectToolAdapter):
         DISPLAY_NAME (ClassVar[str]): The name shown to people.
         CAPABILITIES (ClassVar[FrozenSet[PmCapability]]): What Notion does natively.
         NEEDED (ClassVar[Tuple[str, ...]]): The capabilities of the integration the adapter needs.
-        PAGE_PATH (ClassVar[str]): The path of one page, to format with its id.
         client (NotionClient): The client of the Notion API.
         reader (Optional[NotionReader]): The reader of the database and its pages, ``None`` until the schema is read.
         logger (Logger): Logger of the adapter.
@@ -67,7 +67,6 @@ class NotionAdapter(ProjectToolAdapter):
         }
     )
     NEEDED: ClassVar[Tuple[str, ...]] = ("read-content", "update-content", "insert-content", "read-user-information")
-    PAGE_PATH: ClassVar[str] = "/v1/pages/{}"
 
     def __init__(
         self,
@@ -124,79 +123,9 @@ class NotionAdapter(ProjectToolAdapter):
         """
         if self.reader is None:
             database_id = self._database_id(operation)
-            payload = self.client.get(operation, f"/v1/databases/{quote(database_id, safe='')}")
-            self.reader = NotionReader(payload, self.mapping)
+            self.reader = NotionReader(self.client.database(operation, database_id), self.mapping)
             self.logger.debug("Read the schema of the database %s.", database_id)
         return self.reader
-
-    def _entries(self, value: JsonValue) -> List[Dict[str, JsonValue]]:
-        """Return the objects of a JSON list.
-
-        Args:
-            value (JsonValue): The JSON value.
-
-        Returns:
-            List[Dict[str, JsonValue]]: The objects, empty when the value is not a list.
-        """
-        if not isinstance(value, list):
-            self.logger.debug("The value is not a list.")
-            return []
-        return [entry for entry in value if isinstance(entry, dict)]
-
-    def _text(self, payload: Dict[str, JsonValue], key: str) -> Optional[str]:
-        """Return a string of a payload.
-
-        Args:
-            payload (Dict[str, JsonValue]): The JSON object.
-            key (str): The key of the string.
-
-        Returns:
-            Optional[str]: The string, ``None`` when it is missing.
-        """
-        value = payload.get(key)
-        self.logger.debug("Read the key %s of a payload.", key)
-        return value if isinstance(value, str) else None
-
-    def _title_property(self, reader: NotionReader, title: str) -> Dict[str, JsonValue]:
-        """Build the title property of a page.
-
-        Args:
-            reader (NotionReader): The reader of the database.
-            title (str): The title.
-
-        Returns:
-            Dict[str, JsonValue]: The title property.
-        """
-        content: List[JsonValue] = [{"type": "text", "text": {"content": title}}]
-        self.logger.debug("Built the title property %s.", reader.title_property)
-        return {reader.title_property: {"title": content}}
-
-    def _query(self, operation: str, criteria: Optional[Dict[str, JsonValue]] = None) -> List[Dict[str, JsonValue]]:
-        """Query the database, following the cursor of every page of results.
-
-        Args:
-            operation (str): The operation that needs it.
-            criteria (Optional[Dict[str, JsonValue]]): The ``filter`` of the query, none for every page.
-
-        Returns:
-            List[Dict[str, JsonValue]]: The pages in order.
-        """
-        path = f"/v1/databases/{quote(self._database_id(operation), safe='')}/query"
-        pages: List[Dict[str, JsonValue]] = []
-        cursor: Optional[str] = None
-        while True:
-            body: Dict[str, JsonValue] = {}
-            if criteria is not None:
-                body["filter"] = criteria
-            if cursor is not None:
-                body["start_cursor"] = cursor
-            answer = self.client.post(operation, path, body)
-            pages.extend(self._entries(answer.get("results")))
-            cursor = self._text(answer, "next_cursor")
-            if answer.get("has_more") is not True or cursor is None:
-                break
-        self.logger.debug("The query of %s found %d pages.", operation, len(pages))
-        return pages
 
     def _title_filter(self, reader: NotionReader, condition: Dict[str, JsonValue]) -> Dict[str, JsonValue]:
         """Build the filter of a title condition.
@@ -210,75 +139,44 @@ class NotionAdapter(ProjectToolAdapter):
         """
         return {"property": reader.title_property, "title": condition}
 
-    def _read_page(self, operation: str, tool_id: str) -> Dict[str, JsonValue]:
-        """Read one page.
-
-        Args:
-            operation (str): The operation that needs it.
-            tool_id (str): The id of the page.
-
-        Returns:
-            Dict[str, JsonValue]: The JSON of the page.
-        """
-        return self.client.get(operation, self.PAGE_PATH.format(tool_id))
-
-    def _patch_page(self, operation: str, tool_id: str, properties: Dict[str, JsonValue]) -> Dict[str, JsonValue]:
-        """Patch the properties of one page.
-
-        Args:
-            operation (str): The operation that needs it.
-            tool_id (str): The id of the page.
-            properties (Dict[str, JsonValue]): The properties to set.
-
-        Returns:
-            Dict[str, JsonValue]: The JSON of the page after the patch.
-        """
-        self.logger.debug("Patching %d properties of the page %s.", len(properties), tool_id)
-        return self.client.patch(operation, self.PAGE_PATH.format(tool_id), {"properties": properties})
-
-    def _roadmap_ids(
-        self, operation: str, reader: NotionReader, payloads: List[Dict[str, JsonValue]]
-    ) -> Dict[str, str]:
+    def _roadmap_ids(self, operation: str, reader: NotionReader, pages: List[NotionPage]) -> Dict[str, str]:
         """Resolve the page ids of some pages and of their relations to roadmap IDs.
 
         Args:
             operation (str): The operation that needs it.
             reader (NotionReader): The reader of the database.
-            payloads (List[Dict[str, JsonValue]]): The pages.
+            pages (List[NotionPage]): The pages.
 
         Returns:
             Dict[str, str]: The roadmap ID of each page id found, the related pages read one by one.
         """
         known: Dict[str, str] = {}
-        for payload in payloads:
-            page_id = self._text(payload, "id")
-            roadmap_id = reader.roadmap_id_of(reader.title_of(payload))
-            if page_id is not None and roadmap_id is not None:
-                known[page_id] = roadmap_id
-        related = [
-            page_id for payload in payloads for kind in LinkKind for page_id in reader.related_ids(payload, kind)
-        ]
+        for page in pages:
+            roadmap_id = reader.roadmap_id_of(reader.title_of(page))
+            if page.id is not None and roadmap_id is not None:
+                known[page.id] = roadmap_id
+        related = [page_id for page in pages for kind in LinkKind for page_id in reader.related_ids(page, kind)]
         for page_id in dict.fromkeys(related):
             if page_id not in known:
-                roadmap_id = reader.roadmap_id_of(reader.title_of(self._read_page(operation, page_id)))
+                roadmap_id = reader.roadmap_id_of(reader.title_of(self.client.page(operation, page_id)))
                 if roadmap_id is not None:
                     known[page_id] = roadmap_id
         self.logger.debug("Resolved %d roadmap IDs.", len(known))
         return known
 
-    def _item(self, operation: str, payload: Dict[str, JsonValue]) -> BoardItem:
+    def _item(self, operation: str, page: NotionPage) -> BoardItem:
         """Read a page as a board item, its relations given as roadmap IDs.
 
         Args:
             operation (str): The operation that needs it.
-            payload (Dict[str, JsonValue]): The JSON of the page.
+            page (NotionPage): The page.
 
         Returns:
             BoardItem: The item.
         """
         reader = self._reader(operation)
         self.logger.debug("Reading a page as an item for %s.", operation)
-        return reader.item(payload, self._roadmap_ids(operation, reader, [payload]))
+        return reader.item(page, self._roadmap_ids(operation, reader, [page]))
 
     def _link_name(self, kind: LinkKind) -> str:
         """Return the relation property name of a link kind.
@@ -337,14 +235,14 @@ class NotionAdapter(ProjectToolAdapter):
             BoardItem: The item read from the answer.
         """
         self.logger.debug("Setting the status of %s to %s.", tool_id, column)
-        answer = self._patch_page(operation, tool_id, self._reader(operation).status(column))
-        return self._item(operation, answer)
+        page = self.client.update_page(operation, tool_id, self._reader(operation).status(column))
+        return self._item(operation, page)
 
-    def _match(self, user: Dict[str, JsonValue], wanted: str, handle: str) -> Optional[ToolAccount]:
+    def _match(self, user: NotionUser, wanted: str, handle: str) -> Optional[ToolAccount]:
         """Match a Notion user against a handle.
 
         Args:
-            user (Dict[str, JsonValue]): The JSON of the user.
+            user (NotionUser): The user.
             wanted (str): The handle in case-folded form.
             handle (str): The handle as given.
 
@@ -352,21 +250,17 @@ class NotionAdapter(ProjectToolAdapter):
             Optional[ToolAccount]: The account when the user is a person whose name, email or email local part is
                 the handle, else ``None``.
         """
-        account_id = self._text(user, "id")
-        name = self._text(user, "name")
-        details = user.get("person")
-        email = self._text(details, "email") if isinstance(details, dict) else None
-        names = [value.casefold() for value in (name, email) if value]
-        if email:
-            names.append(email.split("@")[0].casefold())
-        if user.get("type") != "person" or account_id is None or wanted not in names:
-            self.logger.debug("The user %s does not match the handle.", account_id)
+        names = [value.casefold() for value in (user.name, user.email) if value]
+        if user.email:
+            names.append(user.email.split("@")[0].casefold())
+        if not user.person or wanted not in names:
+            self.logger.debug("The user %s does not match the handle.", user.id)
             return None
-        return ToolAccount(id=account_id, display_name=name if name else account_id, handle=handle)
+        return ToolAccount(id=user.id, display_name=user.name if user.name else user.id, handle=handle)
 
     def _create_issue(
         self, reader: NotionReader, title: str, body: str, labels: List[str], kind: FiledIssueKind
-    ) -> Dict[str, JsonValue]:
+    ) -> NotionPage:
         """Create the page of a filed issue.
 
         Args:
@@ -377,17 +271,11 @@ class NotionAdapter(ProjectToolAdapter):
             kind (FiledIssueKind): The kind of issue, added as a label when the database has labels.
 
         Returns:
-            Dict[str, JsonValue]: The JSON of the created page.
+            NotionPage: The created page.
         """
-        properties = self._title_property(reader, title)
-        properties.update(reader.labels(list(dict.fromkeys([*labels, kind.value]))))
-        children: List[JsonValue] = list(reader.paragraphs(body))
+        properties = [reader.title_value(title), *reader.labels(list(dict.fromkeys([*labels, kind.value])))]
         self.logger.debug("Creating the issue page %s.", title)
-        return self.client.post(
-            "file_issue",
-            "/v1/pages",
-            {"parent": {"database_id": reader.tool_id}, "properties": properties, "children": children},
-        )
+        return self.client.create_page("file_issue", reader.tool_id, properties, reader.paragraphs(body))
 
     ############################
     # Publicly Exposed Methods #
@@ -402,12 +290,10 @@ class NotionAdapter(ProjectToolAdapter):
         Raises:
             SEProjectToolUnauthorizedError: When the token is missing or refused.
         """
-        bot = self.client.get("check_access", "/v1/users/me")
+        bot = self.client.bot("check_access")
         self._reader("check_access")
-        account_id = self._text(bot, "id")
-        name = self._text(bot, "name")
-        account = ToolAccount(id=account_id, display_name=name if name else account_id) if account_id else None
-        self.logger.info("Checked the access of the Notion integration %s.", name)
+        account = ToolAccount(id=bot.id, display_name=bot.name if bot.name else bot.id) if bot else None
+        self.logger.info("Checked the access of the Notion integration %s.", bot.name if bot else None)
         return AccessCheck(account=account, granted=[], needed=list(self.NEEDED))
 
     def ensure_project(self) -> Union[ProjectBoard, Degradation]:
@@ -468,25 +354,20 @@ class NotionAdapter(ProjectToolAdapter):
         """
         reader = self._reader("create_item")
         criteria = self._title_filter(reader, {"starts_with": roadmap_id})
-        for payload in self._query("create_item", criteria):
-            if reader.roadmap_id_of(reader.title_of(payload)) == roadmap_id:
+        for page in self.client.query("create_item", self._database_id("create_item"), criteria):
+            if reader.roadmap_id_of(reader.title_of(page)) == roadmap_id:
                 self.logger.debug("The page of %s exists already.", roadmap_id)
-                return self._item("create_item", payload)
+                return self._item("create_item", page)
         if milestone is not None:
             self.logger.debug("The milestone %s is ignored: Notion has no milestones.", milestone)
         if kind == BoardItemKind.PHASE and reader.kind_property is None:
             self.logger.info("The phase %s is kept by its ID, as the database has no Kind property.", roadmap_id)
         properties = reader.properties(kind, reader.page_title(roadmap_id, title), labels)
         if self.mapping is not None and self.mapping.backlog in reader.status_options:
-            properties.update(reader.status(self.mapping.backlog))
-        children: List[JsonValue] = list(reader.paragraphs(body))
-        answer = self.client.post(
-            "create_item",
-            "/v1/pages",
-            {"parent": {"database_id": reader.tool_id}, "properties": properties, "children": children},
-        )
+            properties.extend(reader.status(self.mapping.backlog))
+        created = self.client.create_page("create_item", reader.tool_id, properties, reader.paragraphs(body))
         self.logger.info("Created the page of %s.", roadmap_id)
-        return self._item("create_item", answer)
+        return self._item("create_item", created)
 
     def update_item(self, tool_id: str, title: str, body: str, labels: List[str]) -> Union[BoardItem, Degradation]:
         """Update the title and the labels of one page, never its assignee, status or body.
@@ -501,12 +382,12 @@ class NotionAdapter(ProjectToolAdapter):
             Union[BoardItem, Degradation]: The item.
         """
         reader = self._reader("update_item")
-        current = self._item("update_item", self._read_page("update_item", tool_id))
-        properties = self._title_property(reader, reader.page_title(current.roadmap_id, title))
-        properties.update(reader.labels([*current.labels, *(label for label in labels if label not in current.labels)]))
-        answer = self._patch_page("update_item", tool_id, properties)
+        current = self._item("update_item", self.client.page("update_item", tool_id))
+        kept = [*current.labels, *(label for label in labels if label not in current.labels)]
+        properties = [reader.title_value(reader.page_title(current.roadmap_id, title)), *reader.labels(kept)]
+        updated = self.client.update_page("update_item", tool_id, properties)
         self.logger.info("Updated the page of %s.", current.roadmap_id)
-        return self._item("update_item", answer)
+        return self._item("update_item", updated)
 
     def read_item(self, tool_id: str) -> Union[BoardItem, Degradation]:
         """Read one page.
@@ -520,7 +401,7 @@ class NotionAdapter(ProjectToolAdapter):
         Raises:
             SEProjectToolRefusedError: When the page is not found.
         """
-        return self._item("read_item", self._read_page("read_item", tool_id))
+        return self._item("read_item", self.client.page("read_item", tool_id))
 
     def list_items(self) -> List[BoardItem]:
         """List the pages of the database that hold a roadmap ID.
@@ -532,14 +413,14 @@ class NotionAdapter(ProjectToolAdapter):
             SEProjectToolUnreachableError: When Notion cannot be reached.
         """
         reader = self._reader("list_items")
-        payloads = [
-            payload
-            for payload in self._query("list_items")
-            if reader.roadmap_id_of(reader.title_of(payload)) is not None
+        pages = [
+            page
+            for page in self.client.query("list_items", self._database_id("list_items"))
+            if reader.roadmap_id_of(reader.title_of(page)) is not None
         ]
-        known = self._roadmap_ids("list_items", reader, payloads)
-        self.logger.debug("Listed %d items.", len(payloads))
-        return [reader.item(payload, known) for payload in payloads]
+        known = self._roadmap_ids("list_items", reader, pages)
+        self.logger.debug("Listed %d items.", len(pages))
+        return [reader.item(page, known) for page in pages]
 
     def link(self, kind: LinkKind, from_id: str, to_id: str) -> Union[ItemLink, Degradation]:
         """Link two pages through a relation property.
@@ -560,9 +441,9 @@ class NotionAdapter(ProjectToolAdapter):
                 "Add the relation property by hand, or call add_relation_properties once you confirm.",
             )
         reader = self._reader("link")
-        existing = reader.related_ids(self._read_page("link", from_id), kind)
+        existing = reader.related_ids(self.client.page("link", from_id), kind)
         if to_id not in existing:
-            self._patch_page("link", from_id, reader.relation(kind, [*existing, to_id]))
+            self.client.update_page("link", from_id, reader.relation(kind, [*existing, to_id]))
         self.logger.info("Linked %s to %s through %s.", from_id, to_id, name)
         return ItemLink(kind=kind, from_id=from_id, to_id=to_id, tool_link=name, exact=True)
 
@@ -595,7 +476,7 @@ class NotionAdapter(ProjectToolAdapter):
                 cause,
                 "Add the status to the database in Notion, or map the state to another status.",
             )
-        before = self._item("move_item", self._read_page("move_item", tool_id)).column
+        before = self._item("move_item", self.client.page("move_item", tool_id)).column
         current = self.mapping.column_for(before) if before is not None else "unknown"
         try:
             item = self._set_status("move_item", tool_id, column)
@@ -683,11 +564,8 @@ class NotionAdapter(ProjectToolAdapter):
         if not missing:
             self.logger.debug("Every label exists already.")
             return None
-        options: List[JsonValue] = [{"name": name} for name in [*reader.label_options, *missing]]
-        self.client.patch(
-            "ensure_labels",
-            f"/v1/databases/{reader.tool_id}",
-            {"properties": {reader.labels_property: {"multi_select": {"options": options}}}},
+        self.client.set_options(
+            "ensure_labels", reader.tool_id, reader.labels_property, [*reader.label_options, *missing]
         )
         self.reader = None
         self.logger.info("Added %d labels to the database.", len(missing))
@@ -709,8 +587,8 @@ class NotionAdapter(ProjectToolAdapter):
         reader = self._reader("assign")
         if reader.people_property is None:
             return self._no_people("assign")
-        payload = self._read_page("assign", tool_id)
-        holder = self._item("assign", payload).assignee
+        page = self.client.page("assign", tool_id)
+        holder = self._item("assign", page).assignee
         if holder is not None and holder.id != account.id:
             cause = f"The page is assigned to {holder.display_name} ({holder.id})."
             self.logger.error("%s failed %s: %s", self.ID, "assign", cause)
@@ -719,10 +597,10 @@ class NotionAdapter(ProjectToolAdapter):
             )
         if holder is not None:
             self.logger.debug("The page %s is assigned to the account already.", tool_id)
-            return self._item("assign", payload)
-        answer = self._patch_page("assign", tool_id, reader.people([account.id]))
+            return self._item("assign", page)
+        updated = self.client.update_page("assign", tool_id, reader.people([account.id]))
         self.logger.info("Assigned %s to %s.", tool_id, account.display_name)
-        return self._item("assign", answer)
+        return self._item("assign", updated)
 
     def unassign(self, tool_id: str) -> Optional[Degradation]:
         """Remove the assignee of one page.
@@ -735,7 +613,7 @@ class NotionAdapter(ProjectToolAdapter):
         """
         if self._reader("unassign").people_property is None:
             return self._no_people("unassign")
-        self._patch_page("unassign", tool_id, self._reader("unassign").people([]))
+        self.client.update_page("unassign", tool_id, self._reader("unassign").people([]))
         self.logger.info("Removed the assignee of %s.", tool_id)
         return None
 
@@ -749,18 +627,11 @@ class NotionAdapter(ProjectToolAdapter):
             Optional[ToolAccount]: The account, ``None`` when no person matches.
         """
         wanted = handle.casefold()
-        path = "/v1/users"
-        while True:
-            answer = self.client.get("find_account", path)
-            for user in self._entries(answer.get("results")):
-                account = self._match(user, wanted, handle)
-                if account is not None:
-                    self.logger.debug("Found the account of %s.", handle)
-                    return account
-            cursor = self._text(answer, "next_cursor")
-            if answer.get("has_more") is not True or cursor is None:
-                break
-            path = f"/v1/users?start_cursor={cursor}"
+        for user in self.client.users("find_account"):
+            account = self._match(user, wanted, handle)
+            if account is not None:
+                self.logger.debug("Found the account of %s.", handle)
+                return account
         self.logger.warning("No Notion user matches the handle %s.", handle)
         return None
 
@@ -776,11 +647,11 @@ class NotionAdapter(ProjectToolAdapter):
         """
         if self._reader("remove_label").labels_property is None:
             return self._no_labels("remove_label")
-        current = self._item("remove_label", self._read_page("remove_label", tool_id)).labels
+        current = self._item("remove_label", self.client.page("remove_label", tool_id)).labels
         if label not in current:
             self.logger.debug("The page %s has no label %s.", tool_id, label)
             return None
-        self._patch_page(
+        self.client.update_page(
             "remove_label", tool_id, self._reader("remove_label").labels([name for name in current if name != label])
         )
         self.logger.info("Removed the label %s from %s.", label, tool_id)
@@ -805,15 +676,16 @@ class NotionAdapter(ProjectToolAdapter):
             SEProjectToolRefusedError: When Notion answers with a page that has no id.
         """
         reader = self._reader("file_issue")
-        found = self._query("file_issue", self._title_filter(reader, {"contains": f"[{fingerprint}]"}))
-        payload = found[0] if found else self._create_issue(reader, f"{title} [{fingerprint}]", body, labels, kind)
-        tool_id = self._text(payload, "id")
+        criteria = self._title_filter(reader, {"contains": f"[{fingerprint}]"})
+        found = self.client.query("file_issue", self._database_id("file_issue"), criteria)
+        page = found[0] if found else self._create_issue(reader, f"{title} [{fingerprint}]", body, labels, kind)
+        tool_id = page.id
         if tool_id is None:
             cause = "Notion answered with a page that has no id."
             self.logger.error("%s failed %s: %s", self.ID, "file_issue", cause)
             raise SEProjectToolRefusedError(self.ID, "file_issue", cause, "Try again, and report it if it persists.")
         self.logger.info("Filed the issue %s as %s.", fingerprint, tool_id)
-        return FiledIssue(tool_id=tool_id, url=self._text(payload, "url"), fingerprint=fingerprint, kind=kind)
+        return FiledIssue(tool_id=tool_id, url=page.url, fingerprint=fingerprint, kind=kind)
 
     def board_url(self) -> Optional[str]:
         """Return the address of the database.
@@ -834,11 +706,7 @@ class NotionAdapter(ProjectToolAdapter):
         if not missing:
             self.logger.debug("Both relation properties exist already.")
             return []
-        self.client.patch(
-            "add_relation_properties",
-            f"/v1/databases/{reader.tool_id}",
-            {"properties": reader.relation_schema()},
-        )
+        self.client.add_relations("add_relation_properties", reader.tool_id, missing)
         self.reader = None
         self._reader("add_relation_properties")
         self.logger.info("Added the relation properties %s.", missing)

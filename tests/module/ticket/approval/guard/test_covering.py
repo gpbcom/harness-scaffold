@@ -83,9 +83,29 @@ class TestCovering:
 
     def test_holders_map_each_role_to_the_active_people_who_hold_it(self, root: Path, config: HarnessConfig) -> None:
         guard = a_guard(root, "ana", config)
-        assert guard.holders(ApprovalKind.PLAN) == {"lead": ["ana"]}
-        assert guard.holders(ApprovalKind.RELEASE) == {"release-manager": ["rita"]}
+        assert [(one.role, one.people) for one in guard.holders(ApprovalKind.PLAN)] == [("lead", ["ana"])]
+        assert [(one.role, one.people) for one in guard.holders(ApprovalKind.RELEASE)] == [
+            ("release-manager", ["rita"])
+        ]
 
     def test_holders_leave_out_a_person_who_left(self, root: Path) -> None:
         people = [{**person, "active": False} if person["id"] == "ana" else person for person in PEOPLE]
-        assert a_guard(root, "rita", a_config(root, people=people)).holders(ApprovalKind.PLAN) == {"lead": []}
+        holders = a_guard(root, "rita", a_config(root, people=people)).holders(ApprovalKind.PLAN)
+        assert [(one.role, one.people) for one in holders] == [("lead", [])]
+
+    def test_holders_follow_the_order_of_the_roles_and_of_the_team(self, root: Path) -> None:
+        zed: Dict[str, JsonValue] = {"id": "zed", "name": "Zed Ray", "git-account": "zed-ray", "roles": ["developer"]}
+        approvers: Dict[str, JsonValue] = {
+            "plan": ["lead", "developer"],
+            "push": ["lead"],
+            "release": ["release-manager"],
+        }
+        guard = a_guard(root, "ana", a_config(root, people=[zed, *PEOPLE], approvers=approvers))
+        assert [one.role for one in guard.holders(ApprovalKind.PLAN)] == guard.roles(ApprovalKind.PLAN)
+        assert [(one.role, one.people) for one in guard.holders(ApprovalKind.PLAN)] == [
+            ("lead", ["ana"]),
+            ("developer", ["zed", "ben"]),
+        ]
+
+    def test_holders_are_empty_without_a_team(self, root: Path, solo_config: HarnessConfig) -> None:
+        assert a_guard(root, "ana", solo_config).holders(ApprovalKind.PLAN) == []

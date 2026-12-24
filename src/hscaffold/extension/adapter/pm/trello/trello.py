@@ -35,6 +35,8 @@ from hscaffold.model.extension.adapter.pm.filed.issue.issue import FiledIssue
 from hscaffold.model.extension.adapter.pm.item.link.link import ItemLink
 from hscaffold.model.extension.adapter.pm.project.board.board import ProjectBoard
 from hscaffold.model.extension.adapter.pm.tool.account.account import ToolAccount
+from hscaffold.model.extension.adapter.pm.tool.column.column import ToolColumn
+from hscaffold.model.extension.adapter.pm.tool.label.label import ToolLabel
 
 
 class TrelloAdapter(ProjectToolAdapter):
@@ -174,14 +176,14 @@ class TrelloAdapter(ProjectToolAdapter):
             self.logger.warning("A card holds the unknown kind %s: it is read as a ticket.", values[0])
             return BoardItemKind.TICKET
 
-    def _context(self, operation: str) -> Tuple[Dict[str, str], List[ToolAccount], Dict[str, str]]:
+    def _context(self, operation: str) -> Tuple[List[ToolColumn], List[ToolAccount], List[ToolLabel]]:
         """Read what a card's ids are looked up in.
 
         Args:
             operation (str): The operation, for the errors and the logs.
 
         Returns:
-            Tuple[Dict[str, str], List[ToolAccount], Dict[str, str]]: The open lists, the members and the labels.
+            Tuple[List[ToolColumn], List[ToolAccount], List[ToolLabel]]: The open lists, the members and the labels.
         """
         lists = self.reader.lists(operation)
         members = self.reader.members(operation)
@@ -189,12 +191,12 @@ class TrelloAdapter(ProjectToolAdapter):
         self.logger.debug("Read the context of %s.", operation)
         return lists, members, labels
 
-    def _item(self, card: JsonValue, context: Tuple[Dict[str, str], List[ToolAccount], Dict[str, str]]) -> BoardItem:
+    def _item(self, card: JsonValue, context: Tuple[List[ToolColumn], List[ToolAccount], List[ToolLabel]]) -> BoardItem:
         """Turn a card into a board item.
 
         Args:
             card (JsonValue): The card as Trello answers it.
-            context (Tuple[Dict[str, str], List[ToolAccount], Dict[str, str]]): The lists, members and labels.
+            context (Tuple[List[ToolColumn], List[ToolAccount], List[ToolLabel]]): The lists, members and labels.
 
         Returns:
             BoardItem: The item.
@@ -204,7 +206,7 @@ class TrelloAdapter(ProjectToolAdapter):
         desc = self._text(card, "desc")
         parents = self.reader.values_of(desc, TrelloReader.PARENT_KEY)
         blockers = self.reader.values_of(desc, TrelloReader.BLOCKED_BY_KEY)
-        list_names = {list_id: list_name for list_name, list_id in lists.items()}
+        list_names = {column.id: column.name for column in lists}
         state = self.mapping.state_of(list_names.get(self._text(card, "idList"), "")) if self.mapping else None
         owners = self._texts(card, "idMembers")
         assignee: Optional[ToolAccount] = None
@@ -226,7 +228,7 @@ class TrelloAdapter(ProjectToolAdapter):
             column=state,
             closed=closed,
             assignee=assignee,
-            labels=[label for label, label_id in labels.items() if label_id in card_labels],
+            labels=[label.name for label in labels if label.id in card_labels],
         )
 
     def _cards(self, operation: str) -> List[JsonValue]:
@@ -306,7 +308,7 @@ class TrelloAdapter(ProjectToolAdapter):
                 "No column mapping is set",
                 "Set project-management.columns in harness.yaml",
             )
-        lists = self.reader.lists(operation)
+        lists = {entry.name: entry.id for entry in self.reader.lists(operation)}
         column = self.mapping.column_for(state)
         if column not in lists:
             self.logger.error("The list %s of the state %s is not an open list of the board", column, state.value)
@@ -343,7 +345,7 @@ class TrelloAdapter(ProjectToolAdapter):
                 "Create the lists of the board",
             )
         self.logger.debug("No mapping: cards go to the first list.")
-        return next(iter(lists.values()))
+        return lists[0].id
 
     def _title_of(self, roadmap_id: str, title: str) -> str:
         """Prefix a title with its roadmap id unless it starts with it, whole.
@@ -426,7 +428,7 @@ class TrelloAdapter(ProjectToolAdapter):
         """
         if not self.reader.name:
             return self._no_board("columns")
-        names = list(self.reader.lists("columns"))
+        names = [entry.name for entry in self.reader.lists("columns")]
         self.logger.debug("The board has %d open lists.", len(names))
         return names
 
@@ -442,7 +444,7 @@ class TrelloAdapter(ProjectToolAdapter):
         if not self.reader.name:
             self._no_board("check_columns")
             return []
-        lists = self.reader.lists("check_columns")
+        lists = {entry.name for entry in self.reader.lists("check_columns")}
         missing = [state for state in ColumnMapping.STATES if mapping.column_for(state) not in lists]
         for state in missing:
             self.logger.warning("The state %s has no list %s.", state.value, mapping.column_for(state))
@@ -603,7 +605,7 @@ class TrelloAdapter(ProjectToolAdapter):
         list_id = self._list_id(state, "move_item")
         lists = self.reader.lists("move_item")
         card = self._card(tool_id, "move_item")
-        current = {value: name for name, value in lists.items()}.get(self._text(card, "idList"), "an unknown list")
+        current = {entry.id: entry.name for entry in lists}.get(self._text(card, "idList"), "an unknown list")
         target = self.mapping.column_for(state) if self.mapping else ""
         try:
             self.api.request(
@@ -779,7 +781,7 @@ class TrelloAdapter(ProjectToolAdapter):
         """
         if not self.reader.name:
             return self._no_board("remove_label")
-        label_id = self.reader.labels("remove_label").get(label)
+        label_id = {entry.name: entry.id for entry in self.reader.labels("remove_label")}.get(label)
         if label_id and label_id in self._texts(self._card(tool_id, "remove_label"), "idLabels"):
             self.api.request("DELETE", f"/cards/{tool_id}/idLabels/{label_id}", "remove_label")
             self.logger.info("Removed the label %s from the card %s.", label, tool_id)

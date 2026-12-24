@@ -3,15 +3,15 @@ from __future__ import annotations
 # Standard library imports
 from logging import Logger, getLogger
 from re import compile as compile_pattern
-from typing import ClassVar, Dict, List, Optional
-
-# Third-party imports
-from pydantic import JsonValue
+from typing import ClassVar, List, Optional
 
 # First-party imports
 from hscaffold.model.extension.adapter.pm.board.item.item import BoardItem
 from hscaffold.model.extension.adapter.pm.column.mapping.mapping import ColumnMapping
 from hscaffold.model.extension.adapter.pm.enums import BoardItemKind, TicketState
+from hscaffold.model.extension.adapter.pm.gitlab.issue.issue import GitLabIssue
+from hscaffold.model.extension.adapter.pm.gitlab.link.link import GitLabIssueLink
+from hscaffold.model.extension.adapter.pm.gitlab.user.user import GitLabUser
 from hscaffold.model.extension.adapter.pm.tool.account.account import ToolAccount
 
 
@@ -32,7 +32,7 @@ class GitLabIssueReader:
         - A closed issue sits in GitLab's built-in Closed list whatever its labels, so it reads as ``DONE``.
         - **The ``relates_to`` rule of the parent is what lets the closest link of an instance without epics be read
           back**: a ticket takes the first related epic or phase, an epic the first related phase.
-        - The JSON is not trusted: a missing or wrong field gives an empty value or ``None``, never a crash.
+        - It reads the models the client validated, so it never checks the shape of GitLab's JSON itself.
     """
 
     ROADMAP_ID_PATTERN: ClassVar[str] = r"^(P\d+|E\d+\.\d+|T\d+\.\d+)(?=[\s:]|$)"
@@ -55,69 +55,39 @@ class GitLabIssueReader:
     # Internal Helpers Methods #
     ############################
 
-    def _is_int(self, value: JsonValue) -> bool:
-        """Tell whether a value is an integer other than a boolean.
-
-        Args:
-            value (JsonValue): The raw value.
-
-        Returns:
-            bool: ``True`` for an ``int`` that is no ``bool``.
-        """
-        return isinstance(value, int) and not isinstance(value, bool)
-
-    def _labels(self, issue: Dict[str, JsonValue]) -> List[str]:
-        """Return the labels of an issue, in order.
-
-        Args:
-            issue (Dict[str, JsonValue]): The issue.
-
-        Returns:
-            List[str]: The labels that are non-empty strings.
-        """
-        raw = issue.get("labels")
-        labels = [label for label in raw if isinstance(label, str) and label] if isinstance(raw, list) else []
-        self.logger.debug("Found %d labels.", len(labels))
-        return labels
-
-    def _milestone(self, issue: Dict[str, JsonValue]) -> Optional[str]:
+    def _milestone(self, issue: GitLabIssue) -> Optional[str]:
         """Return the milestone title of an issue.
 
         Args:
-            issue (Dict[str, JsonValue]): The issue.
+            issue (GitLabIssue): The issue.
 
         Returns:
             Optional[str]: The title, or ``None``.
         """
-        milestone = issue.get("milestone")
-        title = milestone.get("title") if isinstance(milestone, dict) else None
-        self.logger.debug("Read the milestone of a GitLab issue: %s.", bool(title))
-        return title if isinstance(title, str) and title.strip() else None
+        title = issue.milestone.title if issue.milestone is not None else None
+        self.logger.debug("Read the milestone of a GitLab issue: %s.", title is not None)
+        return title
 
-    def _assignee(self, issue: Dict[str, JsonValue]) -> Optional[ToolAccount]:
+    def _assignee(self, issue: GitLabIssue) -> Optional[ToolAccount]:
         """Return the first assignee of an issue as an account.
 
         Args:
-            issue (Dict[str, JsonValue]): The issue.
+            issue (GitLabIssue): The issue.
 
         Returns:
-            Optional[ToolAccount]: The account, or ``None`` without a usable assignee.
+            Optional[ToolAccount]: The account, or ``None`` without an assignee.
         """
-        assignees = issue.get("assignees")
-        if isinstance(assignees, list):
-            for user in assignees:
-                account = self.account_of(user)
-                if account is not None:
-                    return account
-        self.logger.debug("A GitLab issue has no usable assignee.")
+        if issue.assignees:
+            return self.account_of(issue.assignees[0])
+        self.logger.debug("A GitLab issue has no assignee.")
         return None
 
-    def _linked(self, issue: Dict[str, JsonValue], links: List[Dict[str, JsonValue]], link_type: str) -> List[str]:
+    def _linked(self, issue: GitLabIssue, links: List[GitLabIssueLink], link_type: str) -> List[str]:
         """Return the titles of the links of one type that are in the project of the issue.
 
         Args:
-            issue (Dict[str, JsonValue]): The issue.
-            links (List[Dict[str, JsonValue]]): The links of the issue.
+            issue (GitLabIssue): The issue.
+            links (List[GitLabIssueLink]): The links of the issue.
             link_type (str): The link type to keep.
 
         Returns:
@@ -125,33 +95,27 @@ class GitLabIssueReader:
         """
         titles: List[str] = []
         for link in links:
-            if not isinstance(link, dict) or link.get("link_type") != link_type:
+            if link.link_type != link_type:
                 continue
-            if link.get("project_id") != issue.get("project_id"):
+            if link.project_id != issue.project_id:
                 self.logger.debug("Ignored a link of another project.")
                 continue
-            title = link.get("title")
-            if isinstance(title, str):
-                titles.append(title)
+            titles.append(link.title)
         return titles
 
-    def _parent(
-        self, issue: Dict[str, JsonValue], links: List[Dict[str, JsonValue]], kind: BoardItemKind
-    ) -> Optional[str]:
+    def _parent(self, issue: GitLabIssue, links: List[GitLabIssueLink], kind: BoardItemKind) -> Optional[str]:
         """Return the roadmap ID of the parent of an issue.
 
         Args:
-            issue (Dict[str, JsonValue]): The issue.
-            links (List[Dict[str, JsonValue]]): The links of the issue.
+            issue (GitLabIssue): The issue.
+            links (List[GitLabIssueLink]): The links of the issue.
             kind (BoardItemKind): The kind of the issue.
 
         Returns:
             Optional[str]: The roadmap ID of its epic, else of the first related issue of a higher kind, else ``None``.
         """
-        epic = issue.get("epic")
-        epic_title = epic.get("title") if isinstance(epic, dict) else None
-        if isinstance(epic_title, str):
-            from_epic = self.roadmap_id(epic_title)
+        if issue.epic is not None:
+            from_epic = self.roadmap_id(issue.epic.title)
             if from_epic is not None:
                 return from_epic
         for title in self._linked(issue, links, "relates_to"):
@@ -168,12 +132,12 @@ class GitLabIssueReader:
         self.logger.debug("A GitLab issue has no parent.")
         return None
 
-    def _blocked_by(self, issue: Dict[str, JsonValue], links: List[Dict[str, JsonValue]]) -> List[str]:
+    def _blocked_by(self, issue: GitLabIssue, links: List[GitLabIssueLink]) -> List[str]:
         """Return the roadmap IDs of the issues that block an issue.
 
         Args:
-            issue (Dict[str, JsonValue]): The issue.
-            links (List[Dict[str, JsonValue]]): The links of the issue.
+            issue (GitLabIssue): The issue.
+            links (List[GitLabIssueLink]): The links of the issue.
 
         Returns:
             List[str]: The roadmap IDs, in link order.
@@ -220,50 +184,39 @@ class GitLabIssueReader:
             case _:
                 return BoardItemKind.TICKET
 
-    def fingerprint_of(self, issue: Dict[str, JsonValue]) -> Optional[str]:
+    def fingerprint_of(self, issue: GitLabIssue) -> Optional[str]:
         """Return the fingerprint written on a line of the description of an issue.
 
         Args:
-            issue (Dict[str, JsonValue]): The issue.
+            issue (GitLabIssue): The issue.
 
         Returns:
             Optional[str]: The fingerprint, or ``None``.
         """
-        description = issue.get("description")
-        if not isinstance(description, str):
-            return None
         pattern = compile_pattern(self.FINGERPRINT_PATTERN)
-        for line in description.splitlines():
+        for line in (issue.description or "").splitlines():
             found = pattern.match(line.rstrip())
             if found:
                 self.logger.debug("Found a fingerprint in a description.")
                 return found.group(1)
         return None
 
-    def account_of(self, user: JsonValue) -> Optional[ToolAccount]:
+    def account_of(self, user: GitLabUser) -> ToolAccount:
         """Return a GitLab user as an account.
 
         Args:
-            user (JsonValue): The raw user.
+            user (GitLabUser): The user.
 
         Returns:
-            Optional[ToolAccount]: The account, or ``None`` without a username.
+            ToolAccount: The account, shown by its username when the user has no name.
         """
-        if not isinstance(user, dict):
-            return None
-        username = user.get("username")
-        if not isinstance(username, str) or not username.strip():
-            self.logger.debug("A GitLab user has no username.")
-            return None
-        name = user.get("name")
-        display_name = name if isinstance(name, str) and name.strip() else username
-        return ToolAccount(id=username, display_name=display_name)
+        return ToolAccount(id=user.username, display_name=user.name or user.username)
 
-    def column_of(self, issue: Dict[str, JsonValue]) -> Optional[TicketState]:
+    def column_of(self, issue: GitLabIssue) -> Optional[TicketState]:
         """Return the state of the column that holds an issue.
 
         Args:
-            issue (Dict[str, JsonValue]): The issue.
+            issue (GitLabIssue): The issue.
 
         Returns:
             Optional[TicketState]: ``None`` without a mapping, ``DONE`` for a closed issue, else the first state whose
@@ -272,21 +225,20 @@ class GitLabIssueReader:
         if self.mapping is None:
             self.logger.debug("No column mapping: a GitLab issue has no column.")
             return None
-        if issue.get("state") == "closed":
+        if issue.state == "closed":
             self.logger.debug("A closed GitLab issue is done.")
             return TicketState.DONE
-        labels = self._labels(issue)
         for state in ColumnMapping.STATES:
-            if self.mapping.column_for(state) in labels:
+            if self.mapping.column_for(state) in issue.labels:
                 return state
         self.logger.debug("A GitLab issue has no column label: it is in the open list.")
         return self.mapping.state_of(self.OPEN_COLUMN)
 
-    def stale_columns(self, issue: Dict[str, JsonValue], column: str) -> List[str]:
+    def stale_columns(self, issue: GitLabIssue, column: str) -> List[str]:
         """Return the labels to remove when an issue enters a column.
 
         Args:
-            issue (Dict[str, JsonValue]): The issue.
+            issue (GitLabIssue): The issue.
             column (str): The column it enters.
 
         Returns:
@@ -297,7 +249,7 @@ class GitLabIssueReader:
         )
         scope = column.rpartition(self.SCOPE_SEPARATOR)[0] if self.SCOPE_SEPARATOR in column else None
         stale: List[str] = []
-        for label in self._labels(issue):
+        for label in issue.labels:
             if label == column:
                 continue
             same_scope = scope is not None and label.rpartition(self.SCOPE_SEPARATOR)[0] == scope
@@ -306,45 +258,38 @@ class GitLabIssueReader:
         self.logger.debug("Found %d stale columns.", len(stale))
         return stale
 
-    def read(self, issue: Dict[str, JsonValue], links: List[Dict[str, JsonValue]]) -> Optional[BoardItem]:
+    def read(self, issue: GitLabIssue, links: List[GitLabIssueLink]) -> Optional[BoardItem]:
         """Read one issue as a board item.
 
         Args:
-            issue (Dict[str, JsonValue]): The issue.
-            links (List[Dict[str, JsonValue]]): The answer of the links endpoint of the issue.
+            issue (GitLabIssue): The issue.
+            links (List[GitLabIssueLink]): The links of the issue.
 
         Returns:
-            Optional[BoardItem]: The item, or ``None`` for an issue with no int iid, no title, no roadmap ID, or with
-                a fingerprint.
+            Optional[BoardItem]: The item, or ``None`` for an issue with no roadmap ID or with a fingerprint.
         """
-        iid = issue.get("iid")
-        title = issue.get("title")
-        if not self._is_int(iid) or not isinstance(title, str):
-            self.logger.warning("Skipped a GitLab issue without an int iid or a str title.")
-            return None
-        roadmap_id = self.roadmap_id(title)
+        roadmap_id = self.roadmap_id(issue.title)
         if roadmap_id is None:
-            self.logger.debug("Skipped GitLab issue %s: its title opens with no roadmap ID.", iid)
+            self.logger.debug("Skipped GitLab issue %s: its title opens with no roadmap ID.", issue.iid)
             return None
         if self.fingerprint_of(issue) is not None:
-            self.logger.debug("Skipped GitLab issue %s: it carries a fingerprint.", iid)
+            self.logger.debug("Skipped GitLab issue %s: it carries a fingerprint.", issue.iid)
             return None
         kind = self.kind_of(roadmap_id)
-        url = issue.get("web_url")
         item = BoardItem(
             roadmap_id=roadmap_id,
             kind=kind,
-            title=title,
-            tool_id=str(iid),
-            url=url if isinstance(url, str) and url.strip() else None,
+            title=issue.title,
+            tool_id=str(issue.iid),
+            url=issue.web_url,
             parent=self._parent(issue, links, kind),
             blocked_by=self._blocked_by(issue, links),
             column=self.column_of(issue),
-            closed=issue.get("state") == "closed",
+            closed=issue.state == "closed",
             assignee=self._assignee(issue),
             milestone=self._milestone(issue),
             pull_request=None,
-            labels=self._labels(issue),
+            labels=list(issue.labels),
         )
-        self.logger.debug("Read GitLab issue %s as %s.", iid, roadmap_id)
+        self.logger.debug("Read GitLab issue %s as %s.", issue.iid, roadmap_id)
         return item

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 # Standard library imports
 from pathlib import Path
-from typing import Dict, List
+from typing import ClassVar, Dict, List
 
 # Third-party imports
 import pytest
@@ -18,7 +18,9 @@ from tests.engine.orchestrator.run.agent.stand_in_ai_tool import StandInAiToolAd
 class RecordingAdapter(StandInAiToolAdapter):
     """A stand-in adapter that keeps each request it is asked to run."""
 
-    def __init__(self, script: str = "print('{}')") -> None:
+    DRAFT_SCRIPT: ClassVar[str] = 'print(\'{"delivers": "- The models.", "criteria": "- They validate."}\')'
+
+    def __init__(self, script: str = DRAFT_SCRIPT) -> None:
         super().__init__(script=script)
         self.requests: List[AgentRequest] = []
 
@@ -63,4 +65,4 @@ def template(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def echo_script() -> str:
-    return "import sys, json\nprint(json.dumps({'prompt': sys.stdin.read()}))"
+    return "import sys, json\nprint(json.dumps({'delivers': sys.stdin.read(), 'criteria': '- It reads.'}))"

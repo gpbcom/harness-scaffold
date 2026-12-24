@@ -79,7 +79,9 @@ def make_finding() -> Callable[..., Dict[str, JsonValue]]:
         spec_refs: Sequence[str] = ("UC-A1-04",),
         evidence: Sequence[str] = ("evidence/response.txt",),
     ) -> Dict[str, JsonValue]:
-        finding = copy.deepcopy(FleetContract(ContractName.BUG_REPORT).example())
+        finding = copy.deepcopy(
+            FleetContract(ContractName.BUG_REPORT).example().model_dump(mode="json", exclude_unset=True)
+        )
         hashed = FindingKind.BUG if kind == FindingKind.NOT_YET_DELIVERED else kind
         fingerprint = BugFingerprint().compute(hashed, "UC-A1-04", "field-technician", "api:GET /orders/{id}", symptom)
         finding["fingerprint"] = fingerprint

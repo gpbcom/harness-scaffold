@@ -204,7 +204,8 @@ and `degrade` helpers are the base class's, shared by every adapter.
 `GitHubClient` adds `repository_path` (the `/repos/<owner>/<name>` prefix), `pages` (the paged read) and `graphql` (one
 `POST` to the GraphQL address, which refuses an answer with `errors`). `GitHubAnswer` is the reader of
 [`reader/reader.py`](reader/reader.py): `account`, `branch`, `pull_request`, `check_runs`, `approvals`, `protection`,
-`protection_body`, `workflow_run` and `issue` turn a GitHub body into a model, and raise `SEGitHostRefusedError`
+`workflow_run` and `issue` turn a GitHub body into a model, and the JSON body of a branch-protection write is built by the
+private `_protection_body` of `GitHubAdapter`, and raise `SEGitHostRefusedError`
 ("The GitHub answer lacks `<key>`") when a field is missing or has the wrong type. A check run counts as `success` for
 the conclusions `success`, `neutral` and `skipped`, as `pending` until it is `completed`, and as `failure` otherwise. A
 commit status is `success` or `pending` or else `failure`.

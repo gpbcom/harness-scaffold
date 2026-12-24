@@ -39,7 +39,7 @@ def documents() -> JsonValue:
 
 
 def rendered(host: str, pipeline: JsonValue) -> str:
-    texts, _ = PipelineRender().render(config_of(host, pipeline))
+    texts = {file.path: file.text for file in PipelineRender().render(config_of(host, pipeline))}
     assert len(texts) == 1
     return next(iter(texts.values()))
 

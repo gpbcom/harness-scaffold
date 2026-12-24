@@ -5,6 +5,7 @@ from typing import List, Set
 
 import pytest
 
+from hscaffold.model.module.qa.scenario.text.text import SpecText
 from hscaffold.module.qa.scenario.exception import SEScenarioSpecUnreadable
 from hscaffold.module.qa.scenario.source.source import SpecSource
 from hscaffold.module.spec.page.kind.kind import SpecKindCatalog
@@ -48,16 +49,22 @@ class TestSpecSource:
 
     def test_texts_gives_each_asked_id_the_text_of_its_page(self, tmp_path: Path) -> None:
         source = SpecSource(self._folder(tmp_path))
-        assert source.texts(["UC-F1-04"]) == {"UC-F1-04": "# Close an order\nThe order is closed."}
+        assert source.texts(["UC-F1-04"]) == [
+            SpecText(spec_id="UC-F1-04", text="# Close an order\nThe order is closed.")
+        ]
 
     def test_texts_leaves_out_an_id_with_no_page(self, tmp_path: Path) -> None:
         source = SpecSource(self._folder(tmp_path))
         found = source.texts(["BR-F1-02", "UC-F9-99"])
-        assert list(found) == ["BR-F1-02"]
-        assert found["BR-F1-02"] == "# Frozen\nNo edit."
+        assert found == [SpecText(spec_id="BR-F1-02", text="# Frozen\nNo edit.")]
+
+    def test_texts_follows_the_order_of_the_asked_ids(self, tmp_path: Path) -> None:
+        source = SpecSource(self._folder(tmp_path))
+        found = source.texts(["UC-F1-04", "BR-F1-02"])
+        assert [item.spec_id for item in found] == ["UC-F1-04", "BR-F1-02"]
 
     def test_texts_of_no_id_is_empty(self, tmp_path: Path) -> None:
-        assert SpecSource(self._folder(tmp_path)).texts([]) == {}
+        assert SpecSource(self._folder(tmp_path)).texts([]) == []
 
     def test_a_missing_folder_is_unreadable(self, tmp_path: Path) -> None:
         source = SpecSource(tmp_path / "nowhere")

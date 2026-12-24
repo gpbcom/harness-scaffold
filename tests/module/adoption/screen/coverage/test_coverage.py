@@ -55,22 +55,27 @@ INTERFACES: List[InterfaceConfig] = [an_interface("backoffice", "F4"), an_interf
 
 class TestScreenCoverage:
     def test_each_route_screen_is_a_screen_item_named_proposed(self, tmp_path: Path) -> None:
-        items = ScreenCoverage(tmp_path, FOLDER).items(two_owners(), INTERFACES)
+        first = ScreenCoverage(tmp_path, FOLDER).items(two_owners(), INTERFACES)[0]
         assert ScreenCoverage.PROPOSED == " (Proposed)"
-        assert [(item.kind, item.name, item.file, item.line, item.owner, item.pack) for item in items["F4"]] == [
+        assert first.owner == "F4"
+        assert [(item.kind, item.name, item.file, item.line, item.owner, item.pack) for item in first.items] == [
             (CodeItemKind.SCREEN, "/b (Proposed)", "src/b.py", 3, "F4", "python"),
             (CodeItemKind.SCREEN, "/a (Proposed)", "src/z.py", 1, "F4", "python"),
         ]
 
     def test_an_interface_without_a_screens_owner_is_owned_by_its_name(self, tmp_path: Path) -> None:
-        items = ScreenCoverage(tmp_path, FOLDER).items(two_owners(), INTERFACES)
-        assert sorted(items) == ["F4", "T07"]
-        assert [(item.name, item.owner) for item in items["T07"]] == [("/c (Proposed)", "T07")]
+        owned = ScreenCoverage(tmp_path, FOLDER).items(two_owners(), INTERFACES)
+        assert [screens.owner for screens in owned] == ["F4", "T07"]
+        assert [(item.name, item.owner) for item in owned[1].items] == [("/c (Proposed)", "T07")]
+
+    def test_the_owners_are_sorted_whatever_the_order_of_the_screens(self, tmp_path: Path) -> None:
+        inventory = an_inventory(a_route("T07", "/c", "src/a.py", 1), a_route("backoffice", "/a", "src/z.py", 1))
+        owned = ScreenCoverage(tmp_path, FOLDER).items(inventory, INTERFACES)
+        assert [screens.owner for screens in owned] == ["F4", "T07"]
 
     def test_screens_found_by_links_give_no_item(self, tmp_path: Path) -> None:
         inventory = an_inventory(a_link("backoffice", "/linked"))
-        items = ScreenCoverage(tmp_path, FOLDER).items(inventory, INTERFACES)
-        assert [item for owned in items.values() for item in owned] == []
+        assert ScreenCoverage(tmp_path, FOLDER).items(inventory, INTERFACES) == []
 
     def test_write_puts_the_rows_of_each_owner_in_its_coverage_file(self, tmp_path: Path) -> None:
         assert ScreenCoverage(tmp_path, FOLDER).write(two_owners(), INTERFACES) == 3

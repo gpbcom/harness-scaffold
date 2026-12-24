@@ -3,18 +3,19 @@ from __future__ import annotations
 # Standard library imports
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, Dict, List, Optional
+from typing import ClassVar, Optional
 
 # Third-party imports
 import yaml
-from pydantic import JsonValue
 
 # First-party imports
 from hscaffold.engine.orchestrator.run.agent.factory.factory import AgentRunFactory
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.model.extension.adapter.ai.run.enums import AgentStatus, AgentTier, AgentTool
 from hscaffold.model.extension.adapter.ai.run.request.request import AgentRequest
+from hscaffold.model.module.qa.persona.draw.draw import PersonaDraw
 from hscaffold.module.qa.persona.exception import SEPersonaOutputInvalid
+from hscaffold.module.qa.persona.roster.roster import PersonaRoster
 
 
 class PersonaAgent:
@@ -31,8 +32,8 @@ class PersonaAgent:
         PROMPT (ClassVar[str]): The prompt of the first run.
         RETRY (ClassVar[str]): The prompt of the second run, with an ``{error}`` placeholder.
         adapter (AiToolAdapter): The adapter of the tool that runs the agent.
+        roster (PersonaRoster): The roster that validates the records of an answer.
         attempts (int): The number of runs made by the last call of ``draw``.
-        denied (List[str]): The paths of the reads the tool denied.
         logger (Logger): The logger of the class.
 
     Notes:
@@ -61,16 +62,17 @@ class PersonaAgent:
         PROMPT + "\n\nYour previous answer was refused: {error}\nAnswer again with the YAML mapping only.\n"
     )
 
-    def __init__(self, adapter: AiToolAdapter, logger: Optional[Logger] = None) -> None:
+    def __init__(self, adapter: AiToolAdapter, roster: PersonaRoster, logger: Optional[Logger] = None) -> None:
         """Create the agent.
 
         Args:
             adapter (AiToolAdapter): The adapter of the tool that runs the agent.
+            roster (PersonaRoster): The roster that validates the records.
             logger (Optional[Logger]): The logger to use, or ``None`` for the module's own.
         """
         self.adapter = adapter
+        self.roster = roster
         self.attempts = 0
-        self.denied: List[str] = []
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -112,14 +114,14 @@ class PersonaAgent:
     # Publicly Exposed Methods #
     ############################
 
-    def parse(self, text: str) -> List[Dict[str, JsonValue]]:
+    def parse(self, text: str) -> PersonaDraw:
         """Read the answer of the agent.
 
         Args:
             text (str): The text of the answer.
 
         Returns:
-            List[Dict[str, JsonValue]]: The persona records, in order.
+            PersonaDraw: The valid personas, the refusals and the denied reads.
 
         Raises:
             SEPersonaOutputInvalid: When the text is not YAML, or not a mapping with a list of mappings.
@@ -140,20 +142,21 @@ class PersonaAgent:
         if not isinstance(denied, list) or not all(isinstance(item, str) for item in denied):
             self.logger.error("The persona agent gave an invalid answer.")
             raise self._invalid(f"The key {self.DENIED_KEY} is not a list of strings.")
-        self.denied = [str(path) for path in denied]
-        for path in self.denied:
+        paths = [item.strip() for item in denied if item.strip()]
+        for path in paths:
             self.logger.warning("Denied a read outside the specifications: %s.", path)
         self.logger.debug("Read %d persona records.", len(personas))
-        return [dict(item) for item in personas if isinstance(item, dict)]
+        valid, refusals = self.roster.validate([item for item in personas if isinstance(item, dict)])
+        return PersonaDraw(personas=valid, refusals=refusals, denied=paths)
 
-    async def draw(self, folder: Path) -> List[Dict[str, JsonValue]]:
+    async def draw(self, folder: Path) -> PersonaDraw:
         """Run the agent on the specifications, and retry once on an invalid answer.
 
         Args:
             folder (Path): The working folder holding the exported specifications.
 
         Returns:
-            List[Dict[str, JsonValue]]: The persona records.
+            PersonaDraw: What the first valid answer gave.
 
         Raises:
             SEPersonaOutputInvalid: When every attempt gave an invalid answer.
@@ -169,12 +172,13 @@ class PersonaAgent:
                 if result is None or result.status != AgentStatus.DONE:
                     self.logger.error("The persona agent gave an invalid answer.")
                     raise self._invalid("The run did not end done.")
-                records = self.parse(result.output.text)
+                drawn = self.parse(result.output.text)
             except SEPersonaOutputInvalid as error:
                 self.logger.warning("Attempt %d gave an invalid answer.", self.attempts)
                 prompt = self.RETRY.format(error=error.cause)
                 continue
-            self.logger.info("The persona agent drew %d records in %d runs.", len(records), self.attempts)
-            return records
+            records_count = len(drawn.personas) + len(drawn.refusals)
+            self.logger.info("The persona agent drew %d records in %d runs.", records_count, self.attempts)
+            return drawn
         self.logger.error("The persona agent gave an invalid answer.")
         raise self._invalid(f"{self.INVALID_REPORT}: no valid answer after {self.ATTEMPTS_MAX} attempts.")

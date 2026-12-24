@@ -3,7 +3,7 @@ from __future__ import annotations
 # Standard library imports
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, Dict, List, Optional, Sequence
+from typing import ClassVar, List, Optional, Sequence
 
 # First-party imports
 from hscaffold.core.git.process.process import GitProcess
@@ -11,8 +11,8 @@ from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.core.terminal.output.theme.enums import LineKind, ThemeRole
 from hscaffold.model.module.ticket.done.enums import DoneStatus
 from hscaffold.model.module.ticket.done.failure.failure import DoneFailure
+from hscaffold.model.module.ticket.done.pack.pack import DonePack
 from hscaffold.model.module.ticket.done.report.report import DoneReport
-from hscaffold.model.module.ticket.done.step.step import DoneStep
 from hscaffold.model.module.ticket.done.verdict.verdict import DoneVerdict
 from hscaffold.module.setup.generation.pack.set import PackSet
 from hscaffold.module.ticket.done.check.evidence.evidence import EvidenceFile
@@ -128,11 +128,11 @@ class DoneCheck(TicketFlow):
             reason=f"No changed path calls for the checks of {pack}.",
         )
 
-    def _ordered(self, selected: Dict[str, List[DoneStep]], ran: List[DoneVerdict]) -> List[DoneVerdict]:
+    def _ordered(self, selected: List[DonePack], ran: List[DoneVerdict]) -> List[DoneVerdict]:
         """Put the verdicts of the gate in the order of the packs.
 
         Args:
-            selected (Dict[str, List[DoneStep]]): The steps of each pack.
+            selected (List[DonePack]): The steps of each pack.
             ran (List[DoneVerdict]): The verdicts of the gate, one per step, in order.
 
         Returns:
@@ -140,12 +140,12 @@ class DoneCheck(TicketFlow):
         """
         verdicts: List[DoneVerdict] = []
         position = 0
-        for pack, steps in selected.items():
-            if not steps:
-                verdicts.append(self._skipped(pack))
+        for item in selected:
+            if not item.steps:
+                verdicts.append(self._skipped(item.pack))
                 continue
-            verdicts.extend(ran[position : position + len(steps)])
-            position += len(steps)
+            verdicts.extend(ran[position : position + len(item.steps)])
+            position += len(item.steps)
         self.logger.debug("Ordered %d verdicts by pack.", len(verdicts))
         return verdicts
 
@@ -176,7 +176,7 @@ class DoneCheck(TicketFlow):
         return folder
 
     async def _verdicts(
-        self, config_tree: DoneTree, folder: Path, evidence: EvidenceFile, selected: Dict[str, List[DoneStep]]
+        self, config_tree: DoneTree, folder: Path, evidence: EvidenceFile, selected: List[DonePack]
     ) -> List[DoneVerdict]:
         """Run the steps of every pack in one gate.
 
@@ -184,12 +184,12 @@ class DoneCheck(TicketFlow):
             config_tree (DoneTree): The built tree.
             folder (Path): The folder of the slots.
             evidence (EvidenceFile): The writer of the evidence files.
-            selected (Dict[str, List[DoneStep]]): The steps of each pack.
+            selected (List[DonePack]): The steps of each pack.
 
         Returns:
             List[DoneVerdict]: The verdicts in the order of the packs.
         """
-        steps = [step for pack_steps in selected.values() for step in pack_steps]
+        steps = [step for item in selected for step in item.steps]
         ran: List[DoneVerdict] = []
         self.logger.debug("Running %d steps in one gate.", len(steps))
         if steps:
@@ -282,7 +282,7 @@ class DoneCheck(TicketFlow):
         folder = self.folder(identifier)
         evidence = EvidenceFile(folder / self.EVIDENCE_FOLDER)
         tree = DoneTree(self.root, identifier, config.git.development_branch)
-        selected: Dict[str, List[DoneStep]] = {}
+        selected: List[DonePack] = []
         try:
             await tree.build(files)
             verdicts = [self._merge(tree, evidence)]
@@ -293,7 +293,7 @@ class DoneCheck(TicketFlow):
             report = DoneReport(ticket=identifier, base=tree.base, changed=tree.changed, verdicts=verdicts)
         finally:
             await tree.remove()
-        commands = {step.name: step.command.arguments for steps in selected.values() for step in steps}
+        commands = {step.name: step.command.arguments for item in selected for step in item.steps}
         outputs = {
             verdict.name: evidence.path(verdict.evidence).relative_to(self.root).as_posix()
             for verdict in report.verdicts

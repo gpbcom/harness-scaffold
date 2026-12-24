@@ -16,6 +16,9 @@ from hscaffold.model.extension.adapter.pm.exception import (
     SEProjectToolRefusedError,
     SEProjectToolUnauthorizedError,
 )
+from hscaffold.model.extension.adapter.pm.gitlab.epic.epic import GitLabEpic
+from hscaffold.model.extension.adapter.pm.gitlab.issue.issue import GitLabIssue
+from hscaffold.model.extension.adapter.pm.gitlab.link.link import GitLabIssueLink
 from hscaffold.model.extension.adapter.pm.item.link.link import ItemLink
 
 
@@ -63,18 +66,19 @@ class GitLabIssueLinks:
     # Internal Helpers Methods #
     ############################
 
-    def _issue(self, tool_id: str) -> Dict[str, JsonValue]:
+    def _issue(self, tool_id: str) -> GitLabIssue:
         """Read one issue.
 
         Args:
             tool_id (str): The number of the issue.
 
         Returns:
-            Dict[str, JsonValue]: The issue, empty when GitLab answers something else.
+            GitLabIssue: The issue.
         """
-        found = self.client.request(self.OPERATION, "GET", self.client.issue_path(self.OPERATION, tool_id))
+        path = self.client.issue_path(self.OPERATION, tool_id)
+        found = self.client.request(self.OPERATION, "GET", path, GitLabIssue)
         self.logger.debug("Read issue %s.", tool_id)
-        return found if isinstance(found, dict) else {}
+        return found
 
     def _exists(self, from_id: str, to_id: str, link_type: Optional[str]) -> bool:
         """Tell whether an issue is already linked to another.
@@ -87,11 +91,11 @@ class GitLabIssueLinks:
         Returns:
             bool: ``True`` when such a link exists.
         """
-        project_id = self.client.details(self.OPERATION).get("id")
+        project_id = self.client.details(self.OPERATION).id
         for entry in self.of_issue(self.OPERATION, from_id):
-            if str(entry.get("iid")) != to_id or entry.get("project_id") != project_id:
+            if str(entry.iid) != to_id or entry.project_id != project_id:
                 continue
-            if link_type is None or entry.get("link_type") == link_type:
+            if link_type is None or entry.link_type == link_type:
                 self.logger.debug("Issue %s is already linked to %s.", from_id, to_id)
                 return True
         self.logger.debug("Issue %s is not linked to %s yet.", from_id, to_id)
@@ -110,9 +114,7 @@ class GitLabIssueLinks:
             "target_issue_iid": to_id,
             "link_type": link_type,
         }
-        self.client.request(
-            self.OPERATION, "POST", self.client.issue_path(self.OPERATION, from_id, "/links"), body=body
-        )
+        self.client.send(self.OPERATION, "POST", self.client.issue_path(self.OPERATION, from_id, "/links"), body=body)
         self.logger.info("Linked issue %s to %s with %s.", from_id, to_id, link_type)
 
     def _closest(self, kind: LinkKind, from_id: str, to_id: str, wanted: str) -> ItemLink:
@@ -138,7 +140,7 @@ class GitLabIssueLinks:
             )
         return ItemLink(kind=kind, from_id=from_id, to_id=to_id, tool_link=self.RELATED_LINK, exact=False)
 
-    def _epic(self, group: str, project: str, roadmap_id: str, title: str) -> Dict[str, JsonValue]:
+    def _epic(self, group: str, project: str, roadmap_id: str, title: str) -> GitLabEpic:
         """Find the epic of a roadmap item in a group, or create it.
 
         Args:
@@ -148,41 +150,39 @@ class GitLabIssueLinks:
             title (str): The title of the item.
 
         Returns:
-            Dict[str, JsonValue]: The epic.
+            GitLabEpic: The epic.
         """
         marker = self.EPIC_MARKER.format(project=project, roadmap_id=roadmap_id)
         path = "/groups/" + quote(group, safe="") + "/epics"
-        for epic in self.client.get_all(self.OPERATION, path):
-            lines = [line.strip() for line in str(epic.get("description") or "").splitlines()]
-            if marker in lines:
+        for epic in self.client.get_all(self.OPERATION, path, GitLabEpic):
+            if marker in [line.strip() for line in (epic.description or "").splitlines()]:
                 self.logger.debug("Found the epic of %s.", roadmap_id)
                 return epic
         body: Dict[str, JsonValue] = {"title": title, "description": marker}
-        created = self.client.request(self.OPERATION, "POST", path, body=body)
+        created = self.client.request(self.OPERATION, "POST", path, GitLabEpic, body=body)
         self.logger.info("Created the epic of %s.", roadmap_id)
-        return created if isinstance(created, dict) else {}
+        return created
 
-    def _attach(self, group: str, epic: Dict[str, JsonValue], child: Dict[str, JsonValue]) -> None:
+    def _attach(self, group: str, epic: GitLabEpic, child: GitLabIssue) -> None:
         """Put an issue in an epic, unless it is there.
 
         Args:
             group (str): The full path of the group.
-            epic (Dict[str, JsonValue]): The epic.
-            child (Dict[str, JsonValue]): The issue.
+            epic (GitLabEpic): The epic.
+            child (GitLabIssue): The issue.
         """
-        current = child.get("epic")
-        if isinstance(current, dict) and current.get("id") == epic.get("id"):
+        if child.epic is not None and child.epic.id == epic.id:
             self.logger.debug("The issue is in the epic already.")
             return
-        path = f"/groups/{quote(group, safe='')}/epics/{epic.get('iid')}/issues/{child.get('id')}"
-        self.client.request(self.OPERATION, "POST", path)
-        self.logger.info("Put issue %s in epic %s.", child.get("iid"), epic.get("iid"))
+        path = f"/groups/{quote(group, safe='')}/epics/{epic.iid}/issues/{child.id}"
+        self.client.send(self.OPERATION, "POST", path)
+        self.logger.info("Put issue %s in epic %s.", child.iid, epic.iid)
 
     ############################
     # Publicly Exposed Methods #
     ############################
 
-    def of_issue(self, operation: str, tool_id: str) -> List[Dict[str, JsonValue]]:
+    def of_issue(self, operation: str, tool_id: str) -> List[GitLabIssueLink]:
         """Read the links of an issue.
 
         Args:
@@ -190,11 +190,11 @@ class GitLabIssueLinks:
             tool_id (str): The number of the issue.
 
         Returns:
-            List[Dict[str, JsonValue]]: The linked issues, each with its ``link_type``.
+            List[GitLabIssueLink]: The linked issues, without the entries GitLab describes in an unexpected shape.
         """
         path = self.client.issue_path(operation, tool_id, "/links")
         self.logger.debug("Reading the links of issue %s.", tool_id)
-        return self.client.get_all(operation, path)
+        return self.client.get_all(operation, path, GitLabIssueLink)
 
     def parent(self, from_id: str, to_id: str) -> ItemLink:
         """Make an issue the child of another, in a group epic when GitLab has them.
@@ -208,12 +208,12 @@ class GitLabIssueLinks:
         """
         child = self._issue(from_id)
         parent = self._issue(to_id)
-        namespace = self.client.details(self.OPERATION).get("namespace")
-        roadmap_id = self.reader.roadmap_id(str(parent.get("title") or ""))
-        if isinstance(namespace, dict) and namespace.get("kind") == "group" and roadmap_id and self.client.project:
-            group = str(namespace.get("full_path"))
+        details = self.client.details(self.OPERATION)
+        roadmap_id = self.reader.roadmap_id(parent.title)
+        group = details.namespace_path
+        if details.namespace_kind == "group" and group and roadmap_id and self.client.project:
             try:
-                epic = self._epic(group, self.client.project, roadmap_id, str(parent.get("title")))
+                epic = self._epic(group, self.client.project, roadmap_id, parent.title)
                 self._attach(group, epic, child)
             except (SEProjectToolRefusedError, SEProjectToolUnauthorizedError):
                 self.logger.debug("GitLab refused the epics of group %s.", group)

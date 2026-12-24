@@ -33,6 +33,10 @@ from hscaffold.model.extension.adapter.pm.exception import (
     SEProjectToolUnauthorizedError,
 )
 from hscaffold.model.extension.adapter.pm.filed.issue.issue import FiledIssue
+from hscaffold.model.extension.adapter.pm.gitlab.issue.issue import GitLabIssue
+from hscaffold.model.extension.adapter.pm.gitlab.milestone.milestone import GitLabMilestone
+from hscaffold.model.extension.adapter.pm.gitlab.token.token import GitLabAccessToken
+from hscaffold.model.extension.adapter.pm.gitlab.user.user import GitLabUser
 from hscaffold.model.extension.adapter.pm.item.link.link import ItemLink
 from hscaffold.model.extension.adapter.pm.project.board.board import ProjectBoard
 from hscaffold.model.extension.adapter.pm.tool.account.account import ToolAccount
@@ -128,54 +132,7 @@ class GitLabIssueAdapter(ProjectToolAdapter):
         self.logger.error("GitLab cannot do %s.", operation)
         raise self._error(error_class, operation, cause, action)
 
-    def _object(self, operation: str, value: JsonValue) -> Dict[str, JsonValue]:
-        """Return an answer as an object.
-
-        Args:
-            operation (str): The operation that asked.
-            value (JsonValue): The answer.
-
-        Returns:
-            Dict[str, JsonValue]: The object.
-
-        Raises:
-            SEProjectToolRefusedError: If the answer is not an object.
-        """
-        self.logger.debug("Checking that the answer of %s is an object.", operation)
-        if isinstance(value, dict):
-            return value
-        return self._fail(
-            SEProjectToolRefusedError,
-            operation,
-            f"GitLab answered {operation} with something that is not an object.",
-            "Check project-management.site, then try again.",
-        )
-
-    def _number(self, operation: str, entry: Dict[str, JsonValue]) -> int:
-        """Return the numeric id of an object.
-
-        Args:
-            operation (str): The operation that asked.
-            entry (Dict[str, JsonValue]): The object.
-
-        Returns:
-            int: The id.
-
-        Raises:
-            SEProjectToolRefusedError: If the id is not an integer.
-        """
-        identifier = entry.get("id")
-        if isinstance(identifier, int) and not isinstance(identifier, bool):
-            self.logger.debug("Read the id of an object for %s.", operation)
-            return identifier
-        return self._fail(
-            SEProjectToolRefusedError,
-            operation,
-            f"GitLab answered {operation} with an object that has no numeric id.",
-            "Check project-management.site, then try again.",
-        )
-
-    def _issue(self, operation: str, tool_id: str) -> Dict[str, JsonValue]:
+    def _issue(self, operation: str, tool_id: str) -> GitLabIssue:
         """Read one issue.
 
         Args:
@@ -183,18 +140,18 @@ class GitLabIssueAdapter(ProjectToolAdapter):
             tool_id (str): The number of the issue.
 
         Returns:
-            Dict[str, JsonValue]: The issue.
+            GitLabIssue: The issue.
         """
         path = self.client.issue_path(operation, tool_id)
         self.logger.debug("Reading issue %s for %s.", tool_id, operation)
-        return self._object(operation, self.client.request(operation, "GET", path))
+        return self.client.request(operation, "GET", path, GitLabIssue)
 
-    def _read(self, operation: str, issue: Dict[str, JsonValue]) -> BoardItem:
+    def _read(self, operation: str, issue: GitLabIssue) -> BoardItem:
         """Read an issue and its links as a board item.
 
         Args:
             operation (str): The operation that asked.
-            issue (Dict[str, JsonValue]): The issue.
+            issue (GitLabIssue): The issue.
 
         Returns:
             BoardItem: The item.
@@ -202,7 +159,7 @@ class GitLabIssueAdapter(ProjectToolAdapter):
         Raises:
             SEProjectToolRefusedError: If the title opens with no roadmap ID, or the issue is a filed one.
         """
-        tool_id = str(issue.get("iid"))
+        tool_id = str(issue.iid)
         item = self.reader.read(issue, self.links.of_issue(operation, tool_id))
         if item is None:
             self._fail(
@@ -214,7 +171,7 @@ class GitLabIssueAdapter(ProjectToolAdapter):
         self.logger.debug("Read issue %s as %s.", tool_id, item.roadmap_id)
         return item
 
-    def _put(self, operation: str, tool_id: str, body: Dict[str, JsonValue]) -> Dict[str, JsonValue]:
+    def _put(self, operation: str, tool_id: str, body: Dict[str, JsonValue]) -> GitLabIssue:
         """Write one issue.
 
         Args:
@@ -223,21 +180,19 @@ class GitLabIssueAdapter(ProjectToolAdapter):
             body (Dict[str, JsonValue]): The fields to write.
 
         Returns:
-            Dict[str, JsonValue]: The issue after the write.
+            GitLabIssue: The issue after the write.
         """
         path = self.client.issue_path(operation, tool_id)
         self.logger.debug("Writing issue %s for %s.", tool_id, operation)
-        return self._object(operation, self.client.request(operation, "PUT", path, body=body))
+        return self.client.request(operation, "PUT", path, GitLabIssue, body=body)
 
-    def _apply(
-        self, operation: str, tool_id: str, issue: Dict[str, JsonValue], body: Dict[str, JsonValue]
-    ) -> BoardItem:
+    def _apply(self, operation: str, tool_id: str, issue: GitLabIssue, body: Dict[str, JsonValue]) -> BoardItem:
         """Write the changes to an issue, with no call when there is none.
 
         Args:
             operation (str): The operation that asked.
             tool_id (str): The number of the issue.
-            issue (Dict[str, JsonValue]): The issue as it is.
+            issue (GitLabIssue): The issue as it is.
             body (Dict[str, JsonValue]): The changes.
 
         Returns:
@@ -285,21 +240,21 @@ class GitLabIssueAdapter(ProjectToolAdapter):
         """
         return ",".join(labels)
 
-    def _issues(self, operation: str) -> List[Dict[str, JsonValue]]:
+    def _issues(self, operation: str) -> List[GitLabIssue]:
         """List every issue of the project, page after page.
 
         Args:
             operation (str): The operation that asked.
 
         Returns:
-            List[Dict[str, JsonValue]]: The issues, opened and closed, oldest first.
+            List[GitLabIssue]: The issues, opened and closed, oldest first.
         """
         path = self.client.project_path(operation, "/issues")
-        issues = self.client.get_all(operation, path, dict(self.ISSUE_QUERY))
+        issues = self.client.get_all(operation, path, GitLabIssue, dict(self.ISSUE_QUERY))
         self.logger.debug("Read %d issues for %s.", len(issues), operation)
         return issues
 
-    def _milestone_of(self, operation: str, name: str) -> Optional[Dict[str, JsonValue]]:
+    def _milestone_of(self, operation: str, name: str) -> Optional[GitLabMilestone]:
         """Find the milestone of a title.
 
         Args:
@@ -307,11 +262,11 @@ class GitLabIssueAdapter(ProjectToolAdapter):
             name (str): The title.
 
         Returns:
-            Optional[Dict[str, JsonValue]]: The milestone, or ``None``.
+            Optional[GitLabMilestone]: The milestone, or ``None``.
         """
         path = self.client.project_path(operation, "/milestones")
-        for milestone in self.client.get_all(operation, path, {"title": name}):
-            if milestone.get("title") == name:
+        for milestone in self.client.get_all(operation, path, GitLabMilestone, {"title": name}):
+            if milestone.title == name:
                 return milestone
         self.logger.debug("The project has no milestone %s.", name)
         return None
@@ -328,13 +283,13 @@ class GitLabIssueAdapter(ProjectToolAdapter):
         """
         found = self._milestone_of(operation, name)
         if found is not None:
-            return self._number(operation, found)
+            return found.id
         path = self.client.project_path(operation, "/milestones")
-        created = self._object(operation, self.client.request(operation, "POST", path, body={"title": name}))
+        created = self.client.request(operation, "POST", path, GitLabMilestone, body={"title": name})
         self.logger.info("Created the GitLab milestone %s.", name)
-        return self._number(operation, created)
+        return created.id
 
-    def _user(self, operation: str, username: str) -> Optional[Dict[str, JsonValue]]:
+    def _user(self, operation: str, username: str) -> Optional[GitLabUser]:
         """Find the active user of a username.
 
         Args:
@@ -342,13 +297,10 @@ class GitLabIssueAdapter(ProjectToolAdapter):
             username (str): The username, without ``@``.
 
         Returns:
-            Optional[Dict[str, JsonValue]]: The user, or ``None`` when there is none or it is not active.
+            Optional[GitLabUser]: The user, or ``None`` when there is none or it is not active.
         """
-        users = self.client.request(operation, "GET", "/users", query={"username": username})
-        for user in users if isinstance(users, list) else []:
-            if not isinstance(user, dict) or user.get("state") != "active":
-                continue
-            if str(user.get("username")).lower() == username.lower():
+        for user in self.client.get_all(operation, "/users", GitLabUser, {"username": username}):
+            if user.state == "active" and user.username.lower() == username.lower():
                 return user
         self.logger.debug("No active GitLab user has the username %s.", username)
         return None
@@ -379,14 +331,11 @@ class GitLabIssueAdapter(ProjectToolAdapter):
             Optional[List[str]]: The scopes, or ``None`` when GitLab does not give them.
         """
         try:
-            answer = self.client.request("check_access", "GET", "/personal_access_tokens/self")
+            token = self.client.request("check_access", "GET", "/personal_access_tokens/self", GitLabAccessToken)
         except (SEProjectToolRefusedError, SEProjectToolUnauthorizedError):
             self.logger.debug("GitLab does not give the scopes of the token.")
             return None
-        scopes = answer.get("scopes") if isinstance(answer, dict) else None
-        if not isinstance(scopes, list):
-            return None
-        return [scope for scope in scopes if isinstance(scope, str)]
+        return token.scopes
 
     ############################
     # Publicly Exposed Methods #
@@ -402,15 +351,8 @@ class GitLabIssueAdapter(ProjectToolAdapter):
         Raises:
             SEProjectToolUnauthorizedError: When GitLab refuses the token.
         """
-        user = self._object("check_access", self.client.request("check_access", "GET", "/user"))
+        user = self.client.request("check_access", "GET", "/user", GitLabUser)
         account = self.reader.account_of(user)
-        if account is None:
-            self._fail(
-                SEProjectToolRefusedError,
-                "check_access",
-                "GitLab answered the user of the token with no username.",
-                "Check project-management.site, then try again.",
-            )
         needed = sorted({scope for scopes in self.TOKEN_SCOPES.values() for scope in scopes})
         granted = self._scopes()
         if granted is None:
@@ -433,7 +375,7 @@ class GitLabIssueAdapter(ProjectToolAdapter):
         """
         details = self.client.details("ensure_project")
         configured = self.project.project.strip() if self.project is not None and self.project.project else ""
-        known = (str(details.get("path_with_namespace")).lower(), str(details.get("id")))
+        known = (details.path_with_namespace.lower(), str(details.id))
         if configured and configured.lower() not in known:
             self._fail(
                 SEProjectToolRefusedError,
@@ -489,8 +431,7 @@ class GitLabIssueAdapter(ProjectToolAdapter):
             Union[BoardItem, Degradation]: The item, the existing one when there is one.
         """
         for existing in self._issues("create_item"):
-            found = existing.get("title")
-            same = isinstance(found, str) and self.reader.roadmap_id(found) == roadmap_id
+            same = self.reader.roadmap_id(existing.title) == roadmap_id
             if same and self.reader.fingerprint_of(existing) is None:
                 self.logger.info("Found the existing issue of %s.", roadmap_id)
                 return self._read("create_item", existing)
@@ -503,7 +444,7 @@ class GitLabIssueAdapter(ProjectToolAdapter):
         if milestone is not None:
             payload["milestone_id"] = self._milestone_id("create_item", milestone)
         path = self.client.project_path("create_item", "/issues")
-        created = self._object("create_item", self.client.request("create_item", "POST", path, body=payload))
+        created = self.client.request("create_item", "POST", path, GitLabIssue, body=payload)
         self.logger.info("Created the %s issue of %s.", kind.value, roadmap_id)
         return self._read("create_item", created)
 
@@ -621,7 +562,7 @@ class GitLabIssueAdapter(ProjectToolAdapter):
         stale = self.reader.stale_columns(issue, column)
         if stale:
             body["remove_labels"] = self._text_of(stale)
-        closed = issue.get("state") == "closed"
+        closed = issue.state == "closed"
         if state == TicketState.DONE and not closed:
             body["state_event"] = "close"
         elif state != TicketState.DONE and closed:
@@ -645,7 +586,7 @@ class GitLabIssueAdapter(ProjectToolAdapter):
         issue = self._issue("close_item", tool_id)
         self._read("close_item", issue)
         body: Dict[str, JsonValue] = {}
-        if issue.get("state") != "closed":
+        if issue.state != "closed":
             body["state_event"] = "close"
         if self.mapping is not None:
             done = self.mapping.column_for(TicketState.DONE)
@@ -691,11 +632,11 @@ class GitLabIssueAdapter(ProjectToolAdapter):
                 f"The project has no milestone {name!r}.",
                 "Give the title of a milestone of the project.",
             )
-        if found.get("state") == "closed":
+        if found.state == "closed":
             self.logger.debug("The milestone %s is closed already.", name)
             return None
-        path = self.client.project_path("close_milestone", f"/milestones/{self._number('close_milestone', found)}")
-        self.client.request("close_milestone", "PUT", path, body={"state_event": "close"})
+        path = self.client.project_path("close_milestone", f"/milestones/{found.id}")
+        self.client.send("close_milestone", "PUT", path, body={"state_event": "close"})
         self.logger.info("Closed the GitLab milestone %s.", name)
         return None
 
@@ -727,7 +668,7 @@ class GitLabIssueAdapter(ProjectToolAdapter):
             SEProjectToolRefusedError: If GitLab has no active user of that username.
         """
         issue = self._issue("assign", tool_id)
-        holder = self.assignees.holder(issue)
+        holder = self.reader.account_of(issue.assignees[0]) if issue.assignees else None
         if self.assignees.check("assign", tool_id, holder, account):
             return self._read("assign", issue)
         user = self._user("assign", account.id)
@@ -738,7 +679,7 @@ class GitLabIssueAdapter(ProjectToolAdapter):
                 f"GitLab has no active user named {account.id!r}.",
                 "Give the username of an active GitLab user.",
             )
-        ids: List[JsonValue] = [self._number("assign", user)]
+        ids: List[JsonValue] = [user.id]
         written = self._put("assign", tool_id, {"assignee_ids": ids})
         self.logger.info("Assigned issue %s to %s.", tool_id, account.id)
         return self._read("assign", written)
@@ -768,10 +709,10 @@ class GitLabIssueAdapter(ProjectToolAdapter):
         """
         username = handle.strip().lstrip("@")
         user = self._user("find_account", username) if username else None
-        account = self.reader.account_of(user) if user is not None else None
-        if account is None:
+        if user is None:
             self.logger.warning("No active GitLab user has the username %s.", handle)
             return None
+        account = self.reader.account_of(user)
         self.logger.debug("Found the GitLab user of handle %s.", handle)
         return ToolAccount(id=account.id, display_name=account.display_name, handle=handle.strip())
 
@@ -786,8 +727,7 @@ class GitLabIssueAdapter(ProjectToolAdapter):
             Optional[Degradation]: Always ``None``.
         """
         issue = self._issue("remove_label", tool_id)
-        present = issue.get("labels")
-        if not isinstance(present, list) or label not in present:
+        if label not in issue.labels:
             self.logger.debug("Issue %s has no label %s.", tool_id, label)
             return None
         self._put("remove_label", tool_id, {"remove_labels": label})
@@ -812,9 +752,7 @@ class GitLabIssueAdapter(ProjectToolAdapter):
         for issue in self._issues("file_issue"):
             if self.reader.fingerprint_of(issue) == fingerprint:
                 self.logger.info("Found the issue of fingerprint %s.", fingerprint)
-                return FiledIssue(
-                    tool_id=str(issue.get("iid")), url=str(issue.get("web_url")), fingerprint=fingerprint, kind=kind
-                )
+                return FiledIssue(tool_id=str(issue.iid), url=issue.web_url, fingerprint=fingerprint, kind=kind)
         wanted = labels + [label for label in self._backlog() if label not in labels]
         payload: Dict[str, JsonValue] = {
             "title": title,
@@ -824,11 +762,9 @@ class GitLabIssueAdapter(ProjectToolAdapter):
             self.board.ensure_labels("file_issue", wanted)
             payload["labels"] = self._text_of(wanted)
         path = self.client.project_path("file_issue", "/issues")
-        created = self._object("file_issue", self.client.request("file_issue", "POST", path, body=payload))
+        created = self.client.request("file_issue", "POST", path, GitLabIssue, body=payload)
         self.logger.info("Filed the issue of fingerprint %s.", fingerprint)
-        return FiledIssue(
-            tool_id=str(created.get("iid")), url=str(created.get("web_url")), fingerprint=fingerprint, kind=kind
-        )
+        return FiledIssue(tool_id=str(created.iid), url=created.web_url, fingerprint=fingerprint, kind=kind)
 
     def board_url(self) -> Optional[str]:
         """Give the address of the board, with no call when no project is set and creating nothing.

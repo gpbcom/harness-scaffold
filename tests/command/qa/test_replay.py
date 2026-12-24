@@ -20,8 +20,8 @@ class TestQaReplayCommand:
 
     def _project(self, tmp_path: Path, name: str = "project") -> Path:
         project = tmp_path / name
-        report = FleetContract(ContractName.BUG_REPORT).example()
-        scenario = FleetContract(ContractName.SCENARIO).example()
+        report = FleetContract(ContractName.BUG_REPORT).example().model_dump(mode="json", exclude_unset=True)
+        scenario = FleetContract(ContractName.SCENARIO).example().model_dump(mode="json", exclude_unset=True)
         report["script"] = "qa/scripts/1.4/test_sc_0042.py"
         ledger = project / "qa" / "ledger" / f"{report['fingerprint']}.json"
         scenarios = project / "qa" / "scenarios" / str(scenario["release"]) / f"{scenario['id']}.yaml"
@@ -51,7 +51,9 @@ class TestQaReplayCommand:
         return "\n".join(lines) + "\n"
 
     def _fingerprint(self) -> str:
-        return str(FleetContract(ContractName.BUG_REPORT).example()["fingerprint"])
+        return str(
+            FleetContract(ContractName.BUG_REPORT).example().model_dump(mode="json", exclude_unset=True)["fingerprint"]
+        )
 
     def _ledger(self, project: Path) -> Dict[str, bytes]:
         return {path.name: path.read_bytes() for path in sorted((project / "qa" / "ledger").iterdir())}

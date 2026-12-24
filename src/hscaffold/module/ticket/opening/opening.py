@@ -6,9 +6,6 @@ from os.path import relpath
 from pathlib import Path
 from typing import ClassVar, Dict, List, Optional
 
-# Third-party imports
-from pydantic import JsonValue, ValidationError
-
 # First-party imports
 from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.core.exception.enums import ExitCode
@@ -19,12 +16,10 @@ from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
 from hscaffold.model.module.ticket.draft.draft import TicketDraft
-from hscaffold.model.module.ticket.draft.exception import SEInvalidTicketDraftException
 from hscaffold.model.module.ticket.row.row import RoadmapTicketRow
 from hscaffold.module.document.icon.icon import DocumentIcons
 from hscaffold.module.ticket.agent.agent import TicketAgent
 from hscaffold.module.ticket.exception import (
-    SETicketAgentAnswerInvalid,
     SETicketCheckFailed,
     SETicketItemUnknown,
     SETicketUnspecified,
@@ -164,42 +159,6 @@ class TicketOpening(TicketFlow):
             "specs-folder": specs,
         }
 
-    def _draft(self, answer: Dict[str, JsonValue], ticket_id: str) -> TicketDraft:
-        """Validate the answer of the agent.
-
-        Args:
-            answer (Dict[str, JsonValue]): The JSON object the agent answered.
-            ticket_id (str): The ticket.
-
-        Returns:
-            TicketDraft: The draft.
-
-        Raises:
-            SETicketAgentAnswerInvalid: When the draft is refused.
-
-        Notes:
-            - A list of criteria is written as one bullet per criterion.
-        """
-        data = dict(answer)
-        criteria = data.get("criteria")
-        if isinstance(criteria, list) and all(isinstance(item, str) for item in criteria):
-            data["criteria"] = "\n".join(f"- {item}" for item in criteria)
-        try:
-            return TicketDraft.model_validate(data)
-        except SEInvalidTicketDraftException as error:
-            self.logger.error("The draft of %s is refused: %s.", ticket_id, type(error).__name__)
-            raise SETicketAgentAnswerInvalid(
-                f"The draft of {ticket_id} is refused: {error.cause}", error.action
-            ) from error
-        except ValidationError as error:
-            first = error.errors()[0]
-            field = ".".join(str(part) for part in first["loc"]) or "answer"
-            self.logger.error("The draft of %s is refused in the field %s.", ticket_id, field)
-            raise SETicketAgentAnswerInvalid(
-                f"The draft of {ticket_id} is refused in the field {field}: {first['msg']}.",
-                "Run the command again.",
-            ) from error
-
     def _replace(self, folder: Path, text: str) -> None:
         """Write the page so that ``TICKET.md`` is never half written, keeping an unsound page as rejected.
 
@@ -263,8 +222,9 @@ class TicketOpening(TicketFlow):
         """
         self.logger.debug("Asking the ticket-writer for %s.", row.id)
         agent = TicketAgent(self.root, self.adapter)
-        answer = await agent.ask(config, AgentKind.TICKET_WRITER, row.id, self.prompt_path(), self._values(row, items))
-        return self._draft(answer, row.id)
+        return await agent.ask(
+            config, AgentKind.TICKET_WRITER, row.id, self.prompt_path(), self._values(row, items), TicketDraft
+        )
 
     ############################
     # Publicly Exposed Methods #

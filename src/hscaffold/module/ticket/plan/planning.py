@@ -5,9 +5,6 @@ from logging import Logger, getLogger
 from pathlib import Path
 from typing import ClassVar, Dict, List, Optional, Tuple
 
-# Third-party imports
-from pydantic import JsonValue, ValidationError
-
 # First-party imports
 from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.core.exception.enums import ExitCode
@@ -20,7 +17,6 @@ from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
 from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
 from hscaffold.model.module.ticket.plan.answer.answer import PlanAnswer
-from hscaffold.model.module.ticket.plan.answer.exception import SEInvalidPlanAnswerException
 from hscaffold.model.module.ticket.row.row import RoadmapTicketRow
 from hscaffold.module.ticket.agent.agent import TicketAgent
 from hscaffold.module.ticket.assignee.assignee import TicketAssignee
@@ -145,19 +141,18 @@ class TicketPlanning(TicketFlow):
             "problem": problem,
         }
 
-    def _arrange(self, answer: Dict[str, JsonValue]) -> Tuple[List[PlanTask], List[str], List[str]]:
-        """Validate an answer and arrange its tasks.
+    def _arrange(self, answer: PlanAnswer) -> Tuple[List[PlanTask], List[str], List[str]]:
+        """Arrange the tasks of an answer.
 
         Args:
-            answer (Dict[str, JsonValue]): The JSON object the planner answered.
+            answer (PlanAnswer): The validated answer of the planner.
 
         Returns:
             Tuple[List[PlanTask], List[str], List[str]]: The tasks, one sentence per move and the assumptions.
         """
-        validated = PlanAnswer.model_validate(answer)
-        tasks, moves = PlanArrangement().arrange(validated.tasks)
+        tasks, moves = PlanArrangement().arrange(answer.tasks)
         self.logger.debug("Arranged %d tasks with %d moves.", len(tasks), len(moves))
-        return tasks, moves, validated.assumptions
+        return tasks, moves, answer.assumptions
 
     def _show(self, row: RoadmapTicketRow, folder: Path, plan: TicketPlanFile) -> None:
         """Print the plan view.
@@ -235,14 +230,12 @@ class TicketPlanning(TicketFlow):
         for attempt in range(1, self.ANSWERS_MAX + 1):
             self.logger.debug("Asking the planner of %s, answer %d.", row.id, attempt)
             try:
-                answer = await agent.ask(config, AgentKind.PLANNER, row.id, template, self._values(row, facts, problem))
+                answer = await agent.ask(
+                    config, AgentKind.PLANNER, row.id, template, self._values(row, facts, problem), PlanAnswer
+                )
                 return self._arrange(answer)
-            except (SETicketAgentAnswerInvalid, SEInvalidPlanAnswerException, SEGraphError) as error:
+            except (SETicketAgentAnswerInvalid, SEGraphError) as error:
                 problem = error.cause
-                refusal = error
-            except ValidationError as error:
-                first = error.errors()[0]
-                problem = f"{'.'.join(str(part) for part in first['loc']) or 'answer'}: {first['msg']}."
                 refusal = error
             self.logger.warning("The answer %d of the planner of %s is refused.", attempt, row.id)
         self.logger.error("The planner of %s gave no valid plan.", row.id)

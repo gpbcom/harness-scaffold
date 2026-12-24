@@ -292,7 +292,7 @@ flowchart TD
 8. **Release status.** [`ReleaseStatusRule`](verdict/rule/release/release.py) gives `aborted` to an aborted run, `blocked`
    when a classified S1 bug exists or a persona is `not-usable`, and `pass-with-findings` when a persona is
    `usable-with-workarounds` or the run is degraded. Otherwise the status is `pass`. **A degraded run is never `pass`.**
-   [`VerdictTally`](verdict/rule/tally/tally.py) counts the outcomes by kind and gives the coverage.
+   [`VerdictTally`](verdict/rule/tally/tally.py) counts the outcomes by kind, as one `FindingCount` per kind and rating, and gives the coverage.
 9. **The file is byte-identical.** [`VerdictStore`](verdict/store/store.py) writes `verdicts.json` with sorted keys, two
    spaces of indentation, UTF-8, LF line ends and a final newline. It leaves an existing file with the same bytes untouched,
    so the same inputs give the same bytes on every system.
@@ -423,21 +423,26 @@ otherwise. Every example validates against its schema and loads into its model.
    against it. An unknown ID is refused by the model, so a persona that cites a missing specification never loads.
    Without `known_ids`, the IDs are not checked.
 
+`example()` gives the validated example as its model, a `QaModel`, and `schema()` gives the JSON text of the schema.
+
 ### Example
 
-This snippet runs from the repository root with `PYTHONPATH=src`. It loads the example manifest, then shows the known-IDs
-check refusing it when one of its delivered IDs is missing:
+This snippet runs from the repository root with `PYTHONPATH=src`. It reads the example manifest with its known IDs, then
+shows the known-IDs check refusing it when one of its delivered IDs is missing:
 
 ```python
+from pathlib import Path
+
 from hscaffold.model.module.qa.enums import ContractName
 from hscaffold.module.qa.contract.contract import FleetContract
 
 contract = FleetContract(ContractName.RELEASE_MANIFEST)
-manifest = contract.load(contract.example(), "example", known_ids=["UC-A1-04", "UC-A1-05"])
+example = Path("src/hscaffold/module/qa/contract/example/release-manifest.json")
+manifest = contract.read(example, known_ids=["UC-A1-04", "UC-A1-05"])
 print(manifest.release, manifest.delivers)  # 1.4 ['UC-A1-04']
 
 try:
-    contract.load(contract.example(), "example", known_ids=["UC-A1-05"])
+    contract.read(example, known_ids=["UC-A1-05"])
 except Exception as error:  # the refused manifest raises SEQaContractInvalid
     print(type(error).__name__)  # SEQaContractInvalid
 ```
@@ -455,7 +460,7 @@ of [`core/runnable/`](../../core/runnable/README.md), so it is initialised, run 
 
 | Input | Read by | Role |
 | --- | --- | --- |
-| The specifications of the release | [`SpecSource`](scenario/source/source.py) | The known IDs, and the text of each item of the delta |
+| The specifications of the release | [`SpecSource`](scenario/source/source.py) | The known IDs, and the text of each item of the delta, as one `SpecText` per ID |
 | The release manifest, and the previous one | `ReleaseManifest` through the contract | The items the build delivers, and those it lists as later |
 | The previous specifications | `SpecSource` | Tells which delivered items changed text |
 | The personas | [`ScenarioPersonas`](scenario/persona/persona.py) | The personas that cite an item, offered to its agent |
@@ -740,7 +745,7 @@ qa/
 │   └── schema/      # One JSON Schema per contract
 ├── exception/       # SEQaError and its refusals, qa_errors.py
 ├── persona/         # The personas drawn from the specifications (T8.02)
-│   ├── agent/       # PersonaAgent: the read-only headless run, its retry and its denied reads
+│   ├── agent/       # PersonaAgent: the read-only headless run, its retry and its denied reads, as a PersonaDraw
 │   ├── bundle/      # SpecBundle: the IDs, the checksum and the export of docs/specs
 │   ├── exception/   # SEPersona errors: the module off, the missing specifications, the invalid output
 │   ├── roster/      # PersonaRoster: the validation, the refusals and the stable IDs
@@ -773,7 +778,7 @@ qa/
 │   ├── rule/        # The rules that decide the verdicts
 │   │   ├── persona/ # PersonaVerdictRule: the verdict of each persona
 │   │   ├── release/ # ReleaseStatusRule: the status of the release
-│   │   └── tally/   # VerdictTally: the counts by kind and the coverage
+│   │   └── tally/   # VerdictTally: the counts by kind, as FindingCount models, and the coverage
 │   ├── run/         # JudgeRun: the whole judging of one run
 │   │   └── factory/ # JudgeRunFactory: builds the judging of a run
 │   ├── runner/      # ScriptRunner: the abstract runner that restores and plays a script

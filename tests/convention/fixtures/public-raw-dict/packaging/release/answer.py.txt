@@ -1,0 +1,32 @@
+from __future__ import annotations
+
+# Standard library imports
+from typing import Dict, List, Optional
+
+# Third-party imports
+from pydantic import BaseModel, field_validator
+
+
+class Answer(BaseModel):
+    """An answer and its words."""
+
+    words: List[str]
+
+    @field_validator("words", mode="before")
+    def validate_words(self, value: Dict[str, str]) -> Dict[str, str]:
+        return value
+
+    def __eq__(self, other: object) -> bool:
+        return isinstance(other, Answer) and other.words == self.words
+
+    def _lookup(self) -> Dict[str, int]:
+        return {word: len(word) for word in self.words}
+
+    def counts(self) -> Optional[Dict[str, int]]:
+        return self._lookup() or None
+
+    def longest(self) -> List[str]:
+        return sorted(self.words, key=len, reverse=True)[:1]
+
+    def copied(self) -> Answer:
+        return Answer(words=self.words)

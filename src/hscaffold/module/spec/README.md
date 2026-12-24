@@ -691,7 +691,8 @@ It runs by default in `spec check`, and it is the check of
 and [BR-F4-13](../../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-13-every-persona-and-every-entity-is-used.md).
 
 The check reads the citations of the pages through [`CitationGraph`](usage/graph/graph.py), which lists the IDs each page
-cites and the pages that cite each ID. It judges only the pages of the persona (`u`) and entity (`e`) kinds, and a page
+cites and the pages that cite each ID. Its `citations(document)` gives a list of
+[`CitedLine`](../../model/module/spec/usage/line/line.py), one per citing line, sorted by line. It judges only the pages of the persona (`u`) and entity (`e`) kinds, and a page
 that the [`OutOfScope`](usage/scope/scope.py) rules mark as out of scope is left out. A page is used when a use case
 (`uc`) or a business rule (`br`) cites its ID. [`PageName`](usage/name/name.py) gives the name of each page for its
 finding. When no use case page exists, the check judges nothing. A page whose IDs check fails is left out, and one
@@ -717,7 +718,8 @@ The duplicate check finds two persona pages, or two entity pages, that may descr
 in `spec check`. It writes no file, and the agent it may call never picks an option (D58).
 
 [`CandidatePairs`](duplicate/candidate/candidate.py) finds the candidate pairs, the persona pages first and then the entity
-pages. A pair is a candidate when the two names are equal once case, plural and punctuation are set aside, when one name
+pages. Its `aliases()` gives a list of [`TermAliases`](../../model/module/spec/duplicate/term/term.py), one per glossary
+term, sorted by term. A pair is a candidate when the two names are equal once case, plural and punctuation are set aside, when one name
 is a glossary alias of the other, when two entities share at least 80 % of their fields (`FIELD_SHARE_MIN`, read by
 [`EntityFields`](duplicate/field/field.py)), or when two personas are cited by the same use cases. A persona and an entity
 are never paired. Each candidate is a possible pair. When an AI coding tool is set up, [`DuplicateAgent`](duplicate/agent/agent.py)
@@ -943,7 +945,7 @@ The four flows are:
    overwritten.
 
 The merge of a proposal, the flow that writes, goes in these steps. [`SpecChangePlan`](change/plan/plan.py) computes
-every text first, and [`SpecChangePreview`](change/merge/preview/preview.py) prints one line per file before anything
+every text first, as `SpecChangeText` models, and [`SpecChangePreview`](change/merge/preview/preview.py) prints one line per file before anything
 is written:
 
 ```mermaid
@@ -1005,7 +1007,7 @@ the merge again.
 | | `notices` | The lines a check gives beside its findings, emptied at each `questions` call and shown once by `SpecClarification` |
 | `ContradictionSearch` | `read()`, `write_json(questions)`, `search()` | Read every page of the folder, write the questions as one JSON object, and run the search that the Proposed `spec contradictions` command will call (not wired yet), which returns `SUCCESS` once the pages are read |
 | `ContradictionCheck` | `candidates(tree)`, `adapter_for(config)`, `confirm(tree, config, candidates)`, `finding(tree, candidate)`, `questions(tree, config)` | Find the candidates of the IDs and the values, pick the adapter, have the agent confirm or clear them, build each finding with its four options, and collect the findings |
-| `CitingPairs` | `citations(document)`, `pairs(documents)`, `candidates(documents)` | Read the IDs each line cites, pair the pages that share at least two of them, and build the candidates of the lines whose values differ |
+| `CitingPairs` | `citations(document)`, `pairs(documents)`, `candidates(documents)` | Read the IDs each line cites, as one `LineCitation` per line that cites one, pair the pages that share at least two of them, and build the candidates of the lines whose values differ |
 | `StatementValues` | `of_line(text)`, `differences(first, second)` | Read the values of a line, and pair the values about the same thing that differ |
 | `ContradictionAgent` | `review(candidate, number)` | Ask the AI coding tool whether two statements contradict, with no tool, and read its answer |
 | `GlossaryPage` | `exists()`, `document()`, `rows()`, `exceptions()` | Tell whether the glossary page is a file, read it as a document, read its term rows with their lines, and read the words of its `Exceptions` section. `rows()` raises `SEGlossaryUnreadable` when it has no table of terms |
@@ -1026,6 +1028,7 @@ the merge again.
 | | `declared_entries(config)` | Give the two GUI entries when an interface is declared, none otherwise |
 | | `kinds(kind)` | Make the two copies of the screen kind, one per GUI template |
 | | `kind_for(kind, variant, config)` | Give the screen kind with its template, or raise `SESpecInterfaceMissing` or `SESpecPageRequestInvalid` |
+| `DataModelPages` | `sections(entity)` | Gives one `PageSection` per section of an entity's page (fields, relations and lifecycle), with `None.` for a section with nothing to show, and `write(entities, owner)` writes the pages |
 | `SpecKindCatalog` | `kinds()` | Reads and validates the `spec-kinds` section of `app.yaml`, and refuses two entries that share a code or a prefix |
 | | `find(code)` | Finds a kind by its code, stripped and lower-cased, or raises `SESpecKindUnknown` |
 | `SpecPageNavigation` | `breadcrumb`, `link`, `footer` | Build the breadcrumb, the link to a page and the footer line of a new page |
@@ -1481,7 +1484,7 @@ spec/
 │   ├── proposal/file.py       # SpecChangeProposalFile: the text of a proposal, read, written and edited for its state
 │   ├── creation/creation.py   # SpecChangeCreation: spec change new, with the base digests of the living pages
 │   ├── check/check.py         # SpecChangeCheck: judges a proposal as if merged, and writes nothing
-│   ├── plan/plan.py           # SpecChangePlan: the problems, the stale pages and the texts a merge would write
+│   ├── plan/plan.py           # SpecChangePlan: the problems, the stale pages and the texts a merge would write, one SpecChangeText per file
 │   ├── page/page.py           # SpecChangePage: the body, the digest and the withdrawn status of a page
 │   ├── readme/readme.py       # SpecChangeReadme: the Contents rows of a folder README
 │   ├── tree/tree.py           # SpecChangeTree: the living pages, with the texts a change computes

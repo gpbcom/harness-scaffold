@@ -177,21 +177,21 @@ jobs:
           HSCAFFOLD_RELEASE_SUMS: release/SHA256SUMS
           HSCAFFOLD_RELEASE_URL: ${{ github.server_url }}/${{ github.repository }}/releases/download/${{ needs.plan.outputs.tag }}
           HSCAFFOLD_FORMULA_FOLDER: build/release-manifests/homebrew
-        run: uv run --no-project python packaging/homebrew/formula.py
+        run: uv run --locked --no-dev python packaging/homebrew/formula.py
       - name: winget
         env:
           HSCAFFOLD_ARCHIVE_FOLDER: release
           HSCAFFOLD_ARCHIVE_BASE_URL: ${{ github.server_url }}/${{ github.repository }}/releases/download/${{ needs.plan.outputs.tag }}
           HSCAFFOLD_WINGET_FOLDER: build/release-manifests/winget
           HSCAFFOLD_RELEASE_VERSION: ${{ needs.plan.outputs.version }}
-        run: uv run --no-project python packaging/winget/manifest.py
+        run: uv run --locked --no-dev python packaging/winget/manifest.py
       - name: Scoop
         env:
           HSCAFFOLD_ARCHIVE_FOLDER: release
           HSCAFFOLD_ARCHIVE_BASE_URL: ${{ github.server_url }}/${{ github.repository }}/releases/download/${{ needs.plan.outputs.tag }}
           HSCAFFOLD_SCOOP_BUCKET: build/release-manifests/scoop
           HSCAFFOLD_RELEASE_VERSION: ${{ needs.plan.outputs.version }}
-        run: uv run --no-project python packaging/scoop/manifest.py
+        run: uv run --locked --no-dev python packaging/scoop/manifest.py
       - name: Upload
         uses: actions/upload-artifact@v4
         with:
@@ -418,4 +418,4 @@ jobs:
           HSCAFFOLD_SCOOP_REPOSITORY: ${{ vars.HSCAFFOLD_SCOOP_REPOSITORY }}
           HSCAFFOLD_NEEDS: ${{ toJSON(needs) }}
           HSCAFFOLD_RUN_JOBS: jobs.jsonl
-        run: uv run --no-project python packaging/release/summary.py
+        run: uv run --locked --no-dev python packaging/release/summary.py

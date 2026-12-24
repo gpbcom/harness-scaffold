@@ -18,6 +18,7 @@ from hscaffold.model.core.config.module.config import ModulesConfig
 from hscaffold.model.core.config.pm.config import ProjectManagementConfig
 from hscaffold.model.core.config.project.config import ProjectConfig
 from hscaffold.model.module.setup.interview.answer.answer import InterviewAnswer
+from hscaffold.model.module.setup.interview.answer.carry.carry import AnswerCarry
 from hscaffold.model.module.setup.interview.answer.enums import AnswerState
 from hscaffold.model.module.setup.interview.record.record import InterviewRecord
 from hscaffold.model.module.setup.language.choice.choice import LanguageChoice
@@ -121,21 +122,21 @@ class InterviewAnswers:
             return None
         return HarnessConfigFile().read_data(path)
 
-    def _differing(self, values: Dict[str, JsonValue], data: JsonValue) -> List[str]:
+    def _differing(self, values: Sequence[AnswerCarry], data: JsonValue) -> List[str]:
         """List the keys the file holds with another value.
 
         Args:
-            values (Dict[str, JsonValue]): The values to carry.
+            values (Sequence[AnswerCarry]): The values to carry.
             data (JsonValue): The parsed file.
 
         Returns:
             List[str]: The differing keys, sorted.
         """
         found: List[str] = []
-        for key, value in values.items():
-            present, held = self._held(data, key)
-            if present and held != value:
-                found.append(key)
+        for item in values:
+            present, held = self._held(data, item.key)
+            if present and held != item.value:
+                found.append(item.key)
         self.logger.debug("%d keys differ.", len(found))
         return sorted(found)
 
@@ -231,16 +232,16 @@ class InterviewAnswers:
     # Publicly Exposed Methods #
     ############################
 
-    def values(self, record: InterviewRecord) -> Dict[str, JsonValue]:
+    def values(self, record: InterviewRecord) -> List[AnswerCarry]:
         """Give the harness keys the record's answered answers carry.
 
         Args:
             record (InterviewRecord): The interview record.
 
         Returns:
-            Dict[str, JsonValue]: One entry per key, the list of values for a list section.
+            List[AnswerCarry]: One entry per key in the order first seen, the list of values for a list section.
         """
-        found: Dict[str, JsonValue] = {}
+        found: Dict[str, Union[str, List[str]]] = {}
         lists: Dict[str, List[str]] = {}
         for topic in record.topics:
             for answer in topic.answers:
@@ -256,7 +257,7 @@ class InterviewAnswers:
                 else:
                     found[key] = value
         self.logger.debug("The record carries %d keys.", len(found))
-        return found
+        return [AnswerCarry(key=key, value=value) for key, value in found.items()]
 
     def differences(self, record: InterviewRecord, folder: Path) -> List[str]:
         """List the carried keys the folder's harness.yaml holds with another value.
@@ -297,10 +298,10 @@ class InterviewAnswers:
         data = self._saved_data(folder)
         differing = self._differing(values, data)
         todo: Dict[str, JsonValue] = {}
-        for key, value in values.items():
-            present, _ = self._held(data, key)
-            if not present or (key in differing and key in overwrite):
-                todo[key] = value
+        for item in values:
+            present, _ = self._held(data, item.key)
+            if not present or (item.key in differing and item.key in overwrite):
+                todo[item.key] = item.model_dump(mode="json")["value"]
         left = [key for key in differing if key not in todo]
         if todo:
             HarnessConfigFile().write_keys(todo, folder / self.CONFIG_FILE)

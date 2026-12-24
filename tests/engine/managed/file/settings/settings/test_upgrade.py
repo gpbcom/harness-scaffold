@@ -16,32 +16,42 @@ from hscaffold.engine.managed.file.settings.settings import SettingsFile
 
 
 class TestSettingsFileUpgrade:
-    def test_reading_an_absent_file_gives_an_empty_object(self, tmp_path: Path) -> None:
-        assert SettingsFile().read(tmp_path / "settings.json") == {}
+    def test_an_absent_file_is_read_as_an_empty_object(self, tmp_path: Path) -> None:
+        path = tmp_path / "settings.json"
+        assert SettingsFile().upgrade(path, {}) is True
+        assert json.loads(path.read_text(encoding="utf-8")) == {}
 
     @pytest.mark.parametrize("text", ["not json", "", "[1, 2]", '"text"', "3", "null"])
-    def test_reading_something_that_is_no_json_object_is_refused(self, tmp_path: Path, text: str) -> None:
+    def test_a_file_that_is_no_json_object_is_refused_and_left_unchanged(
+        self, tmp_path: Path, harness: Dict[str, JsonValue], text: str
+    ) -> None:
         path = tmp_path / "settings.json"
         path.write_text(text, encoding="utf-8")
         with pytest.raises(SESettingsFileUnparsable):
-            SettingsFile().read(path)
+            SettingsFile().upgrade(path, harness)
+        assert path.read_text(encoding="utf-8") == text
 
-    def test_reading_a_folder_in_place_of_the_file_is_refused(self, tmp_path: Path) -> None:
+    def test_a_folder_in_place_of_the_file_is_refused(self, tmp_path: Path, harness: Dict[str, JsonValue]) -> None:
         path = tmp_path / "settings.json"
         path.mkdir()
         with pytest.raises(SESettingsFileUnreadable):
-            SettingsFile().read(path)
+            SettingsFile().upgrade(path, harness)
+        assert list(path.iterdir()) == []
 
-    def test_reading_a_file_that_is_not_utf_8_is_refused(self, tmp_path: Path) -> None:
+    def test_a_file_that_is_not_utf_8_is_refused_and_left_unchanged(
+        self, tmp_path: Path, harness: Dict[str, JsonValue]
+    ) -> None:
         path = tmp_path / "settings.json"
         path.write_bytes(b"\xff\xfe\x00")
         with pytest.raises(SESettingsFileUnreadable):
-            SettingsFile().read(path)
+            SettingsFile().upgrade(path, harness)
+        assert path.read_bytes() == b"\xff\xfe\x00"
 
-    def test_reading_gives_the_object_of_the_file(self, tmp_path: Path, team: Dict[str, JsonValue]) -> None:
+    def test_an_upgrade_keeps_the_object_of_the_file(self, tmp_path: Path, team: Dict[str, JsonValue]) -> None:
         path = tmp_path / "settings.json"
         path.write_text(json.dumps(team), encoding="utf-8")
-        assert SettingsFile().read(path) == team
+        SettingsFile().upgrade(path, {})
+        assert json.loads(path.read_text(encoding="utf-8")) == team
 
     def test_the_text_is_indented_by_two_spaces_and_ends_with_one_newline(self) -> None:
         text = SettingsFile().to_text({"a": {"b": 1}})
@@ -98,7 +108,7 @@ class TestSettingsFileUpgrade:
     ) -> None:
         path = tmp_path / "a" / "b" / "settings.json"
         assert SettingsFile().upgrade(path, harness) is True
-        assert SettingsFile().read(path) == harness
+        assert json.loads(path.read_text(encoding="utf-8")) == harness
         assert path.read_text(encoding="utf-8") == SettingsFile().to_text(harness)
 
     def test_an_unparsable_file_is_refused_and_left_unchanged(
@@ -118,7 +128,7 @@ class TestSettingsFileUpgrade:
         settings = SettingsFile()
         settings.upgrade(path, harness)
         assert settings.uninstall(path, harness) is True
-        assert settings.read(path) == team
+        assert json.loads(path.read_text(encoding="utf-8")) == team
 
     def test_uninstalling_deletes_the_file_when_nothing_remains(
         self, tmp_path: Path, harness: Dict[str, JsonValue]

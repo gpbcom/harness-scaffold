@@ -28,6 +28,7 @@ class NotionStandIn:
         self.pages: Dict[str, Dict[str, JsonValue]] = {}
         self.calls: List[Tuple[str, str]] = []
         self.headers: List[Dict[str, str]] = []
+        self.bodies: List[Dict[str, JsonValue]] = []
         self.rate_limited: int = 0
         self.server_errors: int = 0
         self.forbidden_moves: Dict[str, List[str]] = {}

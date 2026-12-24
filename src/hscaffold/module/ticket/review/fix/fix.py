@@ -12,6 +12,7 @@ from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
 from hscaffold.model.engine.orchestrator.worktree.handoff.enums import HandoffStatus
 from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
 from hscaffold.model.module.ticket.review.finding.finding import ReviewFinding
+from hscaffold.model.module.ticket.review.owner.owner import TaskFindings
 from hscaffold.module.ticket.done.check.check import DoneCheck
 from hscaffold.module.ticket.review.exception import SETicketReviewFixFailed
 from hscaffold.module.ticket.run.integration.integration import TicketIntegration
@@ -84,14 +85,14 @@ class ReviewFixRound:
     # Publicly Exposed Methods #
     ############################
 
-    def owners(self, findings: List[ReviewFinding]) -> Dict[str, List[ReviewFinding]]:
+    def owners(self, findings: List[ReviewFinding]) -> List[TaskFindings]:
         """Group the findings by the first task in plan order that owns their file.
 
         Args:
             findings (List[ReviewFinding]): The blocking findings.
 
         Returns:
-            Dict[str, List[ReviewFinding]]: The findings of each owning task id.
+            List[TaskFindings]: The findings of each owning task, in plan order.
         """
         grouped: Dict[str, List[ReviewFinding]] = {}
         for finding in findings:
@@ -104,7 +105,7 @@ class ReviewFixRound:
                 continue
             grouped.setdefault(owner, []).append(finding)
         self.logger.debug("The findings go to %d owners.", len(grouped))
-        return grouped
+        return [TaskFindings(task_id=task.id, findings=grouped[task.id]) for task in self.tasks if task.id in grouped]
 
     async def fix(self, findings: List[ReviewFinding]) -> List[str]:
         """Send the findings to their owners, integrate the fixes and run the done check.
@@ -120,7 +121,7 @@ class ReviewFixRound:
             SETicketReviewFixFailed: When a worker does not hand off, a fix is refused or the done report has not
                 passed.
         """
-        grouped = self.owners(findings)
+        grouped = {item.task_id: item.findings for item in self.owners(findings)}
         fixed: List[str] = []
         for task in self.tasks:
             if task.id not in grouped:
@@ -143,11 +144,12 @@ class ReviewFixRound:
                 )
             fixed.append(task.id)
             self.logger.info("The task %s fixed its findings.", task.id)
-        refused = await self.integration.integrate(fixed) if fixed else {}
+        refused = await self.integration.integrate(fixed) if fixed else []
         if refused:
             self.logger.error("The fixes of %s were refused.", self.ticket_id)
             raise SETicketReviewFixFailed(
-                f"The fixes of {', '.join(refused)} changed files outside their tasks.", self.ACTION
+                f"The fixes of {', '.join(entry.task for entry in refused)} changed files outside their tasks.",
+                self.ACTION,
             )
         report = await self.done.check(self.ticket_id)
         if not report.passed:

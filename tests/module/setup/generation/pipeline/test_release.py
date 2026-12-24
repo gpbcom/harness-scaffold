@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path, PurePosixPath
-from typing import Dict, List, Optional, Sequence, Tuple, Union
+from typing import Dict, List, Optional, Sequence, Union
 
 import pytest
 import yaml
@@ -13,6 +13,7 @@ from hscaffold.extension.pack.pack import LanguagePack
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.file.enums import ManagedFileKind
 from hscaffold.model.extension.pack.ci.step.step import CiStep
+from hscaffold.model.module.setup.generation.raw.file.file import RawFile
 from hscaffold.module.board.release.document.document import ReleaseDocuments
 from hscaffold.module.setup.generation.pipeline.render import PipelineRender
 from tests.module.setup.generation.pipeline.step_pack import StepPack
@@ -51,7 +52,7 @@ class TestPipelineRelease:
 
     def _tool_lines(self, host: str, packs_list: Optional[Sequence[LanguagePack]] = None) -> List[str]:
         packs = StandInPackSet(packs_list if packs_list is not None else self._tool_packs())
-        texts, _ = PipelineRender(AdapterLookup(), packs).render(self._config(host))
+        texts = {file.path: file.text for file in PipelineRender(AdapterLookup(), packs).render(self._config(host))}
         (text,) = texts.values()
         marker = {"github": "  release:", "gitlab": "\nrelease:", "bitbucket": "name: Release"}[host]
         return text[text.index(marker) :].splitlines()
@@ -60,7 +61,7 @@ class TestPipelineRelease:
         step = CiStep(name="check", arguments=["make", "test"], tool_versions={}, working_folder=".")
         return [StepPack("alpha", [step]), StepPack("beta", [step])]
 
-    def _render(self, host: str) -> Tuple[Dict[str, str], Dict[str, Tuple[str, str, ManagedFileKind]]]:
+    def _render(self, host: str) -> List[RawFile]:
         return PipelineRender(AdapterLookup(), StandInPackSet(self._packs())).render(self._config(host))
 
     def _variables(self, entry: Dict[str, JsonValue]) -> List[Dict[str, JsonValue]]:
@@ -70,9 +71,9 @@ class TestPipelineRelease:
         return [variable for variable in found if isinstance(variable, dict)]
 
     def _text(self, host: str) -> str:
-        texts, _ = self._render(host)
-        assert len(texts) == 1
-        return next(iter(texts.values()))
+        rendered = self._render(host)
+        assert len(rendered) == 1
+        return rendered[0].text
 
     def _document(self, host: str) -> Dict[Union[str, bool], JsonValue]:
         loaded = yaml.safe_load(self._text(host))
@@ -108,9 +109,9 @@ class TestPipelineRelease:
 
     @pytest.mark.parametrize("host", ["github", "gitlab", "bitbucket"])
     def test_each_host_still_gives_one_path_with_its_origin(self, host: str) -> None:
-        texts, origins = self._render(host)
-        assert list(texts) == [self.PATHS[host]]
-        assert origins == {self.PATHS[host]: (host, "pipeline/ci.yml", ManagedFileKind.CI)}
+        rendered = self._render(host)
+        origins = [(file.path, file.tool, file.template, file.kind) for file in rendered]
+        assert origins == [(self.PATHS[host], host, "pipeline/ci.yml", ManagedFileKind.CI)]
 
     def test_the_github_release_job_needs_every_pack_job_and_runs_on_dispatch_only(self) -> None:
         document = self._document("github")

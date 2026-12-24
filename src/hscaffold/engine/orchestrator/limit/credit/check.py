@@ -207,13 +207,13 @@ class CreditCheck:
         return self.root
 
     @property
-    def waiting(self) -> Dict[str, CreditWait]:
+    def waiting(self) -> List[CreditWait]:
         """Give the waits of this check's tasks that wait now.
 
         Returns:
-            Dict[str, CreditWait]: A copy of the waits, by task id.
+            List[CreditWait]: A copy of the waits, in the order the tasks first waited.
         """
-        return dict(self.waits)
+        return list(self.waits.values())
 
     def try_take(self, provider: str, task: str, share: CreditShare) -> Union[CreditGrant, CreditWait]:
         """Try once to take a share of the provider's budget.

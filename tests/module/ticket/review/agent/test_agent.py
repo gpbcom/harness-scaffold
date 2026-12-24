@@ -11,12 +11,14 @@ import pytest
 from pydantic import JsonValue
 
 # First-party imports
+from hscaffold.core.config.app.file import AppConfigFile
 from hscaffold.core.config.file import HarnessConfigFile
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.extension.adapter.ai.run.enums import AgentKind, AgentTier, AgentTool
 from hscaffold.model.module.ticket.review.answer.answer import ReviewAnswer
 from hscaffold.model.module.ticket.review.enums import FindingSeverity, ReviewDecision, ReviewMode
 from hscaffold.model.module.ticket.review.finding.finding import ReviewFinding
+from hscaffold.model.module.ticket.review.placeholder.placeholder import ReviewPlaceholders
 from hscaffold.module.ticket.agent.agent import TicketAgent
 from hscaffold.module.ticket.exception import SETicketToolMissing
 from hscaffold.module.ticket.review.agent.agent import ReviewAgent
@@ -142,21 +144,45 @@ class TestReviewAgent:
         with pytest.raises(SETicketToolMissing):
             asyncio.run(ReviewAgent(tmp_path).review(config, "T9.01", ReviewMode.FULL, "", [], []))
 
-    def test_values_holds_exactly_the_placeholder_keys(self, tmp_path: Path) -> None:
+    def test_values_holds_exactly_the_placeholders(self, tmp_path: Path) -> None:
         values = ReviewAgent(tmp_path).values("T9.01", self.DIFF, [self.ASSUMPTION], [self._finding()])
-        assert set(values) == {"ticket", "ticket-file", "diff", "assumptions", "findings"}
-        assert values["ticket"] == "T9.01"
-        assert values["ticket-file"] == "docs/tickets/T9.01/TICKET.md"
-        assert values["diff"] == self.DIFF
-        assert values["assumptions"] == f"- {self.ASSUMPTION}"
-        assert values["findings"].startswith("- ")
-        assert "src/a.py" in values["findings"]
-        assert "OPEN-MARKER" in values["findings"]
+        assert isinstance(values, ReviewPlaceholders)
+        assert set(ReviewPlaceholders.model_fields) == {"ticket", "ticket_file", "diff", "assumptions", "findings"}
+        assert values.ticket == "T9.01"
+        assert values.ticket_file == "docs/tickets/T9.01/TICKET.md"
+        assert values.diff == self.DIFF
+        assert values.assumptions == f"- {self.ASSUMPTION}"
+        assert values.findings.startswith("- ")
+        assert "src/a.py" in values.findings
+        assert "OPEN-MARKER" in values.findings
 
     def test_values_writes_none_when_there_is_nothing_to_list(self, tmp_path: Path) -> None:
         values = ReviewAgent(tmp_path).values("T9.01", "", [], [])
-        assert values["assumptions"] == "None."
-        assert values["findings"] == "None."
+        assert values.diff == ""
+        assert values.assumptions == "None."
+        assert values.findings == "None."
+
+    @pytest.mark.parametrize(
+        ("mode", "file", "findings"),
+        [
+            (ReviewMode.FULL, "full.md", "None."),
+            (ReviewMode.CONFIRM, "confirm.md", "- src/a.py: OPEN-MARKER"),
+        ],
+    )
+    def test_the_prompt_is_the_template_filled_with_each_placeholder(
+        self, tmp_path: Path, mode: ReviewMode, file: str, findings: str
+    ) -> None:
+        _, adapter = self._review(tmp_path, [APPROVE], mode)
+        expected = (AppConfigFile().templates(*ReviewAgent.TEMPLATE_OWNER) / file).read_text(encoding="utf-8")
+        for name, value in (
+            ("ticket", "T9.01"),
+            ("ticket-file", "docs/tickets/T9.01/TICKET.md"),
+            ("diff", self.DIFF),
+            ("assumptions", f"- {self.ASSUMPTION}"),
+            ("findings", findings),
+        ):
+            expected = expected.replace("{{" + name + "}}", value)
+        assert adapter.requests[0].prompt.strip() == expected.strip()
 
     def test_the_template_files_are_the_two_review_templates(self) -> None:
         assert (ReviewAgent.TEMPLATE_OWNER, ReviewAgent.FULL_FILE, ReviewAgent.CONFIRM_FILE) == (

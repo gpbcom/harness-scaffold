@@ -36,8 +36,9 @@ def a_journal(
     digests = JournalResumePlanner().task_digests(plan)
     chosen = list(states) if states else [PENDING] * len(plan)
     tasks: List[Dict[str, JsonValue]] = []
-    for task_id, state in zip(digests, chosen, strict=True):
-        task: Dict[str, JsonValue] = {"id": task_id, "digest": digests[task_id], "state": state.value}
+    for entry, state in zip(digests, chosen, strict=True):
+        task_id = entry.id
+        task: Dict[str, JsonValue] = {"id": task_id, "digest": entry.digest, "state": state.value}
         if state == RUNNING:
             task["started"] = "2026-12-03T09:12:00Z"
         if state in (HANDED_OFF, INTEGRATED):
@@ -99,14 +100,15 @@ class TestJournalResumePlanner:
 
     def test_only_the_handed_off_tasks_are_listed_with_their_patch(self) -> None:
         journal = a_journal(a_plan("a", "b", "c", "d"), [INTEGRATED, HANDED_OFF, RUNNING, HANDED_OFF])
-        assert JournalResumePlanner().pending_handoffs(journal) == {
-            "K2": "pending/K2.patch",
-            "K4": "pending/K4.patch",
-        }
+        pending = JournalResumePlanner().pending_handoffs(journal)
+        assert [(task.id, task.handoff) for task in pending] == [
+            ("K2", "pending/K2.patch"),
+            ("K4", "pending/K4.patch"),
+        ]
 
     def test_no_handed_off_task_gives_no_pending_hand_off(self) -> None:
         journal = a_journal(a_plan("a", "b"), [INTEGRATED, PENDING])
-        assert JournalResumePlanner().pending_handoffs(journal) == {}
+        assert JournalResumePlanner().pending_handoffs(journal) == []
 
     def test_the_same_plan_with_another_key_order_has_no_changed_task(self) -> None:
         plan = a_plan("a", "b")

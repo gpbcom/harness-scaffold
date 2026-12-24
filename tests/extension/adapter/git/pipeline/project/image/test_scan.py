@@ -37,7 +37,7 @@ def config_of(host: str, pipeline: Dict[str, JsonValue]) -> HarnessConfig:
 
 
 def render_text(host: str, pipeline: Dict[str, JsonValue]) -> str:
-    (text,) = PipelineRender().render(config_of(host, pipeline))[0].values()
+    (text,) = [file.text for file in PipelineRender().render(config_of(host, pipeline))]
     return text
 
 

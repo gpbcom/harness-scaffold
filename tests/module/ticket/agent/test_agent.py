@@ -2,17 +2,19 @@ from __future__ import annotations
 
 # Standard library imports
 import asyncio
+import logging
 from pathlib import Path
-from typing import Dict
 
 # Third-party imports
 import pytest
-from pydantic import JsonValue
+from pydantic import ValidationError
 
 # First-party imports
 from hscaffold.engine.orchestrator.run.agent.exception import SEAgentUnavailable
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.extension.adapter.ai.run.enums import AgentKind, AgentTier, AgentTool
+from hscaffold.model.module.ticket.draft.draft import TicketDraft
+from hscaffold.model.module.ticket.draft.exception import SETicketDraftInvalidDelivers
 from hscaffold.module.ticket.agent.agent import TicketAgent
 from hscaffold.module.ticket.exception import SETicketAgentAnswerInvalid, SETicketToolMissing
 from tests.engine.orchestrator.run.agent.stand_in_ai_tool import StandInAiToolAdapter
@@ -29,22 +31,22 @@ class TestTicketAgent:
         config: HarnessConfig,
         template: Path,
         kind: AgentKind = AgentKind.PLANNER,
-    ) -> Dict[str, JsonValue]:
+    ) -> TicketDraft:
         agent = TicketAgent(root, adapter)
-        return asyncio.run(agent.ask(config, kind, "T9.01", template, dict(self.VALUES)))
+        return asyncio.run(agent.ask(config, kind, "T9.01", template, dict(self.VALUES), TicketDraft))
 
-    def test_the_json_object_the_agent_prints_is_returned(
+    def test_the_json_object_the_agent_prints_is_returned_as_the_model_asked_for(
         self, tmp_path: Path, config: HarnessConfig, template: Path
     ) -> None:
-        adapter = StandInAiToolAdapter(script='print(\'{"status": "done", "title": "A title"}\')')
+        adapter = StandInAiToolAdapter(script=RecordingAdapter.DRAFT_SCRIPT)
         answer = self._ask(tmp_path, adapter, config, template)
-        assert answer == {"status": "done", "title": "A title"}
+        assert answer == TicketDraft(delivers="- The models.", criteria="- They validate.")
 
     def test_the_agent_receives_the_filled_template(
         self, tmp_path: Path, config: HarnessConfig, template: Path, echo_script: str
     ) -> None:
         answer = self._ask(tmp_path, StandInAiToolAdapter(script=echo_script), config, template)
-        assert "Write the plan of T9.01 with TOPIC-MARKER." in str(answer["prompt"])
+        assert "Write the plan of T9.01 with TOPIC-MARKER." in answer.delivers
 
     @pytest.mark.parametrize(
         ("kind", "tier"),
@@ -88,12 +90,71 @@ class TestTicketAgent:
             self._ask(tmp_path, adapter, config, template)
         assert "SECRET-MARKER" not in f"{raised.value} {raised.value.cause} {raised.value.action}"
 
+    def test_an_answer_the_model_refuses_gives_the_cause_and_action_of_its_error(
+        self, tmp_path: Path, config: HarnessConfig, template: Path
+    ) -> None:
+        adapter = StandInAiToolAdapter(script='print(\'{"delivers": "", "criteria": "- They validate."}\')')
+        with pytest.raises(SETicketAgentAnswerInvalid) as raised:
+            self._ask(tmp_path, adapter, config, template)
+        error = raised.value.__cause__
+        assert isinstance(error, SETicketDraftInvalidDelivers)
+        assert raised.value.cause == f"The {AgentKind.PLANNER.value} answer of T9.01 is refused: {error.cause}"
+        assert raised.value.action == error.action
+
+    @pytest.mark.parametrize(
+        ("script", "field", "message"),
+        [
+            ('print(\'{"delivers": "SECRET-MARKER"}\')', "criteria", "Field required"),
+            (
+                'print(\'{"delivers": "d", "criteria": "c", "colour": "SECRET-MARKER"}\')',
+                "colour",
+                "Extra inputs are not permitted",
+            ),
+        ],
+        ids=["a-missing-field", "an-unknown-key"],
+    )
+    def test_an_answer_pydantic_refuses_names_the_field_without_quoting_the_answer(
+        self, tmp_path: Path, config: HarnessConfig, template: Path, script: str, field: str, message: str
+    ) -> None:
+        with pytest.raises(SETicketAgentAnswerInvalid) as raised:
+            self._ask(tmp_path, StandInAiToolAdapter(script=script), config, template)
+        assert isinstance(raised.value.__cause__, ValidationError)
+        assert field in raised.value.cause
+        assert message in raised.value.cause
+        assert "SECRET-MARKER" not in f"{raised.value.cause} {raised.value.action}"
+
+    @pytest.mark.parametrize(
+        ("script", "error_name"),
+        [
+            ('print(\'{"delivers": ["SECRET-MARKER"], "criteria": "c"}\')', "SETicketDraftInvalidDelivers"),
+            ('print(\'{"delivers": "SECRET-MARKER"}\')', "ValidationError"),
+        ],
+        ids=["a-model-error", "a-pydantic-error"],
+    )
+    def test_a_refused_answer_is_logged_at_error_with_the_type_of_the_error_only(
+        self,
+        tmp_path: Path,
+        config: HarnessConfig,
+        template: Path,
+        caplog: pytest.LogCaptureFixture,
+        script: str,
+        error_name: str,
+    ) -> None:
+        caplog.set_level(logging.DEBUG)
+        with pytest.raises(SETicketAgentAnswerInvalid):
+            self._ask(tmp_path, StandInAiToolAdapter(script=script), config, template)
+        records = [record for record in caplog.records if record.name == TicketAgent.__module__]
+        assert any(record.levelno == logging.ERROR and error_name in record.getMessage() for record in records)
+        assert all("SECRET-MARKER" not in record.getMessage() for record in records)
+
     def test_no_tool_in_the_configuration_and_no_adapter_is_refused(
         self, tmp_path: Path, config_without_tools: HarnessConfig, template: Path
     ) -> None:
         agent = TicketAgent(tmp_path)
         with pytest.raises(SETicketToolMissing):
-            asyncio.run(agent.ask(config_without_tools, AgentKind.PLANNER, "T9.01", template, dict(self.VALUES)))
+            asyncio.run(
+                agent.ask(config_without_tools, AgentKind.PLANNER, "T9.01", template, dict(self.VALUES), TicketDraft)
+            )
 
     def test_the_adapter_given_is_the_one_used(self, tmp_path: Path, config: HarnessConfig) -> None:
         adapter = StandInAiToolAdapter()

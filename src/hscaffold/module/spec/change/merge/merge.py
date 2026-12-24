@@ -163,7 +163,8 @@ class SpecChangeMerge(SpecChangeFlow):
         lock.acquire()
         try:
             living = SpecCheck(self.roots, folder=self.folder, console=self.console).read()
-            current = SpecChangePlan(self.roots, self.folder).texts(proposal, living)
+            planned = SpecChangePlan(self.roots, self.folder).texts(proposal, living)
+            current = {item.path: item.text for item in planned}
             differing = self._differing(previewed, current)
             if differing:
                 for name in differing:
@@ -245,7 +246,8 @@ class SpecChangeMerge(SpecChangeFlow):
         ended = self._confirmed()
         if ended is not None:
             return ended
-        if not self._write(ticket, proposal, checker.texts):
+        previewed = {item.path: item.text for item in checker.texts}
+        if not self._write(ticket, proposal, previewed):
             return ExitCode.FAILURE
         if SpecCheck(self.roots, folder=self.folder, console=self.console).check() != ExitCode.SUCCESS:
             self.console.line(LineKind.WARNING, self.ARCHIVE_ADVICE)

@@ -22,7 +22,8 @@
 > [`engine/orchestrator/`](../../../engine/orchestrator/README.md). The models of the agent run itself (request,
 > result, output) are not here: they are in the adapters' models, `model/extension/adapter/ai/run/`. T5.24 adds
 > `FixBlocker` and `FixRouting`, the blocking problems routed to the owners of their files, and `AgentEndCause`, the
-> cause of an agent run that ends without its result, with their exceptions.
+> cause of an agent run that ends without its result, with their exceptions. T7.05 adds `AgentRoute`, the tool one agent
+> kind is routed to, with its exceptions.
 
 ## 📑 Table of contents
 
@@ -43,6 +44,7 @@ rule asks. It imports only `hscaffold.model` and `hscaffold.core.exception`, and
 
 | Folder | Entity | Holds |
 | --- | --- | --- |
+| [`routing/route/`](routing/route/route.py) | `AgentRoute` | The tool one agent kind of a run is routed to: its kind and the name of its tool, with its own exceptions |
 | [`run/graph/task/`](run/graph/task/task.py) | `PlanTask`, with `AgentRole` in [`run/graph/enums.py`](run/graph/enums.py) | One task of a plan's graph: its id, its agent, its dependencies, its files, its brief and how it is accepted. `AgentRole` is `code`, `tests` or `other` |
 | [`run/command/result/`](run/command/result/result.py) | `FixedCommandResult`, with `FixedCommandStatus` in [`run/command/enums.py`](run/command/enums.py) | The evidence of one fixed command: its argument list, its exit code and its output. Its status is `done` for the code 0, else `failed` |
 | [`run/journal/`](run/journal/README.md) | `RunJournal`, `JournalTask`, `JournalTaskState` | The journal of a run, its own README |
@@ -138,6 +140,10 @@ classDiagram
     class GitAction {
         <<enumeration>>
     }
+    class AgentRoute {
+        +AgentKind kind
+        +str tool
+    }
     class PlanTask {
         +str id
         +str title
@@ -162,6 +168,7 @@ classDiagram
         <<enumeration>>
     }
     FixedCommandResult --> FixedCommandStatus
+    AgentRoute ..> AgentKind : the kind it is routed for
     Handoff --> HandoffStatus
     GitRefusal --> GitAction
     IntegrationResult ..> Handoff : integrates the hand-offs of one wave
@@ -231,10 +238,20 @@ Each family of exceptions derives from its model's base, which derives from `SEI
 | `GitRefusal` | `task` | `str` | required | An identifier |
 | `GitRefusal` | `action` | `GitAction` | required | `commit`, `merge`, `push`, `rebase`, `reset` or `stash` |
 | `GitRefusal` | `at` | `datetime` | required | Timezone-aware, kept in UTC |
+| `AgentRoute` | `kind` | `AgentKind` | required | An agent kind, or its string value |
+| `AgentRoute` | `tool` | `str` | required | Stripped, non-empty |
 
 ### The exceptions
 
 Each model has a base that derives from `SEInvalidModelException` and one subclass per refused field or rule. The credit, journal and progress exceptions are in their own READMEs.
+
+[`routing/route/exception/agent_route_exceptions.py`](routing/route/exception/agent_route_exceptions.py):
+
+| Exception | Raised when |
+| --- | --- |
+| `SEInvalidAgentRouteException` | An invalid AgentRoute is provided. |
+| `SEAgentRouteInvalidKind` | The rule is broken: Must be one of the agent kind values. |
+| `SEAgentRouteInvalidTool` | The rule is broken: Must be a non-empty string. |
 
 [`run/command/result/exception/fixed_command_result_exceptions.py`](run/command/result/exception/fixed_command_result_exceptions.py):
 
@@ -326,6 +343,8 @@ orchestrator/
 ├── __init__.py                        # Package marker, no code
 ├── limit/
 │   └── credit/                        # The credit models: budget, policy, share, grant, hold, wait (own README)
+├── routing/
+│   └── route/                         # AgentRoute: the tool one agent kind is routed to, with exception/
 ├── fix/
 │   ├── blocker/                       # FixBlocker: one blocking problem, with its file, line and text, with exception/
 │   └── routing/                       # FixRouting: the blockers of one fix round per owner, with exception/

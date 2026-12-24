@@ -29,7 +29,7 @@ class TestSettingsFileReport:
         path = tmp_path / ".claude" / "settings.json"
         settings = SettingsFile()
         settings.upgrade(path, harness)
-        data = settings.read(path)
+        data = json.loads(path.read_text(encoding="utf-8"))
         data["permissions"] = {"deny": []}
         path.write_text(json.dumps(data), encoding="utf-8")
         report = settings.key_report(tmp_path, RELATIVE, harness)

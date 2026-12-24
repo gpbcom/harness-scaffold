@@ -17,7 +17,7 @@ from hscaffold.module.qa.contract.contract import FleetContract
 
 def a_scenario() -> QaScenario:
     """Give the example scenario of the contract, with two fixtures and a clock."""
-    data = FleetContract(ContractName.SCENARIO).example()
+    data = FleetContract(ContractName.SCENARIO).example().model_dump(mode="json", exclude_unset=True)
     data["fixtures"] = ["company-small", "work-order-closed"]
     return QaScenario.model_validate(data)
 

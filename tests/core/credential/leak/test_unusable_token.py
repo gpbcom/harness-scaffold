@@ -19,6 +19,7 @@ from hscaffold.model.core.credential.enums import CredentialName
 from hscaffold.model.core.credential.token.token import CredentialToken
 from hscaffold.model.extension.adapter.git.exception import SEGitHostUnauthorizedError
 from hscaffold.model.extension.adapter.pm.exception import SEProjectToolUnauthorizedError
+from hscaffold.model.extension.adapter.pm.linear.answer.viewer.viewer import LinearViewerAnswer
 from tests.core.credential.keyring.stand_in_keyring import StandInKeyring
 
 
@@ -46,7 +47,7 @@ class TestUnusableToken:
             ),
             (
                 CredentialName.LINEAR,
-                lambda store, site: LinearGraphqlClient(site, store).execute("check", "Q", "q", {}),
+                lambda store, site: LinearGraphqlClient(site, store).execute("check", "Q", "q", {}, LinearViewerAnswer),
                 SEProjectToolUnauthorizedError,
             ),
             (

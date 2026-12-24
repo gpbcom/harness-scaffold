@@ -330,6 +330,29 @@ class GitHubAdapter(GitHostAdapter):
         self.logger.info("Merged the pull request %d.", number)
         return self.get_pull_request(number)
 
+    def _protection_body(self, rules: BranchProtection) -> Dict[str, JsonValue]:
+        """Build the body of the call that sets the protection of a branch.
+
+        Args:
+            rules (BranchProtection): The rules to set.
+
+        Returns:
+            Dict[str, JsonValue]: The body.
+        """
+        self.logger.debug("Building the protection body of %s.", rules.branch)
+        contexts: List[JsonValue] = list(rules.required_checks)
+        status_checks: JsonValue = {"strict": True, "contexts": contexts} if contexts else None
+        reviews: JsonValue = (
+            {"required_approving_review_count": rules.required_approvals} if rules.required_approvals else None
+        )
+        return {
+            "required_status_checks": status_checks,
+            "enforce_admins": True,
+            "required_pull_request_reviews": reviews,
+            "restrictions": None,
+            "allow_force_pushes": rules.force_push_allowed,
+        }
+
     def _set_branch_protection(self, branch: str, rules: BranchProtection) -> Optional[Degradation]:
         """Set the protection of one branch.
 
@@ -342,7 +365,7 @@ class GitHubAdapter(GitHostAdapter):
         """
         operation = "set_branch_protection"
         path = f"{self._repository(operation)}/branches/{quote(branch, safe='/')}/protection"
-        self.client.request(operation, "PUT", path, body=self.answer.protection_body(rules))
+        self.client.request(operation, "PUT", path, body=self._protection_body(rules))
         if rules.signed_commits:
             self.logger.debug("Requiring signed commits on %s.", branch)
             self.client.request(operation, "POST", f"{path}/required_signatures")

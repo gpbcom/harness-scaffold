@@ -23,6 +23,7 @@ from hscaffold.model.core.file.enums import ManagedFileKind
 from hscaffold.model.core.file.template.template import Template
 from hscaffold.model.engine.managed.file.file import ManagedFile
 from hscaffold.model.engine.managed.override.report import OverrideReport
+from hscaffold.model.module.setup.generation.raw.file.file import RawFile
 from hscaffold.module.board.issue.form.form import IssueFormRender
 from hscaffold.module.rule.render.render import RuleRender
 from hscaffold.module.setup.generation.pack.set import PackSet
@@ -152,14 +153,13 @@ class ScopeRender:
         """
         if not self._has_pipeline():
             return
-        pipeline_texts, pipeline_origins = PipelineRender(self.lookup, self.packs).render(config)
-        texts.update(pipeline_texts)
-        origins.update(pipeline_origins)
-        self.logger.debug("Refreshed %d pipeline files.", len(pipeline_texts))
-        form_texts, form_origins = IssueFormRender(self.lookup).render(config)
-        texts.update(form_texts)
-        origins.update(form_origins)
-        self.logger.debug("Refreshed %d issue forms.", len(form_texts))
+        pipeline = PipelineRender(self.lookup, self.packs).render(config)
+        self.logger.debug("Refreshed %d pipeline files.", len(pipeline))
+        forms = IssueFormRender(self.lookup).render(config)
+        self.logger.debug("Refreshed %d issue forms.", len(forms))
+        for file in [*pipeline, *forms]:
+            texts[file.path] = file.text
+            origins[file.path] = (file.tool, file.template, file.kind)
 
     def _raw(
         self, config: HarnessConfig, chosen: Optional[AiToolScope]
@@ -199,7 +199,7 @@ class ScopeRender:
     # Publicly Exposed Methods #
     ############################
 
-    def render_raw(self, config: HarnessConfig, chosen: Optional[AiToolScope] = None) -> Dict[str, str]:
+    def render_raw(self, config: HarnessConfig, chosen: Optional[AiToolScope] = None) -> List[RawFile]:
         """Render every managed file of the scope, before any override is merged.
 
         Args:
@@ -207,14 +207,18 @@ class ScopeRender:
             chosen (Optional[AiToolScope]): The scope the person chose, if any.
 
         Returns:
-            Dict[str, str]: The rendered text of each managed file, by path.
+            List[RawFile]: Each managed file with its rendered text and its origin, sorted by path.
 
         Notes:
             - Nothing is written.
         """
-        texts, _ = self._raw(config, chosen)
-        self.logger.debug("Rendered %d raw files for scope %s.", len(texts), self.scope.value)
-        return texts
+        texts, origins = self._raw(config, chosen)
+        rendered: List[RawFile] = []
+        for path in sorted(texts):
+            tool, template_id, kind = origins[path]
+            rendered.append(RawFile(path=path, text=texts[path], tool=tool, template=template_id, kind=kind))
+        self.logger.debug("Rendered %d raw files for scope %s.", len(rendered), self.scope.value)
+        return rendered
 
     def render(
         self, config: HarnessConfig, chosen: Optional[AiToolScope] = None
@@ -230,7 +234,7 @@ class ScopeRender:
                 by path, and the report of the merge.
         """
         texts, origins = self._raw(config, chosen)
-        report = OverrideFolder(self.scope_root, comment_styles=self.packs.comment_styles(config)).merge_all(texts)
+        report = self.packs.overrides(config, self.scope_root).merge_all(texts)
         files: List[Tuple[ManagedFile, bytes]] = []
         for path in sorted(origins):
             tool, template_id, kind = origins[path]

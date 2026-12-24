@@ -17,6 +17,7 @@ class TestPackageWingetScoopWorkflow:
         "packaging/freeze/**",
         "packaging/winget/**",
         "packaging/scoop/**",
+        "src/hscaffold/model/core/packaging/**",
         "pyproject.toml",
         "uv.lock",
         ".github/workflows/package-winget-scoop.yml",
@@ -165,8 +166,8 @@ class TestPackageWingetScoopWorkflow:
     @pytest.mark.parametrize(
         "script",
         [
-            "uv run --no-project python packaging/winget/manifest.py",
-            "uv run --no-project python packaging/scoop/manifest.py",
+            "uv run --no-sync python packaging/winget/manifest.py",
+            "uv run --no-sync python packaging/scoop/manifest.py",
         ],
     )
     def test_the_manifests_step_runs_both_scripts(self, steps: List[Step], script: str) -> None:
@@ -184,8 +185,8 @@ class TestPackageWingetScoopWorkflow:
         "part",
         [
             "build/tampered",
-            "uv run --no-project python packaging/winget/manifest.py",
-            "uv run --no-project python packaging/scoop/manifest.py",
+            "uv run --no-sync python packaging/winget/manifest.py",
+            "uv run --no-sync python packaging/scoop/manifest.py",
         ],
     )
     def test_the_tampered_step_changes_a_copy_and_runs_both_scripts(self, steps: List[Step], part: str) -> None:

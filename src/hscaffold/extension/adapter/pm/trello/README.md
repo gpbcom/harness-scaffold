@@ -151,6 +151,11 @@ With no board name set, every operation below but `describe` makes no call: thos
 `TrelloReader` has `find_board`, `ensure_board`, `require_board`, `lists`, `labels`, `label_ids`, `members`, `body_of`,
 `values_of`, `with_body` and `with_values`. `TrelloApi` has `request` and `permissions`.
 
+`lists` returns the board's lists as `ToolColumn` models, and `labels` returns its labels as `ToolLabel` models
+([`model/extension/adapter/pm/tool/`](../../../../model/extension/adapter/pm/tool/)). `members`
+returns the board's members as `ToolAccount` models. The context of one operation, the columns, the members and the
+labels together, is read once and passed on as these three typed lists, never as a dictionary.
+
 ### Credentials, limits, paging and retries
 
 | Topic | What the code does |

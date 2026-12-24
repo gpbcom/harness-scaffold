@@ -5,13 +5,14 @@ import json
 import re
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, Dict, List, Optional, Tuple, Type
+from typing import ClassVar, Dict, List, Optional, Tuple, Type, TypeVar
 
 # Third-party imports
-from pydantic import JsonValue
+from pydantic import JsonValue, ValidationError
 
 # First-party imports
 from hscaffold.core.credential.store import CredentialStore
+from hscaffold.core.exception import SEInvalidModelException
 from hscaffold.extension.adapter.http.pm import ProjectToolClient
 from hscaffold.model.core.credential.enums import CredentialName
 from hscaffold.model.extension.adapter.pm.exception import (
@@ -20,6 +21,11 @@ from hscaffold.model.extension.adapter.pm.exception import (
     SEProjectToolUnauthorizedError,
     SEProjectToolUnreachableError,
 )
+from hscaffold.model.extension.adapter.pm.github.answer.answer import GitHubAnswer
+from hscaffold.model.extension.adapter.pm.model import PmModel
+
+AnswerT = TypeVar("AnswerT", bound=GitHubAnswer)
+ResourceT = TypeVar("ResourceT", bound=PmModel)
 
 
 class GitHubApiClient(ProjectToolClient):
@@ -39,6 +45,10 @@ class GitHubApiClient(ProjectToolClient):
         RATE_ACTION (ClassVar[str]): What a person does about a rate limit.
         QUERY_OPERATION (ClassVar[str]): The operation that the error of a missing document names.
         QUERY_SUFFIX (ClassVar[str]): The suffix of the file of a GraphQL document.
+        BAD_ANSWER_CAUSE (ClassVar[str]): The cause of an answer whose data the answer model refuses.
+        BAD_ANSWER_ACTION (ClassVar[str]): What a person does about an answer of an unexpected shape.
+        NOT_OBJECT_CAUSE (ClassVar[str]): The cause of a REST answer that is no JSON object.
+        NOT_LIST_CAUSE (ClassVar[str]): The cause of a REST answer that is no JSON array of objects.
         graphql_url (str): The address of the GraphQL endpoint.
         folder (Path): The folder of the GraphQL documents, one file per operation.
         granted_scopes (Optional[List[str]]): The scopes of the token, from the last answer, None when it names none.
@@ -58,6 +68,10 @@ class GitHubApiClient(ProjectToolClient):
     RATE_ACTION: ClassVar[str] = "Wait a while, then try again."
     QUERY_OPERATION: ClassVar[str] = "query"
     QUERY_SUFFIX: ClassVar[str] = ".graphql"
+    BAD_ANSWER_CAUSE: ClassVar[str] = "GitHub answered {name} with data of an unexpected shape ({kind})."
+    BAD_ANSWER_ACTION: ClassVar[str] = "Try again later, and report it if it lasts."
+    NOT_OBJECT_CAUSE: ClassVar[str] = "GitHub answered {method} {path} with no JSON object."
+    NOT_LIST_CAUSE: ClassVar[str] = "GitHub answered GET {path} with no JSON array of objects."
 
     def __init__(
         self,
@@ -262,6 +276,33 @@ class GitHubApiClient(ProjectToolClient):
             raise self._unsupported(failure[0], operation, failure[1], failure[2])
         return payload
 
+    def _built(self, operation: str, name: str, answer: Type[ResourceT], value: JsonValue) -> ResourceT:
+        """Build the resource of one REST answer object, ignoring the keys its model does not read.
+
+        Args:
+            operation (str): The adapter operation.
+            name (str): The method and path of the request, as errors name them.
+            answer (Type[ResourceT]): The model of the resource.
+            value (JsonValue): The answer object.
+
+        Returns:
+            ResourceT: The resource.
+
+        Raises:
+            SEProjectToolRefusedError: When the model refuses the object.
+        """
+        try:
+            built = answer.model_validate(value, extra="ignore")
+        except (ValidationError, SEInvalidModelException) as error:
+            raise self._unsupported(
+                SEProjectToolRefusedError,
+                operation,
+                self.BAD_ANSWER_CAUSE.format(name=name, kind=type(error).__name__),
+                self.BAD_ANSWER_ACTION,
+            ) from error
+        self.logger.debug("Read a %s of %s.", answer.__name__, name)
+        return built
+
     ############################
     # Publicly Exposed Methods #
     ############################
@@ -299,20 +340,21 @@ class GitHubApiClient(ProjectToolClient):
         self.logger.debug("Found %d GraphQL documents.", len(names))
         return names
 
-    def graphql(self, operation: str, name: str, variables: Dict[str, JsonValue]) -> Dict[str, JsonValue]:
-        """Run one GraphQL document.
+    def graphql(self, operation: str, answer: Type[AnswerT], variables: Dict[str, JsonValue]) -> AnswerT:
+        """Run the GraphQL document of an answer model.
 
         Args:
             operation (str): The adapter operation that errors and logs name, such as ``move_item``.
-            name (str): The operation name of the document, such as ``Viewer``.
+            answer (Type[AnswerT]): The model of the answer, whose ``DOCUMENT`` names the document.
             variables (Dict[str, JsonValue]): The variables of the document.
 
         Returns:
-            Dict[str, JsonValue]: The ``data`` object of the answer.
+            AnswerT: The ``data`` object of the answer.
 
         Raises:
-            SEProjectToolError: When the answer holds an error or no data.
+            SEProjectToolError: When the answer holds an error, no data, or data the model refuses.
         """
+        name = answer.DOCUMENT
         body: Dict[str, JsonValue] = {
             "query": self.document(name),
             "variables": variables,
@@ -325,21 +367,74 @@ class GitHubApiClient(ProjectToolClient):
             failure = (SEProjectToolRefusedError, f"GitHub answered {name} with no data.", "Try again later.")
         if failure is not None:
             raise self._unsupported(failure[0], operation, failure[1], failure[2])
+        try:
+            built = answer.model_validate(data)
+        except (ValidationError, SEInvalidModelException) as error:
+            raise self._unsupported(
+                SEProjectToolRefusedError,
+                operation,
+                self.BAD_ANSWER_CAUSE.format(name=name, kind=type(error).__name__),
+                self.BAD_ANSWER_ACTION,
+            ) from error
         self.logger.debug("GitHub answered %s.", name)
-        return data if isinstance(data, dict) else {}
+        return built
 
-    def rest(self, operation: str, method: str, path: str, body: Optional[Dict[str, JsonValue]] = None) -> JsonValue:
-        """Call one REST endpoint.
+    def rest(
+        self,
+        operation: str,
+        method: str,
+        path: str,
+        answer: Type[ResourceT],
+        body: Optional[Dict[str, JsonValue]] = None,
+    ) -> ResourceT:
+        """Call one REST endpoint that answers one resource.
 
         Args:
             operation (str): The adapter operation that errors and logs name.
             method (str): The HTTP method.
             path (str): The path, starting with ``/repos/``.
+            answer (Type[ResourceT]): The model of the resource.
             body (Optional[Dict[str, JsonValue]]): The JSON body, None for none.
 
         Returns:
-            JsonValue: The parsed answer, None when it is empty.
+            ResourceT: The resource.
+
+        Raises:
+            SEProjectToolRefusedError: When the answer is no JSON object, or the model refuses it.
         """
         payload = self._call(operation, method, self.address + path, body)
         self.logger.debug("GitHub answered %s %s.", method, path)
-        return payload
+        if not isinstance(payload, dict):
+            raise self._unsupported(
+                SEProjectToolRefusedError,
+                operation,
+                self.NOT_OBJECT_CAUSE.format(method=method, path=path),
+                self.BAD_ANSWER_ACTION,
+            )
+        return self._built(operation, f"{method} {path}", answer, payload)
+
+    def rest_list(self, operation: str, path: str, answer: Type[ResourceT]) -> List[ResourceT]:
+        """Read the resources that one ``GET`` lists.
+
+        Args:
+            operation (str): The adapter operation that errors and logs name.
+            path (str): The path, starting with ``/repos/``.
+            answer (Type[ResourceT]): The model of each resource.
+
+        Returns:
+            List[ResourceT]: The resources, in the order of the answer.
+
+        Raises:
+            SEProjectToolRefusedError: When the answer is no JSON array of objects, or the model refuses an entry.
+        """
+        payload = self._call(operation, "GET", self.address + path, None)
+        if not isinstance(payload, list) or not all(isinstance(entry, dict) for entry in payload):
+            raise self._unsupported(
+                SEProjectToolRefusedError,
+                operation,
+                self.NOT_LIST_CAUSE.format(path=path),
+                self.BAD_ANSWER_ACTION,
+            )
+        found = [self._built(operation, f"GET {path}", answer, entry) for entry in payload]
+        self.logger.debug("GitHub listed %d entries for GET %s.", len(found), path)
+        return found

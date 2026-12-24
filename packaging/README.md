@@ -144,13 +144,13 @@ flowchart LR
 2. **The archives are checked.** `uvx twine check --strict dist/*` checks the long description and the metadata that
    PyPI reads, and [`metadata.py`](pypi/metadata.py) checks what the archives hold: the name, the licence, the
    `Requires-Python` bound, the `hscaffold` console script and its target, the `Project-URL` labels and the licence file
-   in both archives.
+   in both archives. It reads the headers and the console scripts as `MetadataHeader` and `ConsoleScript` models.
 3. **The install matrix runs.** The `package-pypi.yml` workflow of [`.github/workflows/`](../.github/workflows/package-pypi.yml)
    installs the wheel with `uv tool install` and with `pipx install` on Windows, macOS and Linux. On Python 3.10 the
    install must fail, and [`sample.py`](pypi/sample.py) writes a throw-away language pack, which the workflow installs
    beside the tool with `--with`, or with `pipx inject`.
 4. **The environment is read.** [`environment.py`](pypi/environment.py) finds the interpreter of the tool's environment
-   and runs the registry listing with it, to check that the sample pack is listed.
+   and runs the registry listing with it, to check that the sample pack is listed. The listing is read as `KindListing` models.
 5. **The index is asked.** [`index.py`](pypi/index.py) asks the JSON API of the index whether the version already exists,
    and writes the answer to the step summary and the workflow outputs. An existing version is skipped.
 6. **The package is published.** The workflow uploads to the test index, then installs from it, and uploads to PyPI only
@@ -163,7 +163,7 @@ Build and check the package locally, from the repository root:
 ```bash
 uv build --out-dir dist
 uvx twine check --strict dist/*
-uv run --no-project python packaging/pypi/metadata.py
+uv run --locked --no-dev python packaging/pypi/metadata.py
 ```
 
 Once the package is installed, the `hscaffold` command is on the path with `uv tool install` or `pipx install`. The
@@ -272,18 +272,22 @@ flowchart LR
     validate --> install[winget or Scoop installs hscaffold]
 ```
 
-1. **The scripts read the environment.** Both scripts run by path with `uv run --no-project python`, and read the same
+1. **The scripts read the environment.** Both scripts import the packaging models of `hscaffold` and run by path with `uv run --locked --no-dev python`
+   (the Windows workflow runs them with `uv run --no-sync python`, in the environment its freeze steps installed),
+   and read the same
    variables: `HSCAFFOLD_ARCHIVE_FOLDER` is the folder of the archive (`build/archive` by default),
    `HSCAFFOLD_ARCHIVE_BASE_URL` the address of the folder that serves it, which must be set or the script stops,
    `HSCAFFOLD_RELEASE_VERSION` the version (read from the archive name when unset). `HSCAFFOLD_WINGET_FOLDER` gives the
    winget output folder (`build/winget`), and `HSCAFFOLD_SCOOP_BUCKET` the Scoop bucket folder (`build/scoop/bucket`)
    ([`winget/manifest.py`](winget/manifest.py), [`scoop/manifest.py`](scoop/manifest.py)).
 2. **Winget writes three files.** [`WingetManifest`](winget/manifest.py) writes the files of `Gpbcom.HarnessScaffold`
-   (Proposed identifier): the version file, the installer file, and the locale file for `en-US`. The installer is a
+   (Proposed identifier): the version file, the installer file, and the locale file for `en-US`. Each file is a
+   `WingetFile` model. The installer is a
    `zip` (`InstallerType: zip`) whose nested portable program is `hscaffold.exe`, and it points to the archive by its
    address. It sets `ArchiveBinariesDependOnPath: true`, so that winget adds the install folder to the path instead of
    making a symlink: the frozen program needs its DLLs and `lib/` beside it, which a symlink would hide.
-3. **Scoop writes one file.** [`ScoopManifest`](scoop/manifest.py) writes `hscaffold.json` in the bucket folder. Its
+3. **Scoop writes one file.** [`ScoopManifest`](scoop/manifest.py) writes `hscaffold.json` in the bucket folder from a
+   `ScoopDocument` model, made of a `ScoopArchitecture` and a `ScoopInstaller`. Its
    `architecture` entry for 64 bit holds the archive's address and hash, an `extract_dir` named after the archive, and
    `bin` names `hscaffold.exe`. The bucket file name is Proposed, as the specifications do not settle it.
 4. **The hash is taken from the archive.** Each script reads the archive's bytes and writes their SHA-256: upper case
@@ -321,7 +325,7 @@ flowchart LR
    a printed line ([REQ-T08-03](../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
 4. **The summary is written.** [`summary.py`](release/summary.py) (`ReleaseSummary`) writes the channel table, which
    says how each channel installs the version, and one sentence for each job that failed or was cancelled, to the
-   standard output and the step summary.
+   standard output and the step summary. The state of each channel is a `ChannelState` model.
 
 ### The classes and entry scripts
 
@@ -332,11 +336,11 @@ flowchart LR
 | `BuildArchive` | [`build_archive.py`](freeze/build_archive.py) | `name()` gives `hscaffold-<version>-<os>-<arch>` from the system and the machine, `suffix()` gives `.zip` on Windows and `.tar.gz` elsewhere, and `write()` packs the build into `build/archive/` after checking it holds a `LICENSE` file |
 | `hscaffold_entry.py` | [`hscaffold_entry.py`](freeze/hscaffold_entry.py) | Has no class: its `__main__` block calls `HscaffoldCommand.main()`, so the frozen `hscaffold` is the console script |
 | `RegistryListingEntry` | [`registry_listing_entry.py`](freeze/registry_listing_entry.py) | `listing()` gives the sorted names of every kind of the registry, keyed by the kind's value (and raises `SERegistryDuplicateNameError` when two packages declare one name for one kind), `text()` renders it as one JSON line with sorted keys, and the static `main()` configures the logs on stderr, so that standard output holds the listing alone, and writes it. It imports no target: it only reads the entry points |
-| `WingetManifest` | [`winget/manifest.py`](winget/manifest.py) | Writes the three winget files of `Gpbcom.HarnessScaffold` (version, installer as a zip with a nested `hscaffold.exe`, locale) into `build/winget`, with the SHA-256 of the archive taken from its bytes. `HSCAFFOLD_ARCHIVE_BASE_URL` is required |
-| `ScoopManifest` | [`scoop/manifest.py`](scoop/manifest.py) | Writes `hscaffold.json` into `build/scoop/bucket`, with the archive's address and its lower-case SHA-256 under the 64 bit architecture |
-| `DistributionMetadata` | [`metadata.py`](pypi/metadata.py) | Reads the wheel and the source package that `uv build` wrote to `dist/`, and lists every way their metadata misses what PyPI must receive. Reads the environment variables of its `main()` only through the folder it is given |
+| `WingetManifest` | [`winget/manifest.py`](winget/manifest.py) | Writes the three winget files of `Gpbcom.HarnessScaffold` (version, installer as a zip with a nested `hscaffold.exe`, locale) into `build/winget`, with the SHA-256 of the archive taken from its bytes. Each file is a `WingetFile` model. `HSCAFFOLD_ARCHIVE_BASE_URL` is required |
+| `ScoopManifest` | [`scoop/manifest.py`](scoop/manifest.py) | Writes `hscaffold.json` into `build/scoop/bucket`, with the archive's address and its lower-case SHA-256 under the 64 bit architecture. Its document is a `ScoopDocument` model, with `ScoopArchitecture` and `ScoopInstaller` |
+| `DistributionMetadata` | [`metadata.py`](pypi/metadata.py) | Reads the wheel and the source package that `uv build` wrote to `dist/`, and lists every way their metadata misses what PyPI must receive. Its headers are `MetadataHeader` models and its console scripts `ConsoleScript` models. Reads the environment variables of its `main()` only through the folder it is given |
 | `PackageIndex` | [`index.py`](pypi/index.py) | Asks the JSON API of an index whether one version is published: `HSCAFFOLD_RELEASE_VERSION` is the version, `HSCAFFOLD_PACKAGE_INDEX` the index (PyPI by default), and `GITHUB_OUTPUT` and `GITHUB_STEP_SUMMARY` receive the answer |
-| `ToolEnvironment` | [`environment.py`](pypi/environment.py) | Finds the interpreter of the environment that `uv tool install` or `pipx install` made, and checks the registry listing of that interpreter for a pack. `HSCAFFOLD_TOOL_FOLDER` is the environment's folder, `HSCAFFOLD_EXPECTED_PACK` the pack's name (`throwaway` by default) |
+| `ToolEnvironment` | [`environment.py`](pypi/environment.py) | Finds the interpreter of the environment that `uv tool install` or `pipx install` made, and checks the registry listing of that interpreter for a pack. `HSCAFFOLD_TOOL_FOLDER` is the environment's folder, `HSCAFFOLD_EXPECTED_PACK` the pack's name (`throwaway` by default). Its listing is `KindListing` models |
 | `SamplePack` | [`sample.py`](pypi/sample.py) | Writes the source of a throw-away third-party language pack, a second Python project written at run time and never committed. `HSCAFFOLD_SAMPLE_FOLDER` is the folder to write (`build/sample-pack` by default) |
 | `ChecksumFile` | [`sums.py`](checksums/sums.py) | Writes `SHA256SUMS` for the release folder: one SHA-256 line per archive, wheel and source package. `HSCAFFOLD_RELEASE_FOLDER` is the folder (`release` by default), and `GITHUB_STEP_SUMMARY` receives the answer |
 | `SecretScan` | [`scan.py`](checksums/scan.py) | Searches the release folder, and every member of its archives, for a credential, a token or a private key, and reports each finding by location and kind only. Exit 0 when clean, 1 on a finding, 2 when the folder is missing |
@@ -345,6 +349,20 @@ flowchart LR
 **Why the scripts are loaded by path.** The folder is named `packaging`, which is also the name of a library on the
 Python package index. Nothing imports `packaging` as a package: the set-up and the entry scripts are run as files, so
 that the library is never shadowed. `BundledLicences` reads `importlib.metadata` only for the same reason.
+
+**The models of the scripts.** The data the scripts read and write is typed by Pydantic models, in
+[`src/hscaffold/model/core/packaging/`](../src/hscaffold/model/core/packaging/), one folder per script family. The
+scripts import them and define no dictionary of their own:
+
+| Model | File | Used by |
+| --- | --- | --- |
+| `ChannelState` | [`release/state/state.py`](../src/hscaffold/model/core/packaging/release/state/state.py) | [`release/summary.py`](release/summary.py) |
+| `HomebrewArchive` | [`homebrew/archive/archive.py`](../src/hscaffold/model/core/packaging/homebrew/archive/archive.py) | [`homebrew/formula.py`](homebrew/formula.py) |
+| `WingetFile` | [`winget/file/file.py`](../src/hscaffold/model/core/packaging/winget/file/file.py) | [`winget/manifest.py`](winget/manifest.py) |
+| `ScoopDocument`, `ScoopArchitecture`, `ScoopInstaller` | [`scoop/document/document.py`](../src/hscaffold/model/core/packaging/scoop/document/document.py), [`scoop/architecture/architecture.py`](../src/hscaffold/model/core/packaging/scoop/architecture/architecture.py), [`scoop/installer/installer.py`](../src/hscaffold/model/core/packaging/scoop/installer/installer.py) | [`scoop/manifest.py`](scoop/manifest.py) |
+| `MetadataHeader` | [`pypi/header/header.py`](../src/hscaffold/model/core/packaging/pypi/header/header.py) | [`pypi/metadata.py`](pypi/metadata.py) |
+| `ConsoleScript` | [`pypi/script/script.py`](../src/hscaffold/model/core/packaging/pypi/script/script.py) | [`pypi/metadata.py`](pypi/metadata.py) |
+| `KindListing` | [`freeze/listing/listing.py`](../src/hscaffold/model/core/packaging/freeze/listing/listing.py) | [`pypi/environment.py`](pypi/environment.py) |
 
 ## 🕸️ Code graph
 
@@ -423,15 +441,15 @@ with its address:
 
 ```bash
 HSCAFFOLD_ARCHIVE_FOLDER=build/archive HSCAFFOLD_ARCHIVE_BASE_URL=http://127.0.0.1:8765 \
-  HSCAFFOLD_RELEASE_VERSION=1.0.0 uv run --no-project python packaging/winget/manifest.py
+  HSCAFFOLD_RELEASE_VERSION=1.0.0 uv run --locked --no-dev python packaging/winget/manifest.py
 HSCAFFOLD_ARCHIVE_FOLDER=build/archive HSCAFFOLD_ARCHIVE_BASE_URL=http://127.0.0.1:8765 \
-  HSCAFFOLD_RELEASE_VERSION=1.0.0 uv run --no-project python packaging/scoop/manifest.py
+  HSCAFFOLD_RELEASE_VERSION=1.0.0 uv run --locked --no-dev python packaging/scoop/manifest.py
 ```
 
 The winget files are written to `build/winget/` and the Scoop manifest to `build/scoop/bucket/hscaffold.json`.
 
-The release scripts of [`release/`](release/) run in the pipeline, by path, with `uv run --no-project python` (`push.sh`
-with `bash`). Each one writes its answer to the standard output, its logs to the standard error, and reads its inputs
+The release scripts of [`release/`](release/) run in the pipeline, by path: `plan.py` and `assets.py` with
+`uv run --no-project python`, `summary.py` with `uv run --locked --no-dev python`, and `push.sh` with `bash`. Each one writes its answer to the standard output, its logs to the standard error, and reads its inputs
 from the environment:
 
 | Script | Environment variables | Exit codes |

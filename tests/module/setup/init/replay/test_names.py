@@ -47,13 +47,13 @@ class TestReplayNames:
 
     def test_a_bare_python_id_passes_and_writes_nothing(self, tmp_path: Path) -> None:
         toolchains = a_replay(tmp_path).check_names(self._config())
-        assert list(toolchains) == ["python"]
-        assert toolchains["python"]
+        assert [item.pack_id for item in toolchains] == ["python"]
+        assert toolchains[0].toolchains
         assert list(tmp_path.iterdir()) == []
 
     def test_a_toolchain_the_pack_declares_passes(self, tmp_path: Path) -> None:
         toolchains = a_replay(tmp_path).check_names(self._config(languages=[{"id": "python", "toolchain": "poetry"}]))
-        assert "poetry" in toolchains["python"]
+        assert "poetry" in toolchains[0].toolchains
 
     def test_a_toolchain_the_pack_does_not_declare_is_refused(self, tmp_path: Path) -> None:
         config = self._config(languages=[{"id": "python", "toolchain": "maven"}])
@@ -80,4 +80,4 @@ class TestReplayNames:
     def test_the_git_host_and_the_management_tool_are_not_looked_up(self, tmp_path: Path) -> None:
         replay = a_replay(tmp_path, {RegistryKind.GIT_HOST, RegistryKind.PM_TOOL})
         toolchains = replay.check_names(self._config(host="github", tool="jira"))
-        assert list(toolchains) == ["python"]
+        assert [item.pack_id for item in toolchains] == ["python"]

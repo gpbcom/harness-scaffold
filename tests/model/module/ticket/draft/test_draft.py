@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import Dict, Type
+from typing import Dict, List, Type
 
 # Third-party imports
 import pytest
@@ -69,6 +69,11 @@ class TestTicketDraft:
             ("criteria", "  ", SETicketDraftInvalidCriteria),
             ("criteria", 5, SETicketDraftInvalidCriteria),
             ("criteria", None, SETicketDraftInvalidCriteria),
+            ("criteria", [], SETicketDraftInvalidCriteria),
+            ("criteria", [""], SETicketDraftInvalidCriteria),
+            ("criteria", ["  "], SETicketDraftInvalidCriteria),
+            ("criteria", [5], SETicketDraftInvalidCriteria),
+            ("criteria", ["- One.", 5], SETicketDraftInvalidCriteria),
             ("sections", 5, SETicketDraftInvalidSections),
             ("sections", ["a"], SETicketDraftInvalidSections),
             ("out-of-scope", 5, SETicketDraftInvalidOutOfScope),
@@ -85,6 +90,16 @@ class TestTicketDraft:
 
         with pytest.raises(exception):
             TicketDraft.model_validate(data)
+
+    @pytest.mark.parametrize(
+        ("criteria", "text"),
+        [(["It loads."], "- It loads."), (["It loads.", "It saves."], "- It loads.\n- It saves.")],
+        ids=["one-item", "two-items"],
+    )
+    def test_a_list_of_criteria_is_joined_as_markdown_items(self, criteria: List[str], text: str) -> None:
+        draft = TicketDraft.model_validate({**valid_data(), "criteria": criteria})
+
+        assert draft.criteria == text
 
     def test_rejects_unknown_keys(self) -> None:
         data = valid_data()

@@ -15,8 +15,10 @@ from hscaffold.engine.orchestrator.run.journal.exception import (
     SEJournalPlanInvalid,
     SEJournalUnknownTask,
 )
+from hscaffold.model.engine.orchestrator.run.journal.digest.digest import TaskDigest
 from hscaffold.model.engine.orchestrator.run.journal.enums import JournalTaskState
 from hscaffold.model.engine.orchestrator.run.journal.journal import RunJournal
+from hscaffold.model.engine.orchestrator.run.journal.task.task import JournalTask
 
 
 class JournalResumePlanner:
@@ -128,21 +130,21 @@ class JournalResumePlanner:
         self.logger.debug("Computed a digest of %s.", result)
         return result
 
-    def task_digests(self, tasks: Sequence[Dict[str, JsonValue]]) -> Dict[str, str]:
+    def task_digests(self, tasks: Sequence[Dict[str, JsonValue]]) -> List[TaskDigest]:
         """Compute the digest of each task of a plan.
 
         Args:
             tasks (Sequence[Dict[str, JsonValue]]): The task objects of the plan.
 
         Returns:
-            Dict[str, str]: The digest of each task id, in plan order.
+            List[TaskDigest]: The id and digest of each task, in plan order.
 
         Raises:
             SEJournalPlanInvalid: If an id is missing, empty, not a string or used twice.
         """
         ids = self._check_ids(tasks)
         self.logger.debug("Digesting %d plan tasks one by one.", len(ids))
-        return {task_id: self.digest(task) for task_id, task in zip(ids, tasks, strict=True)}
+        return [TaskDigest(id=task_id, digest=self.digest(task)) for task_id, task in zip(ids, tasks, strict=True)]
 
     def plan_digest(self, tasks: Sequence[Dict[str, JsonValue]]) -> str:
         """Compute the digest of a whole plan.
@@ -176,11 +178,12 @@ class JournalResumePlanner:
         """
         digests = self.task_digests(tasks)
         recorded = {task.id: task.digest for task in journal.tasks}
-        changed = [task_id for task_id, digest in digests.items() if recorded.get(task_id) != digest]
-        changed.extend(task_id for task_id in recorded if task_id not in digests)
+        changed = [entry.id for entry in digests if recorded.get(entry.id) != entry.digest]
+        planned = {entry.id for entry in digests}
+        changed.extend(task_id for task_id in recorded if task_id not in planned)
         if not changed:
             old_order = [task.id for task in journal.tasks]
-            changed = [task_id for position, task_id in enumerate(digests) if old_order[position] != task_id]
+            changed = [entry.id for position, entry in enumerate(digests) if old_order[position] != entry.id]
         self.logger.debug("Found %d changed tasks in the plan.", len(changed))
         return changed
 
@@ -251,21 +254,21 @@ class JournalResumePlanner:
         self.logger.info("Every task of the waves is integrated.")
         return None
 
-    def pending_handoffs(self, journal: RunJournal) -> Dict[str, str]:
-        """Map each handed-off task to its patch.
+    def pending_handoffs(self, journal: RunJournal) -> List[JournalTask]:
+        """List the handed-off tasks that have a patch.
 
         Args:
             journal (RunJournal): The journal of the run.
 
         Returns:
-            Dict[str, str]: The handoff of each handed-off task id, in journal order.
+            List[JournalTask]: The handed-off tasks with a handoff, in journal order.
         """
-        handoffs: Dict[str, str] = {}
+        pending: List[JournalTask] = []
         for task in journal.tasks:
             match task.state:
                 case JournalTaskState.HANDED_OFF if task.handoff:
-                    handoffs[task.id] = task.handoff
+                    pending.append(task)
                 case _:
                     self.logger.debug("The task %s has no pending hand-off.", task.id)
-        self.logger.debug("Found %d pending hand-offs.", len(handoffs))
-        return handoffs
+        self.logger.debug("Found %d pending hand-offs.", len(pending))
+        return pending

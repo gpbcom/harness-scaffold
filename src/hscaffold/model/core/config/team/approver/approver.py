@@ -14,6 +14,7 @@ from hscaffold.model.core.config.team.approver.exception import (
     SETeamApproversInvalidPush,
     SETeamApproversInvalidRelease,
 )
+from hscaffold.model.core.config.team.step.step import ApprovalStep
 
 
 class TeamApprovers(HarnessSection):
@@ -68,10 +69,14 @@ class TeamApprovers(HarnessSection):
     # Publicly Exposed Methods #
     ############################
 
-    def by_kind(self) -> Dict[str, List[str]]:
+    def by_kind(self) -> List[ApprovalStep]:
         """List the approving roles by kind of step.
 
         Returns:
-            Dict[str, List[str]]: The roles of ``plan``, ``push`` and ``release``, in that order.
+            List[ApprovalStep]: The roles of ``plan``, ``push`` and ``release``, in that order.
         """
-        return {"plan": self.plan, "push": self.push, "release": self.release}
+        return [
+            ApprovalStep(kind="plan", roles=self.plan),
+            ApprovalStep(kind="push", roles=self.push),
+            ApprovalStep(kind="release", roles=self.release),
+        ]

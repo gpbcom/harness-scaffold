@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, Dict, List, Mapping, Optional, Set, Tuple
+from typing import ClassVar, Dict, List, Mapping, Optional, Sequence, Set, Tuple
 
 # First-party imports
 from hscaffold.model.module.lifecycle.change.change import FileChange
@@ -12,6 +12,7 @@ from hscaffold.model.module.lifecycle.change.enums import ChangeKind
 from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
 from hscaffold.model.module.spec.change.item.item import SpecChangeItem
 from hscaffold.model.module.spec.change.proposal.proposal import SpecChangeProposal
+from hscaffold.model.module.spec.change.text.text import SpecChangeText
 from hscaffold.model.module.spec.id.id import SpecId
 from hscaffold.model.module.spec.kind.kind import SpecKind
 from hscaffold.module.spec.change.page.page import SpecChangePage
@@ -407,7 +408,7 @@ class SpecChangePlan:
         self.logger.info("Found %d stale pages for %s.", len(found), proposal.ticket)
         return found
 
-    def texts(self, proposal: SpecChangeProposal, tree: SpecTree) -> Dict[Path, str]:
+    def texts(self, proposal: SpecChangeProposal, tree: SpecTree) -> List[SpecChangeText]:
         """Compute the whole new text of every file the merge writes.
 
         Args:
@@ -415,8 +416,8 @@ class SpecChangePlan:
             tree (SpecTree): The living specifications.
 
         Returns:
-            Dict[Path, str]: The text of each file by absolute path: the pages, the neighbours whose footer changes,
-                the READMEs, and the records of IDs last.
+            List[SpecChangeText]: The text of each file with its absolute path: the pages, the neighbours whose footer
+                changes, the READMEs, and the records of IDs last.
 
         Notes:
             - **Call it only when ``problems`` is empty.**
@@ -433,14 +434,16 @@ class SpecChangePlan:
             self._add_one(planned, tree, computed, records)
         computed.update(records)
         self.logger.info("Computed %d texts for %s.", len(computed), proposal.ticket)
-        return computed
+        return [SpecChangeText(path=path, text=text) for path, text in computed.items()]
 
-    def changes(self, proposal: SpecChangeProposal, texts: Mapping[Path, str], tree: SpecTree) -> List[FileChange]:
+    def changes(
+        self, proposal: SpecChangeProposal, texts: Sequence[SpecChangeText], tree: SpecTree
+    ) -> List[FileChange]:
         """List the files the merge writes.
 
         Args:
             proposal (SpecChangeProposal): The proposal.
-            texts (Mapping[Path, str]): The texts of ``texts``.
+            texts (Sequence[SpecChangeText]): The texts of ``texts``.
             tree (SpecTree): The living specifications.
 
         Returns:
@@ -449,7 +452,8 @@ class SpecChangePlan:
         """
         removed: Set[Path] = {tree.holders(spec_id)[0].path for spec_id in proposal.removed if tree.holders(spec_id)}
         found: List[FileChange] = []
-        for path in texts:
+        for item in texts:
+            path = item.path
             relative = path.relative_to(self.roots.project).as_posix()
             if path in removed:
                 found.append(FileChange(path=relative, kind=ChangeKind.REMOVED, reason=self.WITHDRAWN_REASON))

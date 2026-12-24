@@ -14,6 +14,7 @@ from pydantic import ValidationError
 from hscaffold.core.file.text.text import TextFile
 from hscaffold.model.module.ticket.timing.call.call import AgentCall
 from hscaffold.model.module.ticket.timing.call.exception import SEInvalidAgentCallException
+from hscaffold.model.module.ticket.timing.total.total import AgentTotal
 from hscaffold.module.document.heading.heading import DocumentHeading
 from hscaffold.module.ticket.progress.progress import TicketProgressFile
 from hscaffold.module.ticket.timing.exception import SETicketTimingUnreadable
@@ -236,45 +237,38 @@ class TicketTimings:
         self.logger.debug("Read %d calls from %s.", len(calls), self.path)
         return calls
 
-    def totals(self, calls: Sequence[AgentCall]) -> Dict[str, Optional[Dict[str, int]]]:
-        """Sum the tokens of each agent.
+    def totals(self, calls: Sequence[AgentCall]) -> List[AgentTotal]:
+        """Sum the calls, the whole seconds and the tokens of each agent.
 
         Args:
             calls (Sequence[AgentCall]): The calls.
 
         Returns:
-            Dict[str, Optional[Dict[str, int]]]: Per agent, in sorted order, the summed tokens per model, or ``None``
-                as soon as one of its calls has tokens that are not known.
+            List[AgentTotal]: One total per agent, sorted by agent, its duration the sum of ``int(call.duration_s)``
+                and its tokens ``None`` as soon as one of its calls has tokens that are not known.
         """
-        sums: Dict[str, Optional[Dict[str, int]]] = {}
+        found: List[AgentTotal] = []
         for agent in sorted({call.agent for call in calls}):
-            total: Optional[Dict[str, int]] = {}
-            for call in calls:
-                if call.agent != agent:
-                    continue
-                if call.tokens is None or total is None:
-                    total = None
+            own = [call for call in calls if call.agent == agent]
+            tokens: Optional[Dict[str, int]] = {}
+            for call in own:
+                if call.tokens is None or tokens is None:
+                    tokens = None
                     continue
                 for model, count in call.tokens.items():
-                    total[model] = total.get(model, 0) + count
-            sums[agent] = total
-        self.logger.debug("Summed the tokens of %d agents.", len(sums))
-        return sums
-
-    def durations(self, calls: Sequence[AgentCall]) -> Dict[str, int]:
-        """Sum the whole seconds of each agent.
-
-        Args:
-            calls (Sequence[AgentCall]): The calls.
-
-        Returns:
-            Dict[str, int]: Per agent, in sorted order, the sum of ``int(call.duration_s)``.
-        """
-        sums = {agent: 0 for agent in sorted({call.agent for call in calls})}
-        for call in calls:
-            sums[call.agent] += int(call.duration_s)
-        self.logger.debug("Summed the durations of %d agents.", len(sums))
-        return sums
+                    tokens[model] = tokens.get(model, 0) + count
+            found.append(
+                AgentTotal.model_validate(
+                    {
+                        "agent": agent,
+                        "calls": len(own),
+                        "duration_s": sum(int(call.duration_s) for call in own),
+                        "tokens": tokens,
+                    }
+                )
+            )
+        self.logger.debug("Summed the calls of %d agents.", len(found))
+        return found
 
     def section(self, calls: Sequence[AgentCall]) -> str:
         """Write the section.
@@ -293,11 +287,8 @@ class TicketTimings:
                 f"| {call.ended.strftime(self.MOMENT_FORMAT)} | {int(call.duration_s)} | {self._cell(call.tokens)} |"
             )
         lines.extend(["", self.TOTALS_HEADER, self.TOTALS_SEPARATOR])
-        durations = self.durations(calls)
-        totals = self.totals(calls)
-        for agent in durations:
-            count = len([call for call in calls if call.agent == agent])
-            lines.append(f"| {agent} | {count} | {durations[agent]} | {self._cell(totals[agent])} |")
+        for total in self.totals(calls):
+            lines.append(f"| {total.agent} | {total.calls} | {total.duration_s} | {self._cell(total.tokens)} |")
         self.logger.debug("Wrote a section of %d calls.", len(ordered))
         return TextFile.LINE_END.join(lines) + TextFile.LINE_END
 

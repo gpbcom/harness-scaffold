@@ -10,6 +10,7 @@ import pytest
 
 # First-party imports
 from hscaffold.core.exception.enums import ExitCode
+from hscaffold.model.module.spec.change.text.text import SpecChangeText
 from hscaffold.module.spec.change.exception import (
     SESpecChangeFormatOff,
     SESpecChangeNotOpen,
@@ -120,7 +121,8 @@ class TestCheck:
         assert flow.proposal is not None
         assert flow.tree is not None
         assert project.path(CheckProject.RULE_ONE) in [document.path for document in flow.tree.pages()]
-        assert flow.texts != {}
+        assert all(isinstance(item, SpecChangeText) for item in flow.texts)
+        assert project.path(CheckProject.RULE_ONE) in [item.path for item in flow.texts]
 
     def test_a_proposal_with_a_problem_is_not_judged_true(self, tmp_path: Path) -> None:
         project = ChangeProject(tmp_path)

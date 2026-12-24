@@ -1,12 +1,13 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import Dict, Optional, Union
+from typing import Optional
 
 # Third-party imports
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator, model_validator
 
 # First-party imports
+from hscaffold.model.core.config.language.config import LanguageConfig
 from hscaffold.model.module.setup.language.choice.exception import (
     SELanguageChoiceInvalidEntry,
     SELanguageChoiceInvalidId,
@@ -93,12 +94,10 @@ class LanguageChoice(BaseModel):
     # Publicly Exposed Methods #
     ############################
 
-    def entry(self) -> Union[str, Dict[str, str]]:
+    def to_config(self) -> LanguageConfig:
         """Give the entry of ``languages`` in harness.yaml.
 
         Returns:
-            Union[str, Dict[str, str]]: The id when the toolchain is the default, else ``{id, toolchain}``.
+            LanguageConfig: The entry, written back as the bare id when the toolchain is the default.
         """
-        if self.toolchain is None:
-            return self.id
-        return {"id": self.id, "toolchain": self.toolchain}
+        return LanguageConfig(id=self.id, toolchain=self.toolchain)

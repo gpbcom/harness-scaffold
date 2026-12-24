@@ -8,6 +8,7 @@ from typing import ClassVar, Dict, List, Optional, Sequence, Set, Tuple
 # First-party imports
 from hscaffold.model.module.spec.duplicate.enums import DuplicateKind, DuplicateReason
 from hscaffold.model.module.spec.duplicate.pair.pair import DuplicatePair
+from hscaffold.model.module.spec.duplicate.term.term import TermAliases
 from hscaffold.module.spec.duplicate.field.field import EntityFields
 from hscaffold.module.spec.glossary.exception import SEGlossaryUnreadable
 from hscaffold.module.spec.glossary.page.page import GlossaryPage
@@ -113,9 +114,9 @@ class CandidatePairs:
             Set[Tuple[int, int]]: The positions of each pair, the smaller first.
         """
         found: Set[Tuple[int, int]] = set()
-        for term, aliases in self.aliases().items():
-            for alias in aliases:
-                for one in holders.get(term, []):
+        for entry in self.aliases():
+            for alias in entry.aliases:
+                for one in holders.get(entry.term, []):
                     found.update((min(one, other), max(one, other)) for other in holders.get(alias, []) if other != one)
         self.logger.debug("Found %d pairs named by an alias.", len(found))
         return found
@@ -162,16 +163,19 @@ class CandidatePairs:
     # Publicly Exposed Methods #
     ############################
 
-    def aliases(self) -> Dict[str, Set[str]]:
+    def aliases(self) -> List[TermAliases]:
         """Read the aliases of the glossary terms, as name keys.
 
         Returns:
-            Dict[str, Set[str]]: The keys of the aliases of each term key, empty when there is no glossary page or
-                when it cannot be read, which adds a notice once.
+            List[TermAliases]: One per term key, sorted by term, with the keys of its aliases, sorted. Empty when
+                there is no glossary page or when it cannot be read, which adds a notice once.
+
+        Notes:
+            - A term or an alias whose key is empty, such as a lone hyphen, names nothing and is left out.
         """
         if not self.glossary.exists():
             self.logger.debug("There is no glossary page, so no alias is compared.")
-            return {}
+            return []
         try:
             rows = self.glossary.rows()
         except SEGlossaryUnreadable as error:
@@ -179,12 +183,13 @@ class CandidatePairs:
             notice = self.UNREADABLE.format(page=self.glossary.page or GlossaryPage.DEFAULT_PAGE)
             if notice not in self.notices:
                 self.notices.append(notice)
-            return {}
+            return []
         found: Dict[str, Set[str]] = {}
         for _, term in rows:
             found.setdefault(self.names.key(term.term), set()).update(self.names.key(alias) for alias in term.aliases)
-        self.logger.debug("Read the aliases of %d terms.", len(found))
-        return found
+        read = [TermAliases(term=term, aliases=sorted(keys - {""})) for term, keys in sorted(found.items()) if term]
+        self.logger.debug("Read the aliases of %d terms.", len(read))
+        return read
 
     def pairs(self, documents: Sequence[SpecDocument], kind: DuplicateKind) -> List[DuplicatePair]:
         """Compare pages of one kind two by two and keep the pairs with at least one reason.

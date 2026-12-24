@@ -108,10 +108,11 @@ class LinearWorkspace:
             "title": record["title"],
             "description": record["description"],
             "url": "https://linear.app/stand-in/issue/" + self._text(record, "identifier"),
+            "priority": record.get("priority", 0),
             "state": self._brief(state, ("id", "name", "type")),
-            "assignee": self._brief(assignee, ("id", "name", "displayName")) if assignee else None,
+            "assignee": self._brief(assignee, ("id", "name", "displayName", "email")) if assignee else None,
             "parent": self._brief(parent, ("id", "title")) if parent else None,
-            "project": self._brief(project, ("id", "name")) if project else None,
+            "project": self._brief(project, ("id", "name", "state")) if project else None,
             "labels": {"nodes": list(labels)},
             "inverseRelations": {"nodes": blockers},
         }

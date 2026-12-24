@@ -45,7 +45,7 @@ def config_of(host: str, languages: List[str], pipeline: Optional[Dict[str, Json
 
 
 def digest_of(config: HarnessConfig) -> str:
-    texts, _ = PipelineRender().render(config)
+    texts = {file.path: file.text for file in PipelineRender().render(config)}
     assert len(texts) == 1
     (text,) = texts.values()
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
@@ -83,4 +83,4 @@ class TestBareProject:
     def test_plain_git_still_renders_nothing_with_a_pipeline_set(self, pipeline: Dict[str, JsonValue]) -> None:
         config = config_of("plain", ["python"], pipeline)
 
-        assert PipelineRender().render(config) == ({}, {})
+        assert PipelineRender().render(config) == []

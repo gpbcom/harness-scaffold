@@ -3,20 +3,26 @@ from __future__ import annotations
 # Standard library imports
 import json
 from logging import Logger, getLogger
-from typing import ClassVar, Dict, List, Optional, Tuple
+from typing import ClassVar, Dict, List, Optional, Tuple, Type, TypeVar
 from urllib.parse import quote, urlencode
 
 # Third-party imports
-from pydantic import JsonValue
+from pydantic import JsonValue, ValidationError
 
 # First-party imports
 from hscaffold.core.credential.store import CredentialStore
+from hscaffold.core.exception import SEInvalidModelException
 from hscaffold.extension.adapter.http.pm import ProjectToolClient
 from hscaffold.model.core.credential.enums import CredentialName
 from hscaffold.model.extension.adapter.pm.exception import (
     SEProjectToolRefusedError,
     SEProjectToolUnauthorizedError,
 )
+from hscaffold.model.extension.adapter.pm.gitlab.project.exception import SEInvalidGitLabProjectException
+from hscaffold.model.extension.adapter.pm.gitlab.project.project import GitLabProject
+from hscaffold.model.extension.adapter.pm.model import PmModel
+
+AnswerT = TypeVar("AnswerT", bound=PmModel)
 
 
 class GitLabIssueClient(ProjectToolClient):
@@ -41,15 +47,18 @@ class GitLabIssueClient(ProjectToolClient):
         REFUSED_ACTION (ClassVar[str]): What a person does about a refused call.
         FORBIDDEN_CAUSE (ClassVar[str]): The cause of a token that GitLab refuses.
         NOT_LIST_CAUSE (ClassVar[str]): The cause of a page that is not a list.
-        NOT_OBJECT_CAUSE (ClassVar[str]): The cause of a project that is not an object.
+        NOT_OBJECT_CAUSE (ClassVar[str]): The cause of an answer that is not an object.
+        BAD_ANSWER_CAUSE (ClassVar[str]): The cause of an answer that the model of its resource refuses.
         address (str): The site, without a trailing slash.
         api_address (str): The address of the API.
         project (Optional[str]): The project path, such as ``group/name``.
-        project_details (Dict[str, JsonValue]): The project itself, empty until ``details`` reads it.
+        project_details (Optional[GitLabProject]): The project itself, ``None`` until ``details`` reads it.
         logger (Logger): Logger of the client.
 
     Notes:
         - **The token, the headers and the whole address of a request are never logged or put in an error.**
+        - Each answer read is built as the model of its resource kind, which ignores the keys it does not declare.
+        - **The value of an answer a model refuses is never logged**: only the type of the error is.
     """
 
     ADAPTER_ID: ClassVar[str] = "gitlab"
@@ -71,6 +80,7 @@ class GitLabIssueClient(ProjectToolClient):
     FORBIDDEN_CAUSE: ClassVar[str] = "GitLab refused the token for {operation} with HTTP status {status}."
     NOT_LIST_CAUSE: ClassVar[str] = "GitLab answered {operation} with something that is not a list."
     NOT_OBJECT_CAUSE: ClassVar[str] = "GitLab answered {operation} with something that is not an object."
+    BAD_ANSWER_CAUSE: ClassVar[str] = "GitLab answered {operation} with an answer of an unexpected shape."
 
     def __init__(
         self,
@@ -99,7 +109,7 @@ class GitLabIssueClient(ProjectToolClient):
         )
         self.api_address = self.address + self.API_PATH
         self.project = project
-        self.project_details: Dict[str, JsonValue] = {}
+        self.project_details: Optional[GitLabProject] = None
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -186,6 +196,61 @@ class GitLabIssueClient(ProjectToolClient):
             self._text(self.REFUSED_ACTION, operation),
         )
 
+    def _built(self, operation: str, answer: Type[AnswerT], value: JsonValue) -> AnswerT:
+        """Build the model of one answer of GitLab.
+
+        Args:
+            operation (str): The operation the errors name.
+            answer (Type[AnswerT]): The model of the resource.
+            value (JsonValue): The decoded answer.
+
+        Returns:
+            AnswerT: The model, without the keys it does not declare.
+
+        Raises:
+            SEProjectToolRefusedError: If the value is not an object, or the model refuses it.
+        """
+        if not isinstance(value, dict):
+            raise self._unsupported(
+                SEProjectToolRefusedError,
+                operation,
+                self._text(self.NOT_OBJECT_CAUSE, operation),
+                self._text(self.NOT_JSON_ACTION, operation),
+            )
+        try:
+            built = answer.model_validate(value, extra="ignore")
+        except (ValidationError, SEInvalidModelException) as error:
+            raise self._unsupported(
+                SEProjectToolRefusedError,
+                operation,
+                self._text(self.BAD_ANSWER_CAUSE, operation),
+                self._text(self.NOT_JSON_ACTION, operation),
+            ) from error
+        self.logger.debug("Built the answer of %s.", operation)
+        return built
+
+    def _entry(self, operation: str, item: Type[AnswerT], value: JsonValue) -> Optional[AnswerT]:
+        """Build the model of one entry of a list, skipping an entry of an unexpected shape.
+
+        Args:
+            operation (str): The operation that calls.
+            item (Type[AnswerT]): The model of an entry.
+            value (JsonValue): The decoded entry.
+
+        Returns:
+            Optional[AnswerT]: The model, ``None`` when the entry is not an object or the model refuses it.
+        """
+        if not isinstance(value, dict):
+            self.logger.warning("Skipped an entry of %s: %s.", operation, "not an object")
+            return None
+        try:
+            built = item.model_validate(value, extra="ignore")
+        except (ValidationError, SEInvalidModelException) as error:
+            self.logger.warning("Skipped an entry of %s: %s.", operation, type(error).__name__)
+            return None
+        self.logger.debug("Built an entry of %s.", operation)
+        return built
+
     ############################
     # Publicly Exposed Methods #
     ############################
@@ -242,38 +307,60 @@ class GitLabIssueClient(ProjectToolClient):
         operation: str,
         method: str,
         path: str,
+        answer: Type[AnswerT],
         query: Optional[Dict[str, str]] = None,
         body: Optional[Dict[str, JsonValue]] = None,
-    ) -> JsonValue:
-        """Send one request to GitLab, sending it again when it is rate-limited.
+    ) -> AnswerT:
+        """Send one request to GitLab, sending it again when it is rate-limited, and read its answer.
 
         Args:
             operation (str): The operation of the adapter interface that the errors name.
             method (str): The HTTP method.
             path (str): The path below the API, starting with ``/``.
+            answer (Type[AnswerT]): The model of the resource GitLab answers.
             query (Optional[Dict[str, str]]): The query parameters, if any.
             body (Optional[Dict[str, JsonValue]]): The JSON body, if any.
 
         Returns:
-            JsonValue: The parsed answer, ``None`` for an empty body.
-        """
-        return self._call(operation, method, path, query, body)[0]
+            AnswerT: The answer, as its model.
 
-    def get_all(self, operation: str, path: str, query: Optional[Dict[str, str]] = None) -> List[Dict[str, JsonValue]]:
+        Raises:
+            SEProjectToolRefusedError: If GitLab refuses the call, or the answer is not one the model accepts.
+        """
+        value = self._call(operation, method, path, query, body)[0]
+        self.logger.debug("Reading the answer of %s.", operation)
+        return self._built(operation, answer, value)
+
+    def send(self, operation: str, method: str, path: str, body: Optional[Dict[str, JsonValue]] = None) -> None:
+        """Send one request whose answer is not read.
+
+        Args:
+            operation (str): The operation the errors name.
+            method (str): The HTTP method.
+            path (str): The path below the API, starting with ``/``.
+            body (Optional[Dict[str, JsonValue]]): The JSON body, if any.
+        """
+        self._call(operation, method, path, None, body)
+        self.logger.debug("Sent a %s for %s.", method, operation)
+
+    def get_all(
+        self, operation: str, path: str, item: Type[AnswerT], query: Optional[Dict[str, str]] = None
+    ) -> List[AnswerT]:
         """Read a list, page after page, until ``X-Next-Page`` is absent or empty.
 
         Args:
             operation (str): The operation that calls.
             path (str): The path below the API, starting with ``/``.
+            item (Type[AnswerT]): The model of an entry.
             query (Optional[Dict[str, str]]): The query parameters of every page, if any.
 
         Returns:
-            List[Dict[str, JsonValue]]: The objects of every page, in order.
+            List[AnswerT]: The entries of every page, in order, without those of an unexpected shape.
 
         Raises:
             SEProjectToolRefusedError: If a page is not a list.
         """
-        items: List[Dict[str, JsonValue]] = []
+        items: List[AnswerT] = []
         page = "1"
         while page:
             asked = {**(query or {}), "per_page": str(self.PAGE_SIZE_ITEMS), "page": page}
@@ -285,26 +372,27 @@ class GitLabIssueClient(ProjectToolClient):
                     self._text(self.NOT_LIST_CAUSE, operation),
                     self._text(self.NOT_JSON_ACTION, operation),
                 )
-            items.extend(item for item in decoded if isinstance(item, dict))
+            built = (self._entry(operation, item, value) for value in decoded)
+            items.extend(entry for entry in built if entry is not None)
             page = headers.get("x-next-page", "").strip()
         self.logger.debug("Read %d items for %s.", len(items), operation)
         return items
 
-    def details(self, operation: str) -> Dict[str, JsonValue]:
+    def details(self, operation: str) -> GitLabProject:
         """Read the project itself once and keep it.
 
         Args:
             operation (str): The operation that asks.
 
         Returns:
-            Dict[str, JsonValue]: The project as GitLab describes it.
+            GitLabProject: The project as GitLab describes it.
 
         Raises:
-            SEProjectToolRefusedError: If the answer is not an object.
+            SEProjectToolRefusedError: If the answer is not an object that describes a project.
         """
-        if self.project_details:
+        if self.project_details is not None:
             return self.project_details
-        decoded = self.request(operation, "GET", self.project_path(operation))
+        decoded = self._call(operation, "GET", self.project_path(operation), None, None)[0]
         if not isinstance(decoded, dict):
             raise self._unsupported(
                 SEProjectToolRefusedError,
@@ -312,6 +400,24 @@ class GitLabIssueClient(ProjectToolClient):
                 self._text(self.NOT_OBJECT_CAUSE, operation),
                 self._text(self.NOT_JSON_ACTION, operation),
             )
-        self.project_details = decoded
+        found = decoded.get("namespace")
+        namespace = found if isinstance(found, dict) else {}
+        try:
+            self.project_details = GitLabProject.model_validate(
+                {
+                    "id": decoded.get("id"),
+                    "path_with_namespace": decoded.get("path_with_namespace"),
+                    "web_url": decoded.get("web_url"),
+                    "namespace_kind": namespace.get("kind"),
+                    "namespace_path": namespace.get("full_path"),
+                }
+            )
+        except SEInvalidGitLabProjectException as error:
+            raise self._unsupported(
+                SEProjectToolRefusedError,
+                operation,
+                self._text(self.NOT_OBJECT_CAUSE, operation),
+                self._text(self.NOT_JSON_ACTION, operation),
+            ) from error
         self.logger.debug("Read the project for %s.", operation)
         return self.project_details

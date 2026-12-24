@@ -11,6 +11,10 @@ class SEAdoptStateInvalidImportFrom(SEInvalidAdoptStateException):
     """Exception raised when an invalid ``import-from`` is provided."""
 
 
+class SEAdoptStateInvalidInference(SEInvalidAdoptStateException):
+    """Exception raised when an invalid ``inference`` is provided."""
+
+
 class SEAdoptStateInvalidNotRead(SEInvalidAdoptStateException):
     """Exception raised when an invalid ``not_read`` is provided."""
 

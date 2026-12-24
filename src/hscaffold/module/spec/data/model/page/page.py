@@ -2,12 +2,13 @@ from __future__ import annotations
 
 # Standard library imports
 from logging import Logger, getLogger
-from typing import ClassVar, Dict, List, Optional, Sequence
+from typing import ClassVar, List, Optional, Sequence
 
 # First-party imports
 from hscaffold.core.file.text.text import TextFile
 from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
 from hscaffold.model.module.spec.data.model.entity.entity import DataEntity
+from hscaffold.model.module.spec.data.model.section.section import PageSection
 from hscaffold.model.module.spec.page.exception import SEInvalidSpecPageRequestException
 from hscaffold.model.module.spec.page.request import SpecPageRequest
 from hscaffold.module.spec.data.model.exception import SEDataModelPageRefused
@@ -102,12 +103,12 @@ class DataModelPages:
         self.logger.debug("Wrote %d rows of fields.", len(rows))
         return ["| Field | Type | Required | Rule |", "| --- | --- | --- | --- |", *rows]
 
-    def _filled(self, text: str, sections: Dict[str, List[str]]) -> str:
+    def _filled(self, text: str, sections: Sequence[PageSection]) -> str:
         """Replace the placeholder of each section of a page that has lines to show.
 
         Args:
             text (str): The text of the page.
-            sections (Dict[str, List[str]]): The body lines of each heading.
+            sections (Sequence[PageSection]): The sections, each a heading and its body lines.
 
         Returns:
             str: The new text.
@@ -123,7 +124,7 @@ class DataModelPages:
             replacing = False
             result.append(line)
             if line.startswith("## "):
-                body = next((lines for heading, lines in sections.items() if line.endswith(f" {heading}")), None)
+                body = next((item.lines for item in sections if line.endswith(f" {item.heading}")), None)
                 if body is not None:
                     result.extend(["", *body, ""])
                     replacing = True
@@ -159,14 +160,14 @@ class DataModelPages:
     # Publicly Exposed Methods #
     ############################
 
-    def sections(self, entity: DataEntity) -> Dict[str, List[str]]:
+    def sections(self, entity: DataEntity) -> List[PageSection]:
         """Write the body of the sections an entity fills.
 
         Args:
             entity (DataEntity): The entity.
 
         Returns:
-            Dict[str, List[str]]: The body lines of each heading, ``None.`` for a section with nothing to show.
+            List[PageSection]: The fields, relations and lifecycle sections, ``None.`` for one with nothing to show.
         """
         relations = [
             self._bullet(f"{item.target}: {item.description}" if item.description else item.target)
@@ -176,11 +177,11 @@ class DataModelPages:
         invariants = [self._bullet(invariant) for invariant in entity.invariants]
         lifecycle = [*states, "", *invariants] if states and invariants else [*states, *invariants]
         self.logger.debug("Built the sections of an entity.")
-        return {
-            self.FIELDS_HEADING: self._fields(entity),
-            self.RELATIONS_HEADING: relations or ["None."],
-            self.LIFECYCLE_HEADING: lifecycle or ["None."],
-        }
+        return [
+            PageSection(heading=self.FIELDS_HEADING, lines=self._fields(entity)),
+            PageSection(heading=self.RELATIONS_HEADING, lines=relations or ["None."]),
+            PageSection(heading=self.LIFECYCLE_HEADING, lines=lifecycle or ["None."]),
+        ]
 
     def write(self, entities: Sequence[DataEntity], owner: str) -> List[str]:
         """Create the page of each entity and fill its sections.

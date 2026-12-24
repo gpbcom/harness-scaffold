@@ -20,7 +20,7 @@
 > **Status:** T8.01 writes the contracts of the fleet: the models `QaPersona`, `QaScenario`, `RunVerdict`, `ReleaseVerdict`,
 > `BugReport` and the release models, with their enums and exceptions. T8.02 adds `PersonaInventory`, the content of
 > `index.yaml`, with its exceptions. T8.03 adds the models that plan the scenarios of a release: `ReleaseDelta`,
-> `ScenarioAnswer`, `ScenarioRuleAnswer`, `ScenarioFinding` and `ScenarioCompilation`. T8.05 adds the models of the judge, in `judge/`, and the verdict
+> `ScenarioAnswer`, `ScenarioRuleAnswer`, `ScenarioFinding` and `ScenarioCompilation`. T7.05 adds `PersonaDraw`, `SpecText` and `FindingCount`, which the module returns in place of dictionaries, with their exceptions. T8.05 adds the models of the judge, in `judge/`, and the verdict
 > computation, in the module. The filing of bugs came with T8.06: its entries and summary, in `bug/filing/`. The roadmap is in
 > [the roadmap](../../../../../docs/specs/00-vision/roadmap/phases/09-p8-qa-persona-fleet.md).
 
@@ -43,8 +43,11 @@ decision of SimpleERP with no page here). It is a module of the engine, in the l
 
 | Folder | Entity | Holds |
 | --- | --- | --- |
+| [`persona/draw/`](persona/draw/) | `PersonaDraw` | The personas a roster accepts from an agent's answer, with the refusals and the paths of the reads the tool denied |
 | [`persona/`](persona/) | `QaPersona`, `PersonaDevice`, `PersonaInventory` | One kind of user of the product, with its skill, surfaces and device, and the inventory of the personas drawn |
+| [`scenario/text/`](scenario/text/) | `SpecText` | One specification ID and the text of the pages that carry it |
 | [`scenario/`](scenario/) | `QaScenario`, `ScenarioAmbiguity`, `ScenarioAnswer`, `ScenarioRuleAnswer`, `ScenarioFinding`, `ScenarioCompilation` | One test design for one persona and one release, the question it leaves open, the answer of a compiler agent for one specification item, the rules of that answer, the findings of a compilation and the compilation's summary |
+| [`verdict/count/`](verdict/count/) | `FindingCount` | The number of findings of one kind and rating |
 | [`verdict/`](verdict/) | `RunVerdict`, `VerdictModel`, `VerdictCoverage`, `ScriptResult` | What the fleet concludes of one run |
 | [`runner/`](runner/) | `RunInput`, `RunRecord`, `RunnerSettings` | The inputs of one run, its record in the ledger, and the `qa-runner` settings that start it |
 | [`bug/`](bug/) | `BugReport`, `BugOccurrence`, `BugReplay`, `FilingEntry`, `FilingSummary` | One finding of a run, once classified, the runs that saw it, the replays of the finding, and what the filing of a run did |
@@ -320,13 +323,16 @@ qa/
 ├── __init__.py            # Package marker
 ├── model.py               # QaModel, the base of every model, with its kebab-case keys and helpers
 ├── enums.py               # Enums shared by several folders: severity, surface, finding kind, verdicts
-├── persona/               # QaPersona, PersonaDevice and PersonaInventory (index.yaml), with their enums and exceptions
+├── persona/               # QaPersona, PersonaDevice, PersonaInventory (index.yaml) and PersonaDraw, with their enums and exceptions
+│   └── draw/              # PersonaDraw, the personas an agent's answer gives, with its refusals and denied reads
 ├── scenario/              # QaScenario and ScenarioAmbiguity, with their enums and exceptions
 │   ├── answer/            # ScenarioAnswer, the answer of a compiler agent, with its rule/ sub-folder
 │   │   └── rule/          # ScenarioRuleAnswer, one rule of an answer
 │   ├── finding/           # ScenarioFinding, an ambiguity raised to the product owner
+│   ├── text/              # SpecText, the text of the pages that carry one specification ID
 │   └── compilation/       # ScenarioCompilation, the summary of one compilation
 ├── verdict/               # VerdictModel, RunVerdict, VerdictCoverage and ScriptResult
+│   └── count/             # FindingCount, the number of findings of one kind and rating
 ├── judge/                 # The judging of a run, with enums.py (T8.05)
 │   ├── answer/            # TriageAnswer, the triage agent's answer for one candidate
 │   ├── attempt/           # ScriptAttempt, one play of a script

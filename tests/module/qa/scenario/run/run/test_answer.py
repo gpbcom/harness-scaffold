@@ -91,7 +91,7 @@ class TestAnswer:
         template = ScenarioCompilerAgent(project["specs"]).template.read_text(encoding="utf-8")
         line = next(item for item in template.splitlines() if item.startswith("- Each scenario is a mapping"))
         keys = re.findall(r"`([a-z-]+)`", line)
-        example = FleetContract(ContractName.SCENARIO).example()
+        example = FleetContract(ContractName.SCENARIO).example().model_dump(mode="json", exclude_unset=True)
         scenario: Dict[str, JsonValue] = {key: example[key] for key in keys}
         scenario["persona"] = PERSONA
         scenario["spec-refs"] = [ADDED]

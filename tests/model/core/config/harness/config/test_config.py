@@ -29,6 +29,7 @@ from hscaffold.model.core.config.interface.device.exception import SEDeviceConfi
 from hscaffold.model.core.config.interface.exception import SEInterfaceConfigInvalidKind
 from hscaffold.model.core.config.interface.gui.config import GuiConfig
 from hscaffold.model.core.config.language.exception import SELanguageConfigUnknownToolchain
+from hscaffold.model.core.config.language.toolchain.toolchain import PackToolchains
 from hscaffold.model.core.config.module.config import ModulesConfig
 from hscaffold.model.core.config.orchestrator.config import OrchestratorConfig
 from hscaffold.model.core.config.orchestrator.exception import SEOrchestratorConfigInvalidCiRoles
@@ -216,7 +217,7 @@ modules:
         config = HarnessConfig.model_validate(data)
 
         with pytest.raises(SELanguageConfigUnknownToolchain) as caught:
-            config.check_toolchains({"python": ["default", "poetry"]})
+            config.check_toolchains([PackToolchains(pack_id="python", toolchains=["default", "poetry"])])
 
         assert "default, poetry" in caught.value.action
 
@@ -224,13 +225,18 @@ modules:
         data = self.minimal()
         data["languages"] = [{"id": "python", "toolchain": "maven"}]
 
-        HarnessConfig.model_validate(data).check_toolchains({"typescript": ["npm"]})
+        HarnessConfig.model_validate(data).check_toolchains([PackToolchains(pack_id="typescript", toolchains=["npm"])])
 
     def test_a_declared_toolchain_is_accepted(self) -> None:
         data = self.minimal()
         data["languages"] = ["python", {"id": "typescript", "toolchain": "npm"}]
 
-        HarnessConfig.model_validate(data).check_toolchains({"python": ["default"], "typescript": ["pnpm", "npm"]})
+        HarnessConfig.model_validate(data).check_toolchains(
+            [
+                PackToolchains(pack_id="python", toolchains=["default"]),
+                PackToolchains(pack_id="typescript", toolchains=["pnpm", "npm"]),
+            ]
+        )
 
     def test_the_default_toolchain_is_written_as_a_bare_id(self) -> None:
         data = self.minimal()
@@ -241,7 +247,10 @@ modules:
         ]
 
         config = HarnessConfig.model_validate(data).without_default_toolchains(
-            {"python": ["default", "poetry"], "typescript": ["pnpm", "npm"]}
+            [
+                PackToolchains(pack_id="python", toolchains=["default", "poetry"]),
+                PackToolchains(pack_id="typescript", toolchains=["pnpm", "npm"]),
+            ]
         )
 
         assert config.model_dump(mode="json")["languages"] == [

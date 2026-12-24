@@ -2,9 +2,11 @@ from __future__ import annotations
 
 # Standard library imports
 from logging import Logger, getLogger
+from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 # First-party imports
+from hscaffold.engine.managed.override.override import OverrideFolder
 from hscaffold.extension.pack.pack import LanguagePack
 from hscaffold.extension.registry.registry import Registry
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
@@ -31,6 +33,28 @@ class PackSet:
         """
         self.registry = registry if registry else Registry()
         self.logger = logger if logger else getLogger(__name__)
+
+    ############################
+    # Internal Helpers Methods #
+    ############################
+
+    def _comment_styles(self, config: HarnessConfig) -> Dict[str, CommentStyle]:
+        """Give the comment style of each file type of the languages of a configuration.
+
+        Args:
+            config (HarnessConfig): The configuration.
+
+        Returns:
+            Dict[str, CommentStyle]: The style of each extension.
+
+        Raises:
+            SEPackSetPackInvalid: When a registered class is no language pack.
+        """
+        styles: Dict[str, CommentStyle] = {}
+        for pack in self.packs(config):
+            styles.update(pack.describe().comment_styles)
+        self.logger.debug("Read the comment style of %d extensions.", len(styles))
+        return styles
 
     ############################
     # Publicly Exposed Methods #
@@ -120,23 +144,22 @@ class PackSet:
             "Use one of the languages of harness.yaml.",
         )
 
-    def comment_styles(self, config: HarnessConfig) -> Dict[str, CommentStyle]:
-        """Give the comment style of each file type of the languages of a configuration.
+    def overrides(self, config: HarnessConfig, root: Path) -> OverrideFolder:
+        """Give the overrides folder of a scope, with the comment styles of the configuration's languages.
 
         Args:
             config (HarnessConfig): The configuration.
+            root (Path): The root folder of the scope.
 
         Returns:
-            Dict[str, CommentStyle]: The style of each extension.
+            OverrideFolder: The overrides folder of the scope.
 
         Raises:
             SEPackSetPackInvalid: When a registered class is no language pack.
         """
-        styles: Dict[str, CommentStyle] = {}
-        for pack in self.packs(config):
-            styles.update(pack.describe().comment_styles)
-        self.logger.debug("Read the comment style of %d extensions.", len(styles))
-        return styles
+        folder = OverrideFolder(root, comment_styles=self._comment_styles(config))
+        self.logger.debug("Gave the overrides folder of %s.", root)
+        return folder
 
     def toolchain(self, config: HarnessConfig, pack: LanguagePack) -> str:
         """Give the toolchain of a pack, the default one for a bare id.

@@ -2,7 +2,7 @@ from __future__ import annotations
 
 # Standard library imports
 from logging import Logger, getLogger
-from typing import ClassVar, Dict, FrozenSet, List, Optional, Tuple, Union
+from typing import Callable, ClassVar, Dict, FrozenSet, List, Optional, Tuple, Type, TypeVar, Union
 from urllib.parse import urlparse
 
 # Third-party imports
@@ -30,9 +30,42 @@ from hscaffold.model.extension.adapter.pm.exception import (
     SEProjectToolRefusedError,
 )
 from hscaffold.model.extension.adapter.pm.filed.issue.issue import FiledIssue
+from hscaffold.model.extension.adapter.pm.github.answer.answer import GitHubAnswer
+from hscaffold.model.extension.adapter.pm.github.answer.mutation.assignee.addition.addition import AddAssigneesAnswer
+from hscaffold.model.extension.adapter.pm.github.answer.mutation.assignee.removal.removal import RemoveAssigneesAnswer
+from hscaffold.model.extension.adapter.pm.github.answer.mutation.issue.closure.closure import CloseIssueAnswer
+from hscaffold.model.extension.adapter.pm.github.answer.mutation.issue.creation.creation import CreateIssueAnswer
+from hscaffold.model.extension.adapter.pm.github.answer.mutation.issue.subissue.subissue import AddSubIssueAnswer
+from hscaffold.model.extension.adapter.pm.github.answer.mutation.issue.update.update import UpdateIssueAnswer
+from hscaffold.model.extension.adapter.pm.github.answer.mutation.label.creation.creation import CreateLabelAnswer
+from hscaffold.model.extension.adapter.pm.github.answer.mutation.label.removal.removal import RemoveLabelsAnswer
+from hscaffold.model.extension.adapter.pm.github.answer.mutation.project.creation.creation import CreateProjectAnswer
+from hscaffold.model.extension.adapter.pm.github.answer.mutation.project.item.item import AddProjectItemAnswer
+from hscaffold.model.extension.adapter.pm.github.answer.mutation.project.status.status import SetStatusAnswer
+from hscaffold.model.extension.adapter.pm.github.answer.query.issue.issue import IssueAnswer
+from hscaffold.model.extension.adapter.pm.github.answer.query.project.item.item import ProjectItemsAnswer
+from hscaffold.model.extension.adapter.pm.github.answer.query.project.project import ProjectsAnswer
+from hscaffold.model.extension.adapter.pm.github.answer.query.repository.backlog.backlog import RepositoryIssuesAnswer
+from hscaffold.model.extension.adapter.pm.github.answer.query.repository.repository import RepositoryAnswer
+from hscaffold.model.extension.adapter.pm.github.answer.query.user.user import UserAnswer
+from hscaffold.model.extension.adapter.pm.github.answer.query.viewer.viewer import ViewerAnswer
+from hscaffold.model.extension.adapter.pm.github.comment.comment import CommentResource
+from hscaffold.model.extension.adapter.pm.github.milestone.enums import MilestoneState
+from hscaffold.model.extension.adapter.pm.github.milestone.milestone import MilestoneResource
+from hscaffold.model.extension.adapter.pm.github.model import GitHubGraphqlModel
+from hscaffold.model.extension.adapter.pm.github.node.issue.issue import IssueNode
+from hscaffold.model.extension.adapter.pm.github.node.issue.placement.placement import PlacementNode
+from hscaffold.model.extension.adapter.pm.github.node.page.page import NodePage
+from hscaffold.model.extension.adapter.pm.github.node.project.item.item import ProjectItemNode
+from hscaffold.model.extension.adapter.pm.github.node.project.project import ProjectNode
+from hscaffold.model.extension.adapter.pm.github.node.repository.repository import RepositoryNode
+from hscaffold.model.extension.adapter.pm.github.node.user.user import UserNode
 from hscaffold.model.extension.adapter.pm.item.link.link import ItemLink
 from hscaffold.model.extension.adapter.pm.project.board.board import ProjectBoard
 from hscaffold.model.extension.adapter.pm.tool.account.account import ToolAccount
+
+AnswerT = TypeVar("AnswerT", bound=GitHubAnswer)
+NodeT = TypeVar("NodeT", bound=GitHubGraphqlModel)
 
 
 class GitHubProjectAdapter(ProjectToolAdapter):
@@ -121,50 +154,6 @@ class GitHubProjectAdapter(ProjectToolAdapter):
     # Internal Helpers Methods #
     ############################
 
-    def _obj(self, value: JsonValue) -> Dict[str, JsonValue]:
-        """Read a JSON object.
-
-        Args:
-            value (JsonValue): The value.
-
-        Returns:
-            Dict[str, JsonValue]: The object, empty when the value is none.
-        """
-        return value if isinstance(value, dict) else {}
-
-    def _arr(self, value: JsonValue) -> List[JsonValue]:
-        """Read a JSON array.
-
-        Args:
-            value (JsonValue): The value.
-
-        Returns:
-            List[JsonValue]: The array, empty when the value is none.
-        """
-        return value if isinstance(value, list) else []
-
-    def _text(self, value: JsonValue) -> str:
-        """Read a JSON string.
-
-        Args:
-            value (JsonValue): The value.
-
-        Returns:
-            str: The string, empty when the value is none.
-        """
-        return value if isinstance(value, str) else ""
-
-    def _nodes(self, value: JsonValue) -> List[Dict[str, JsonValue]]:
-        """Read the ``nodes`` of a GraphQL connection.
-
-        Args:
-            value (JsonValue): The connection.
-
-        Returns:
-            List[Dict[str, JsonValue]]: The nodes that are objects.
-        """
-        return [node for node in self._arr(self._obj(value).get("nodes")) if isinstance(node, dict)]
-
     def _ids(self, values: List[str]) -> List[JsonValue]:
         """Turn strings into a JSON array.
 
@@ -234,18 +223,18 @@ class GitHubProjectAdapter(ProjectToolAdapter):
             self.logger.debug("Built the GitHub client for %s.", parsed.netloc)
         return self.client
 
-    def _graphql(self, operation: str, name: str, variables: Dict[str, JsonValue]) -> Dict[str, JsonValue]:
-        """Run one GraphQL document.
+    def _graphql(self, operation: str, answer: Type[AnswerT], variables: Dict[str, JsonValue]) -> AnswerT:
+        """Run the GraphQL document of an answer model.
 
         Args:
             operation (str): The adapter operation.
-            name (str): The name of the document.
+            answer (Type[AnswerT]): The model of the answer.
             variables (Dict[str, JsonValue]): The variables.
 
         Returns:
-            Dict[str, JsonValue]: The ``data`` object.
+            AnswerT: The answer.
         """
-        return self._api(operation).graphql(operation, name, variables)
+        return self._api(operation).graphql(operation, answer, variables)
 
     def _title(self, operation: str) -> str:
         """Give the title of the project.
@@ -297,18 +286,31 @@ class GitHubProjectAdapter(ProjectToolAdapter):
         self.logger.debug("Read %d blocked-by lines from the body.", len(found))
         return found
 
-    def _account(self, user: Dict[str, JsonValue]) -> ToolAccount:
+    def _account(self, user: UserNode) -> ToolAccount:
         """Build the account of a GitHub user.
 
         Args:
-            user (Dict[str, JsonValue]): The user, with ``id``, ``login`` and ``name``.
+            user (UserNode): The user.
 
         Returns:
             ToolAccount: The account, its display name the name else the login.
         """
-        name = self._text(user.get("name")) or self._text(user.get("login"))
-        self.logger.debug("Read the account %s.", self._text(user.get("id")))
-        return ToolAccount(id=self._text(user.get("id")), display_name=name)
+        self.logger.debug("Read the account %s.", user.id)
+        return ToolAccount(id=user.id, display_name=user.name or user.login)
+
+    def _holder(self, issue: IssueNode) -> Optional[ToolAccount]:
+        """Read the account that holds an issue.
+
+        Args:
+            issue (IssueNode): The issue.
+
+        Returns:
+            Optional[ToolAccount]: The account of its first assignee, ``None`` when it has none.
+        """
+        if not issue.assignees.nodes:
+            self.logger.debug("The issue has no assignee.")
+            return None
+        return self._account(issue.assignees.nodes[0])
 
     def _state_of(self, status: Optional[str]) -> Optional[TicketState]:
         """Find the state of a Status value.
@@ -321,100 +323,89 @@ class GitHubProjectAdapter(ProjectToolAdapter):
         """
         return self.mapping.state_of(status) if self.mapping is not None and status else None
 
-    def _placement(self, issue: Dict[str, JsonValue], project_id: str) -> Optional[Dict[str, JsonValue]]:
+    def _placement(self, issue: IssueNode, project_id: str) -> Optional[PlacementNode]:
         """Find the entry of an issue on the project.
 
         Args:
-            issue (Dict[str, JsonValue]): The issue, read with its ``projectItems``.
+            issue (IssueNode): The issue, read with its project items.
             project_id (str): The node id of the project.
 
         Returns:
-            Optional[Dict[str, JsonValue]]: The project item, ``None`` when the issue is not on the project.
+            Optional[PlacementNode]: The project item, ``None`` when the issue is not on the project.
         """
-        placed = self._nodes(issue.get("projectItems"))
+        placed = issue.project_items.nodes if issue.project_items is not None else []
         self.logger.debug("The issue sits on %d projects.", len(placed))
-        return next((entry for entry in placed if self._obj(entry.get("project")).get("id") == project_id), None)
+        return next((entry for entry in placed if entry.project.id == project_id), None)
 
-    def _status_of(self, entry: Optional[Dict[str, JsonValue]]) -> Optional[str]:
+    def _status_of(self, entry: Optional[Union[PlacementNode, ProjectItemNode]]) -> Optional[str]:
         """Read the Status value of a project item.
 
         Args:
-            entry (Optional[Dict[str, JsonValue]]): The project item.
+            entry (Optional[Union[PlacementNode, ProjectItemNode]]): The project item.
 
         Returns:
             Optional[str]: The name of the column, ``None`` when there is none.
         """
-        return self._text(self._obj(self._obj(entry).get("fieldValueByName")).get("name")) or None if entry else None
+        if entry is None or entry.field_value_by_name is None:
+            self.logger.debug("The item has no Status value.")
+            return None
+        return entry.field_value_by_name.name or None
 
-    def _item_of(self, issue: Dict[str, JsonValue], state: Optional[TicketState]) -> BoardItem:
+    def _item_of(self, issue: IssueNode, state: Optional[TicketState]) -> BoardItem:
         """Read an issue as a board item.
 
         Args:
-            issue (Dict[str, JsonValue]): The issue.
+            issue (IssueNode): The issue.
             state (Optional[TicketState]): The state of its column.
 
         Returns:
             BoardItem: The item.
         """
-        title = self._text(issue.get("title"))
-        body = self._text(issue.get("body"))
-        parent = self._obj(issue.get("parent"))
-        milestone = self._obj(issue.get("milestone"))
         item = BoardItem(
-            roadmap_id=self._first_word(title),
-            kind=self._kind_of(body),
-            title=title,
-            tool_id=self._text(issue.get("id")),
-            url=self._text(issue.get("url")) or None,
-            parent=self._first_word(self._text(parent.get("title"))) or None,
-            blocked_by=self._blocked_of(body),
+            roadmap_id=self._first_word(issue.title),
+            kind=self._kind_of(issue.body),
+            title=issue.title,
+            tool_id=issue.id,
+            url=issue.url or None,
+            parent=(self._first_word(issue.parent.title) or None) if issue.parent else None,
+            blocked_by=self._blocked_of(issue.body),
             column=state,
-            closed=issue.get("closed") is True,
-            assignee=self.assignees.holder(issue),
-            milestone=self._text(milestone.get("title")) or None,
-            labels=[self._text(label.get("name")) for label in self._nodes(issue.get("labels"))],
+            closed=issue.closed,
+            assignee=self._holder(issue),
+            milestone=(issue.milestone.title or None) if issue.milestone else None,
+            labels=[label.name for label in issue.labels.nodes],
         )
         self.logger.debug("Read the issue %s as the item %s.", item.tool_id, item.roadmap_id)
         return item
 
-    def _remember(self, node: Dict[str, JsonValue]) -> ProjectBoard:
+    def _remember(self, node: ProjectNode) -> ProjectBoard:
         """Cache a project, its Status field and its options.
 
         Args:
-            node (Dict[str, JsonValue]): The ``ProjectV2`` node.
+            node (ProjectNode): The project node.
 
         Returns:
             ProjectBoard: The project.
         """
-        field = self._obj(node.get("field"))
-        self.status_field = self._text(field.get("id")) or None
-        self.options = {
-            self._text(option.get("name")): self._text(option.get("id"))
-            for option in self._arr(field.get("options"))
-            if isinstance(option, dict)
-        }
-        self.board = ProjectBoard(
-            tool_id=self._text(node.get("id")),
-            name=self._text(node.get("title")),
-            url=self._text(node.get("url")) or None,
-        )
+        self.status_field = node.field.id if node.field else None
+        self.options = {option.name: option.id for option in node.field.options} if node.field else {}
+        self.board = ProjectBoard(tool_id=node.id, name=node.title, url=node.url or None)
         self.logger.debug("Cached the project %s with %d columns.", self.board.name, len(self.options))
         return self.board
 
-    def _repository(self, operation: str) -> Dict[str, JsonValue]:
+    def _repository(self, operation: str) -> RepositoryNode:
         """Read the repository, with its labels, and cache its ids.
 
         Args:
             operation (str): The adapter operation.
 
         Returns:
-            Dict[str, JsonValue]: The ``repository`` object.
+            RepositoryNode: The repository.
         """
         owner, name = self._coordinates(operation)
-        data = self._graphql(operation, "Repository", {"owner": owner, "name": name})
-        repository = self._obj(data.get("repository"))
-        self.repository_id = self._text(repository.get("id")) or None
-        self.owner_id = self._text(self._obj(repository.get("owner")).get("id")) or None
+        repository = self._graphql(operation, RepositoryAnswer, {"owner": owner, "name": name}).repository
+        self.repository_id = repository.id
+        self.owner_id = repository.owner.id
         self.logger.debug("Read the repository %s/%s.", owner, name)
         return repository
 
@@ -431,9 +422,14 @@ class GitHubProjectAdapter(ProjectToolAdapter):
             return self.board
         title = self._title(operation)
         owner = self._coordinates(operation)[0]
-        listed = self._paged(operation, "Projects", {"owner": owner, "title": title}, ("repositoryOwner", "projectsV2"))
+        listed = self._paged(
+            operation,
+            ProjectsAnswer,
+            {"owner": owner, "title": title},
+            lambda found: found.repository_owner.projects_v2 if found.repository_owner else None,
+        )
         for node in listed:
-            if node.get("title") == title:
+            if node.title == title:
                 return self._remember(node)
         self.logger.debug("No project is titled %s.", title)
         return None
@@ -453,11 +449,11 @@ class GitHubProjectAdapter(ProjectToolAdapter):
         repository = self._repository(operation)
         variables: Dict[str, JsonValue] = {
             "ownerId": self.owner_id,
-            "repositoryId": self._text(repository.get("id")),
+            "repositoryId": repository.id,
             "title": self._title(operation),
         }
-        data = self._graphql(operation, "CreateProject", variables)
-        created = self._remember(self._obj(self._obj(data.get("createProjectV2")).get("projectV2")))
+        answer = self._graphql(operation, CreateProjectAnswer, variables)
+        created = self._remember(answer.create_project_v2.project_v2)
         self.logger.info("Created the project %s.", created.name)
         return created
 
@@ -474,40 +470,38 @@ class GitHubProjectAdapter(ProjectToolAdapter):
         repository = self._repository(operation)
         owner, repository_name = self._coordinates(operation)
         every = self._paged(
-            operation, "Repository", {"owner": owner, "name": repository_name}, ("repository", "labels")
+            operation,
+            RepositoryAnswer,
+            {"owner": owner, "name": repository_name},
+            lambda found: found.repository.labels,
         )
-        known = {self._text(label.get("name")).lower(): self._text(label.get("id")) for label in every}
+        known = {label.name.lower(): label.id for label in every}
         for name in dict.fromkeys(names):
             if name.lower() not in known:
                 variables: Dict[str, JsonValue] = {
-                    "repositoryId": self._text(repository.get("id")),
+                    "repositoryId": repository.id,
                     "name": name,
                     "color": self.LABEL_COLOUR,
                 }
-                data = self._graphql(operation, "CreateLabel", variables)
-                known[name.lower()] = self._text(self._obj(self._obj(data.get("createLabel")).get("label")).get("id"))
+                known[name.lower()] = self._graphql(operation, CreateLabelAnswer, variables).create_label.label.id
                 self.logger.info("Created the label %s.", name)
         return [known[name.lower()] for name in dict.fromkeys(names)]
 
-    def _milestones(self, operation: str) -> List[Dict[str, JsonValue]]:
+    def _milestones(self, operation: str) -> List[MilestoneResource]:
         """List every page of the milestones of the repository.
 
         Args:
             operation (str): The adapter operation.
 
         Returns:
-            List[Dict[str, JsonValue]]: The milestones, open and closed.
+            List[MilestoneResource]: The milestones, open and closed.
         """
         owner, name = self._coordinates(operation)
-        found: List[Dict[str, JsonValue]] = []
+        found: List[MilestoneResource] = []
         page = 1
         while True:
             path = f"/repos/{owner}/{name}/milestones?state=all&per_page={self.MILESTONE_PAGE}&page={page}"
-            listed = [
-                entry
-                for entry in self._arr(self._api(operation).rest(operation, "GET", path))
-                if isinstance(entry, dict)
-            ]
+            listed = self._api(operation).rest_list(operation, path, MilestoneResource)
             found.extend(listed)
             if len(listed) < self.MILESTONE_PAGE:
                 self.logger.debug("Listed %d milestones of %s/%s.", len(found), owner, name)
@@ -525,17 +519,17 @@ class GitHubProjectAdapter(ProjectToolAdapter):
             str: The node id of the milestone.
         """
         for entry in self._milestones(operation):
-            if entry.get("title") == name:
+            if entry.title == name:
                 self.logger.debug("The milestone %s exists.", name)
-                return self._text(entry.get("node_id"))
+                return entry.node_id
         owner, repository = self._coordinates(operation)
         created = self._api(operation).rest(
-            operation, "POST", f"/repos/{owner}/{repository}/milestones", {"title": name}
+            operation, "POST", f"/repos/{owner}/{repository}/milestones", MilestoneResource, {"title": name}
         )
         self.logger.info("Created the milestone %s.", name)
-        return self._text(self._obj(created).get("node_id"))
+        return created.node_id
 
-    def _node(self, operation: str, tool_id: str) -> Dict[str, JsonValue]:
+    def _node(self, operation: str, tool_id: str) -> IssueNode:
         """Read one issue with its project items.
 
         Args:
@@ -543,14 +537,13 @@ class GitHubProjectAdapter(ProjectToolAdapter):
             tool_id (str): The node id of the issue.
 
         Returns:
-            Dict[str, JsonValue]: The issue.
+            IssueNode: The issue.
 
         Raises:
             SEProjectToolRefusedError: When there is no such issue.
         """
-        data = self._graphql(operation, "Issue", {"id": tool_id})
-        node = self._obj(data.get("node"))
-        if not node.get("id"):
+        node = self._graphql(operation, IssueAnswer, {"id": tool_id}).node
+        if node is None:
             self.logger.error("GitHub found no issue %s.", tool_id)
             raise self._error(
                 SEProjectToolRefusedError,
@@ -561,12 +554,12 @@ class GitHubProjectAdapter(ProjectToolAdapter):
         self.logger.debug("Read the issue %s.", tool_id)
         return node
 
-    def _state_of_node(self, operation: str, node: Dict[str, JsonValue]) -> Optional[TicketState]:
+    def _state_of_node(self, operation: str, node: IssueNode) -> Optional[TicketState]:
         """Find the state of an issue on the project, without creating the project.
 
         Args:
             operation (str): The adapter operation.
-            node (Dict[str, JsonValue]): The issue, read with its ``projectItems``.
+            node (IssueNode): The issue, read with its project items.
 
         Returns:
             Optional[TicketState]: The state, ``None`` with no mapping, no project or no value.
@@ -581,30 +574,35 @@ class GitHubProjectAdapter(ProjectToolAdapter):
         return self._state_of(self._status_of(self._placement(node, board.tool_id)))
 
     def _paged(
-        self, operation: str, name: str, variables: Dict[str, JsonValue], path: Tuple[str, str]
-    ) -> List[Dict[str, JsonValue]]:
+        self,
+        operation: str,
+        answer: Type[AnswerT],
+        variables: Dict[str, JsonValue],
+        page_of: Callable[[AnswerT], Optional[NodePage[NodeT]]],
+    ) -> List[NodeT]:
         """Read every page of a GraphQL connection.
 
         Args:
             operation (str): The adapter operation.
-            name (str): The name of the document.
+            answer (Type[AnswerT]): The model of the answer of each page.
             variables (Dict[str, JsonValue]): The variables, without ``after``.
-            path (Tuple[str, str]): The keys that lead from ``data`` to the connection.
+            page_of (Callable[[AnswerT], Optional[NodePage[NodeT]]]): Reads the page of an answer, ``None`` when the
+                answer holds none.
 
         Returns:
-            List[Dict[str, JsonValue]]: The nodes of every page.
+            List[NodeT]: The nodes of every page.
         """
-        found: List[Dict[str, JsonValue]] = []
+        found: List[NodeT] = []
         cursor: Optional[str] = None
         while True:
             paged: Dict[str, JsonValue] = {**variables, "after": cursor}
-            data = self._graphql(operation, name, paged)
-            connection = self._obj(self._obj(data.get(path[0])).get(path[1]))
-            found.extend(self._nodes(connection))
-            info = self._obj(connection.get("pageInfo"))
-            cursor = self._text(info.get("endCursor")) or None
-            if info.get("hasNextPage") is not True or cursor is None:
-                self.logger.debug("Read %d nodes of %s.", len(found), name)
+            page = page_of(self._graphql(operation, answer, paged))
+            cursor = None
+            if page is not None:
+                found.extend(page.nodes)
+                cursor = page.page_info.end_cursor if page.page_info.has_next_page else None
+            if cursor is None:
+                self.logger.debug("Read %d nodes of %s.", len(found), answer.DOCUMENT)
                 return found
 
     def _add_to_project(self, operation: str, board: ProjectBoard, issue_id: str) -> str:
@@ -618,49 +616,47 @@ class GitHubProjectAdapter(ProjectToolAdapter):
         Returns:
             str: The id of the project item.
         """
-        data = self._graphql(operation, "AddProjectItem", {"projectId": board.tool_id, "contentId": issue_id})
+        variables: Dict[str, JsonValue] = {"projectId": board.tool_id, "contentId": issue_id}
+        answer = self._graphql(operation, AddProjectItemAnswer, variables)
         self.logger.info("Added the issue %s to the project %s.", issue_id, board.name)
-        return self._text(self._obj(self._obj(data.get("addProjectV2ItemById")).get("item")).get("id"))
+        return answer.add_project_v2_item_by_id.item.id
 
-    def _rewrite(
-        self, operation: str, node: Dict[str, JsonValue], title: str, body: str, label_ids: List[str]
-    ) -> Dict[str, JsonValue]:
+    def _rewrite(self, operation: str, node: IssueNode, title: str, body: str, label_ids: List[str]) -> IssueNode:
         """Send the new title, body and labels of an issue.
 
         Args:
             operation (str): The adapter operation.
-            node (Dict[str, JsonValue]): The issue.
+            node (IssueNode): The issue.
             title (str): The title.
             body (str): The body.
             label_ids (List[str]): The ids of its labels.
 
         Returns:
-            Dict[str, JsonValue]: The updated issue.
+            IssueNode: The updated issue.
         """
         variables: Dict[str, JsonValue] = {
-            "id": self._text(node.get("id")),
+            "id": node.id,
             "title": title,
             "body": body,
             "labelIds": self._ids(label_ids),
         }
-        data = self._graphql(operation, "UpdateIssue", variables)
-        self.logger.info("Updated the issue %s.", self._text(node.get("id")))
-        return self._obj(self._obj(data.get("updateIssue")).get("issue"))
+        answer = self._graphql(operation, UpdateIssueAnswer, variables)
+        self.logger.info("Updated the issue %s.", node.id)
+        return answer.update_issue.issue
 
-    def _append_line(self, operation: str, node: Dict[str, JsonValue], line: str) -> None:
+    def _append_line(self, operation: str, node: IssueNode, line: str) -> None:
         """Write a line at the end of the body of an issue, once.
 
         Args:
             operation (str): The adapter operation.
-            node (Dict[str, JsonValue]): The issue.
+            node (IssueNode): The issue.
             line (str): The line.
         """
-        body = self._text(node.get("body"))
-        if line in body.splitlines():
+        if line in node.body.splitlines():
             self.logger.debug("The body holds the line already.")
             return
-        ids = [self._text(label.get("id")) for label in self._nodes(node.get("labels"))]
-        self._rewrite(operation, node, self._text(node.get("title")), f"{body.rstrip()}\n\n{line}", ids)
+        ids = [label.id for label in node.labels.nodes]
+        self._rewrite(operation, node, node.title, f"{node.body.rstrip()}\n\n{line}", ids)
 
     def _link_parent(self, from_id: str, to_id: str) -> ItemLink:
         """Make a sub-issue, or a task list line when GitHub refuses it.
@@ -674,16 +670,14 @@ class GitHubProjectAdapter(ProjectToolAdapter):
         """
         operation = "link"
         child = self._node(operation, from_id)
-        if self._text(self._obj(child.get("parent")).get("id")) == to_id:
+        if child.parent is not None and child.parent.id == to_id:
             self.logger.debug("The sub-issue exists already.")
             return ItemLink(kind=LinkKind.PARENT, from_id=from_id, to_id=to_id, tool_link="sub-issue", exact=True)
         try:
-            self._graphql(operation, "AddSubIssue", {"issueId": to_id, "subIssueId": from_id})
+            self._graphql(operation, AddSubIssueAnswer, {"issueId": to_id, "subIssueId": from_id})
         except SEProjectToolRefusedError:
             self.logger.warning("GitHub refused the sub-issue, so the parent gets a task list line.")
-            line = self.TASK_LINE.format(
-                number=child.get("number"), roadmap_id=self._first_word(self._text(child.get("title")))
-            )
+            line = self.TASK_LINE.format(number=child.number, roadmap_id=self._first_word(child.title))
             self._append_line(operation, self._node(operation, to_id), line)
             return ItemLink(kind=LinkKind.PARENT, from_id=from_id, to_id=to_id, tool_link="task-list", exact=False)
         self.logger.info("Made %s a sub-issue of %s.", from_id, to_id)
@@ -701,9 +695,7 @@ class GitHubProjectAdapter(ProjectToolAdapter):
         """
         operation = "link"
         blocker = self._node(operation, to_id)
-        line = self.BLOCKED_LINE.format(
-            number=blocker.get("number"), roadmap_id=self._first_word(self._text(blocker.get("title")))
-        )
+        line = self.BLOCKED_LINE.format(number=blocker.number, roadmap_id=self._first_word(blocker.title))
         self._append_line(operation, self._node(operation, from_id), line)
         self.logger.info("Wrote the blocked-by line of %s in %s.", to_id, from_id)
         return ItemLink(
@@ -722,7 +714,7 @@ class GitHubProjectAdapter(ProjectToolAdapter):
                 when GitHub gives no scopes for this token.
         """
         operation = "check_access"
-        data = self._graphql(operation, "Viewer", {})
+        viewer = self._graphql(operation, ViewerAnswer, {}).viewer
         needed = sorted({scope for scopes in self.TOKEN_SCOPES.values() for scope in scopes})
         granted = self._api(operation).granted_scopes
         if granted is None:
@@ -731,7 +723,7 @@ class GitHubProjectAdapter(ProjectToolAdapter):
                 "GitHub gives no scopes for this token",
                 f"Give the token these scopes: {', '.join(needed)}.",
             )
-        account = self._account(self._obj(data.get("viewer")))
+        account = self._account(viewer)
         self.logger.info("Checked the access of %s.", account.display_name)
         return AccessCheck(account=account, granted=granted, needed=needed)
 
@@ -799,10 +791,10 @@ class GitHubProjectAdapter(ProjectToolAdapter):
                 return item
         owner, name = self._coordinates(operation)
         for issue in self._paged(
-            operation, "RepositoryIssues", {"owner": owner, "name": name}, ("repository", "issues")
+            operation, RepositoryIssuesAnswer, {"owner": owner, "name": name}, lambda found: found.repository.issues
         ):
-            if self._first_word(self._text(issue.get("title"))) == roadmap_id:
-                self._add_to_project(operation, board, self._text(issue.get("id")))
+            if self._first_word(issue.title) == roadmap_id:
+                self._add_to_project(operation, board, issue.id)
                 self.logger.info("Added the issue of %s to the project.", roadmap_id)
                 return self._item_of(issue, None)
         label_ids = self._label_ids(operation, labels)
@@ -813,9 +805,8 @@ class GitHubProjectAdapter(ProjectToolAdapter):
             "labelIds": self._ids(label_ids),
             "milestoneId": self._milestone_id(operation, milestone) if milestone else None,
         }
-        data = self._graphql(operation, "CreateIssue", variables)
-        issue = self._obj(self._obj(data.get("createIssue")).get("issue"))
-        self._add_to_project(operation, board, self._text(issue.get("id")))
+        issue = self._graphql(operation, CreateIssueAnswer, variables).create_issue.issue
+        self._add_to_project(operation, board, issue.id)
         self.logger.info("Created the issue of %s.", roadmap_id)
         return self._item_of(issue, None)
 
@@ -833,11 +824,10 @@ class GitHubProjectAdapter(ProjectToolAdapter):
         """
         operation = "update_item"
         node = self._node(operation, tool_id)
-        current = self._text(node.get("title"))
-        roadmap_id = self._first_word(current)
-        kind = self._kind_of(self._text(node.get("body")))
-        held = {self._text(label.get("name")).lower() for label in self._nodes(node.get("labels"))}
-        label_ids = [self._text(label.get("id")) for label in self._nodes(node.get("labels"))]
+        roadmap_id = self._first_word(node.title)
+        kind = self._kind_of(node.body)
+        held = {label.name.lower() for label in node.labels.nodes}
+        label_ids = [label.id for label in node.labels.nodes]
         extra = [label for label in labels if label.lower() not in held]
         if extra:
             label_ids.extend(self._label_ids(operation, extra))
@@ -872,11 +862,16 @@ class GitHubProjectAdapter(ProjectToolAdapter):
         """
         operation = "list_items"
         board = self._project(operation)
-        entries = self._paged(operation, "ProjectItems", {"projectId": board.tool_id}, ("node", "items"))
+        entries = self._paged(
+            operation,
+            ProjectItemsAnswer,
+            {"projectId": board.tool_id},
+            lambda found: found.node.items if found.node else None,
+        )
         items = [
-            self._item_of(self._obj(entry.get("content")), self._state_of(self._status_of(entry)))
+            self._item_of(entry.content, self._state_of(self._status_of(entry)))
             for entry in entries
-            if self._obj(entry.get("content")).get("id")
+            if entry.content is not None
         ]
         self.logger.debug("Listed %d items.", len(items))
         return items
@@ -932,14 +927,14 @@ class GitHubProjectAdapter(ProjectToolAdapter):
             )
         node = self._node(operation, tool_id)
         placed = self._placement(node, board.tool_id)
-        item_id = self._text(placed.get("id")) if placed else self._add_to_project(operation, board, tool_id)
+        item_id = placed.id if placed else self._add_to_project(operation, board, tool_id)
         variables: Dict[str, JsonValue] = {
             "projectId": board.tool_id,
             "itemId": item_id,
             "fieldId": self.status_field,
             "optionId": self.options[column],
         }
-        self._graphql(operation, "SetStatus", variables)
+        self._graphql(operation, SetStatusAnswer, variables)
         self.logger.info("Moved %s to the column %s.", tool_id, column)
         return self._item_of(node, state)
 
@@ -955,12 +950,12 @@ class GitHubProjectAdapter(ProjectToolAdapter):
         operation = "close_item"
         node = self._node(operation, tool_id)
         state = self._state_of_node(operation, node)
-        if node.get("closed") is True:
+        if node.closed:
             self.logger.debug("The issue %s is closed already.", tool_id)
             return self._item_of(node, state)
-        data = self._graphql(operation, "CloseIssue", {"id": tool_id})
+        closed = self._graphql(operation, CloseIssueAnswer, {"id": tool_id}).close_issue.issue
         self.logger.info("Closed the issue %s.", tool_id)
-        return self._item_of(self._obj(self._obj(data.get("closeIssue")).get("issue")), state)
+        return self._item_of(closed, state)
 
     def ensure_milestone(self, name: str) -> Optional[Degradation]:
         """Create a milestone unless it exists.
@@ -987,9 +982,10 @@ class GitHubProjectAdapter(ProjectToolAdapter):
         operation = "close_milestone"
         owner, repository = self._coordinates(operation)
         for entry in self._milestones(operation):
-            if entry.get("title") == name and entry.get("state") != "closed":
-                path = f"/repos/{owner}/{repository}/milestones/{entry.get('number')}"
-                self._api(operation).rest(operation, "PATCH", path, {"state": "closed"})
+            if entry.title == name and entry.state != MilestoneState.CLOSED:
+                path = f"/repos/{owner}/{repository}/milestones/{entry.number}"
+                body: Dict[str, JsonValue] = {"state": MilestoneState.CLOSED.value}
+                self._api(operation).rest(operation, "PATCH", path, MilestoneResource, body)
                 self.logger.info("Closed the milestone %s.", name)
                 return None
         self.logger.debug("The milestone %s is closed or missing.", name)
@@ -1025,14 +1021,14 @@ class GitHubProjectAdapter(ProjectToolAdapter):
         operation = "assign"
         node = self._node(operation, tool_id)
         state = self._state_of_node(operation, node)
-        holder = self.assignees.holder(node)
+        holder = self._holder(node)
         if self.assignees.check(operation, tool_id, holder, account):
             self.logger.debug("%s holds the issue already.", account.id)
             return self._item_of(node, state)
-        data = self._graphql(operation, "AddAssignees", {"assignableId": tool_id, "assigneeIds": [account.id]})
+        variables: Dict[str, JsonValue] = {"assignableId": tool_id, "assigneeIds": [account.id]}
+        answer = self._graphql(operation, AddAssigneesAnswer, variables)
         self.logger.info("Assigned the issue %s to %s.", tool_id, account.id)
-        assigned = self._obj(self._obj(data.get("addAssigneesToAssignable")).get("assignable"))
-        return self._item_of(assigned, state)
+        return self._item_of(answer.add_assignees_to_assignable.assignable, state)
 
     def unassign(self, tool_id: str) -> Optional[Degradation]:
         """Remove the assignees of an issue.
@@ -1044,12 +1040,13 @@ class GitHubProjectAdapter(ProjectToolAdapter):
             Optional[Degradation]: Always ``None``, as GitHub has assignees.
         """
         operation = "unassign"
-        holders = self._nodes(self._node(operation, tool_id).get("assignees"))
+        holders = self._node(operation, tool_id).assignees.nodes
         if not holders:
             self.logger.debug("The issue %s has no assignee.", tool_id)
             return None
-        ids = [self._text(holder.get("id")) for holder in holders]
-        self._graphql(operation, "RemoveAssignees", {"assignableId": tool_id, "assigneeIds": self._ids(ids)})
+        ids = [holder.id for holder in holders]
+        variables: Dict[str, JsonValue] = {"assignableId": tool_id, "assigneeIds": self._ids(ids)}
+        self._graphql(operation, RemoveAssigneesAnswer, variables)
         self.logger.info("Removed %d assignees of the issue %s.", len(ids), tool_id)
         return None
 
@@ -1063,12 +1060,11 @@ class GitHubProjectAdapter(ProjectToolAdapter):
             Optional[ToolAccount]: The account, ``None`` when GitHub has no such user.
         """
         try:
-            data = self._graphql("find_account", "User", {"login": handle})
+            user = self._graphql("find_account", UserAnswer, {"login": handle}).user
         except SEProjectToolRefusedError:
             self.logger.warning("GitHub has no user %s.", handle)
             return None
-        user = self._obj(data.get("user"))
-        if not user.get("id"):
+        if user is None:
             return None
         account = self._account(user)
         self.logger.debug("Found the account %s.", account.id)
@@ -1085,10 +1081,10 @@ class GitHubProjectAdapter(ProjectToolAdapter):
             Optional[Degradation]: Always ``None``, as GitHub has labels.
         """
         operation = "remove_label"
-        for held in self._nodes(self._node(operation, tool_id).get("labels")):
-            if held.get("name") == label:
-                variables: Dict[str, JsonValue] = {"labelableId": tool_id, "labelIds": [self._text(held.get("id"))]}
-                self._graphql(operation, "RemoveLabels", variables)
+        for held in self._node(operation, tool_id).labels.nodes:
+            if held.name == label:
+                variables: Dict[str, JsonValue] = {"labelableId": tool_id, "labelIds": [held.id]}
+                self._graphql(operation, RemoveLabelsAnswer, variables)
                 self.logger.info("Removed the label %s from %s.", label, tool_id)
                 return None
         self.logger.debug("The issue %s lacks the label %s.", tool_id, label)
@@ -1109,10 +1105,10 @@ class GitHubProjectAdapter(ProjectToolAdapter):
             SEProjectToolError: When a call fails, as the subclass of its cause.
         """
         operation = "comment"
-        number = self._node(operation, tool_id).get("number")
+        number = self._node(operation, tool_id).number
         owner, repository = self._coordinates(operation)
         path = f"/repos/{owner}/{repository}/issues/{number}/comments"
-        self._api(operation).rest(operation, "POST", path, {"body": body})
+        self._api(operation).rest(operation, "POST", path, CommentResource, {"body": body})
         self.logger.info("Wrote a comment on the issue %s.", tool_id)
         return None
 
@@ -1130,14 +1126,14 @@ class GitHubProjectAdapter(ProjectToolAdapter):
             SEProjectToolError: When a call fails, as the subclass of its cause.
         """
         operation = "comments"
-        number = self._node(operation, tool_id).get("number")
+        number = self._node(operation, tool_id).number
         owner, repository = self._coordinates(operation)
         found: List[str] = []
         page = 1
         while True:
             path = f"/repos/{owner}/{repository}/issues/{number}/comments?per_page={self.COMMENTS_PAGE}&page={page}"
-            listed = self._arr(self._api(operation).rest(operation, "GET", path))
-            found.extend(self._text(self._obj(entry).get("body")) for entry in listed)
+            listed = self._api(operation).rest_list(operation, path, CommentResource)
+            found.extend(entry.body for entry in listed)
             self.logger.debug("Read page %d of the comments of %s, with %d entries.", page, tool_id, len(listed))
             if len(listed) < self.COMMENTS_PAGE:
                 return found
@@ -1162,13 +1158,13 @@ class GitHubProjectAdapter(ProjectToolAdapter):
         marker = self.FINGERPRINT_MARKER.format(fingerprint=fingerprint)
         owner, name = self._coordinates(operation)
         for issue in self._paged(
-            operation, "RepositoryIssues", {"owner": owner, "name": name}, ("repository", "issues")
+            operation, RepositoryIssuesAnswer, {"owner": owner, "name": name}, lambda found: found.repository.issues
         ):
-            if marker in self._text(issue.get("body")).splitlines():
+            if marker in issue.body.splitlines():
                 self.logger.debug("The fingerprint %s is filed already.", fingerprint)
                 return FiledIssue(
-                    tool_id=self._text(issue.get("id")),
-                    url=self._text(issue.get("url")) or None,
+                    tool_id=issue.id,
+                    url=issue.url or None,
                     fingerprint=fingerprint,
                     kind=kind,
                 )
@@ -1180,12 +1176,11 @@ class GitHubProjectAdapter(ProjectToolAdapter):
             "labelIds": self._ids(label_ids),
             "milestoneId": None,
         }
-        data = self._graphql(operation, "CreateIssue", variables)
-        issue = self._obj(self._obj(data.get("createIssue")).get("issue"))
-        self.logger.info("Filed the issue %s.", self._text(issue.get("id")))
+        issue = self._graphql(operation, CreateIssueAnswer, variables).create_issue.issue
+        self.logger.info("Filed the issue %s.", issue.id)
         return FiledIssue(
-            tool_id=self._text(issue.get("id")),
-            url=self._text(issue.get("url")) or None,
+            tool_id=issue.id,
+            url=issue.url or None,
             fingerprint=fingerprint,
             kind=kind,
         )

@@ -54,7 +54,7 @@ class UnrestorableRunner(ScriptRunner):
 
 
 def a_report() -> BugReport:
-    data = FleetContract(ContractName.BUG_REPORT).example()
+    data = FleetContract(ContractName.BUG_REPORT).example().model_dump(mode="json", exclude_unset=True)
     data["script"] = SCRIPT
     return BugReport.model_validate(data)
 

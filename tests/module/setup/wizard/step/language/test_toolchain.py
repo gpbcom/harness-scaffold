@@ -62,7 +62,7 @@ class TestLanguageToolchain:
         step, _ = asked("\n")
         choice = step.choose_toolchain(MultiToolchainPack())
         assert choice == LanguageChoice(id="multi")
-        assert choice.entry() == "multi"
+        assert choice.to_config().model_dump(mode="json") == "multi"
 
     def test_a_typed_default_is_held_as_the_default(self) -> None:
         step, _ = asked("default\n")
@@ -73,7 +73,7 @@ class TestLanguageToolchain:
         step, _ = asked(f"{name}\n")
         choice = step.choose_toolchain(MultiToolchainPack())
         assert choice == LanguageChoice(id="multi", toolchain=name)
-        assert choice.entry() == {"id": "multi", "toolchain": name}
+        assert choice.to_config().model_dump(mode="json") == {"id": "multi", "toolchain": name}
 
     def test_a_typed_name_the_pack_does_not_declare_is_refused_and_asked_again(self) -> None:
         step, probe = asked("yarn\nnpm\n")

@@ -110,20 +110,6 @@ class TestJiraReaderIssues:
     ) -> None:
         assert fields.roadmap_id(summary) == expected
 
-    def test_a_blank_body_gives_a_document_without_content(self, fields: JiraReader) -> None:
-        assert fields.document("  \n\n  ") == {"type": "doc", "version": 1, "content": []}
-
-    def test_two_paragraphs_give_two_paragraph_nodes(self, fields: JiraReader) -> None:
-        document = fields.document("  First one.  \n\n\nSecond one.\n")
-        assert document == {
-            "type": "doc",
-            "version": 1,
-            "content": [
-                {"type": "paragraph", "content": [{"type": "text", "text": "First one."}]},
-                {"type": "paragraph", "content": [{"type": "text", "text": "Second one."}]},
-            ],
-        }
-
     @pytest.mark.parametrize(
         ("kind", "expected"),
         [
@@ -190,28 +176,6 @@ class TestJiraReaderIssues:
 
     def test_the_bug_type_is_none_for_a_malformed_list(self, fields: JiraReader) -> None:
         assert fields.bug_type("nothing") is None
-
-    def test_the_create_body_without_a_milestone_has_no_fix_versions(self, fields: JiraReader) -> None:
-        body = fields.create_body("SE", "13", "T4.10 x", "Hello.", ["a"], None)
-        assert body == {
-            "fields": {
-                "project": {"key": "SE"},
-                "issuetype": {"id": "13"},
-                "summary": "T4.10 x",
-                "description": fields.document("Hello."),
-                "labels": ["a"],
-            }
-        }
-
-    def test_the_create_body_with_a_milestone_names_the_fix_version(self, fields: JiraReader) -> None:
-        body = fields.create_body("SE", "13", "T4.10 x", "", [], "v1")
-        assert body["fields"]["fixVersions"] == [{"name": "v1"}]  # type: ignore[index,call-overload]
-
-    def test_the_create_body_copies_the_labels(self, fields: JiraReader) -> None:
-        labels = ["a"]
-        body = fields.create_body("SE", "13", "x", "", labels, None)
-        labels.append("b")
-        assert body["fields"]["labels"] == ["a"]  # type: ignore[index,call-overload]
 
     def test_an_account_keeps_its_id_and_name_and_never_the_email(self, fields: JiraReader) -> None:
         account = fields.account({"accountId": "abc", "displayName": "Ada", "emailAddress": "ada@example.com"})

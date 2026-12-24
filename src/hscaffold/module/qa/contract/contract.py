@@ -4,7 +4,7 @@ from __future__ import annotations
 import json
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, Dict, List, Optional, Sequence, Type
+from typing import ClassVar, Dict, List, Optional, Sequence, Tuple, Type
 
 # Third-party imports
 import yaml
@@ -99,21 +99,22 @@ class FleetContract:
             f"Fix the {self.name.value} data to match its schema, then run the command again.",
         )
 
-    def _object(self, kind: str) -> Dict[str, JsonValue]:
-        """Read the JSON object of the schema or of the example.
+    def _object(self, kind: str) -> Tuple[str, Dict[str, JsonValue]]:
+        """Read the schema or the example file, and check that it holds a JSON object.
 
         Args:
             kind (str): ``SCHEMA_FOLDER`` or ``EXAMPLE_FOLDER``.
 
         Returns:
-            Dict[str, JsonValue]: The object.
+            Tuple[str, Dict[str, JsonValue]]: The text of the file and the object it holds.
 
         Raises:
             SEQaContractUnreadable: If the file is missing, unreadable, not JSON or not an object.
         """
         path = self.folder / kind / f"{self.name.value}{self.SUFFIX}"
         try:
-            data = json.loads(path.read_text(encoding="utf-8"))
+            text = path.read_text(encoding="utf-8")
+            data = json.loads(text)
         except (OSError, UnicodeDecodeError) as error:
             self.logger.error("The %s file %s cannot be read: %s.", kind, path.name, type(error).__name__)
             raise self._unreadable(str(path), f"it cannot be read ({type(error).__name__}).") from error
@@ -124,7 +125,7 @@ class FleetContract:
             self.logger.error("The %s file %s is not an object.", kind, path.name)
             raise self._unreadable(str(path), "its top level is not an object.")
         self.logger.debug("Read the %s of %s with %d keys.", kind, self.name.value, len(data))
-        return data
+        return text, data
 
     def _refused_fields(self, error: ValidationError) -> str:
         """Name the locations and the messages of a validation error, never its input.
@@ -155,27 +156,32 @@ class FleetContract:
         """
         return self.MODELS[self.name]
 
-    def schema(self) -> Dict[str, JsonValue]:
+    def schema(self) -> str:
         """Read the JSON schema of the contract.
 
         Returns:
-            Dict[str, JsonValue]: The schema.
+            str: The JSON text of the schema file.
 
         Raises:
             SEQaContractUnreadable: If the file is missing, unreadable, not JSON or not an object.
         """
-        return self._object(self.SCHEMA_FOLDER)
+        text, _ = self._object(self.SCHEMA_FOLDER)
+        self.logger.debug("Giving the schema text of %s.", self.name.value)
+        return text
 
-    def example(self) -> Dict[str, JsonValue]:
-        """Read the example of the contract.
+    def example(self) -> QaModel:
+        """Read the example of the contract into its model.
 
         Returns:
-            Dict[str, JsonValue]: The example.
+            QaModel: The validated example.
 
         Raises:
             SEQaContractUnreadable: If the file is missing, unreadable, not JSON or not an object.
+            SEQaContractInvalid: If the model refuses the example.
         """
-        return self._object(self.EXAMPLE_FOLDER)
+        _, data = self._object(self.EXAMPLE_FOLDER)
+        self.logger.debug("Loading the example of %s.", self.name.value)
+        return self.load(data, f"{self.name.value} example")
 
     def load(self, data: JsonValue, source: str, known_ids: Optional[Sequence[str]] = None) -> QaModel:
         """Validate data with the model of the contract.

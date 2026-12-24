@@ -50,4 +50,4 @@ class TestReviewAgentLens:
         reviewer = ReviewAgent(tmp_path, TicketAgent(tmp_path)).for_lens(enums.ReviewLens.READABILITY)
         finding = ReviewFinding(severity=FindingSeverity.BLOCKING, file="src/a.py", text="OPEN-MARKER")
         values = reviewer.values("T9.01", "DIFF-MARKER", ["ASSUMPTION-MARKER"], [finding])
-        assert set(values) == {"ticket", "ticket-file", "diff", "assumptions", "findings"}
+        assert set(values.model_dump()) == {"ticket", "ticket_file", "diff", "assumptions", "findings"}

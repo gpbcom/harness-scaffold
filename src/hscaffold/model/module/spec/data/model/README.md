@@ -87,9 +87,12 @@ classDiagram
 3. **The field.** [`field/field.py`](field/field.py) holds one field, with its type and whether it must hold a value.
 4. **The relation.** [`relation/relation.py`](relation/relation.py) holds one relation to another entity, by the name
    of its target.
-5. **The enums.** [`enums.py`](enums.py) holds `EntityVerdict` (`approved`, `changed`, `rejected`) and
+5. **The page section.** [`section/section.py`](section/section.py) holds one section of an entity page: its heading
+   and its body lines, kept as written, a blank line included. `DataModelPages.sections` gives one `PageSection` for each
+   section of an entity page, Fields, Relations and Lifecycle.
+6. **The enums.** [`enums.py`](enums.py) holds `EntityVerdict` (`approved`, `changed`, `rejected`) and
    `StorageGateState` (`lifted`, `not-applicable`, `open`, `waiting`).
-6. **The exceptions.** Each model raises the exceptions of its own folder, under one base class each.
+7. **The exceptions.** Each model raises the exceptions of its own folder, under one base class each.
 
 ## 🧩 The models
 
@@ -111,10 +114,13 @@ Every model forbids extra keys, is frozen, validates its defaults, and reads and
 | `DataField` | `rule` | `None` | `SEDataFieldInvalidRule` |
 | `DataRelation` | `target` | required | `SEDataRelationInvalidTarget` |
 | `DataRelation` | `description` | `None` | `SEDataRelationInvalidDescription` |
+| `PageSection` | `heading` | required | `SEPageSectionInvalidHeading` |
+| `PageSection` | `lines` | required | `SEPageSectionInvalidLines`; a list that is empty is refused |
 
 Text fields are stripped, and an empty text is refused. A list of text refuses an empty item. The exception base
 classes are `SEInvalidDataModelDraftException`, `SEInvalidDataEntityException`, `SEInvalidDataFieldException` and
-`SEInvalidDataRelationException`, each a model exception ([`exception`](draft/exception/__init__.py) folders of each model).
+`SEInvalidDataRelationException` and `SEInvalidPageSectionException`, each a model exception
+([`exception`](draft/exception/__init__.py) folders of each model).
 
 ## 🕸️ Code graph
 
@@ -129,7 +135,8 @@ model/module/spec/data/model/
 ├── draft/              # DataModelDraft and its exceptions
 ├── entity/             # DataEntity and its exceptions
 ├── field/              # DataField and its exceptions
-└── relation/           # DataRelation and its exceptions
+├── relation/           # DataRelation and its exceptions
+└── section/            # PageSection: one section of an entity page, with its exception/
 ```
 
 ## 📖 Related documentation

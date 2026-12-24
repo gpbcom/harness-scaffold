@@ -19,6 +19,7 @@ from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
 from hscaffold.model.engine.orchestrator.run.journal.enums import JournalTaskState
 from hscaffold.model.engine.orchestrator.worktree.integration.result.result import IntegrationResult
 from hscaffold.model.extension.adapter.ai.run.enums import AgentKind, AgentStatus
+from hscaffold.model.module.ticket.run.refusal.refusal import HandoffRefusal
 from hscaffold.module.ticket.phase.graph.graph import CodeGraphPath
 from hscaffold.module.ticket.progress.progress import TicketProgressFile
 from hscaffold.module.ticket.run.exception import SETicketRunConflictUnresolved
@@ -255,27 +256,27 @@ class TicketIntegration:
         self.progress.add_event(self.CONFLICT_EVENT.format(task=task_id, paths=paths))
         self.logger.info("The integrator resolved the conflict of %s.", task_id)
 
-    async def _settle(self, result: IntegrationResult, refused: Dict[str, List[str]]) -> None:
+    async def _settle(self, result: IntegrationResult, refused: Dict[str, HandoffRefusal]) -> None:
         """Record what one call of the engine did.
 
         Args:
             result (IntegrationResult): The result of the engine.
-            refused (Dict[str, List[str]]): The refused tasks so far, completed here.
+            refused (Dict[str, HandoffRefusal]): The refusal of each task so far, completed here.
         """
         for task_id in result.integrated:
             self._record(task_id)
         self._append(result.appended)
         for task_id, files in result.refused.items():
-            refused[task_id] = files
+            refused[task_id] = HandoffRefusal(task=task_id, files=files)
             await self.handoffs.remove(task_id)
             self.logger.warning("Refused the hand-off of %s, it breaks the ownership rules.", task_id)
 
-    async def _refuse_graphs(self, task_ids: List[str], refused: Dict[str, List[str]]) -> List[str]:
+    async def _refuse_graphs(self, task_ids: List[str], refused: Dict[str, HandoffRefusal]) -> List[str]:
         """Refuse the hand-offs that hold a code graph.
 
         Args:
             task_ids (List[str]): The pending tasks.
-            refused (Dict[str, List[str]]): The refused tasks so far, completed here.
+            refused (Dict[str, HandoffRefusal]): The refusal of each task so far, completed here.
 
         Returns:
             List[str]: The tasks left, in order.
@@ -292,7 +293,7 @@ class TicketIntegration:
             if not paths:
                 kept.append(task_id)
                 continue
-            refused[task_id] = paths
+            refused[task_id] = HandoffRefusal(task=task_id, files=paths)
             await self.handoffs.remove(task_id)
             self.progress.add_event(self.GRAPH_EVENT.format(task=task_id, paths=", ".join(paths)))
             self.logger.warning("Refused the hand-off of %s, it holds %d code graph paths.", task_id, len(paths))
@@ -302,19 +303,19 @@ class TicketIntegration:
     # Publicly Exposed Methods #
     ############################
 
-    async def integrate(self, task_ids: List[str]) -> Dict[str, List[str]]:
+    async def integrate(self, task_ids: List[str]) -> List[HandoffRefusal]:
         """Integrate the pending hand-offs in the order given.
 
         Args:
             task_ids (List[str]): The tasks to integrate, in order.
 
         Returns:
-            Dict[str, List[str]]: Each refused task id with its files outside its task.
+            List[HandoffRefusal]: The refusal of each refused task, with the files that had it refused.
 
         Raises:
             SETicketRunConflictUnresolved: When the integrator does not end done or moves HEAD.
         """
-        refused: Dict[str, List[str]] = {}
+        refused: Dict[str, HandoffRefusal] = {}
         pending = await self._refuse_graphs(task_ids, refused)
         protected = self._protected()
         while pending:
@@ -326,4 +327,4 @@ class TicketIntegration:
             await self._resolve(result.conflict_task, result.conflict_owners)
             pending = list(result.pending)
         self.logger.info("Integrated %d tasks, %d refused.", len(task_ids) - len(refused), len(refused))
-        return refused
+        return list(refused.values())

@@ -4,7 +4,7 @@ from __future__ import annotations
 import asyncio
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, Dict, List, Optional, Tuple
+from typing import ClassVar, List, Optional, Tuple
 
 # First-party imports
 from hscaffold.core.exception.enums import ExitCode
@@ -14,6 +14,7 @@ from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.engine.orchestrator.run.journal.exception import SEJournalUnreadable
 from hscaffold.engine.orchestrator.run.journal.journal import JournalRecorder
 from hscaffold.model.engine.orchestrator.run.journal.enums import JournalTaskState
+from hscaffold.model.module.rule.status.count.count import TicketStateCount
 from hscaffold.module.rule.status.board.board import BoardCountFile
 
 
@@ -108,16 +109,16 @@ class StatusLine:
         shown = self._shown(counts)
         return f"board {', '.join(shown)}" if shown else "board empty"
 
-    def _shown(self, counts: Dict[str, int]) -> List[str]:
+    def _shown(self, counts: List[TicketStateCount]) -> List[str]:
         """List the non-zero counts as words.
 
         Args:
-            counts (Dict[str, int]): The count of each state.
+            counts (List[TicketStateCount]): The count of each state.
 
         Returns:
             List[str]: The ``<state> <count>`` words, in the order of the counts.
         """
-        shown = [f"{state} {count}" for state, count in counts.items() if count]
+        shown = [f"{item.state.value} {item.count}" for item in counts if item.count]
         self.logger.debug("Shown %d of %d states.", len(shown), len(counts))
         return shown
 

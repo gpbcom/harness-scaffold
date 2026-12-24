@@ -58,17 +58,35 @@ class TestFleetContract:
     def test_the_schema_is_the_json_object_of_the_schema_file(self, tmp_path: Path) -> None:
         self._write(tmp_path / "schema" / "persona.json", json.dumps({"title": "Persona"}))
 
-        assert FleetContract(ContractName("persona"), tmp_path).schema() == {"title": "Persona"}
+        schema = FleetContract(ContractName("persona"), tmp_path).schema()
 
-    def test_the_example_is_the_json_object_of_the_example_file(self, tmp_path: Path) -> None:
+        assert json.loads(schema) == {"title": "Persona"}
+
+    def test_the_example_is_the_example_file_read_into_the_model(self, tmp_path: Path) -> None:
         self._write(tmp_path / "example" / "persona.json", json.dumps(self._persona()))
 
-        assert FleetContract(ContractName("persona"), tmp_path).example() == self._persona()
+        example = FleetContract(ContractName("persona"), tmp_path).example()
+
+        assert isinstance(example, QaPersona)
+        assert example.model_dump(mode="json", exclude_unset=True) == self._persona()
+
+    def test_an_example_the_model_refuses_is_invalid_and_names_the_contract(self, tmp_path: Path) -> None:
+        data = self._persona()
+        del data["skill"]
+        self._write(tmp_path / "example" / "persona.json", json.dumps(data))
+
+        with pytest.raises(SEQaContractInvalid) as caught:
+            FleetContract(ContractName("persona"), tmp_path).example()
+
+        assert "persona example" in caught.value.message
+        assert "skill" in caught.value.message
 
     def test_the_file_of_a_contract_is_named_after_the_contract(self, tmp_path: Path) -> None:
         self._write(tmp_path / "schema" / "release-manifest.json", json.dumps({"title": "Manifest"}))
 
-        assert FleetContract(ContractName("release-manifest"), tmp_path).schema() == {"title": "Manifest"}
+        schema = FleetContract(ContractName("release-manifest"), tmp_path).schema()
+
+        assert json.loads(schema) == {"title": "Manifest"}
 
     @pytest.mark.parametrize("kind", ["schema", "example"])
     def test_a_missing_file_is_unreadable_and_named(self, tmp_path: Path, kind: str) -> None:

@@ -52,7 +52,7 @@ which the jobs run for real.
 | [`package-binaries.yml`](package-binaries.yml) | `Package binaries` | `pull_request` and `push` to `develop` and `master` touching `packaging/`, `src/`, `tests/packaging/`, `pyproject.toml`, `uv.lock` or the workflow, `workflow_dispatch` and `workflow_call` | `scope`, `binary` |
 | [`package-homebrew.yml`](package-homebrew.yml) | `Package Homebrew` | `pull_request` and `push` to `develop` and `master` touching `packaging/`, `src/`, `tests/packaging/`, `pyproject.toml`, `uv.lock` or the workflow, `workflow_dispatch` and `workflow_call` | `scope`, `formula` |
 | [`package-checksums.yml`](package-checksums.yml) | `package-checksums` | `workflow_call` and `workflow_dispatch`, both with the string input `run-id` (the run whose artefacts are summed, this run when empty) | `checksums`, `verify` |
-| [`package-winget-scoop.yml`](package-winget-scoop.yml) | `Package winget and Scoop` | `push` to `develop` and `master` touching `packaging/freeze/`, `packaging/winget/`, `packaging/scoop/`, `pyproject.toml`, `uv.lock` or the workflow, `workflow_dispatch` and `workflow_call` | `windows` |
+| [`package-winget-scoop.yml`](package-winget-scoop.yml) | `Package winget and Scoop` | `push` to `develop` and `master` touching `packaging/freeze/`, `packaging/winget/`, `packaging/scoop/`, `src/hscaffold/model/core/packaging/`, `pyproject.toml`, `uv.lock` or the workflow, `workflow_dispatch` and `workflow_call` | `windows` |
 
 | Delivers | Specification |
 | --- | --- |
@@ -392,7 +392,7 @@ Needs `checksums`, runs on `ubuntu-latest`, `macos-latest` and `windows-latest` 
 Runs on `ubuntu-latest`, 15 minutes, with the output `version`. When `release.yml` calls it, `version` is the planned
 version, and it is checked against the wheel. It checks out the repository, sets up uv with Python
 3.11 and the uv cache, then: `uv build --out-dir dist` (the wheel and the source package); `uvx twine check --strict
-dist/*`; and the step `metadata` (id `metadata`), which runs `packaging/pypi/metadata.py` with `HSCAFFOLD_DIST=dist` and
+dist/*`; and the step `metadata` (id `metadata`), which runs `uv run --locked --no-dev python packaging/pypi/metadata.py` with `HSCAFFOLD_DIST=dist` and
 `HSCAFFOLD_RELEASE_TAG`, set to the ref name only on a tag, and writes the version. The `dist` folder is uploaded as the
 artefact `pypi-dist`, with `if-no-files-found: error` and `retention-days: 7`.
 
@@ -412,7 +412,7 @@ and runs these steps:
   adds the tool's bin folder to `GITHUB_PATH` and sets `HSCAFFOLD_TOOL_FOLDER`. **Install with pipx** does the same with
   `pipx install` and `pipx inject`, reading `PIPX_BIN_DIR` and `PIPX_LOCAL_VENVS`.
 - **Version** prints `hscaffold --version` and `hscaffold --help`.
-- **Registry** runs `packaging/pypi/environment.py` with `HSCAFFOLD_EXPECTED_PACK=throwaway`, so the sample pack must be
+- **Registry** runs `uv run --locked --no-dev python packaging/pypi/environment.py` with `HSCAFFOLD_EXPECTED_PACK=throwaway`, so the sample pack must be
   found in the registry of the installed tool.
 
 ### 11. `package-pypi.yml`, job `test-index`
@@ -449,9 +449,10 @@ winget, Scoop and freeze packaging, `pyproject.toml`, `uv.lock` or the workflow,
 
 1. `uv sync --locked --group freeze --no-editable` (install), then the freeze and the licences, as `package-binaries.yml` does.
 2. `uv run --no-sync python packaging/freeze/build_archive.py` (archive, id `archive`), which builds the Windows archive in `build/archive`.
-3. The real manifests (id `manifests`): `packaging/winget/manifest.py` and `packaging/scoop/manifest.py` write the
+3. The real manifests (id `manifests`): `uv run --no-sync python packaging/winget/manifest.py` and `uv run --no-sync python packaging/scoop/manifest.py` write the
    winget manifests to `build/winget` and the Scoop bucket to `build/scoop/bucket`, from the archive at
-   `http://127.0.0.1:8765/archive`.
+   `http://127.0.0.1:8765/archive`. The scripts import the packaging models of `hscaffold`, so they run in the environment
+   that `uv sync --locked --group freeze` installed, with `--no-sync`.
 4. The refused manifests (step `Tampered`): the first zip of `build/archive` is copied to `build/tampered`, its last byte is
    inverted, and both manifest scripts write their files to `build/refused`, pointing at
    `http://127.0.0.1:8765/tampered`.
@@ -488,8 +489,10 @@ so a release in progress is never cut. The jobs run in this order, and a job tha
 6. **`verify`** (Ubuntu, macOS and Windows, `fail-fast: false`, 20 minutes). Downloads `release-checksums` into a local
    folder served on `127.0.0.1:8766` as a GitHub release is laid out. It installs the release's own archives with
    `packaging/install/install.sh` or `install.ps1`, and checks that `hscaffold --version` prints `hscaffold <version>`.
-7. **`manifests`** (Ubuntu, 10 minutes). Writes the Homebrew formula, the winget manifests and the Scoop manifest from
-   the checksums and the release's download address, and uploads them as `release-manifests`.
+7. **`manifests`** (Ubuntu, 10 minutes). Runs `uv run --locked --no-dev python` on `packaging/homebrew/formula.py`,
+   `packaging/winget/manifest.py` and `packaging/scoop/manifest.py`, which write the Homebrew formula, the winget
+   manifests and the Scoop manifest from the checksums and the release's download address, and uploads them as
+   `release-manifests`.
 8. **`publish-pypi`** (environment `pypi`, `id-token: write`, 15 minutes). Runs only when `publish` is `true`. It asks
    the index whether the version is there, uploads `dist` with trusted publishing when it is not, and reports
    `already-published` or `published`.
@@ -501,7 +504,7 @@ so a release in progress is never cut. The jobs run in this order, and a job tha
     repository and pushes one commit only when a file changed. Without the variable or the secret, the job reports
     `not-configured`.
 11. **`summary`** (`if: always()`, 5 minutes). Writes, whatever happened, the state of each channel and the failed jobs
-    and steps, through `packaging/release/summary.py`.
+    and steps, through `uv run --locked --no-dev python packaging/release/summary.py`.
 
 Every `publish-*` job needs `plan` with `publish` `true`, so a dry run never reaches a channel. The `pypi` environment
 is the only one a publishing job may enter, and PyPI's trusted publisher must name `release.yml` with the environment

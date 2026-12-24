@@ -193,13 +193,13 @@ class TeamConfig(HarnessSection):
                         action,
                         ("team", "people", index, "roles"),
                     )
-        for kind, names in self.approvers.by_kind().items():
-            for name in names:
+        for step in self.approvers.by_kind():
+            for name in step.roles:
                 if name not in known:
                     raise SETeamConfigUnknownRole(
-                        f"Invalid approvers: the kind {kind!r} names the unknown role {name!r}.",
+                        f"Invalid approvers: the kind {step.kind!r} names the unknown role {name!r}.",
                         action,
-                        ("team", "approvers", kind),
+                        ("team", "approvers", step.kind),
                     )
         return self
 
@@ -242,4 +242,4 @@ class TeamConfig(HarnessSection):
             List[Tuple[str, str]]: The ``(kind, role)`` pairs, in the order plan, push, release.
         """
         held = {name for person in self.people if person.active for name in person.roles}
-        return [(kind, name) for kind, names in self.approvers.by_kind().items() for name in names if name not in held]
+        return [(step.kind, name) for step in self.approvers.by_kind() for name in step.roles if name not in held]

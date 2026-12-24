@@ -8,6 +8,7 @@ from hscaffold.model.module.qa.judge.outcome.outcome import TriageOutcome
 from hscaffold.model.module.qa.release.manifest.manifest import ReleaseManifest
 from hscaffold.model.module.qa.scenario.enums import ScenarioStatus
 from hscaffold.model.module.qa.scenario.scenario import QaScenario
+from hscaffold.model.module.qa.verdict.count.count import FindingCount
 from hscaffold.model.module.qa.verdict.model import VerdictModel
 from hscaffold.model.module.qa.verdict.verdict import RunVerdict
 from hscaffold.module.qa.verdict.rule.tally.tally import VerdictTally
@@ -64,35 +65,43 @@ def a_scenario(spec_refs: List[str], status: str, number: int = 1) -> QaScenario
 class TestVerdictTally:
     def test_bugs_are_counted_by_severity(self) -> None:
         outcomes = [an_outcome(FindingKind.BUG, Severity.S2), an_outcome(FindingKind.BUG, Severity.S1)] * 2
-        assert VerdictTally().counts(outcomes) == {FindingKind.BUG: {"S1": 2, "S2": 2}}
+        assert VerdictTally().counts(outcomes) == [
+            FindingCount(kind=FindingKind.BUG, rating="S1", count=2),
+            FindingCount(kind=FindingKind.BUG, rating="S2", count=2),
+        ]
 
     def test_usability_issues_are_counted_by_impact(self) -> None:
         outcomes = [an_outcome(FindingKind.USABILITY_ISSUE, impact=Impact.HIGH)]
-        assert VerdictTally().counts(outcomes) == {FindingKind.USABILITY_ISSUE: {"high": 1}}
+        assert VerdictTally().counts(outcomes) == [
+            FindingCount(kind=FindingKind.USABILITY_ISSUE, rating="high", count=1)
+        ]
 
     def test_the_other_kinds_are_counted_as_unrated(self) -> None:
         outcomes = [an_outcome(FindingKind.AMBIGUITY), an_outcome(FindingKind.TEST_DEFECT)]
-        assert VerdictTally().counts(outcomes) == {
-            FindingKind.AMBIGUITY: {VerdictModel.UNRATED: 1},
-            FindingKind.TEST_DEFECT: {VerdictModel.UNRATED: 1},
-        }
+        assert VerdictTally().counts(outcomes) == [
+            FindingCount(kind=FindingKind.AMBIGUITY, rating=VerdictModel.UNRATED, count=1),
+            FindingCount(kind=FindingKind.TEST_DEFECT, rating=VerdictModel.UNRATED, count=1),
+        ]
 
     def test_a_triage_failed_outcome_is_left_out(self) -> None:
         outcomes = [an_outcome(FindingKind.BUG, status=TriageStatus.TRIAGE_FAILED)]
-        assert VerdictTally().counts(outcomes) == {}
+        assert VerdictTally().counts(outcomes) == []
 
     def test_no_outcome_gives_no_count(self) -> None:
-        assert VerdictTally().counts([]) == {}
+        assert VerdictTally().counts([]) == []
 
-    def test_kinds_and_ratings_are_inserted_in_sorted_order(self) -> None:
+    def test_counts_are_sorted_by_kind_then_rating(self) -> None:
         outcomes = [
             an_outcome(FindingKind.USABILITY_ISSUE, impact=Impact.LOW),
             an_outcome(FindingKind.BUG, Severity.S3),
             an_outcome(FindingKind.BUG, Severity.S1),
         ]
         counts = VerdictTally().counts(outcomes)
-        assert list(counts) == sorted(counts)
-        assert list(counts[FindingKind.BUG]) == ["S1", "S3"]
+        assert [(item.kind, item.rating) for item in counts] == [
+            (FindingKind.BUG, "S1"),
+            (FindingKind.BUG, "S3"),
+            (FindingKind.USABILITY_ISSUE, "low"),
+        ]
 
     def test_coverage_counts_only_accepted_scenarios_on_delivered_items(self) -> None:
         manifest = a_manifest(["UC-F8-02", "BR-F8-03", "UC-F8-04"])
@@ -111,9 +120,9 @@ class TestVerdictTally:
 
     def test_the_counts_and_coverage_are_accepted_by_a_run_verdict(self) -> None:
         tally = VerdictTally()
-        counts: Dict[FindingKind, Dict[str, int]] = tally.counts(
-            [an_outcome(FindingKind.BUG, Severity.S2), an_outcome(FindingKind.AMBIGUITY)]
-        )
+        counts: Dict[FindingKind, Dict[str, int]] = {}
+        for item in tally.counts([an_outcome(FindingKind.BUG, Severity.S2), an_outcome(FindingKind.AMBIGUITY)]):
+            counts.setdefault(item.kind, {})[item.rating] = item.count
         coverage = tally.coverage([a_scenario(["UC-F8-02"], "accepted")], a_manifest(["UC-F8-02", "BR-F8-03"]))
         verdict = RunVerdict(
             run_id="1.4-7c21e0a94b1f-a1",

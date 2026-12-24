@@ -39,7 +39,7 @@ class TestReleaseWorkflowBuild:
             "HSCAFFOLD_RELEASE_URL": URL,
             "HSCAFFOLD_FORMULA_FOLDER": "build/release-manifests/homebrew",
         },
-        "run": "uv run --no-project python packaging/homebrew/formula.py",
+        "run": "uv run --locked --no-dev python packaging/homebrew/formula.py",
     }
     WINGET: ClassVar[Data] = {
         "name": "winget",
@@ -49,7 +49,7 @@ class TestReleaseWorkflowBuild:
             "HSCAFFOLD_WINGET_FOLDER": "build/release-manifests/winget",
             "HSCAFFOLD_RELEASE_VERSION": VERSION,
         },
-        "run": "uv run --no-project python packaging/winget/manifest.py",
+        "run": "uv run --locked --no-dev python packaging/winget/manifest.py",
     }
     SCOOP: ClassVar[Data] = {
         "name": "Scoop",
@@ -59,7 +59,7 @@ class TestReleaseWorkflowBuild:
             "HSCAFFOLD_SCOOP_BUCKET": "build/release-manifests/scoop",
             "HSCAFFOLD_RELEASE_VERSION": VERSION,
         },
-        "run": "uv run --no-project python packaging/scoop/manifest.py",
+        "run": "uv run --locked --no-dev python packaging/scoop/manifest.py",
     }
     UPLOAD: ClassVar[Data] = {
         "name": "Upload",

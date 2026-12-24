@@ -9,6 +9,8 @@ from hscaffold.extension.adapter.pm.gitlab.board.board import GitLabIssueBoard
 from hscaffold.extension.adapter.pm.gitlab.client.client import GitLabIssueClient
 from hscaffold.model.extension.adapter.pm.column.mapping.mapping import ColumnMapping
 from hscaffold.model.extension.adapter.pm.exception import SEProjectToolRefusedError
+from hscaffold.model.extension.adapter.pm.gitlab.board.board import GitLabBoard
+from hscaffold.model.extension.adapter.pm.tool.label.label import ToolLabel
 from tests.contract.pm.gitlab.fake.server import GitLabStandIn
 
 PROJECT_PATH = "/projects/acme/tools/demo"
@@ -83,10 +85,10 @@ class TestGitLabIssueBoard:
 
     def _stop_after_first_list(self, stand_in: GitLabStandIn, gitlab: GitLabIssueBoard, mapping: ColumnMapping) -> str:
         board = gitlab.ensure("setup")
-        ids = gitlab.ensure_labels("setup", [COLUMNS[0]])
+        labels = gitlab.ensure_labels("setup", [COLUMNS[0]])
         path = f"/boards/{board.tool_id}/lists"
-        gitlab.client.request(
-            "setup", "POST", gitlab.client.project_path("setup", path), body={"label_id": ids[COLUMNS[0]]}
+        gitlab.client.send(
+            "setup", "POST", gitlab.client.project_path("setup", path), body={"label_id": int(labels[0].id)}
         )
         return board.tool_id
 
@@ -154,13 +156,12 @@ class TestGitLabIssueBoard:
         gitlab_stand_in.without_boards()
         gitlab = self._board(gitlab_stand_in, gitlab_store)
         made = gitlab.client.request(
-            "setup", "POST", gitlab.client.project_path("setup", "/boards"), body={"name": "Mine"}
+            "setup", "POST", gitlab.client.project_path("setup", "/boards"), GitLabBoard, body={"name": "Mine"}
         )
-        assert isinstance(made, dict)
         board = gitlab.ensure("ensure", mapping)
         assert board.name == "Roadmap"
-        assert board.tool_id != str(made["id"])
-        assert gitlab_stand_in.count("POST", f"{PROJECT_PATH}/boards/{made['id']}/lists") == 0
+        assert board.tool_id != str(made.id)
+        assert gitlab_stand_in.count("POST", f"{PROJECT_PATH}/boards/{made.id}/lists") == 0
 
     def test_ensure_without_a_mapping_makes_the_board_and_no_list(
         self, gitlab_stand_in: GitLabStandIn, gitlab_store: CredentialStore
@@ -197,24 +198,26 @@ class TestGitLabIssueBoard:
         assert self._board(gitlab_stand_in, gitlab_store).url("url") == f"{WEB_URL}/-/boards"
         assert gitlab_stand_in.count("POST", f"{PROJECT_PATH}/boards") == 0
 
-    def test_ensure_labels_creates_each_missing_label_once_and_returns_the_ids(
+    def test_ensure_labels_creates_each_missing_label_once_and_returns_them_in_first_asked_order(
         self, gitlab_stand_in: GitLabStandIn, gitlab_store: CredentialStore
     ) -> None:
         gitlab_stand_in.without_boards()
         gitlab = self._board(gitlab_stand_in, gitlab_store)
-        first = gitlab.ensure_labels("labels", ["alpha", "beta", "alpha"])
-        second = gitlab.ensure_labels("labels", ["alpha", "beta"])
-        assert sorted(first) == ["alpha", "beta"]
-        assert all(isinstance(identifier, int) for identifier in first.values())
-        assert first["alpha"] != first["beta"]
+        first = gitlab.ensure_labels("labels", ["beta", "alpha", "beta"])
+        second = gitlab.ensure_labels("labels", ["beta", "alpha"])
+        assert all(isinstance(label, ToolLabel) for label in first)
+        assert [label.name for label in first] == ["beta", "alpha"]
+        assert all(label.id.isdigit() for label in first)
+        assert first[0].id != first[1].id
         assert second == first
-        assert self._label_names(gitlab_stand_in) == ["alpha", "beta"]
+        assert self._label_names(gitlab_stand_in) == ["beta", "alpha"]
 
-    def test_ensure_labels_returns_the_id_of_an_existing_label_without_creating_it(
+    def test_ensure_labels_returns_an_existing_label_without_creating_it(
         self, gitlab_stand_in: GitLabStandIn, gitlab_store: CredentialStore
     ) -> None:
-        ids = self._board(gitlab_stand_in, gitlab_store).ensure_labels("labels", ["Backlog"])
-        assert list(ids) == ["Backlog"]
+        recorded = [label for label in gitlab_stand_in.workspace.labels if label["name"] == "Backlog"]
+        labels = self._board(gitlab_stand_in, gitlab_store).ensure_labels("labels", ["Backlog"])
+        assert labels == [ToolLabel(id=str(recorded[0]["id"]), name="Backlog")]
         assert gitlab_stand_in.count("POST", f"{PROJECT_PATH}/labels") == 0
 
     @pytest.mark.parametrize("method", ["ensure", "columns", "url"])

@@ -32,7 +32,7 @@ class TestReleaseSyntax:
     def test_the_rendered_pipeline_with_its_release_job_has_no_schema_problem(
         self, host: str, languages: List[str]
     ) -> None:
-        texts, _ = PipelineRender().render(self._config(host, languages))
+        texts = {file.path: file.text for file in PipelineRender().render(self._config(host, languages))}
         (text,) = texts.values()
         assert self._marker(host) in text
         assert "hscaffold release" in text

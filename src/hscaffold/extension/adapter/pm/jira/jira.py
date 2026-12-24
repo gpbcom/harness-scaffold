@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import re
 from logging import Logger, getLogger
 from typing import ClassVar, Dict, FrozenSet, List, Optional, Tuple, Type, Union
 
@@ -444,6 +445,57 @@ class JiraAdapter(ProjectToolAdapter):
         entries = self._list(operation, self._call(operation, "GET", f"/project/{key}/versions"))
         return [entry for entry in entries if isinstance(entry, dict)]
 
+    def _document(self, body: str) -> Dict[str, JsonValue]:
+        """Build an Atlassian document from a text.
+
+        Args:
+            body (str): The text, its paragraphs split on blank lines.
+
+        Returns:
+            Dict[str, JsonValue]: The document, with one paragraph per non-blank paragraph.
+        """
+        content: List[JsonValue] = []
+        for paragraph in re.split(r"\n\s*\n", body):
+            text = paragraph.strip()
+            if text:
+                content.append({"type": "paragraph", "content": [{"type": "text", "text": text}]})
+        self.logger.debug("Built a document of %d paragraphs.", len(content))
+        return {"type": "doc", "version": 1, "content": content}
+
+    def _create_body(
+        self,
+        project_key: str,
+        issue_type_id: str,
+        summary: str,
+        body: str,
+        labels: List[str],
+        milestone: Optional[str],
+    ) -> Dict[str, JsonValue]:
+        """Build the body that creates an issue.
+
+        Args:
+            project_key (str): The project key.
+            issue_type_id (str): The issue type id.
+            summary (str): The summary.
+            body (str): The description text.
+            labels (List[str]): The labels.
+            milestone (Optional[str]): The fix version name, or ``None``.
+
+        Returns:
+            Dict[str, JsonValue]: The body, with ``fixVersions`` only when a milestone is given.
+        """
+        fields: Dict[str, JsonValue] = {
+            "project": {"key": project_key},
+            "issuetype": {"id": issue_type_id},
+            "summary": summary,
+            "description": self._document(body),
+            "labels": list(labels),
+        }
+        if milestone is not None:
+            fields["fixVersions"] = [{"name": milestone}]
+        self.logger.debug("Built the body of an issue of project %s.", project_key)
+        return {"fields": fields}
+
     def _quote(self, value: str) -> str:
         """Quote a value for a JQL string.
 
@@ -660,7 +712,7 @@ class JiraAdapter(ProjectToolAdapter):
             )
         if milestone is not None:
             self.ensure_milestone(milestone)
-        payload: JsonValue = reader.create_body(key, type_id, summary, body, labels, milestone)
+        payload: JsonValue = self._create_body(key, type_id, summary, body, labels, milestone)
         created = self._call(operation, "POST", "/issue", None, payload)
         new_key = self._text(operation, created, "key")
         self.logger.info("Created %s as %s.", roadmap_id, new_key)
@@ -684,7 +736,7 @@ class JiraAdapter(ProjectToolAdapter):
         merged: List[JsonValue] = [*labels, *(label for label in current.labels if label not in labels)]
         fields: JsonValue = {
             "summary": reader.summary(current.roadmap_id, title),
-            "description": reader.document(body),
+            "description": self._document(body),
             "labels": merged,
         }
         self._call(operation, "PUT", f"/issue/{tool_id}", None, {"fields": fields})
@@ -913,7 +965,7 @@ class JiraAdapter(ProjectToolAdapter):
                 f"The project {key} has no issue type for a bug.",
                 self.REFUSED_ACTION,
             )
-        payload: JsonValue = reader.create_body(key, type_id, title, body, [*labels, label], None)
+        payload: JsonValue = self._create_body(key, type_id, title, body, [*labels, label], None)
         created = self._text(operation, self._call(operation, "POST", "/issue", None, payload), "key")
         self.logger.info("Filed the issue %s.", created)
         return FiledIssue(tool_id=created, url=reader.url(created), fingerprint=fingerprint, kind=kind)

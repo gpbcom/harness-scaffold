@@ -5,6 +5,7 @@ from pathlib import Path
 from typing import Dict, List, Tuple
 
 # First-party imports
+from hscaffold.model.module.spec.contradiction.citation.citation import LineCitation
 from hscaffold.model.module.spec.contradiction.enums import ContradictionStatus
 from hscaffold.model.module.spec.contradiction.vocabulary.vocabulary import ContradictionVocabulary
 from hscaffold.module.spec.contradiction.pair.pair import CitingPairs
@@ -38,17 +39,20 @@ class TestCitingPairs:
     def _timeout(self, seconds: int) -> str:
         return self._page(f"A timeout of {seconds} seconds. {self.BOTH}")
 
-    def test_citations_map_each_line_to_its_sorted_ids(self, tmp_path: Path) -> None:
+    def test_citations_list_each_line_with_its_sorted_ids(self, tmp_path: Path) -> None:
         pairing, pages = self._pairing(
             tmp_path / "specs",
             {"uc-f4-02-a.md": self._page("See UC-F4-01 and BR-F4-01 and UC-F4-01.", "Nothing here.", "See BR-F4-01.")},
         )
-        assert pairing.citations(pages[0]) == {3: ["BR-F4-01", "UC-F4-01"], 5: ["BR-F4-01"]}
+        assert pairing.citations(pages[0]) == [
+            LineCitation(line=3, spec_ids=["BR-F4-01", "UC-F4-01"]),
+            LineCitation(line=5, spec_ids=["BR-F4-01"]),
+        ]
 
     def test_citations_leave_out_ids_in_code_spans_and_fences(self, tmp_path: Path) -> None:
         text = self._page("Cited `UC-F4-01` only in code, and BR-F4-01 outside.", "```", "UC-F4-01", "```")
         pairing, pages = self._pairing(tmp_path / "specs", {"uc-f4-02-a.md": text})
-        assert pairing.citations(pages[0]) == {3: ["BR-F4-01"]}
+        assert pairing.citations(pages[0]) == [LineCitation(line=3, spec_ids=["BR-F4-01"])]
 
     def test_pages_sharing_two_ids_are_paired_with_the_first_by_relative_path(self, tmp_path: Path) -> None:
         pairing, pages = self._pairing(

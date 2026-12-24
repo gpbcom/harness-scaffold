@@ -186,7 +186,7 @@ files of one ticket folder, `docs/tickets/<ID>/`.
   is written `not known`, and the turns are never guessed ([REQ-T06-18](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-18-each-step-records-its-provider-model-reasoning-and-turns.md)).
 - **Only the person named for an approval gives it.** A plan, a push or a group of plans is approved by a person whose
   role the team names for that kind of approval. An agent is refused, and a person with none of the named roles is
-  refused, with the people who hold them listed by ID
+  refused, with the people who hold them listed by ID, one `RoleHolders` per role
   ([UC-F9-05](../../../../docs/specs/02-functional/f09-team-collaboration/use-cases/uc-f9-05-approve-as-the-person-named-for-it.md),
   [BR-F9-02](../../../../docs/specs/02-functional/f09-team-collaboration/business-rules/br-f9-02-only-the-people-named-for-an-approval-may-give-it.md)).
 - **Every approval records who gave it and when.** The record names the person, the role, the time and the subject
@@ -277,7 +277,7 @@ flowchart TD
         A4 --> A5{Active person of the team?}
         A5 -- no --> A6[Refuse: identity is no active person]
         A5 -- yes --> A7{Holds a role that approves the kind?}
-        A7 -- no --> A8[Refuse: list the roles and their holders]
+        A7 -- no --> A8[Refuse: list the roles and their holders, RoleHolders]
         A7 -- yes --> A9[Append the record to approvals.json, event in PROGRESS.md]
     end
     G5 -.->|approval of a plan not yet covered| A0
@@ -389,7 +389,7 @@ judges the group, so that the start rule's assignee condition knows the tickets 
    tasks and the waves.
 8. **The view.** `TicketPlanFile.render` renders the waves, a Mermaid graph and one section per task, and
    `TicketPlanFile.show` prints the view through the console. `PlannerFacts.holders`
-   names the other open tickets that hold the same files.
+   names the other open tickets that hold the same files, and `PlannerFacts.held` gives them as `TicketHolding` models.
 9. **The questions.** After the view, [`PlanQuestionReview`](plan/question/review/review.py) finds what the plan seems to
    miss, through [`PlanQuestionDetection`](plan/question/detection/detection.py). Three kinds of question are raised:
    - **A requirement.** Each `BR`, `NFR`, `REQ` or `UC` ID that the page of the ticket states, outside its
@@ -518,6 +518,7 @@ sequenceDiagram
   set and not empty ([REQ-T08-04](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)).
 - **The roles.** A kind of approval is named by the roles of `team.approvers`. A person with none of them is refused
   with a message that lists each role and the IDs of its active holders, so the person knows whom to ask.
+  `ApprovalGuard.holders` gives one `RoleHolders` per role, with its name and the IDs of its people.
 - **The record.** [`ApprovalFile`](approval/file/file.py) appends one record to `docs/tickets/<ID>/approvals.json`
   ([E-F9-04](../../../../docs/specs/02-functional/f09-team-collaboration/data/e-f9-04-approval.md)): the kind, the subject,
   the person, the role, the time, the account used and the hash of the subject. A record covers the subject only while
@@ -592,7 +593,7 @@ in order:
    conflict gives a failed verdict with one failure per conflicting file, and the checks then do not run. With no base,
    the verdict is not applicable, and its reason says why.
 4. **The selection.** [`DoneSelection`](done/check/selection/selection.py) chooses the steps of each pack, from the
-   changed paths. The install command of a pack comes first, then its checks. When no check of the pack calls for the
+   changed paths, and returns one `DonePack` per pack, with its steps. The install command of a pack comes first, then its checks. When no check of the pack calls for the
    changed paths, but a changed file has one of the pack's extensions, the checks `lint`, `typecheck` and `test` run,
    in that order, when the toolchain has them. A pack with no step gets a not-applicable verdict.
 5. **The gate.** [`DoneGate`](done/check/gate/gate.py), built by [`DoneGateFactory`](done/check/gate/factory/factory.py),
@@ -856,7 +857,7 @@ Its steps are:
    confirm review gives each lens only its own blocking findings, so a lens with no open finding does not run. Each
    reviewer is a [`ReviewAgent`](review/agent/agent.py): [`ReviewAgent.for_lens`](review/agent/agent.py) makes the
    sibling reviewer of another lens, sharing the root and the agent call. The reviewer fills the template of the mode,
-   from [`conf/templates/ticket/review/`](../../conf/README.md), and asks the reviewer agent for a structured answer.
+   with a `ReviewPlaceholders` model, from [`conf/templates/ticket/review/`](../../conf/README.md), and asks the reviewer agent for a structured answer.
    For now every lens gets that same template. The prompt and the answer are never logged.
 4. **The merge.** The panel merges the findings of all the lenses into one list. The engine sets each finding's lens
    itself, to the lens of the reviewer that gave it, so a finding never names its lens on its own word. The review
@@ -864,7 +865,7 @@ Its steps are:
 5. **The diff.** [`ReviewDiff`](review/diff/diff.py) gives the diff against `HEAD` of the own files, with each new
    untracked file in full, and a fingerprint of it, so that the record shows which diff the review saw.
 6. **The fix rounds.** While blocking findings are left and fewer than `FIX_ROUNDS_MAX` (2) rounds are done,
-   [`ReviewFixRound`](review/fix/fix.py) sends each blocking finding to the owner of its file, on the tool of its fixer's kind,
+   [`ReviewFixRound`](review/fix/fix.py) sends each blocking finding to the owner of its file, as a `TaskFindings` model, on the tool of its fixer's kind,
    integrates the fixes, runs the done check and reviews again in confirm-only mode. A confirm round runs only the
    lenses that still have open blocking findings.
 7. **The stop.** When blocking findings are still left, the record is written and the review raises
@@ -1021,7 +1022,8 @@ call from the time it started and ended, truncated to the second, and the tokens
 2. **Refuses a second record.** `record(call)` returns `False` and writes nothing when a row already holds the call's
    id, so a worker that runs again never writes a call twice.
 3. **Writes the section.** The rows are sorted by start time, then by id. Each agent then has one line of totals: its
-   number of calls, the sum of its durations in seconds, and the sum of its tokens per model. A total is `not known` as
+   number of calls, the sum of the whole seconds of its durations, and the sum of its tokens per model. `TicketTimings.totals`
+   gives one `AgentTotal` per agent, with these three values. A total is `not known` as
    soon as one of its calls has unknown tokens, because a sum with a missing term is not a sum.
 4. **Keeps the rest.** The other lines of `PROGRESS.md` are kept as they are, and the section is created when it is
    absent.
@@ -1326,7 +1328,7 @@ on to its waves, its integrator and its review. The routing changes no configura
 | | `current()`, `digest()` | Say whether the view and the fingerprint are those of the json block now, and fingerprint the graph with SHA-256 over canonical json |
 | | `void()` | Writes the awaiting status in place of the approved one and changes nothing else |
 | | `render(waves)`, `show(...)` | Render the view, and print it as S-F5-02 draws it |
-| `PlannerFacts` | `held(id)` | Gives the files each other open ticket lists: a ticket folder with a readable plan whose push line is not approved |
+| `PlannerFacts` | `held(id)` | Gives one `TicketHolding` per other open ticket that lists files: a ticket folder with a readable plan whose push line is not approved, with the files it lists |
 | | `holders(id, files)` | Names each other open ticket that holds one of the files, as `T1.02 (<file>, <file>)` |
 | | `write(row)` | Writes the facts file of the planner and returns its path |
 | `PlanQuestionDetection` | `read_catalog()` | Reads and validates the `plan-questions` section of `app.yaml` |
@@ -1348,7 +1350,7 @@ on to its waves, its integrator and its review. The routing changes no configura
 | `TicketRunGate` | `check(id)` | Passes the approval, the paths and the tool, in that order, and returns the adapter that runs the agents |
 | | `missing_paths(id, tasks)` | Lists each path a brief links that is not in the tree and that no task creates |
 | `TicketWave` | `complete(wave)` | Runs the tasks of one wave at once, within the limit, until each is integrated, or raises |
-| `TicketIntegration` | `integrate(task_ids)` | Integrates the pending hand-offs in the order given, and returns each refused task with its files |
+| `TicketIntegration` | `integrate(task_ids)` | Integrates the pending hand-offs in the order given, and returns one `HandoffRefusal` per refused task, with its files |
 | `TaskWorker` | `initialize()`, `run()`, `close()` | Create the worktree, run the agent and save its hand-off, then remove the worktree |
 | `TaskWorkerFactory` | `create()` | Builds a new worker, not yet initialised |
 | `TicketTestLoad` | `check(folder, task)` | Loads the test files of a task per language pack, and returns the problem, empty when they load or are skipped |

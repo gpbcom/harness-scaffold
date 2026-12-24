@@ -12,13 +12,18 @@ from hscaffold.extension.adapter.pm.notion.reader.reader import NotionReader
 from hscaffold.model.extension.adapter.pm.column.mapping.mapping import ColumnMapping
 from hscaffold.model.extension.adapter.pm.enums import BoardItemKind, LinkKind, TicketState
 from hscaffold.model.extension.adapter.pm.exception import SEProjectToolRefusedError
+from hscaffold.model.extension.adapter.pm.notion.database.database import NotionDatabase
+from hscaffold.model.extension.adapter.pm.notion.page.page import NotionPage
+from hscaffold.model.extension.adapter.pm.notion.paragraph.paragraph import NotionParagraph
+from hscaffold.model.extension.adapter.pm.notion.property.enums import NotionPropertyKind
+from hscaffold.model.extension.adapter.pm.notion.property.property import NotionProperty
 from hscaffold.model.extension.adapter.pm.tool.account.account import ToolAccount
 
 
 class TestNotionReaderPages:
     STATUSES = ["Backlog", "Ready", "Planned", "Running", "In review", "Done"]
 
-    def _database_payload(self, status_type: str = "status", bare: bool = False) -> Dict[str, JsonValue]:
+    def _database(self, status_type: str = "status", bare: bool = False) -> NotionDatabase:
         properties: Dict[str, JsonValue] = {"Name": {"id": "title", "name": "Name", "type": "title", "title": {}}}
         if not bare:
             options: List[JsonValue] = [{"name": name} for name in self.STATUSES]
@@ -38,7 +43,7 @@ class TestNotionReaderPages:
             properties["Assignee"] = {"id": "a", "name": "Assignee", "type": "people", "people": {}}
             properties["Parent"] = {"id": "p", "name": "Parent", "type": "relation", "relation": {}}
             properties["Blocked by"] = {"id": "b", "name": "Blocked by", "type": "relation", "relation": {}}
-        return {"object": "database", "id": "db-1", "title": [{"plain_text": "Roadmap"}], "properties": properties}
+        return NotionDatabase(id="db-1", name="Roadmap", properties=properties)
 
     def _mapping(self) -> ColumnMapping:
         return ColumnMapping(
@@ -51,9 +56,9 @@ class TestNotionReaderPages:
         )
 
     def _page(self, status_type: str = "status", bare: bool = False, with_mapping: bool = True) -> NotionReader:
-        return NotionReader(self._database_payload(status_type, bare), self._mapping() if with_mapping else None)
+        return NotionReader(self._database(status_type, bare), self._mapping() if with_mapping else None)
 
-    def _payload(
+    def _item_page(
         self,
         title: str = "T4.14: Notion adapter",
         status: Optional[str] = "Ready",
@@ -63,13 +68,12 @@ class TestNotionReaderPages:
         labels: Optional[List[str]] = None,
         parent: Optional[List[str]] = None,
         blocked_by: Optional[List[str]] = None,
-    ) -> Dict[str, JsonValue]:
-        return {
-            "object": "page",
-            "id": "page-1",
-            "url": "https://www.notion.so/page-1",
-            "archived": archived,
-            "properties": {
+    ) -> NotionPage:
+        return NotionPage(
+            id="page-1",
+            url="https://www.notion.so/page-1",
+            archived=archived,
+            properties={
                 "Name": {
                     "id": "title",
                     "type": "title",
@@ -90,7 +94,7 @@ class TestNotionReaderPages:
                     "relation": [{"id": i} for i in blocked_by or []],
                 },
             },
-        }
+        )
 
     @pytest.mark.parametrize(
         ("title", "expected"),
@@ -110,15 +114,12 @@ class TestNotionReaderPages:
         assert self._page().roadmap_id_of(title) == expected
 
     def test_title_of_gives_the_plain_text_of_the_title_property(self) -> None:
-        assert self._page().title_of(self._payload(title="T4.14: x")) == "T4.14: x"
+        assert self._page().title_of(self._item_page(title="T4.14: x")) == "T4.14: x"
 
     def test_title_of_is_empty_when_the_title_is_empty(self) -> None:
-        payload = self._payload()
-        properties = payload["properties"]
-        assert isinstance(properties, dict)
-        properties["Name"] = {"id": "title", "type": "title", "title": []}
+        page = NotionPage(id="page-1", properties={"Name": {"id": "title", "type": "title", "title": []}})
 
-        assert self._page().title_of(payload) == ""
+        assert self._page().title_of(page) == ""
 
     @pytest.mark.parametrize(
         ("roadmap_id", "title", "expected"),
@@ -135,18 +136,18 @@ class TestNotionReaderPages:
         assert self._page().page_title(roadmap_id, title) == expected
 
     def test_related_ids_gives_the_page_ids_in_order(self) -> None:
-        payload = self._payload(parent=["p1"], blocked_by=["b2", "b1"])
+        found = self._item_page(parent=["p1"], blocked_by=["b2", "b1"])
         page = self._page()
 
-        assert page.related_ids(payload, LinkKind.PARENT) == ["p1"]
-        assert page.related_ids(payload, LinkKind.BLOCKED_BY) == ["b2", "b1"]
+        assert page.related_ids(found, LinkKind.PARENT) == ["p1"]
+        assert page.related_ids(found, LinkKind.BLOCKED_BY) == ["b2", "b1"]
 
     @pytest.mark.parametrize("kind", [LinkKind.PARENT, LinkKind.BLOCKED_BY])
     def test_related_ids_is_empty_when_the_database_lacks_the_relation(self, kind: LinkKind) -> None:
-        assert self._page(bare=True).related_ids(self._payload(parent=["p1"]), kind) == []
+        assert self._page(bare=True).related_ids(self._item_page(parent=["p1"]), kind) == []
 
     def test_item_gives_every_field_of_a_full_page(self) -> None:
-        payload = self._payload(
+        found = self._item_page(
             status="In review",
             people=[{"object": "user", "id": "u1", "name": "Ada"}],
             labels=["bug", "docs"],
@@ -155,7 +156,7 @@ class TestNotionReaderPages:
         )
         roadmap_ids = {"page-e": "E4.3", "page-x": "E4.4", "page-a": "T4.1", "page-b": "T4.2"}
 
-        item = self._page().item(payload, roadmap_ids)
+        item = self._page().item(found, roadmap_ids)
 
         assert item.roadmap_id == "T4.14"
         assert item.kind == BoardItemKind.TICKET
@@ -185,10 +186,10 @@ class TestNotionReaderPages:
     def test_item_takes_its_kind_from_the_kind_property_or_the_id_prefix(
         self, kind: Optional[str], title: str, expected: BoardItemKind
     ) -> None:
-        assert self._page().item(self._payload(title=title, kind=kind)).kind == expected
+        assert self._page().item(self._item_page(title=title, kind=kind)).kind == expected
 
     def test_the_kind_property_wins_over_the_id_prefix(self) -> None:
-        assert self._page().item(self._payload(title="T4.14: x", kind="epic")).kind == BoardItemKind.EPIC
+        assert self._page().item(self._item_page(title="T4.14: x", kind="epic")).kind == BoardItemKind.EPIC
 
     @pytest.mark.parametrize(
         ("status", "column", "closed"),
@@ -203,25 +204,25 @@ class TestNotionReaderPages:
     def test_item_maps_the_status_to_its_column_and_closes_on_done(
         self, status: Optional[str], column: Optional[TicketState], closed: bool
     ) -> None:
-        item = self._page().item(self._payload(status=status))
+        item = self._page().item(self._item_page(status=status))
 
         assert item.column == column
         assert item.closed is closed
 
     def test_an_archived_page_is_closed(self) -> None:
-        item = self._page().item(self._payload(archived=True))
+        item = self._page().item(self._item_page(archived=True))
 
         assert item.closed is True
         assert item.column == TicketState.READY
 
     def test_a_page_read_without_a_mapping_has_no_column(self) -> None:
-        item = self._page(with_mapping=False).item(self._payload(status="Done"))
+        item = self._page(with_mapping=False).item(self._item_page(status="Done"))
 
         assert item.column is None
         assert item.closed is False
 
     def test_an_assignee_without_a_name_shows_its_id(self) -> None:
-        item = self._page().item(self._payload(people=[{"object": "user", "id": "u2"}]))
+        item = self._page().item(self._item_page(people=[{"object": "user", "id": "u2"}]))
 
         assert item.assignee == ToolAccount(id="u2", display_name="u2", handle=None)
 
@@ -231,15 +232,15 @@ class TestNotionReaderPages:
             {"object": "user", "id": "u2", "name": "Bob"},
         ]
 
-        assert self._page().item(self._payload(people=people)).assignee == ToolAccount(
+        assert self._page().item(self._item_page(people=people)).assignee == ToolAccount(
             id="u1", display_name="Ada", handle=None
         )
 
     def test_an_empty_people_list_gives_no_assignee(self) -> None:
-        assert self._page().item(self._payload(people=[])).assignee is None
+        assert self._page().item(self._item_page(people=[])).assignee is None
 
     def test_a_database_without_properties_gives_a_bare_item(self) -> None:
-        item = self._page(bare=True).item(self._payload(kind=None, parent=["page-e"]), {"page-e": "E4.3"})
+        item = self._page(bare=True).item(self._item_page(kind=None, parent=["page-e"]), {"page-e": "E4.3"})
 
         assert item.kind == BoardItemKind.TICKET
         assert item.assignee is None
@@ -249,71 +250,75 @@ class TestNotionReaderPages:
         assert item.column is None
 
     def test_a_parent_missing_from_the_roadmap_ids_is_left_out(self) -> None:
-        assert self._page().item(self._payload(parent=["page-x"]), {}).parent is None
+        assert self._page().item(self._item_page(parent=["page-x"]), {}).parent is None
 
     def test_a_title_without_a_roadmap_id_is_refused(self) -> None:
         with pytest.raises(SEProjectToolRefusedError) as raised:
-            self._page().item(self._payload(title="A bug [abc]"))
+            self._page().item(self._item_page(title="A bug [abc]"))
 
         assert raised.value.adapter_id == "notion"
         assert raised.value.operation == "read_item"
 
+    def _property(self, name: str, kind: NotionPropertyKind, *values: str) -> NotionProperty:
+        return NotionProperty(name=name, kind=kind, values=list(values))
+
+    def test_title_value_gives_the_title_property(self) -> None:
+        assert self._page().title_value("T4.14: x") == self._property("Name", NotionPropertyKind.TITLE, "T4.14: x")
+
     def test_properties_gives_the_title_kind_and_labels(self) -> None:
-        assert self._page().properties(BoardItemKind.EPIC, "E4.3: x", ["bug"]) == {
-            "Name": {"title": [{"type": "text", "text": {"content": "E4.3: x"}}]},
-            "Kind": {"select": {"name": "epic"}},
-            "Labels": {"multi_select": [{"name": "bug"}]},
-        }
+        assert self._page().properties(BoardItemKind.EPIC, "E4.3: x", ["bug"]) == [
+            self._property("Name", NotionPropertyKind.TITLE, "E4.3: x"),
+            self._property("Kind", NotionPropertyKind.SELECT, "epic"),
+            self._property("Labels", NotionPropertyKind.MULTI_SELECT, "bug"),
+        ]
 
     def test_properties_leaves_out_the_kind_and_the_labels_a_database_lacks(self) -> None:
-        assert self._page(bare=True).properties(BoardItemKind.TICKET, "T4.14: x", ["bug"]) == {
-            "Name": {"title": [{"type": "text", "text": {"content": "T4.14: x"}}]},
-        }
+        assert self._page(bare=True).properties(BoardItemKind.TICKET, "T4.14: x", ["bug"]) == [
+            self._property("Name", NotionPropertyKind.TITLE, "T4.14: x"),
+        ]
 
     def test_properties_leaves_out_empty_labels(self) -> None:
-        assert "Labels" not in self._page().properties(BoardItemKind.PHASE, "P4: x", [])
+        properties = self._page().properties(BoardItemKind.PHASE, "P4: x", [])
+
+        assert [entry.name for entry in properties] == ["Name", "Kind"]
 
     @pytest.mark.parametrize("status_type", ["status", "select"])
     def test_status_sets_the_column_under_the_type_of_the_property(self, status_type: str) -> None:
-        assert self._page(status_type).status("Ready") == {"Status": {status_type: {"name": "Ready"}}}
+        assert self._page(status_type).status("Ready") == [
+            self._property("Status", NotionPropertyKind(status_type), "Ready")
+        ]
 
     def test_status_is_empty_without_a_status_property(self) -> None:
-        assert self._page(bare=True).status("Ready") == {}
+        assert self._page(bare=True).status("Ready") == []
 
-    def test_people_gives_one_user_per_account(self) -> None:
-        assert self._page().people(["u1", "u2"]) == {
-            "Assignee": {"people": [{"object": "user", "id": "u1"}, {"object": "user", "id": "u2"}]}
-        }
+    @pytest.mark.parametrize("account_ids", [["u1", "u2"], []])
+    def test_people_gives_the_accounts_of_the_people_property(self, account_ids: List[str]) -> None:
+        assert self._page().people(account_ids) == [self._property("Assignee", NotionPropertyKind.PEOPLE, *account_ids)]
 
     def test_people_is_empty_without_a_people_property(self) -> None:
-        assert self._page(bare=True).people(["u1"]) == {}
+        assert self._page(bare=True).people(["u1"]) == []
 
     @pytest.mark.parametrize(("kind", "name"), [(LinkKind.PARENT, "Parent"), (LinkKind.BLOCKED_BY, "Blocked by")])
     def test_relation_gives_one_id_per_page(self, kind: LinkKind, name: str) -> None:
-        assert self._page().relation(kind, ["a", "b"]) == {name: {"relation": [{"id": "a"}, {"id": "b"}]}}
+        assert self._page().relation(kind, ["a", "b"]) == [self._property(name, NotionPropertyKind.RELATION, "a", "b")]
 
     @pytest.mark.parametrize("kind", [LinkKind.PARENT, LinkKind.BLOCKED_BY])
     def test_relation_is_empty_when_the_relation_is_missing(self, kind: LinkKind) -> None:
-        assert self._page(bare=True).relation(kind, ["a"]) == {}
+        assert self._page(bare=True).relation(kind, ["a"]) == []
 
     def test_labels_gives_one_option_per_name(self) -> None:
-        assert self._page().labels(["bug", "docs"]) == {"Labels": {"multi_select": [{"name": "bug"}, {"name": "docs"}]}}
+        assert self._page().labels(["bug", "docs"]) == [
+            self._property("Labels", NotionPropertyKind.MULTI_SELECT, "bug", "docs")
+        ]
 
     def test_labels_is_empty_without_a_labels_property(self) -> None:
-        assert self._page(bare=True).labels(["bug"]) == {}
-
-    def _block(self, *chunks: str) -> Dict[str, JsonValue]:
-        return {
-            "object": "block",
-            "type": "paragraph",
-            "paragraph": {"rich_text": [{"type": "text", "text": {"content": chunk}} for chunk in chunks]},
-        }
+        assert self._page(bare=True).labels(["bug"]) == []
 
     def test_paragraphs_splits_on_blank_lines_and_drops_empty_ones(self) -> None:
         assert self._page().paragraphs("one\nstill one\n\n\n\ntwo\n\n   \n\nthree") == [
-            self._block("one\nstill one"),
-            self._block("two"),
-            self._block("three"),
+            NotionParagraph(chunks=["one\nstill one"]),
+            NotionParagraph(chunks=["two"]),
+            NotionParagraph(chunks=["three"]),
         ]
 
     @pytest.mark.parametrize("body", ["", "\n\n", "   \n\n  "])
@@ -324,9 +329,9 @@ class TestNotionReaderPages:
         size = NotionReader.TEXT_LENGTH_MAX
         text = "a" * size + "b" * size + "c"
 
-        assert self._page().paragraphs(text) == [self._block("a" * size, "b" * size, "c")]
+        assert self._page().paragraphs(text) == [NotionParagraph(chunks=["a" * size, "b" * size, "c"])]
 
     def test_paragraphs_keeps_a_text_of_the_maximum_length_in_one_chunk(self) -> None:
         text = "a" * NotionReader.TEXT_LENGTH_MAX
 
-        assert self._page().paragraphs(text) == [self._block(text)]
+        assert self._page().paragraphs(text) == [NotionParagraph(chunks=[text])]

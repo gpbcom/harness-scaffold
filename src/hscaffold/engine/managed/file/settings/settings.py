@@ -197,11 +197,7 @@ class SettingsFile:
                 "Check that the folder exists and that you may write to it.",
             ) from error
 
-    ############################
-    # Publicly Exposed Methods #
-    ############################
-
-    def merge(self, current: Dict[str, JsonValue], harness: Dict[str, JsonValue]) -> Dict[str, JsonValue]:
+    def _merge(self, current: Dict[str, JsonValue], harness: Dict[str, JsonValue]) -> Dict[str, JsonValue]:
         """Merge the harness's part into the team's settings.
 
         Args:
@@ -215,7 +211,7 @@ class SettingsFile:
         self.logger.info("Merged the settings into %d top-level keys.", len(merged))
         return merged
 
-    def remove(self, current: Dict[str, JsonValue], harness: Dict[str, JsonValue]) -> Dict[str, JsonValue]:
+    def _remove(self, current: Dict[str, JsonValue], harness: Dict[str, JsonValue]) -> Dict[str, JsonValue]:
         """Remove the harness's part from the settings, keeping the team's keys.
 
         Args:
@@ -228,6 +224,10 @@ class SettingsFile:
         kept = self._remove_dicts(current, harness)
         self.logger.info("Removed the harness's part, %d top-level keys kept.", len(kept))
         return kept
+
+    ############################
+    # Publicly Exposed Methods #
+    ############################
 
     def differences(self, current: Dict[str, JsonValue], harness: Dict[str, JsonValue]) -> List[str]:
         """Name each part of the harness's settings that the current ones lack or hold differently.
@@ -242,21 +242,6 @@ class SettingsFile:
         names = sorted(self._compare(current, harness, ""))
         self.logger.debug("Found %d differences from the harness's part.", len(names))
         return names
-
-    def read(self, path: Path) -> Dict[str, JsonValue]:
-        """Read a settings file as a JSON object.
-
-        Args:
-            path (Path): The file to read.
-
-        Returns:
-            Dict[str, JsonValue]: The object, empty when the file is absent.
-
-        Raises:
-            SESettingsFileUnreadable: If the file cannot be read.
-            SESettingsFileUnparsable: If the file is not JSON, or not a JSON object.
-        """
-        return self._load(path)[1]
 
     def to_text(self, data: Dict[str, JsonValue]) -> str:
         """Render a settings object as the text of the file.
@@ -298,7 +283,7 @@ class SettingsFile:
             SESettingsFileUnwritable: If the file cannot be written.
         """
         text, current = self._load(path)
-        new_text = self.to_text(self.merge(current, harness))
+        new_text = self.to_text(self._merge(current, harness))
         if new_text == text:
             self.logger.info("%s is already up to date.", path)
             return False
@@ -325,7 +310,7 @@ class SettingsFile:
             self.logger.debug("%s is absent, nothing to uninstall.", path)
             return False
         text, current = self._load(path)
-        result = self.remove(current, harness)
+        result = self._remove(current, harness)
         if not result:
             try:
                 path.unlink()
@@ -361,7 +346,7 @@ class SettingsFile:
             self.logger.debug("%s is missing.", file)
             return DriftReport(findings=[DriftFinding(path=path, state=DriftState.MISSING)])
         try:
-            current = self.read(file)
+            current = self._load(file)[1]
         except SESettingsFileError as error:
             self.logger.warning("%s cannot be checked: %s.", file, type(error).__name__)
             return DriftReport(

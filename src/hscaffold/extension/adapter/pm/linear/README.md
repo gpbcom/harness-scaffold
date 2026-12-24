@@ -142,8 +142,10 @@ raises `SEProjectToolRefusedError`.
 | `file_issue` | Files an issue once per fingerprint | `Issues` to look for `hscaffold-fingerprint: <fingerprint>` in a description, then `IssueLabelCreate` and `IssueCreate` | `FiledIssue`, the existing issue when the marker is found | `SEProjectToolRefusedError` |
 | `board_url` | Gives the team address | as `ensure_project`; `None` when no team key is set | `str` or `None` | as `ensure_project` |
 
-`LinearGraphqlClient.execute` sends one named document with its variables, and returns the `data` object. `LinearIssueReader` has `roadmap_id` (the leading `P`, `E` or `T` identifier), `kind_of` (the letter gives phase, epic or
-ticket) and `read` (an issue node as a `BoardItem`, or `None`).
+`LinearGraphqlClient.execute(operation, operation_name, query, variables, answer)` sends one named document with its
+variables (the only place a `JsonValue` is sent), and returns the answer model it is given, built from the `data` object.
+`LinearIssueReader` has `roadmap_id` (the leading `P`, `E` or `T` identifier), `kind_of` (the letter gives phase, epic or
+ticket) and `read` (a `LinearIssue` model as a `BoardItem`, or `None`).
 
 ### Credentials, limits, paging and retries
 
@@ -153,7 +155,7 @@ ticket) and `read` (an issue node as a `BoardItem`, or `None`).
 | Timeout | 30 seconds a request |
 | Paging | Cursor `after` and `pageInfo.hasNextPage`: issues 50 a page, projects, users and labels 100 a page |
 | Retries | An HTTP `429`, or a GraphQL error with the code `RATELIMITED`, is retried at most 3 times with a fixed wait of 2 seconds (`Retry-After` is not read). Then `SEProjectToolRateLimitedError` |
-| Errors | A `401`, a `403` or the codes `AUTHENTICATION_ERROR` and `FORBIDDEN` are `SEProjectToolUnauthorizedError`. Any other status of 400 or more, or an answer with `errors`, is `SEProjectToolRefusedError` with Linear's message, the token masked as `***`. An unreachable host is `SEProjectToolUnreachableError` |
+| Errors | A `401`, a `403` or the codes `AUTHENTICATION_ERROR` and `FORBIDDEN` are `SEProjectToolUnauthorizedError`. Any other status of 400 or more, an answer with `errors`, or a `data` object its answer model refuses, is `SEProjectToolRefusedError` with Linear's message, the token masked as `***`. An unreachable host is `SEProjectToolUnreachableError` |
 
 ## 🔐 Permissions and the token
 

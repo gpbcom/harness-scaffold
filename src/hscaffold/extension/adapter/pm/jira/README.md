@@ -45,7 +45,7 @@ This folder holds `JiraAdapter` and its collaborators:
 | --- | --- | --- |
 | `JiraAdapter` | [`jira.py`](jira.py) | The 21 operations of the interface, the permissions of each, and the error mapping of the operations |
 | `JiraClient` | [`client/client.py`](client/client.py) | The HTTP calls, with Basic authentication and the retries of a rate limit |
-| `JiraReader` | [`reader/reader.py`](reader/reader.py) | Reads an issue's JSON into a board item, builds the JSON of a create or an update, and chooses the next transition of a move, with no network call |
+| `JiraReader` | [`reader/reader.py`](reader/reader.py) | Reads an issue's JSON into a board item, and chooses the next transition of a move, with no network call. `JiraAdapter` builds the JSON of a create or an update itself |
 
 The adapter sits in the adapter layer of the [repository layout](../../../../../../docs/specs/03-technical/repository-layout.md).
 It imports the engine's interfaces and models, and never another adapter. Its models are in [`model/pm/`](../../../../model/extension/adapter/pm/README.md).
@@ -221,8 +221,9 @@ adapter's milestone.
 
 Each operation names the permissions it needs, in `PERMISSIONS`. A `403` is reported as
 `SEProjectToolUnauthorizedError` naming them, for example "which needs the permissions EDIT_ISSUES, LINK_ISSUES". The
-reader's other public methods are `url`, `summary`, `roadmap_id`, `document`, `issue_type`, `bug_type`, `create_body`,
-`account`, `state_of`, `to_item`, `transitions` and `waypoints`.
+reader's other public methods are `url`, `summary`, `roadmap_id`, `issue_type`, `bug_type`, `account`, `state_of`,
+`to_item`, `transitions`, `waypoints` and `next_transition`. The Atlassian document of a description and the JSON body of a
+create are built by the private `_document` and `_create_body` of `JiraAdapter`, which the create and the update call.
 
 ### Credentials, limits, paging and retries
 

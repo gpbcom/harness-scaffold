@@ -9,7 +9,11 @@ import re
 import sys
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, Dict, List, Optional, Union
+from typing import ClassVar, List, Optional
+
+# First-party imports
+from hscaffold.core.exception import SEInvalidModelException
+from hscaffold.model.core.packaging.scoop.document.document import ScoopDocument
 
 
 class ScoopManifest:
@@ -30,8 +34,8 @@ class ScoopManifest:
         logger (Logger): Logger of the manifest.
 
     Notes:
-        - The release workflow runs this file by path with ``uv run --no-project python``, so it uses the standard
-          library only and is never imported as a package.
+        - This file runs with the project (``uv run --locked --no-dev python packaging/scoop/manifest.py``), and is
+          never imported as a package.
         - Only the 64-bit (x86-64) Windows archive exists.
         - **The name of the bucket is Proposed with this ticket**: it is not settled by the specifications.
         - The ``autoupdate`` block and the pipeline step that runs this on each release belong to T9.07.
@@ -129,26 +133,32 @@ class ScoopManifest:
         self.logger.debug("Hashed %s.", self.archive.name)
         return digest.hexdigest()
 
-    def data(self) -> Dict[str, Union[str, Dict[str, Dict[str, str]]]]:
+    def data(self) -> ScoopDocument:
         """Build the content of the manifest.
 
         Returns:
-            Dict[str, Union[str, Dict[str, Dict[str, str]]]]: The manifest, in its key order.
+            ScoopDocument: The manifest, its fields in their written order.
 
         Raises:
             ValueError: When the version or the base address is invalid.
             FileNotFoundError: When the archive is missing.
+            SEInvalidModelException: When a value does not fit the manifest.
         """
         name = self.archive.name
         stem = name[: -len(".zip")] if name.endswith(".zip") else name
-        return {
-            "version": self.package_version(),
-            "description": self.DESCRIPTION,
-            "homepage": self.HOMEPAGE,
-            "license": self.LICENSE,
-            "architecture": {"64bit": {"url": self.url(), "hash": self.sha256(), "extract_dir": stem}},
-            "bin": self.PROGRAM,
-        }
+        installer = {"url": self.url(), "hash": self.sha256(), "extract_dir": stem}
+        document = ScoopDocument.model_validate(
+            {
+                "version": self.package_version(),
+                "description": self.DESCRIPTION,
+                "homepage": self.HOMEPAGE,
+                "license": self.LICENSE,
+                "architecture": {"64bit": installer},
+                "bin": self.PROGRAM,
+            }
+        )
+        self.logger.debug("Built the manifest of version %s.", document.version)
+        return document
 
     def text(self) -> str:
         """Write the manifest as JSON.
@@ -156,7 +166,7 @@ class ScoopManifest:
         Returns:
             str: The indented JSON, ending with a newline.
         """
-        return json.dumps(self.data(), indent=4) + "\n"
+        return json.dumps(self.data().model_dump(mode="json", by_alias=True), indent=4) + "\n"
 
     def write(self, folder: Path) -> Path:
         """Write the manifest in a folder.
@@ -196,10 +206,8 @@ class ScoopManifest:
             return 2
         manifest = ScoopManifest(archives[0], base_url, os.environ.get("HSCAFFOLD_RELEASE_VERSION") or None)
         try:
-            version = manifest.package_version()
-            manifest.url()
-            manifest.sha256()
-        except (ValueError, FileNotFoundError) as error:
+            version = manifest.data().version
+        except (ValueError, FileNotFoundError, SEInvalidModelException) as error:
             sys.stdout.write(f"The manifest cannot be written: {error}\n")
             return 2
         path = manifest.write(Path(os.environ.get("HSCAFFOLD_SCOOP_BUCKET") or ScoopManifest.OUTPUT_FOLDER))

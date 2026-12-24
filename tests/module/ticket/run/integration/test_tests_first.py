@@ -77,8 +77,8 @@ class TestTicketIntegrationTestsFirst:
 
         refused = asyncio.run(integration.integrate(["K02"]))
 
-        assert list(refused) == ["K02"]
-        assert TEST_FILE in refused["K02"]
+        assert [refusal.task for refusal in refused] == ["K02"]
+        assert TEST_FILE in refused[0].files
         assert (root / TEST_FILE).read_text(encoding="utf-8") == original
         assert (root / "src/app.py").read_text(encoding="utf-8") == "print('app')\n"
         assert not self._pending(root, "K02")
@@ -92,8 +92,8 @@ class TestTicketIntegrationTestsFirst:
 
         refused = asyncio.run(integration.integrate(["K02"]))
 
-        assert list(refused) == ["K02"]
-        assert TEST_FILE in refused["K02"]
+        assert [refusal.task for refusal in refused] == ["K02"]
+        assert TEST_FILE in refused[0].files
         assert (root / TEST_FILE).exists()
         assert not (root / "tests/test_moved.py").exists()
         assert not self._pending(root, "K02")
@@ -106,7 +106,7 @@ class TestTicketIntegrationTestsFirst:
 
         refused = asyncio.run(integration.integrate(["K01", "K02"]))
 
-        assert list(refused) == ["K02"]
+        assert [refusal.task for refusal in refused] == ["K02"]
         assert self._state(recorder, "K01") == JournalTaskState.INTEGRATED
         assert (root / TEST_FILE).read_text(encoding="utf-8") == "def test_app() -> None:\n    assert 1\n"
 
@@ -116,7 +116,7 @@ class TestTicketIntegrationTestsFirst:
 
         refused = asyncio.run(integration.integrate(["K02"]))
 
-        assert refused == {}
+        assert refused == []
         assert (root / "src/app.py").read_text(encoding="utf-8") == "VALUE = 1\n"
         assert (root / TEST_FILE).exists()
         assert self._state(recorder, "K02") == JournalTaskState.INTEGRATED

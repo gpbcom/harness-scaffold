@@ -92,6 +92,19 @@ class Pack(LanguagePack):
             self._git(folder, ["remote", "add", "origin", remote])
         return folder.resolve()
 
+    def _search_path(self, home: Path) -> str:
+        """Give a ``PATH`` that holds Git and no AI coding tool, whatever the machine has installed."""
+        git = shutil.which("git")
+        assert git is not None, "Git is not installed."
+        if os.name == "nt":
+            return str(Path(git).parent)
+        tools = home / "tools"
+        tools.mkdir(parents=True, exist_ok=True)
+        link = tools / "git"
+        if not link.exists():
+            link.symlink_to(git)
+        return str(tools)
+
     ############################
     # Publicly Exposed Methods #
     ############################
@@ -165,6 +178,7 @@ class Pack(LanguagePack):
         assert script is not None, "The console script hscaffold is not installed."
         environment: Dict[str, str] = {
             **os.environ,
+            "PATH": self._search_path(home),
             "NO_COLOR": "1",
             "COLUMNS": "120",
             "TERM": "dumb",
@@ -179,7 +193,13 @@ class Pack(LanguagePack):
         if level is not None:
             environment["HSCAFFOLD_LOG_LEVEL"] = level
         result = subprocess.run(
-            [script, *arguments], cwd=folder, capture_output=True, timeout=120, env=environment, check=False
+            [script, *arguments],
+            cwd=folder,
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            timeout=120,
+            env=environment,
+            check=False,
         )
         text = [data.decode("utf-8", errors="replace").replace("\r\n", "\n") for data in (result.stdout, result.stderr)]
         return result.returncode, text[0], text[1]

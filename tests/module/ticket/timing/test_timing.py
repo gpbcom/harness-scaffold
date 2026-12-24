@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Dict, Optional
+from typing import Dict, List, Optional, Sequence, Tuple
 
 import pytest
 
@@ -46,6 +46,10 @@ class TestTicketTimings:
             }
         )
 
+    @staticmethod
+    def agent_tokens(calls: Sequence[AgentCall]) -> List[Tuple[str, Optional[Dict[str, int]]]]:
+        return [(total.agent, total.tokens) for total in TicketTimings(Path(".")).totals(calls)]
+
     def test_an_absent_file_has_no_call(self, tmp_path: Path) -> None:
         assert TicketTimings(tmp_path).calls() == []
 
@@ -76,7 +80,7 @@ class TestTicketTimings:
         assert timings.record(self.a_call()) is False
         assert (tmp_path / "PROGRESS.md").read_bytes() == before
         assert len(timings.calls()) == 1
-        assert timings.totals(timings.calls()) == {"worker": {"opus": 100}}
+        assert self.agent_tokens(timings.calls()) == [("worker", {"opus": 100})]
 
     def test_a_call_without_tokens_shows_not_known_and_its_agent_total_is_none(self, tmp_path: Path) -> None:
         timings = TicketTimings(tmp_path)
@@ -85,12 +89,12 @@ class TestTicketTimings:
         text = (tmp_path / "PROGRESS.md").read_text(encoding="utf-8")
         assert "| c2 | K09 | worker | 2026-01-01T10:00:20Z | 2026-01-01T10:00:23Z | 3 | not known |" in text
         assert "| worker | 2 | 8 | not known |" in text
-        assert timings.totals(timings.calls()) == {"worker": None}
+        assert self.agent_tokens(timings.calls()) == [("worker", None)]
         assert timings.calls()[1].tokens is None
 
     def test_an_agent_with_known_tokens_keeps_its_total_beside_an_unknown_one(self) -> None:
         calls = [self.a_call("c1", agent="worker"), self.an_unknown_call("c2", agent="reviewer")]
-        assert TicketTimings(Path(".")).totals(calls) == {"reviewer": None, "worker": {"opus": 100}}
+        assert self.agent_tokens(calls) == [("reviewer", None), ("worker", {"opus": 100})]
 
     def test_totals_sum_the_tokens_of_each_model_of_an_agent(self) -> None:
         calls = [
@@ -98,7 +102,7 @@ class TestTicketTimings:
             self.a_call("c2", agent="worker", tokens={"opus": 20}),
             self.a_call("c3", agent="planner", tokens={}),
         ]
-        assert TicketTimings(Path(".")).totals(calls) == {"planner": {}, "worker": {"haiku": 1, "opus": 120}}
+        assert self.agent_tokens(calls) == [("planner", {}), ("worker", {"haiku": 1, "opus": 120})]
 
     def test_totals_list_the_agents_in_sorted_order(self) -> None:
         calls = [
@@ -106,17 +110,24 @@ class TestTicketTimings:
             self.a_call("c2", agent="planner"),
             self.a_call("c3", agent="reviewer"),
         ]
-        assert list(TicketTimings(Path(".")).totals(calls)) == ["planner", "reviewer", "worker"]
+        assert [total.agent for total in TicketTimings(Path(".")).totals(calls)] == ["planner", "reviewer", "worker"]
 
-    def test_durations_sum_whole_seconds_by_agent(self) -> None:
+    def test_totals_count_the_calls_and_sum_whole_seconds_by_agent(self) -> None:
         calls = [
             self.a_call("c1", agent="worker", length_s=5),
             self.a_call("c2", agent="worker", length_s=7),
             self.a_call("c3", agent="planner", length_s=2),
         ]
-        durations = TicketTimings(Path(".")).durations(calls)
-        assert durations == {"planner": 2, "worker": 12}
-        assert list(durations) == ["planner", "worker"]
+        totals = TicketTimings(Path(".")).totals(calls)
+        assert [(total.agent, total.calls, total.duration_s) for total in totals] == [
+            ("planner", 1, 2),
+            ("worker", 2, 12),
+        ]
+
+    def test_totals_drop_the_fraction_of_a_second_of_each_call_before_summing(self) -> None:
+        ended = datetime(2026, 1, 1, 10, 0, 1, 500000, tzinfo=UTC)
+        calls = [self.a_call(call_id).model_copy(update={"ended": ended}) for call_id in ("c1", "c2")]
+        assert [total.duration_s for total in TicketTimings(Path(".")).totals(calls)] == [2]
 
     def test_the_section_has_exactly_the_pinned_format(self) -> None:
         calls = [

@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from hscaffold.model.module.spec.duplicate.enums import DuplicateKind, DuplicateReason
+from hscaffold.model.module.spec.duplicate.term.term import TermAliases
 from hscaffold.module.spec.glossary.page.page import GlossaryPage
 from tests.module.spec.duplicate.candidate.candidate.helpers import PairProject
 
@@ -35,13 +36,25 @@ class TestAliasPairs:
 
         assert [(pair.kind, pair.reasons) for pair in pairs] == [(DuplicateKind.ENTITY, [DuplicateReason.ALIAS])]
 
+    def test_the_aliases_are_one_model_per_term_sorted_by_term_and_alias(self, tmp_path: Path) -> None:
+        project = PairProject(tmp_path)
+        project.glossary([("Customer", "Client, Account holder"), ("Invoice", ""), ("Buyer", "Purchaser")])
+        finder = project.finder()
+        key = finder.names.key
+
+        assert finder.aliases() == [
+            TermAliases(term=key("Buyer"), aliases=[key("Purchaser")]),
+            TermAliases(term=key("Customer"), aliases=sorted([key("Account holder"), key("Client")])),
+            TermAliases(term=key("Invoice"), aliases=[]),
+        ]
+
     def test_with_no_glossary_page_there_is_no_pair_and_no_notice(self, tmp_path: Path) -> None:
         project = PairProject(tmp_path)
         project.persona(1, "Buyer")
         project.persona(2, "Purchaser")
         finder = project.finder()
 
-        assert finder.aliases() == {}
+        assert finder.aliases() == []
         assert finder.candidates(finder.tree.pages()) == []
         assert finder.notices == []
 

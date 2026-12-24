@@ -5,10 +5,7 @@ import asyncio
 import tempfile
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, Dict, List, Optional
-
-# Third-party imports
-from pydantic import JsonValue
+from typing import ClassVar, Optional
 
 # First-party imports
 from hscaffold.core.exception.enums import ExitCode
@@ -18,6 +15,7 @@ from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
+from hscaffold.model.module.qa.persona.draw.draw import PersonaDraw
 from hscaffold.model.module.qa.persona.inventory.inventory import PersonaInventory
 from hscaffold.module.lifecycle.flow import LifecycleFlow
 from hscaffold.module.qa.persona.agent.agent import PersonaAgent
@@ -109,20 +107,21 @@ class PersonaFlow(LifecycleFlow):
         self.logger.debug("Using the adapter of %s.", adapters[0].ID)
         return adapters[0]
 
-    def _draw(self, bundle: SpecBundle, adapter: AiToolAdapter) -> List[Dict[str, JsonValue]]:
+    def _draw(self, bundle: SpecBundle, adapter: AiToolAdapter, roster: PersonaRoster) -> PersonaDraw:
         """Export the specifications outside the project and run the agent on them.
 
         Args:
             bundle (SpecBundle): The specifications.
             adapter (AiToolAdapter): The adapter of the agent.
+            roster (PersonaRoster): The roster that validates the records.
 
         Returns:
-            List[Dict[str, JsonValue]]: The records the agent drew.
+            PersonaDraw: What the agent drew.
         """
         with tempfile.TemporaryDirectory(prefix="hscaffold-personas-") as folder:
             export = bundle.export(Path(folder))
             self.logger.debug("Exported the specifications for the agent.")
-            return asyncio.run(PersonaAgent(adapter).draw(export))
+            return asyncio.run(PersonaAgent(adapter, roster).draw(export))
 
     ############################
     # Publicly Exposed Methods #
@@ -157,10 +156,10 @@ class PersonaFlow(LifecycleFlow):
             self.console.write("The specifications are unchanged: no persona was drawn and nothing was written.")
             return ExitCode.SUCCESS
         adapter = self._adapter_for(config)
-        records = self._draw(bundle, adapter)
         roster = PersonaRoster(ids)
-        valid, refusals = roster.validate(records)
-        personas, added, retired = roster.merge(valid, previous)
+        drawn = self._draw(bundle, adapter, roster)
+        refusals = drawn.refusals
+        personas, added, retired = roster.merge(drawn.personas, previous)
         for line in PersonaTable().lines(personas):
             self.console.write(line)
         self.console.write(f"Added: {', '.join(added) if added else 'none'}.")

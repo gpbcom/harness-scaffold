@@ -11,6 +11,7 @@ from pydantic import JsonValue
 
 # First-party imports
 from hscaffold.model.extension.adapter.pm.enums import BoardItemKind, TicketState
+from hscaffold.model.module.rule.status.count.count import TicketStateCount
 
 
 class BoardCountFile:
@@ -90,12 +91,12 @@ class BoardCountFile:
     # Publicly Exposed Methods #
     ############################
 
-    def counts(self) -> Optional[Dict[str, int]]:
+    def counts(self) -> Optional[List[TicketStateCount]]:
         """Count the tickets of each state.
 
         Returns:
-            Optional[Dict[str, int]]: The count of each state, in the fixed order, or ``None`` when the cache does
-            not exist or cannot be read.
+            Optional[List[TicketStateCount]]: One count for each state, in the order of ``STATE_ORDER``, or ``None``
+            when the cache does not exist or cannot be read.
         """
         path = self.git_dir / self.RELATIVE_PATH
         if not path.exists():
@@ -108,4 +109,5 @@ class BoardCountFile:
         if not isinstance(items, list):
             self.logger.warning("The board cache %s holds no list of items.", path)
             return None
-        return self._tally(items)
+        tally = self._tally(items)
+        return [TicketStateCount(state=state, count=tally[state.value]) for state in self.STATE_ORDER]

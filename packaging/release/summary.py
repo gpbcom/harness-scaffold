@@ -7,7 +7,11 @@ import os
 import sys
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, Dict, List, Optional, Tuple
+from typing import ClassVar, Dict, List, Optional, Sequence, Tuple
+
+# First-party imports
+from hscaffold.model.core.packaging.release.state.exception import SEInvalidChannelStateException
+from hscaffold.model.core.packaging.release.state.state import ChannelState
 
 
 class ReleaseSummary:
@@ -27,8 +31,8 @@ class ReleaseSummary:
         logger (Logger): Logger of the summary.
 
     Notes:
-        - The release workflow runs this file by path with ``uv run --no-project python``, so it uses the standard
-          library only and is never imported as a package.
+        - This file runs with the project (``uv run --locked --no-dev python packaging/release/summary.py``), and is
+          never imported as a package.
         - No credential is read or written: only the variables of the version, the repositories and the jobs are read.
     """
 
@@ -182,7 +186,7 @@ class ReleaseSummary:
                 self.logger.error("Unknown channel: %r.", channel)
                 raise ValueError(f"Unknown channel: {channel!r}.")
 
-    def states(self, results: Dict[str, str], outputs: Dict[str, str]) -> Dict[str, str]:
+    def states(self, results: Dict[str, str], outputs: Dict[str, str]) -> List[ChannelState]:
         """Give the state of each channel from the job that publishes it.
 
         Args:
@@ -190,20 +194,24 @@ class ReleaseSummary:
             outputs (Dict[str, str]): ``state`` output of each job, by job id.
 
         Returns:
-            Dict[str, str]: State of each channel, in the order of ``CHANNELS``.
+            List[ChannelState]: State of each channel, in the order of ``CHANNELS``.
+
+        Raises:
+            SEChannelStateInvalidState: When a ``state`` output is not a kebab-case word.
         """
-        states = {}
+        states: List[ChannelState] = []
         for channel in self.CHANNELS:
             job = self.JOBS[channel]
             result = results.get(job, "")
             if not self.publish:
-                states[channel] = "dry-run"
+                state = "dry-run"
             elif result == "success":
-                states[channel] = outputs.get(job) or "published"
+                state = outputs.get(job) or "published"
             elif result in ("failure", "cancelled"):
-                states[channel] = "failed"
+                state = "failed"
             else:
-                states[channel] = "not-run"
+                state = "not-run"
+            states.append(ChannelState(channel=channel, state=state))
         self.logger.debug("Found the states of %d channels.", len(states))
         return states
 
@@ -226,11 +234,11 @@ class ReleaseSummary:
         self.logger.debug("Found %d failed or cancelled jobs.", len(sentences))
         return sentences
 
-    def text(self, states: Dict[str, str], failures: List[str]) -> str:
+    def text(self, states: Sequence[ChannelState], failures: List[str]) -> str:
         """Write the summary in Markdown.
 
         Args:
-            states (Dict[str, str]): State of each channel.
+            states (Sequence[ChannelState]): State of each channel, a missing one shown as ``not-run``.
             failures (List[str]): Sentences of the failed jobs.
 
         Returns:
@@ -249,9 +257,10 @@ class ReleaseSummary:
             "| Channel | Install | State |",
             "| --- | --- | --- |",
         ]
+        found = {state.channel: state.state for state in states}
         for channel in self.CHANNELS:
             command = self.install(channel).replace("|", "\\|")
-            lines.append(f"| {self.LABELS[channel]} | {command} | {states.get(channel, 'not-run')} |")
+            lines.append(f"| {self.LABELS[channel]} | {command} | {found.get(channel, 'not-run')} |")
         if failures:
             lines.extend(["", "### Failures", ""])
             lines.extend(f"- {failure}" for failure in failures)
@@ -283,11 +292,12 @@ class ReleaseSummary:
         try:
             results, outputs = summary._needs(os.environ.get("HSCAFFOLD_NEEDS", ""))
             jobs = summary._run_jobs(os.environ.get("HSCAFFOLD_RUN_JOBS", ""))
-        except (ValueError, KeyError, TypeError, AttributeError, OSError) as error:
+            states = summary.states(results, outputs)
+        except (ValueError, KeyError, TypeError, AttributeError, OSError, SEInvalidChannelStateException) as error:
             summary.logger.error("The jobs of the run cannot be read: %s.", type(error).__name__)
             sys.stdout.write("The jobs of the run cannot be read.\n")
             return 1
-        text = summary.text(summary.states(results, outputs), summary.failures(jobs))
+        text = summary.text(states, summary.failures(jobs))
         sys.stdout.write(text)
         summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
         if summary_path:

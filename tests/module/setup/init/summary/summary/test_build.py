@@ -19,6 +19,7 @@ from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.model.core.config.ai.tool.config import AiToolConfig
 from hscaffold.model.core.config.ai.tool.enums import AiToolId, AiToolScope
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.core.config.language.toolchain.toolchain import PackToolchains
 from hscaffold.model.module.setup.summary.clash.clash import SummaryClash
 from hscaffold.model.module.setup.summary.enums import SummaryGroupKind, SummaryStep
 from hscaffold.model.module.setup.summary.file.group.group import SummaryFileGroup
@@ -53,14 +54,14 @@ class TestSummaryBuild:
     def _skeleton(self, source: str, paths: List[str]) -> SummaryFileGroup:
         return self._group(SummaryGroupKind.SKELETON, source, SummaryStep.LANGUAGES, paths)
 
-    def test_toolchains_maps_each_pack_id_to_its_toolchains_default_first(self) -> None:
+    def test_toolchains_lists_each_pack_with_its_toolchains_default_first(self) -> None:
         packs = StandInPackSet(
             [StandInPack("python", ["uv", "pip"], []), StandInPack("typescript", ["pnpm", "npm"], [])]
         )
-        assert SummaryFlow(packs=packs).toolchains(self._config()) == {
-            "python": ["uv", "pip"],
-            "typescript": ["pnpm", "npm"],
-        }
+        assert SummaryFlow(packs=packs).toolchains(self._config()) == [
+            PackToolchains(pack_id="python", toolchains=["uv", "pip"]),
+            PackToolchains(pack_id="typescript", toolchains=["pnpm", "npm"]),
+        ]
 
     def test_pack_group_lists_the_skeleton_target_paths(self) -> None:
         pack = StandInPack("python", ["uv"], ["src/app/main.py", "pyproject.toml"])

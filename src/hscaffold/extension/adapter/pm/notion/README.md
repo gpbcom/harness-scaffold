@@ -121,11 +121,13 @@ The steps, in the order they run:
    in the header of the call and never logged.
 3. **Read the schema.** [`NotionReader`](reader/reader.py) reads the database once per instance. It finds the
    title, status and people properties by type, the `Kind`, `Labels`, `Parent` and `Blocked by` properties by name and type, and records which of them exist.
-4. **Send the call.** [`NotionClient.request`](client/client.py) sends one call to the Notion API. On a 429 or a 5xx answer
-   it waits and tries again, up to three retries, and raises `SEProjectToolRateLimitedError` when Notion still answers 429.
-5. **Shape the pages.** `NotionReader` builds the properties of a page: the title with the roadmap ID, the
-   `Kind` select, the `Status` property, the people and relation properties, the labels and the body as paragraphs. It also
-   reads a page back into a `BoardItem`, finding its kind, its state, its assignee and its links.
+4. **Send the call.** Each public method of [`NotionClient`](client/client.py) makes one call to the Notion API through its
+   private `_request`, which sends it with the `HttpClient` of [`http/client.py`](../../http/client.py). On a 429 or a 5xx
+   answer the base client waits and tries again, up to three retries, and raises `SEProjectToolRateLimitedError` when Notion
+   still answers 429. `_request` turns the answer into a plain JSON object, which the client reads into a model before it returns.
+5. **Shape the pages.** `NotionReader` builds the properties of a page as `NotionProperty` models: the title with the roadmap
+   ID, the `Kind` select, the `Status` property, the people and relation properties and the labels. It builds the body as
+   `NotionParagraph` models. It also reads a `NotionPage` back into a `BoardItem`, finding its kind, its state, its assignee and its links.
 6. **Operate.** [`NotionAdapter`](notion.py) runs the operation on the schema and the pages. `create_item` finds a page by its
    ID before it creates one. `move_item` checks that the status exists before it sets it. `link` writes the relation
    property, or degrades when the database has none. `file_issue` finds the page of a fingerprint before it files one.
@@ -168,10 +170,44 @@ type. Every call goes to `https://api.notion.com` with the header `Notion-Versio
 | `board_url` | Gives the database address | `GET {db}` | `str` or `None` | as `ensure_project` |
 | `add_relation_properties` | Adds the `Parent` and `Blocked by` relations the database lacks, each a relation to the database itself | `PATCH /v1/databases/<id>`, then the schema is read again | `List[str]` of the names added, empty when none was missing | `SEProjectToolRefusedError` |
 
-`NotionReader` has `relation_property`, `missing_relations`, `relation_schema`, `missing_statuses`, `roadmap_id_of`,
-`title_of`, `page_title`, `related_ids`, `item`, `properties`, `status`, `people`, `relation`, `labels` and
-`paragraphs`: each builds or reads one part of a page. `NotionClient` has `request` and its three verbs, `get`, `post`
-and `patch`.
+`NotionReader` has `relation_property`, `missing_relations`, `missing_statuses`, `roadmap_id_of`, `title_of`,
+`page_title`, `related_ids`, `item`, `title_value`, `properties`, `status`, `people`, `relation`, `labels` and
+`paragraphs`. The builders (`title_value`, `properties`, `status`, `people`, `relation` and `labels`) return the
+`NotionProperty` values of a page, `paragraphs` returns `NotionParagraph` models, and `title_of`, `related_ids` and `item`
+read a `NotionPage`.
+
+`NotionClient` has one public method per call the adapter makes, and each returns a model or nothing:
+
+| Method | Call | Returns |
+| --- | --- | --- |
+| `database` | `GET /v1/databases/<id>` | `NotionDatabase` |
+| `query` | `POST /v1/databases/<id>/query`, every page of results | `List[NotionPage]` |
+| `page` | `GET /v1/pages/<id>` | `NotionPage` |
+| `create_page` | `POST /v1/pages` | `NotionPage` |
+| `update_page` | `PATCH /v1/pages/<id>` with the properties | `NotionPage` |
+| `set_options` | `PATCH` the options of a multi-select property | `None` |
+| `add_relations` | `PATCH` the relation properties of the database | `None` |
+| `bot` | `GET /v1/users/me` | `NotionUser`, or `None` |
+| `users` | `GET /v1/users`, every page of results | `Iterator[NotionUser]` |
+
+The raw answer of Notion stays in the private `_request`, which no caller outside the client uses.
+
+### The models of a page
+
+The models the client and the reader read and write are in
+[`model/extension/adapter/pm/notion/`](../../../../model/extension/adapter/pm/notion/), each a `PmModel` with its own grouped
+exceptions, the base `SEInvalid<Model>Exception` first:
+
+| Model | File | Holds |
+| --- | --- | --- |
+| `NotionDatabase` | [`database/database.py`](../../../../model/extension/adapter/pm/notion/database/database.py) | One database as the adapter reads it: its id, its name, its properties and its address |
+| `NotionPage` | [`page/page.py`](../../../../model/extension/adapter/pm/notion/page/page.py) | One page, an item of the board: its id, its properties, its address and whether it is archived |
+| `NotionUser` | [`user/user.py`](../../../../model/extension/adapter/pm/notion/user/user.py) | One user, the bot or a member: its id, its name, its person and its e-mail |
+| `NotionProperty` | [`property/property.py`](../../../../model/extension/adapter/pm/notion/property/property.py) | One property value the adapter sets, of the kind `NotionPropertyKind` names |
+| `NotionParagraph` | [`paragraph/paragraph.py`](../../../../model/extension/adapter/pm/notion/paragraph/paragraph.py) | One paragraph of a page body, cut into the chunks Notion accepts |
+
+`NotionPropertyKind`, in [`property/enums.py`](../../../../model/extension/adapter/pm/notion/property/enums.py), lists the kinds
+of property the adapter sets.
 
 ### Credentials, limits, paging and retries
 

@@ -48,9 +48,13 @@ class TestWingetManifest:
         """Build the generator on an archive."""
         return self._module().WingetManifest(archive, base_url, version)
 
+    def _texts(self, manifest: ModuleType) -> Dict[str, str]:
+        """Give the text of each manifest file by its name."""
+        return {file.name: file.text for file in manifest.files()}
+
     def _load(self, manifest: ModuleType, name: str) -> Dict[str, JsonValue]:
         """Parse one written manifest text."""
-        loaded = yaml.safe_load(manifest.files()[name])
+        loaded = yaml.safe_load(self._texts(manifest)[name])
         assert isinstance(loaded, dict)
         return loaded
 
@@ -122,7 +126,13 @@ class TestWingetManifest:
 
     def test_the_manifest_has_exactly_its_three_files(self, tmp_path: Path) -> None:
         manifest = self._manifest(self._archive(tmp_path))
-        assert sorted(manifest.files()) == sorted([self.VERSION_FILE, self.INSTALLER_FILE, self.LOCALE_FILE])
+        names = [file.name for file in manifest.files()]
+        assert names == [self.VERSION_FILE, self.INSTALLER_FILE, self.LOCALE_FILE]
+
+    def test_each_file_is_a_winget_file_model(self, tmp_path: Path) -> None:
+        files = self._manifest(self._archive(tmp_path)).files()
+        assert isinstance(files, list)
+        assert [type(file).__name__ for file in files] == ["WingetFile"] * 3
 
     @pytest.mark.parametrize(
         ("name", "kind"),
@@ -133,7 +143,7 @@ class TestWingetManifest:
         ],
     )
     def test_each_file_starts_with_its_schema_comment(self, tmp_path: Path, name: str, kind: str) -> None:
-        text = self._manifest(self._archive(tmp_path)).files()[getattr(self, name)]
+        text = self._texts(self._manifest(self._archive(tmp_path)))[getattr(self, name)]
         assert text.startswith(f"{self.SCHEMA}{kind}.1.6.0.schema.json\n")
         assert text.endswith("\n")
 
@@ -203,6 +213,7 @@ class TestWingetManifest:
         written: List[Path] = manifest.write(folder)
         assert written == sorted(folder / name for name in (self.VERSION_FILE, self.INSTALLER_FILE, self.LOCALE_FILE))
         assert all(path.is_file() for path in written)
+        assert {path.name: path.read_bytes().decode("utf-8") for path in written} == self._texts(manifest)
 
     def test_writing_twice_gives_the_same_bytes(self, tmp_path: Path) -> None:
         manifest = self._manifest(self._archive(tmp_path / "archive"))

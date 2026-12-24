@@ -5,6 +5,7 @@ from logging import Logger, getLogger
 from typing import Dict, List, Optional, Sequence, Set
 
 # First-party imports
+from hscaffold.model.module.spec.usage.line.line import CitedLine
 from hscaffold.module.spec.tree.document.document import SpecDocument
 from hscaffold.module.spec.tree.tree import SpecTree
 
@@ -15,7 +16,7 @@ class CitationGraph:
     Attributes:
         tree (SpecTree): The specifications read.
         logger (Logger): The logger of the graph.
-        cache (Dict[str, Dict[int, List[str]]]): The citations of each page, by relative path.
+        cache (Dict[str, List[CitedLine]]): The citations of each page, by relative path.
         index (Optional[Dict[str, List[SpecDocument]]]): The pages that cite each ID, once built.
 
     Notes:
@@ -32,7 +33,7 @@ class CitationGraph:
         """
         self.logger = logger if logger else getLogger(__name__)
         self.tree = tree
-        self.cache: Dict[str, Dict[int, List[str]]] = {}
+        self.cache: Dict[str, List[CitedLine]] = {}
         self.index: Optional[Dict[str, List[SpecDocument]]] = None
 
     ############################
@@ -89,15 +90,15 @@ class CitationGraph:
         self.logger.debug("Found %d pages of one kind.", len(found))
         return sorted(found, key=lambda page: page.relative)
 
-    def citations(self, document: SpecDocument) -> Dict[int, List[str]]:
+    def citations(self, document: SpecDocument) -> List[CitedLine]:
         """List the IDs cited on each line of a page.
 
         Args:
             document (SpecDocument): The page.
 
         Returns:
-            Dict[int, List[str]]: The IDs of each line, from 1, each once and in order of appearance, without the
-                ID of the page. A line citing none is absent.
+            List[CitedLine]: One per citing line, sorted by line, its IDs each once and in order of appearance,
+                without the ID of the page. A line citing none is absent.
 
         Notes:
             - Code spans, fences and comments are left out.
@@ -112,9 +113,10 @@ class CitationGraph:
             ids = found.setdefault(line, [])
             if spec_id not in ids:
                 ids.append(spec_id)
-        self.cache[document.relative] = found
-        self.logger.debug("Read the citations of %d lines of a page.", len(found))
-        return found
+        cited = [CitedLine(line=line, spec_ids=ids) for line, ids in sorted(found.items())]
+        self.cache[document.relative] = cited
+        self.logger.debug("Read the citations of %d lines of a page.", len(cited))
+        return cited
 
     def cited(self, document: SpecDocument) -> Set[str]:
         """List every ID a page cites.
@@ -125,7 +127,7 @@ class CitationGraph:
         Returns:
             Set[str]: The IDs, without the ID of the page.
         """
-        return {spec_id for ids in self.citations(document).values() for spec_id in ids}
+        return {spec_id for cited in self.citations(document) for spec_id in cited.spec_ids}
 
     def citers(self, spec_id: str, codes: Optional[Sequence[str]] = None) -> List[SpecDocument]:
         """List the pages that cite an ID.

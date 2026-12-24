@@ -13,6 +13,7 @@ from pydantic import JsonValue
 # First-party imports
 from hscaffold.engine.orchestrator.run.journal.exception import SEJournalPlanInvalid
 from hscaffold.engine.orchestrator.run.journal.resume.resume import JournalResumePlanner
+from hscaffold.model.engine.orchestrator.run.journal.digest.digest import TaskDigest
 
 
 def a_plan() -> List[Dict[str, JsonValue]]:
@@ -51,12 +52,12 @@ class TestPlanDigest:
         assert canonical == '{"title":"Naïve café"}'
         assert "\\u" not in canonical
 
-    def test_task_digests_maps_each_id_to_its_digest_in_plan_order(self) -> None:
+    def test_task_digests_gives_one_digest_per_task_in_plan_order(self) -> None:
         planner = JournalResumePlanner()
         plan = a_plan()
         digests = planner.task_digests(plan)
-        assert list(digests) == ["K01", "K02", "K03"]
-        assert digests == {str(task["id"]): planner.digest(task) for task in plan}
+        assert [entry.id for entry in digests] == ["K01", "K02", "K03"]
+        assert digests == [TaskDigest(id=str(task["id"]), digest=planner.digest(task)) for task in plan]
 
     def test_editing_one_brief_changes_that_task_digest_only(self) -> None:
         planner = JournalResumePlanner()
@@ -64,9 +65,9 @@ class TestPlanDigest:
         edited = copy.deepcopy(a_plan())
         edited[1]["brief"] = "Write the digest, differently."
         after = planner.task_digests(edited)
-        assert after["K02"] != before["K02"]
-        assert after["K01"] == before["K01"]
-        assert after["K03"] == before["K03"]
+        assert after[1].digest != before[1].digest
+        assert after[0] == before[0]
+        assert after[2] == before[2]
 
     def test_the_plan_digest_is_stable_for_the_same_plan(self) -> None:
         planner = JournalResumePlanner()

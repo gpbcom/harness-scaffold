@@ -31,6 +31,8 @@
 > roadmap by [UC-F5-01](../../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-01-open-a-ticket-from-the-roadmap.md),
 > and the done check by [UC-F5-05](../../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md).
 
+T7.05 adds `RoleHolders`, `DonePack`, `TicketHolding`, `TaskFindings`, `ReviewPlaceholders`, `HandoffRefusal` and `AgentTotal`, the models that the public methods of the ticket module return in place of dictionaries, with their exceptions.
+
 T5.24 adds `VerdictRecord`, the whole verdict of a done check (the content of `verdict.json`), `VerdictCheck`, one check of it, `VerdictPage`, one page of whole checks, and `CheckStatus`, the status of a check, with their exceptions.
 
 ## 📑 Table of contents
@@ -62,20 +64,27 @@ Each entity has its own folder, as the one folder per entity (D580) rule asks. T
 | [`draft/`](draft/) | `TicketDraft` | What the ticket-writer answers: what the ticket delivers, how it is accepted, its linked sections, what it leaves out and its assumptions |
 | [`review/answer/`](review/answer/) | `ReviewAnswer` | The reviewer's verdict on the code of a ticket: its decision and its findings, each a `ReviewFinding` |
 | [`review/finding/`](review/finding/) | `ReviewFinding` | One finding of the reviewer on the code of a ticket |
+| [`review/owner/`](review/owner/) | `TaskFindings` | The findings one task fixes, each a `ReviewFinding`, with the ID of the task |
+| [`review/placeholder/`](review/placeholder/) | `ReviewPlaceholders` | The texts that fill the reviewer's template: the ticket, its file, its diff, the assumptions and the findings |
+| [`approval/holder/`](approval/holder/) | `RoleHolders` | The people who hold one role of an approval, the IDs of its active holders, empty when nobody does |
 | [`review/record/`](review/record/) | `ReviewRecord` | The record of the last review of a ticket |
 | [`review/enums.py`](review/enums.py) | `FindingSeverity`, `ReviewDecision` and `ReviewMode` | The severity of a finding, the decision of a review and its mode |
 | [`plan/answer/`](plan/answer/) | `PlanAnswer` | What the planner answers: the tasks of the plan, each a `PlanTask`, and the planner's assumptions |
 | [`plan/question/`](plan/question/) | `PlanQuestion` | One question the plan check asks about what a plan seems to miss, with its options, its kind and its enums (`PlanQuestionKind`, `PlanQuestionAnswer`) |
 | [`plan/catalog/`](plan/catalog/) | `PlanQuestionCatalog` | The patterns the plan check looks for in a plan: the Compose files, the data models, the images and charts, the storage and the requirement prefixes |
+| [`plan/holding/`](plan/holding/) | `TicketHolding` | One other open ticket that lists files, with the files it lists |
 | [`start/enums.py`](start/enums.py) | `StartState` and `StartPlace` | The verdict of the start rule for one ticket (`done`, `held`, `review` or `ready`), and where a ready ticket starts (`checkout` or `worktree`) |
 | [`start/verdict/`](start/verdict/) | `StartVerdict` | The verdict of the start rule for one ticket: its state, its place, and the reasons of a held ticket |
 | [`done/enums.py`](done/enums.py) | `DoneStatus` | The verdict of one check: `passed`, `failed` or `not-applicable` |
 | [`done/step/`](done/step/) | `DoneStep` | One command of one language pack, run in one folder of the tree by the done check |
 | [`done/failure/`](done/failure/) | `DoneFailure` | One failure of a check, with its file and its line when it has them |
+| [`done/pack/`](done/pack/) | `DonePack` | The steps of one language pack, one per pack, as the done check selects them |
 | [`done/verdict/`](done/verdict/) | `DoneVerdict` | The verdict of one check, its exit code, its evidence, its reason and its failures |
 | [`done/report/`](done/report/) | `DoneReport` | The outcome of the done check of one ticket: one verdict per check |
 | [`timing/call/`](timing/call/) | `AgentCall` | One agent call of a ticket run: its id, its task, its agent kind, its start and end in UTC, and its tokens per model, or none when not known |
 | [`timing/step/`](timing/step/) | `AgentStep` | One agent call of a ticket run as a step: its id, its task, its agent kind, and the provider, model, reasoning level and turns it ran on, each `None` when not known |
+| [`timing/total/`](timing/total/) | `AgentTotal` | What the calls of one agent kind add up to: their number, their whole seconds and their tokens per model |
+| [`run/refusal/`](run/refusal/) | `HandoffRefusal` | The refusal of one task's hand-off: the task and the files that refused it |
 
 The models deliver the following specifications:
 
@@ -301,13 +310,20 @@ and each other class is named after one field and raised by its validator.
 | `PlanAnswer` | [`SEInvalidPlanAnswerException`](plan/answer/exception/plan_answer_exceptions.py) and `SEPlanAnswerInvalidAssumptions`, `SEPlanAnswerInvalidTasks` |
 | `PlanQuestion` | [`SEInvalidPlanQuestionException`](plan/question/exception/plan_question_exceptions.py) and `SEPlanQuestionInvalidFinding`, `SEPlanQuestionInvalidKind`, `SEPlanQuestionInvalidOptions`, `SEPlanQuestionInvalidSubject`, `SEPlanQuestionInvalidTarget`, `SEPlanQuestionInvalidTaskIds` |
 | `PlanQuestionCatalog` | [`SEInvalidPlanQuestionCatalogException`](plan/catalog/exception/plan_question_catalog_exceptions.py) and `SEPlanQuestionCatalogInvalidPatterns`, `SEPlanQuestionCatalogInvalidRequirements` |
+| `TicketHolding` | [`SEInvalidTicketHoldingException`](plan/holding/exception/ticket_holding_exceptions.py) and `SETicketHoldingInvalidFiles`, `SETicketHoldingInvalidTicket` |
 | `DoneStep` | [`SEInvalidDoneStepException`](done/step/exception/done_step_exceptions.py) and `SEDoneStepInvalidCommand`, `SEDoneStepInvalidFolder`, `SEDoneStepInvalidPack` |
 | `DoneFailure` | [`SEInvalidDoneFailureException`](done/failure/exception/done_failure_exceptions.py) and `SEDoneFailureInvalidFile`, `SEDoneFailureInvalidLine`, `SEDoneFailureInvalidMessage`, `SEDoneFailureLineWithoutFile` |
+| `DonePack` | [`SEInvalidDonePackException`](done/pack/exception/done_pack_exceptions.py) and `SEDonePackInvalidPack`, `SEDonePackInvalidSteps`, `SEDonePackStepMismatch` |
 | `DoneVerdict` | [`SEInvalidDoneVerdictException`](done/verdict/exception/done_verdict_exceptions.py) and `SEDoneVerdictInvalidEvidence`, `SEDoneVerdictInvalidExitCode`, `SEDoneVerdictInvalidFailures`, `SEDoneVerdictInvalidName`, `SEDoneVerdictInvalidReason`, `SEDoneVerdictInvalidStatus`, `SEDoneVerdictReasonMissing`, `SEDoneVerdictStatusMismatch` |
 | `DoneReport` | [`SEInvalidDoneReportException`](done/report/exception/done_report_exceptions.py) and `SEDoneReportInvalidBase`, `SEDoneReportInvalidChanged`, `SEDoneReportInvalidTicket`, `SEDoneReportInvalidVerdicts` |
 | `AgentCall` | [`SEInvalidAgentCallException`](timing/call/exception/agent_call_exceptions.py) and `SEAgentCallEndedBeforeStarted`, `SEAgentCallInvalidAgent`, `SEAgentCallInvalidCallId`, `SEAgentCallInvalidEnded`, `SEAgentCallInvalidStarted`, `SEAgentCallInvalidTask`, `SEAgentCallInvalidTokens` |
 | `AgentStep` | [`SEInvalidAgentStepException`](timing/step/exception/agent_step_exceptions.py) and `SEAgentStepInvalidAgent`, `SEAgentStepInvalidCallId`, `SEAgentStepInvalidModel`, `SEAgentStepInvalidProvider`, `SEAgentStepInvalidReasoning`, `SEAgentStepInvalidTask`, `SEAgentStepInvalidTurns` |
+| `AgentTotal` | [`SEInvalidAgentTotalException`](timing/total/exception/agent_total_exceptions.py) and its field exceptions |
 | `ApprovalRecord` | [`SEInvalidApprovalRecordException`](approval/record/exception/approval_record_exceptions.py) and `SEApprovalRecordInvalidAccount`, `SEApprovalRecordInvalidAt`, `SEApprovalRecordInvalidKind`, `SEApprovalRecordInvalidPerson`, `SEApprovalRecordInvalidRole`, `SEApprovalRecordInvalidSubject`, `SEApprovalRecordInvalidSubjectHash` |
+| `RoleHolders` | [`SEInvalidRoleHoldersException`](approval/holder/exception/role_holders_exceptions.py) and `SERoleHoldersInvalidPeople`, `SERoleHoldersInvalidRole` |
+| `TaskFindings` | [`SEInvalidTaskFindingsException`](review/owner/exception/task_findings_exceptions.py) and `SETaskFindingsInvalidFindings`, `SETaskFindingsInvalidTaskId` |
+| `ReviewPlaceholders` | [`SEInvalidReviewPlaceholdersException`](review/placeholder/exception/review_placeholders_exceptions.py) and its five field exceptions |
+| `HandoffRefusal` | [`SEInvalidHandoffRefusalException`](run/refusal/exception/handoff_refusal_exceptions.py) and `SEHandoffRefusalInvalidFiles`, `SEHandoffRefusalInvalidTask` |
 
 The planner's answer is validated by `TicketPlanning` in [`module/ticket/plan/planning.py`](../../../module/ticket/plan/planning.py), which sends a refused answer back once.
 
@@ -350,6 +366,7 @@ ticket/
 │   │   └── exception/                        # The exceptions of the failure
 │   │       ├── __init__.py                   # Re-exports the exceptions of the failure
 │   │       └── done_failure_exceptions.py    # SEInvalidDoneFailureException and its fields
+│   ├── pack/                                 # DonePack, the steps of one language pack
 │   ├── report/                               # DoneReport, the outcome of the done check
 │   │   ├── __init__.py                       # Package marker, no code
 │   │   ├── report.py                         # DoneReport, its passed and failed properties
@@ -389,6 +406,8 @@ ticket/
 │   │   └── exception/                        # The exceptions of the finding
 │   │       ├── __init__.py                   # Re-exports the exceptions of the finding
 │   │       └── review_finding_exceptions.py  # SEInvalidReviewFindingException and its fields
+│   ├── owner/                                # TaskFindings, the findings one task fixes
+│   ├── placeholder/                          # ReviewPlaceholders, the texts of the reviewer's template
 │   └── record/                               # ReviewRecord, the record of the last review
 │       ├── __init__.py                       # Package marker, no code
 │       ├── record.py                         # ReviewRecord and its validators
@@ -409,6 +428,7 @@ ticket/
 │   │   └── exception/                        # The exceptions of the catalogue
 │   │       ├── __init__.py                   # Re-exports the exceptions of the catalogue
 │   │       └── plan_question_catalog_exceptions.py  # SEInvalidPlanQuestionCatalogException and its fields
+│   ├── holding/                              # TicketHolding, the files another open ticket holds
 │   └── question/                             # PlanQuestion, one question of the plan check
 │       ├── __init__.py                       # Package marker, no code
 │       ├── enums.py                          # PlanQuestionAnswer and PlanQuestionKind
@@ -419,12 +439,15 @@ ticket/
 ├── approval/                                 # The models of an approval of a person (E-F9-04)
 │   ├── __init__.py                           # Package marker, no code
 │   ├── enums.py                              # ApprovalKind, what an approval lets go ahead
+│   ├── holder/                               # RoleHolders, the people who hold one role
 │   └── record/                               # ApprovalRecord, one approval, never rewritten
 │       ├── __init__.py                       # Package marker, no code
 │       ├── record.py                         # ApprovalRecord and its validators
 │       └── exception/                        # The exceptions of the record
 │           ├── __init__.py                   # Re-exports the exceptions of the record
 │           └── approval_record_exceptions.py # SEInvalidApprovalRecordException and its fields
+├── run/                                      # The models of a run of a ticket
+│   └── refusal/                              # HandoffRefusal, the refusal of one task's hand-off
 ├── timing/                                   # The models of the timings of agent calls
 │   ├── __init__.py                           # Package marker, no code
 │   └── call/                                 # AgentCall, one agent call of a ticket run
@@ -439,6 +462,7 @@ ticket/
 │   └── exception/                            # The exceptions of the step
 │       ├── __init__.py                       # Re-exports the exceptions of the step
 │       └── agent_step_exceptions.py          # SEInvalidAgentStepException and its fields
+├── timing/total/                             # AgentTotal, what the calls of one agent add up to
 ├── verdict/                                  # The verdict file of a done check (REQ-T06-12)
 │   ├── enums.py                              # CheckStatus: failed, passed, skipped, timed-out
 │   ├── check/                                # VerdictCheck, one check of the verdict, with exception/

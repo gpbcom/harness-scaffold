@@ -7,6 +7,7 @@ from typing import List
 from tests.convention.catalog.rule import ConventionRule
 from tests.convention.scanner.annotation.any_object import AnyObjectScanner
 from tests.convention.scanner.annotation.builtin_generic import BuiltinGenericScanner
+from tests.convention.scanner.annotation.raw_dict import PublicRawDictScanner
 from tests.convention.scanner.annotation.unannotated import UnannotatedScanner
 from tests.convention.scanner.annotation.union import UnionScanner
 from tests.convention.scanner.banner.async_order import AsyncOrderScanner
@@ -101,6 +102,7 @@ class RuleCatalog:
             ConventionRule("import-placement", ImportPlacementScanner, "not at the top"),
             ConventionRule("union-pipe", UnionScanner, "union written with |"),
             ConventionRule("any-object", AnyObjectScanner, "Any"),
+            ConventionRule("public-raw-dict", PublicRawDictScanner, "packaging/release/answer.py"),
             ConventionRule("builtin-generics", BuiltinGenericScanner, "list[str]"),
             ConventionRule("unannotated", UnannotatedScanner, "lacks annotations: x, return"),
             ConventionRule("missing-docstring", MissingDocstringScanner, "Plain has no docstring"),

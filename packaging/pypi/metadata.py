@@ -10,7 +10,11 @@ import zipfile
 from email.parser import Parser
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, Dict, List, Optional, Tuple
+from typing import ClassVar, List, Optional, Sequence, Tuple
+
+# First-party imports
+from hscaffold.model.core.packaging.pypi.header.header import MetadataHeader
+from hscaffold.model.core.packaging.pypi.script.script import ConsoleScript
 
 
 class DistributionMetadata:
@@ -30,7 +34,7 @@ class DistributionMetadata:
     Notes:
         - It reads the files that ``uv build`` wrote to ``dist/`` and lists every way their metadata misses what PyPI
           must receive.
-        - It uses the standard library only, as it runs where ``hscaffold`` is not installed.
+        - It runs with the project, as it returns the models of ``hscaffold.model.core.packaging.pypi``.
         - The folder is named ``packaging``, so the script is loaded by path and never imported as a package.
     """
 
@@ -113,25 +117,24 @@ class DistributionMetadata:
                 return ""
             return extracted.read().decode("utf-8")
 
-    def _first(self, headers: Dict[str, List[str]], key: str) -> Optional[str]:
+    def _first(self, headers: Sequence[MetadataHeader], key: str) -> Optional[str]:
         """Give the first value of a header.
 
         Args:
-            headers (Dict[str, List[str]]): Parsed headers.
+            headers (Sequence[MetadataHeader]): Parsed headers.
             key (str): Header name.
 
         Returns:
             Optional[str]: The first value, ``None`` when the header is missing.
         """
-        values = headers.get(key)
-        return values[0] if values else None
+        return next((header.values[0] for header in headers if header.name == key), None)
 
-    def _field(self, file: str, headers: Dict[str, List[str]], key: str, expected: str) -> List[str]:
+    def _field(self, file: str, headers: Sequence[MetadataHeader], key: str, expected: str) -> List[str]:
         """Check that one header holds the expected value.
 
         Args:
             file (str): Name of the archive.
-            headers (Dict[str, List[str]]): Parsed headers.
+            headers (Sequence[MetadataHeader]): Parsed headers.
             key (str): Header name.
             expected (str): Expected value.
 
@@ -143,17 +146,19 @@ class DistributionMetadata:
             return []
         return [f"{file}: {key} is {found!r}, not {expected!r}."]
 
-    def _urls(self, file: str, headers: Dict[str, List[str]]) -> List[str]:
+    def _urls(self, file: str, headers: Sequence[MetadataHeader]) -> List[str]:
         """List the project URL labels that are missing.
 
         Args:
             file (str): Name of the archive.
-            headers (Dict[str, List[str]]): Parsed headers.
+            headers (Sequence[MetadataHeader]): Parsed headers.
 
         Returns:
             List[str]: One problem per missing label.
         """
-        labels = {value.split(",")[0].strip() for value in headers.get("Project-URL", [])}
+        labels = {
+            value.split(",")[0].strip() for header in headers if header.name == "Project-URL" for value in header.values
+        }
         return [f"{file}: Project-URL {label} is missing." for label in self.URL_LABELS if label not in labels]
 
     def _licence_file(self, path: Path) -> List[str]:
@@ -203,14 +208,14 @@ class DistributionMetadata:
         """
         return self._only("*.tar.gz")
 
-    def headers(self, path: Path) -> Dict[str, List[str]]:
+    def headers(self, path: Path) -> List[MetadataHeader]:
         """Read the core metadata of an archive.
 
         Args:
             path (Path): Wheel or source package.
 
         Returns:
-            Dict[str, List[str]]: The values of each header, in file order.
+            List[MetadataHeader]: Each header once, in the order it first appears, with its values in file order.
 
         Raises:
             ValueError: When the path ends neither ``.whl`` nor ``.tar.gz``.
@@ -228,30 +233,30 @@ class DistributionMetadata:
             self.logger.error("%s has no metadata member.", path.name)
             raise FileNotFoundError(f"{path.name} has no metadata member.")
         message = Parser().parsestr(self._read(path, members[0]))
-        result: Dict[str, List[str]] = {}
-        for key in message:
-            if key not in result:
-                result[key] = [str(value) for value in message.get_all(key, [])]
+        result = [
+            MetadataHeader(name=key, values=[str(value) for value in message.get_all(key, [])])
+            for key in dict.fromkeys(message.keys())
+        ]
         self.logger.debug("Read %d headers of %s.", len(result), path.name)
         return result
 
-    def scripts(self) -> Dict[str, str]:
+    def scripts(self) -> List[ConsoleScript]:
         """Read the console scripts of the wheel.
 
         Returns:
-            Dict[str, str]: The target of each script, empty when there is none.
+            List[ConsoleScript]: The scripts in file order, empty when there is none.
         """
         wheel = self.wheel()
         members = [name for name in self._names(wheel) if name.count("/") == 1 and name.endswith("/entry_points.txt")]
         if not members:
             self.logger.debug("%s has no entry points.", wheel.name)
-            return {}
+            return []
         parser = configparser.ConfigParser(interpolation=None)
         parser.optionxform = str  # type: ignore[assignment,method-assign]
         parser.read_string(self._read(wheel, members[0]))
         if not parser.has_section("console_scripts"):
-            return {}
-        return {key: value.strip() for key, value in parser.items("console_scripts")}
+            return []
+        return [ConsoleScript(name=key, target=value) for key, value in parser.items("console_scripts")]
 
     def version(self) -> str:
         """Read the version of the wheel.
@@ -285,7 +290,7 @@ class DistributionMetadata:
             found.extend(self._urls(path.name, headers))
         for path, _ in archives:
             found.extend(self._licence_file(path))
-        script = self.scripts().get(self.SCRIPT_NAME)
+        script = next((entry.target for entry in self.scripts() if entry.name == self.SCRIPT_NAME), None)
         if script != self.SCRIPT_TARGET:
             found.append(
                 f"{wheel.name}: the console script {self.SCRIPT_NAME} is {script!r}, not {self.SCRIPT_TARGET!r}."

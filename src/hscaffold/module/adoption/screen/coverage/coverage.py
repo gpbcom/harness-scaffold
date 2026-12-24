@@ -10,6 +10,7 @@ from typing import ClassVar, Dict, List, Optional, Sequence
 from hscaffold.model.core.config.interface.config import InterfaceConfig
 from hscaffold.model.extension.pack.enums import CodeItemKind
 from hscaffold.model.module.adoption.screen.inventory.inventory import ScreenInventory
+from hscaffold.model.module.adoption.screen.owner.owner import OwnerScreens
 from hscaffold.model.module.spec.inventory.item.item import SpecInventoryItem
 from hscaffold.module.spec.coverage.file.file import SpecCoverageFile
 
@@ -63,9 +64,7 @@ class ScreenCoverage:
     # Publicly Exposed Methods #
     ############################
 
-    def items(
-        self, inventory: ScreenInventory, interfaces: Sequence[InterfaceConfig]
-    ) -> Dict[str, List[SpecInventoryItem]]:
+    def items(self, inventory: ScreenInventory, interfaces: Sequence[InterfaceConfig]) -> List[OwnerScreens]:
         """Give the coverage item of each screen found from a route, by owner.
 
         Args:
@@ -73,7 +72,7 @@ class ScreenCoverage:
             interfaces (Sequence[InterfaceConfig]): The configured interfaces.
 
         Returns:
-            Dict[str, List[SpecInventoryItem]]: The items of each owner, sorted by file, line and name.
+            List[OwnerScreens]: The items of each owner, sorted by owner, then by file, line and name.
         """
         items: Dict[str, List[SpecInventoryItem]] = {}
         for screen in inventory.from_routes():
@@ -90,10 +89,12 @@ class ScreenCoverage:
                     }
                 )
             )
-        for owned in items.values():
-            owned.sort(key=lambda item: (item.file, item.line, item.name))
-        self.logger.debug("Built screen items for %d owners.", len(items))
-        return items
+        screens = [
+            OwnerScreens(owner=owner, items=sorted(owned, key=lambda item: (item.file, item.line, item.name)))
+            for owner, owned in sorted(items.items())
+        ]
+        self.logger.debug("Built screen items for %d owners.", len(screens))
+        return screens
 
     def write(self, inventory: ScreenInventory, interfaces: Sequence[InterfaceConfig]) -> int:
         """Add the screen rows each coverage file lacks.
@@ -106,7 +107,7 @@ class ScreenCoverage:
             int: The number of rows added.
         """
         added = 0
-        for owner, owned in sorted(self.items(inventory, interfaces).items()):
-            added += SpecCoverageFile(self.root, self.folder, owner).write(owned, [CodeItemKind.SCREEN])
+        for screens in self.items(inventory, interfaces):
+            added += SpecCoverageFile(self.root, self.folder, screens.owner).write(screens.items, [CodeItemKind.SCREEN])
         self.logger.info("Added %d screen rows to the coverage files.", added)
         return added

@@ -539,7 +539,7 @@ flowchart LR
 1. **Read.** [`SettingsFile._load`](file/settings/settings.py) returns an empty object when the file is absent. Otherwise it
    reads the text through `TextFile`, parses it as JSON and requires a top-level object. A file that cannot be read, is
    not JSON or is not an object raises `SESettingsFileUnreadable` or `SESettingsFileUnparsable`.
-2. **Merge.** [`SettingsFile.merge`](file/settings/settings.py) merges the harness's part into the team's keys
+2. **Merge.** [`SettingsFile._merge`](file/settings/settings.py), a private step of `upgrade`, merges the harness's part into the team's keys
    without changing either argument. A mapping in both is merged key by key, a list in both gets the harness's items it
    lacks appended, and any other value of the harness replaces the team's.
 3. **Compare.** [`SettingsFile.upgrade`](file/settings/settings.py) renders the merged object with two-space indentation
@@ -548,7 +548,7 @@ flowchart LR
 4. **Write.** A different text is stored through `TextFile`, which normalises it. A failure raises
    `SESettingsFileUnwritable`.
 5. **Uninstall.** [`SettingsFile.uninstall`](file/settings/settings.py) removes the harness's part with
-   `SettingsFile.remove`, which keeps every team key and removes a list item only when the harness holds it. It deletes
+   `SettingsFile._remove`, a private step, which keeps every team key and removes a list item only when the harness holds it. It deletes
    the file when nothing is left, and rewrites it otherwise.
 6. **Digest.** [`SettingsFile.digest`](file/settings/settings.py) hashes the harness's part in canonical JSON, with sorted
    keys and no spaces, through `TextFile.digest`, so the manifest entry of a key-managed file is the same on every system.
@@ -600,7 +600,9 @@ The refusals of the folder come in eight families, all derived from `SEError`, s
 
 - [`SESettingsFileError`](exception/settings_file_errors.py) covers a settings file: `SESettingsFileUnparsable` (not
   JSON, or not a JSON object), `SESettingsFileUnreadable` and `SESettingsFileUnwritable` (which also covers a removal).
-  `SettingsFile.key_report` does not raise them: it reports them as an `UNREADABLE` finding.
+  `SettingsFile.key_report` does not raise them: it reports them as an `UNREADABLE` finding. `SettingsFile` has no public
+  method that gives the settings as a dictionary: `upgrade`, `uninstall`, `digest`, `differences` and `key_report` take
+  the harness's part and return a boolean, a text, a list of names or a `DriftReport`.
 
 - [`SEOverrideError`](override/exception/override_errors.py) covers the overrides: `SEOverrideInvalid`, which names the
   file and the problem of one override whose render is skipped.

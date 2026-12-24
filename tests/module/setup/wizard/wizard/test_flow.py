@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 
 from hscaffold.core.exception.enums import ExitCode
+from hscaffold.model.module.setup.language.choice.choice import LanguageChoice
 from tests.module.setup.wizard.wizard.conftest import WizardBuilder
 
 
@@ -34,7 +35,7 @@ class TestWizardFlow:
     def test_the_npm_answer_gives_the_typescript_pack_with_its_toolchain(self, build: WizardBuilder) -> None:
         wizard, _, _ = build()
         asyncio.run(wizard.init())
-        assert [choice.entry() for choice in wizard.answers.languages] == [{"id": "typescript", "toolchain": "npm"}]
+        assert wizard.answers.languages == [LanguageChoice(id="typescript", toolchain="npm")]
 
     def test_the_answers_are_empty_before_init_runs(self, build: WizardBuilder) -> None:
         wizard, _, _ = build()

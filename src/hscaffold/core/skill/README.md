@@ -16,7 +16,7 @@
 > [!NOTE]
 > **Status:** the reader, its errors and the shipped list of seventeen commands exist, built by ticket T6.13. The
 > skill files of the AI coding tools are written from the list by `engine/`, and checked by
-> [`engine/skill/`](../../engine/skill/README.md). The graph is drawn when the phase ends.
+> [`engine/skill/`](../../engine/skill/README.md).
 
 ## 📑 Table of contents
 
@@ -85,7 +85,15 @@ A `person` command is written as one skill template per command, in
 
 ## 🕸️ Code graph
 
-> No code graph: drawn when its phase ends (TKT-29).
+![graphify graph of skill](.graphify/graph.svg)
+
+The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
+out: each node is a module, a class, a function or a method, each colour a community of code that works together, and a
+dashed edge a link graphify inferred rather than read.
+
+```bash
+python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/core/skill
+```
 
 ## 📁 Structure
 

@@ -16,8 +16,7 @@
 > [!NOTE]
 > **Status:** the models of the catalogue, its commands, their kinds and their exceptions exist, built by ticket T6.13.
 > The catalogue is read by [`core/skill/`](../../../core/skill/README.md),
-> and checked against the skill files by [`engine/skill/`](../../../engine/skill/README.md). The graph is drawn when
-> the phase ends.
+> and checked against the skill files by [`engine/skill/`](../../../engine/skill/README.md).
 
 ## 📑 Table of contents
 
@@ -94,7 +93,15 @@ classDiagram
 
 ## 🕸️ Code graph
 
-> No code graph: drawn when its phase ends (TKT-29).
+![graphify graph of skill](.graphify/graph.svg)
+
+The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
+out: each node is a module, a class, a function or a method, each colour a community of code that works together, and a
+dashed edge a link graphify inferred rather than read.
+
+```bash
+python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/model/core/skill
+```
 
 ## 📁 Structure
 

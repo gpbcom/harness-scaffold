@@ -177,6 +177,7 @@ happened, so that each problem is closed once and never met twice
 | [L-175](#l-175) | 2026-12-24 | Fixers blocked by each other's files were retried one by one | 🟢 Closed |
 | [L-176](#l-176) | 2026-12-24 | A verdict page held a command line far bigger than the page | 🟢 Closed |
 | [L-177](#l-177) | 2026-12-24 | A garbled plan outline part stopped the run | 🟢 Closed |
+| [L-178](#l-178) | 2026-12-24 | adopt gave a worker the approved plan | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -2631,3 +2632,20 @@ happened, so that each problem is closed once and never met twice
   ticket-run.js and ticket-plan.js alike.
 - **Test:** `tests/harness/workflows/gate_output/test_garbled_outline_parts.py`
 - **Rule:** [TKT-7](../../.claude/rules/tickets.md#tkt-7)
+
+### <a id="l-178"></a>L-178: adopt gave a worker the approved plan
+
+- **Status:** 🟢 Closed
+- **Seen:** T7.07, run wf_cd6f1e7d-8ef (2026-12-24)
+- **What happened:** K05, a test-writer fixing a test, named docs/tickets/T7.07/PLAN.md as its blocking file. No task
+  owned it, so the blocker claims step exited 1 and adopt gave PLAN.md to K05, whose retry edited the json block of the
+  approved plan: it changed an interface and added files to another task, a change only the person approves.
+- **Cause:** TaskScope.adopt refused only a file another task or open ticket held, a guard test or a path outside the
+  repository, and judge never judged the ticket's own folder, so a ticket's documents could be given to a task and
+  changed by its hand-off.
+- **Fix:** TaskScope refuses a document of the ticket (TICKET.md, PLAN.md, PROGRESS.md, REVIEW.md, EXPLAIN.md,
+  IMPLEMENTATION.md) that the task does not list itself, in adopt and in judge, with its reason; adopt prints it with
+  document true, and ticket-run.js stops the run naming the file and the problem the worker reported, for the change the
+  person approves.
+- **Test:** `tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt.py`
+- **Rule:** [TKT-11](../../.claude/rules/tickets.md#tkt-11)

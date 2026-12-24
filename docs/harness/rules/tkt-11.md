@@ -11,7 +11,10 @@ and recorded in 📝 Events before the re-run. A new path a fixer adds under its
 `integrate` appends it to the task's files and records it in 📝 Events, and the approval stays (TKT-19). So does a
 file `adopt` gives a task, as long as the plan still passes `check_plan.py`; when the adoption leaves it failing (an
 interface to pin, a README to give to a doc-writer), the run stops there, before the task's retry, with the change for
-the person to approve (TKT-19, L-119): no agent writes it, and the approval is never assumed.
+the person to approve (TKT-19, L-119): no agent writes it, and the approval is never assumed. Nor is a document of
+the ticket (`TICKET.md`, `PLAN.md`, `PROGRESS.md`, `REVIEW.md`, `EXPLAIN.md`, `IMPLEMENTATION.md`) ever given to a
+task its plan entry does not list, nor changed by its hand-off: the run stops, naming the file and the problem the
+worker reported, for the change the person approves (L-178).
 
 **A task changed since its integration runs again.** `integrate` records what each task was asked to do (its `files`,
 `brief`, `done_when` and `interface` in `PLAN.md`). When the person approves a change to one of them, `status` no

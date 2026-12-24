@@ -19,7 +19,8 @@ class ScopeVerdict:
 
     Notes:
         A path the task lists, and an existing file no task of the plan owns, are in none of them: they are applied as
-        before. A guard test no task owns (``GuardTests``) is refused, new or not (TKT-19).
+        before. A guard test no task owns (``GuardTests``) is refused, new or not (TKT-19), and so is a document of
+        the ticket (``PLAN.md``...) its task does not list (TKT-11).
     """
 
     added: Dict[str, str] = field(default_factory=dict)

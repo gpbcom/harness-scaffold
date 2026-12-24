@@ -776,6 +776,11 @@
     "kind": "test",
     "path": "tests/harness/plan_paths/test_stale_plan_paths.py",
     "what": "an integrated task changed since its integration is read again"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt.py",
+    "what": "adopt never gives a task a document of the ticket it does not list (PLAN.md, TICKET.md, PROGRESS.md, REVIEW.md, EXPLAIN.md, IMPLEMENTATION.md): refused with document true, so that the run stops for the plan change the person approves (T7.07)"
    }
   ],
   "TKT-12": [

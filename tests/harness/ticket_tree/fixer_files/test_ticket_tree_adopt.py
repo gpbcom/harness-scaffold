@@ -7,12 +7,18 @@ another open ticket holds, is refused, and so is a guard test no task owns (TKT-
 A path that names no file or folder of the repository is never a guard test, and with ``--present-only`` it is listed
 under ``absent`` instead of given (T3.28): K14 named a path the Python pack's skeleton writes into a user's project,
 under ``tests/convention/``, and the run stopped on it as a guard while K07's own test was failing.
+
+A document of the ticket (``PLAN.md``, ``TICKET.md``, those of the scribe and the explainer) is never given to a task
+(TKT-11): in T7.07 K05 named ``PLAN.md`` as its blocker, ``adopt`` gave it the approved plan, and its retry changed
+another task's interface and files. The change is the person's to approve.
 """
 
 from __future__ import annotations
 
 from pathlib import Path
 from typing import List
+
+import pytest
 
 from bootstrap_harness.checks.check_repository import CheckRepository
 from bootstrap_harness.models.json_types import JsonTypes
@@ -36,6 +42,7 @@ ORDINARY = "tests/core/plain/test_plain.py"
 NOT_IN_REPOSITORY = "tests/convention/fixtures/builtin-generics/src/demo/pkg/generic.py.txt"
 MKDOCS = "mkdocs.yml"
 WORKER_TREE = ".claude/worktrees/wf_6c3cddeb-d77-54"
+DOCUMENTS = ["PLAN.md", "TICKET.md", "PROGRESS.md", "REVIEW.md", "EXPLAIN.md", "IMPLEMENTATION.md"]
 
 
 def readme_repo(tmp_path: Path) -> Path:
@@ -241,3 +248,26 @@ class TestTicketTreeAdopt:
         assert result["adopted"] == [{"task": "K02", "file": MKDOCS}]
         assert refused_owners(result) == [[f"{tmp_path / 'other-checkout' / WORKER_TREE}", ""]]
         assert not [name for name in plan_files(main, "K02") if ".claude/worktrees" in name]
+
+    @pytest.mark.parametrize("document", DOCUMENTS)
+    def test_a_document_of_the_ticket_is_never_given_to_a_task(self, tmp_path: Path, document: str) -> None:
+        main = readme_repo(tmp_path)
+        name = f"{TICKET_FOLDER}/{document}"
+        plan_before = (main / TICKET_FOLDER / "PLAN.md").read_text(encoding="utf-8")
+        result = adopt(main, "K02", name)
+        assert result["adopted"] == []
+        refused = result["refused"]
+        assert isinstance(refused, list)
+        assert [[entry["file"], entry["owner"], entry["document"]] for entry in refused] == [[name, "", True]]
+        reason = str(refused[0]["reason"])
+        assert reason.startswith(f"{document}, a document of the ticket {TICKET} that no task of the plan lists")
+        assert "a plan change the person approves (TKT-3, TKT-11)" in reason
+        assert name not in plan_files(main, "K02")
+        assert (main / TICKET_FOLDER / "PLAN.md").read_text(encoding="utf-8") == plan_before
+
+    def test_a_file_beside_the_documents_of_the_ticket_is_no_document(self, tmp_path: Path) -> None:
+        main = readme_repo(tmp_path)
+        name = f"{TICKET_FOLDER}/tests-evidences/PLAN.md"
+        result = adopt(main, "K02", name)
+        assert result["adopted"] == [{"task": "K02", "file": name}]
+        assert result["refused"] == []

@@ -19,7 +19,9 @@
 > **Status:** T1.10 writes the models `FileChange` with its enum `ChangeKind`, `ChangePreview`, `DoctorCheck` with the
 > enums `CheckSection` and `CheckStatus`, `Diagnostic`, and `ScopeRoots`, with their exceptions. T3.30 adds the change
 > set of a rule or a pack, `RequiredChange` and `RequiredChangeSet`, with `ChangeCaller` and their exceptions. The upgrade, the uninstall
-> and the doctor that use these models are in [`module/lifecycle/`](../../../module/lifecycle/README.md).
+> and the doctor that use these models are in [`module/lifecycle/`](../../../module/lifecycle/README.md). `workflow/` holds
+> the models of an update of the workflow packs (UC-F3-08): `PackChange`, `PackRefusal` with its enum `PackRefusalReason`,
+> and `WorkflowUpdatePlan`.
 
 ## 📑 Table of contents
 
@@ -34,7 +36,7 @@
 ## 🔭 Overview
 
 The harness lifecycle is what a person does with an installation after it exists: upgrade the engine and its managed
-files, check them, diagnose them, or uninstall the harness from a scope. This folder holds the data those operations
+files, check them, diagnose them, or uninstall the harness from a scope, and update its workflow packs. This folder holds the data those operations
 show and return, one entity per folder, as the [one class per entity](../../../../../docs/specs/06-decisions/technical/d54-the-engine-s-code-in-layers-and-one-class-per-entity-or-action.md)
 rule asks:
 
@@ -44,9 +46,12 @@ rule asks:
 | [`preview/`](preview/) | `ChangePreview` | The list of changes of one scope, shown before anything is written |
 | [`doctor/check/`](doctor/check/) | `DoctorCheck`, `CheckSection`, `CheckStatus` | One line of the doctor report, with its section, its status and its fix |
 | [`doctor/diagnostic/`](doctor/diagnostic/) | `Diagnostic` | The facts of one doctor run, with its exit code |
-| [`root/`](root/) | `ScopeRoots` |
+| [`root/`](root/) | `ScopeRoots` | The folders of the project scope and of the global scope |
 | [`approval/change/`](approval/change/) | `RequiredChange`, `ChangeCaller` | One file a rule or a pack calls for, with its content, its summary and its caller |
-| [`approval/change/set/`](approval/change/set/) | `RequiredChangeSet` | The files a rule or a pack calls for, previewed and approved as one change set | The folder of the project scope and the folder of the global scope |
+| [`approval/change/set/`](approval/change/set/) | `RequiredChangeSet` | The files a rule or a pack calls for, previewed and approved as one change set |
+| [`workflow/change/`](workflow/change/) | `PackChange` | One workflow pack or catalogue an update offers, beside the pin in force now |
+| [`workflow/plan/`](workflow/plan/) | `WorkflowUpdatePlan` | What an update of the workflow packs offers and refuses |
+| [`workflow/refusal/`](workflow/refusal/) | `PackRefusal`, `PackRefusalReason` | One pack whose update is refused, with its kind, its name, its reason and the cause |
 
 The enums are in each folder's `enums.py`: `ChangeKind` in [`change/enums.py`](change/enums.py), `CheckSection` and
 `CheckStatus` in [`doctor/check/enums.py`](doctor/check/enums.py). The models deliver the following specifications:
@@ -56,8 +61,8 @@ The enums are in each folder's `enums.py`: `ChangeKind` in [`change/enums.py`](c
 | The preview of an upgrade of the engine and of the managed files, before anything is written | [UC-F3-01](../../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-01-upgrade-the-engine-and-the-managed-files.md), [S-F3-01](../../../../../docs/specs/02-functional/f03-harness-lifecycle/screens/s-f3-01-upgrade-preview.md) |
 | The doctor report of an installation, with its lines and its exit code | [UC-F3-05](../../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-05-diagnose-an-installation.md), [S-F3-02](../../../../../docs/specs/02-functional/f03-harness-lifecycle/screens/s-f3-02-doctor-report.md) |
 | The list of files an uninstall removes from a scope | [UC-F3-06](../../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-06-uninstall-the-harness-from-a-scope.md) |
-
 | The change set a rule or a pack calls for, previewed before anything is written | [REQ-T07-08](../../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-08-changes-a-project-needs-come-as-one-previewed-change-set.md), [REQ-T07-06](../../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-06-preview-of-every-change.md), [D49](../../../../../docs/specs/06-decisions/product/d49-nothing-written-without-the-person-s-approval.md) |
+| The update of the workflow packs: the change a pack offers, the refusal of a pack and the plan of the update | [UC-F3-08](../../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-08-update-the-workflow-packs-and-model-catalogues.md), [E-F3-04](../../../../../docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-04-pack-pin-and-lock.md), [D43](../../../../../docs/specs/06-decisions/technical/d43-workflows-as-provider-neutral-data.md) |
 
 ## 💼 Business logic
 
@@ -82,6 +87,9 @@ The enums are in each folder's `enums.py`: `ChangeKind` in [`change/enums.py`](c
   for it, so the preview says why it is there ([REQ-T07-08](../../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-08-changes-a-project-needs-come-as-one-previewed-change-set.md)).
 - **Two scopes, two roots.** `ScopeRoots` keeps the project folder, where `harness.yaml` is, apart from the user's
   folder, the root of the global scope, so that a change to one never touches the other.
+- **A refused pack has one reason.** A `PackRefusal` names the kind and the name of the pack, one `PackRefusalReason` (`engine-range`, `not-neutral`, `signature` or `unsigned`), and the detail shown to the person. Its name is kebab-case.
+- **An update plan holds one change per pack.** A `WorkflowUpdatePlan` lists the `PackChange`s offered and the `PackRefusal`s. Two changes of one kind and name are refused, and `idle` tells whether there is no change to apply.
+- **A change matches its pin.** A `PackChange` holds the fetched preview, the pin in force now and the differences, one line each. Its preview must be of the same kind and name as its pin.
 
 Rules: [D37](../../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md) (Pydantic
 models, no `@classmethod`, and the layers of `model/`).
@@ -316,6 +324,77 @@ Each model has a base that derives from `SEInvalidModelException` and one subcla
 | `SERequiredChangeSetDuplicatePath` | Two changes of a set share one ``path``. |
 | `SERequiredChangeSetInvalidChanges` | An invalid ``changes`` is provided. |
 
+### The workflow update models
+
+`PackChange` is one update offered, `PackRefusal` one pack whose update is refused, and `WorkflowUpdatePlan` the two lists
+of an update. The enum `PackRefusalReason` is in [`workflow/refusal/enums.py`](workflow/refusal/enums.py).
+
+```mermaid
+classDiagram
+    direction LR
+    class WorkflowUpdatePlan {
+        +List~PackChange~ changes
+        +List~PackRefusal~ refusals
+        +idle() bool
+    }
+    class PackChange {
+        +PackPreview preview
+        +PackPin current
+        +List~str~ differences
+    }
+    class PackRefusal {
+        +PackKind kind
+        +str name
+        +PackRefusalReason reason
+        +str detail
+    }
+    class PackRefusalReason {
+        <<enumeration>>
+        ENGINE_RANGE
+        NOT_NEUTRAL
+        SIGNATURE
+        UNSIGNED
+    }
+    WorkflowUpdatePlan "1" o-- "0..*" PackChange
+    WorkflowUpdatePlan "1" o-- "0..*" PackRefusal
+    PackRefusal --> PackRefusalReason
+```
+
+The validators of `PackChange` accept a preview or a pin as a mapping, and check that the offered pack is the kind and the name
+of the current pin. `WorkflowUpdatePlan` refuses two changes of one pack. `PackRefusal` checks its kind, its kebab-case name,
+its reason and a non-empty detail.
+
+#### The workflow update exceptions
+
+[`workflow/change/exception/pack_change_exceptions.py`](workflow/change/exception/pack_change_exceptions.py):
+
+| Exception | Raised when |
+| --- | --- |
+| `SEInvalidPackChangeException` | An invalid PackChange is provided. |
+| `SEPackChangeInvalidCurrent` | An invalid ``current`` is provided. |
+| `SEPackChangeInvalidDifferences` | An invalid ``differences`` is provided. |
+| `SEPackChangeInvalidPreview` | An invalid ``preview`` is provided. |
+| `SEPackChangeMismatch` | The offered pack is not the kind and the name of the current pin. |
+
+[`workflow/plan/exception/workflow_update_plan_exceptions.py`](workflow/plan/exception/workflow_update_plan_exceptions.py):
+
+| Exception | Raised when |
+| --- | --- |
+| `SEInvalidWorkflowUpdatePlanException` | An invalid WorkflowUpdatePlan is provided. |
+| `SEWorkflowUpdatePlanDuplicateChange` | Two changes update the same pack. |
+| `SEWorkflowUpdatePlanInvalidChanges` | An invalid ``changes`` is provided. |
+| `SEWorkflowUpdatePlanInvalidRefusals` | An invalid ``refusals`` is provided. |
+
+[`workflow/refusal/exception/pack_refusal_exceptions.py`](workflow/refusal/exception/pack_refusal_exceptions.py):
+
+| Exception | Raised when |
+| --- | --- |
+| `SEInvalidPackRefusalException` | An invalid PackRefusal is provided. |
+| `SEPackRefusalInvalidDetail` | An invalid ``detail`` is provided. |
+| `SEPackRefusalInvalidKind` | An invalid ``kind`` is provided. |
+| `SEPackRefusalInvalidName` | An invalid ``name`` is provided. |
+| `SEPackRefusalInvalidReason` | An invalid ``reason`` is provided. |
+
 ## 🕸️ Code graph
 
 ![Code graph of model/lifecycle](.graphify/graph.svg)
@@ -357,6 +436,17 @@ lifecycle/
 ├── preview/               # ChangePreview, the changes of one scope, shown before a write
 │   ├── preview.py         # Scope, manifest, engine versions, changes and kept overrides
 │   └── exception/         # SEInvalidChangePreviewException and its field errors, with the duplicate path
+├── workflow/              # The update of the workflow packs: a change, a refusal and the plan
+│   ├── change/            # PackChange: one pack update offered, beside the pin in force
+│   │   ├── change.py      # Preview, current pin and differences, with their validators
+│   │   └── exception/     # SEInvalidPackChangeException and its field errors
+│   ├── plan/              # WorkflowUpdatePlan: the changes offered and the packs refused
+│   │   ├── plan.py        # Changes and refusals, with their validators and the idle check
+│   │   └── exception/     # SEInvalidWorkflowUpdatePlanException and its field errors
+│   └── refusal/           # PackRefusal: one pack whose update is refused, and why
+│       ├── enums.py       # PackRefusalReason: engine-range, not-neutral, signature, unsigned
+│       ├── refusal.py     # Kind, name, reason and detail, with their validators
+│       └── exception/     # SEInvalidPackRefusalException and its field errors
 └── root/                  # ScopeRoots, the folders of the project and global scopes
     ├── roots.py           # Project and home folders, with their validators
     └── exception/         # SEInvalidScopeRootsException and its field errors

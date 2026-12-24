@@ -1,0 +1,130 @@
+from __future__ import annotations
+
+from pathlib import Path
+from typing import List, Optional
+
+import pytest
+
+from hscaffold.core.terminal.output.console.console import TerminalConsole
+from hscaffold.core.terminal.output.theme.enums import LineKind
+from hscaffold.model.extension.registry.source.enums import PackKind
+from hscaffold.model.extension.registry.source.pin.pin import PackPin
+from hscaffold.model.extension.registry.source.preview.preview import PackPreview
+from hscaffold.model.module.lifecycle.workflow.change.change import PackChange
+from hscaffold.model.module.lifecycle.workflow.plan.plan import WorkflowUpdatePlan
+from hscaffold.model.module.lifecycle.workflow.refusal.enums import PackRefusalReason
+from hscaffold.model.module.lifecycle.workflow.refusal.refusal import PackRefusal
+from hscaffold.module.lifecycle.workflow.preview.preview import WorkflowUpdatePreview
+from tests.module.lifecycle.tty import TtyProbe
+
+TITLE = "Packs and catalogues"
+UP_TO_DATE = "Already up to date."
+
+
+def a_pin(kind: PackKind, name: str, version: str) -> PackPin:
+    return PackPin(
+        kind=kind,
+        name=name,
+        source="https://example.com/pack.git",
+        version=version,
+        engine=">=0.1",
+        signature=PackPin.UNSIGNED,
+        hash="sha256:" + "a" * 64,
+    )
+
+
+def a_change(
+    folder: Path,
+    kind: PackKind = PackKind.WORKFLOW,
+    name: str = "default",
+    differences: Optional[List[str]] = None,
+) -> PackChange:
+    preview = PackPreview(pin=a_pin(kind, name, "1.1.0"), files=[f"{name}.yaml"], checkout=folder)
+    return PackChange(preview=preview, current=a_pin(kind, name, "1.0.0"), differences=differences or [])
+
+
+def a_refusal(
+    reason: PackRefusalReason, kind: PackKind = PackKind.WORKFLOW, name: str = "thorough", detail: str = "why"
+) -> PackRefusal:
+    return PackRefusal(kind=kind, name=name, reason=reason, detail=detail)
+
+
+def shown(changes: Optional[List[PackChange]] = None, refusals: Optional[List[PackRefusal]] = None) -> str:
+    probe = TtyProbe(interactive=False)
+    plan = WorkflowUpdatePlan(changes=changes or [], refusals=refusals or [])
+    WorkflowUpdatePreview(TerminalConsole(probe=probe)).display(plan)
+    return probe.output.getvalue()
+
+
+def the_line(text: str, part: str) -> str:
+    return next(line for line in text.splitlines() if part in line)
+
+
+class TestWorkflowUpdatePreview:
+    def test_the_title_the_message_and_the_words_of_each_kind(self) -> None:
+        assert WorkflowUpdatePreview.TITLE == TITLE
+        assert WorkflowUpdatePreview.UP_TO_DATE == UP_TO_DATE
+        assert WorkflowUpdatePreview.WORDS == {
+            PackKind.CATALOGUE: "catalogue",
+            PackKind.WORKFLOW: "pack workflow",
+        }
+
+    @pytest.mark.parametrize(
+        ("kind", "name", "word"),
+        [
+            (PackKind.WORKFLOW, "default", "pack workflow"),
+            (PackKind.CATALOGUE, "anthropic", "catalogue"),
+        ],
+    )
+    def test_a_change_line_has_its_word_name_and_versions(
+        self, tmp_path: Path, kind: PackKind, name: str, word: str
+    ) -> None:
+        text = shown(changes=[a_change(tmp_path, kind=kind, name=name)])
+        assert f"{word} {name} 1.0.0 -> 1.1.0" in text
+
+    def test_a_change_line_holds_each_difference(self, tmp_path: Path) -> None:
+        text = shown(changes=[a_change(tmp_path, differences=["adds step lint", "drops step explain"])])
+        line = the_line(text, "pack workflow default 1.0.0 -> 1.1.0")
+        assert "adds step lint" in line
+        assert "drops step explain" in line
+
+    def test_a_change_without_a_difference_ends_with_the_offered_version(self, tmp_path: Path) -> None:
+        text = shown(changes=[a_change(tmp_path)])
+        assert the_line(text, "pack workflow default").rstrip().endswith("1.0.0 -> 1.1.0")
+
+    def test_an_engine_range_refusal_reads_incompatible_with_its_detail(self) -> None:
+        text = shown(refusals=[a_refusal(PackRefusalReason.ENGINE_RANGE, detail="needs engine >=9")])
+        assert "workflow thorough incompatible: needs engine >=9" in text
+        assert "not offered:" not in text
+
+    @pytest.mark.parametrize(
+        "reason",
+        [PackRefusalReason.NOT_NEUTRAL, PackRefusalReason.SIGNATURE, PackRefusalReason.UNSIGNED],
+    )
+    def test_any_other_refusal_reads_not_offered_with_its_detail(self, reason: PackRefusalReason) -> None:
+        refusal = a_refusal(reason, kind=PackKind.CATALOGUE, name="anthropic", detail="it was not accepted")
+        text = shown(refusals=[refusal])
+        assert "catalogue anthropic not offered: it was not accepted" in text
+        assert "incompatible:" not in text
+
+    def test_a_plan_with_a_change_has_the_title_and_is_not_up_to_date(self, tmp_path: Path) -> None:
+        text = shown(changes=[a_change(tmp_path)])
+        assert text.index(TITLE) < text.index("1.0.0 -> 1.1.0")
+        assert UP_TO_DATE not in text
+
+    def test_a_plan_with_only_refusals_has_the_title_and_ends_up_to_date(self) -> None:
+        text = shown(refusals=[a_refusal(PackRefusalReason.SIGNATURE, detail="bad signature")])
+        assert text.index(TITLE) < text.index("not offered: bad signature") < text.index(UP_TO_DATE)
+        assert text.rstrip().endswith(UP_TO_DATE)
+
+    def test_an_empty_plan_says_up_to_date_with_no_title(self) -> None:
+        text = shown()
+        assert text.rstrip().endswith(UP_TO_DATE)
+        assert TITLE not in text
+
+    def test_the_lines_carry_the_badge_of_their_kind(self, tmp_path: Path) -> None:
+        console = TerminalConsole(probe=TtyProbe(interactive=False))
+        text = shown(changes=[a_change(tmp_path)], refusals=[a_refusal(PackRefusalReason.UNSIGNED)])
+        assert the_line(text, TITLE).startswith(console.theme.badge(LineKind.INFORMATION, True))
+        assert the_line(text, "pack workflow default").startswith(console.theme.badge(LineKind.RUNNING, True))
+        assert the_line(text, "not offered:").startswith(console.theme.badge(LineKind.REFUSED, True))

@@ -802,6 +802,33 @@ the replay fails, and `2` for neither or both of a fingerprint and `--item`, or 
 runner yet, so `--local` plays the script on this machine, with a warning. The commands of the group are described in
 [`qa/README.md`](qa/README.md) ([UC-F8-06](../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-06-replay-a-reported-bug.md)).
 
+### The workflow group
+
+`hscaffold workflow` manages the workflow packs and the model catalogues of the project, in
+[`workflow.py`](workflow.py). Its command names and options are Proposed in
+[UC-F3-08](../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-08-update-the-workflow-packs-and-model-catalogues.md)
+and in [D43](../../../docs/specs/06-decisions/technical/d43-workflows-as-provider-neutral-data.md), so they may change
+before the roadmap settles them. `WorkflowCommand` registers the group with its four commands, and each command holds
+no logic: it builds the module's class with the roots of the current folder and the home folder, and leaves with the
+exit code the module returns.
+
+- `workflow update [--dry-run] [--yes] [--rollback PACK]` calls `WorkflowUpdate.update` of
+  [`module/lifecycle/workflow/update/`](../module/lifecycle/workflow/update/update.py), with `asyncio.run`. It updates
+  the pinned workflow packs and model catalogues after a preview. `--dry-run` shows the preview and writes nothing.
+  `--rollback PACK` returns one pack to its previous pin, after a preview.
+- `workflow new [--from default] [--name NAME] [--yes]` calls `CustomWorkflow.new` of
+  [`module/lifecycle/workflow/custom/`](../module/lifecycle/workflow/custom/custom.py). It copies a shipped pack, named
+  by `--from` (`default` when omitted), into the project, under `--name` (the shipped name when omitted).
+- `workflow check [NAME]` calls `CustomWorkflow.check` with the pack `NAME` (`default` when omitted), and checks that
+  the pack is valid.
+- `workflow explain [NAME]` calls `CustomWorkflow.explain` with the pack `NAME` (`default` when omitted), and draws its
+  steps as a Mermaid diagram.
+
+The exit codes of the four commands, from the flow they call:
+- `0`: the command ends with its work done, or with nothing to write;
+- `1`: the command needs a confirmation and has no terminal to ask it on, and `--yes` is not given, or the command fails;
+- `2`: the usage is wrong.
+
 ### The classes of the folder
 
 | Class | File | Base | Public methods |
@@ -837,6 +864,7 @@ runner yet, so `--local` plays the script on this machine, with a warning. The c
 | `QaPersonasCommand` | [`qa/personas.py`](qa/personas.py) | `LifecycleCommand` | `callback()`, `personas(ctx, dry_run)` |
 | `QaDoctorCommand` | [`qa/doctor.py`](qa/doctor.py) | `LifecycleCommand` | `callback()`, `doctor(ctx, allowlist)` |
 | `QaReplayCommand` | [`qa/replay.py`](qa/replay.py) | `LifecycleCommand` | `callback()`, `replay(ctx, fingerprint, item, target, build, local)` |
+| `WorkflowCommand` | [`workflow.py`](workflow.py) | `LifecycleCommand` | `callback()`, `register(app)`, which adds the group `workflow`, `update(ctx, dry_run, yes, rollback)`, `new(ctx, source, name, yes)`, `check(ctx, name)`, `explain(ctx, name)` |
 
 Every class keeps its help texts as `ClassVar` constants (`NAME`, `HELP` and one `*_HELP` per option), so that a test
 can read them, and takes its logger as its last constructor argument.
@@ -867,6 +895,7 @@ src/hscaffold/command/
 ├── hscaffold.py       # HscaffoldCommand: the Typer application, its root callback, its commands and the console-script entry
 ├── whoami.py          # WhoamiCommand: the whoami command, with --set, calling Whoami
 ├── claim.py           # ClaimCommand: the claim group, with take, handover, release and idle, calling TicketClaim
+├── workflow.py        # WorkflowCommand: the workflow group, with update, new, check and explain, calling WorkflowUpdate and CustomWorkflow
 ├── board/             # The board group
 │   ├── __init__.py    # Makes the folder a package
 │   ├── board.py       # BoardCommand: the board group, which registers branches, prune and create
@@ -947,6 +976,12 @@ uv run hscaffold qa doctor
 uv run hscaffold qa doctor --allowlist ./egress-allowlist.txt
 uv run hscaffold qa replay bug-5c0d2f19a7e3b641 --local
 uv run hscaffold qa replay --item <reference> --local
+uv run hscaffold workflow update --dry-run
+uv run hscaffold workflow update --yes
+uv run hscaffold workflow update --rollback <pack>
+uv run hscaffold workflow new --from default --name team --yes
+uv run hscaffold workflow check default
+uv run hscaffold workflow explain default
 uv run hscaffold init ./my-project
 uv run hscaffold init --config harness.yaml
 uv run hscaffold interview --tool claude-code

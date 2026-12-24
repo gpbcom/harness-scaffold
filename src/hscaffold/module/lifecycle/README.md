@@ -18,7 +18,7 @@
 
 > [!NOTE]
 > **Status:** the flows of the lifecycle exist and are covered by their tests, built by the ticket that fills this
-> folder (`T1.10`), with the three-way merge at upgrade built by `T3.29`, and the approval package by `T3.30`. The commands that call them are wired in the
+> folder (`T1.10`), with the three-way merge at upgrade built by `T3.29`, and the approval package by `T3.30`, and the workflow flows of UC-F3-08 are in `workflow/`. The commands that call them are wired in the
 > command layer. What comes next: the rest of the engine's roadmap, in the
 > [roadmap](../../../../docs/specs/00-vision/roadmap/README.md).
 
@@ -44,12 +44,14 @@ The `whoami` flow, [`whoami/`](whoami/), is the one flow with no scope. It tells
 the team, from the verified account of the Git host or from the id the person states, through
 [`identity/`](identity/). It writes nothing but `team.me` in the personal settings.
 
+The [`workflow/`](workflow/) package holds the flows of the workflow packs and of the model catalogues. `WorkflowUpdate` previews the newer versions of the pinned packs, installs them once the person approves, or rolls one back to its previous version. `CustomWorkflow` serves the team's own workflow pack, in `.hscaffold/workflows/`: `workflow new` copies a shipped pack there, `workflow check` validates it and `workflow explain` draws its steps. Its helpers are `PackDifference`, `PackSnapshot`, `WorkflowUpdatePreview` and `WorkflowDiagram`. The models of an update are in [`model/module/lifecycle/workflow/`](../../model/module/lifecycle/workflow/).
+
 The commands are thin: a command class in `src/hscaffold/command/` calls one of the flows of this module, and the
 flows use the models of [`model/lifecycle/`](../../model/module/lifecycle/), the AI tool adapters of the lookup, the
 managed-file helpers of `hscaffold/engine/managed/` and the terminal kit. The module writes its output only through the
 terminal console, never with `print`.
 
-The three flows share one base class, [`LifecycleFlow`](flow.py): it holds the roots of the scopes, the scope the
+The three flows, `Upgrade`, `Uninstall` and `Doctor`, share one base class, [`LifecycleFlow`](flow.py): it holds the roots of the scopes, the scope the
 person chose, the console and the logger, the constants they all use (`harness.yaml`, `--yes`, the backup stamp, the two
 scopes), and the steps they repeated: loading `harness.yaml` (refused with an `SELifecycleConfigRefused`), reading the
 manifest of a scope (refused with an `SELifecycleManifestUnreadable`), and naming a new backup folder. Each flow keeps
@@ -73,6 +75,11 @@ lifecycle goes through it, so that nothing is written without the person's appro
 | Join a project already on the harness: the newcomer's credentials, then `doctor` and `whoami` | [UC-F9-02](../../../../docs/specs/02-functional/f09-team-collaboration/use-cases/uc-f9-02-join-a-project-already-on-the-harness.md), [FL-F9-02](../../../../docs/specs/02-functional/f09-team-collaboration/flows/fl-f9-02-a-newcomer-joins-the-project.md) |
 | Tell who the user is from the verified account or the id they state, never from `git config` | [D44](../../../../docs/specs/06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md) |
 | Running a command again changes nothing the second time | [REQ-T01-03](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md) |
+| Preview and install the newer versions of the workflow packs and model catalogues, or roll one back | [UC-F3-08](../../../../docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-08-update-the-workflow-packs-and-model-catalogues.md) |
+| Keep the pin of each pack in the lock, and the previous version a rollback returns to | [E-F3-04](../../../../docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-04-pack-pin-and-lock.md), [D43](../../../../docs/specs/06-decisions/technical/d43-workflows-as-provider-neutral-data.md) |
+| Write nothing without the person's approval, for an update or a new workflow pack | [BR-F3-08](../../../../docs/specs/02-functional/f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md) |
+| No workflow pack removes a control of the person | [BR-F5-12](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-12-no-workflow-pack-removes-the-person-s-controls.md) |
+| A workflow pack names no provider, AI coding tool or model | [BR-F5-13](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-13-a-workflow-pack-names-no-provider-tool-or-model.md) |
 
 ## 💼 Business logic
 
@@ -105,6 +112,10 @@ lifecycle goes through it, so that nothing is written without the person's appro
   ([REQ-T01-03](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)).
 - **A path that leaves the scope is refused.** A manifest entry that resolves outside the scope root stops the
   uninstall before anything is removed.
+- **A pack update is previewed, and a refused pack never stops the others.** `plan()` offers the newest version the source lists for each pinned pack whose pin differs from it. A version whose signature does not fit, whose engine range is outside the installed engine, or which is not neutral, is listed as a refusal with its reason, as is an unsigned version of a signed pin. The preview shows the changes and the refusals together, and nothing is written for a refused pack.
+- **An update is one write, or none.** `apply` takes a snapshot of the lock and of each pack folder, installs every change, and puts the snapshot back when an install fails, before the error goes on. The checkouts of the plan are discarded in every case.
+- **A rollback names one pack.** `--rollback` takes back the previous version of the one pack named. A name pinned both as a workflow pack and as a catalogue is refused as ambiguous, and a pin with no previous version cannot be rolled back.
+- **The team's pack comes first.** `CustomWorkflow` reads the file of `.hscaffold/workflows/` before a shipped pack of the same name. `new` writes a copy of a shipped pack once the person approves, and never overwrites a different file. `check` refuses a pack that removes a control of the person ([BR-F5-12](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-12-no-workflow-pack-removes-the-person-s-controls.md)) or names a provider, an AI coding tool or a model ([BR-F5-13](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-13-a-workflow-pack-names-no-provider-tool-or-model.md)).
 
 ## ⚙️ How it works
 
@@ -350,6 +361,55 @@ flowchart TD
   shows the preview, and writes only the pending files once the person confirms. A dry run, or a set that is already up
   to date, writes nothing.
 
+### The workflow packs
+
+The workflow packs are data the engine reads. `WorkflowUpdate` moves the pins of the workflow packs and of the model catalogues,
+or rolls one pack back, and `CustomWorkflow` serves the team's own pack. The flow of an update, from the pins in the lock to the
+install, is:
+
+```mermaid
+flowchart TD
+    start["workflow update, or workflow update with --rollback NAME"] --> mode{"Rollback named?"}
+    mode -- no --> pins["Read the pins of the lock, workflow packs and catalogues"]
+    pins --> newest["Ask the source for the newest version of each pin"]
+    newest --> differs{"Newest version differs from the pin?"}
+    differs -- no --> kept["Pack left as it is"]
+    differs -- yes --> fetch["Fetch the version as a checkout"]
+    mode -- yes --> previous["Take the pin named, and its previous version"]
+    previous --> fetch
+    fetch --> verify{"Signature, engine range and neutrality accepted?"}
+    verify -- no --> refuse["PackRefusal with its reason"]
+    verify -- yes --> unsigned{"Signed pin, unsigned version?"}
+    unsigned -- yes --> refuse
+    unsigned -- no --> diff["PackDifference against the stored pack"]
+    diff --> change["PackChange beside the pin"]
+    change --> preview["WorkflowUpdatePreview prints the block"]
+    refuse --> preview
+    preview --> idle{"Nothing to write, or dry run?"}
+    idle -- yes --> none["Nothing written, exit 0"]
+    idle -- no --> ask{"WriteApproval: approved, or --yes?"}
+    ask -- declined --> none
+    ask -- no terminal --> unattended["Nothing written, exit 1"]
+    ask -- approved --> snapshot["PackSnapshot.take: the lock and each pack folder"]
+    snapshot --> install["PackSource installs each change"]
+    install -- fails --> restore["PackSnapshot.restore, then the error goes on"]
+    install -- done --> written["The lock holds the new pins"]
+    restore --> discard["Discard the snapshot and the checkouts"]
+    written --> discard
+    kept --> preview
+```
+
+- **Only the newest version of a pinned pack is offered.** `plan()` asks the source for the versions of each pinned pack, and
+  offers the first one when it differs from the pin. `plan_rollback(name)` offers the previous version of the one pack named.
+- **A refused version is listed, not raised.** The source's signature, engine range and neutrality errors become a
+  `PackRefusal`, and the update goes on with the other packs. `WorkflowUpdatePlan` holds at most one change per pack.
+- **The preview is read before the write.** `WorkflowUpdatePreview.display` prints the updates with their versions and
+  differences, then the refusals, then whether everything is up to date. A dry run stops there.
+- **`CustomWorkflow` works on the project's own file first.** `packs(name)` reads `.hscaffold/workflows/` when it holds the
+  pack, and the shipped packs otherwise. `new` copies a shipped pack once the person approves, `check` validates one, and
+  `explain` draws its steps with `WorkflowDiagram` as a Mermaid flowchart, one node per step, each linked to the next.
+- **Logs hold counts and names only.** No content of a pack is logged, and the source of a pack is never logged either.
+
 ### The classes
 
 | Class | Public methods | What it does |
@@ -365,6 +425,12 @@ flowchart TD
 | [`Identity`](identity/identity.py) | `self_stated()`, `resolve()` | Tells who the user of the machine is in the team: the verified account on a host with accounts, the id stated on a host without |
 | [`Whoami`](whoami/whoami.py) | `whoami(handle)` | Shows the person the machine resolves to, or records the id given with `--set`. Its one write is `team.me` |
 | [`TeamCheck`](doctor/team/team.py) | `checks()`, `record()` | The Team section of the doctor, and the recording of `team.me` when it is not set |
+| [`WorkflowUpdate`](workflow/update/update.py) | `plan()`, `plan_rollback(name)`, `update(rollback)` (async), `apply(plan)`, `discard(plan)` | Plans the newer versions of the pinned workflow packs and catalogues, or the previous version of one, previews them, asks once, and installs them as one write. It never writes `harness.yaml` and never reinstalls the engine |
+| [`CustomWorkflow`](workflow/custom/custom.py) | `folder()`, `packs(name)`, `new(source, name)`, `check(name)`, `explain(name)` | The team's own workflow pack in `.hscaffold/workflows/`: copies a shipped pack once approved, checks one, and draws its steps |
+| [`PackDifference`](workflow/difference/difference.py) | `of(kind, name, stored, checkout)` | What an update changes in a pack, one line for each difference, with no content logged |
+| [`PackSnapshot`](workflow/snapshot/snapshot.py) | `take(pins)`, `restore()`, `discard()` | Copies the lock and the folder of each pack of the update, puts them back when an install fails, and removes the copy |
+| [`WorkflowUpdatePreview`](workflow/preview/preview.py) | `display(plan)` | Prints the **Packs and catalogues** block: the updates offered with their versions and differences, the packs refused, and whether all is up to date |
+| [`WorkflowDiagram`](workflow/diagram/diagram.py) | `draw(pack)` | Draws the steps of a pack as a Mermaid flowchart. It only returns text |
 
 The lines of `Doctor` that the person reads are `ok`, `warn`, `FAIL` and `info`, and the last line is `Result: healthy`
 or the counts of problems and warnings with the exit code. The drift lines say, for each finding of the drift check, its reason and its fix.
@@ -385,8 +451,15 @@ Every error of this module is an `SELifecycleError`, and its `EXIT_CODE` is the 
 | `SELifecyclePersonUnknown` | The id given with `whoami --set` is of no active person | `USAGE` (2) |
 | `SELifecycleScopeMissing` | An uninstall is asked for without `--scope` | `USAGE` (2) |
 | `SELifecycleTeamMissing` | `whoami` runs on a `harness.yaml` with no team section | `USAGE` (2) |
+| `SEWorkflowError` | The base class of every error of the workflow packs | `FAILURE` (1) |
+| `SEWorkflowAmbiguousPack` | `--rollback` names a pack pinned both as a workflow pack and as a catalogue | `USAGE` (2) |
+| `SEWorkflowNoPrevious` | `--rollback` names a pin with no previous version | `USAGE` (2) |
+| `SEWorkflowNotPinned` | `--rollback` names no pinned workflow pack or catalogue | `USAGE` (2) |
+| `SEWorkflowPackExists` | `workflow new` would overwrite a different pack file | `FAILURE` (1) |
+| `SEWorkflowSnapshotFailed` | The snapshot of the lock and the pack store cannot be taken or put back | `FAILURE` (1) |
 
-The errors are grouped in [`exception/lifecycle_errors.py`](exception/lifecycle_errors.py). A class of the registry that is
+
+The errors are grouped in [`exception/lifecycle_errors.py`](exception/lifecycle_errors.py). The `SEWorkflowError` family is grouped in [`workflow/exception/workflow_errors.py`](workflow/exception/workflow_errors.py). The pack errors that the engine's pack reader and checker raise are the engine's own, and are not listed here. A class of the registry that is
 no AI tool adapter is refused by the lookup instead, with `SELookupAdapterInvalidError` and the exit code `USAGE` (2). The doctor does not raise
 them: it reports them as failures and its exit code is `SUCCESS` (0) only for a healthy installation. The upgrade exits
 with `FAILURE` (1) when it kept the team's text at an overlap under `--yes`, or when a drifted file was skipped.
@@ -431,6 +504,21 @@ lifecycle/
 │   └── whoami.py            # Whoami: shows the person at the machine, or records the id stated
 ├── uninstall/
 │   └── uninstall.py         # Uninstall: one scope, manifest files only
+├── workflow/                # The workflow packs: the update, the team's own pack and their helpers
+│   ├── custom/
+│   │   └── custom.py        # CustomWorkflow: new, check and explain of the team's pack
+│   ├── diagram/
+│   │   └── diagram.py       # WorkflowDiagram: the steps of a pack as a Mermaid flowchart
+│   ├── difference/
+│   │   └── difference.py    # PackDifference: what an update changes in a pack
+│   ├── exception/
+│   │   └── workflow_errors.py  # The SEWorkflowError family
+│   ├── preview/
+│   │   └── preview.py       # WorkflowUpdatePreview: the Packs and catalogues block
+│   ├── snapshot/
+│   │   └── snapshot.py      # PackSnapshot: copies the lock and the packs, puts them back on failure
+│   └── update/
+│       └── update.py        # WorkflowUpdate: plans, previews, confirms, installs and rolls back
 └── upgrade/                 # The upgrade flow, the diff of changes and the render of a scope
     ├── upgrade.py           # Upgrade: preview, merge, confirm, back up, write
     ├── diff/diff.py         # UpgradeDiff: classifies every path
@@ -451,11 +539,25 @@ exit_code = Upgrade(roots, engine_version, dry_run=True).upgrade()
 `dry_run=True` shows the preview and the merges, and writes nothing. `assume_yes=True` writes without asking: it keeps
 every file edited by hand, and keeps the team's text at each overlap, naming the file and exiting with `1`.
 
+The workflow packs are updated, rolled back and created the same way, through `WorkflowUpdate` and `CustomWorkflow`:
+
+```python
+from hscaffold.module.lifecycle.workflow.update.update import WorkflowUpdate
+
+exit_code = await WorkflowUpdate(root, dry_run=True).update()
+exit_code = await WorkflowUpdate(root).update(rollback="my-pack")
+```
+
+`CustomWorkflow(root).new()`, `.check()` and `.explain()` are synchronous, and take the name of the pack, `default` by default.
+
 ## ✅ Testing
 
 ```bash
 uv run --package hscaffold pytest tests/module/lifecycle -n 2
 ```
+
+The tests of the workflow packs are in `tests/module/lifecycle/workflow/`, and the models of an update are tested in
+`tests/model/module/lifecycle/workflow/`.
 
 ## 📖 Related documentation
 
@@ -465,5 +567,6 @@ uv run --package hscaffold pytest tests/module/lifecycle -n 2
   templates and the managed files that the upgrade writes.
 - [Roadmap](../../../../docs/specs/00-vision/roadmap/README.md): the ticket `T1.10` that builds this module, and `T3.29`
   that adds the three-way merge at upgrade.
+- [D43, workflows as provider-neutral data](../../../../docs/specs/06-decisions/technical/d43-workflows-as-provider-neutral-data.md): the workflow packs that `workflow/` updates and checks.
 
 <p align="center"><sub>Part of <a href="../../../../README.md">Harness-Scaffold</a>, the generic engine of the harness of SimpleERP · Apache-2.0</sub></p>

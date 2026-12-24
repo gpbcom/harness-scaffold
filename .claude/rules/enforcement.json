@@ -1380,6 +1380,16 @@
    },
    {
     "kind": "test",
+    "path": "tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt.py",
+    "what": "adopt gives a file named by its absolute path in a worker worktree, or by a path under .claude/worktrees/<name>/, under its repository path (mkdocs.yml), and refuses a path outside the repository, never written into PLAN.md (L-170)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/routing/test_routing_cases.py",
+    "what": "routeBlocker reads a blocker named by its absolute path under the home or in a worker worktree, or by a path under .claude/worktrees/<name>/, as its repository path before it judges its owner (L-170)"
+   },
+   {
+    "kind": "test",
     "path": "tests/harness/workflows/blockers/test_adopted_blockers.py",
     "what": "a task, a fixer or a finished task blocked by a path in no file of the repository has the failing test its problem names sent to the task that owns it, then is retried, with no stop for a guard test (L-124)"
    },

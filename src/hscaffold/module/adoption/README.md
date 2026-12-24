@@ -4,7 +4,7 @@
 
 <p align="center">
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
-  <img alt="Status: scan, instructions, linter, pipeline, inference, review, import and screen specifications built" src="https://img.shields.io/badge/status-scan%2C%20instructions%2C%20linter%2C%20pipeline%2C%20inference%2C%20review%2C%20import%20and%20screen%20specifications%20built-yellow">
+  <img alt="Status: scan, instructions, linter, pipeline, inference, review, import, screen specifications and installation built" src="https://img.shields.io/badge/status-scan%2C%20instructions%2C%20linter%2C%20pipeline%2C%20inference%2C%20review%2C%20import%2C%20screen%20specifications%20and%20installation%20built-yellow">
   <img alt="Phase P7" src="https://img.shields.io/badge/roadmap-P7-6f42c1">
   <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
 </p>
@@ -19,14 +19,16 @@
   protection enforce, and the review keeps the decisions in a file of the project.
   The import reads a BMAD or OpenSpec project into the specifications, with a preview and a backup, when the person
   names it with <code>--from</code>. The draw step writes a screen specification per screen of a graphical application,
-  from its code and its screenshots, every statement <b>Proposed</b>. <b>Nothing is installed yet.</b>
+  from its code and its screenshots, every statement <b>Proposed</b>. The installation writes the harness, after a
+  preview and a confirmation, with a <b>backup</b> of every file it replaces and an <b>adoption report</b> of the run.
 </p>
 
 > [!NOTE]
-> **Status: the scan (T7.01), the extraction of the AI coding tool instructions (T7.02), the linter step (T7.03), the pipeline rules (T7.04), the review (T7.06), the screen step (T7.08), the capture step (T7.09), the screen specifications drawn by the draw step (T7.10) and the import of a BMAD or OpenSpec project (T7.11) are built, in phase [P7](../../../../docs/specs/00-vision/roadmap/phases/08-p7-project-adoption.md).**
-> The inference (T7.05) and the installation (T7.07) are **not built
+> **Status: the scan (T7.01), the extraction of the AI coding tool instructions (T7.02), the linter step (T7.03), the pipeline rules (T7.04), the review (T7.06), the screen step (T7.08), the capture step (T7.09), the screen specifications drawn by the draw step (T7.10), the import of a BMAD or OpenSpec project (T7.11) and the installation with backups and the adoption report (T7.07) are built, in phase [P7](../../../../docs/specs/00-vision/roadmap/phases/08-p7-project-adoption.md).**
+> The inference (T7.05) is **not built
 > yet**. Until the inference comes, the review shows only the rules of the instructions, of the linter and of the
-> pipeline, and says so when it has none. `hscaffold adopt` runs the scan, the instruction step, the linter step and the
+> pipeline, and says so when it has none. The installation (T7.07) is built: `hscaffold adopt` installs the harness
+> after the review, and `--yes` or `--dry-run` skip the question or write nothing. `hscaffold adopt` runs the scan, the instruction step, the linter step and the
 > pipeline step, with `--scan-only`, and `hscaffold adopt --from bmad|openspec` imports a project after them: the
 > [command layer](../../command/README.md) registers the `adopt` command (`command/adoption/adopt.py`). Everything in
 > *How it works* is what the code does today, except where it says that a later ticket brings it.
@@ -71,7 +73,7 @@ third-party ones included.
 | T7.04 | **Built.** Rules from CI files, pre-commit and Git hooks, CODEOWNERS and the branch protection a host adapter can read | `module/adoption/pipeline/`, `extension/adapter/git/<host>/protection/` | [UC-F2-04](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-04-extract-what-ci-hooks-codeowners-and-branch-protection-enforce.md) |
 | T7.05 | **Built.** Conventions inferred by a read-only agent, each "(Proposed)" with the files that show it, kept only when their evidence exists | `module/adoption/inference/` | [UC-F2-05](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-05-infer-the-code-conventions-with-an-agent.md) |
 | T7.06 | **Built.** The review: rules grouped by source, one rule merged from several sources, unenforced ones marked, confirm, edit or reject, the decisions kept in `.hscaffold/adoption/review.yaml` | `module/adoption/review/` (with `merge/` and `merge/step/`), `model/module/adoption/review/` | [UC-F2-06](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-06-review-and-confirm-the-proposed-rules.md) |
-| T7.07 | To come. The installation with backups, the manifest and the adoption report | `module/adoption/install/`, `model/adoption/report/`, `tests/e2e/adoption/` | [UC-F2-07](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-07-install-the-harness-on-the-adopted-project.md) |
+| T7.07 | **Built.** The installation with backups, the manifest and the adoption report, after a preview and a confirmation. `--yes` and `--dry-run` are carried to it as `AdoptOptions` | `module/adoption/install/`, `model/module/adoption/report/`, `model/module/adoption/step/option/`, `tests/e2e/adoption/` | [UC-F2-07](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-07-install-the-harness-on-the-adopted-project.md) |
 | T7.08 | **Built.** The screen step, for a graphical application only: the screens found from the routes the packs scan, written as Proposed | `module/adoption/screen/`, `extension/pack/<pack>/route/` | [UC-F10-06](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/README.md), [REQ-T12-07](../../../../docs/specs/03-technical/t12-rendering-and-capture/README.md) |
 | T7.09 | **Built.** A screenshot per screen, state, device and theme, with test accounts only | `module/adoption/capture/` | [UC-F10-07](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/README.md) |
 | T7.10 | **Built.** A screen specification per screen, every statement "(Proposed)" and citing its source, drawn from the code and the screenshots by a read-only agent, or as a skeleton without an AI coding tool | `module/adoption/draw/step/`, `module/adoption/screen/spec/`, `model/module/adoption/screen/draft/` | [UC-F10-08](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-08-draw-the-screen-specifications-from-the-code-and-the-screenshots.md) |
@@ -109,9 +111,9 @@ the review are built; the report comes with T7.07.
   builds the run of the inference agent from its request, and the AI coding tool adapter runs it in headless mode, as
   [REQ-T06-02](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-02-agents-started-through-the-ai-coding-tool-adapter.md) asks.
 - The manifest of [`engine/managed/`](../../engine/managed/README.md) (`ManifestFile`) is what `adopt` checks first: a
-  project with a `harness.yaml` or a manifest is managed already, and the flow stops there. The write that adoption
-  will do with it is [REQ-T07-02](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-02-manifest-of-managed-files.md),
-  for T7.07.
+  project with a `harness.yaml` or a manifest is managed already, and the flow stops there. The installation writes
+  that manifest, as [REQ-T07-02](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-02-manifest-of-managed-files.md)
+  asks (T7.07).
 - The terminal kit of [`core/terminal/`](../../core/terminal/README.md): the console, the prompts and the theme. The
   review and the scan talk to the person only through it.
 
@@ -121,7 +123,7 @@ What F2 requires of the module, and why a company needs it:
 
 | Rule | Why it matters | Source |
 | --- | --- | --- |
-| No existing file is changed without a backup and a confirmation | A team's own files are never lost to a tool. The scan and the review change none, and the installation of T7.07 keeps this rule | [BR-F2-01](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-01-adoption-changes-no-existing-file-without-a-backup-and-a-confirmation.md) |
+| No existing file is changed without a backup and a confirmation | A team's own files are never lost to a tool. The scan and the review change none, and the installation (T7.07) copies each file it replaces to `.hscaffold/adoption/backups/<run id>/` before it writes, and asks first unless `--yes` is given | [BR-F2-01](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-01-adoption-changes-no-existing-file-without-a-backup-and-a-confirmation.md) |
 | Every extracted rule cites its source file and line | A maintainer can check where a rule comes from. Built for the instructions (T7.02), for the linter rules (T7.03) and for the rules of CI, hooks, CODEOWNERS and branch protection (T7.04), each citing its file and line; the other sources follow, and an inferred convention is kept only when each of its evidence lines exists (T7.05) | [BR-F2-02](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-02-every-extracted-rule-cites-its-source-file-and-line.md) |
 | An inferred convention stays "(Proposed)" until confirmed | A guess of an agent never passes for a decision of the team. The review shows the "(Proposed)" marker and keeps a rule undecided until the person confirms it. The inference of T7.05 always proposes its conventions, and the engine, not the agent, sets their status | [BR-F2-03](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-03-an-inferred-convention-stays-proposed-until-confirmed.md) |
 | A rule with no enforcer is listed as unenforced | The team sees which of its rules nothing checks: the review marks it `[unenforced]`, the instruction step records the enforcers it names (T7.02), a linter rule without a command is marked unenforced (T7.03), and each rule of the pipeline has its enforcer | [BR-F2-04](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-04-a-rule-with-no-enforcer-is-listed-as-unenforced.md) |
@@ -138,8 +140,8 @@ What F2 requires of the module, and why a company needs it:
 
 The flow the specification gives ([FL-F2-01](../../../../docs/specs/02-functional/f02-project-adoption/flows/fl-f2-01-adopt-an-existing-project.md))
 is drawn below. The solid path runs the scan, the instruction step, the linter step, the pipeline step, the inference, the merge and
-the review, which are built, and the import, which runs last and only with `--from`. The dashed steps belong to the
-tickets named in the diagram.
+the review and the installation, which are built, and the import, which runs last and only with `--from`. The dashed
+steps belong to the tickets named in the diagram.
 
 ```mermaid
 flowchart LR
@@ -157,8 +159,8 @@ flowchart LR
     inf --> mer
     mer --> rev[Review, built in T7.06]
     rev -- "quit or not confirmed" --> canc[Cancelled, exit 130, review kept]
-    rev -- confirmed --> ins2[Install with backups, T7.07]
-    ins2 --> rep[Adoption report]
+    rev -- confirmed --> ins2[Install with backups, built in T7.07]
+    ins2 --> rep[Adoption report, built in T7.07]
     rep -- "with --from, last" --> imp[BMAD or OpenSpec import, built in T7.11]
     scan -. graphical interface only .-> scr[Screen step, built in T7.08]
     ins2 -.-> scr
@@ -668,11 +670,70 @@ flowchart TD
    When no tool is installed, registered and headless, it prints the reason of each candidate, and runs no agent. Both
    skips leave the exit code at success, and the rules of the other sources stay.
 
+### The installation (T7.07)
+
+`InstallStep` ([`install/step/step.py`](install/step/step.py)) runs `AdoptionInstall`
+([`install/install.py`](install/install.py)) at `AdoptStage.INSTALL`, the step after the review, which has confirmed the rules, and before the
+screen, capture, draw and importer steps, which run after it. It follows [UC-F2-07](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-07-install-the-harness-on-the-adopted-project.md),
+and the rule of [BR-F2-01](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-01-adoption-changes-no-existing-file-without-a-backup-and-a-confirmation.md):
+no existing file changes without a backup and a confirmation.
+
+```mermaid
+flowchart TD
+    st[InstallStep: AdoptionInstall] --> ag{--yes given by an agent?}
+    ag -- yes --> refuse[Refused: SEInstallAgentConfirmationError]
+    ag -- no --> cfg[AdoptedConfig: harness.yaml from the scan]
+    cfg --> ren[AdoptedRuleFiles: the kept rules rendered into the tools' files, nothing written]
+    ren --> prev[Preview: new, replaced and unchanged files]
+    prev --> same{Nothing to change?}
+    same -- yes --> unch[Line: Nothing to change. Exit success, no report]
+    same -- no --> dry{--dry-run?}
+    dry -- yes --> none[Preview only, nothing written, no report]
+    dry -- no --> conf{Confirmed? --yes skips the question}
+    conf -- no --> canc[Not confirmed, nothing written, no report]
+    conf -- yes --> bak[InstallBackup: copies of the replaced files]
+    bak --> wr[InstallWrite: files, harness.yaml and manifest.json]
+    wr -- fails --> undo[Replaced files put back from their copies, report failed]
+    wr -- written --> doc[Doctor: checks the installed harness]
+    doc --> rep[AdoptionReportFile: report.md and report.json]
+    rep --> view[InstallView: the summary and the next steps]
+```
+
+**The order**
+
+1. **Options.** `AdoptOptions` ([`model/module/adoption/step/option/option.py`](../../model/module/adoption/step/option/option.py))
+   holds `--yes` and `--dry-run`. `AdoptFlow` ([`flow/flow.py`](flow/flow.py)) builds it from the command, and
+   `AdoptStepFactory` ([`step/factory/factory.py`](step/factory/factory.py)) gives it to every step it builds, so the
+   installation reads the same values as the other steps. An agent that gives `--yes` is refused before anything is
+   written ([REQ-T08-04](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)).
+2. **Preview.** `AdoptedConfig` ([`install/config/config.py`](install/config/config.py)) builds `harness.yaml` from the
+   scan only, and `AdoptedRuleFiles` ([`install/rule/rule.py`](install/rule/rule.py)) renders the kept rules into the
+   tools' files. The writes are compared with the project, and the upgrade preview shows each new, replaced and
+   unchanged file. Nothing is written yet.
+3. **A second run.** `AdoptFlow` ([`flow/flow.py`](flow/flow.py)) finds `harness.yaml` or the manifest and stops at
+   once: it prints `Nothing to change. The project is already adopted.` and the managed line, runs no installation and
+   writes no report. The `Nothing to change.` branch of `AdoptionInstall` applies only when every rendered file
+   already matches, and `InstallView` ([`install/view/view.py`](install/view/view.py)) prints its own unchanged line.
+4. **Dry run.** With `--dry-run`, the preview is shown and nothing is written, and no report is kept.
+5. **Confirmation.** `WriteApproval` asks the question once, unless `--yes` is given. A refusal writes nothing.
+6. **Backup.** `InstallBackup` ([`install/backup/backup.py`](install/backup/backup.py)) copies each file to be replaced
+   into `.hscaffold/adoption/backups/<run id>/`, and the run id is its UTC start time.
+7. **Write.** `InstallWrite` ([`install/write/write.py`](install/write/write.py)) writes the managed files, `harness.yaml`
+   and the manifest `manifest.json` of [REQ-T07-02](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-02-manifest-of-managed-files.md).
+   When a write fails, it puts every replaced file back from its copy and the run ends as `failed`.
+8. **Doctor.** The doctor checks the installed harness. A passing check ends the run as `installed`; a failing one
+   keeps the installation and ends it as `partial`, with the exit code of failure.
+9. **Report.** `AdoptionReportFile` ([`install/report/report.py`](install/report/report.py)) writes
+   `.hscaffold/adoption/report.md` for people and `report.json` for tools
+   ([E-F2-03](../../../../docs/specs/02-functional/f02-project-adoption/data/e-f2-03-adoption-report.md)), and refuses a
+   report that holds a secret. The screen is [S-F2-03](../../../../docs/specs/02-functional/f02-project-adoption/screens/s-f2-03-adoption-report.md).
+
 ### What is never written, sent or logged
 
 - **Nothing is written by the scan.** The scan creates no file, no cache and no backup. The review writes only
   `.hscaffold/adoption/review.yaml`, and only when the person decides a rule; no review writes without a terminal. The
-  pipeline step writes nothing. The only read beyond the listing is one byte of a file, to know that it can be read.
+  pipeline step writes nothing. Only the installation writes the harness, its backups and its report, after a
+  confirmation, as the section below shows. The only read beyond the listing is one byte of a file, to know that it can be read.
 - **Nothing is sent.** The scan and the review reach no network. The Git host comes from the remote as Git holds it, and
   the branch protection is read through the host adapter's own client, when the adapter can be built.
 - **Nothing secret is logged or kept.** A message of an exception that is no engine error is dropped, since it may quote
@@ -739,6 +800,16 @@ adoption/
 │   │   └── openspec/     # OpenSpecReader: the capabilities and the live changes, as deltas
 │   ├── step/             # ImporterStep: the step of AdoptStage.IMPORTER
 │   └── view/             # ImportView: prints the preview and the report
+├── install/              # The installation with backups, the manifest and the report (T7.07)
+│   ├── backup/           # InstallBackup: copies each replaced file to backups/<run id>/
+│   ├── config/           # AdoptedConfig: builds harness.yaml from the scan only
+│   ├── exception/        # install_errors.py: SEInstallError and its subclasses
+│   ├── install.py        # AdoptionInstall: the preview, the confirmation, the write, the doctor and the report
+│   ├── report/           # AdoptionReportFile: writes report.md and report.json
+│   ├── rule/             # AdoptedRuleFiles: renders the kept rules into the tools' files
+│   ├── step/             # InstallStep: the step after the review, before the screen, at AdoptStage.INSTALL
+│   ├── view/             # InstallView: prints the summary, the next steps and the unchanged line
+│   └── write/            # InstallWrite: writes the managed files, harness.yaml and the manifest, undone on failure
 ├── inference/            # The inference of the code conventions by a read-only agent (T7.05)
 │   ├── answer/           # InferenceAnswerReader: reads the conventions of the agent's answer
 │   ├── brief/            # InferenceBrief: writes the prompt, which holds no file content
@@ -845,6 +916,10 @@ adoption/
   [REQ-T08-03, no credential in a configuration file or a log](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md),
   [REQ-T09-02, non-interactive mode asks nothing](../../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md)
   and [REQ-T01-05, packs and adapters found through a registry](../../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md).
+- [UC-F2-07, install the harness on the adopted project](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-07-install-the-harness-on-the-adopted-project.md),
+  [E-F2-03, adoption report](../../../../docs/specs/02-functional/f02-project-adoption/data/e-f2-03-adoption-report.md),
+  [S-F2-03, adoption report](../../../../docs/specs/02-functional/f02-project-adoption/screens/s-f2-03-adoption-report.md)
+  and [REQ-T07-02, manifest of managed files](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-02-manifest-of-managed-files.md).
 - [UC-F2-02, extract the rules of the AI coding tool instructions](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-02-extract-the-rules-of-the-ai-coding-tool-instructions.md),
   with [BR-F2-02, every extracted rule cites its source file and line](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-02-every-extracted-rule-cites-its-source-file-and-line.md),
   [BR-F2-04, a rule with no enforcer is listed as unenforced](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-04-a-rule-with-no-enforcer-is-listed-as-unenforced.md)

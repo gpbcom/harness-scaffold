@@ -23,6 +23,8 @@
 > macOS and Linux are judged by CI, not by the machine that writes the tests. The generation and the interview are called
 > directly, except the two command checks of the interview and every replay, which run the `hscaffold` script.
 > `init/` runs the real `hscaffold init` under a pseudo-terminal (T2.13), with its wizard, its summary and its resume.
+> `adoption/` checks the adoption of an existing Python project and of a TypeScript one with `hscaffold adopt --yes`
+> (UC-F2-07, BR-F2-01): the backups, the doctor and the second run, on temporary copies of the samples.
 > `packaging/install/` runs the install scripts `install.sh` and `install.ps1` against a stand-in release (T9.05).
 > `benchmark/` checks the head-to-head against BMAD and OpenSpec (REQ-T11-06, T9.15): its harness part runs in CI with
 > stand-in agents, and its full run is paid and left to the maintainer.
@@ -47,7 +49,10 @@ modules at once, so they live apart. Each file of `generation/` is one class, `T
 each runs one generation per test. `interview/` holds one class, `TestInterviewFlow`, whose tests each run one step of
 the interview on its own project. `replay/` runs the installed `hscaffold` script, with no terminal, on a
 `harness.yaml`: its `conftest.py` provides the runner, the file writer and the folder reader, and each of its two files
-holds one class, `TestReplayOutcomes` or `TestReplayRefusals`.
+holds one class, `TestReplayOutcomes` or `TestReplayRefusals`. `adoption/` runs the installed `hscaffold adopt --yes` on
+a temporary copy of an existing project, built from Python strings by its `sample.py`: a Python sample in `test_python.py`
+and a TypeScript one in `test_typescript.py`, and a second run on the same project in `test_rerun.py`. Each test gets its
+own copy in its `tmp_path`, so no sample is shared between tests.
 
 The folder is specified by [02-functional](../../docs/specs/02-functional/README.md). The generation is the use case
 [UC-F1-07](../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md).
@@ -338,6 +343,11 @@ python3 .claude/scripts/docs/readmes.py graph --folder tests/e2e
 e2e/
 ├── README.md                # This page
 ├── conftest.py              # Leaves init/ out of the collection on Windows
+├── adoption/                # hscaffold adopt --yes on a temporary copy of an existing project
+│   ├── sample.py            # AdoptionSample: the Python and TypeScript samples, and the run of hscaffold in them
+│   ├── test_python.py       # TestPythonAdoption: the same-bytes backups, the report, the paths and the doctor
+│   ├── test_rerun.py        # TestAdoptionRerun: a second run changes no file, and no run without --yes writes
+│   └── test_typescript.py   # TestTypeScriptAdoption: the same checks on the TypeScript sample
 ├── generation/              # The generation of a project, checked end to end
 │   ├── helpers.py           # write_config, roots, generate, run_command, require, tree
 │   ├── test_outcomes.py     # TestOutcomes: the plain output, the failures, the skips and the determinism
@@ -372,6 +382,7 @@ e2e/
 ## 🚀 Usage
 
 ```bash
+uv run pytest tests/e2e/adoption -n 2
 uv run pytest tests/e2e/init -n 2
 uv run pytest tests/e2e/replay -n 2
 uv run pytest tests/e2e/generation -n 2
@@ -391,6 +402,10 @@ The folder is itself the test suite: its tests are the checks above. CI runs the
 are installed. Run one file at a time while developing:
 
 ```bash
+uv run pytest tests/e2e/adoption -n 2
+uv run pytest tests/e2e/adoption/test_python.py -n 2
+uv run pytest tests/e2e/adoption/test_typescript.py -n 2
+uv run pytest tests/e2e/adoption/test_rerun.py -n 2
 uv run pytest tests/e2e/init/test_setup.py -n 2
 uv run pytest tests/e2e/init/test_refusals.py -n 2
 uv run pytest tests/e2e/init/test_resume.py -n 2

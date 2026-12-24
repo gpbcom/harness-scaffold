@@ -187,6 +187,18 @@ setup, rule, spec, ticket and board. Nothing imports it except the console scrip
   stops with exit code `0` under `--scan-only`, which never asks. It exits with `1` when nothing is found, `2` for a
   usage error and `130` when cancelled ([UC-F2-01](../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-01-scan-an-existing-project.md),
   [S-F2-01](../../../docs/specs/02-functional/f02-project-adoption/screens/s-f2-01-scan-results.md)).
+- **Adopting installs the harness only after a confirmation, and `--dry-run` writes nothing.** Without `--yes`, `adopt`
+  asks once before it writes; `--yes` confirms the installation without a question, and is refused for an agent, since
+  an agent never takes the actions reserved to a person ([REQ-T08-04](../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)).
+  `--dry-run` prints the preview of the new and the replaced files, with the path of each backup, and writes nothing. A
+  replaced file is backed up with the same bytes before it changes, and a second run changes no file
+  ([UC-F2-07](../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-07-install-the-harness-on-the-adopted-project.md),
+  [BR-F2-01](../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-01-adoption-changes-no-existing-file-without-a-backup-and-a-confirmation.md),
+  [S-F2-03](../../../docs/specs/02-functional/f02-project-adoption/screens/s-f2-03-adoption-report.md)).
+  The exit code is `0` when the harness is installed and the doctor passed, or when nothing changed. It is non-zero when
+  the doctor failed, when a backup or a write failed, and when the run was cancelled. Running it again is safe, as
+  [REQ-T01-03](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)
+  requires.
 - **Importing is opt-in and asks before it writes.** `adopt --from bmad` or `adopt --from openspec` (the
   `ImportSource` values, read by Typer as an option) imports that project after the adoption steps. It previews the
   pages and asks once before any page is written. With no terminal to ask on, the preview is printed, nothing is written
@@ -906,7 +918,7 @@ src/hscaffold/command/
 │   └── release.py     # ReleaseCommand: the top-level release command, with --dry-run and the hidden --local
 ├── adoption/          # The adopt command
 │   ├── __init__.py    # Makes the folder a package
-│   └── adopt.py       # AdoptCommand: the adopt command, with --scan-only and --from, calling AdoptFlow
+│   └── adopt.py       # AdoptCommand: the adopt command, with --scan-only, --from, --yes and --dry-run, calling AdoptFlow
 ├── credential/        # The credentials group
 │   ├── __init__.py    # Makes the folder a package
 │   └── credential.py  # CredentialsCommand: the credentials group, with set, show and remove, and a hidden token prompt
@@ -964,6 +976,7 @@ uv run hscaffold --version
 uv run hscaffold --help
 uv run hscaffold adopt --scan-only
 uv run hscaffold adopt --from bmad
+uv run hscaffold adopt --yes --dry-run
 uv run hscaffold upgrade --scope project --dry-run
 uv run hscaffold uninstall --scope global --yes --purge-overrides
 uv run hscaffold doctor --drift-only

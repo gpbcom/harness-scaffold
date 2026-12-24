@@ -29,7 +29,10 @@
 > `DraftFinding`, `DraftResult`, `DraftRecord` and `DraftEntry` (T7.10) are written too, with the stage
 > `AdoptStage.DRAW`. The inference's models `InferenceConfig` (T7.05), `InferredConvention` and
 > `ConventionEvidence` are written too, with the field `AdoptState.inference`, and `OwnerScreens` of the screen
-> coverage. The steps that read the project, merge
+> coverage. The installation's models are written too (T7.07): `AdoptOptions`, the options `--yes` and `--dry-run`
+> ([`step/option/`](step/option/option.py)); `AdoptionReport`, with its enum `ReportOutcome` and its parts `ReportBackup`,
+> `ReportCount`, `ReportDoctor` and `ReportScan` ([`report/`](report/report.py)); and `RenderedRuleFiles`, the rule files
+> rendered and not yet written ([`install/rendering/`](install/rendering/rendering.py)). The steps that read the project, merge
 > and review the rules and install the harness are not written here: their logic is in
 > [`module/adoption/`](../../../module/adoption/README.md), and this folder holds only their data.
 
@@ -474,6 +477,50 @@ classDiagram
     DraftRecord "1" o-- "*" DraftEntry
 ```
 
+**The report of an installation (T7.07).** [`AdoptionReport`](report/report.py) is the content of the report an
+   installation writes, `report.md` for people and `report.json` for tools, both in `.hscaffold/adoption/`. It holds the
+   `run_id` (the UTC start time), the start and finish times, the `project_root`, the `tool_version`, the `ReportOutcome`
+   (`installed`, `partial`, `failed` or `unchanged`), the `ReportScan`, the extracted rules, the `ReportCount` of rules by
+   status and by origin, the unenforced rule ids, the `ScanGap` list of parts not read, the `ReportBackup` list of the
+   replaced files and their copies, the installed files, the `ReportDoctor` outcome and a `failure` message. Each backup
+   is kept in `.hscaffold/adoption/backups/<run id>/`, and its `original` and `backup` paths are relative to the project.
+   The report is validated on read and on write, and refuses a value that holds a secret.
+
+```mermaid
+classDiagram
+    direction LR
+    class AdoptionReport {
+        +str run_id
+        +datetime started_at
+        +datetime finished_at
+        +ReportOutcome outcome
+        +List backups
+        +List installed
+        +ReportDoctor doctor
+    }
+    class ReportBackup {
+        +str original
+        +str backup
+    }
+    class ReportDoctor {
+        +bool passed
+        +int problems
+        +int warnings
+    }
+    class ReportCount {
+        +Dict by_status
+        +Dict by_origin
+    }
+    class ReportScan {
+        +List languages
+        +str git_host
+    }
+    AdoptionReport "1" o-- "*" ReportBackup
+    AdoptionReport "1" o-- "0..1" ReportDoctor
+    AdoptionReport "1" o-- "1" ReportCount
+    AdoptionReport "1" o-- "1" ReportScan
+```
+
 ## 🕸️ Code graph
 
 ![Code graph of model/adoption](.graphify/graph.svg)
@@ -530,6 +577,8 @@ adoption/
 │   ├── language/          # LanguageFinding, one language with its folders
 │   ├── tool/              # ToolFinding, one AI tool with the files that show it
 │   └── result/            # ScanResult, everything one scan found
+├── install/               # The installation's rendered rule files (T7.07)
+│   └── rendering/         # RenderedRuleFiles: the text of each rule file, by its project path
 ├── inference/             # The inference of the code conventions (T7.05)
 │   ├── config/            # InferenceConfig: enabled, ai-tool and timeout-s
 │   ├── convention/        # InferredConvention: a statement, its reason and its evidence
@@ -563,11 +612,19 @@ adoption/
 │   ├── inventory/         # ScreenInventory: the content of screen-inventory.json
 │   ├── owner/             # OwnerScreens: the screen items of one owner, a feature, a ticket or unowned
 │   └── miss/              # ScreenMiss: one screen or state that was not reached
+├── report/                # The adoption report of an installation (T7.07)
+│   ├── enums.py           # ReportOutcome: installed, partial, failed or unchanged
+│   ├── backup/            # ReportBackup: a replaced file, its original path and its copy
+│   ├── count/             # ReportCount: the rules per status and per origin
+│   ├── doctor/            # ReportDoctor: whether the doctor passed, with its problems and warnings
+│   ├── report.py          # AdoptionReport: the run, its rules, its backups and its outcome
+│   └── scan/              # ReportScan: what the scan of the project found
 ├── state/                 # AdoptState, what the steps of adopt share
 │   ├── state.py           # Root, scan result, rules, sources not read, import and inference settings, with their validators
 │   └── exception/         # SEInvalidAdoptStateException and its field errors
 └── step/                  # The steps of adopt
-    └── enums.py           # AdoptStage, in the order of FL-F2-01
+    ├── enums.py           # AdoptStage, in the order of FL-F2-01
+    └── option/            # AdoptOptions: --yes and --dry-run, given to every step
 ```
 
 ## 🧪 Testing

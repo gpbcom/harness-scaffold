@@ -19,6 +19,7 @@ from hscaffold.extension.registry.registry import Registry
 from hscaffold.model.module.adoption.importer.enums import ImportSource
 from hscaffold.model.module.adoption.state.state import AdoptState
 from hscaffold.model.module.adoption.step.enums import AdoptStage
+from hscaffold.model.module.adoption.step.option.option import AdoptOptions
 from hscaffold.module.adoption.step.factory.factory import AdoptStepFactory
 from hscaffold.module.adoption.step.registry.registry import AdoptStepRegistry
 from hscaffold.module.adoption.step.step import AdoptStep
@@ -31,6 +32,7 @@ class AdoptFlow:
         QUESTION (ClassVar[str]): The question asked after the scan.
         ANSWER_FROM (ClassVar[str]): The option that answers the question without a terminal.
         CANCELLED_LINE (ClassVar[str]): The line written when the person presses Ctrl+C.
+        UNCHANGED_LINE (ClassVar[str]): The line written first when an adopted project is left unchanged.
         MANAGED_LINE (ClassVar[str]): The line written when the project is managed already.
         NO_STEP_LINE (ClassVar[str]): The line written when no step follows the scan.
         CONFIG_FILE (ClassVar[str]): The configuration file that marks a managed project.
@@ -40,6 +42,7 @@ class AdoptFlow:
         steps (AdoptStepRegistry): The registry of the steps.
         console (TerminalConsole): The console to write and read through.
         import_from (Optional[ImportSource]): The tool whose project is imported, ``None`` for no import.
+        options (AdoptOptions): The values of ``--yes`` and ``--dry-run``, given to every step.
         logger (Logger): The logger of the flow.
 
     Notes:
@@ -53,6 +56,7 @@ class AdoptFlow:
     QUESTION: ClassVar[str] = "continue to the extraction?"
     ANSWER_FROM: ClassVar[str] = "--scan-only"
     CANCELLED_LINE: ClassVar[str] = "Adoption cancelled. Nothing was written."
+    UNCHANGED_LINE: ClassVar[str] = "Nothing to change. The project is already adopted."
     MANAGED_LINE: ClassVar[str] = (
         'This project is already managed. Run "hscaffold upgrade" to update it, or "hscaffold doctor" to check it.'
     )
@@ -67,6 +71,8 @@ class AdoptFlow:
         steps: Optional[AdoptStepRegistry] = None,
         console: Optional[TerminalConsole] = None,
         import_from: Optional[ImportSource] = None,
+        assume_yes: bool = False,
+        dry_run: bool = False,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the flow.
@@ -78,6 +84,8 @@ class AdoptFlow:
             steps (Optional[AdoptStepRegistry]): The steps, the default registry when ``None``.
             console (Optional[TerminalConsole]): The console, a default one when ``None``.
             import_from (Optional[ImportSource]): The tool whose project is imported, ``None`` for no import.
+            assume_yes (bool): Whether ``--yes`` was given.
+            dry_run (bool): Whether ``--dry-run`` was given.
             logger (Optional[Logger]): The logger to use, a module logger by default.
         """
         self.folder = (folder if folder is not None else Path.cwd()).resolve()
@@ -86,6 +94,7 @@ class AdoptFlow:
         self.steps = steps if steps else AdoptStepRegistry()
         self.console = console if console else TerminalConsole()
         self.import_from = import_from
+        self.options = AdoptOptions(assume_yes=assume_yes, dry_run=dry_run)
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -136,7 +145,7 @@ class AdoptFlow:
         Returns:
             ExitCode: The exit code of the step.
         """
-        step = AdoptStepFactory(step_class, state, self.console, self.registry).create()
+        step = AdoptStepFactory(step_class, state, self.console, self.registry, self.options).create()
         await step.execute()
         self.logger.debug("The step %s ended with %s.", step_class.__name__, step.exit_code)
         return step.exit_code
@@ -199,6 +208,7 @@ class AdoptFlow:
         try:
             if self._is_managed():
                 if self.import_from is None:
+                    self.console.line(LineKind.INFORMATION, self.UNCHANGED_LINE)
                     self.console.line(LineKind.INFORMATION, self.MANAGED_LINE)
                     return ExitCode.SUCCESS
                 return await self._import_managed()

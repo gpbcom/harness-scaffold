@@ -9,11 +9,11 @@ import typer
 
 # First-party imports
 from hscaffold.command.lifecycle.lifecycle import LifecycleCommand
-from hscaffold.module.board.view.view import BoardView
+from hscaffold.module.board.activity.activity import TeamActivityView
 
 
 class ShowCommand(LifecycleCommand):
-    """Command class of ``hscaffold board`` with no sub-command, which holds no logic and calls the board view.
+    """Command class of ``hscaffold board`` with no sub-command, which holds no logic and calls the team activity view.
 
     Attributes:
         NAME (str): Name of the command group it shows the board of.
@@ -22,6 +22,8 @@ class ShowCommand(LifecycleCommand):
         PLAIN_HELP (str): Help of the ``--plain`` option.
         PHASE_HELP (str): Help of the ``--phase`` option.
         JSON_HELP (str): Help of the ``--json`` option.
+        TEAM_HELP (str): Help of the ``--team`` option.
+        PERSON_HELP (str): Help of the ``--person`` option.
         logger (Logger): Logger instance.
     """
 
@@ -33,6 +35,10 @@ class ShowCommand(LifecycleCommand):
     PLAIN_HELP: ClassVar[str] = "Print plain text, with no colour, icon or box drawing."
     PHASE_HELP: ClassVar[str] = "Show only this phase, such as P6."
     JSON_HELP: ClassVar[str] = "Print the board as JSON for a script."
+    TEAM_HELP: ClassVar[str] = (
+        "Show who works on what: each person, their claims, pull requests and the approvals waiting."
+    )
+    PERSON_HELP: ClassVar[str] = "Show only this person of team.people, such as ana. Implies --team."
 
     def __init__(self, logger: Optional[Logger] = None) -> None:
         """Create the command.
@@ -71,8 +77,10 @@ class ShowCommand(LifecycleCommand):
         plain: Annotated[bool, typer.Option("--plain", help=ShowCommand.PLAIN_HELP)] = False,
         phase: Annotated[Optional[str], typer.Option("--phase", help=ShowCommand.PHASE_HELP)] = None,
         as_json: Annotated[bool, typer.Option("--json", help=ShowCommand.JSON_HELP)] = False,
+        team: Annotated[bool, typer.Option("--team", help=ShowCommand.TEAM_HELP)] = False,
+        person: Annotated[Optional[str], typer.Option("--person", help=ShowCommand.PERSON_HELP)] = None,
     ) -> None:
-        """Show the board, unless a sub-command is invoked.
+        """Show the board or who works on what, unless a sub-command is invoked.
 
         Args:
             ctx (typer.Context): Context of the invocation.
@@ -80,6 +88,18 @@ class ShowCommand(LifecycleCommand):
             plain (bool): Whether plain output is asked for.
             phase (Optional[str]): The only phase to show, every phase when ``None``.
             as_json (bool): Whether the board is printed as JSON.
+            team (bool): Whether the team screen is asked for.
+            person (Optional[str]): The only person to show, which asks for the team screen too, everyone when ``None``.
         """
-        self.logger.debug("Board, sync %s, plain %s, phase %s, JSON %s.", sync, plain, phase, as_json)
-        BoardView(self._roots().project, plain).entry(ctx.invoked_subcommand, ctx.exit, sync, phase, as_json)
+        self.logger.debug(
+            "Board, sync %s, plain %s, phase %s, JSON %s, team %s, person %s.",
+            sync,
+            plain,
+            phase,
+            as_json,
+            team,
+            person,
+        )
+        TeamActivityView(self._roots().project, plain).entry(
+            ctx.invoked_subcommand, ctx.exit, sync, phase, as_json, team, person
+        )

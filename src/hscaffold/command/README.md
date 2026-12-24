@@ -902,6 +902,7 @@ src/hscaffold/command/
 │   ├── branches.py    # BranchesCommand: the branches and prune commands, with --dry-run, --rebase-live and --force
 │   ├── create.py      # CreateCommand: the create command, with --dry-run, which creates the board of the roadmap
 │   ├── publish.py     # PublishCommand: the publish command, with --title and --body-file, which opens the automerge pull request
+│   ├── show/          # ShowCommand: the bare board command, with --team, --person, --sync, --phase, --plain and --json
 │   └── release.py     # ReleaseCommand: the top-level release command, with --dry-run and the hidden --local
 ├── adoption/          # The adopt command
 │   ├── __init__.py    # Makes the folder a package
@@ -1035,6 +1036,8 @@ uv run hscaffold board prune --rebase-live
 uv run hscaffold board create --dry-run
 uv run hscaffold board create
 uv run hscaffold board publish --title "Add the publish command"
+uv run hscaffold board --team
+uv run hscaffold board --team --person ana --json
 HSCAFFOLD_LOG_LEVEL=DEBUG uv run hscaffold --version
 uv run hscaffold hook --list
 uv run hscaffold hook format-edited --tool claude-code --mode local
@@ -1163,6 +1166,14 @@ writes nothing. With no tool set, it prints that the roadmap stays in files only
 with the `automerge` label, through the Git host adapter. The title is the branch name when `--title` is left out, and
 the body is read from the UTF-8 file of `--body-file`. It refuses the long-lived and non-GitFlow branches before any
 push (UC-F6-04, BR-F6-01).
+
+`board` with no sub-command shows the board, and `board --team` shows who works on what (UC-F9-07, S-F9-01): each
+active person of `team.people` with their claimed tickets, their pull requests and the time left before an idle
+release, then the plans and pushes that wait for an approval with who may give it, then the Ready tickets with no
+assignee that the start rule accepts. `--person <id>` shows one person and implies `--team`, and `--json` prints the
+same data as JSON. `--sync`, `--phase`, `--plain` and `--json` work as they do for the board. The command writes no
+tracked file. Its exit codes are `0` on success, `1` when neither the cache nor the tool can be read, and `2` for an
+unknown person or phase.
 
 `release [<version>]` cuts a version. Without a version it takes the next minor one after the last `v<x.y.z>` tag, and a
 version at or below an existing tag is refused. `--dry-run` prints the last tag, the version and the number of changes,

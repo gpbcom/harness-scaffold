@@ -1,0 +1,78 @@
+{
+ "ticket": "T6.12",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T6.12/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/command/board/show/show.py src/hscaffold/core/terminal/output/view/activity/__init__.py src/hscaffold/core/terminal/output/view/activity/activity.py src/hscaffold/model/module/board/activity/__init__.py src/hscaffold/model/module/board/activity/approval/__init__.py src/hscaffold/model/module/board/activity/approval/approval.py src/hscaffold/model/module/board/activity/approval/exception/__init__.py src/hscaffold/model/module/board/activity/approval/exception/activity_approval_line_exceptions.py src/hscaffold/model/module/board/activity/person/__init__.py src/hscaffold/model/module/board/activity/person/exception/__init__.py src/hscaffold/model/module/board/activity/person/exception/activity_person_block_exceptions.py src/hscaffold/model/module/board/activity/person/person.py src/hscaffold/model/module/board/activity/screen/__init__.py src/hscaffold/model/module/board/activity/screen/exception/__init__.py src/hscaffold/model/module/board/activity/screen/exception/activity_screen_exceptions.py src/hscaffold/model/module/board/activity/screen/screen.py src/hscaffold/model/module/board/activity/ticket/__init__.py src/hscaffold/model/module/board/activity/ticket/exception/__init__.py src/hscaffold/model/module/board/activity/ticket/exception/activity_ticket_line_exceptions.py src/hscaffold/model/module/board/activity/ticket/ticket.py src/hscaffold/model/module/board/activity/unknown/__init__.py src/hscaffold/model/module/board/activity/unknown/exception/__init__.py src/hscaffold/model/module/board/activity/unknown/exception/activity_unknown_line_exceptions.py src/hscaffold/model/module/board/activity/unknown/unknown.py src/hscaffold/module/board/activity/__init__.py src/hscaffold/module/board/activity/activity.py src/hscaffold/module/board/activity/approval/__init__.py src/hscaffold/module/board/activity/approval/approval.py src/hscaffold/module/board/activity/screen/__init__.py src/hscaffold/module/board/activity/screen/screen.py src/hscaffold/module/board/activity/start/__init__.py src/hscaffold/module/board/activity/start/start.py src/hscaffold/module/board/view/view.py tests/command/board/show/test_team.py tests/core/terminal/output/view/activity/activity/helpers.py tests/core/terminal/output/view/activity/activity/test_narrow.py tests/core/terminal/output/view/activity/activity/test_plain.py tests/core/terminal/output/view/activity/activity/test_rich.py tests/core/terminal/output/view/activity/activity/test_snapshot.py tests/model/module/board/activity/approval/test_approval.py tests/model/module/board/activity/person/test_person.py tests/model/module/board/activity/screen/test_screen.py tests/model/module/board/activity/ticket/test_ticket.py tests/model/module/board/activity/unknown/test_unknown.py tests/module/board/activity/activity/conftest.py tests/module/board/activity/activity/helpers.py tests/module/board/activity/activity/test_degraded.py tests/module/board/activity/activity/test_option.py tests/module/board/activity/activity/test_team.py tests/module/board/activity/approval/test_approval.py tests/module/board/activity/screen/test_screen.py tests/module/board/activity/start/stand_in_rule.py tests/module/board/activity/start/test_start.py tests/module/board/view/view/screen/test_screen.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T6.12/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/command/board/show/show.py src/hscaffold/core/terminal/output/view/activity/__init__.py src/hscaffold/core/terminal/output/view/activity/activity.py src/hscaffold/model/module/board/activity/__init__.py src/hscaffold/model/module/board/activity/approval/__init__.py src/hscaffold/model/module/board/activity/approval/approval.py src/hscaffold/model/module/board/activity/approval/exception/__init__.py src/hscaffold/model/module/board/activity/approval/exception/activity_approval_line_exceptions.py src/hscaffold/model/module/board/activity/person/__init__.py src/hscaffold/model/module/board/activity/person/exception/__init__.py src/hscaffold/model/module/board/activity/person/exception/activity_person_block_exceptions.py src/hscaffold/model/module/board/activity/person/person.py src/hscaffold/model/module/board/activity/screen/__init__.py src/hscaffold/model/module/board/activity/screen/exception/__init__.py src/hscaffold/model/module/board/activity/screen/exception/activity_screen_exceptions.py src/hscaffold/model/module/board/activity/screen/screen.py src/hscaffold/model/module/board/activity/ticket/__init__.py src/hscaffold/model/module/board/activity/ticket/exception/__init__.py src/hscaffold/model/module/board/activity/ticket/exception/activity_ticket_line_exceptions.py src/hscaffold/model/module/board/activity/ticket/ticket.py src/hscaffold/model/module/board/activity/unknown/__init__.py src/hscaffold/model/module/board/activity/unknown/exception/__init__.py src/hscaffold/model/module/board/activity/unknown/exception/activity_unknown_line_exceptions.py src/hscaffold/model/module/board/activity/unknown/unknown.py src/hscaffold/module/board/activity/__init__.py src/hscaffold/module/board/activity/activity.py src/hscaffold/module/board/activity/approval/__init__.py src/hscaffold/module/board/activity/approval/approval.py src/hscaffold/module/board/activity/screen/__init__.py src/hscaffold/module/board/activity/screen/screen.py src/hscaffold/module/board/activity/start/__init__.py src/hscaffold/module/board/activity/start/start.py src/hscaffold/module/board/view/view.py tests/command/board/show/test_team.py tests/core/terminal/output/view/activity/activity/helpers.py tests/core/terminal/output/view/activity/activity/test_narrow.py tests/core/terminal/output/view/activity/activity/test_plain.py tests/core/terminal/output/view/activity/activity/test_rich.py tests/core/terminal/output/view/activity/activity/test_snapshot.py tests/model/module/board/activity/approval/test_approval.py tests/model/module/board/activity/person/test_person.py tests/model/module/board/activity/screen/test_screen.py tests/model/module/board/activity/ticket/test_ticket.py tests/model/module/board/activity/unknown/test_unknown.py tests/module/board/activity/activity/conftest.py tests/module/board/activity/activity/helpers.py tests/module/board/activity/activity/test_degraded.py tests/module/board/activity/activity/test_option.py tests/module/board/activity/activity/test_team.py tests/module/board/activity/approval/test_approval.py tests/module/board/activity/screen/test_screen.py tests/module/board/activity/start/stand_in_rule.py tests/module/board/activity/start/test_start.py tests/module/board/view/view/screen/test_screen.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T6.12/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T6.12/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-3520897-T6.12-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T6.12/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T6.12/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T6.12",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T6.12/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T6.12",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T6.12/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

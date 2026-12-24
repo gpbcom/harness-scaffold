@@ -453,6 +453,27 @@ indented by two spaces. A short document, with one phase and one ticket, looks l
 > The models never log and never read a file: they raise their `SE` exception when a value is not valid. The classes
 > that build them are in [`module/board/view/`](../../../module/board/view/README.md).
 
+### The activity models
+
+The `activity/` models are what `hscaffold board --team` prints and what its `--json` option writes (UC-F9-07,
+S-F9-01). They are built by the flow of [`module/board/activity/`](../../../module/board/README.md) and printed
+by [`core/terminal/output/view/activity/`](../../../core/terminal/output/view/activity/activity.py). They are frozen
+Pydantic models, with the kebab-case aliases of their fields, so the JSON has dashes, and they refuse unknown keys:
+
+| Model | JSON keys | Holds |
+| --- | --- | --- |
+| `ActivityScreen` | `project`, `tool`, `source`, `data-age-s`, `tool-unread`, `host-unread`, `people`, `unknown`, `approvals`, `may-start`, `warnings` | The whole screen: the data's source and age, whether the tool or the host could not be read, and the four lists below |
+| `ActivityPersonBlock` | `person-id`, `name`, `roles`, `tickets` | One active person of the team, with the tickets they hold, in board order |
+| `ActivityTicketLine` | `roadmap-id`, `title`, `state`, `claim-age-s`, `idle-left-s`, `link` | One claimed ticket: its column, the whole seconds since the claim, and the seconds left before an idle release, when it shows one |
+| `ActivityUnknownLine` | `account`, `ticket` | A claim held by an account that is no active person, with its ticket |
+| `ActivityApprovalLine` | `kind`, `ticket`, `author`, `roles`, `people` | A plan or push that waits for an approval, the person whose claim it is, and who may give it |
+
+- **Who may approve.** `kind` is an `ApprovalKind` (`plan` or `push`). `roles` are the roles that approve that kind in
+  `team.approvers`, and `people` the ids of the active people who hold one of them (BR-F9-02).
+- **Idle time.** `idle-left-s` is `null` for a claim that cannot go idle, and `ActivityTicketLine` exposes `idle`, true
+  when the time left is shown (BR-F9-07).
+- **Read only.** No model of this group is written to a tracked file. They are the answer of a read.
+
 ## 🕸️ Code graph
 
 ![graphify graph of this folder](.graphify/graph.svg)
@@ -467,6 +488,12 @@ The command that redraws it: `python3 .claude/scripts/docs/readmes.py graph --fo
 ```text
 board/
 ├── .graphify/         # The graph of this folder
+├── activity/          # Who works on what, the models of board --team
+│   ├── approval/      # ActivityApprovalLine: a plan or push waiting for an approval
+│   ├── person/        # ActivityPersonBlock: one active person and the tickets they hold
+│   ├── screen/        # ActivityScreen: the whole team screen, with its exceptions
+│   ├── ticket/        # ActivityTicketLine: one claimed ticket on the team screen
+│   └── unknown/       # ActivityUnknownLine: a claim held by an account that is nobody's
 ├── branch/            # The branch verdicts, one entity per folder
 │   ├── report/        # BranchReport: the verdicts of one survey
 │   │   ├── exception/ # The SEBranchReport errors

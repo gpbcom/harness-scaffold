@@ -225,19 +225,23 @@ class BoardView(BoardFlow):
         self.logger.info("Showed the board with the exit code %d.", int(code))
         leave(int(code))
 
-    async def show(self, sync: bool = False, phase: Optional[str] = None, as_json: bool = False) -> ExitCode:
-        """Show the board.
+    async def screen(self, sync: bool = False, phase: Optional[str] = None) -> Tuple[ExitCode, Optional[BoardScreen]]:
+        """Read and build the board screen, without showing it.
 
         Args:
             sync (bool): Whether the board tool is read first.
-            phase (Optional[str]): The only phase to show, ``None`` for every phase.
-            as_json (bool): Whether the screen is printed as JSON.
+            phase (Optional[str]): The only phase to read, ``None`` for every phase.
 
         Returns:
-            ExitCode: ``SUCCESS``, ``FAILURE`` when the roadmap is malformed, ``USAGE`` when the phase is unknown.
+            Tuple[ExitCode, Optional[BoardScreen]]: ``SUCCESS`` and the screen, or ``FAILURE`` when the roadmap is
+                malformed and ``USAGE`` when the phase is unknown, each with ``None``.
+
+        Raises:
+            SEBoardConfigRefused: If the configuration is refused.
+            SEBoardModuleOff: If the board module is switched off.
 
         Notes:
-            - A refused or switched-off configuration ends on the exception of ``harness``.
+            - Only the sync line and the refusals are printed.
         """
         config = self.harness()
         tool = self._tool_name(config)
@@ -245,13 +249,12 @@ class BoardView(BoardFlow):
             records = self.outline.records()
         except SEBoardCreationRoadmapMissing:
             self.logger.warning("The roadmap has no phase page, the board is empty.")
-            BoardScreenView(self.console).display(BoardScreen(project=config.project.name, tool=tool))
-            return ExitCode.SUCCESS
+            return ExitCode.SUCCESS, BoardScreen(project=config.project.name, tool=tool)
         except SEBoardCreationRoadmapMalformed as error:
             self.logger.warning("The board cannot be shown: %s.", type(error).__name__)
             self.console.line(LineKind.FAILED, self.ERROR_LINE)
             self.console.line(LineKind.INFORMATION, error.cause)
-            return ExitCode.FAILURE
+            return ExitCode.FAILURE, None
         cache = BoardCache()
         source = BoardDataSource.FILES
         data_age_s: Optional[int] = None
@@ -277,9 +280,9 @@ class BoardView(BoardFlow):
         if phase is not None and not phases:
             self.logger.warning("No phase %s in the roadmap.", phase)
             self.console.line(LineKind.REFUSED, self.PHASE_LINE.format(phase=phase))
-            return ExitCode.USAGE
+            return ExitCode.USAGE, None
         rows = {row.id: row for row in self.outline.roadmap.rows()}
-        screen = BoardScreen(
+        shown = BoardScreen(
             project=config.project.name,
             tool=tool,
             source=source,
@@ -289,9 +292,31 @@ class BoardView(BoardFlow):
             warnings=warnings + host_warnings + links.warnings,
             advice=await BoardAdvice(self.root, config, self.rule, done, record).lines(phases, rows),
         )
+        self.logger.debug("Built the board screen with %d phases.", len(phases))
+        return ExitCode.SUCCESS, shown
+
+    async def show(self, sync: bool = False, phase: Optional[str] = None, as_json: bool = False) -> ExitCode:
+        """Show the board.
+
+        Args:
+            sync (bool): Whether the board tool is read first.
+            phase (Optional[str]): The only phase to show, ``None`` for every phase.
+            as_json (bool): Whether the screen is printed as JSON.
+
+        Returns:
+            ExitCode: ``SUCCESS``, ``FAILURE`` when the roadmap is malformed, ``USAGE`` when the phase is unknown.
+
+        Raises:
+            SEBoardConfigRefused: If the configuration is refused.
+            SEBoardModuleOff: If the board module is switched off.
+        """
+        code, shown = await self.screen(sync, phase)
+        if shown is None:
+            self.logger.debug("No board screen to show.")
+            return code
         if as_json:
-            self.console.write(json.dumps(screen.model_dump(mode="json", by_alias=True), indent=2, sort_keys=True))
+            self.console.write(json.dumps(shown.model_dump(mode="json", by_alias=True), indent=2, sort_keys=True))
         else:
-            BoardScreenView(self.console).display(screen)
-        self.logger.info("Showed %d phases of the board.", len(phases))
-        return ExitCode.SUCCESS
+            BoardScreenView(self.console).display(shown)
+        self.logger.info("Showed %d phases of the board.", len(shown.phases))
+        return code

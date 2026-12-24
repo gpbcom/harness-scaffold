@@ -19,7 +19,8 @@ class TestRunGateAndIntegration:
             "ticket_tree.py prepare",
         ):
             assert command in str(gate[0]["prompt"]), command
-        assert "plan.py outline" not in str(gate[0]["prompt"])
+        assert "plan.py outline --ticket T9.99 --parts" in str(gate[0]["prompt"])
+        assert "--part 1/" not in str(gate[0]["prompt"])
         assert not [c for c in calls_of(ran, "scribe") if "gate" in str(c["label"])]
         assert calls_of(ran, "integrator") == []
         assert ran["result"]["awaitingReview"] is True

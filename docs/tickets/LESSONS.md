@@ -172,6 +172,7 @@ happened, so that each problem is closed once and never met twice
 | [L-170](#l-170) | 2026-12-24 | A blocked file was adopted under its worker worktree path | 🟢 Closed |
 | [L-171](#l-171) | 2026-12-24 | A task given files in new folders was refused their package markers | 🟢 Closed |
 | [L-172](#l-172) | 2026-12-24 | Finish handed git a ticket path inside a worker worktree | 🟢 Closed |
+| [L-173](#l-173) | 2026-12-24 | The plan outline was cut into parts by task count, so its parts grew with the plan | 🟢 Closed |
 | [L-175](#l-175) | 2026-12-24 | Fixers blocked by each other's files were retried one by one | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
@@ -2533,6 +2534,28 @@ happened, so that each problem is closed once and never met twice
 - **Test:** `tests/harness/ticket_tree/track/test_ticket_tree_worktree_paths.py`,
   `tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt.py`
 - **Rule:** [TKT-5](../../.claude/rules/tickets.md#tkt-5)
+
+### <a id="l-173"></a>L-173: The plan outline was cut into parts by task count, so its parts grew with the plan
+
+- **Status:** 🟢 Closed
+- **Seen:** T7.05, /ticket-run, 2026-12-24
+- **What happened:** ticket-run read the plan outline in three parts (plan.py outline --part I/3, outline_parts of
+  .claude/harness.json). T7.05's 117 tasks gave parts of 22.5 KB, 25.9 KB and 29.0 KB: the haiku runners of parts 2 and
+  3 answered '[the JSON outline ... as shown in the Bash result]' in place of copying them, and the run stopped on 'The
+  plan outline or the integrated tasks could not be read'. Eight parts by count still left one of 14.3 KB, as tasks
+  differ in size.
+- **Cause:** plan.py outline cut its parts by task count, a fixed number of them set in the settings, so the size of a
+  part grew with the number and the size of the tasks, past what a haiku runner relays word for word.
+- **Fix:** plan.py outline cuts its parts by size: greedy in plan order, a new part once the next task would take it
+  past PlanCommand.PART_SIZE_CHARS_MAX (8,000 characters), a task larger than that alone in its part; --parts prints
+  only their number, a part past it prints [] and fewer parts than the outline has exit 1. The run gate of ticket-run.js
+  reads that number (step parts) and the run reads that many parts, each in its own runner call; outline_parts is gone
+  from .claude/harness.json and the workflow. T7.05's real plan now gives ten parts of at most 7,994 characters. Proof:
+  the 18 tests of test_plan_outline_parts.py, test_outline_parts.py, test_workflow_settings.py, test_agent_tiers.py and
+  test_run_gate_and_integration.py that fail on origin/develop pass with the fix; tests/harness and tests/convention
+  pass.
+- **Test:** `tests/harness/plan/test_plan_outline_parts.py`
+- **Rule:** [TKT-7](../../.claude/rules/tickets.md#tkt-7)
 
 ### <a id="l-175"></a>L-175: Fixers blocked by each other's files were retried one by one
 

@@ -9,7 +9,7 @@ from pydantic import JsonValue
 from tests.harness.workflows.helpers import RUN, gate_commands, simulate, step
 
 SETTINGS: Dict[str, JsonValue] = {
-    "workflows": {"ticket-run": {"max_parallel": 8, "max_fix_rounds": 2, "outline_parts": 3}},
+    "workflows": {"ticket-run": {"max_parallel": 8, "max_fix_rounds": 2}},
     "agents": {
         "runner": {"tier": "light", "reasoning": "low", "max_turns": 20},
         "test-writer": {"tier": "mid", "reasoning": "medium", "max_turns": 60},

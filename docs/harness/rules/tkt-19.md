@@ -16,6 +16,16 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   the blocked fixer is retried once with its original items, before the next verifier or reviewer runs. It is one extra
   pass, never a recursion, and a file no task owns is not sent: the L-44 stop below applies, at the end of that
   round, with no further verifier or reviewer round, since none can reach that file.
+- **Fixers blocked by each other's files are merged into one fixer** (L-173). When blocked fixers of a round lie on a
+  cycle, each blocked by a file another one of the cycle owns (the 🪢 deadlock of the progress report, one reading for
+  both: `deadlocked()` of `agent_state.py` and of `ticket-run.js`, held to the same cases in
+  `tests/harness/progress/live/deadlock-cases.json`), their files are not sent to each other: one fixer owns the
+  union of their files (`mergeTasks`, `FIX-K08+K11`), with their items and every `blocked_by` entry of the cycle, and
+  is their retry, in place of a retry each. Their other blocking files still go to their owners first. Owners of the
+  same round blocked by each other, or by the files of a fixer waiting for its retry, are merged too, once; each merged
+  fixer runs and is integrated before the other retries, and is never routed again. **A `blocked_by` request is not
+  the plan**: a fixer sent one is told that the `interface` its approved brief pins wins over a request that
+  contradicts it, since changing it is a plan change the person approves (TKT-3).
 - **A fix may add new files under its task's own folders.** A fixer may create a path, or move its own files, under
   the folder of one of its task's files or a new sub-folder of it, when that path is new in the ticket (absent from
   the tree the worker started from) and no other task of the plan and no other open ticket holds it. `ticket_tree.py
@@ -176,7 +186,12 @@ The same day T6.06's K07 named `src/hscaffold/model/module/qa/release/verdict/ve
 without `@unique`, so tests/convention enum-placement and enum-unique fail": the file was unchanged from
 `origin/develop`, `ReleaseVerdict` there is a Pydantic model, and the convention tests passed in the ticket's home. `adopt`
 gave the file to K07, the plan then failed `check_plan.py` (no task owned the README of the folder now touched), and the
-run stopped for a plan change the ticket never needed.
+run stopped for a plan change the ticket never needed. On 2026-12-24, in T7.05's Verify, K102 asked in its
+`blocked_by` that a raise "must pass (cause, action, changed)", while the approved interface of K08, K11 and K02 pinned
+`SEInferenceFolderChangedError(changed, cause, action)`. K02 and K08 followed the request, K11 kept the plan's order,
+and the fixers of K08 (the exception) and K11 (its one raise) were each blocked by the other's file. A blocked
+hand-off is never integrated, so neither half reached the other: the progress report showed 🪢, but the workflow sent
+each its own retry, and the cycle stayed.
 
 **Check:** `grep -n 'tkt-19' .claude/rules/tickets.md docs/harness/rules/tkt-19.md` finds the index entry and the
 heading; the wave of the workflow logs the blockers it sends before its retry, and so does `fixRound`;
@@ -252,3 +267,10 @@ absolute path in a worker worktree, under the home or another checkout, or by a 
 under any path but its repository
 path, or gives a path outside the repository; and `tests/harness/workflows/routing/test_routing_cases.py` when
 `routeBlocker` judges such a blocker under any path but its repository path (L-170).
+`tests/harness/workflows/deadlock/test_deadlocked_fixers.py` fails when fixers of a round blocked by each other's files
+are sent each other's files or retried one by one instead of merged into one fixer owning both, briefed with every
+`blocked_by` entry of the cycle and integrated under its `FIX-` ID, when a blocking file outside the cycle no longer
+reaches its owner first, when owners blocked by each other are not merged once before the blocked fixer's retry, when
+`deadlocked()` of the workflow reads `deadlock-cases.json` otherwise than `agent_state.py`
+(`tests/harness/progress/live/test_agent_state.py`), or when a fixer sent another task's request is not told that the
+pinned interface wins (L-173).

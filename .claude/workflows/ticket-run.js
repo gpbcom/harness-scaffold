@@ -1120,10 +1120,13 @@ function keepReported(results, label) {
 function mergeTasks(list) {
   const uniq = list.filter((t, i) => list.findIndex(x => x.id === t.id) === i)
   if (uniq.length === 1) return uniq[0]
+  // TKT-19 (T7.05): a fix task already merged ("FIX-K01+K02") is merged by its plan tasks, so that ticket_tree.py
+  // still reads the ID as the tasks it joins ("FIX-K01+K02+K03", never "FIX-FIX-K01+K02+K03").
+  const ids = [...new Set(uniq.flatMap(t => (/^FIX-K\d{2,}(\+K\d{2,})*$/.test(t.id) ? t.id.slice(4).split('+') : [t.id])))]
   return {
-    id: `FIX-${uniq.map(t => t.id).join('+')}`, title: `Fix for ${uniq.map(t => t.id).join(' and ')}`, agent: uniq[0].agent,
+    id: `FIX-${ids.join('+')}`, title: `Fix for ${ids.join(' and ')}`, agent: uniq[0].agent,
     files: [...new Set(uniq.flatMap(t => t.files))],
-    brief: `You own the files of the tasks ${uniq.map(t => t.id).join(' and ')}: fix the problems below in them.`, done_when: 'the verifier passes',
+    brief: `You own the files of the tasks ${ids.join(' and ')}: fix the problems below in them.`, done_when: 'the verifier passes',
   }
 }
 function groupFixes(items) {
@@ -1147,16 +1150,108 @@ function groupFixes(items) {
   }
   return groups.map(g => ({ task: mergeTasks(g.tasks), items: g.items }))
 }
+// TKT-19 (T7.05, 2026-12-24): blocked tasks deadlock when they lie on a cycle of blocking files, each blocked by a file
+// another one of the cycle owns. This is the reading of deadlocked() in agent_state.py, whose 🪢 the progress report
+// shows (tests/harness/progress/live/deadlock-cases.json holds both to the same cases): blocked maps each blocked task to
+// the files blocking it, owners each file to the task owning it, and a file of the task itself, or one no task owns,
+// adds no edge.
+function blockGraph(blocked, owners) {
+  const graph = {}
+  for (const [task, files] of Object.entries(blocked)) {
+    graph[task] = [...new Set(files.filter(f => Object.prototype.hasOwnProperty.call(owners, f) && owners[f] !== task).map(f => owners[f]))]
+  }
+  return graph
+}
+function reaches(graph, from, to) {
+  const seen = new Set()
+  const stack = [...(graph[from] || [])]
+  while (stack.length) {
+    const task = stack.pop()
+    if (task === to) return true
+    if (seen.has(task)) continue
+    seen.add(task)
+    stack.push(...(graph[task] || []))
+  }
+  return false
+}
+function deadlocked(blocked, owners) {
+  const graph = blockGraph(blocked, owners)
+  return Object.keys(graph).filter(t => reaches(graph, t, t)).sort()
+}
+// The deadlocked tasks, split into their cycles: the tasks that reach each other, each cycle sorted.
+function cyclesOf(blocked, owners) {
+  const graph = blockGraph(blocked, owners)
+  const cycles = []
+  const dead = deadlocked(blocked, owners)
+  for (const task of dead) {
+    if (cycles.some(c => c.includes(task))) continue
+    cycles.push(dead.filter(t => t === task || (reaches(graph, task, t) && reaches(graph, t, task))))
+  }
+  return cycles
+}
+// TKT-19 (T7.05): the cycles among blocked fixers, each a list of their results. A fixer's blocking paths are read as
+// routeBlocker reads them, and a path is owned by the blocked fixer whose files cover it. In T7.05's Verify K08 (the
+// exception) and K11 (its one raise) each waited for the other's half of one constructor's new argument order: a
+// blocked hand-off is never integrated, so neither half ever reached the other, and separate retries could only block
+// again.
+function deadlocksOf(results) {
+  const stuck = results.filter(r => !r.direct && r.result && r.result.status === 'blocked' && (r.result.blocked_by || []).length)
+  const blocked = {}
+  for (const r of stuck) {
+    const paths = r.result.blocked_by.flatMap(b => {
+      const routed = routeBlocker(b, r.task, waveCount)
+      return [...routed.sent, ...routed.kept].map(s => s.file)
+    })
+    blocked[r.task.id] = [...(blocked[r.task.id] || []), ...paths]
+  }
+  const owners = {}
+  for (const path of Object.values(blocked).flat()) {
+    const owner = stuck.find(s => (s.task.files || []).some(x => globCovers(x, path)))
+    if (owner) owners[path] = owner.task.id
+  }
+  return cyclesOf(blocked, owners).map(ids => stuck.filter(r => ids.includes(r.task.id)))
+}
+// TKT-19 (T7.05): the one fixer of a cycle, owning the union of its fixers' files and given their items and every
+// blocked_by entry of the cycle, so that one agent brings every side of the interface they share to the plan's. It is the
+// retry of the cycle's fixers, in place of a retry each.
+function deadlockFixer(cycle, groups) {
+  const ids = [...new Set(cycle.map(r => r.task.id))]
+  const merged = mergeTasks(cycle.map(r => r.task))
+  const plan = merged.id.slice(4).split('+').filter(id => /^K\d{2,}$/.test(id))
+  const entries = cycle.flatMap(r => r.result.blocked_by.map(b => ({ file: normalise(b.file), check: 'blocked by each other', detail: `${String(b.problem || '').trim()} (reported by ${r.task.id})` })))
+  const items = [...groups.filter(g => cycle.some(r => r.task === g.task)).flatMap(g => g.items), ...entries]
+  const briefs = plan.length ? ` Read the approved brief of each first: python3 .claude/scripts/tickets/plan.py task --ticket ${ID} --id <task> for ${plan.join(', ')}.` : ''
+  const task = {
+    ...merged,
+    brief: `The fixers ${ids.join(' and ')} were each blocked by a file another of them owns (a deadlock, TKT-19): you own all their files now. ` +
+      `Bring every side of the interface they share to the one the approved plan pins, so that every blocked_by entry below is resolved; ` +
+      `an entry on a file you still may not change goes to blocked_by again.${briefs}`,
+  }
+  return { task, items: items.filter((it, i) => items.findIndex(x => x.file === it.file && x.detail === it.detail) === i) }
+}
+// The fixers of one pass that deadlock are merged: their groups leave the retry, and one fixer per cycle joins it.
+function mergeDeadlocks(results, groups, label) {
+  const cycles = deadlocksOf(results)
+  for (const cycle of cycles) {
+    const ids = [...new Set(cycle.map(r => r.task.id))].join(', ')
+    log(`${label}: ${ids} are blocked by each other's files; they are merged into one fixer that owns them all (TKT-19)`)
+    note(`${label}: ${ids} blocked by each other's files, merged into one fixer`, 'workers', '🪢')
+  }
+  return { cycles, fixers: cycles.map(c => deadlockFixer(c, groups)) }
+}
 // TKT-19 (gap 18): a fixer of a verify or review round is blocked like a wave's task, by a file another task owns (T1.19:
 // K05 blocked three rounds in a row by K01's stale test). Each such file goes, in the same round, to its owner, and the
 // blocked fixer is retried once with its original items. A file no task of the plan owns is not sent (L-44).
-function blockersOf(fixed) {
+// TKT-19 (T7.05): a path another fixer of the same deadlock covers is not sent to its owner: the cycle's one fixer takes it.
+function blockersOf(fixed, cycles) {
   // REQ-T06-10 (criteria 1, 2, 3, 8): each blocked_by entry is routed path by path (every task has run by now): a path an
   // owner has run goes to it, one it has not run is kept for it, and the blocked task's own files and unowned ones are not sent.
+  const inCycle = (r, file) => (cycles || []).some(c => c.includes(r) && c.some(o => o !== r && (o.task.files || []).some(x => globCovers(x, file))))
   return fixed.filter(r => r.result && r.result.status === 'blocked').flatMap(r => (r.result.blocked_by || []).flatMap(b => {
     const routed = routeBlocker(b, r.task, waveCount)
     keepWaiting(routed.kept)
-    return routed.sent.map(s => ({ file: s.file, check: 'blocked', detail: `${s.problem} (reported by ${r.task.id}, which it blocks)`, by: r.task }))
+    return routed.sent.filter(s => !inCycle(r, s.file))
+      .map(s => ({ file: s.file, check: 'blocked', detail: `${s.problem} (reported by ${r.task.id}, which it blocks)`, by: r.task }))
   }))
 }
 async function fixRound(items, label) {
@@ -1176,30 +1271,47 @@ async function fixRound(items, label) {
   for (const g of adopters) {
     givenNow.filter(u => u.task === g.task.id && !g.task.files.includes(u.file)).forEach(u => g.task.files.push(u.file))
   }
-  const blockers = blockersOf(results.filter(r => !held.has(r.task.id)))
+  // TKT-19 (T7.05): fixers blocked by each other's files become one fixer, the retry of all of them; their other
+  // blocking files still go to their owners first.
+  const open = results.filter(r => !held.has(r.task.id))
+  const first = mergeDeadlocks(open, groups, label)
+  const blockers = blockersOf(open, first.cycles)
   const reported = await reportedItems(results.filter(r => !r.direct), label)
-  if (!blockers.length && !adopters.length && !reported.length) return
+  if (!blockers.length && !adopters.length && !reported.length && !first.fixers.length) return
+  const deadlocks = new Set(first.cycles.flat().map(r => r.task))
   const blocked = [...new Set(blockers.map(b => b.by))]
   if (blockers.length) {
     log(`${label}: ${blockers.length} file(s) of other tasks block ${blocked.map(t => t.id).join(', ')}; their owners fix them before the retry (TKT-19)`)
     note(`${label}: ${blockers.length} blocking file(s) sent to their owners: ${blockers.map(b => b.file).join(', ')}`, 'workers', '🔁')
   }
+  let retry = groups.filter(g => (blocked.includes(g.task) || adopters.includes(g)) && !deadlocks.has(g.task))
+  const merged = [...first.fixers]
   if (blockers.length || reported.length) {
-    const owned = await runFixers(groupFixes([...blockers.map(({ by, ...item }) => item), ...reported]), label)
+    const ownedGroups = groupFixes([...blockers.map(({ by, ...item }) => item), ...reported])
+    const owned = await runFixers(ownedGroups, label)
     const ownedHanded = owned.filter(r => !r.direct)
     collect(ownedHanded)
     await integrate(ownedHanded, label)
-    holdUnowned(stuckOf(ownedHanded), label)
+    const ownedHeld = holdUnowned(stuckOf(ownedHanded), label)
     keepReported(ownedHanded, label)
+    // TKT-19 (T7.05): owners blocked by each other's files, or by the files of a fixer waiting for its retry, are merged
+    // too, once: the merged fixer is the last pass of the round, never routed again.
+    const waiting = results.filter(r => retry.some(g => g.task === r.task) && !adopters.some(g => g.task === r.task))
+    const later = mergeDeadlocks([...waiting, ...ownedHanded.filter(r => !ownedHeld.has(r.task.id))], [...groups, ...ownedGroups], label)
+    const joined = new Set(later.cycles.flat().map(r => r.task))
+    retry = retry.filter(g => !joined.has(g.task))
+    merged.push(...later.fixers)
   }
-  const retry = groups.filter(g => blocked.includes(g.task) || adopters.includes(g))
-  if (!retry.length) return
-  log(`${label}: retrying ${retry.length} blocked fixer(s) once`)
-  const again = (await runFixers(retry, label)).filter(r => !r.direct)
-  collect(again)
-  await integrate(again, label)
-  holdUnowned(stuckOf(again), label)
-  keepReported(again, label)
+  // TKT-19 (T7.05): each merged fixer runs once and is integrated before the other retries, which may wait for its files.
+  for (const pass of [merged, retry]) {
+    if (!pass.length) continue
+    log(pass === merged ? `${label}: running ${pass.length} merged fixer(s) of fixers blocked by each other, once` : `${label}: retrying ${pass.length} blocked fixer(s) once`)
+    const again = (await runFixers(pass, label)).filter(r => !r.direct)
+    collect(again)
+    await integrate(again, label)
+    holdUnowned(stuckOf(again), label)
+    keepReported(again, label)
+  }
 }
 // TKT-19 (2026-12-01): a fix that needs a new path under the task's own folders (T1.40's entity_operations.py beside
 // K09's base classes, T1.42's K01 tests moved to a new modules/ sub-folder) no longer stops for a plan change.
@@ -1221,8 +1333,17 @@ const PLAN_VIEW = 'plan view'
 const PLAN_VIEW_FIX = `A "plan view" failure means the readable view of PLAN.md is not the one the check's renderer draws. ` +
   `Draw it with python3 .claude/scripts/tickets/checks.py --ticket ${ID} --render-plan, which draws it in the tree the check ` +
   'ran in and writes back PLAN.md only. Never run plan.py render in the main checkout for it, and never edit the view or the json block by hand.'
+// TKT-3, TKT-19 (T7.05, 2026-12-24): K102's blocked_by asked that a raise "must pass (cause, action, changed)", while the
+// approved interface of K08, K11 and K02 pinned SEInferenceFolderChangedError(changed, cause, action). K02 and K08
+// followed the request, K11 kept the plan's order, and the three fixers deadlocked. A request another task writes is a
+// claim, never a change of the approved interface: a fixer given one is told that the plan wins.
+const PINNED_INTERFACE = 'A problem another task reported (its blocked_by) is a request, not the plan: when it contradicts the interface ' +
+  'your approved brief pins (python3 .claude/scripts/tickets/plan.py task), the pinned interface wins and every side follows it. ' +
+  'Changing that interface is a plan change only the person approves (TKT-3): never make it for a request; say in blocked_by why the request is wrong.'
+const REQUESTED = new Set(['blocked', 'blocked by each other', 'a problem another task reported'])
 function fixNotes(items) {
-  return [FIX_NEW_FILES, ...(items.some(i => i.check === ONTO_DEVELOP) ? [ONTO_DEVELOP_FIX] : [])].join('\n')
+  return [FIX_NEW_FILES, ...(items.some(i => i.check === ONTO_DEVELOP) ? [ONTO_DEVELOP_FIX] : []),
+    ...(items.some(i => REQUESTED.has(i.check)) ? [PINNED_INTERFACE] : [])].join('\n')
 }
 async function runFixers(groups, label) {
   return limited(groups, MAX_PARALLEL, g => {

@@ -1,0 +1,78 @@
+{
+ "ticket": "T5.19",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T5.19/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/command/hscaffold.py src/hscaffold/command/workflow.py src/hscaffold/model/module/lifecycle/workflow/__init__.py src/hscaffold/model/module/lifecycle/workflow/change/__init__.py src/hscaffold/model/module/lifecycle/workflow/change/change.py src/hscaffold/model/module/lifecycle/workflow/change/exception/__init__.py src/hscaffold/model/module/lifecycle/workflow/change/exception/pack_change_exceptions.py src/hscaffold/model/module/lifecycle/workflow/plan/__init__.py src/hscaffold/model/module/lifecycle/workflow/plan/exception/__init__.py src/hscaffold/model/module/lifecycle/workflow/plan/exception/workflow_update_plan_exceptions.py src/hscaffold/model/module/lifecycle/workflow/plan/plan.py src/hscaffold/model/module/lifecycle/workflow/refusal/__init__.py src/hscaffold/model/module/lifecycle/workflow/refusal/enums.py src/hscaffold/model/module/lifecycle/workflow/refusal/exception/__init__.py src/hscaffold/model/module/lifecycle/workflow/refusal/exception/pack_refusal_exceptions.py src/hscaffold/model/module/lifecycle/workflow/refusal/refusal.py src/hscaffold/module/lifecycle/workflow/__init__.py src/hscaffold/module/lifecycle/workflow/custom/__init__.py src/hscaffold/module/lifecycle/workflow/custom/custom.py src/hscaffold/module/lifecycle/workflow/diagram/__init__.py src/hscaffold/module/lifecycle/workflow/diagram/diagram.py src/hscaffold/module/lifecycle/workflow/difference/__init__.py src/hscaffold/module/lifecycle/workflow/difference/difference.py src/hscaffold/module/lifecycle/workflow/exception/__init__.py src/hscaffold/module/lifecycle/workflow/exception/workflow_errors.py src/hscaffold/module/lifecycle/workflow/preview/__init__.py src/hscaffold/module/lifecycle/workflow/preview/preview.py src/hscaffold/module/lifecycle/workflow/snapshot/__init__.py src/hscaffold/module/lifecycle/workflow/snapshot/snapshot.py src/hscaffold/module/lifecycle/workflow/update/__init__.py src/hscaffold/module/lifecycle/workflow/update/update.py tests/command/workflow/test_workflow.py tests/model/module/lifecycle/workflow/change/test_change.py tests/model/module/lifecycle/workflow/plan/test_plan.py tests/model/module/lifecycle/workflow/refusal/test_enums.py tests/model/module/lifecycle/workflow/refusal/test_refusal.py tests/module/lifecycle/workflow/custom/custom/test_check.py tests/module/lifecycle/workflow/custom/custom/test_explain.py tests/module/lifecycle/workflow/custom/custom/test_new.py tests/module/lifecycle/workflow/diagram/test_diagram.py tests/module/lifecycle/workflow/difference/test_difference.py tests/module/lifecycle/workflow/exception/test_workflow_errors.py tests/module/lifecycle/workflow/preview/test_preview.py tests/module/lifecycle/workflow/snapshot/test_snapshot.py tests/module/lifecycle/workflow/update/update/conftest.py tests/module/lifecycle/workflow/update/update/helpers.py tests/module/lifecycle/workflow/update/update/test_dry_run.py tests/module/lifecycle/workflow/update/update/test_refusal.py tests/module/lifecycle/workflow/update/update/test_rollback.py tests/module/lifecycle/workflow/update/update/test_write.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.19/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/command/hscaffold.py src/hscaffold/command/workflow.py src/hscaffold/model/module/lifecycle/workflow/__init__.py src/hscaffold/model/module/lifecycle/workflow/change/__init__.py src/hscaffold/model/module/lifecycle/workflow/change/change.py src/hscaffold/model/module/lifecycle/workflow/change/exception/__init__.py src/hscaffold/model/module/lifecycle/workflow/change/exception/pack_change_exceptions.py src/hscaffold/model/module/lifecycle/workflow/plan/__init__.py src/hscaffold/model/module/lifecycle/workflow/plan/exception/__init__.py src/hscaffold/model/module/lifecycle/workflow/plan/exception/workflow_update_plan_exceptions.py src/hscaffold/model/module/lifecycle/workflow/plan/plan.py src/hscaffold/model/module/lifecycle/workflow/refusal/__init__.py src/hscaffold/model/module/lifecycle/workflow/refusal/enums.py src/hscaffold/model/module/lifecycle/workflow/refusal/exception/__init__.py src/hscaffold/model/module/lifecycle/workflow/refusal/exception/pack_refusal_exceptions.py src/hscaffold/model/module/lifecycle/workflow/refusal/refusal.py src/hscaffold/module/lifecycle/workflow/__init__.py src/hscaffold/module/lifecycle/workflow/custom/__init__.py src/hscaffold/module/lifecycle/workflow/custom/custom.py src/hscaffold/module/lifecycle/workflow/diagram/__init__.py src/hscaffold/module/lifecycle/workflow/diagram/diagram.py src/hscaffold/module/lifecycle/workflow/difference/__init__.py src/hscaffold/module/lifecycle/workflow/difference/difference.py src/hscaffold/module/lifecycle/workflow/exception/__init__.py src/hscaffold/module/lifecycle/workflow/exception/workflow_errors.py src/hscaffold/module/lifecycle/workflow/preview/__init__.py src/hscaffold/module/lifecycle/workflow/preview/preview.py src/hscaffold/module/lifecycle/workflow/snapshot/__init__.py src/hscaffold/module/lifecycle/workflow/snapshot/snapshot.py src/hscaffold/module/lifecycle/workflow/update/__init__.py src/hscaffold/module/lifecycle/workflow/update/update.py tests/command/workflow/test_workflow.py tests/model/module/lifecycle/workflow/change/test_change.py tests/model/module/lifecycle/workflow/plan/test_plan.py tests/model/module/lifecycle/workflow/refusal/test_enums.py tests/model/module/lifecycle/workflow/refusal/test_refusal.py tests/module/lifecycle/workflow/custom/custom/test_check.py tests/module/lifecycle/workflow/custom/custom/test_explain.py tests/module/lifecycle/workflow/custom/custom/test_new.py tests/module/lifecycle/workflow/diagram/test_diagram.py tests/module/lifecycle/workflow/difference/test_difference.py tests/module/lifecycle/workflow/exception/test_workflow_errors.py tests/module/lifecycle/workflow/preview/test_preview.py tests/module/lifecycle/workflow/snapshot/test_snapshot.py tests/module/lifecycle/workflow/update/update/conftest.py tests/module/lifecycle/workflow/update/update/helpers.py tests/module/lifecycle/workflow/update/update/test_dry_run.py tests/module/lifecycle/workflow/update/update/test_refusal.py tests/module/lifecycle/workflow/update/update/test_rollback.py tests/module/lifecycle/workflow/update/update/test_write.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.19/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.19/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-3519382-T5.19-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.19/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T5.19/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T5.19",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.19/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T5.19",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.19/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

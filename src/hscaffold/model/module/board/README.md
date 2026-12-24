@@ -341,6 +341,118 @@ Their exceptions are in [`record/exception/`](record/exception/board_record_exce
 the base `SEInvalidBoardRegisterException`. A register refuses a duplicate roadmap id (`SEBoardRegisterDuplicateItem`)
 and an item without a tool id (`SEBoardRegisterItemWithoutToolId`).
 
+### The board screen models
+
+The `view/` models are what `hscaffold board` prints and what its `--json` option writes (UC-F6-03, S-F6-01). They are
+built by the flow of [`module/board/view/`](../../../module/board/view/README.md) and printed by the terminal view of
+[`core/terminal/output/view/board/`](../../../core/terminal/output/view/board/board.py). Each is a frozen model that
+forbids unknown keys, and each has the kebab-case aliases of its fields, so the JSON is kebab-case.
+
+```mermaid
+classDiagram
+    class BoardScreen {
+        +str project
+        +Optional~str~ tool
+        +BoardDataSource source
+        +Optional~int~ data_age_s
+        +bool tool_unread
+        +List~BoardPhaseBlock~ phases
+        +List~str~ warnings
+        +List~str~ advice
+    }
+    class BoardPhaseBlock {
+        +str roadmap_id
+        +str title
+        +List~BoardTicketLine~ tickets
+    }
+    class BoardTicketLine {
+        +str roadmap_id
+        +str title
+        +TicketState state
+        +Optional~str~ assignee
+        +List~str~ blocked_by
+        +BoardLink link
+    }
+    class BoardLink {
+        +Optional~str~ worktree
+        +Optional~str~ branch
+        +Optional~int~ pull_request
+        +PullRequestCell cell
+        +int checks_failed
+    }
+    BoardScreen "1" *-- "many" BoardPhaseBlock
+    BoardPhaseBlock "1" *-- "many" BoardTicketLine
+    BoardTicketLine "1" *-- "1" BoardLink
+```
+
+- [`BoardScreen`](view/screen/screen.py) is the whole screen. Its `source` is a `BoardDataSource`: `cache`, `files` or
+  `live`. `data-age-s` is the age of the cached columns, and `tool-unread` is set when `--sync` could not read the tool.
+  Its `advice` holds at most three lines (`ADVICE_MAX`).
+- [`BoardPhaseBlock`](view/phase/phase.py) is one phase of the roadmap, with its tickets in order.
+- [`BoardTicketLine`](view/ticket/ticket.py) is one ticket, in the column of its `state` (a `TicketState` of the
+  project-management adapter, such as `in-review`).
+- [`BoardLink`](view/link/link.py) is the worktree, branch and pull request of a ticket. Its `cell` is a
+  `PullRequestCell`: `found`, `none`, `plain-git` or `unknown`. A `found` cell must come with a pull request, the other
+  cells must not, and `plain-git` must come with a branch (`SEBoardLinkCellMismatch`).
+- The enums are in [`view/enums.py`](view/enums.py): `BoardDataSource` and `PullRequestCell`.
+
+**The reading results.** The readers of the board flow return two models, so that no public method hands back a raw
+dictionary or a mapping:
+
+- [`BoardStates`](view/state/state.py) is the column of each ticket of the board, in the order of the records. Its
+  `entries` are [`StateEntry`](view/state/entry/entry.py) models, one `roadmap_id` and one `state` (a `TicketState`)
+  each. A second entry for the same ticket is refused (`SEBoardStatesDuplicateTicket`). `state_of` gives the state of a
+  ticket, or `None` when it has no entry, and `ticket_ids` gives the ids in their order.
+- [`LinkReading`](view/link/reading/reading.py) is the links read for the board, with the warnings of that reading. Its
+  `entries` are [`LinkEntry`](view/link/reading/entry/entry.py) models, one `roadmap_id` and one `link` (a `BoardLink`)
+  each, and a second entry for the same ticket is refused (`SELinkReadingDuplicateTicket`). `link_of` gives the link of
+  a ticket, or an empty `BoardLink` when it has no entry. Each warning is stripped, and an empty one is refused.
+
+> [!NOTE]
+> No public method of `view/` returns a `Dict` or a `Mapping`, nor a tuple that holds one. The screen builder reads
+> `BoardStates` and `LinkReading` through their methods only.
+
+**The `--json` document.** `BoardView` writes the screen with `model_dump(mode="json", by_alias=True)`, sorted by key and
+indented by two spaces. A short document, with one phase and one ticket, looks like this:
+
+```json
+{
+  "advice": [],
+  "data-age-s": null,
+  "phases": [
+    {
+      "roadmap-id": "P6",
+      "tickets": [
+        {
+          "assignee": null,
+          "blocked-by": [],
+          "link": {
+            "branch": null,
+            "cell": "none",
+            "checks-failed": 0,
+            "pull-request": null,
+            "worktree": null
+          },
+          "roadmap-id": "T6.03",
+          "state": "backlog",
+          "title": "The board in the terminal"
+        }
+      ],
+      "title": "Board, GitFlow and release"
+    }
+  ],
+  "project": "example",
+  "source": "files",
+  "tool": null,
+  "tool-unread": false,
+  "warnings": []
+}
+```
+
+> [!NOTE]
+> The models never log and never read a file: they raise their `SE` exception when a value is not valid. The classes
+> that build them are in [`module/board/view/`](../../../module/board/view/README.md).
+
 ## 🕸️ Code graph
 
 ![graphify graph of this folder](.graphify/graph.svg)
@@ -413,6 +525,26 @@ board/
 │   └── enums.py       # ChangeKind, ReleaseOutcome, ReleaseState
 ├── move/              # The outcome of a card move and the steps that move it
 │   └── enums.py       # BoardMoveOutcome, TicketStep
+├── view/              # The board screen, as the terminal and the --json option print it
+│   ├── link/          # BoardLink: the worktree, branch and pull request of a ticket
+│   │   ├── exception/ # The SEBoardLink errors
+│   │   └── link.py    # The link model
+│   ├── link/reading/  # LinkReading: the links of the board, with its warnings
+│   │   ├── entry/     # LinkEntry: the link of one ticket
+│   │   └── exception/ # The SEBoardLinkReading errors
+│   ├── phase/         # BoardPhaseBlock: one phase of the roadmap and its tickets
+│   │   ├── exception/ # The SEBoardPhaseBlock errors
+│   │   └── phase.py   # The phase model
+│   ├── state/         # BoardStates: the column of each ticket of the board
+│   │   ├── entry/     # StateEntry: the column of one ticket
+│   │   └── exception/ # The SEBoardStates errors
+│   ├── screen/        # BoardScreen: the whole board screen
+│   │   ├── exception/ # The SEBoardScreen errors
+│   │   └── screen.py  # The screen model
+│   ├── ticket/        # BoardTicketLine: one ticket of the screen
+│   │   ├── exception/ # The SEBoardTicketLine errors
+│   │   └── ticket.py  # The ticket model
+│   └── enums.py       # BoardDataSource, PullRequestCell
 ├── README.md          # This page
 └── __init__.py        # The package
 ```

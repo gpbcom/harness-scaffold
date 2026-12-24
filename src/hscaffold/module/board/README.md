@@ -20,6 +20,7 @@
 > **Status: partly built, in phase [P6](../../../../docs/specs/00-vision/roadmap/phases/07-p6-board-gitflow-and-release.md).**
 > T6.05 builds the branch verdicts (`hscaffold board branches`) and the prune (`hscaffold board prune`), T6.06
 > builds the release (`hscaffold release`), T6.01 builds the creation of the board (`hscaffold board create`), and
+> T6.03 builds the board in the terminal (`hscaffold board`), the flow [`view/`](view/), and
 > T6.07 builds the customer issue forms and the approval label of an agent's issue, with the models of
 > [`model/module/board/`](../../model/module/board/README.md), and T6.09 builds the claims of a ticket, the flow
 > [`claim/`](claim/) (take, hand over, release and release when idle), which the [`claim` command](../../command/claim.py) calls as `hscaffold claim take|handover|release|idle`, and T6.04 builds the publication of a branch with its automerge pull request, `hscaffold board publish`, in the folder [`publication/`](publication/). T6.02 builds the columns of the ticket states and the card moves of a ticket, which the ticket commands
@@ -32,6 +33,7 @@
 - [💼 Business logic](#-business-logic)
 - [⚙️ How it works](#️-how-it-works)
   - [How a card moves](#how-a-card-moves)
+  - [How the board is shown](#how-the-board-is-shown)
 - [🕸️ Code graph](#️-code-graph)
 - [📁 Structure](#-structure)
 - [🧪 Testing](#-testing)
@@ -665,6 +667,70 @@ into the development branch.
 > `ReleaseFlow` is a plain class that asks the other classes for each step. The suites run in `ReleaseSuites`, an
 > `AsyncRunnable` built by `ReleaseSuitesFactory`, and the writes are in `ReleaseDocuments`. The classes are in [`release/`](release/).
 
+### How the board is shown
+
+`hscaffold board` shows the board of the roadmap in the terminal (UC-F6-03, S-F6-01). The flow is [`BoardView`](view/view.py),
+and it reads the roadmap, the cache and, with `--sync` only, the board tool. It writes nothing that is tracked
+(BR-F6-02).
+
+```mermaid
+flowchart TD
+    command["hscaffold board, with --sync, --phase or --json"] --> view[BoardView.show]
+    view --> outline[BoardOutline: the phases, epics and tickets of the roadmap]
+    view --> cache[BoardCacheFile: the cache in the Git folder]
+    view -->|--sync only| sync[BoardSync: the tool's columns, written to the cache]
+    view --> states[TicketStateReader: a BoardStates, the column of each ticket]
+    states -->|no tool or no cache entry| files[The files and the repository]
+    view --> links[TicketLinkReader: a LinkReading, branch, worktree and pull request]
+    links -->|a code host is set up| host[GitHostAdapter: the pull request and its failed checks]
+    view --> advice[BoardAdvice: at most three lines]
+    view --> screen[BoardScreenBuilder: the phase blocks]
+    states --> screen
+    links --> screen
+    screen --> printed[BoardScreenView: the screen in the terminal]
+    screen -->|--json| json[BoardScreen as kebab-case JSON]
+```
+
+**How it runs, step by step:**
+
+1. **The roadmap.** `BoardOutline` reads the phase pages and the ticket graph. With no phase page the screen is empty
+   and the command exits `0`. A malformed roadmap prints the error and exits `1`.
+2. **The cache.** `BoardCacheFile` reads the cache, `<git-dir>/hscaffold/board-items.json`, which is never tracked. The
+   age of the screen is the age of that file. When the cache has entries, their columns are used.
+3. **The sync, the only write.** With `--sync` and a configured board tool, `BoardSync` reads the tool and rewrites the
+   cache in the Git folder (BR-F6-02). Without `--sync` the tool is never built or called (NFR-PERF-06). When the tool
+   cannot be read, the cache is shown and the screen is marked as not read.
+4. **The columns from the files (BR-F6-06).** With no tool, or no cache entry for a ticket, `TicketStateReader` gives a
+   `BoardStates`, one entry per ticket, with the first column that holds: **Done** when the ticket is merged; **In review** when its run is finished or complete;
+   **Running** when a run has started; **Planned** when a plan file exists; **Ready** when every ticket it waits for is
+   merged or finished; otherwise **Backlog**.
+5. **The links.** `TicketLinkReader` gives a `LinkReading`, one link per ticket with its warnings, and finds the branch and worktree of each ticket in Git. A project with a code host
+   asks the [Git host adapter](../../extension/adapter/git/host.py) for the pull request and its failed checks. When the
+   host is down, the cell is **unknown** and the screen says so. On plain Git there is no host, so the cell is
+   **plain-git** and the branch is shown, with no call made.
+6. **The advice.** `BoardAdvice` writes at most three lines, after the screen: the Ready tickets that the start rule
+   accepts, with the command to plan the first of them (BR-F5-08); the tickets in review whose checks failed; and the
+   merged tickets whose worktree is still there, with the command to free them.
+7. **The options.** `--phase` shows only one phase, and an unknown phase prints its line and exits `2`. `--json` prints
+   the screen as the document described in [the model README](../../model/module/board/README.md), in place of the
+   terminal screen.
+
+**The states of the screen** (S-F6-01):
+
+| State | When | What is shown |
+| --- | --- | --- |
+| Loading | `--sync` reads the tool | The line `Syncing the board with <tool>...`, then the screen |
+| Empty | The roadmap has no phase page | The line that says to add one, then `hscaffold board create` |
+| Partial | The tool or the host cannot be read | The cache with its age, a warning, and `PR unknown` in the cells |
+| Error | No cache, no tool and no roadmap | The line that the board cannot be read, and exit `1` |
+
+> [!NOTE]
+> The classes are in [`view/`](view/): `BoardView` in `view.py`, the state, link, sync, advice and screen builders in
+> their sub-folders. The state and link readers return the models `BoardStates` and `LinkReading` of
+> [the model README](../../model/module/board/README.md), never a dictionary: the screen builder reads them through
+> `state_of`, `link_of` and `ticket_ids`, and a blocker is listed while its `state_of` is not done. The terminal screen is printed by `BoardScreenView` in
+> [`core/terminal/output/view/board/`](../../core/terminal/output/view/board/board.py).
+
 ## 🕸️ Code graph
 
 ![graphify graph of this folder](.graphify/graph.svg)
@@ -725,6 +791,13 @@ board/
 │   ├── exception/     # The SEPublication errors
 │   └── publication.py # BranchPublication: push, pull request, automerge label and automerge
 ├── release/           # ReleaseFlow: the release, its suites, its reports and its documents, one entity per folder
+├── view/              # The board in the terminal: BoardView, one entity per folder
+│   ├── advice/        # BoardAdvice: the advice lines under the screen, at most three
+│   ├── link/          # TicketLinkReader: a LinkReading, the branch, worktree and pull request of each ticket
+│   ├── screen/        # BoardScreenBuilder: the phase blocks of the screen
+│   ├── state/         # TicketStateReader: a BoardStates, the column of each ticket, from the cache or the files
+│   ├── sync/          # BoardSync: reads the tool and rewrites the cache, the only write
+│   └── view.py        # BoardView: the flow of hscaffold board
 ├── README.md          # This page
 └── __init__.py        # The package
 ```

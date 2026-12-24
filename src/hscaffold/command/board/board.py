@@ -12,6 +12,7 @@ from hscaffold.command.board.branches import BranchesCommand
 from hscaffold.command.board.create import CreateCommand
 from hscaffold.command.board.publish import PublishCommand
 from hscaffold.command.board.release import ReleaseCommand
+from hscaffold.command.board.show.show import ShowCommand
 from hscaffold.command.lifecycle.lifecycle import LifecycleCommand
 
 
@@ -25,11 +26,12 @@ class BoardCommand(LifecycleCommand):
         create (CreateCommand): The command class of ``create``.
         publish (PublishCommand): The command class of ``publish``.
         release (ReleaseCommand): The command class of the top-level ``release``.
+        show (ShowCommand): The command class of ``board`` with no sub-command.
         logger (Logger): Logger instance.
     """
 
     NAME: ClassVar[str] = "board"
-    HELP: ClassVar[str] = "Give each branch its verdict, and delete the ones that are done."
+    HELP: ClassVar[str] = "Show the board, give each branch its verdict, and delete the ones that are done."
 
     def __init__(self, logger: Optional[Logger] = None) -> None:
         """Create the command.
@@ -43,6 +45,7 @@ class BoardCommand(LifecycleCommand):
         self.create = CreateCommand()
         self.publish = PublishCommand()
         self.release = ReleaseCommand()
+        self.show = ShowCommand()
 
     ############################
     # Publicly Exposed Methods #
@@ -63,7 +66,8 @@ class BoardCommand(LifecycleCommand):
             app (typer.Typer): The application.
         """
         self.release.register(app)
-        group = typer.Typer(name=self.NAME, help=self.HELP, no_args_is_help=True)
+        group = typer.Typer(name=self.NAME, help=self.HELP, no_args_is_help=False)
+        self.show.register(group)
         self.branches.register(group)
         self.create.register(group)
         self.publish.register(group)

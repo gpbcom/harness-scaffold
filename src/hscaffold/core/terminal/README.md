@@ -228,6 +228,39 @@ The steps follow a run: the logs are set up, a command runs and reports, then th
 > `HscaffoldCommand.main` in [`command/`](../../command/hscaffold.py) builds the `SecretMask`, configures
 > `LogSetup` with it, and runs the Typer application through `ErrorReport.guard`, so the command line uses all three.
 
+### The board screen
+
+`hscaffold board` prints its screen through [`BoardScreenView`](output/view/board/board.py), a `TerminalView` of the
+`BoardScreen` model (S-F6-01). The view is the only place that knows the look of a column, and it asks the console for
+its mode: rich or plain, and the width of the terminal (`ModeProbe`).
+
+Each column of a phase has an icon, a name and a plain word, and a colour role (REQ-T09-07):
+
+| Column | Icon | Name | Plain word | Colour role |
+| --- | --- | --- | --- | --- |
+| Backlog | 📥 | Backlog | `backlog` | muted |
+| Ready | 🟢 | Ready | `ready` | success |
+| Planned | 📋 | Planned | `planned` | information |
+| Running | 🔄 | Running | `running` | running |
+| In review | 👀 | In review | `review` | warning |
+| Done | 🏁 | Done | `done` | success |
+
+- **Rich mode.** The columns Backlog, Ready and Done are drawn on one line each, with their ticket ids (a Backlog ticket
+  shows what it waits for). The other columns list one ticket per line, with its title.
+- **Plain mode.** When the output is not a rich terminal, there are no icons, and each ticket is one line that starts
+  with the plain word of its column, then the ticket id and the title. Nothing is drawn with colour, so the output can be
+  read by a script or a log.
+- **Narrow terminals.** Below 80 columns (`WIDE_COLS_MIN`), a ticket title is cut to 24 columns (`TITLE_COLS_MAX`) and the
+  details of the ticket go on a second line, indented: its assignee, its pull request or its cell (`PR unknown`, or the
+  branch on plain Git), its worktree and the tickets it waits for. Lines are wrapped at the width of the terminal and
+  never wider than 100 columns (`LINE_COLS_MAX`).
+- **Notices and advice.** The header comes first, then the notices (no tool, an unread tool, the warnings of the
+  screen), the phases and, after a blank line, the advice lines, each with the next-step mark.
+
+> [!NOTE]
+> The header gives the project, the tool, how fresh the data is (`age_text` writes `2 min`, `1 day` and so on), and the
+> running and in-review counts. A project with no tool says that the columns come from the files.
+
 ## 🕸️ Code graph
 
 ![graphify graph of terminal](.graphify/graph.svg)
@@ -262,6 +295,7 @@ src/hscaffold/core/terminal/
 │   ├── table/        # table.py: SummaryTable, the answers and the files to write, before a write
 │   ├── theme/        # theme.py: Theme (the rich theme, emoji and markers); enums.py: LineKind and ThemeRole
 │   └── view/         # view.py: TerminalView, the generic base of the screens that print one model
+│       └── board/    # board.py: BoardScreenView, the board screen of hscaffold board
 ├── progress/         # The long steps and the progress report
 │   ├── enums.py      # StepState: pending, running, done, failed or skipped
 │   ├── progress.py   # ProgressTracker: the steps and their live line

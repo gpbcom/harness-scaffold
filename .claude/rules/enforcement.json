@@ -1305,6 +1305,11 @@
    },
    {
     "kind": "test",
+    "path": "tests/harness/ticket_tree/fixer_files/test_ticket_tree_fixer_files.py",
+    "what": "the __init__.py of each new folder a task was given a file in, and of each new folder above it in the same chain, is added to that task with its hand-off; the marker of a new folder another task has a file in stays that task's, and a new file that is no marker in such a folder is still refused (L-171)"
+   },
+   {
+    "kind": "test",
     "path": "tests/harness/workflows/blockers/test_fixer_new_files.py",
     "what": "a fixer is told it may add files under its task's folders and nothing else; a path integrate added goes to its task in the next fix round; a refused path is logged with its reason"
    },

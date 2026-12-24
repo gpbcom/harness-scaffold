@@ -170,6 +170,7 @@ happened, so that each problem is closed once and never met twice
 | [L-168](#l-168) | 2026-12-23 | The plan check refused a plan past 99 tasks | 🟢 Closed |
 | [L-169](#l-169) | 2026-12-23 | The Python test job's 20-minute limit cut a passing run | 🟢 Closed |
 | [L-170](#l-170) | 2026-12-24 | A blocked file was adopted under its worker worktree path | 🟢 Closed |
+| [L-171](#l-171) | 2026-12-24 | A task given files in new folders was refused their package markers | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -2489,4 +2490,28 @@ happened, so that each problem is closed once and never met twice
   WORKER_TREE regex having read that case right, and is kept as a guard; tests/harness and tests/convention pass.
 - **Test:** `tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt.py`,
   `tests/harness/workflows/routing/test_routing_cases.py`
+- **Rule:** [TKT-19](../../.claude/rules/tickets.md#tkt-19)
+
+### <a id="l-171"></a>L-171: A task given files in new folders was refused their package markers
+
+- **Status:** 🟢 Closed
+- **Seen:** T7.05, run wf_cdc65427-b9e, task K84
+- **What happened:** K84 was blocked by comment/comment.py and comment/exception/comment_resource_exceptions.py, which
+  no task owned, both in new folders of src/hscaffold/model/extension/adapter/pm/github/. ticket_tree.py adopt gave it
+  those two files and K84 ran again, handing off seven files, but integrate applied nothing: comment/__init__.py and
+  comment/exception/__init__.py were refused as new paths outside the folders of K84. The workflow adopted the two
+  markers too and ran K84 a third time from scratch, a whole sonnet run wasted.
+- **Cause:** TaskScope.judge adds a new path to a task only when the deepest folder above it that exists on the worker's
+  base tree is a folder of the task. For a file in a new folder that deepest folder is the existing parent above the new
+  chain, never a folder of the task, so the __init__.py that Python needs in each new folder was refused, while adopt
+  had given only the files the worker named.
+- **Fix:** TaskScope.judge gives a new __init__.py whose folder is absent from the worker's base tree to the task with a
+  file in that folder, or, when no other task of the plan has one there, in a folder below it that the same new chain
+  creates; a marker of a new folder another task has a file in is refused with that task as its owner, and every other
+  new path is judged as before. Proof: test_the_package_markers_of_the_new_folders_of_a_task_s_files_are_added_to_it and
+  test_the_package_marker_of_a_new_folder_another_task_has_a_file_in_stays_that_task_s of
+  test_ticket_tree_fixer_files.py fail on origin/develop and pass with the fix; a new file that is no marker in such a
+  folder, and markers of an existing folder or of a new folder outside the task's, are still refused;
+  tests/harness/ticket_tree, tests/harness/workflows/blockers and tests/convention pass.
+- **Test:** `tests/harness/ticket_tree/fixer_files/test_ticket_tree_fixer_files.py`
 - **Rule:** [TKT-19](../../.claude/rules/tickets.md#tkt-19)

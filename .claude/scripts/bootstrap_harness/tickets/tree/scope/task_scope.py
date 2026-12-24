@@ -25,6 +25,7 @@ class TaskScope:
         FIX_PREFIX (str): What starts the ID of a fix task the workflow made of several tasks (``FIX-K01+K02``).
         FIX_JOIN (str): What joins their IDs.
         NEW_STATUSES (str): The ``git diff --name-status`` letters whose last path is new in the ticket.
+        MARKER (str): The name of the file that makes a folder a Python package.
         git (TicketGit): Runs git.
         states (TicketStates): Reads the tickets' states and folders.
         reader (PlanReader): Reads the task graph of a ``PLAN.md``.
@@ -40,6 +41,13 @@ class TaskScope:
           does not list is added to it when it is new in the ticket (absent from the tree the worker started from),
           no other task of the plan and no other open ticket holds it, and the deepest folder above it that exists
           there is the folder of one of the task's files: that folder itself, or a new sub-folder of it.
+        - **The package marker of a new folder a task has a file in is the task's** (TKT-19, T7.05): K84 of T7.05 was
+          given two files in new folders by ``adopt``, and its hand-off was refused as a whole for the ``__init__.py``
+          of each, new paths outside its folders, so that it ran a third time once they were adopted too. A new
+          ``__init__.py`` whose folder is absent from the tree the worker started from is added to the task that has a
+          file in that folder, or else, when no other task of the plan has one there, in a folder below it that the
+          same new chain creates. Any other new path, or a marker of a folder that exists, is judged as before, and a
+          marker of a new folder another task has a file in stays that task's: refused with it as its owner.
         - **An existing file another task of the plan owns is sent to that task, and the rest is applied** (L-69):
           T0.09's K16 changed 42 snapshots of K17 with its fix, and the whole hand-off was refused twice, its correct
           fix lost. The owner's file was there before, so nothing applied can need it to load.
@@ -67,6 +75,7 @@ class TaskScope:
     FIX_PREFIX: ClassVar[str] = "FIX-"
     FIX_JOIN: ClassVar[str] = "+"
     NEW_STATUSES: ClassVar[str] = "ACR"
+    MARKER: ClassVar[str] = "__init__.py"
 
     def __init__(
         self,
@@ -175,6 +184,54 @@ class TaskScope:
             if str(parent) in existing:
                 return str(parent)
         return ""
+
+    def _marks(self, name: str, existing: Set[str], task: JsonTypes.Object, below: bool) -> bool:
+        """Tell whether a path is the package marker of a new folder that holds a file of a task.
+
+        Args:
+            name (str): The new path.
+            existing (Set[str]): The folders of the tree the worker started from.
+            task (JsonTypes.Object): The task.
+            below (bool): Whether a file in a folder below the marker's counts too.
+
+        Returns:
+            bool: True when ``name`` is an ``__init__.py`` whose folder is new, and that folder, or with ``below`` one
+                of its sub-folders, is a folder of ``task``.
+        """
+        self.logger.debug("Marks: name %s, below %s.", name, below)
+        path = PurePosixPath(name)
+        folder = str(path.parent)
+        if path.name != self.MARKER or folder in ("", ".") or folder in existing:
+            return False
+        folders = self._folders(task)
+        return folder in folders or (below and any(entry.startswith(folder + "/") for entry in folders))
+
+    def _marker_task(
+        self, name: str, existing: Set[str], mine: List[JsonTypes.Object], others: List[JsonTypes.Object]
+    ) -> Optional[JsonTypes.Object]:
+        """Return the task of the plan a new package marker belongs to, when it is the marker of a new folder.
+
+        Args:
+            name (str): The new path.
+            existing (Set[str]): The folders of the tree the worker started from.
+            mine (List[JsonTypes.Object]): The tasks the hand-off is for.
+            others (List[JsonTypes.Object]): The other tasks of the plan.
+
+        Returns:
+            Optional[JsonTypes.Object]: A task of ``mine`` with a file in the marker's folder, else a task of
+                ``others`` with one there, else a task of ``mine`` with a file in a folder below it, else none.
+        """
+        found = next(
+            (
+                item
+                for group, below in ((mine, False), (others, False), (mine, True))
+                for item in group
+                if self._marks(name, existing, item, below)
+            ),
+            None,
+        )
+        self.logger.debug("Marker task of %s: %s.", name, found.get("id") if found else "none")
+        return found
 
     def _guard_reason(self, kind: str, task: str) -> str:
         """Return why a guard test no task owns is not given to a task, nor changed by its hand-off.
@@ -314,6 +371,13 @@ class TaskScope:
                 existing = self._existing_folders(top, base_tree)
             folder = self._deepest_existing(name, existing)
             home = next((item for item in mine if folder in self._folders(item)), None)
+            if home is None:
+                home = self._marker_task(name, existing, mine, others)
+            if home is not None and home not in mine:
+                keeper = str(home.get("id"))
+                verdict.refused[name] = keeper
+                verdict.reasons[name] = f"the package marker of a new folder of {keeper}, not of {task} (TKT-19)"
+                continue
             if home is None:
                 verdict.refused[name] = ""
                 verdict.reasons[name] = f"a new path outside the folders of {task} (TKT-19)"

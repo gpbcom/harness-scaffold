@@ -23,7 +23,7 @@
 > T6.03 builds the board in the terminal (`hscaffold board`), the flow [`view/`](view/), and
 > T6.07 builds the customer issue forms and the approval label of an agent's issue, with the models of
 > [`model/module/board/`](../../model/module/board/README.md), and T6.09 builds the claims of a ticket, the flow
-> [`claim/`](claim/) (take, hand over, release and release when idle), which the [`claim` command](../../command/claim.py) calls as `hscaffold claim take|handover|release|idle`, and T6.04 builds the publication of a branch with its automerge pull request, `hscaffold board publish`, in the folder [`publication/`](publication/). T6.14 builds the waiting moves of a card, in [`move/waiting/`](move/waiting/waiting.py) and [`move/pace/`](move/pace/pace.py), and `hscaffold board sync [--dry-run]`, in [`sync/`](sync/sync.py), which the [`sync` command](../../command/board/sync/sync.py) calls. T6.02 builds the columns of the ticket states and the card moves of a ticket, which the ticket commands
+> [`claim/`](claim/) (take, hand over, release and release when idle), which the [`claim` command](../../command/claim.py) calls as `hscaffold claim take|handover|release|idle`, and T6.04 builds the publication of a branch with its automerge pull request, `hscaffold board publish`, in the folder [`publication/`](publication/). T6.14 builds the waiting moves of a card, in [`move/waiting/`](move/waiting/waiting.py) and [`move/pace/`](move/pace/pace.py), and `hscaffold board sync [--dry-run]`, in [`sync/`](sync/sync.py), which the [`sync` command](../../command/board/sync/sync.py) calls. T6.12 builds who works on what, `hscaffold board --team`, in [`activity/`](activity/activity.py). T6.02 builds the columns of the ticket states and the card moves of a ticket, which the ticket commands
 > call once T5.24 is released, and the other tickets of P6 (the work in progress) are still to come, in the sprints S17 and S18. What the adapters
 > those tickets will call can do today is listed in the overview.
 
@@ -34,6 +34,7 @@
 - [⚙️ How it works](#️-how-it-works)
   - [How a card moves](#how-a-card-moves)
   - [How the board is shown](#how-the-board-is-shown)
+  - [How the team screen is built](#how-the-team-screen-is-built)
 - [🕸️ Code graph](#️-code-graph)
 - [📁 Structure](#-structure)
 - [🧪 Testing](#-testing)
@@ -68,7 +69,7 @@ The planned paths are those of the roadmap, and each ticket's plan may name them
 | --- | --- | --- | --- |
 | T6.02 | The six ticket states mapped to columns, the first column of a new item, the local cache of the board, and the moves the ticket commands make at each step | `module/board/column/`, `module/board/move/`, `module/ticket/run/` | [UC-F6-02](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-02-move-a-card-as-its-ticket-progresses.md), [FL-F6-01](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/flows/fl-f6-01-a-ticket-from-backlog-to-done.md), [BR-F6-06](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-06-columns-map-to-each-tool-s-own-states.md) |
 | T6.03 | `hscaffold board`: the board in the terminal, with each ticket's worktree and pull request, and a plain form for CI | `module/board/view/`, `core/terminal/output/view/board/`, `command/board/show.py` | [UC-F6-03](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-03-show-the-board-in-the-terminal.md), [S-F6-01](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/screens/s-f6-01-board-in-the-terminal.md) |
-| T6.12 | Everyone's work in progress: each person, their claimed tickets and pull requests | `module/board/work/in/progress/` | [UC-F9-07](../../../../docs/specs/02-functional/f09-team-collaboration/use-cases/uc-f9-07-see-everyone-s-work-in-progress.md), [S-F9-01](../../../../docs/specs/02-functional/f09-team-collaboration/README.md) |
+| T6.12 | Everyone's work in progress: each person, their claimed tickets and pull requests | `module/board/activity/` | [UC-F9-07](../../../../docs/specs/02-functional/f09-team-collaboration/use-cases/uc-f9-07-see-everyone-s-work-in-progress.md), [S-F9-01](../../../../docs/specs/02-functional/f09-team-collaboration/README.md) |
 
 The other tickets of P6 land in other folders: T6.08, T6.10, T6.11 (people, start rule and approvals) in `core/config/`,
 `module/ticket/` and the adapters, T6.13 (a skill per command) in `engine/managed/`, T6.15 in `module/rule/`, and T6.16 (the
@@ -795,6 +796,66 @@ flowchart TD
 > `state_of`, `link_of` and `ticket_ids`, and a blocker is listed while its `state_of` is not done. The terminal screen is printed by `BoardScreenView` in
 > [`core/terminal/output/view/board/`](../../core/terminal/output/view/board/board.py).
 
+### How the team screen is built
+
+`hscaffold board --team` shows who works on what (UC-F9-07, S-F9-01). `--person <id>` shows one person and implies
+`--team`. The flow is [`TeamActivityView`](activity/activity.py). It reuses the board for everything the board already
+reads, so the two screens never disagree about a ticket's column. It writes nothing that is tracked: nothing is claimed,
+moved or approved (BR-F6-02).
+
+```mermaid
+flowchart TD
+    command["hscaffold board, with --team, --person, --sync, --phase or --json"] --> entry[TeamActivityView.entry]
+    entry -->|no --team and no --person| board[BoardView.entry: the board, as before]
+    entry -->|--team or --person| show[TeamActivityView.show]
+    show -->|no team section in harness.yaml| board
+    show -->|unknown person| refused["The line No person, exit 2"]
+    show --> screen[BoardView.screen: the board screen, read but not printed]
+    screen -->|no cache and no tool| failed["The line the board cannot be read, exit 1"]
+    show --> people[ActivityScreenBuilder.people: one block per active person]
+    show --> approvals[WaitingApprovals.lines: the plans and pushes awaiting an approval]
+    show --> start[UnclaimedTickets.tickets: Ready, unassigned, accepted by the start rule]
+    people --> model[ActivityScreen]
+    approvals --> model
+    start --> model
+    model -->|--json| json[ActivityScreen as kebab-case JSON]
+    model -->|otherwise| printed[ActivityScreenView: rich, plain or narrow]
+```
+
+**How it runs, step by step:**
+
+1. **The options.** `TeamActivityView.entry` is called by the command. Without `--team` and `--person` the board is shown
+   as before, through `BoardView.entry`. A project with no `team` section in `harness.yaml` gets the board and the line
+   that no people are named.
+2. **The screen.** `show` calls `BoardView.screen()`, which reads the roadmap, the cache or the tool, the links and the
+   advice, and builds the board screen without printing it. `--sync` and `--phase` mean the same as for the board. With
+   neither the cache nor the tool, the error line is printed and the command exits `1`.
+3. **The people.** `ActivityScreenBuilder.people` takes the live claims of the `ClaimRegister`, skips the done tickets,
+   and makes one block per active person, in the order of `team.people`. Each ticket carries the age of its claim. The
+   idle time left is shown only for a claim that can go idle: not in review, with no pull request, with the idle rule on,
+   and after half of the idle days have passed
+   ([BR-F9-07](../../../../docs/specs/02-functional/f09-team-collaboration/business-rules/br-f9-07-a-claim-left-idle-is-released-after-a-set-time.md)).
+   A claim held by an account that is no active person goes to the unknown lines, with its account
+   ([BR-F9-01](../../../../docs/specs/02-functional/f09-team-collaboration/business-rules/br-f9-01-one-person-per-ticket-at-a-time.md)).
+4. **The approvals.** `WaitingApprovals.lines` reads the plan file of each ticket that is not done. An unapproved plan
+   waits for a plan approval. An approved plan whose push line says it awaits a code review waits for a push approval.
+   The roles that may approve come from `team.approvers`, and the active people who hold one of them are listed
+   ([BR-F9-02](../../../../docs/specs/02-functional/f09-team-collaboration/business-rules/br-f9-02-only-the-people-named-for-an-approval-may-give-it.md)).
+   The reader never looks at who runs the command.
+5. **The unclaimed tickets.** `UnclaimedTickets.tickets` lists the Ready tickets with no assignee that the start rule
+   accepts. The rule is built from a copy of the configuration with no team, so the team condition is dropped and the
+   rule judges without writing anything
+   ([BR-F9-04](../../../../docs/specs/02-functional/f09-team-collaboration/business-rules/br-f9-04-the-start-rule-holds-across-every-person-s-open-tickets.md)).
+6. **The output.** The steps above build an `ActivityScreen`. `--json` prints it as kebab-case JSON. Otherwise
+   `ActivityScreenView` prints it, in the rich, plain or narrow form described in
+   [the terminal README](../../core/terminal/README.md). The command exits `0` once the screen is printed.
+
+> [!NOTE]
+> The classes are in [`activity/`](activity/): `TeamActivityView` in `activity.py`, the builder in
+> [`activity/screen/`](activity/screen/screen.py), the approvals in [`activity/approval/`](activity/approval/approval.py)
+> and the unclaimed tickets in [`activity/start/`](activity/start/start.py). They return the models of
+> [the model README](../../model/module/board/README.md), never a dictionary.
+
 ## 🕸️ Code graph
 
 ![graphify graph of this folder](.graphify/graph.svg)
@@ -809,6 +870,11 @@ The command that redraws it: `python3 .claude/scripts/docs/readmes.py graph --fo
 ```text
 board/
 ├── .graphify/         # The graph of this folder
+├── activity/          # Who works on what, the flow of board --team
+│   ├── approval/      # WaitingApprovals: the plans and pushes awaiting an approval, with who may give it
+│   ├── screen/        # ActivityScreenBuilder: the claimed tickets grouped by active person
+│   ├── start/         # UnclaimedTickets: the Ready tickets with no assignee that the start rule accepts
+│   └── activity.py    # TeamActivityView: the flow behind board --team and --person
 ├── branch/            # The branch verdicts and the prune, one entity per folder
 │   ├── backup/        # BranchBackup: the bundle written before a deletion
 │   ├── exception/     # The SEBranch errors of the branch verdicts

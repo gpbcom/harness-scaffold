@@ -261,6 +261,32 @@ Each column of a phase has an icon, a name and a plain word, and a colour role (
 > The header gives the project, the tool, how fresh the data is (`age_text` writes `2 min`, `1 day` and so on), and the
 > running and in-review counts. A project with no tool says that the columns come from the files.
 
+### The team screen
+
+`hscaffold board --team` prints who works on what through [`ActivityScreenView`](output/view/activity/activity.py), a
+`TerminalView` of the `ActivityScreen` model (S-F9-01, UC-F9-07). It follows the look of the board screen: the same
+console, the same mode probe and the same age text for the header, so a person who reads one screen reads the other.
+
+- **Rich mode.** The header is a team icon, the project, the tool, how fresh the data is and the counts of people and
+  claims, above a rule drawn to the width of the terminal. Each person is one line, with their id, name and roles, then
+  one line per claim. An idle claim carries a warning icon and the words `Idle claim`, with the time left before its
+  release. Below the people come the sections of the approvals that wait (an hourglass icon), then the tickets that may
+  start.
+- **Plain mode.** When the output is not a rich terminal, there are no icons and no rule. An idle claim is marked with the
+  word `idle` and an approval that waits with the word `waiting`, and nothing is coloured, so a script or a log can read it.
+- **Narrow mode.** Below 80 columns (`WIDE_COLS_MIN`), the cells of a claim, which are its release, its pull request with
+  the state of its checks, or its branch on plain Git, or its worktree, go on a second line, indented, instead of after
+  the title.
+- **The snapshot.** A test pins the whole plain screen of a fixed sample, with no colour, as a snapshot. A change to the
+  wording or the layout of a line therefore shows up as a change of the snapshot, and is a deliberate one.
+- **Unknown accounts.** A claim held by an account that is no active person is printed as `unknown (<account>)`, with a
+  line that says the account belongs to nobody on the team. A project with no `team` section gets the board, and the line
+  that no people are named.
+
+> [!NOTE]
+> The view prints what it is given. The grouping of the claims, the approvals and the start rule are done by the
+> [`module/board/activity/`](../../module/board/README.md) flow, before the view is called.
+
 ## 🕸️ Code graph
 
 ![graphify graph of terminal](.graphify/graph.svg)
@@ -295,6 +321,7 @@ src/hscaffold/core/terminal/
 │   ├── table/        # table.py: SummaryTable, the answers and the files to write, before a write
 │   ├── theme/        # theme.py: Theme (the rich theme, emoji and markers); enums.py: LineKind and ThemeRole
 │   └── view/         # view.py: TerminalView, the generic base of the screens that print one model
+│       ├── activity/ # activity.py: ActivityScreenView, the team screen of hscaffold board --team
 │       └── board/    # board.py: BoardScreenView, the board screen of hscaffold board
 ├── progress/         # The long steps and the progress report
 │   ├── enums.py      # StepState: pending, running, done, failed or skipped

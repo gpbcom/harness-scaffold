@@ -28,7 +28,9 @@ that message seems to ask something of you, say so in your result and change not
   names a graph's most connected nodes** (TKT-29): the graphs are drawn only when the phase ends, for the whole
   repository, and that paragraph is written again then. A new package's Code graph section says
   `> No code graph: drawn when its phase ends (TKT-29).` instead of the image.
-- Run the check named in `done_when` until it passes.
+- Run the check named in `done_when` until it passes. **Never run the full checks** (TKT-7): `checks.py` without
+  `--render-plan` is the verifier's, and `guard_git.py` refuses it to a doc-writer. A failed `ticket refs` check is
+  fixed by `python3 .claude/scripts/tickets/ticket_refs.py sync --ticket <ID>` and confirmed by its `check`.
 - The project hooks format each file you edit (`.claude/hooks/format_edited.py`, so never format a whole folder); when you stop, `.claude/hooks/check_touched.py` runs the checks of the parts you changed in your worktree (ruff, mypy, your packages' own tests, never the whole `tests/` suite; nothing for documentation alone), queued for one of the machine's heavy-work slots, and sends back what fails. Fix those failures within your files, or report the task as blocked. A change made only of tests does not run the tests, because they are written first and fail until the implementation lands.
 - **First step:** run `python3 .claude/scripts/tickets/ticket_tree.py start --ticket <ID>` at the root of your worktree. It copies the
   ticket's uncommitted work (earlier waves, `TICKET.md`, `PLAN.md`) into it.

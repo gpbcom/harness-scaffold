@@ -578,6 +578,26 @@
     "kind": "test",
     "path": "tests/harness/wiring/steps/test_step_records.py",
     "what": "every step of a run records its model and reasoning level (REQ-T06-18)"
+   },
+   {
+    "kind": "hook",
+    "path": ".claude/hooks/guard_git.py",
+    "what": "refuses to a scribe, doc-writer, explainer or ticket-writer a run of checks.py without --render-plan or --page (ChecksGuard): a document's fixer never runs the full checks (L-174)"
+   },
+   {
+    "kind": "workflow",
+    "path": ".claude/workflows/ticket-run.js",
+    "what": "a document's fixer is given the fixed command of its failure (ticket_refs.py sync for ticket refs, checks.py --render-plan for plan view) and told to run only it and the document's check"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/checks/guard/test_checks_guard.py",
+    "what": "guard_git.py denies the full checks.py to a document agent, the command the T7.05 scribe ran included, and lets its fixed commands, the verifier, the runner and the main session run (L-174)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/plan_fixes/test_ticket_refs_fixes.py",
+    "what": "the scribe of a failed ticket refs is given ticket_refs.py sync and its check, and every document fixer is told never to run the full checks (L-174)"
    }
   ],
   "TKT-8": [

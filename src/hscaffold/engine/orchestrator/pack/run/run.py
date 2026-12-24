@@ -6,10 +6,13 @@ from typing import Dict, List, Mapping, Optional
 
 # First-party imports
 from hscaffold.core.runnable.asynchronous import AsyncRunnable
+from hscaffold.engine.orchestrator.pack.check.capability.capability import PackCapabilityCheck
 from hscaffold.engine.orchestrator.pack.exception import SEWorkflowPackStepUnperformed
 from hscaffold.engine.orchestrator.pack.kind.performer import StepPerformer
+from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.model.engine.orchestrator.pack.enums import StepKind
 from hscaffold.model.engine.orchestrator.pack.pack import WorkflowPack
+from hscaffold.model.extension.adapter.ai.lack.lack import Lack
 
 
 class WorkflowPackRun(AsyncRunnable):
@@ -18,23 +21,33 @@ class WorkflowPackRun(AsyncRunnable):
     Attributes:
         pack (WorkflowPack): The pack whose steps run.
         performers (Dict[StepKind, StepPerformer]): A copy of the performers, by step kind.
+        adapter (Optional[AiToolAdapter]): The adapter of the AI coding tool, when one is given.
+        lacks (List[Lack]): What the pack needs and the tool lacks, empty until ``initialize``.
         done (List[str]): The names of the steps performed, in order.
         logger (Logger): Logger instance.
     """
 
     def __init__(
-        self, pack: WorkflowPack, performers: Mapping[StepKind, StepPerformer], logger: Optional[Logger] = None
+        self,
+        pack: WorkflowPack,
+        performers: Mapping[StepKind, StepPerformer],
+        adapter: Optional[AiToolAdapter] = None,
+        logger: Optional[Logger] = None,
     ) -> None:
         """Create the run.
 
         Args:
             pack (WorkflowPack): The pack whose steps run.
             performers (Mapping[StepKind, StepPerformer]): The performer of each step kind.
+            adapter (Optional[AiToolAdapter]): The adapter of the AI coding tool the pack runs on. Without one,
+                no capability is checked.
             logger (Optional[Logger]): Logger to use. A logger named after the module is created when omitted.
         """
         super().__init__()
         self.pack = pack
         self.performers: Dict[StepKind, StepPerformer] = dict(performers)
+        self.adapter = adapter
+        self.lacks: List[Lack] = []
         self.done: List[str] = []
         self.logger = logger if logger else getLogger(__name__)
 
@@ -43,10 +56,11 @@ class WorkflowPackRun(AsyncRunnable):
     ############################
 
     async def initialize(self) -> None:
-        """Check that every step kind of the pack has a performer, before anything is performed.
+        """Check the performers, then the tool when there is an adapter, before anything is performed.
 
         Raises:
             SEWorkflowPackStepUnperformed: If a kind of the pack has no performer.
+            SEWorkflowPackCheckHeadlessMissing: If the pack needs a headless mode that the tool of the adapter lacks.
         """
         for kind in self.pack.kinds():
             if kind not in self.performers:
@@ -56,6 +70,9 @@ class WorkflowPackRun(AsyncRunnable):
                     "Must give a performer for each step kind of the pack.",
                 )
         self.logger.debug("Every step kind of the pack %s has a performer.", self.pack.name)
+        if self.adapter is not None:
+            self.lacks = PackCapabilityCheck(self.adapter).ensure_startable(self.pack)
+            self.logger.info("The pack %s runs with %d lacks of its tool.", self.pack.name, len(self.lacks))
 
     async def run(self) -> None:
         """Perform each step of the pack in order, stopping at the first one that fails."""

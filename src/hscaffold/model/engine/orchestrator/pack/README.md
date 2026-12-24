@@ -20,6 +20,8 @@
 > engine knows, with their exceptions. The shipped `default` pack is in `conf/app.yaml` (`workflow-pack`), and the run
 > that executes a pack is in [`engine/orchestrator/pack/`](../../../../engine/orchestrator/pack/). The
 > `orchestrator.workflow` key of `harness.yaml` names the pack a project's tickets run.
+> T5.17 adds `PackWordFinding` (`finding/`), one occurrence of a provider, AI coding tool or model word found in a pack,
+> with its exceptions. The check that finds them is in [`engine/orchestrator/pack/check/`](../../../../engine/orchestrator/pack/check/).
 
 ## 📑 Table of contents
 
@@ -54,7 +56,8 @@ which reads these models, is in `engine/orchestrator/pack/`.
   See [`pack.py`](pack.py).
 - **A pack names no provider, tool or model (BR-F5-13).** A step asks for an agent kind, a tier, a reasoning level and
   the capabilities its AI tool must offer, never for a named product. Which AI tool runs a step is the `routing` of the
-  project's configuration, read by the adapters ([`core/config/`](../../../../core/config/README.md)).
+  project's configuration, read by the adapters ([`core/config/`](../../../../core/config/README.md)). The check of the packs
+  refuses a word of that kind, and each word it finds is a `PackWordFinding`, with its pack, line and word.
 - **Unknown keys are refused.** A typo in a pack is an error, not a silent default, so a pack says exactly what it does.
 - **A step that runs no agent sets no agent field.** A `run-gate` step holding a `tier` or a list of `tools` is refused,
   because such a field would do nothing and would suggest that it does.
@@ -99,6 +102,11 @@ classDiagram
         run-gate
         stop-for-person
         commit-and-publish
+    }
+    class PackWordFinding {
+        +pack str
+        +line int
+        +word str
     }
     class SEInvalidWorkflowPackException
     class SEInvalidWorkflowStepException
@@ -150,6 +158,12 @@ classDiagram
    raises `SEWorkflowPackRemovesControl`, which names the step to add.
 8. **The engine range is read, never run.** `engine_range()` returns the `EngineRange` of the pack, so that the engine can
    refuse a pack built for another engine version.
+9. **A finding names one word of a pack.** `PackWordFinding` ([`finding/finding.py`](finding/finding.py)) is a frozen
+   model of three fields: the name of the pack (`pack`), the line the word is on, counted from 1 (`line`, at least
+   `LINE_MIN`), and the word (`word`), stored in lower case. A blank pack name or word, and a line that is a boolean, not
+   an integer or below 1, is refused with `SEPackWordFindingInvalidPack`, `SEPackWordFindingInvalidWord` or
+   `SEPackWordFindingInvalidLine`. The check of [`engine/orchestrator/pack/check/`](../../../../engine/orchestrator/pack/check/)
+   builds one for each occurrence it finds. The model never logs.
 
 ## 🕸️ Code graph
 
@@ -165,6 +179,11 @@ pack/
 ├── exception/              # The errors of a workflow pack
 │   ├── __init__.py         # Re-exports the pack's exceptions in a sorted __all__
 │   └── workflow_pack_exceptions.py  # SEInvalidWorkflowPackException and its family
+├── finding/                # One word of a provider, AI coding tool or model found in a pack
+│   ├── finding.py          # PackWordFinding: the pack, the line and the word of one occurrence
+│   └── exception/          # The errors of a finding
+│       ├── __init__.py     # Re-exports the finding's exceptions in a sorted __all__
+│       └── pack_word_finding_exceptions.py  # SEInvalidPackWordFindingException and its family
 └── step/                   # One step of a pack
     ├── __init__.py         # Empty: the package holds no re-export
     ├── step.py             # WorkflowStep, one step and its agent fields
@@ -195,5 +214,7 @@ uv run pytest tests/model/engine/orchestrator/pack -n 2
   provider-neutral data, and [D47](../../../../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md),
   v2 keeps today's behaviour and asks when in doubt.
 - [`core/config/`](../../../../core/config/README.md), the `orchestrator` section whose `workflow` key names a pack.
+- [REQ-T05-09, packs and agent instructions are provider-neutral](../../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-09-packs-and-agent-instructions-are-provider-neutral.md),
+  the requirement the finding serves.
 
 <p align="center"><sub>Part of <a href="../../../../../../README.md">Harness-Scaffold</a>, the generic engine of the SimpleERP ticket harness · Apache-2.0</sub></p>

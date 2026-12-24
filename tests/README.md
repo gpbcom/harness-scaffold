@@ -12,7 +12,7 @@
 <p align="center">
   <b>The tests</b> of <b>Harness-Scaffold</b>: thousands of tests in over a thousand Python files. Most mirror
   <code>src/hscaffold/</code> folder by folder. The rest check the repository's own rules (<code>convention/</code>),
-  the contract every adapter and pack passes (<code>contract/</code>), the product run as a user runs it
+  the contract every adapter and pack passes, the workflow pack suite included (<code>contract/</code>), the product run as a user runs it
   (<code>e2e/</code>), the layout and the documentation site (<code>layout/</code>), the frozen binary
   (<code>packaging/</code>), and the bootstrap harness that builds the engine (<code>harness/</code>, <code>ci/</code>).
 </p>
@@ -48,7 +48,7 @@ The tests are specified in [repository-layout](../docs/specs/03-technical/reposi
 | [`extension/`](#extension) | Packs, adapters, registry, catalogues |
 | [`engine/`](#engine) | Managed files and the orchestrator |
 | [`module/`](#module) | The user-facing capabilities: setup, lifecycle, specs, tickets, rules |
-| [`contract/`](contract/README.md) | One contract per kind of adapter and pack, run on each one |
+| [`contract/`](contract/README.md) | One contract per kind of adapter and pack, run on each one, and the pack suite of `ai/pack/`: the shipped workflow packs are neutral, and they run on every headless adapter |
 | [`convention/`](convention/README.md) | The rules of `AGENT.md`, as scanners |
 | [`e2e/`](e2e/README.md) | 14 | 38 | The product end to end |
 | [`layout/`](layout/README.md) | The repository layout and the documentation site |
@@ -173,7 +173,7 @@ tests/
 ├── extension/       # src/hscaffold/extension/
 ├── engine/          # src/hscaffold/engine/
 ├── module/          # src/hscaffold/module/
-├── contract/        # One contract per kind of adapter and pack (own README)
+├── contract/        # One contract per kind of adapter and pack, the pack suite included (own README)
 ├── convention/      # The rules of AGENT.md as scanners, with broken fixtures (own README)
 ├── e2e/             # The product end to end (own README)
 ├── layout/          # The repository layout and the documentation site (own README)

@@ -1,0 +1,78 @@
+{
+ "ticket": "T5.17",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T5.17/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/engine/orchestrator/pack/check/__init__.py src/hscaffold/engine/orchestrator/pack/check/capability/__init__.py src/hscaffold/engine/orchestrator/pack/check/capability/capability.py src/hscaffold/engine/orchestrator/pack/check/check.py src/hscaffold/engine/orchestrator/pack/check/exception/__init__.py src/hscaffold/engine/orchestrator/pack/check/exception/workflow_pack_check_errors.py src/hscaffold/engine/orchestrator/pack/run/factory/factory.py src/hscaffold/engine/orchestrator/pack/run/run.py src/hscaffold/model/engine/orchestrator/pack/finding/__init__.py src/hscaffold/model/engine/orchestrator/pack/finding/exception/__init__.py src/hscaffold/model/engine/orchestrator/pack/finding/exception/pack_word_finding_exceptions.py src/hscaffold/model/engine/orchestrator/pack/finding/finding.py tests/contract/ai/pack/conftest.py tests/contract/ai/pack/fake/performer.py tests/contract/ai/pack/fake/tool.py tests/contract/ai/pack/test_check.py tests/contract/ai/pack/test_lack.py tests/contract/ai/pack/test_rendering.py tests/contract/ai/pack/test_run.py tests/engine/orchestrator/pack/check/capability/test_capability.py tests/engine/orchestrator/pack/check/exception/test_workflow_pack_check_errors.py tests/engine/orchestrator/pack/check/test_check.py tests/engine/orchestrator/pack/run/factory/test_factory.py tests/engine/orchestrator/pack/run/test_run.py tests/model/engine/orchestrator/pack/finding/test_finding.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.17/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/engine/orchestrator/pack/check/__init__.py src/hscaffold/engine/orchestrator/pack/check/capability/__init__.py src/hscaffold/engine/orchestrator/pack/check/capability/capability.py src/hscaffold/engine/orchestrator/pack/check/check.py src/hscaffold/engine/orchestrator/pack/check/exception/__init__.py src/hscaffold/engine/orchestrator/pack/check/exception/workflow_pack_check_errors.py src/hscaffold/engine/orchestrator/pack/run/factory/factory.py src/hscaffold/engine/orchestrator/pack/run/run.py src/hscaffold/model/engine/orchestrator/pack/finding/__init__.py src/hscaffold/model/engine/orchestrator/pack/finding/exception/__init__.py src/hscaffold/model/engine/orchestrator/pack/finding/exception/pack_word_finding_exceptions.py src/hscaffold/model/engine/orchestrator/pack/finding/finding.py tests/contract/ai/pack/conftest.py tests/contract/ai/pack/fake/performer.py tests/contract/ai/pack/fake/tool.py tests/contract/ai/pack/test_check.py tests/contract/ai/pack/test_lack.py tests/contract/ai/pack/test_rendering.py tests/contract/ai/pack/test_run.py tests/engine/orchestrator/pack/check/capability/test_capability.py tests/engine/orchestrator/pack/check/exception/test_workflow_pack_check_errors.py tests/engine/orchestrator/pack/check/test_check.py tests/engine/orchestrator/pack/run/factory/test_factory.py tests/engine/orchestrator/pack/run/test_run.py tests/model/engine/orchestrator/pack/finding/test_finding.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.17/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.17/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-1753798-ki9p42gs-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.17/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T5.17/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T5.17",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.17/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T5.17",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T5.17/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

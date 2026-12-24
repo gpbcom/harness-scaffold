@@ -77,6 +77,11 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   the lock files and importers map it writes again, and the files of its commits already published
   (`PushScope`, `.claude/scripts/bootstrap_harness/tickets/tree/scope/push_scope.py`). A ticket in its own home on
   `feature/<ID>` owns its whole worktree.
+- **A ticket's own files are repository paths, never paths inside a worker worktree** (L-172). `track`, and `adopt`
+  through it, store a path a worker wrote as `.claude/worktrees/<name>/<file>` or as an absolute path as the
+  repository names it (`RepositoryPath`), and every reader of `state.json`, `finish` first, reads each recorded path
+  the same way and lists it once: a state written before still finishes, and a path that names no file of the
+  repository once read (one still under `.claude/worktrees/`) is left out with a `WARNING`, never handed to `git add`.
 - **Lock files are rebuilt for the commit.** When the ticket changed a `pyproject.toml` or a `package.json` (or the
   lock itself), `finish` commits `uv.lock` and `pnpm-lock.yaml` rebuilt with `uv lock` and `pnpm install
   --lockfile-only` in a clean tree of `HEAD` holding only the ticket's own files, never the shared checkout's lock,
@@ -133,7 +138,9 @@ pushed, with no open pull request or another branch is refused with nothing chan
 it; a graph both sides changed takes `develop`'s version and none is drawn; a source file both changed stops the finish with
 nothing published) and `finish_onto_develop/test_finish_republish.py` (a published branch that conflicts with
 `develop` is rebuilt and pushed with a lease by the next finish; a commit pushed since the last fetch is never
-overwritten), and `finish_onto_develop/test_finish_own_files.py` (a finish in a checkout that holds another ticket's
+overwritten), `track/test_ticket_tree_worktree_paths.py` (a state that names `mkdocs.yml` also by its worker
+worktree path finishes and commits it once, one that names it only so commits the repository file, and a tracked worker
+worktree path is recorded as its repository path), and `finish_onto_develop/test_finish_own_files.py` (a finish in a checkout that holds another ticket's
 and the person's uncommitted files pushes exactly one commit of the ticket's own files and leaves the others
 uncommitted and unchanged, also when run again to repair its published branch; a commit of the ticket that holds
 another file is never pushed). Before a ticket's pull request merges, `git log --name-only origin/develop..HEAD`

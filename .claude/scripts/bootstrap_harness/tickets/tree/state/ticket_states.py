@@ -2,14 +2,16 @@ from __future__ import annotations
 
 # Standard library imports
 import json
+import posixpath
 import re
 from logging import Logger, getLogger
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 from typing import ClassVar, Dict, List, Optional
 
 # First-party imports
 from bootstrap_harness.models.json_types import JsonTypes
 from bootstrap_harness.tickets.tree.git.ticket_git import TicketGit
+from bootstrap_harness.tickets.tree.scope.repository_path import RepositoryPath
 from bootstrap_harness.tickets.tree.state.done_definition import DoneDefinition
 from bootstrap_harness.tickets.tree.state.task_definitions import TaskDefinitions
 
@@ -32,6 +34,7 @@ class TicketStates:
         git (TicketGit): Runs git.
         done (DoneDefinition): The definition of done (TKT-23).
         definitions (TaskDefinitions): What each integrated task was asked to do (TKT-11).
+        paths (RepositoryPath): Reads a recorded path as the repository names it (TKT-5).
         logger (Logger): Logger instance.
 
     Notes:
@@ -41,6 +44,10 @@ class TicketStates:
           no file of another ticket.
         - **A done ticket is never open** (TKT-16, TKT-23): a state it left behind, merged or its issue closed, owns
           no file and holds no other ticket (L-106).
+        - **A ticket's own files are repository paths, never paths inside a worker worktree** (TKT-5, L-172): T9.15's
+          state listed ``.claude/worktrees/wf_6c3cddeb-d77-54/mkdocs.yml`` beside ``mkdocs.yml``, and its ``finish``
+          exited 1 on ``git add`` of the ignored path. ``ticket_paths`` reads every recorded path through
+          ``RepositoryPath``, so a state written before the writers normalised still finishes.
     """
 
     TICKET_PATTERN: ClassVar[re.Pattern[str]] = re.compile(r"^T\d{1,2}\.\d{2}$")
@@ -68,7 +75,41 @@ class TicketStates:
         self.git = git if git else TicketGit()
         self.done = done if done else DoneDefinition(self.git)
         self.definitions = TaskDefinitions()
+        self.paths = RepositoryPath()
         self.logger = logger if logger else getLogger(__name__)
+
+    ############################
+    # Internal Helpers Methods #
+    ############################
+
+    def _repository_path(self, state: JsonTypes.Object, name: str) -> Optional[str]:
+        """Return a recorded path as the repository names it, or ``None`` when it names no file of the repository.
+
+        Args:
+            state (JsonTypes.Object): The ticket's state, whose ``home`` an absolute path is read against.
+            name (str): The path, as the state records it.
+
+        Returns:
+            Optional[str]: The repository path, a folder keeping its trailing slash, ``.`` kept as it is, or ``None``
+                for a path outside the repository or still under ``.claude/worktrees/`` once read.
+
+        Notes:
+            - A plain relative path, the usual entry, is returned unchanged without being read again.
+        """
+        text = name.strip()
+        plain = PurePosixPath(text)
+        if text == "." or (
+            text
+            and not plain.is_absolute()
+            and posixpath.normpath(text) == text.rstrip("/")
+            and plain.parts[: len(self.paths.WORKTREES)] != self.paths.WORKTREES
+        ):
+            return text
+        found = self.paths.relative(Path(str(state.get(self.HOME_KEY) or ".")), text)
+        if found is None or PurePosixPath(found).parts[: len(self.paths.WORKTREES)] == self.paths.WORKTREES:
+            self.logger.warning("The state names %r, no file of the repository: it is not the ticket's (TKT-5).", name)
+            return None
+        return f"{found}/" if text.endswith("/") else found
 
     ############################
     # Publicly Exposed Methods #
@@ -195,13 +236,20 @@ class TicketStates:
             ticket (str): The ticket ID.
 
         Returns:
-            List[str]: The files and folders, sorted, or ``["."]`` for a state written before TKT-16.
+            List[str]: The files and folders, sorted, each once, as the repository names them, or ``["."]`` for a
+                state written before TKT-16.
+
+        Notes:
+            - **A recorded path inside a worker worktree is its repository path** (TKT-5, L-172):
+              ``.claude/worktrees/<name>/mkdocs.yml`` is ``mkdocs.yml``, listed once, and a path that still names no
+              file of the repository is left out with a ``WARNING``, so ``finish`` never hands git an ignored path.
         """
         self.logger.debug("Ticket paths: ticket %s.", ticket)
         recorded = state.get(self.PATHS_KEY)
         if not isinstance(recorded, list):
             return ["."]
-        return sorted({str(path) for path in recorded} | {self.ticket_folder(ticket)})
+        found = {self._repository_path(state, str(path)) for path in recorded}
+        return sorted({path for path in found if path} | {self.ticket_folder(ticket)})
 
     def owners_of_files(self, top: Path, ticket: str) -> Dict[str, str]:
         """Return every file or folder another open ticket of the same home owns, with that ticket (TKT-16).

@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
-import copy
+import json
 from typing import Dict, List
 
 # Third-party imports
@@ -16,20 +16,26 @@ from tests.contract.qa.checker import SchemaChecker
 
 
 class TestSchemaFailures:
+    def _example(self, name: ContractName) -> Dict[str, JsonValue]:
+        return FleetContract(name).example().model_dump(mode="json", exclude_unset=True)
+
+    def _schema(self, name: ContractName) -> Dict[str, JsonValue]:
+        return json.loads(FleetContract(name).schema())
+
     def _broken(self, name: ContractName, **changes: JsonValue) -> Dict[str, JsonValue]:
-        data = copy.deepcopy(FleetContract(name).example())
+        data = self._example(name)
         for key, value in changes.items():
             data[key.replace("_", "-")] = value
         return data
 
     def _without(self, name: ContractName, *keys: str) -> Dict[str, JsonValue]:
-        data = copy.deepcopy(FleetContract(name).example())
+        data = self._example(name)
         for key in keys:
             data.pop(key, None)
         return data
 
     def _problems(self, name: ContractName, data: Dict[str, JsonValue]) -> List[str]:
-        return SchemaChecker(FleetContract(name).schema()).problems(data)
+        return SchemaChecker(self._schema(name)).problems(data)
 
     def _assert_broken(self, name: ContractName, data: Dict[str, JsonValue], place: str) -> None:
         problems = self._problems(name, data)
@@ -46,7 +52,7 @@ class TestSchemaFailures:
 
     @pytest.mark.parametrize("name", list(ContractName))
     def test_every_missing_required_key_is_a_problem_and_the_model_refuses_it(self, name: ContractName) -> None:
-        required = FleetContract(name).schema()["required"]
+        required = self._schema(name)["required"]
 
         assert isinstance(required, list)
         assert required

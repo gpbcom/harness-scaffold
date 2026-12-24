@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import json
 from base64 import b64encode
-from typing import Callable, Dict, List, Optional, Union
+from typing import Callable, ClassVar, Dict, List, Optional, Tuple, Union
 from urllib.request import Request, urlopen
 
 import pytest
@@ -24,6 +24,31 @@ from tests.contract.pm.jira.api.server import RecordedJiraApi
 
 
 class TestJiraBoard:
+    DOCUMENTS: ClassVar[List[Tuple[str, Dict[str, JsonValue]]]] = [
+        ("  \n\n  ", {"type": "doc", "version": 1, "content": []}),
+        (
+            "  First one.  \n\n\nSecond one.\n",
+            {
+                "type": "doc",
+                "version": 1,
+                "content": [
+                    {"type": "paragraph", "content": [{"type": "text", "text": "First one."}]},
+                    {"type": "paragraph", "content": [{"type": "text", "text": "Second one."}]},
+                ],
+            },
+        ),
+    ]
+
+    def _sent(self, api: RecordedJiraApi, method: str, suffix: str) -> List[JsonValue]:
+        return [body for verb, path, body in api.requests if verb == method and path.split("?")[0].endswith(suffix)]
+
+    def _document(self, text: str) -> Dict[str, JsonValue]:
+        return {
+            "type": "doc",
+            "version": 1,
+            "content": [{"type": "paragraph", "content": [{"type": "text", "text": text}]}],
+        }
+
     def _adapter(
         self,
         api: RecordedJiraApi,
@@ -170,6 +195,87 @@ class TestJiraBoard:
         assert first.tool_id is not None
         assert self._fields(jira_api, first.tool_id)["fixVersions"] != []
         assert self._item(adapter.read_item(first.tool_id)).milestone == "P4 Phase"
+
+    @pytest.mark.parametrize(("body", "document"), DOCUMENTS, ids=["blank body", "two paragraphs"])
+    def test_creating_an_item_posts_its_whole_body_with_a_document_of_the_paragraphs(
+        self,
+        jira_api: RecordedJiraApi,
+        jira_mapping: ColumnMapping,
+        jira_environment: Dict[str, str],
+        body: str,
+        document: Dict[str, JsonValue],
+    ) -> None:
+        adapter = self._adapter(jira_api, jira_mapping, jira_environment)
+        adapter.create_item(BoardItemKind.TICKET, "T4.10", "A title", body, ["hscaffold", "engine"], None)
+        assert self._sent(jira_api, "POST", "/issue") == [
+            {
+                "fields": {
+                    "project": {"key": RecordedJiraApi.KEY},
+                    "issuetype": {"id": "10003"},
+                    "summary": "T4.10 A title",
+                    "description": document,
+                    "labels": ["hscaffold", "engine"],
+                }
+            }
+        ]
+
+    def test_creating_an_item_with_a_milestone_posts_its_fix_version(
+        self, jira_api: RecordedJiraApi, jira_mapping: ColumnMapping, jira_environment: Dict[str, str]
+    ) -> None:
+        adapter = self._adapter(jira_api, jira_mapping, jira_environment)
+        self._create(adapter, BoardItemKind.TICKET, "T4.10", milestone="P4 Phase")
+        assert self._sent(jira_api, "POST", "/issue") == [
+            {
+                "fields": {
+                    "project": {"key": RecordedJiraApi.KEY},
+                    "issuetype": {"id": "10003"},
+                    "summary": "T4.10 A title",
+                    "description": self._document("A body"),
+                    "labels": ["hscaffold"],
+                    "fixVersions": [{"name": "P4 Phase"}],
+                }
+            }
+        ]
+
+    @pytest.mark.parametrize(("body", "document"), DOCUMENTS, ids=["blank body", "two paragraphs"])
+    def test_updating_an_item_puts_the_summary_the_document_and_the_labels(
+        self,
+        jira_api: RecordedJiraApi,
+        jira_mapping: ColumnMapping,
+        jira_environment: Dict[str, str],
+        body: str,
+        document: Dict[str, JsonValue],
+    ) -> None:
+        adapter = self._adapter(jira_api, jira_mapping, jira_environment)
+        ticket = self._create(adapter, BoardItemKind.TICKET, "T4.10")
+        assert ticket.tool_id is not None
+        adapter.update_item(ticket.tool_id, "A new title", body, ["new"])
+        assert self._sent(jira_api, "PUT", f"/issue/{ticket.tool_id}") == [
+            {"fields": {"summary": "T4.10 A new title", "description": document, "labels": ["new", "hscaffold"]}}
+        ]
+
+    @pytest.mark.parametrize(("body", "document"), DOCUMENTS, ids=["blank body", "two paragraphs"])
+    def test_filing_an_issue_posts_its_whole_body_without_a_fix_version(
+        self,
+        jira_api: RecordedJiraApi,
+        jira_mapping: ColumnMapping,
+        jira_environment: Dict[str, str],
+        body: str,
+        document: Dict[str, JsonValue],
+    ) -> None:
+        adapter = self._adapter(jira_api, jira_mapping, jira_environment)
+        adapter.file_issue("A bug", body, ["bug"], "abc123", FiledIssueKind.BUG)
+        assert self._sent(jira_api, "POST", "/issue") == [
+            {
+                "fields": {
+                    "project": {"key": RecordedJiraApi.KEY},
+                    "issuetype": {"id": "10004"},
+                    "summary": "A bug",
+                    "description": document,
+                    "labels": ["bug", "hscaffold-fingerprint-abc123"],
+                }
+            }
+        ]
 
     def test_linking_a_parent_reads_back_the_roadmap_id_of_the_epic(
         self, jira_api: RecordedJiraApi, jira_mapping: ColumnMapping, jira_environment: Dict[str, str]

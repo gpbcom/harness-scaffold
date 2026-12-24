@@ -27,6 +27,7 @@ from hscaffold.model.core.file.template.template import Template
 from hscaffold.model.engine.managed.file.file import ManagedFile
 from hscaffold.model.engine.managed.manifest.manifest import Manifest
 from hscaffold.model.extension.pack.skeleton.file.file import SkeletonFile
+from hscaffold.model.module.setup.generation.raw.file.file import RawFile
 from hscaffold.module.board.issue.form.form import IssueFormRender
 from hscaffold.module.rule.render.render import RuleRender
 from hscaffold.module.setup.generation.pack.set import PackSet
@@ -161,7 +162,7 @@ class StepFiles:
         Returns:
             List[Tuple[ManagedFile, bytes]]: Each managed file with its final content, sorted by path.
         """
-        report = OverrideFolder(scope_root, comment_styles=self.packs.comment_styles(config)).merge_all(texts)
+        report = self.packs.overrides(config, scope_root).merge_all(texts)
         files: List[Tuple[ManagedFile, bytes]] = []
         for path in sorted(origins):
             tool, template_id, kind = origins[path]
@@ -170,6 +171,24 @@ class StepFiles:
             files.append((managed, report.merged[path].encode("utf-8")))
         self.logger.info("Rendered %d files under %s.", len(files), scope_root)
         return files
+
+    def _merge_raw(
+        self, config: HarnessConfig, rendered: Sequence[RawFile], scope_root: Path
+    ) -> List[Tuple[ManagedFile, bytes]]:
+        """Merge the overrides into raw files and build the managed files.
+
+        Args:
+            config (HarnessConfig): The validated ``harness.yaml``, whose packs give the comment styles.
+            rendered (Sequence[RawFile]): The files rendered before any override.
+            scope_root (Path): The root folder of the scope, whose overrides folder is merged.
+
+        Returns:
+            List[Tuple[ManagedFile, bytes]]: Each managed file with its final content, sorted by path.
+        """
+        texts = {file.path: file.text for file in rendered}
+        origins = {file.path: (file.tool, file.template, file.kind) for file in rendered}
+        self.logger.debug("Merging %d raw files.", len(texts))
+        return self._merge(config, texts, origins, scope_root)
 
     def _missing_parents(self, scope_root: Path, target: Path) -> List[Path]:
         """List the folders of a target that do not exist yet, outermost first.
@@ -288,11 +307,11 @@ class StepFiles:
             List[Tuple[ManagedFile, bytes]]: Each managed file with its final content, sorted by path, empty when
             there is no pipeline.
         """
-        texts, origins = PipelineRender(self.lookup, self.packs).render(config)
-        if not texts:
+        rendered = PipelineRender(self.lookup, self.packs).render(config)
+        if not rendered:
             self.logger.debug("There is no pipeline to render.")
             return []
-        return self._merge(config, texts, origins, scope_root)
+        return self._merge_raw(config, rendered, scope_root)
 
     def render_issue_forms(self, config: HarnessConfig, scope_root: Path) -> List[Tuple[ManagedFile, bytes]]:
         """Render the issue forms of the Git host and merge the overrides.
@@ -305,11 +324,11 @@ class StepFiles:
             List[Tuple[ManagedFile, bytes]]: Each managed file with its final content, sorted by path, empty when
             the host has no issue forms.
         """
-        texts, origins = IssueFormRender(self.lookup).render(config)
-        if not texts:
+        rendered = IssueFormRender(self.lookup).render(config)
+        if not rendered:
             self.logger.debug("There are no issue forms to render.")
             return []
-        return self._merge(config, texts, origins, scope_root)
+        return self._merge_raw(config, rendered, scope_root)
 
     def unmanaged(self, scope_root: Path, files: Sequence[Tuple[ManagedFile, bytes]]) -> List[str]:
         """List the files of a batch that exist and that the engine does not manage.

@@ -8,6 +8,7 @@ import pytest
 from hscaffold.model.module.lifecycle.change.enums import ChangeKind
 from hscaffold.model.module.spec.change.item.item import SpecChangeItem
 from hscaffold.model.module.spec.change.proposal.proposal import SpecChangeProposal
+from hscaffold.model.module.spec.change.text.text import SpecChangeText
 from hscaffold.module.spec.change.page.page import SpecChangePage
 from hscaffold.module.spec.change.plan.plan import SpecChangePlan
 from hscaffold.module.spec.tree.tree import SpecTree
@@ -64,6 +65,11 @@ class TestPlan:
                 "base": base or {},
             }
         )
+
+    def _text(self, texts: List[SpecChangeText], path: Path) -> str:
+        found = [item.text for item in texts if item.path == path]
+        assert len(found) == 1, f"{path} has {len(found)} texts"
+        return found[0]
 
     def _rules(self, project: CheckProject, name: str) -> Path:
         return project.path(f"{project.RULES}/{name}")
@@ -203,7 +209,7 @@ class TestPlan:
         text = self._new(project, "BR-F4-03", "Third rule")
         proposal = self._proposal(added=[self._item("BR-F4-03", text)])
         texts = self._plan(project).texts(proposal, self._tree(project))
-        page = texts[self._rules(project, "br-f4-03-third-rule.md")]
+        page = self._text(texts, self._rules(project, "br-f4-03-third-rule.md"))
         breadcrumb = (
             project.read(project.RULE_TWO).splitlines()[0].replace("BR-F4-02 Second rule", "BR-F4-03 Third rule")
         )
@@ -217,7 +223,7 @@ class TestPlan:
         proposal = self._proposal(added=[self._item("BR-F4-03", text)])
         texts = self._plan(project).texts(proposal, self._tree(project))
         assert (
-            texts[project.path(project.RULE_TWO)]
+            self._text(texts, project.path(project.RULE_TWO))
             .rstrip()
             .endswith("⬆️ [Up](README.md) · ➡️ [BR-F4-03 Third rule](br-f4-03-third-rule.md)")
         )
@@ -227,12 +233,14 @@ class TestPlan:
         text = self._new(project, "BR-F4-03", "Third rule")
         proposal = self._proposal(added=[self._item("BR-F4-03", text)])
         texts = self._plan(project).texts(proposal, self._tree(project))
-        rows = [line for line in texts[self._rules(project, "README.md")].splitlines() if "BR-F4-03" in line]
+        rows = [
+            line for line in self._text(texts, self._rules(project, "README.md")).splitlines() if "BR-F4-03" in line
+        ]
         assert len(rows) == 1
         assert rows[0].startswith("| 📏 | BR-F4-03 | [Third rule](br-f4-03-third-rule.md) |")
-        record = texts[self._rules(project, "ids.md")]
+        record = self._text(texts, self._rules(project, "ids.md"))
         assert "- BR-F4-03\n" in record
-        assert list(texts)[-1] == self._rules(project, "ids.md")
+        assert texts[-1].path == self._rules(project, "ids.md")
 
     def test_two_additions_in_one_folder_are_chained_to_each_other(self, tmp_path: Path) -> None:
         project = self._project(tmp_path)
@@ -240,12 +248,12 @@ class TestPlan:
         fourth = self._new(project, "BR-F4-04", "Fourth rule")
         proposal = self._proposal(added=[self._item("BR-F4-03", third), self._item("BR-F4-04", fourth)])
         texts = self._plan(project).texts(proposal, self._tree(project))
-        first = texts[self._rules(project, "br-f4-03-third-rule.md")]
-        second = texts[self._rules(project, "br-f4-04-fourth-rule.md")]
+        first = self._text(texts, self._rules(project, "br-f4-03-third-rule.md"))
+        second = self._text(texts, self._rules(project, "br-f4-04-fourth-rule.md"))
         assert first.rstrip().endswith("· ➡️ [BR-F4-04 Fourth rule](br-f4-04-fourth-rule.md)")
         assert "⬅️ [BR-F4-03 Third rule](br-f4-03-third-rule.md)" in second.rstrip().splitlines()[-1]
-        assert "➡️ [BR-F4-03 Third rule](br-f4-03-third-rule.md)" in texts[project.path(project.RULE_TWO)]
-        record = texts[self._rules(project, "ids.md")]
+        assert "➡️ [BR-F4-03 Third rule](br-f4-03-third-rule.md)" in self._text(texts, project.path(project.RULE_TWO))
+        record = self._text(texts, self._rules(project, "ids.md"))
         assert "- BR-F4-03\n" in record
         assert "- BR-F4-04\n" in record
 
@@ -255,7 +263,7 @@ class TestPlan:
         modified = self._body(project, project.RULE_ONE).replace("Filled in.", "Changed.", 1)
         proposal = self._proposal(modified=[self._item("BR-F4-01", modified)], base={})
         texts = self._plan(project).texts(proposal, self._tree(project))
-        assert texts[project.path(project.RULE_ONE)] == before.replace("Filled in.", "Changed.", 1)
+        assert self._text(texts, project.path(project.RULE_ONE)) == before.replace("Filled in.", "Changed.", 1)
 
     def test_a_changed_title_relabels_the_contents_row_and_the_neighbours_footers(self, tmp_path: Path) -> None:
         project = self._project(tmp_path)
@@ -263,20 +271,22 @@ class TestPlan:
         modified = self._body(project, project.RULE_ONE).replace("First rule", "Renamed rule")
         proposal = self._proposal(modified=[self._item("BR-F4-01", modified)])
         texts = self._plan(project).texts(proposal, self._tree(project))
-        readme = texts[self._rules(project, "README.md")]
+        readme = self._text(texts, self._rules(project, "README.md"))
         assert "[Renamed rule](br-f4-01-first-rule.md)" in readme
         assert "[First rule]" not in readme
-        assert "⬅️ [BR-F4-01 Renamed rule](br-f4-01-first-rule.md)" in texts[project.path(project.RULE_TWO)]
-        assert "# 📏 BR-F4-01 Renamed rule" in texts[project.path(project.RULE_ONE)]
+        assert "⬅️ [BR-F4-01 Renamed rule](br-f4-01-first-rule.md)" in self._text(texts, project.path(project.RULE_TWO))
+        assert "# 📏 BR-F4-01 Renamed rule" in self._text(texts, project.path(project.RULE_ONE))
 
     def test_a_removed_page_stays_with_the_status_withdrawn_and_so_does_its_row(self, tmp_path: Path) -> None:
         project = self._project(tmp_path)
         proposal = self._proposal(removed=["BR-F4-02"])
         texts = self._plan(project).texts(proposal, self._tree(project))
-        page = texts[project.path(project.RULE_TWO)]
+        page = self._text(texts, project.path(project.RULE_TWO))
         assert "**Status:** 🚫" in page
         assert "✅ specified" not in page
-        rows = [line for line in texts[self._rules(project, "README.md")].splitlines() if "BR-F4-02" in line]
+        rows = [
+            line for line in self._text(texts, self._rules(project, "README.md")).splitlines() if "BR-F4-02" in line
+        ]
         assert len(rows) == 1
         assert "🚫" in rows[0]
         assert project.path(project.RULE_TWO).is_file()
@@ -304,7 +314,7 @@ class TestPlan:
             change.path: (change.kind, change.reason) for change in changes
         }
         base = f"{project.FOLDER}/{project.RULES}"
-        assert len(changes) == len(texts) == len(found)
+        assert len(changes) == len(texts) == len(found) == len({item.path for item in texts})
         assert found[f"{base}/br-f4-03-third-rule.md"][0] == ChangeKind.ADDED
         assert found[f"{base}/ids.md"][0] == ChangeKind.ADDED
         assert found[f"{project.FOLDER}/{project.RULE_ONE}"][0] == ChangeKind.CHANGED

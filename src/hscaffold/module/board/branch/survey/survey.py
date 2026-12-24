@@ -77,13 +77,13 @@ class BranchSurvey:
     # Internal Helpers Methods #
     ############################
 
-    def _base(self, remote: Optional[str], heads: Dict[str, str], tracked: Dict[str, str]) -> Tuple[str, str]:
+    def _base(self, remote: Optional[str], heads: Set[str], tracked: Set[str]) -> Tuple[str, str]:
         """Choose the base branch and the reference to compare with.
 
         Args:
             remote (Optional[str]): The remote read, if any.
-            heads (Dict[str, str]): The local branches.
-            tracked (Dict[str, str]): The tracking references of the remote.
+            heads (Set[str]): The names of the local branches.
+            tracked (Set[str]): The names of the tracking references of the remote.
 
         Returns:
             Tuple[str, str]: The base name and its reference.
@@ -202,17 +202,19 @@ class BranchSurvey:
                 listed = read
         if await self.repository.shallow():
             notes.append(self.SHALLOW)
-        heads = await self.repository.heads()
-        tracked = await self.repository.tracked(remote) if remote else {}
+        heads: Set[str] = {reference.name for reference in await self.repository.heads()}
+        tracked: Set[str] = set()
+        if remote:
+            tracked = {reference.name for reference in await self.repository.tracked(remote)}
         base, base_reference = self._base(remote, heads, tracked)
         if base == self.config.git.main_branch:
             notes.append(self.NO_DEVELOPMENT.format(development=self.config.git.development_branch, main=base))
         done = BranchTicket().done(await self.repository.subjects(base_reference))
         in_use: Set[str] = await self.repository.in_use()
-        worktrees = await self.repository.worktrees()
+        worktrees: Dict[str, Path] = {linked.branch: linked.path for linked in await self.repository.worktrees()}
         judge = BranchJudge(self.repository, self.config.git, base, base_reference)
         verdicts: List[BranchVerdict] = []
-        for name in self._skipped(sorted(set(heads) | set(listed)), notes):
+        for name in self._skipped(sorted(heads | set(listed)), notes):
             references: List[str] = []
             if name in heads:
                 references.append(f"{BranchRepository.HEADS}{name}")

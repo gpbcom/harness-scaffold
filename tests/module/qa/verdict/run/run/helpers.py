@@ -50,7 +50,7 @@ def build_config() -> HarnessConfig:
 
 
 def build_persona(persona_id: str, spec_refs: List[str], status: str = "approved") -> QaPersona:
-    data = FleetContract(ContractName.PERSONA).example()
+    data = FleetContract(ContractName.PERSONA).example().model_dump(mode="json", exclude_unset=True)
     data["id"] = persona_id
     data["spec-refs"] = list(spec_refs)
     data["status"] = status
@@ -68,7 +68,7 @@ def build_personas(clerk_status: str = "approved") -> List[QaPersona]:
 
 
 def build_scenario(scenario_id: str, persona: str, spec_id: str, severity: str) -> QaScenario:
-    data = FleetContract(ContractName.SCENARIO).example()
+    data = FleetContract(ContractName.SCENARIO).example().model_dump(mode="json", exclude_unset=True)
     data["id"] = scenario_id
     data["title"] = f"Check {spec_id}"
     data["persona"] = persona

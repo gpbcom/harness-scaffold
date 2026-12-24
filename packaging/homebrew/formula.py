@@ -10,6 +10,10 @@ from pathlib import Path
 from string import Template
 from typing import ClassVar, Dict, List, Optional, Tuple
 
+# First-party imports
+from hscaffold.model.core.packaging.homebrew.archive.archive import HomebrewArchive
+from hscaffold.model.core.packaging.homebrew.archive.exception import SEInvalidHomebrewArchiveException
+
 
 class HomebrewFormula:
     """Homebrew formula of one release, written from its ``SHA256SUMS`` file.
@@ -29,8 +33,8 @@ class HomebrewFormula:
         logger (Logger): Logger of the formula.
 
     Notes:
-        - The release pipeline runs this file by path with ``uv run --no-project python``, so it uses the standard
-          library only and is never imported as a package.
+        - This file runs with the project (``uv run --locked --no-dev python packaging/homebrew/formula.py``), and is
+          never imported as a package.
         - Running it again on the same inputs writes the same bytes.
     """
 
@@ -76,15 +80,16 @@ class HomebrewFormula:
     # Publicly Exposed Methods #
     ############################
 
-    def archives(self) -> Dict[str, Tuple[str, str]]:
+    def archives(self) -> List[HomebrewArchive]:
         """Read the archives of the version that ``SHA256SUMS`` lists.
 
         Returns:
-            Dict[str, Tuple[str, str]]: For each listed platform, in ``PLATFORMS`` order, its archive name and sum.
+            List[HomebrewArchive]: The archive of each listed platform, in ``PLATFORMS`` order.
 
         Raises:
             FileNotFoundError: When the sums file does not exist.
             ValueError: When the version is blank, a line is malformed or no archive of the version is listed.
+            SEInvalidHomebrewArchiveException: When the version makes an archive name that is not a file name.
         """
         if not self.version:
             self.logger.error("The release version is blank.")
@@ -95,7 +100,7 @@ class HomebrewFormula:
         names: Dict[str, str] = {
             f"{self.PROGRAM}-{self.version}-{platform}.tar.gz": platform for platform in self.PLATFORMS
         }
-        found: Dict[str, Tuple[str, str]] = {}
+        found: Dict[str, HomebrewArchive] = {}
         for number, line in enumerate(self.sums.read_text(encoding="utf-8").splitlines(), start=1):
             if not line.strip():
                 continue
@@ -105,13 +110,13 @@ class HomebrewFormula:
                 raise ValueError(f"Line {number} of {self.sums} is not a checksum line.")
             name = match.group(2)
             if name in names:
-                found[names[name]] = (name, match.group(1).lower())
+                found[names[name]] = HomebrewArchive(platform=names[name], name=name, sha256=match.group(1).lower())
             else:
                 self.logger.debug("Ignoring %s.", name)
         if not found:
             self.logger.error("No archive of version %s is listed in %s.", self.version, self.sums)
             raise ValueError(f"No archive of version {self.version} is listed in {self.sums}.")
-        return {platform: found[platform] for platform in self.PLATFORMS if platform in found}
+        return [found[platform] for platform in self.PLATFORMS if platform in found]
 
     def text(self) -> str:
         """Build the text of the formula.
@@ -126,7 +131,7 @@ class HomebrewFormula:
         if not self.template.is_file():
             self.logger.error("The template %s does not exist.", self.template)
             raise FileNotFoundError(f"The template {self.template} does not exist.")
-        found = self.archives()
+        found = {archive.platform: archive for archive in self.archives()}
         lines: List[str] = []
         for system in ("on_macos", "on_linux"):
             platforms = [name for name, (block, _) in self.PLATFORMS.items() if block == system and name in found]
@@ -137,10 +142,9 @@ class HomebrewFormula:
                 for name in platforms:
                     if self.PLATFORMS[name][1] != cpu:
                         continue
-                    archive, checksum = found[name]
                     lines.append(f"    {cpu} do")
-                    lines.append(f'      url "{self.base_url}/{archive}"')
-                    lines.append(f'      sha256 "{checksum}"')
+                    lines.append(f'      url "{self.base_url}/{found[name].name}"')
+                    lines.append(f'      sha256 "{found[name].sha256}"')
                     lines.append("    end")
             lines.append("  end")
         content = self.template.read_text(encoding="utf-8")
@@ -190,7 +194,7 @@ class HomebrewFormula:
         folder = Path(os.environ.get("HSCAFFOLD_FORMULA_FOLDER") or HomebrewFormula.FORMULA_FOLDER)
         try:
             path = formula.write(folder)
-        except ValueError:
+        except (ValueError, SEInvalidHomebrewArchiveException):
             sys.stdout.write("The sums file or the version is not valid.\n")
             return 1
         except FileNotFoundError:

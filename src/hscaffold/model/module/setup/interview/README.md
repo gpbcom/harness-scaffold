@@ -54,6 +54,7 @@ asks it.
 | --- | --- | --- |
 | The catalogue | `catalog/`, `coverage/` (with `row/`), `fragment/` (with `topic/`), `project/fact/`, `topic/` (with `condition/`, `option/`, `question/`) | `Catalog`, `Coverage`, `CoverageRow`, `Fragment`, `FragmentTopic`, `ProjectFacts`, `Topic`, `TopicCondition`, `TopicOption`, `TopicQuestion` |
 | The run | `answer/`, `finding/`, `marker/`, `question/` (with `option/`), `record/` (with `topic/`) | `InterviewAnswer`, `ScanFinding`, `ScanMarker`, `InterviewQuestion`, `QuestionOption`, `InterviewRecord`, `InterviewTopic` |
+| The answers carried to `harness.yaml` and the coverage counts | `answer/carry/`, `count/` | `AnswerCarry`, `PartCount` |
 | The panel and the objectives | `panel/` (with `ask/`, `brief/`, `proposal/`, and the enums of the panel), `objective/` (with the enum `ObjectiveBand`) | `PanelAsk`, `PanelBriefs`, `PanelProposal`, `PanelRole`, `FacilitationTechnique`, `InterviewObjective`, `ObjectiveBand` |
 
 | Delivers | Specification |
@@ -380,6 +381,8 @@ The other exceptions say a rule of the model, or of several fields together:
 | File | Base | `...Invalid<Field>` classes | Rule exceptions and when they are raised |
 | --- | --- | --- | --- |
 | [`interview_answer_exceptions.py`](answer/exception/interview_answer_exceptions.py) | `SEInvalidInterviewAnswerException` | `SEInterviewAnswerInvalidAnswer`, `SEInterviewAnswerInvalidGivenBy`, `SEInterviewAnswerInvalidHarnessKey`, `SEInterviewAnswerInvalidHistory`, `SEInterviewAnswerInvalidId`, `SEInterviewAnswerInvalidOn`, `SEInterviewAnswerInvalidOption`, `SEInterviewAnswerInvalidProposedBy`, `SEInterviewAnswerInvalidQuestion`, `SEInterviewAnswerInvalidReason`, `SEInterviewAnswerInvalidSource`, `SEInterviewAnswerInvalidState` | `SEInterviewAnswerNoText`: an answered or proposed answer has no text. `SEInterviewAnswerNoAuthor`: an answered answer has no `given_by`. `SEInterviewAnswerNoSource`: a proposed answer has no `proposed_by`. `SEInterviewAnswerNoReason`: an open or not-applicable answer has no reason |
+| [`answer_carry_exceptions.py`](answer/carry/exception/answer_carry_exceptions.py) | `SEInvalidAnswerCarryException` | `SEAnswerCarryInvalidKey`, `SEAnswerCarryInvalidValue` | None |
+| [`part_count_exceptions.py`](count/exception/part_count_exceptions.py) | `SEInvalidPartCountException` | `SEPartCountInvalidCount`, `SEPartCountInvalidPart` | `SEPartCountUnbalanced`: the states of a part do not add up to its topics |
 | [`catalog_exceptions.py`](catalog/exception/catalog_exceptions.py) | `SEInvalidCatalogException` | `SECatalogInvalidTopics`, `SECatalogInvalidVersion` | `SECatalogDuplicateId` and `SECatalogDuplicateTitle`: two topics share an id or a title. `SECatalogLateAnswer`: a condition names an answer that is not asked before it |
 | [`coverage_exceptions.py`](coverage/exception/coverage_exceptions.py) | `SEInvalidCoverageException` | `SECoverageInvalidCheckedAgainst`, `SECoverageInvalidRows` | `SECoverageDuplicateRow`: two rows have the same topic and source |
 | [`coverage_row_exceptions.py`](coverage/row/exception/coverage_row_exceptions.py) | `SEInvalidCoverageRowException` | `SECoverageRowInvalidCoveredBy`, `SECoverageRowInvalidGap`, `SECoverageRowInvalidGroup`, `SECoverageRowInvalidSource`, `SECoverageRowInvalidTopic` | None |
@@ -479,10 +482,16 @@ interview/
 ├── answer/
 │   ├── answer.py         # InterviewAnswer: one answer, its history, or one open question
 │   ├── enums.py          # AnswerState
+│   ├── carry/
+│   │   ├── carry.py      # AnswerCarry: one harness.yaml key and the value an answer carries
+│   │   └── exception/    # The SEInvalidAnswerCarryException family
 │   └── exception/        # The SEInvalidInterviewAnswerException family
 ├── catalog/
 │   ├── catalog.py        # Catalog: the version and the topics
 │   └── exception/        # The catalogue's exceptions
+├── count/
+│   ├── count.py          # PartCount: the topics of one part, counted by state
+│   └── exception/        # The SEInvalidPartCountException family
 ├── coverage/
 │   ├── coverage.py       # Coverage: what the technical coverage was checked against, and its rows
 │   ├── exception/        # The coverage's exceptions

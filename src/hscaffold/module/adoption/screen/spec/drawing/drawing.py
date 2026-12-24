@@ -64,6 +64,8 @@ class ScreenDrawing:
     Notes:
         - **Every screen is drawn before anything is written**, so that a refused write of an agent changes no file.
         - A page that was already drawn is never changed: its new draft is a proposal outside the specifications.
+        - A project that declares no graphical interface, one with no ``harness.yaml`` included, is left alone
+          (BR-F10-01).
         - **No brief, draft or page text is logged**, only routes, outcomes and counts.
     """
 
@@ -321,11 +323,12 @@ class ScreenDrawing:
             SEDrawingRecordUnreadableError: When the record of the drawing cannot be read or written.
         """
         source = DrawingSource(self.root)
+        interfaces = source.interfaces()
+        if not interfaces:
+            self.logger.info("No graphical interface is declared, so no screen is drawn.")
+            return ExitCode.SUCCESS
         try:
             config = source.config()
-            if not SpecScreenTemplate().is_declared(config):
-                self.logger.info("No graphical interface is declared, so no screen is drawn.")
-                return ExitCode.SUCCESS
             inventory = source.inventory()
             manifest = source.manifest_entries()
         except SEDrawingInputMissingError as error:
@@ -333,7 +336,6 @@ class ScreenDrawing:
             self.console.line(LineKind.FAILED, error.cause)
             self.console.line(LineKind.NEXT_STEP, error.action)
             return error.exit_code
-        interfaces = source.interfaces()
         owners = {item.name: self.owner_of(item) for item in interfaces}
         retro = source.retro_folder()
         template = self._template(config, source.specs_folder())

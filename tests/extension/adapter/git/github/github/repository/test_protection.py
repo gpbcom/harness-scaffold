@@ -4,6 +4,7 @@ from __future__ import annotations
 from typing import Callable, Dict, List
 
 # Third-party imports
+import pytest
 from pydantic import JsonValue
 
 # First-party imports
@@ -81,29 +82,48 @@ class TestGitHubBranchProtection:
         assert isinstance(found, Degradation)
         assert found.operation == "read_branch_protection"
 
+    @pytest.mark.parametrize(
+        ("rules", "expected"),
+        [
+            (
+                BranchProtection(branch="develop", required_checks=["ci"], required_approvals=1),
+                {
+                    "required_status_checks": {"strict": True, "contexts": ["ci"]},
+                    "enforce_admins": True,
+                    "required_pull_request_reviews": {"required_approving_review_count": 1},
+                    "restrictions": None,
+                    "allow_force_pushes": False,
+                },
+            ),
+            (
+                BranchProtection(branch="develop", force_push_allowed=True),
+                {
+                    "required_status_checks": None,
+                    "enforce_admins": True,
+                    "required_pull_request_reviews": None,
+                    "restrictions": None,
+                    "allow_force_pushes": True,
+                },
+            ),
+        ],
+        ids=["with checks and approvals", "without checks or approvals"],
+    )
     def test_a_person_sets_the_protection_with_one_put(
         self,
         replay: Callable[[List[Dict[str, JsonValue]]], GitHubReplay],
         exchange: Callable[..., Dict[str, JsonValue]],
         adapter: Callable[..., GitHubAdapter],
         calls: Callable[[GitHubReplay], List[str]],
+        rules: BranchProtection,
+        expected: Dict[str, JsonValue],
     ) -> None:
         server = replay([exchange("PUT", "/repos/octo/demo/branches/develop/protection", body={"url": "http://x"})])
-        rules = BranchProtection(branch="develop", required_checks=["ci"], required_approvals=1)
 
         done = adapter(server.site, GitCaller.PERSON).set_branch_protection("develop", rules)
 
-        body = server.requests[0]["body"]
         assert done is None
         assert calls(server) == ["PUT /repos/octo/demo/branches/develop/protection"]
-        assert isinstance(body, dict)
-        checks = body["required_status_checks"]
-        reviews = body["required_pull_request_reviews"]
-        assert isinstance(checks, dict)
-        assert isinstance(reviews, dict)
-        assert checks["contexts"] == ["ci"]
-        assert reviews["required_approving_review_count"] == 1
-        assert body["allow_force_pushes"] is False
+        assert server.requests[0]["body"] == expected
 
     def test_signed_commits_are_required_with_a_second_post(
         self,

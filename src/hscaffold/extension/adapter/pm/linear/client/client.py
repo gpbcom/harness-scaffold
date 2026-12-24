@@ -3,19 +3,23 @@ from __future__ import annotations
 # Standard library imports
 import json
 from logging import Logger, getLogger
-from typing import ClassVar, Dict, Optional, Tuple
+from typing import ClassVar, Dict, Optional, Tuple, Type, TypeVar
 
 # Third-party imports
-from pydantic import JsonValue
+from pydantic import JsonValue, ValidationError
 
 # First-party imports
 from hscaffold.core.credential.store import CredentialStore
+from hscaffold.core.exception import SEInvalidModelException
 from hscaffold.extension.adapter.http.pm import ProjectToolClient
 from hscaffold.model.core.credential.enums import CredentialName
 from hscaffold.model.extension.adapter.pm.exception import (
     SEProjectToolRefusedError,
     SEProjectToolUnauthorizedError,
 )
+from hscaffold.model.extension.adapter.pm.linear.answer.answer import LinearAnswer
+
+AnswerT = TypeVar("AnswerT", bound=LinearAnswer)
 
 
 class LinearGraphqlClient(ProjectToolClient):
@@ -187,13 +191,54 @@ class LinearGraphqlClient(ProjectToolClient):
         limited = status == 429 or self._first_error(self._loaded(raw))[1] == self.RATE_CODE
         return self.retry_wait_s if limited else None
 
+    def _answer(
+        self, operation: str, operation_name: str, body: Dict[str, JsonValue], answer: Type[AnswerT]
+    ) -> AnswerT:
+        """Read the ``data`` object of a GraphQL answer as its answer model.
+
+        Args:
+            operation (str): The operation of the adapter interface that calls, as errors name it.
+            operation_name (str): The GraphQL operation name sent.
+            body (Dict[str, JsonValue]): The decoded answer.
+            answer (Type[AnswerT]): The answer model of the document.
+
+        Returns:
+            AnswerT: The ``data`` object of the answer, read as ``answer``.
+
+        Raises:
+            SEProjectToolRefusedError: If there is no ``data`` object, or its model refuses it.
+        """
+        self.logger.debug("Reading the data of the Linear operation %s.", operation_name)
+        data = body.get("data")
+        if not isinstance(data, dict):
+            raise self._unsupported(
+                SEProjectToolRefusedError,
+                operation,
+                f"Linear answered {operation_name} with no data",
+                "Check the call, the token permissions and the workspace.",
+            )
+        try:
+            return answer.model_validate(data)
+        except (ValidationError, SEInvalidModelException) as error:
+            raise self._unsupported(
+                SEProjectToolRefusedError,
+                operation,
+                f"Linear answered {operation_name} with a shape its model refuses: {type(error).__name__}",
+                "Check that the document and its answer model select the same fields.",
+            ) from error
+
     ############################
     # Publicly Exposed Methods #
     ############################
 
     def execute(
-        self, operation: str, operation_name: str, query: str, variables: Dict[str, JsonValue]
-    ) -> Dict[str, JsonValue]:
+        self,
+        operation: str,
+        operation_name: str,
+        query: str,
+        variables: Dict[str, JsonValue],
+        answer: Type[AnswerT],
+    ) -> AnswerT:
         """Send one GraphQL document, retrying after a rate limit at most ``RETRIES_MAX`` times.
 
         Args:
@@ -201,13 +246,15 @@ class LinearGraphqlClient(ProjectToolClient):
             operation_name (str): The GraphQL operation name sent.
             query (str): The GraphQL document.
             variables (Dict[str, JsonValue]): The variables of the document.
+            answer (Type[AnswerT]): The answer model of the document, one per document.
 
         Returns:
-            Dict[str, JsonValue]: The ``data`` object of the answer.
+            AnswerT: The ``data`` object of the answer, read as ``answer``.
 
         Raises:
             SEProjectToolUnauthorizedError: If the token is missing or refused.
-            SEProjectToolRefusedError: If Linear answers with any other error.
+            SEProjectToolRefusedError: If Linear answers with any other error, with no ``data`` object, or with a
+                ``data`` object its model refuses.
         """
         token = self._token(operation)
         headers = {
@@ -217,8 +264,8 @@ class LinearGraphqlClient(ProjectToolClient):
         payload = json.dumps({"operationName": operation_name, "query": query, "variables": variables}).encode("utf-8")
         self.logger.debug("Sending the Linear operation %s for %s.", operation_name, operation)
         status, _, raw = self._send(operation, "POST", self.address, headers, payload)
-        answer = self._loaded(raw)
-        body = answer if isinstance(answer, dict) else {}
+        loaded = self._loaded(raw)
+        body = loaded if isinstance(loaded, dict) else {}
         message, code = self._first_error(body)
         if status in (401, 403) or code in self.AUTH_CODES:
             raise self._unsupported(
@@ -235,5 +282,4 @@ class LinearGraphqlClient(ProjectToolClient):
                 f"Linear refused {operation}: {reason}.",
                 "Check the call, the token permissions and the workspace.",
             )
-        data = body.get("data")
-        return data if isinstance(data, dict) else {}
+        return self._answer(operation, operation_name, body, answer)

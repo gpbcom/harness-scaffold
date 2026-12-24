@@ -44,7 +44,7 @@ class TestGitLabRebaseRun:
             "project-management": {"tool": "none"},
             "ai-tools": [{"id": "claude-code", "scope": "project"}],
         }
-        texts, _ = PipelineRender().render(HarnessConfig.model_validate(data))
+        texts = {file.path: file.text for file in PipelineRender().render(HarnessConfig.model_validate(data))}
         return yaml.safe_load(texts[".gitlab-ci.yml"])["rebase"]
 
     def _script(self) -> str:

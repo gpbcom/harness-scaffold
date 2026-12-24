@@ -11,6 +11,7 @@ import yaml
 
 # First-party imports
 from hscaffold.core.config.exception import SEHarnessFileKeyInvalid
+from hscaffold.model.module.setup.interview.answer.carry.carry import AnswerCarry
 from hscaffold.model.module.setup.interview.question.question import InterviewQuestion
 from hscaffold.model.module.setup.interview.record.record import InterviewRecord
 from hscaffold.model.module.setup.interview.record.topic.enums import InterviewPart
@@ -53,6 +54,10 @@ def git_host_record(host: str) -> InterviewRecord:
     return AnswerRecorder().type_answer(started_record(), question("TT-02"), host, "ada", DAY)
 
 
+def carried_answers() -> List[AnswerCarry]:
+    return [AnswerCarry(key="languages", value=["python"]), AnswerCarry(key="git.host", value="gitlab")]
+
+
 def loaded(folder: Path) -> Dict[str, Dict[str, str]]:
     return yaml.safe_load((folder / "harness.yaml").read_text(encoding="utf-8"))
 
@@ -60,27 +65,37 @@ def loaded(folder: Path) -> Dict[str, Dict[str, str]]:
 class TestAnswersCarry:
     def test_an_answered_language_and_git_host_become_values(self) -> None:
         values = InterviewAnswers().values(answered_record())
-        assert values == {"languages": ["python"], "git.host": "gitlab"}
+        assert values == carried_answers()
+
+    def test_a_list_section_carries_each_value_once_in_the_order_first_seen(self) -> None:
+        recorder = AnswerRecorder()
+        record = recorder.type_answer(answered_record(), extra_question("languages"), "typescript", "ada", DAY)
+        assert InterviewAnswers().values(record) == [
+            AnswerCarry(key="languages", value=["python", "typescript"]),
+            AnswerCarry(key="git.host", value="gitlab"),
+        ]
+        repeated = recorder.type_answer(answered_record(), extra_question("languages"), "python", "ada", DAY)
+        assert InterviewAnswers().values(repeated) == carried_answers()
 
     def test_a_typed_answer_carries_its_text(self) -> None:
-        assert InterviewAnswers().values(git_host_record("gitlab")) == {"git.host": "gitlab"}
+        assert InterviewAnswers().values(git_host_record("gitlab")) == [AnswerCarry(key="git.host", value="gitlab")]
 
     def test_a_proposed_answer_is_not_carried(self) -> None:
         record = AnswerRecorder().propose(started_record(), question("TT-02"), "gitlab", "claude-code", None, DAY)
-        assert InterviewAnswers().values(record) == {}
+        assert InterviewAnswers().values(record) == []
 
     def test_an_open_answer_is_not_carried(self) -> None:
         record = AnswerRecorder().leave_open(started_record(), question("TT-02"), "Not decided.", "ada", DAY)
-        assert InterviewAnswers().values(record) == {}
+        assert InterviewAnswers().values(record) == []
 
     def test_a_not_applicable_answer_is_not_carried(self) -> None:
         record = AnswerRecorder().not_applicable(started_record(), question("TT-02"), "No git.", "ada", DAY)
-        assert InterviewAnswers().values(record) == {}
+        assert InterviewAnswers().values(record) == []
 
     @pytest.mark.parametrize("key", ["gui.theme", "ai-tools"])
     def test_a_key_the_wizard_does_not_read_is_left_out(self, key: str) -> None:
         record = AnswerRecorder().type_answer(answered_record(), extra_question(key), "dark", "ada", DAY)
-        assert InterviewAnswers().values(record) == {"languages": ["python"], "git.host": "gitlab"}
+        assert InterviewAnswers().values(record) == carried_answers()
 
     def test_carry_creates_harness_yaml_with_only_the_carried_keys(self, tmp_path: Path) -> None:
         written, differing = InterviewAnswers().carry(answered_record(), tmp_path)

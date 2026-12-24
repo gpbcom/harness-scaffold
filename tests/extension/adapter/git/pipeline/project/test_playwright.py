@@ -44,7 +44,7 @@ def full_pipeline() -> Dict[str, JsonValue]:
 
 
 def rendered(host: str, pipeline: Dict[str, JsonValue]) -> str:
-    (text,) = PipelineRender().render(config_of(host, pipeline))[0].values()
+    (text,) = [file.text for file in PipelineRender().render(config_of(host, pipeline))]
     return text
 
 

@@ -322,10 +322,11 @@ class TicketWave:
             problem = worker.problem or f"{owner} could not fix {', '.join(entries)}."
             self.logger.warning("The fix of %s for %s failed.", owner, task_id)
             return problem
-        refused = await self.integration.integrate([owner])
-        if owner in refused:
+        refusals = await self.integration.integrate([owner])
+        refusal = next((entry for entry in refusals if entry.task == owner), None)
+        if refusal is not None:
             self.logger.warning("The fix of %s for %s was refused.", owner, task_id)
-            return f"The fix of {owner} changed files outside its task: {', '.join(refused[owner])}."
+            return f"The fix of {owner} changed files outside its task: {', '.join(refusal.files)}."
         for entry in entries:
             path = entry.split(":", 1)[0].strip()
             self.progress.add_event(self.FIX_EVENT.format(owner=owner, path=path, task=task_id))
@@ -388,11 +389,11 @@ class TicketWave:
                     blocked.append(task_id)
         order = [task.id for task in self.tasks]
         ready.sort(key=order.index)
-        refused = await self.integration.integrate(ready) if ready else {}
-        for task_id, files in refused.items():
-            problems[task_id] = self.REFUSED_INSTRUCTION.format(files=", ".join(files))
-            if task_id in blocked:
-                blocked.remove(task_id)
+        refusals = await self.integration.integrate(ready) if ready else []
+        for refusal in refusals:
+            problems[refusal.task] = self.REFUSED_INSTRUCTION.format(files=", ".join(refusal.files))
+            if refusal.task in blocked:
+                blocked.remove(refusal.task)
         final: Set[str] = set()
         for task_id in blocked:
             problems[task_id], is_final = await self._unblock(task_id, workers[task_id])

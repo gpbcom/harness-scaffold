@@ -36,8 +36,7 @@ class TestRegistryListingEntry:
 
     def _listing(self, site: Path) -> Dict[str, List[str]]:
         entry = self._load().RegistryListingEntry(registry=self._registry(site))
-        listing: Dict[str, List[str]] = entry.listing()
-        return listing
+        return {listed.kind.value: listed.names for listed in entry.listing()}
 
     def _text(self, site: Path) -> str:
         entry = self._load().RegistryListingEntry(registry=self._registry(site))
@@ -46,6 +45,14 @@ class TestRegistryListingEntry:
 
     def test_an_empty_site_lists_every_kind_with_no_name(self, tmp_path: Path) -> None:
         assert self._listing(tmp_path) == {kind.value: [] for kind in RegistryKind}
+
+    def test_the_listing_holds_one_entry_per_kind_in_the_order_of_the_registry(self, tmp_path: Path) -> None:
+        listing = self._load().RegistryListingEntry(registry=self._registry(tmp_path)).listing()
+        assert [listed.kind for listed in listing] == list(self._registry(tmp_path).kinds())
+
+    def test_the_text_of_an_empty_site_is_the_same_line_as_before(self, tmp_path: Path) -> None:
+        line = '{"ai-tool": [], "git-host": [], "language-pack": [], "pm-tool": []}\n'
+        assert self._text(tmp_path) == line
 
     def test_names_declared_out_of_order_come_back_sorted(self, tmp_path: Path) -> None:
         package = ThrowAwayPackage(tmp_path, "listing-sorted")
@@ -82,7 +89,8 @@ class TestRegistryListingEntry:
     def test_the_default_constructor_uses_the_installed_registry(self) -> None:
         registry = Registry()
         expected = {kind.value: registry.names(kind) for kind in registry.kinds()}
-        assert self._load().RegistryListingEntry().listing() == expected
+        listing = self._load().RegistryListingEntry().listing()
+        assert {listed.kind.value: listed.names for listed in listing} == expected
 
     def test_running_the_script_prints_the_default_text_and_exits_zero(self) -> None:
         completed = subprocess.run([sys.executable, str(self.SCRIPT)], capture_output=True, timeout=60)

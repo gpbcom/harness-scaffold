@@ -9,7 +9,10 @@ import re
 import sys
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, Dict, List, Optional
+from typing import ClassVar, List, Optional
+
+# First-party imports
+from hscaffold.model.core.packaging.winget.file.file import WingetFile
 
 
 class WingetManifest:
@@ -38,7 +41,7 @@ class WingetManifest:
         - The archive is a zip whose one top folder is its name without ``.zip``, holding ``hscaffold.exe`` and its
           ``lib/``, so the installer is a ``zip`` with a nested ``portable`` file.
         - Winget checks the hash at install, so an archive with one byte changed is refused.
-        - This file runs by path with ``uv run --no-project python``, so it uses the standard library only and is
+        - This file runs with the project (``uv run --locked --no-dev python packaging/winget/manifest.py``), and is
           never imported as a package.
         - The pipeline step that runs it on each release is T9.07's.
     """
@@ -237,11 +240,11 @@ class WingetManifest:
                 digest.update(chunk)
         return digest.hexdigest().upper()
 
-    def files(self) -> Dict[str, str]:
+    def files(self) -> List[WingetFile]:
         """Write the text of each manifest file.
 
         Returns:
-            Dict[str, str]: The YAML text of each file, by file name.
+            List[WingetFile]: The version, installer and default locale manifests, in that order.
 
         Raises:
             ValueError: When the version or the base address is invalid.
@@ -250,11 +253,11 @@ class WingetManifest:
         version = self.package_version()
         url = self.url()
         digest = self.sha256()
-        return {
-            f"{self.IDENTIFIER}.yaml": self._version_text(version),
-            f"{self.IDENTIFIER}.installer.yaml": self._installer_text(version, url, digest),
-            f"{self.IDENTIFIER}.locale.{self.LOCALE}.yaml": self._locale_text(version),
-        }
+        return [
+            WingetFile(name=f"{self.IDENTIFIER}.yaml", text=self._version_text(version)),
+            WingetFile(name=f"{self.IDENTIFIER}.installer.yaml", text=self._installer_text(version, url, digest)),
+            WingetFile(name=f"{self.IDENTIFIER}.locale.{self.LOCALE}.yaml", text=self._locale_text(version)),
+        ]
 
     def write(self, folder: Path) -> List[Path]:
         """Write the manifest files to a folder.
@@ -269,13 +272,13 @@ class WingetManifest:
             ValueError: When the version or the base address is invalid.
             FileNotFoundError: When the archive is missing.
         """
-        texts = self.files()
+        files = self.files()
         folder.mkdir(parents=True, exist_ok=True)
         written: List[Path] = []
-        for name, text in texts.items():
-            path = folder / name
+        for file in files:
+            path = folder / file.name
             with open(path, "w", encoding="utf-8", newline="\n") as stream:
-                stream.write(text)
+                stream.write(file.text)
             written.append(path)
         written.sort()
         self.logger.info("Wrote %d manifest files to %s.", len(written), folder)

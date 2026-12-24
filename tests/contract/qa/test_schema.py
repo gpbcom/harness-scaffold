@@ -1,7 +1,12 @@
 from __future__ import annotations
 
+# Standard library imports
+import json
+from typing import Dict
+
 # Third-party imports
 import pytest
+from pydantic import JsonValue
 
 # First-party imports
 from hscaffold.model.module.qa.enums import ContractName
@@ -10,15 +15,18 @@ from tests.contract.qa.checker import SchemaChecker
 
 
 class TestSchema:
+    def _schema(self, contract: FleetContract) -> Dict[str, JsonValue]:
+        return json.loads(contract.schema())
+
     @pytest.mark.parametrize("name", list(ContractName))
     def test_the_schema_declares_draft_2020_12(self, name: ContractName) -> None:
-        schema = FleetContract(name).schema()
+        schema = self._schema(FleetContract(name))
 
         assert schema["$schema"] == "https://json-schema.org/draft/2020-12/schema"
 
     @pytest.mark.parametrize("name", list(ContractName))
     def test_the_schema_has_a_title_and_a_description(self, name: ContractName) -> None:
-        schema = FleetContract(name).schema()
+        schema = self._schema(FleetContract(name))
 
         assert isinstance(schema.get("title"), str)
         assert schema["title"]
@@ -27,20 +35,20 @@ class TestSchema:
 
     @pytest.mark.parametrize("name", list(ContractName))
     def test_the_schema_describes_an_object_that_forbids_additional_properties(self, name: ContractName) -> None:
-        schema = FleetContract(name).schema()
+        schema = self._schema(FleetContract(name))
 
         assert schema["type"] == "object"
         assert schema["additionalProperties"] is False
 
     @pytest.mark.parametrize("name", list(ContractName))
     def test_the_schema_uses_supported_keywords_only(self, name: ContractName) -> None:
-        schema = FleetContract(name).schema()
+        schema = self._schema(FleetContract(name))
 
         assert SchemaChecker(schema).unsupported() == []
 
     @pytest.mark.parametrize("name", list(ContractName))
     def test_every_property_has_a_description(self, name: ContractName) -> None:
-        properties = FleetContract(name).schema()["properties"]
+        properties = self._schema(FleetContract(name))["properties"]
 
         assert isinstance(properties, dict)
         for key, sub in properties.items():
@@ -53,7 +61,10 @@ class TestSchema:
         contract = FleetContract(name)
         aliases = {field.alias or key.replace("_", "-") for key, field in contract.model.model_fields.items()}
 
-        assert set(contract.schema()["properties"]) == aliases  # type: ignore[arg-type]
+        properties = self._schema(contract)["properties"]
+
+        assert isinstance(properties, dict)
+        assert set(properties) == aliases
         assert all("_" not in alias and alias == alias.lower() for alias in aliases)
 
     @pytest.mark.parametrize("name", list(ContractName))
@@ -65,4 +76,7 @@ class TestSchema:
             if field.is_required()
         }
 
-        assert set(contract.schema()["required"]) == required  # type: ignore[arg-type]
+        listed = self._schema(contract)["required"]
+
+        assert isinstance(listed, list)
+        assert set(listed) == required

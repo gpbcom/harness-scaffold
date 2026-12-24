@@ -3,7 +3,7 @@ from __future__ import annotations
 # Standard library imports
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, Dict, List, Optional, Set
+from typing import ClassVar, Dict, List, Optional, Sequence, Set
 
 # Third-party imports
 import yaml
@@ -15,6 +15,7 @@ from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.core.terminal.output.view.view import TerminalView
 from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
 from hscaffold.model.module.setup.interview.answer.enums import AnswerState
+from hscaffold.model.module.setup.interview.count.count import PartCount
 from hscaffold.model.module.setup.interview.record.enums import RecordStatus
 from hscaffold.model.module.setup.interview.record.record import InterviewRecord
 from hscaffold.model.module.setup.interview.record.topic.enums import InterviewPart, TopicState
@@ -165,11 +166,11 @@ class InterviewReport(TerminalView[InterviewRecord]):
         self.logger.debug("The record is %s.", record.status.value)
         return record.status.value
 
-    def _table(self, counts: Dict[str, Dict[str, int]]) -> List[str]:
+    def _table(self, counts: Sequence[PartCount]) -> List[str]:
         """Build the table of counts, or one line per part when the console is narrow.
 
         Args:
-            counts (Dict[str, Dict[str, int]]): The counts of ``counts``.
+            counts (Sequence[PartCount]): The rows of ``counts``.
 
         Returns:
             List[str]: The lines of the table.
@@ -179,20 +180,21 @@ class InterviewReport(TerminalView[InterviewRecord]):
         if self._is_narrow():
             return [
                 self.NARROW_ROW.format(
-                    part=word,
-                    topics=counts[key]["topics"],
-                    answered=counts[key]["answered"],
-                    proposed=counts[key]["proposed"],
-                    open=counts[key]["open"],
-                    not_applicable=counts[key]["not-applicable"],
-                    to_do=counts[key]["to-do"],
+                    part=self.PART_ROWS[row.part],
+                    topics=row.topics,
+                    answered=row.answered,
+                    proposed=row.proposed,
+                    open=row.open,
+                    not_applicable=row.not_applicable,
+                    to_do=row.to_do,
                 )
-                for key, word in self.PART_ROWS.items()
+                for row in counts
             ]
         lines = ["Part".ljust(width + 2) + "".join(heading.ljust(width) for heading in self.HEADINGS)]
-        for key, word in self.PART_ROWS.items():
-            cells = "".join(str(counts[key][column]).ljust(width) for column in self.COLUMNS)
-            lines.append(word.ljust(width + 2) + cells)
+        for row in counts:
+            values = row.model_dump(mode="json", by_alias=True)
+            cells = "".join(str(values[column]).ljust(width) for column in self.COLUMNS)
+            lines.append(self.PART_ROWS[row.part].ljust(width + 2) + cells)
         return [line.rstrip() for line in lines]
 
     def _to_do(self, record: InterviewRecord) -> List[InterviewTopic]:
@@ -305,14 +307,14 @@ class InterviewReport(TerminalView[InterviewRecord]):
         self.logger.info("Found %d keys written to %s.", len(keys), self.CONFIG_FILE)
         return keys
 
-    def counts(self, record: InterviewRecord) -> Dict[str, Dict[str, int]]:
+    def counts(self, record: InterviewRecord) -> List[PartCount]:
         """Count the topics of each part by state, each topic once.
 
         Args:
             record (InterviewRecord): The record.
 
         Returns:
-            Dict[str, Dict[str, int]]: The counts of ``functional``, ``technical`` and ``total``.
+            List[PartCount]: The rows of ``functional``, ``technical`` and ``total``, in the order of ``PART_ROWS``.
         """
         result = {key: {column: 0 for column in self.COLUMNS} for key in self.PART_ROWS}
         for item in record.topics:
@@ -330,7 +332,7 @@ class InterviewReport(TerminalView[InterviewRecord]):
                 result[key]["topics"] += 1
                 result[key][column] += 1
         self.logger.debug("Counted %d topics.", result["total"]["topics"])
-        return result
+        return [PartCount.model_validate({"part": key, **row}) for key, row in result.items()]
 
     def display(self, record: InterviewRecord) -> None:
         """Print the coverage report of one record, one line at a time.

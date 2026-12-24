@@ -10,6 +10,7 @@ import pytest
 # First-party imports
 from hscaffold.extension.pack.pack import LanguagePack
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.module.ticket.done.pack.pack import DonePack
 from hscaffold.model.module.ticket.done.step.step import DoneStep
 from hscaffold.module.setup.generation.pack.set import PackSet
 from hscaffold.module.ticket.done.check.selection.selection import DoneSelection
@@ -28,11 +29,14 @@ class TestSelection:
             }
         )
 
-    def names(self, steps: Dict[str, List[DoneStep]], pack: str) -> List[str]:
-        return [step.name for step in steps[pack]]
+    def of(self, packs: List[DonePack], pack: str) -> List[DoneStep]:
+        return next(item.steps for item in packs if item.pack == pack)
 
-    def lines(self, steps: Dict[str, List[DoneStep]], pack: str) -> List[List[str]]:
-        return [list(step.command.arguments) for step in steps[pack]]
+    def names(self, packs: List[DonePack], pack: str) -> List[str]:
+        return [step.name for step in self.of(packs, pack)]
+
+    def lines(self, packs: List[DonePack], pack: str) -> List[List[str]]:
+        return [list(step.command.arguments) for step in self.of(packs, pack)]
 
     def test_a_typescript_project_gets_the_pnpm_steps_in_order(self, tmp_path: Path) -> None:
         steps = DoneSelection().select(self.a_config("typescript"), ["src/main.ts"], tmp_path)
@@ -81,7 +85,7 @@ class TestSelection:
     @pytest.mark.parametrize("pack", ["python", "typescript"])
     def test_a_readme_alone_selects_nothing_and_no_install(self, tmp_path: Path, pack: str) -> None:
         steps = DoneSelection().select(self.a_config(pack), ["README.md"], tmp_path)
-        assert steps == {pack: []}
+        assert steps == [DonePack(pack=pack, steps=[])]
 
     def test_the_declared_check_of_a_pack_is_used_as_it_is(self, tmp_path: Path) -> None:
         class FakePackSet(PackSet):
@@ -92,28 +96,28 @@ class TestSelection:
         assert self.names(steps, "fake") == ["fake-install", "fake-lint"]
         assert self.lines(steps, "fake")[1] == ["fake-pm", "lint"]
 
-    def test_the_key_order_is_that_of_the_configuration(self, tmp_path: Path) -> None:
+    def test_the_pack_order_is_that_of_the_configuration(self, tmp_path: Path) -> None:
         steps = DoneSelection().select(self.a_config("typescript", "python"), [], tmp_path)
-        assert list(steps) == ["typescript", "python"]
+        assert [item.pack for item in steps] == ["typescript", "python"]
 
     def test_a_pack_with_an_existing_folder_receives_the_paths_below_it(self, tmp_path: Path) -> None:
         (tmp_path / "python").mkdir()
         changed = ["python/src/a.py", "python/main.ts"]
         steps = DoneSelection().select(self.a_config("python", "typescript"), changed, tmp_path)
         assert self.names(steps, "python")[0].startswith("python-install")
-        assert all(step.folder == "python" for step in steps["python"])
-        assert steps["typescript"][0].folder == "."
+        assert all(step.folder == "python" for step in self.of(steps, "python"))
+        assert self.of(steps, "typescript")[0].folder == "."
 
     def test_a_pack_with_an_existing_folder_ignores_paths_outside_it(self, tmp_path: Path) -> None:
         (tmp_path / "python").mkdir()
         steps = DoneSelection().select(self.a_config("python", "typescript"), ["other/a.py"], tmp_path)
-        assert steps["python"] == []
+        assert self.of(steps, "python") == []
 
     def test_a_pack_without_its_folder_works_on_the_root_with_every_path(self, tmp_path: Path) -> None:
         steps = DoneSelection().select(self.a_config("python", "typescript"), ["src/a.py", "web/main.ts"], tmp_path)
-        assert all(step.folder == "." for pack in steps.values() for step in pack)
-        assert [step.name for step in steps["python"]][1:] == ["python-lint", "python-typecheck", "python-test"]
-        assert [step.name for step in steps["typescript"]][1:] == [
+        assert all(step.folder == "." for item in steps for step in item.steps)
+        assert self.names(steps, "python")[1:] == ["python-lint", "python-typecheck", "python-test"]
+        assert self.names(steps, "typescript")[1:] == [
             "typescript-lint",
             "typescript-typecheck",
             "typescript-test",

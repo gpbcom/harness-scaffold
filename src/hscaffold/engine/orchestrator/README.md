@@ -255,8 +255,8 @@ flowchart TD
 The mechanism, in the order it runs:
 
 1. **Each kind has one tool.** [`AgentRouting`](routing/routing.py) `tool_for(kind)` returns the tool that
-   `orchestrator.routing` names for the kind, and otherwise the first tool of `ai-tools`. `routes()` maps every kind of
-   `AgentKind` to its tool, and `is_routed()` says whether the section routes any kind at all. The configuration's
+   `orchestrator.routing` names for the kind, and otherwise the first tool of `ai-tools`. `routes()` gives one
+   [`AgentRoute`](../../model/engine/orchestrator/routing/route/route.py) (`kind`, `tool`) per `AgentKind`, in enum order, and `is_routed()` says whether the section routes any kind at all. The configuration's
    shape is checked when `harness.yaml` is loaded, and a tool the routing names that `ai-tools` does not list is refused
    with the names that are ([REQ-T06-16](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-16-agent-kinds-routed-to-several-ai-coding-tools.md)).
 2. **The adapters are loaded on first use.** `adapter_for(kind)` and `default_adapter()` find the adapter of the tool.
@@ -381,12 +381,12 @@ The refusals: `SEJournalMissing` when a transition comes before `begin`, `SEJour
 | --- | --- |
 | `canonical(value)` | The JSON with sorted keys, no whitespace and non-ASCII letters kept, so that the key order and the layout of the plan do not count |
 | `digest(value)` | `sha256:` and the 64 hexadecimal characters of the canonical JSON |
-| `task_digests(tasks)`, `plan_digest(tasks)` | The digest of each task by id, and of the whole list, whose order counts. A task with no non-empty string id, or a repeated id, is `SEJournalPlanInvalid` |
+| `task_digests(tasks)`, `plan_digest(tasks)` | One [`TaskDigest`](../../model/engine/orchestrator/run/journal/digest/digest.py) (`id`, `digest`) per task, in plan order, and the digest of the whole list, whose order counts. A task with no non-empty string id, or a repeated id, is `SEJournalPlanInvalid` |
 | `changed_tasks(journal, tasks)` | The changed and added ids in plan order, then the removed ones, or the ids whose position changed when only the order differs |
 | `check_plan(journal, tasks)` | Raises `SEJournalPlanChanged`, which names the changed tasks, unless the plan is the recorded one: **a changed plan is never resumed** before the person approves it again ([BR-F5-01](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-01-nothing-is-built-before-a-person-approves-the-plan.md)) |
 | `remaining_waves(journal, waves)` | The waves without their integrated tasks, the empty waves dropped |
 | `first_wave_with_work(journal, waves)` | The index, from 0, of the first wave with a task not integrated, `None` when all are |
-| `pending_handoffs(journal)` | The patch of each handed-off task, in journal order |
+| `pending_handoffs(journal)` | The handed-off tasks that have a patch, as `JournalTask` records, in journal order |
 
 A wave that names an id the journal does not hold is `SEJournalUnknownTask`.
 
@@ -480,7 +480,7 @@ finds the tasks that wait on each other:
 flowchart LR
     S[ProgressSource.read: the snapshot] --> J[AgentStateJudge.judge]
     E[ProgressSource.evidence: the run and agent evidence] --> J
-    D[DeadlockFinder.partners: the tasks on a cycle] --> J
+    D[DeadlockFinder.partners: one TaskPartners per task on a cycle] --> J
     M[MachineMeter.read] --> P[ProgressReportPrinter]
     J -->|judged snapshot| B[build_report: ProgressReport] --> P
 ```
@@ -702,8 +702,9 @@ finally:
 ```
 
 When an agent meets a rate-limit answer, the caller reports it with `check.report_rate_limit("claude", delay_s)`, with
-`delay_s` the delay the provider gives, or `None` for the back-off. The `waiting` property and `folder` read the state of
-the check without changing it.
+`delay_s` the delay the provider gives, or `None` for the back-off. The `waiting` property gives a list of the
+`CreditWait` of the tasks that wait now, in the order they first waited, and `folder` reads the state of the check
+without changing it.
 
 Each agent kind is routed to its tool, and the availability of the tools is checked before a run starts. A routed pack
 is performed through a `RoutedStepPerformer` wrapping the performer of each step:
@@ -714,7 +715,7 @@ from hscaffold.engine.orchestrator.routing.performer.performer import RoutedStep
 from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
 
 routing = AgentRouting(config)
-routes = routing.routes()  # for example {AgentKind.PLANNER: "claude", AgentKind.IMPLEMENTER: "other-tool", ...}
+routes = routing.routes()  # for example [AgentRoute(kind=AgentKind.PLANNER, tool="claude"), AgentRoute(kind=AgentKind.IMPLEMENTER, tool="other-tool"), ...]
 await routing.check_available([AgentKind.PLANNER, AgentKind.IMPLEMENTER])  # raises SERoutingToolUnavailableError
 performer = RoutedStepPerformer(routing, inner=step_performer)
 await performer.perform(step)  # performer.tools records the tool of the step

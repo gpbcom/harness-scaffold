@@ -82,10 +82,10 @@ class TestSummaryGroups:
         assert SummaryGroupKind.CI in [group.kind for group in summary.groups]
         assert list(tmp_path.iterdir()) == []
 
-    def test_the_toolchains_map_each_chosen_pack_to_its_toolchains(self) -> None:
+    def test_the_toolchains_list_each_chosen_pack_with_its_toolchains(self) -> None:
         toolchains = SummaryFlow().toolchains(self._config(["python", "typescript"], []))
-        assert list(toolchains) == ["python", "typescript"]
-        assert all(len(values) >= 1 for values in toolchains.values())
+        assert [item.pack_id for item in toolchains] == ["python", "typescript"]
+        assert all(len(item.toolchains) >= 1 for item in toolchains)
 
     def test_no_language_and_no_ai_tool_give_only_the_harness_group(self, tmp_path: Path) -> None:
         summary = SummaryFlow().summarise(self._config([], []), tmp_path)

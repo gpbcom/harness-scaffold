@@ -3,7 +3,7 @@ from __future__ import annotations
 # Standard library imports
 from logging import Logger, getLogger
 from pathlib import Path, PurePosixPath
-from typing import ClassVar, Dict, List, Mapping, NoReturn, Optional, Sequence, Set
+from typing import ClassVar, Dict, List, NoReturn, Optional, Sequence, Set
 
 # Third-party imports
 from pydantic import JsonValue
@@ -16,6 +16,7 @@ from hscaffold.model.module.rule.definition.definition import RuleDefinition
 from hscaffold.model.module.rule.pack.backlog.backlog import RuleBacklog
 from hscaffold.model.module.rule.pack.pack import RulePack
 from hscaffold.model.module.rule.pack.rule.rule import RulePackRule
+from hscaffold.model.module.rule.pack.snapshot.snapshot import RulePackSnapshot
 from hscaffold.module.rule.enforcer.registry.file import EnforcementRegistryFile
 from hscaffold.module.rule.index.index import RuleIndexFile
 from hscaffold.module.rule.index.page.page import RulePageFile
@@ -222,38 +223,39 @@ class RulePackFiles:
         self.logger.debug("A change of the pack %s may touch %d files.", name, len(unique))
         return unique
 
-    def saved(self, paths: Sequence[Path]) -> Dict[Path, Optional[bytes]]:
+    def saved(self, paths: Sequence[Path]) -> List[RulePackSnapshot]:
         """Read the bytes of files.
 
         Args:
             paths (Sequence[Path]): The files.
 
         Returns:
-            Dict[Path, Optional[bytes]]: The bytes of each path, ``None`` when it is absent.
+            List[RulePackSnapshot]: One snapshot for each path, in order, its content ``None`` when it is absent.
         """
-        kept = {path: path.read_bytes() if path.is_file() else None for path in paths}
+        kept = [RulePackSnapshot(path=path, content=path.read_bytes() if path.is_file() else None) for path in paths]
         self.logger.debug("Saved %d files.", len(kept))
         return kept
 
-    def restore(self, settings: RulesConfig, name: str, saved: Mapping[Path, Optional[bytes]]) -> None:
+    def restore(self, settings: RulesConfig, name: str, saved: Sequence[RulePackSnapshot]) -> None:
         """Put the files back as they were saved.
 
         Args:
             settings (RulesConfig): The configuration of the rules.
             name (str): The pack.
-            saved (Mapping[Path, Optional[bytes]]): The bytes of each path, ``None`` for the ones that were absent.
+            saved (Sequence[RulePackSnapshot]): Each file as it was.
 
         Notes:
             - The files of the pack's folder that ``saved`` does not hold are removed, with the folders left empty.
         """
-        for path, content in saved.items():
-            if content is None:
-                self._delete(path)
+        for snapshot in saved:
+            if snapshot.content is None:
+                self._delete(snapshot.path)
             else:
-                self.text.replace(path, content)
+                self.text.replace(snapshot.path, snapshot.content)
         folder = self.root / self.folder(settings, name)
+        held = {snapshot.path for snapshot in saved}
         for path in self._files(folder):
-            if path not in saved:
+            if path not in held:
                 self._delete(path)
         self._prune(folder, self.root)
         self.logger.info("Restored %d files of the pack %s.", len(saved), name)
@@ -374,7 +376,9 @@ class RulePackFiles:
         Returns:
             bool: ``True`` when the file changed.
         """
-        data: List[JsonValue] = [pack.to_data() for pack in sorted(packs, key=lambda pack: pack.name)]
+        data: List[JsonValue] = [
+            pack.model_dump(mode="json", exclude_none=True) for pack in sorted(packs, key=lambda pack: pack.name)
+        ]
         changed = self.config.write_keys({self.KEY: data}, self.root / self.CONFIG)
         self.logger.info("Recorded %d packs, changed: %s.", len(data), changed)
         return changed

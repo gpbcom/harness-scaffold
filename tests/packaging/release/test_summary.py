@@ -88,6 +88,11 @@ class TestReleaseSummary:
             rows[label] = (install, state)
         return rows
 
+    def _states(self, results: Dict[str, str], outputs: Dict[str, str], publish: bool = True) -> List[Tuple[str, str]]:
+        """Give the states of a summary as channel and state, in the order returned."""
+        states = self._module().ReleaseSummary(*self._arguments(publish=publish)).states(results, outputs)
+        return [(state.channel, state.state) for state in states]
+
     def test_the_channels_are_in_their_order(self) -> None:
         assert self._module().ReleaseSummary.CHANNELS == self.CHANNELS
 
@@ -142,12 +147,13 @@ class TestReleaseSummary:
             self._module().ReleaseSummary(*self._arguments()).install("snap")
 
     def test_a_dry_run_gives_dry_run_for_every_channel(self) -> None:
-        states = (
-            self._module()
-            .ReleaseSummary(*self._arguments(publish=False))
-            .states({"publish-pypi": "success"}, {"publish-pypi": "published"})
-        )
-        assert list(states.items()) == [(channel, "dry-run") for channel in self.CHANNELS]
+        states = self._states({"publish-pypi": "success"}, {"publish-pypi": "published"}, publish=False)
+        assert states == [(channel, "dry-run") for channel in self.CHANNELS]
+
+    def test_each_state_is_a_channel_state_model(self) -> None:
+        states = self._module().ReleaseSummary(*self._arguments()).states({}, {})
+        assert isinstance(states, list)
+        assert [type(state).__name__ for state in states] == ["ChannelState"] * len(self.CHANNELS)
 
     @pytest.mark.parametrize(
         ("results", "outputs", "expected"),
@@ -166,7 +172,7 @@ class TestReleaseSummary:
     def test_the_state_of_a_channel_follows_its_job(
         self, results: Dict[str, str], outputs: Dict[str, str], expected: str
     ) -> None:
-        assert self._module().ReleaseSummary(*self._arguments()).states(results, outputs)["pypi"] == expected
+        assert dict(self._states(results, outputs))["pypi"] == expected
 
     def test_each_channel_takes_the_state_of_its_own_job(self) -> None:
         results = {
@@ -175,10 +181,8 @@ class TestReleaseSummary:
             "publish-tap": "skipped",
             "publish-winget": "success",
         }
-        states = (
-            self._module().ReleaseSummary(*self._arguments()).states(results, {"publish-winget": "already-published"})
-        )
-        assert list(states.items()) == [
+        states = self._states(results, {"publish-winget": "already-published"})
+        assert states == [
             ("github-release", "published"),
             ("pypi", "failed"),
             ("homebrew", "not-run"),
@@ -190,8 +194,7 @@ class TestReleaseSummary:
 
     @pytest.mark.parametrize("channel", ["install-shell", "install-powershell"])
     def test_the_install_scripts_follow_the_publication_of_the_release(self, channel: str) -> None:
-        states = self._module().ReleaseSummary(*self._arguments()).states({"publish-release": "failure"}, {})
-        assert states[channel] == "failed"
+        assert dict(self._states({"publish-release": "failure"}, {}))[channel] == "failed"
 
     @pytest.mark.parametrize(
         ("job", "expected"),
@@ -246,20 +249,27 @@ class TestReleaseSummary:
         assert not text.endswith("\n\n")
 
     def test_a_channel_without_a_state_is_shown_as_not_run(self) -> None:
-        rows = self._rows(self._module().ReleaseSummary(*self._arguments()).text({}, []))
+        rows = self._rows(self._module().ReleaseSummary(*self._arguments()).text([], []))
         assert [state for _, state in rows.values()] == ["not-run"] * len(self.CHANNELS)
 
+    def test_only_the_channels_without_a_state_are_shown_as_not_run(self) -> None:
+        summary = self._module().ReleaseSummary(*self._arguments())
+        given = [state for state in summary.states({"publish-pypi": "success"}, {}) if state.channel == "pypi"]
+        rows = self._rows(summary.text(given, []))
+        assert rows["PyPI"][1] == "published"
+        assert [state for label, (_, state) in rows.items() if label != "PyPI"] == ["not-run"] * 6
+
     def test_a_pipe_of_an_install_command_is_escaped_in_its_cell(self) -> None:
-        rows = self._rows(self._module().ReleaseSummary(*self._arguments()).text({}, []))
+        rows = self._rows(self._module().ReleaseSummary(*self._arguments()).text([], []))
         assert rows["install.sh"][0] == f"curl -fsSL {self.RAW}/install.sh \\| HSCAFFOLD_VERSION=1.2.3 sh"
         assert rows["install.ps1"][0] == f"$env:HSCAFFOLD_VERSION = '1.2.3'; irm {self.RAW}/install.ps1 \\| iex"
 
     def test_the_failures_are_listed_under_their_heading(self) -> None:
-        text = self._module().ReleaseSummary(*self._arguments()).text({}, ["build failed.", "verify was cancelled."])
+        text = self._module().ReleaseSummary(*self._arguments()).text([], ["build failed.", "verify was cancelled."])
         assert text.endswith(" |\n\n### Failures\n\n- build failed.\n- verify was cancelled.\n")
 
     def test_a_text_without_failures_has_no_failures_heading(self) -> None:
-        text = self._module().ReleaseSummary(*self._arguments()).text({}, [])
+        text = self._module().ReleaseSummary(*self._arguments()).text([], [])
         assert text.startswith("## Release v1.2.3\n")
         assert "### Failures" not in text
 

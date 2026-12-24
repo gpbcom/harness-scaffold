@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import Callable
+from typing import Callable, Dict
 
 # Third-party imports
 import pytest
@@ -14,16 +14,19 @@ from hscaffold.module.board.issue.form.form import IssueFormRender
 
 
 class TestGitLabForms:
-    def test_the_two_markdown_templates_are_rendered(self, config_for: Callable[..., HarnessConfig]) -> None:
-        texts, _ = IssueFormRender().render(config_for("gitlab"))
+    def _texts(self, config: HarnessConfig) -> Dict[str, str]:
+        return {file.path: file.text for file in IssueFormRender().render(config)}
 
-        assert sorted(texts) == [".gitlab/issue_templates/bug.md", ".gitlab/issue_templates/feature.md"]
+    def test_the_two_markdown_templates_are_rendered(self, config_for: Callable[..., HarnessConfig]) -> None:
+        files = IssueFormRender().render(config_for("gitlab"))
+
+        assert [file.path for file in files] == [".gitlab/issue_templates/bug.md", ".gitlab/issue_templates/feature.md"]
 
     @pytest.mark.parametrize("name", ["bug", "feature"])
     def test_each_template_warns_against_secrets_and_personal_data(
         self, config_for: Callable[..., HarnessConfig], name: str
     ) -> None:
-        texts, _ = IssueFormRender().render(config_for("gitlab"))
+        texts = self._texts(config_for("gitlab"))
         text = texts[f".gitlab/issue_templates/{name}.md"].lower()
 
         assert "secret" in text
@@ -33,17 +36,17 @@ class TestGitLabForms:
     def test_each_template_carries_the_label_of_its_kind(
         self, config_for: Callable[..., HarnessConfig], name: str, kind: CustomerIssueKind
     ) -> None:
-        texts, _ = IssueFormRender().render(config_for("gitlab"))
+        texts = self._texts(config_for("gitlab"))
 
         assert IssueLabels().label_of(kind) in texts[f".gitlab/issue_templates/{name}.md"]
 
     def test_the_origins_name_the_gitlab_adapter(self, config_for: Callable[..., HarnessConfig]) -> None:
-        texts, origins = IssueFormRender().render(config_for("gitlab"))
+        files = IssueFormRender().render(config_for("gitlab"))
+        templates = {file.path: file.template for file in files}
 
-        assert sorted(origins) == sorted(texts)
-        for origin in origins.values():
-            assert origin[0] == "gitlab"
-        assert origins[".gitlab/issue_templates/bug.md"][1].endswith("bug.md")
+        for file in files:
+            assert file.tool == "gitlab"
+        assert templates[".gitlab/issue_templates/bug.md"].endswith("bug.md")
 
     def test_the_report_names_the_degradation_and_is_not_off(self, config_for: Callable[..., HarnessConfig]) -> None:
         report = IssueFormRender().report(config_for("gitlab"))

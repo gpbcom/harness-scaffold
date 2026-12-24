@@ -3,7 +3,7 @@ from __future__ import annotations
 # Standard library imports
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, Dict, List, Mapping, Optional, Sequence, Tuple, TypeVar
+from typing import ClassVar, Dict, List, Optional, Sequence, Tuple, TypeVar
 
 # First-party imports
 from hscaffold.core.config.exception import SEHarnessFileUnwritable
@@ -20,6 +20,7 @@ from hscaffold.model.core.config.ai.tool.config import AiToolConfig
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.config.harness.config.exception import SEHarnessConfigCredential
 from hscaffold.model.core.config.language.exception import SELanguageConfigUnknownToolchain
+from hscaffold.model.core.config.language.toolchain.toolchain import PackToolchains
 from hscaffold.model.module.setup.summary.clash.clash import SummaryClash
 from hscaffold.model.module.setup.summary.enums import SummaryChoice, SummaryGroupKind, SummaryStep
 from hscaffold.model.module.setup.summary.file.group.group import SummaryFileGroup
@@ -216,12 +217,12 @@ class SummaryFlow(TerminalView[SetupSummary]):
             self.console.line(LineKind.NEXT_STEP, self.CLASH_ACTION)
         self.logger.debug("Printed %d clashes.", len(summary.clashes))
 
-    def _check_toolchains(self, config: HarnessConfig, toolchains: Mapping[str, Sequence[str]]) -> None:
+    def _check_toolchains(self, config: HarnessConfig, toolchains: Sequence[PackToolchains]) -> None:
         """Check the chosen toolchains before anything is shown.
 
         Args:
             config (HarnessConfig): The answers.
-            toolchains (Mapping[str, Sequence[str]]): The declared toolchains by pack id.
+            toolchains (Sequence[PackToolchains]): The declared toolchains of each pack.
 
         Raises:
             SELanguageConfigUnknownToolchain: If a toolchain is not declared by its pack.
@@ -232,13 +233,13 @@ class SummaryFlow(TerminalView[SetupSummary]):
             self.logger.error("Refused a toolchain: %s.", type(error).__name__)
             raise
 
-    def _save(self, summary: SetupSummary, config: HarnessConfig, toolchains: Mapping[str, Sequence[str]]) -> None:
+    def _save(self, summary: SetupSummary, config: HarnessConfig, toolchains: Sequence[PackToolchains]) -> None:
         """Write ``harness.yaml`` in the folder of the summary.
 
         Args:
             summary (SetupSummary): The summary, which names the folder.
             config (HarnessConfig): The answers.
-            toolchains (Mapping[str, Sequence[str]]): The declared toolchains by pack id.
+            toolchains (Sequence[PackToolchains]): The declared toolchains of each pack.
 
         Raises:
             SEHarnessFileUnwritable: If the file cannot be written.
@@ -257,19 +258,19 @@ class SummaryFlow(TerminalView[SetupSummary]):
     # Publicly Exposed Methods #
     ############################
 
-    def toolchains(self, config: HarnessConfig) -> Dict[str, List[str]]:
-        """Map each chosen pack to its declared toolchains.
+    def toolchains(self, config: HarnessConfig) -> List[PackToolchains]:
+        """List the declared toolchains of each chosen pack.
 
         Args:
             config (HarnessConfig): The configuration.
 
         Returns:
-            Dict[str, List[str]]: The toolchains of each pack id, the default first.
+            List[PackToolchains]: One entry per pack, in order, its default toolchain first.
         """
-        result: Dict[str, List[str]] = {}
+        result: List[PackToolchains] = []
         for pack in self.packs.packs(config):
             description = pack.describe()
-            result[description.id] = list(description.toolchains)
+            result.append(PackToolchains(pack_id=description.id, toolchains=list(description.toolchains)))
         self.logger.debug("Listed the toolchains of %d packs.", len(result))
         return result
 

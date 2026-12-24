@@ -61,6 +61,7 @@ that read that file. Each section of the file has its own folder, and one entity
 | [`pm/column/`](pm/column/) | `ProjectManagementColumnsConfig`, the tool's column of each ticket state | `project-management.columns`, optional |
 | [`board/`](board/) | `BoardConfig`, the settings of the board | `board`, optional |
 | [`language/`](language/) | `LanguageConfig`, one per language pack, and `LanguageCommandConfig`, one per command it sets | `languages` (each entry) |
+| [`language/toolchain/`](language/toolchain/) | `PackToolchains`, the toolchains one language pack declares, its default first | the packs' toolchains, checked against `languages` |
 | [`ai/tool/`](ai/tool/) | `AiToolConfig`, one per AI tool | `ai-tools` |
 | [`module/`](module/) | `ModulesConfig` | `modules` |
 | [`orchestrator/`](orchestrator/) | `OrchestratorConfig` | `orchestrator`, optional (Proposed), with `ci-roles` |
@@ -76,7 +77,8 @@ that read that file. Each section of the file has its own folder, and one entity
 | [`team/`](team/) | `TeamConfig`, the whole section, with `TeamPerson`, `TeamRole` and `TeamApprovers` | `team` |
 | [`team/person/`](team/person/) | `TeamPerson`, one person of the team | `team.people` (each entry) |
 | [`team/role/`](team/role/) | `TeamRole`, one role of the team | `team.roles` (each entry) |
-| [`team/approver/`](team/approver/) | `TeamApprovers`, the roles that approve a plan, a push and a release | `team.approvers` |
+| [`team/approver/`](team/approver/) | `TeamApprovers`, the roles that approve a plan, a push and a release, and `by_kind()`, which lists them as `ApprovalStep`s | `team.approvers` |
+| [`team/step/`](team/step/) | `ApprovalStep`, one kind of step and the roles that approve it | returned by `TeamApprovers.by_kind()`, never read from the file |
 | [`personal/`](personal/) | `PersonalSettings`, the personal settings file of a machine | the whole `settings.yaml` |
 | [`personal/team/`](personal/team/) | `PersonalTeam`, the id of the person at the machine | `team` of `settings.yaml` |
 
@@ -331,8 +333,8 @@ classDiagram
         +project ProjectConfig
         +languages list
         +language_ids list
-        +check_toolchains(toolchains) None
-        +without_default_toolchains(toolchains) HarnessConfig
+        +check_toolchains(pack_toolchains) None
+        +without_default_toolchains(pack_toolchains) HarnessConfig
         +git GitConfig
         +project_management ProjectManagementConfig
         +board BoardConfig
@@ -401,6 +403,24 @@ classDiagram
         +working_folder str
         +arguments list
     }
+    class PackToolchains {
+        +pack_id str
+        +toolchains list
+        +validate_pack_id(value) str
+        +validate_toolchains(value) list
+    }
+    class TeamApprovers {
+        +plan list
+        +push list
+        +release list
+        +by_kind() list
+    }
+    class ApprovalStep {
+        +kind str
+        +roles list
+    }
+    HarnessConfig ..> PackToolchains : checks each language's toolchain
+    TeamApprovers ..> ApprovalStep : by_kind returns one per kind
     class SpecsConfig {
         +owners dict
         +retro SpecsRetroConfig
@@ -509,11 +529,13 @@ The mechanism, in the order it runs:
    must be the five `LanguageCommand` values, and each `LanguageCommandConfig` refuses a command with a line break, an
    unclosed quote or a shell operator, and a working folder that is not a relative POSIX folder
    ([`language/command/config.py`](language/command/config.py)). A refusal never quotes the command.
-5. **The toolchains are checked against the packs.** `HarnessConfig.check_toolchains` takes the toolchains each pack
-   declares, by pack id, and each `LanguageConfig.check_toolchain` refuses a toolchain its pack does not declare with
-   `SELanguageConfigUnknownToolchain`, which names the pack's toolchains. A pack that is not in the mapping is not
-   checked here. `HarnessConfig.without_default_toolchains` returns a copy in which a toolchain that is its pack's first
-   is dropped, so the default is written as the bare id ([D39](../../../../../docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md)).
+5. **The toolchains are checked against the packs.** `HarnessConfig.check_toolchains` takes a list of
+   `PackToolchains`, one per pack, each holding the pack id and the toolchains the pack declares, its default first
+   ([`language/toolchain/toolchain.py`](language/toolchain/toolchain.py)). Each `LanguageConfig.check_toolchain`
+   refuses a toolchain its pack does not declare with `SELanguageConfigUnknownToolchain`, which names the pack's
+   toolchains. A pack that is not in the list is not checked here. `HarnessConfig.without_default_toolchains` takes
+   the same list and returns a copy in which a toolchain that is its pack's first is dropped, so the default is
+   written as the bare id ([D39](../../../../../docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md)).
 6. **The orchestrator section is read when it is written.** `HarnessConfig.orchestrator` is an optional field, absent
    unless the file writes the section, and its validator hands the raw section to `OrchestratorConfig`, which follows the
    same steps. Each limit is an integer, a boolean is refused, and `None` takes the default. `ci_roles` is checked
@@ -675,6 +697,10 @@ Every exception of a section is in the `exception/` folder of its entity, in one
 | `SELanguageConfigInvalidCommands` | [`language_config_exceptions.py`](language/exception/language_config_exceptions.py) | Raised when `languages.commands` is not a mapping of known command names. |
 | `SELanguageConfigInvalidId` | [`language_config_exceptions.py`](language/exception/language_config_exceptions.py) | Raised when `languages.id` is invalid. |
 | `SELanguageConfigInvalidToolchain` | [`language_config_exceptions.py`](language/exception/language_config_exceptions.py) | Raised when `languages.toolchain` is invalid. |
+| `SEPackToolchainsInvalidPackId` | [`pack_toolchains_exceptions.py`](language/toolchain/exception/pack_toolchains_exceptions.py) | Raised when the pack id of a pack's toolchains is invalid. |
+| `SEPackToolchainsInvalidToolchains` | [`pack_toolchains_exceptions.py`](language/toolchain/exception/pack_toolchains_exceptions.py) | Raised when the toolchains of a pack are not a non-empty list of names. |
+| `SEApprovalStepInvalidKind` | [`approval_step_exceptions.py`](team/step/exception/approval_step_exceptions.py) | Raised when the kind of an approval step is not `plan`, `push` or `release`. |
+| `SEApprovalStepInvalidRoles` | [`approval_step_exceptions.py`](team/step/exception/approval_step_exceptions.py) | Raised when the roles of an approval step are not a non-empty list of names. |
 | `SELanguageConfigUnknownToolchain` | [`language_config_exceptions.py`](language/exception/language_config_exceptions.py) | Raised when `languages.toolchain` is not one of the toolchains its pack declares. |
 | `SEInvalidModulesConfigException` | [`modules_config_exceptions.py`](module/exception/modules_config_exceptions.py) | Base of the section: base class of every exception raised while validating `modules`. |
 | `SEModulesConfigInvalidFlag` | [`modules_config_exceptions.py`](module/exception/modules_config_exceptions.py) | Raised when a flag of `modules` is neither true nor false. |
@@ -758,6 +784,10 @@ The file is refused when:
 
 Each refusal names the file, the line and the location of the item, so that a wrong person is found at once.
 
+`TeamApprovers.by_kind()` returns the approving roles as a list of `ApprovalStep` models, one for each kind of step in
+the order `plan`, `push` and `release`. Each `ApprovalStep` holds the kind and its roles, so a caller reads the
+approvers without a dictionary ([`team/step/step.py`](team/step/step.py)).
+
 ### The personal settings
 
 `PersonalSettings` is the personal settings file of the person at a machine. It lives outside every project, under the
@@ -817,6 +847,16 @@ config/
 │       │   └── config.py
 │       └── screenshot/ # ScreenshotConfig, the gui.screenshots section
 │           └── config.py
+├── team/               # TeamConfig, the team section, with its people, roles and approvers
+│   ├── config.py       # The people, the roles and the approvers, with their checks
+│   ├── approver/       # TeamApprovers, the roles that approve each kind of step
+│   │   ├── approver.py # The approvers, and by_kind as ApprovalStep models
+│   │   └── exception/  # The errors of the approvers
+│   ├── step/           # ApprovalStep, one kind of step and its approving roles
+│   │   ├── step.py     # The kind and the roles, with their checks
+│   │   └── exception/  # The errors of an approval step
+│   ├── person/         # TeamPerson, one person of the team
+│   └── role/           # TeamRole, one role of the team
 ├── board/              # BoardConfig, the board section
 │   ├── config.py       # The close-done flag, true by default
 │   └── exception/      # The errors of the board section
@@ -826,6 +866,9 @@ config/
 │   ├── command/        # LanguageCommandConfig, one command of a language entry
 │   │   ├── config.py   # Command line and working folder, with their checks
 │   │   └── exception/  # The errors of a language command
+│   ├── toolchain/      # PackToolchains, the toolchains one pack declares
+│   │   ├── toolchain.py # The pack id and its toolchains, with their checks
+│   │   └── exception/  # The errors of a pack's toolchains
 │   └── exception/      # The errors of a language entry
 ├── module/             # ModulesConfig, the modules switched on or off
 │   ├── config.py       # The five flags and their defaults

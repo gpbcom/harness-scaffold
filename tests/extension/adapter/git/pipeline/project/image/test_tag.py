@@ -50,7 +50,7 @@ def strings_of(value: JsonValue) -> List[str]:
 
 def jobs_of(host: str, pipeline: Dict[str, JsonValue]) -> List[Tuple[str, str]]:
     """Give each job as its id (its name on Bitbucket) and all its text, in order."""
-    (text,) = PipelineRender().render(config_of(host, pipeline))[0].values()
+    (text,) = [file.text for file in PipelineRender().render(config_of(host, pipeline))]
     document = yaml.safe_load(text)
     if host == "github":
         return [(key, "\n".join(strings_of(job))) for key, job in document["jobs"].items()]

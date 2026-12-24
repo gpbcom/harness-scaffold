@@ -13,6 +13,8 @@ from hscaffold.extension.adapter.pm.trello.reader.reader import TrelloReader
 from hscaffold.model.extension.adapter.pm.exception import SEProjectToolRefusedError
 from hscaffold.model.extension.adapter.pm.project.board.board import ProjectBoard
 from hscaffold.model.extension.adapter.pm.tool.account.account import ToolAccount
+from hscaffold.model.extension.adapter.pm.tool.column.column import ToolColumn
+from hscaffold.model.extension.adapter.pm.tool.label.label import ToolLabel
 from tests.contract.pm.trello.server.server import TrelloStandIn
 
 
@@ -83,9 +85,24 @@ class TestTrelloReaderBoard:
         assert "Unknown board" in str(raised.value)
         assert raised.value.adapter_id == "trello"
 
-    def test_lists_give_the_open_names_in_order(self, trello_api: TrelloApi) -> None:
+    def test_lists_give_the_open_columns_in_order(self, trello_api: TrelloApi) -> None:
         board = TrelloReader(trello_api, TrelloStandIn.BOARD_NAME)
-        assert list(board.lists("lists")) == list(TrelloStandIn.LISTS)
+        assert board.lists("lists") == [
+            ToolColumn(id=f"list-{number}", name=name) for number, name in enumerate(TrelloStandIn.LISTS, start=1)
+        ]
+
+    def test_lists_keep_the_first_of_a_name_and_skip_an_entry_without_an_id_or_a_name(
+        self, trello_api: TrelloApi, trello_stand_in: TrelloStandIn
+    ) -> None:
+        trello_stand_in.lists = [
+            {"id": "list-1", "name": "Backlog", "closed": False},
+            {"name": "No id", "closed": False},
+            {"id": "list-2", "closed": False},
+            {"id": "list-3", "name": "Backlog", "closed": False},
+            {"id": "list-4", "name": "Done", "closed": False},
+        ]
+        board = TrelloReader(trello_api, TrelloStandIn.BOARD_NAME)
+        assert board.lists("lists") == [ToolColumn(id="list-1", name="Backlog"), ToolColumn(id="list-4", name="Done")]
 
     def test_lists_never_creates_a_missing_list(self, trello_store: CredentialStore) -> None:
         server = TrelloStandIn(lists=["Backlog", "Done"])
@@ -93,7 +110,7 @@ class TestTrelloReaderBoard:
         try:
             api = TrelloApi(base_url=server.url, retry_wait_s=0.0, store=trello_store)
             board = TrelloReader(api, TrelloStandIn.BOARD_NAME)
-            assert list(board.lists("lists")) == ["Backlog", "Done"]
+            assert [column.name for column in board.lists("lists")] == ["Backlog", "Done"]
             assert server.list_names() == ["Backlog", "Done"]
         finally:
             server.close()
@@ -104,9 +121,24 @@ class TestTrelloReaderBoard:
         board.lists("lists")
         assert self._count(trello_stand_in, "GET", "/1/boards/board-1/lists") == 2
 
-    def test_labels_are_read_as_a_name_to_id_map(self, trello_api: TrelloApi) -> None:
+    def test_a_board_without_labels_gives_none(self, trello_api: TrelloApi) -> None:
         board = TrelloReader(trello_api, TrelloStandIn.BOARD_NAME)
-        assert board.labels("labels") == {}
+        assert board.labels("labels") == []
+
+    def test_labels_give_the_named_labels_only_the_first_of_each_name(
+        self, trello_api: TrelloApi, trello_stand_in: TrelloStandIn
+    ) -> None:
+        trello_stand_in.labels = [
+            {"id": "label-1", "name": "bug", "color": "red"},
+            {"id": "label-2", "name": "", "color": "blue"},
+            {"name": "no id", "color": "blue"},
+            {"id": "label-3", "name": "bug", "color": "green"},
+            {"id": "label-4", "name": "docs", "color": None},
+        ]
+        board = TrelloReader(trello_api, TrelloStandIn.BOARD_NAME)
+        assert board.labels("labels") == [ToolLabel(id="label-1", name="bug"), ToolLabel(id="label-4", name="docs")]
+        assert board.label_ids(["docs", "bug"], "labels") == ["label-4", "label-1"]
+        assert self._count(trello_stand_in, "POST", "/1/boards/board-1/labels") == 0
 
     def test_label_ids_create_each_missing_label_once(
         self, trello_api: TrelloApi, trello_stand_in: TrelloStandIn
@@ -118,7 +150,7 @@ class TestTrelloReaderBoard:
         second = board.label_ids(["docs", "bug"], "labels")
         assert second == [first[1], first[0]]
         assert self._count(trello_stand_in, "POST", "/1/boards/board-1/labels") == 2
-        assert set(board.labels("labels")) == {"bug", "docs"}
+        assert {label.name for label in board.labels("labels")} == {"bug", "docs"}
 
     def test_label_ids_of_no_names_makes_no_call(self, trello_api: TrelloApi, trello_stand_in: TrelloStandIn) -> None:
         board = TrelloReader(trello_api, TrelloStandIn.BOARD_NAME)

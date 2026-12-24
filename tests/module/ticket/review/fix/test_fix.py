@@ -10,6 +10,7 @@ from pydantic import JsonValue
 
 from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
 from hscaffold.model.module.ticket.review.finding.finding import ReviewFinding
+from hscaffold.model.module.ticket.review.owner.owner import TaskFindings
 from hscaffold.module.ticket.flow import TicketFlow
 from hscaffold.module.ticket.plan.document.document import TicketPlanFile
 from hscaffold.module.ticket.review.exception import SETicketReviewFixFailed
@@ -70,13 +71,22 @@ class TestReviewFixRound:
         fix_round = build(self._shared_tasks())
         first = a_finding("src/shared.py", "First.")
         second = a_finding("src/third.py", "Second.")
-        assert fix_round.owners([first, second]) == {"K01": [first], "K03": [second]}
+        assert fix_round.owners([first, second]) == [
+            TaskFindings(task_id="K01", findings=[first]),
+            TaskFindings(task_id="K03", findings=[second]),
+        ]
+
+    def test_the_owners_are_listed_in_plan_order_whatever_the_order_of_the_findings(self, tmp_path: Path) -> None:
+        _, _, build = self._setup(tmp_path)
+        fix_round = build(self._shared_tasks())
+        findings = [a_finding("src/third.py", "First."), a_finding("src/shared.py", "Second.")]
+        assert [item.task_id for item in fix_round.owners(findings)] == ["K01", "K03"]
 
     def test_the_findings_of_one_owner_are_grouped(self, tmp_path: Path) -> None:
         root, _, build = self._setup(tmp_path)
         fix_round = build(TicketPlanFile(TicketFlow(root).folder(TICKET_ID)).tasks())
         findings = [a_finding(FEATURE, "One."), a_finding(FEATURE, "Two.")]
-        assert fix_round.owners(findings) == {"K01": findings}
+        assert fix_round.owners(findings) == [TaskFindings(task_id="K01", findings=findings)]
 
     @pytest.mark.parametrize("file", [None, "src/unowned.py"])
     def test_a_finding_with_no_file_or_no_owner_is_left_out_with_a_warning(
@@ -86,7 +96,7 @@ class TestReviewFixRound:
         fix_round = build(TicketPlanFile(TicketFlow(root).folder(TICKET_ID)).tasks())
         with caplog.at_level(logging.WARNING):
             owners = fix_round.owners([a_finding(file)])
-        assert owners == {}
+        assert owners == []
         assert [record for record in caplog.records if record.levelno == logging.WARNING]
 
     def test_only_the_owning_task_runs_once_with_the_text_of_the_finding(self, tmp_path: Path) -> None:

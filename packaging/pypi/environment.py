@@ -9,6 +9,9 @@ from logging import WARNING, Logger, basicConfig, getLogger
 from pathlib import Path
 from typing import ClassVar, Dict, List, Optional
 
+# First-party imports
+from hscaffold.model.core.packaging.freeze.listing.listing import KindListing
+
 
 class ToolEnvironment:
     """The environment that ``uv tool install`` or ``pipx install`` made for ``harness-scaffold``.
@@ -23,8 +26,8 @@ class ToolEnvironment:
     Notes:
         - The folder is ``$(uv tool dir)/harness-scaffold`` or
           ``$(pipx environment --value PIPX_LOCAL_VENVS)/harness-scaffold``.
-        - It is a script loaded by path and uses the standard library only, as the workflow runs it outside the tool's
-          environment.
+        - It is a script loaded by path and runs with the project, outside the tool's environment, as it returns the
+          models of ``hscaffold.model.core.packaging.freeze``.
     """
 
     KIND: ClassVar[str] = "language-pack"
@@ -61,11 +64,11 @@ class ToolEnvironment:
         self.logger.error("No interpreter in %s.", self.folder)
         raise FileNotFoundError(f"No interpreter in {self.folder}.")
 
-    def listing(self) -> Dict[str, List[str]]:
+    def listing(self) -> List[KindListing]:
         """List the names of every registry kind, as the environment's interpreter sees them.
 
         Returns:
-            Dict[str, List[str]]: The sorted names of each kind, keyed by the kind's value.
+            List[KindListing]: The names of each kind as the listing gives them, sorted by the kind's value.
 
         Raises:
             subprocess.CalledProcessError: When the listing script exits with a non-zero code.
@@ -83,7 +86,8 @@ class ToolEnvironment:
         except subprocess.CalledProcessError as error:
             self.logger.error("The listing exited with code %d.", error.returncode)
             raise
-        listing: Dict[str, List[str]] = json.loads(completed.stdout)
+        parsed: Dict[str, List[str]] = json.loads(completed.stdout)
+        listing = [KindListing.model_validate({"kind": kind, "names": parsed[kind]}) for kind in sorted(parsed)]
         self.logger.info("Read the listing of %d kinds.", len(listing))
         return listing
 
@@ -97,7 +101,8 @@ class ToolEnvironment:
         Returns:
             bool: ``True`` when the kind holds the name.
         """
-        return name in self.listing().get(kind or self.KIND, [])
+        wanted = kind or self.KIND
+        return any(entry.kind.value == wanted and name in entry.names for entry in self.listing())
 
     @staticmethod
     def main() -> int:
@@ -118,8 +123,8 @@ class ToolEnvironment:
         name = os.environ.get("HSCAFFOLD_EXPECTED_PACK", "throwaway")
         environment = ToolEnvironment(Path(folder))
         listing = environment.listing()
-        sys.stdout.write(json.dumps(listing, sort_keys=True) + "\n")
-        if name in listing.get(ToolEnvironment.KIND, []):
+        sys.stdout.write(json.dumps({entry.kind.value: entry.names for entry in listing}, sort_keys=True) + "\n")
+        if any(entry.kind.value == ToolEnvironment.KIND and name in entry.names for entry in listing):
             return 0
         sys.stdout.write(f"The pack {name} is not listed.\n")
         return 1

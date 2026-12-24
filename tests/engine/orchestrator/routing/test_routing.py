@@ -12,6 +12,7 @@ from hscaffold.engine.orchestrator.routing.routing import AgentRouting
 from hscaffold.engine.orchestrator.run.agent.request import AgentRunRequestBuilder
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.engine.orchestrator.routing.route.route import AgentRoute
 from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
 
 
@@ -28,7 +29,7 @@ class TestAgentRouting:
         assert not routing.is_routed()
         assert routing.default_tool() == "gemini"
         assert routing.default_adapter() is adapters["gemini"]
-        assert routing.routes() == {kind: "gemini" for kind in AgentKind}
+        assert routing.routes() == [AgentRoute(kind=kind, tool="gemini") for kind in AgentKind]
         for kind in AgentKind:
             assert routing.tool_for(kind) == "gemini"
             assert routing.adapter_for(kind) is adapters["gemini"]
@@ -40,7 +41,9 @@ class TestAgentRouting:
 
         assert routing.is_routed()
         assert routing.default_tool() == "gemini"
-        assert routing.routes() == {kind: "codex" if kind == AgentKind.REVIEWER else "gemini" for kind in AgentKind}
+        assert routing.routes() == [
+            AgentRoute(kind=kind, tool="codex" if kind == AgentKind.REVIEWER else "gemini") for kind in AgentKind
+        ]
         assert routing.adapter_for(AgentKind.REVIEWER) is adapters["codex"]
         assert routing.adapter_for(AgentKind.IMPLEMENTER) is adapters["gemini"]
 
@@ -103,6 +106,8 @@ class TestAgentRouting:
             routing.default_tool()
         with pytest.raises(SERoutingToolMissingError):
             routing.tool_for(AgentKind.IMPLEMENTER)
+        with pytest.raises(SERoutingToolMissingError):
+            routing.routes()
         with pytest.raises(SERoutingToolMissingError):
             routing.default_adapter()
 

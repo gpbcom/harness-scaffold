@@ -59,7 +59,7 @@ jobs:
         env:
           HSCAFFOLD_DIST: dist
           HSCAFFOLD_RELEASE_TAG: ${{ inputs.version || (github.ref_type == 'tag' && github.ref_name || '') }}
-        run: uv run --no-project python packaging/pypi/metadata.py
+        run: uv run --locked --no-dev python packaging/pypi/metadata.py
       - name: Upload
         uses: actions/upload-artifact@v4
         with:
@@ -148,7 +148,7 @@ jobs:
       - name: Registry
         env:
           HSCAFFOLD_EXPECTED_PACK: throwaway
-        run: uv run --no-project python packaging/pypi/environment.py
+        run: uv run --locked --no-dev python packaging/pypi/environment.py
 
   test-index:
     name: Test index

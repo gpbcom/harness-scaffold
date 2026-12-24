@@ -9,6 +9,8 @@ from typing import ClassVar, Dict, List, Optional, Set
 from hscaffold.core.file.tree.tree import FileTree
 from hscaffold.core.git.exception import SEGitError
 from hscaffold.core.git.process.process import GitProcess
+from hscaffold.model.module.board.branch.reference.reference import BranchReference
+from hscaffold.model.module.board.branch.worktree.worktree import BranchWorktree
 from hscaffold.module.board.branch.exception import SEBranchRepositoryMissing
 
 
@@ -170,24 +172,28 @@ class BranchRepository:
         """
         return (await self.git.call(["rev-parse", "--is-shallow-repository"], self.root)).strip() == "true"
 
-    async def heads(self) -> Dict[str, str]:
+    async def heads(self) -> List[BranchReference]:
         """Read the local branches.
 
         Returns:
-            Dict[str, str]: Each local branch name to its full commit.
+            List[BranchReference]: Each local branch with its full commit, in ``for-each-ref`` order.
         """
-        return await self._references(self.HEADS)
+        found = await self._references(self.HEADS)
+        self.logger.debug("Read %d local branches.", len(found))
+        return [BranchReference(name=name, commit=commit) for name, commit in found.items()]
 
-    async def tracked(self, remote: str) -> Dict[str, str]:
+    async def tracked(self, remote: str) -> List[BranchReference]:
         """Read the tracking references of a remote.
 
         Args:
             remote (str): The remote name.
 
         Returns:
-            Dict[str, str]: Each branch name to its full commit, ``HEAD`` left out.
+            List[BranchReference]: Each branch with its full commit, in ``for-each-ref`` order, ``HEAD`` left out.
         """
-        return await self._references(f"{self.REMOTES}{remote}/")
+        found = await self._references(f"{self.REMOTES}{remote}/")
+        self.logger.debug("Read %d tracking references of %s.", len(found), remote)
+        return [BranchReference(name=name, commit=commit) for name, commit in found.items()]
 
     async def resolves(self, reference: str) -> bool:
         """Tell whether a reference or hash names a commit that is here.
@@ -287,18 +293,18 @@ class BranchRepository:
         self.logger.debug("%d branches are in use.", len(used))
         return used
 
-    async def worktrees(self) -> Dict[str, Path]:
+    async def worktrees(self) -> List[BranchWorktree]:
         """Read the linked worktrees whose branch is not in use.
 
         Returns:
-            Dict[str, Path]: Each branch to the resolved path of its worktree.
+            List[BranchWorktree]: Each free branch with the resolved path of its worktree, in Git's order.
         """
         used = await self.in_use()
-        found: Dict[str, Path] = {}
+        found: List[BranchWorktree] = []
         for record in (await self._records())[1:]:
             branch = self._branch_of(record)
             if branch and branch not in used:
-                found[branch] = Path(record["worktree"]).resolve()
+                found.append(BranchWorktree(branch=branch, path=Path(record["worktree"]).resolve()))
         self.logger.debug("%d linked worktrees are free.", len(found))
         return found
 

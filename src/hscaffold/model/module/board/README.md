@@ -61,6 +61,8 @@ rule asks:
 | Folder | Entity | Holds |
 | --- | --- | --- |
 | [`branch/verdict/`](branch/verdict/) | `BranchVerdict` | The verdict of one branch against the base branch, with its reason and its action |
+| [`branch/reference/`](branch/reference/) | `BranchReference` | A branch of the repository, its name without its reference prefix and the full hash of its commit |
+| [`branch/worktree/`](branch/worktree/) | `BranchWorktree` | A branch checked out in a worktree, with the absolute folder of that worktree |
 | [`branch/report/`](branch/report/) | `BranchReport` | The verdicts of one survey, with the base, the remote and the notes |
 | [`branch/`](branch/) | `BranchAction`, `BranchLocation`, `BranchReason`, `BranchVerdictKind` | The enums, in [`branch/enums.py`](branch/enums.py) |
 | [`release/change/`](release/change/) | `ReleaseChange` | One change a release carries: its pull request number, title, branch and kind |
@@ -468,7 +470,9 @@ The command that redraws it: `python3 .claude/scripts/docs/readmes.py graph --fo
 board/
 ├── .graphify/         # The graph of this folder
 ├── branch/            # The branch verdicts, one entity per folder
+│   ├── reference/     # BranchReference: a branch name and the hash of its commit
 │   ├── report/        # BranchReport: the verdicts of one survey
+│   ├── worktree/      # BranchWorktree: a branch and the folder of its worktree
 │   │   ├── exception/ # The SEBranchReport errors
 │   │   └── report.py  # The report model
 │   ├── verdict/       # BranchVerdict: the verdict of one branch

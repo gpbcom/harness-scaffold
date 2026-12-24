@@ -27,7 +27,9 @@
 > `ImportItem`, `ImportedChange`, `ImportReading`, `ImportMap` and `ImportPlan` (T7.11) are written too, with the stage
 > `AdoptStage.IMPORTER` and the field `AdoptState.import_from`. The drawing's models `DraftCause`, `DraftOutcome`,
 > `DraftFinding`, `DraftResult`, `DraftRecord` and `DraftEntry` (T7.10) are written too, with the stage
-> `AdoptStage.DRAW`. The steps that read the project, merge
+> `AdoptStage.DRAW`. The inference's models `InferenceConfig` (T7.05), `InferredConvention` and
+> `ConventionEvidence` are written too, with the field `AdoptState.inference`, and `OwnerScreens` of the screen
+> coverage. The steps that read the project, merge
 > and review the rules and install the harness are not written here: their logic is in
 > [`module/adoption/`](../../../module/adoption/README.md), and this folder holds only their data.
 
@@ -73,6 +75,7 @@ rule asks:
 | [`screen/draft/finding/`](screen/draft/finding/) | `DraftFinding` | One statement of a drawn page that cannot be accepted as it is, with its line and its cause |
 | [`screen/draft/record/`](screen/draft/record/) | `DraftRecord` | The content of `screen-drawing.json`: one entry per screen the drawing wrote |
 | [`screen/draft/record/entry/`](screen/draft/record/entry/) | `DraftEntry` | What the drawing remembers about one screen specification it wrote: its interface, route, page, digest and whether it is a skeleton |
+| [`screen/owner/`](screen/owner/) | `OwnerScreens` | The screen items of one owner, a feature, a ticket or unowned, sorted by file and line |
 | [`capture/`](capture/) | `ApplicationShotOutcome` | What one run did with one shot of a running application: taken, unchanged, failed, not reached, refused or not captured (T7.09) |
 | [`capture/target/`](capture/target/) | `ApplicationTarget` | One screen of a running application to reach, with its route, state, test account and interface |
 | [`capture/shot/`](capture/shot/) | `ApplicationShot` | One PNG to take of a running application, with its path, device, theme and sources digest |
@@ -83,6 +86,10 @@ rule asks:
 | [`scan/host/`](scan/host/) | `HostFinding` | The Git host the scan found, or plain Git with no remote |
 | [`scan/language/`](scan/language/) | `LanguageFinding` | One language the scan found, with its folders and its package manager |
 | [`scan/tool/`](scan/tool/) | `ToolFinding` | One AI tool the scan found, with the files that show it |
+| [`inference/config/`](inference/config/) | `InferenceConfig` | The settings of the inference: whether it runs, the AI tool that runs it and its timeout (T7.05) |
+| [`inference/convention/`](inference/convention/) | `InferredConvention` | One convention an agent infers from the code, with its reason and the evidence that shows it (T7.05) |
+| [`inference/convention/evidence/`](inference/convention/evidence/) | `ConventionEvidence` | One file and line that show an inferred convention |
+| [`inference/digest/`](inference/digest/) | `FileDigest` | The digest of one file of the project, taken before and after the agent runs |
 | [`instruction/gap/`](instruction/gap/) | `InstructionGap`, `InstructionGapReason` | One instruction file not read, or one include not followed, with its reason |
 | [`instruction/extraction/`](instruction/extraction/) | `InstructionExtraction` | What the instruction step found: the files read, the rules, the context and the gaps |
 | [`state/`](state/) | `AdoptState` | What the steps of `adopt` share while they run, and the sources they could not read |
@@ -523,6 +530,11 @@ adoption/
 │   ├── language/          # LanguageFinding, one language with its folders
 │   ├── tool/              # ToolFinding, one AI tool with the files that show it
 │   └── result/            # ScanResult, everything one scan found
+├── inference/             # The inference of the code conventions (T7.05)
+│   ├── config/            # InferenceConfig: enabled, ai-tool and timeout-s
+│   ├── convention/        # InferredConvention: a statement, its reason and its evidence
+│   │   └── evidence/      # ConventionEvidence: one file and line that show a convention
+│   └── digest/            # FileDigest: the digest of one file, before and after a run
 ├── instruction/           # The instruction step's models
 │   ├── extraction/        # InstructionExtraction, what the step found
 │   │   ├── extraction.py  # Files read, rules, context and gaps, with their validators
@@ -549,9 +561,10 @@ adoption/
 │   │   └── result/        # DraftResult: the outcome of one screen, with its findings
 │   ├── found/             # FoundScreen: one screen found, Proposed until confirmed
 │   ├── inventory/         # ScreenInventory: the content of screen-inventory.json
+│   ├── owner/             # OwnerScreens: the screen items of one owner, a feature, a ticket or unowned
 │   └── miss/              # ScreenMiss: one screen or state that was not reached
 ├── state/                 # AdoptState, what the steps of adopt share
-│   ├── state.py           # Root, scan result, rules and sources not read, with their validators
+│   ├── state.py           # Root, scan result, rules, sources not read, import and inference settings, with their validators
 │   └── exception/         # SEInvalidAdoptStateException and its field errors
 └── step/                  # The steps of adopt
     └── enums.py           # AdoptStage, in the order of FL-F2-01

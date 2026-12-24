@@ -178,13 +178,13 @@ class TestRulePack:
         assert pack.reason_of("PY-1") is None
         assert pack.reason_of("PY-9") is None
 
-    def test_to_data_leaves_out_an_absent_signature(self) -> None:
-        data = RulePack.model_validate(a_pack_data()).to_data()
+    def test_the_dump_for_harness_yaml_leaves_out_an_absent_signature(self) -> None:
+        data = RulePack.model_validate(a_pack_data()).model_dump(mode="json", exclude_none=True)
 
         assert list(data) == ["name", "version", "source", "rules", "off"]
         assert data == {"name": "python", "version": "1.2.0", "source": "registry", "rules": [], "off": []}
 
-    def test_to_data_keeps_the_field_order_and_the_signature(self) -> None:
+    def test_the_dump_for_harness_yaml_keeps_the_field_order_and_the_signature(self) -> None:
         pack = RulePack.model_validate(
             {
                 **a_pack_data(),
@@ -194,11 +194,15 @@ class TestRulePack:
             }
         )
 
-        data = pack.to_data()
+        data = pack.model_dump(mode="json", exclude_none=True)
 
         assert list(data) == ["name", "version", "source", "signature", "rules", "off"]
         assert data["off"] == [{"rule": "PY-3", "reason": "Not used."}]
+        assert list(data["off"][0]) == ["rule", "reason"]
         assert RulePack.model_validate(data) == pack
+
+    def test_no_method_returns_the_mapping_of_the_pack(self) -> None:
+        assert not hasattr(RulePack, "to_data")
 
     def test_the_patterns_are_pinned(self) -> None:
         assert RulePack.NAME_PATTERN == r"^[a-z0-9]+(-[a-z0-9]+)*$"

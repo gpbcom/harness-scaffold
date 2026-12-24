@@ -29,6 +29,8 @@ class NotionHandler(BaseHTTPRequestHandler):
         parts = urlsplit(self.path)
         stand_in.calls.append((method, parts.path))
         stand_in.headers.append({key: value for key, value in self.headers.items()})
+        body = self._body()
+        stand_in.bodies.append(body)
         if self.headers.get("Authorization") != f"Bearer {stand_in.TOKEN}":
             self._recorded(401, "unauthorized.json")
             return
@@ -43,7 +45,6 @@ class NotionHandler(BaseHTTPRequestHandler):
                 {"object": "error", "status": 503, "code": "service_unavailable", "message": "Notion is unavailable."},
             )
             return
-        body = self._body()
         query = parse_qs(parts.query)
         segments = [segment for segment in parts.path.split("/") if segment]
         database_path = ["v1", "databases", stand_in.DATABASE_ID]

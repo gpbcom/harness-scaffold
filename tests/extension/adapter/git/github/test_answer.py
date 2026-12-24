@@ -280,28 +280,6 @@ class TestGitHubAnswer:
             notes=[],
         )
 
-    def test_the_protection_body_with_checks_and_approvals(self) -> None:
-        rules = BranchProtection(
-            branch="develop", required_checks=["ci"], required_approvals=1, force_push_allowed=False
-        )
-        assert GitHubAnswer().protection_body(rules) == {
-            "required_status_checks": {"strict": True, "contexts": ["ci"]},
-            "enforce_admins": True,
-            "required_pull_request_reviews": {"required_approving_review_count": 1},
-            "restrictions": None,
-            "allow_force_pushes": False,
-        }
-
-    def test_the_protection_body_without_checks_or_approvals(self) -> None:
-        rules = BranchProtection(branch="develop", required_checks=[], required_approvals=0, force_push_allowed=True)
-        assert GitHubAnswer().protection_body(rules) == {
-            "required_status_checks": None,
-            "enforce_admins": True,
-            "required_pull_request_reviews": None,
-            "restrictions": None,
-            "allow_force_pushes": True,
-        }
-
     @pytest.mark.parametrize(
         ("status", "conclusion", "expected"),
         [

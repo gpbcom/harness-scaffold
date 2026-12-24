@@ -25,7 +25,8 @@
 > T5.25 adds `AgentEvidence` and `RunEvidence`, what the journal says of an agent and of a run beyond their lines and
 > snapshot, the states `CAPPED`, `DEADLOCKED`, `FAILED`, `SILENT` and `STOPPED` of `AgentLineState`, and the `stopped` flag
 > of `RunSnapshot`. The orchestrator's [`AgentStateJudge`](../../../../../engine/orchestrator/run/progress/state/state.py)
-> sets the states from the evidence.
+> sets the states from the evidence. T7.05 adds `TaskPartners`, the tasks one task is deadlocked with, which the
+> orchestrator's `DeadlockFinder` returns.
 
 ## 📑 Table of contents
 
@@ -51,6 +52,7 @@ holds the models of that report. Each part has its own folder, and one entity pe
 | [`run/snapshot/`](run/snapshot/) | `RunSnapshot` | what the journal says of the run |
 | [`run/evidence/`](run/evidence/) | `RunEvidence` | whether the run's process is live, and the evidence of its agents |
 | [`report/`](report/) | `ProgressReport` | one whole report, numbered |
+| [`partner/`](partner/partner.py) | `TaskPartners` | the other tasks a task is deadlocked with, sorted and unique |
 
 The models deliver the following specifications:
 
@@ -78,6 +80,9 @@ The limits the report shows come from the `orchestrator` section of `harness.yam
   made-up value ([TKT-8](../../../../../../../docs/harness/rules/tkt-8.md)).
 - **A stuck agent is named, not hidden.** A line says whether its agent is capped, deadlocked, failed, silent or stopped,
   with the reason in its `doing` text, so a person sees the state a run is in without reading its journal
+  ([REQ-T06-13](../../../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-13-the-progress-report-tells-every-agent-state-apart.md)).
+- **A deadlock names its partners.** A `TaskPartners` holds a task and the other tasks of its cycles, sorted and
+  unique, and never the task itself, so a line can say with whom an agent is deadlocked
   ([REQ-T06-13](../../../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-13-the-progress-report-tells-every-agent-state-apart.md)).
 - **The limits are the person's.** A report carries the `orchestrator` limits the run used, the defaults when the file
   does not write the section, so that a report always states the limits it was checked against.
@@ -128,6 +133,14 @@ classDiagram
         SILENT
         STOPPED
     }
+    class TaskPartners {
+        +str task_id
+        +List~str~ partners
+    }
+    class DeadlockFinder {
+        <<orchestrator>>
+        +partners(blocked_by) List~TaskPartners~
+    }
     class RunEvidence {
         +bool live
         +List~AgentEvidence~ agents
@@ -157,6 +170,7 @@ classDiagram
     RunSnapshot --> ProgressAgentLine : agents
     ProgressAgentLine --> AgentLineState : state
     RunEvidence --> AgentEvidence : agents, read by the judge beside the snapshot
+    DeadlockFinder ..> TaskPartners : one per deadlocked task, sorted by task id
 ```
 
 How a report is built, step by step:
@@ -203,6 +217,8 @@ How a report is built, step by step:
 | `RunEvidence` | `live` | `bool` | `True` | `None` becomes `True`. Otherwise a bool |
 | `RunEvidence` | `agents` | `List[AgentEvidence]` | `[]` | `None` becomes `[]`. Each item evidence, or a mapping it accepts, with no task id twice |
 | `ProgressAgentLine` | `tokens` | `Optional[int]` | `None` | A whole number of 0 or more, never a bool |
+| `TaskPartners` | `task_id` | `str` | required | Stripped, non-empty |
+| `TaskPartners` | `partners` | `List[str]` | required | Non-empty, sorted, unique, non-empty strings, never the task itself |
 | `MachineReading` | `cpu_percent` | `Optional[float]` | `None` | A number from `CPU_PERCENT_MIN` (0.0) to `CPU_PERCENT_MAX` (100.0), kept as a float |
 | `MachineReading` | `memory_used_bytes` | `Optional[int]` | `None` | A whole number of 0 or more |
 | `MachineReading` | `memory_total_bytes` | `Optional[int]` | `None` | A whole number above 0. The used memory may not exceed it |
@@ -233,6 +249,15 @@ The models do not log. They raise, and the orchestrator logs the failure before 
 ### The exceptions
 
 Each model has a base that derives from `SEInvalidModelException` and one subclass per refused field or rule. The rules are in the tables above.
+
+[`partner/exception/task_partners_exceptions.py`](partner/exception/task_partners_exceptions.py):
+
+| Exception | Raised when |
+| --- | --- |
+| `SEInvalidTaskPartnersException` | An invalid TaskPartners is provided. |
+| `SETaskPartnersInvalidPartners` | An invalid ``partners`` is provided. |
+| `SETaskPartnersInvalidTaskId` | An invalid ``task_id`` is provided. |
+| `SETaskPartnersSelfPartner` | A task is one of its own partners. |
 
 [`agent/evidence/exception/agent_evidence_exceptions.py`](agent/evidence/exception/agent_evidence_exceptions.py):
 
@@ -328,6 +353,9 @@ progress/
 │       ├── enums.py     # AgentLineState: running, waiting, capped, deadlocked, failed, silent, stopped
 │       ├── line.py      # the line of one agent
 │       └── exception/   # SEProgressAgentLineInvalid... and their base
+├── partner/             # TaskPartners, the tasks one task is deadlocked with
+│   ├── partner.py       # the task and its sorted partners
+│   └── exception/       # SETaskPartnersInvalid... and their base
 ├── machine/
 │   └── reading/         # MachineReading, the CPU and the memory
 │       ├── reading.py   # the reading, with the memory percentage

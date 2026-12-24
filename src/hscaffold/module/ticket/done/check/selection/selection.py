@@ -3,12 +3,13 @@ from __future__ import annotations
 # Standard library imports
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, Dict, List, Optional, Sequence, Tuple
+from typing import ClassVar, List, Optional, Sequence, Tuple
 
 # First-party imports
 from hscaffold.extension.pack.pack import LanguagePack
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.extension.pack.toolchain.command.command import ToolchainCommand
+from hscaffold.model.module.ticket.done.pack.pack import DonePack
 from hscaffold.model.module.ticket.done.step.step import DoneStep
 from hscaffold.module.setup.generation.pack.set import PackSet
 
@@ -109,7 +110,7 @@ class DoneSelection:
     # Publicly Exposed Methods #
     ############################
 
-    def select(self, config: HarnessConfig, changed: Sequence[str], tree: Path) -> Dict[str, List[DoneStep]]:
+    def select(self, config: HarnessConfig, changed: Sequence[str], tree: Path) -> List[DonePack]:
         """Select the steps of each language pack for the changed paths.
 
         Args:
@@ -118,10 +119,10 @@ class DoneSelection:
             tree (Path): The root of the tree.
 
         Returns:
-            Dict[str, List[DoneStep]]: One key per pack, in the order of the configuration, its steps empty when no
-                path calls for a check.
+            List[DonePack]: One item per pack, in the order of the configuration, its steps empty when no path calls
+                for a check.
         """
-        result: Dict[str, List[DoneStep]] = {}
+        result: List[DonePack] = []
         for pack in self.packs.packs(config):
             pack_id = pack.describe().id
             folder = self._folder(config, pack, tree)
@@ -132,5 +133,5 @@ class DoneSelection:
                 installs = [command for command in pack.commands(toolchain) if command.name == type(self).INSTALL]
                 steps = [DoneStep(pack=pack_id, command=command, folder=folder) for command in installs + checks]
             self.logger.info("Selected %d steps for %s in %s.", len(steps), pack_id, folder)
-            result[pack_id] = steps
+            result.append(DonePack(pack=pack_id, steps=steps))
         return result

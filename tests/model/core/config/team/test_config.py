@@ -25,6 +25,7 @@ from hscaffold.model.core.config.team.exception import (
 )
 from hscaffold.model.core.config.team.person.person import TeamPerson
 from hscaffold.model.core.config.team.role.role import TeamRole
+from hscaffold.model.core.config.team.step.step import ApprovalStep
 
 
 class TestTeamConfig:
@@ -67,11 +68,11 @@ class TestTeamConfig:
         assert config.people[0].active is True
         assert config.people[0].email is None
         assert config.roles[1].description is None
-        assert config.approvers.by_kind() == {
-            "plan": ["lead"],
-            "push": ["lead", "developer"],
-            "release": ["lead"],
-        }
+        assert config.approvers.by_kind() == [
+            ApprovalStep(kind="plan", roles=["lead"]),
+            ApprovalStep(kind="push", roles=["lead", "developer"]),
+            ApprovalStep(kind="release", roles=["lead"]),
+        ]
 
     def test_full_valid_construction(self) -> None:
         data = self.valid()

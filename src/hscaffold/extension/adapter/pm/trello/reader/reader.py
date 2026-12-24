@@ -2,7 +2,7 @@ from __future__ import annotations
 
 # Standard library imports
 from logging import Logger, getLogger
-from typing import ClassVar, Dict, List, Optional, Tuple
+from typing import ClassVar, List, Optional, Set, Tuple
 
 # Third-party imports
 from pydantic import JsonValue
@@ -12,6 +12,8 @@ from hscaffold.extension.adapter.pm.trello.client.client import TrelloApi
 from hscaffold.model.extension.adapter.pm.exception import SEProjectToolRefusedError
 from hscaffold.model.extension.adapter.pm.project.board.board import ProjectBoard
 from hscaffold.model.extension.adapter.pm.tool.account.account import ToolAccount
+from hscaffold.model.extension.adapter.pm.tool.column.column import ToolColumn
+from hscaffold.model.extension.adapter.pm.tool.label.label import ToolLabel
 
 
 class TrelloReader:
@@ -230,45 +232,49 @@ class TrelloReader:
             )
         return found.tool_id
 
-    def lists(self, operation: str) -> Dict[str, str]:
+    def lists(self, operation: str) -> List[ToolColumn]:
         """Read the open lists of the board.
 
         Args:
             operation (str): The operation, for the errors and the logs.
 
         Returns:
-            Dict[str, str]: The list id of each open list name, in the board's order.
+            List[ToolColumn]: The open lists in the board's order, the first of each name, incomplete entries left out.
         """
         board_id = self.require_board(operation)
         answer = self.api.request(
             "GET", f"/boards/{board_id}/lists", operation, params={"filter": "open", "fields": "name"}
         )
-        result: Dict[str, str] = {}
+        result: List[ToolColumn] = []
+        seen: Set[str] = set()
         for entry in self._entries(answer):
-            name = self._text(entry, "name")
-            list_id = self._text(entry, "id")
-            if name is not None and list_id is not None and name not in result:
-                result[name] = list_id
+            name = (self._text(entry, "name") or "").strip()
+            list_id = (self._text(entry, "id") or "").strip()
+            if name and list_id and name not in seen:
+                seen.add(name)
+                result.append(ToolColumn(id=list_id, name=name))
         self.logger.debug("Read %d open lists of %s.", len(result), self.name)
         return result
 
-    def labels(self, operation: str) -> Dict[str, str]:
+    def labels(self, operation: str) -> List[ToolLabel]:
         """Read the named labels of the board.
 
         Args:
             operation (str): The operation, for the errors and the logs.
 
         Returns:
-            Dict[str, str]: The id of each label name, unnamed labels left out.
+            List[ToolLabel]: The named labels, the first of each name.
         """
         board_id = self.require_board(operation)
         answer = self.api.request("GET", f"/boards/{board_id}/labels", operation, params={"fields": "name,color"})
-        result: Dict[str, str] = {}
+        result: List[ToolLabel] = []
+        seen: Set[str] = set()
         for entry in self._entries(answer):
-            name = self._text(entry, "name")
-            label_id = self._text(entry, "id")
-            if name and label_id is not None and name not in result:
-                result[name] = label_id
+            name = (self._text(entry, "name") or "").strip()
+            label_id = (self._text(entry, "id") or "").strip()
+            if name and label_id and name not in seen:
+                seen.add(name)
+                result.append(ToolLabel(id=label_id, name=name))
         self.logger.debug("Read %d labels of %s.", len(result), self.name)
         return result
 
@@ -288,11 +294,12 @@ class TrelloReader:
         if not names:
             self.logger.debug("No label asked for %s.", operation)
             return []
-        known = self.labels(operation)
+        known = {label.name: label.id for label in self.labels(operation)}
         board_id = self.require_board(operation)
         ids: List[str] = []
         for name in names:
-            if name not in known:
+            key = name.strip()
+            if key not in known:
                 answer = self.api.request(
                     "POST", f"/boards/{board_id}/labels", operation, params={"name": name, "color": "null"}
                 )
@@ -305,9 +312,9 @@ class TrelloReader:
                         f"Trello answered no id for the new label {name}.",
                         "Retry, or create the label by hand.",
                     )
-                known[name] = created
+                known[key] = created
                 self.logger.info("Created the Trello label %s.", name)
-            ids.append(known[name])
+            ids.append(known[key])
         return ids
 
     def members(self, operation: str) -> List[ToolAccount]:

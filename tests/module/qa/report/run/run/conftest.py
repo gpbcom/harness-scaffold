@@ -15,7 +15,7 @@ from hscaffold.module.qa.verdict.store.store import VerdictStore
 
 @pytest.fixture
 def verdict() -> RunVerdict:
-    loaded = FleetContract(ContractName.VERDICT).load(FleetContract(ContractName.VERDICT).example(), "seed")
+    loaded = FleetContract(ContractName.VERDICT).example()
     assert isinstance(loaded, RunVerdict)
     return loaded
 
@@ -44,7 +44,7 @@ def ledger_folder(tmp_path: Path) -> Path:
 def findings() -> List[Dict[str, JsonValue]]:
     built: List[Dict[str, JsonValue]] = []
     for symptom in ("the new line is added", "the total is wrong"):
-        finding = FleetContract(ContractName.BUG_REPORT).example()
+        finding = FleetContract(ContractName.BUG_REPORT).example().model_dump(mode="json", exclude_unset=True)
         fingerprint = "bug-" + sha256(symptom.encode("utf-8")).hexdigest()[:16]
         finding["fingerprint"] = fingerprint
         finding["replay"] = "hscaffold qa replay " + fingerprint

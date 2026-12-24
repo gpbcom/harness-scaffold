@@ -95,15 +95,20 @@ The adapter is a thin layer over four collaborators, each built in its construct
 
 1. **The client**, [`client/client.py`](client/client.py): `GitLabIssueClient` builds the paths of the project and of its
    issues, sends each request with the token in its header, pages through the lists (100 items a page) and sends again a
-   rate-limited request. It reads the project once and keeps it. It never logs its token or the whole address of a request.
-2. **The reader**, [`reader/reader.py`](reader/reader.py): `GitLabIssueReader` turns a raw issue into a `BoardItem`. It
+   rate-limited request. It reads the project once and keeps it, and `details` returns that project as a `GitLabProject`
+   model. `get_all(operation, path, item, query)` builds one model of `item` for each entry of a list, page after page. An
+   entry that is not an object, or that its model refuses, is skipped with a WARNING that names only the error's type.
+   `send` makes a request whose answer is not read. The client never logs its token or the whole address of a request.
+2. **The reader**, [`reader/reader.py`](reader/reader.py): `GitLabIssueReader` turns a `GitLabIssue` model into a `BoardItem`. It
    reads the roadmap ID from the title, the kind (`P` for a phase, `E` for an epic, otherwise a ticket), the labels, the
    milestone, the assignee, the parent and the blocking links, the column from the `status::` label, and the fingerprint
-   of a filed issue from any line of the description.
+   of a filed issue from any line of the description. The links it is given are `GitLabIssueLink` models.
 3. **The board**, [`board/board.py`](board/board.py): `GitLabIssueBoard` finds or creates the board named `Roadmap`, its
-   lists (one per mapped column, whatever its name, and none for Open or Closed, which GitLab gives every board), its labels, and reads its columns and its address.
+   lists (one per mapped column, whatever its name, and none for Open or Closed, which GitLab gives every board), its labels,
+   which it returns as `ToolLabel` models, and reads its columns and its address.
 4. **The links**, [`link/link.py`](link/link.py): `GitLabIssueLinks` makes a parent link in a group epic, or a
-   `is_blocked_by` link, and falls back to `relates_to` when GitLab refuses or has no epic.
+   `is_blocked_by` link, and falls back to `relates_to` when GitLab refuses or has no epic. It returns the links of an issue
+   as `GitLabIssueLink` models.
 
 The adapter in [`gitlab.py`](gitlab.py) then does the rest, in the order each operation runs:
 
@@ -152,6 +157,32 @@ Each path is below `/api/v4/projects/<project path, percent-encoded>`, which the
 free issue, keeps one the same account holds, and raises `SEProjectToolClaimedError` naming the other holder. Only
 `assign` and `unassign` send `assignee_ids`, so `update_item`, `move_item`, `close_item` and `link` keep the assignee.
 
+### The models
+
+The adapter reads GitLab's answers into the models of
+[`model/extension/adapter/pm/gitlab/`](../../../../model/extension/adapter/pm/gitlab/), each a `PmModel` with its grouped
+exceptions, the base `SEInvalidGitLab<Model>Exception` first. The board's labels are the shared `ToolLabel` and `ToolColumn`
+models of [`model/extension/adapter/pm/tool/`](../../../../model/extension/adapter/pm/tool/).
+
+| Model | File | Holds |
+| --- | --- | --- |
+| `GitLabIssue` | [`issue/issue.py`](../../../../model/extension/adapter/pm/gitlab/issue/issue.py) | A project issue: its id, its IID, its title, its labels, its assignees, its milestone and its web address |
+| `GitLabIssueLink` | [`link/link.py`](../../../../model/extension/adapter/pm/gitlab/link/link.py) | One link of an issue: its IID, its project and its link type |
+| `GitLabProject` | [`project/project.py`](../../../../model/extension/adapter/pm/gitlab/project/project.py) | The project the adapter works on: its id, its path with namespace and its web address |
+| `GitLabBoard` | [`board/board.py`](../../../../model/extension/adapter/pm/gitlab/board/board.py) | An issue board: its id, its name and its lists |
+| `GitLabBoardList` | [`board/list/list.py`](../../../../model/extension/adapter/pm/gitlab/board/list/list.py) | One list of a board: its id, its label and its position |
+| `GitLabEpic` | [`epic/epic.py`](../../../../model/extension/adapter/pm/gitlab/epic/epic.py) | A group epic: its id, its IID, its title and its description |
+| `GitLabLabel` | [`label/label.py`](../../../../model/extension/adapter/pm/gitlab/label/label.py) | A project label: its id and its name |
+| `GitLabMilestone` | [`milestone/milestone.py`](../../../../model/extension/adapter/pm/gitlab/milestone/milestone.py) | A milestone: its id, its title and its state |
+| `GitLabUser` | [`user/user.py`](../../../../model/extension/adapter/pm/gitlab/user/user.py) | An account: its id, its name, its username and its state |
+| `GitLabAccessToken` | [`token/token.py`](../../../../model/extension/adapter/pm/gitlab/token/token.py) | The access token's scopes, read for the check only |
+| `GitLabBoardList` | [`board/list/list.py`](../../../../model/extension/adapter/pm/gitlab/board/list/list.py) | One list of a board: its id, its label and its position |
+| `GitLabEpic` | [`epic/epic.py`](../../../../model/extension/adapter/pm/gitlab/epic/epic.py) | A group epic: its id, its IID, its title and its description |
+| `GitLabLabel` | [`label/label.py`](../../../../model/extension/adapter/pm/gitlab/label/label.py) | A project label, with its integer id |
+| `GitLabMilestone` | [`milestone/milestone.py`](../../../../model/extension/adapter/pm/gitlab/milestone/milestone.py) | A project milestone: its id, its title and its state |
+| `GitLabUser` | [`user/user.py`](../../../../model/extension/adapter/pm/gitlab/user/user.py) | A GitLab user: its id, its name, its username and its state |
+| `GitLabAccessToken` | [`token/token.py`](../../../../model/extension/adapter/pm/gitlab/token/token.py) | The record of an access token, read for its scopes only |
+
 ### The degradation against an error
 
 | Situation | Returned or raised | Example |
@@ -192,7 +223,7 @@ gitlab/
 ├── link/
 │   └── link.py       # GitLabIssueLinks: the parent epic, the blocked-by link and relates_to
 └── reader/
-    └── reader.py     # GitLabIssueReader: a raw issue as a board item, its labels and its assignee
+    └── reader.py     # GitLabIssueReader: an issue model as a board item, its labels and its assignee
 ```
 
 ## 🔧 Configuration

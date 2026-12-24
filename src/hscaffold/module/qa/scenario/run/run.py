@@ -265,8 +265,9 @@ class ScenarioCompileRun(AsyncRunnable):
         self.previous = self._manifest(self.previous_manifest_path) if self.previous_manifest_path else None
         self.personas = ScenarioPersonas(self.personas_folder).read(self.known_ids)
         wanted = sorted(set(self.current.delivers) | (set(self.previous.delivers) if self.previous else set()))
-        current_texts = SpecSource(self.spec_folder).texts(wanted)
-        previous_texts = SpecSource(self.previous_spec_folder).texts(wanted) if self.previous_spec_folder else {}
+        current_texts = {item.spec_id: item.text for item in SpecSource(self.spec_folder).texts(wanted)}
+        previous = SpecSource(self.previous_spec_folder).texts(wanted) if self.previous_spec_folder else []
+        previous_texts = {item.spec_id: item.text for item in previous}
         self.delta = ReleaseDeltaBuilder().build(self.current, self.previous, current_texts, previous_texts)
         self.texts = {spec_id: current_texts[spec_id] for spec_id in self.delta.to_compile if spec_id in current_texts}
         self.logger.info("Initialised the compile of the release %s.", self.current.release)

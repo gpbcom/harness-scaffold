@@ -20,7 +20,7 @@ from hscaffold.module.qa.scenario.store.store import ScenarioStore
 class TestScenarioStore:
     @staticmethod
     def scenario(changes: Optional[Dict[str, JsonValue]] = None) -> QaScenario:
-        data = deepcopy(FleetContract(ContractName.SCENARIO).example())
+        data = deepcopy(FleetContract(ContractName.SCENARIO).example().model_dump(mode="json", exclude_unset=True))
         data.update(changes or {})
         loaded = QaScenario.model_validate(data)
         return loaded

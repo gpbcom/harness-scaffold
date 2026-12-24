@@ -16,7 +16,7 @@ from hscaffold.model.extension.adapter.pm.tool.account.account import ToolAccoun
 
 
 class JiraReader:
-    """Reads and builds the JSON of Jira issues and workflow transitions (Jira Cloud REST API v3).
+    """Reads the JSON of Jira issues and workflow transitions (Jira Cloud REST API v3).
 
     Attributes:
         ROADMAP_ID_PATTERN (ClassVar[str]): The roadmap ID at the start of a summary.
@@ -249,23 +249,6 @@ class JiraReader:
         self.logger.debug("Read the roadmap ID of a summary: %s.", match.group(0) if match else None)
         return match.group(0) if match else None
 
-    def document(self, body: str) -> Dict[str, JsonValue]:
-        """Build an Atlassian document from a text.
-
-        Args:
-            body (str): The text, its paragraphs split on blank lines.
-
-        Returns:
-            Dict[str, JsonValue]: The document, with one paragraph per non-blank paragraph.
-        """
-        content: List[JsonValue] = []
-        for paragraph in re.split(r"\n\s*\n", body):
-            text = paragraph.strip()
-            if text:
-                content.append({"type": "paragraph", "content": [{"type": "text", "text": text}]})
-        self.logger.debug("Built a document of %d paragraphs.", len(content))
-        return {"type": "doc", "version": 1, "content": content}
-
     def issue_type(self, issue_types: JsonValue, kind: BoardItemKind) -> Optional[str]:
         """Find the id of the issue type of a kind.
 
@@ -310,40 +293,6 @@ class JiraReader:
                 return self._text(entry, "id")
         self.logger.debug("No bug type: using the ticket type.")
         return self.issue_type(issue_types, BoardItemKind.TICKET)
-
-    def create_body(
-        self,
-        project_key: str,
-        issue_type_id: str,
-        summary: str,
-        body: str,
-        labels: List[str],
-        milestone: Optional[str],
-    ) -> Dict[str, JsonValue]:
-        """Build the body that creates an issue.
-
-        Args:
-            project_key (str): The project key.
-            issue_type_id (str): The issue type id.
-            summary (str): The summary.
-            body (str): The description text.
-            labels (List[str]): The labels.
-            milestone (Optional[str]): The fix version name, or ``None``.
-
-        Returns:
-            Dict[str, JsonValue]: The body, with ``fixVersions`` only when a milestone is given.
-        """
-        fields: Dict[str, JsonValue] = {
-            "project": {"key": project_key},
-            "issuetype": {"id": issue_type_id},
-            "summary": summary,
-            "description": self.document(body),
-            "labels": list(labels),
-        }
-        if milestone is not None:
-            fields["fixVersions"] = [{"name": milestone}]
-        self.logger.debug("Built the body of an issue of project %s.", project_key)
-        return {"fields": fields}
 
     def account(self, user: JsonValue) -> Optional[ToolAccount]:
         """Read the account of a Jira user.

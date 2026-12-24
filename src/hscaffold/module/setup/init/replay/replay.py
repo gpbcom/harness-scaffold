@@ -3,7 +3,7 @@ from __future__ import annotations
 # Standard library imports
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, Dict, List, Optional
+from typing import ClassVar, List, Optional
 
 # First-party imports
 from hscaffold.core.config.exception import SEHarnessFileError
@@ -16,6 +16,7 @@ from hscaffold.extension.registry.exception import SERegistryUnknownNameError
 from hscaffold.extension.registry.registry import Registry
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.config.language.exception import SELanguageConfigUnknownToolchain
+from hscaffold.model.core.config.language.toolchain.toolchain import PackToolchains
 from hscaffold.model.extension.registry.enums import RegistryKind
 from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
 from hscaffold.module.setup.check.credential.credential import CredentialScan
@@ -149,14 +150,14 @@ class SetupReplay:
             self.logger.error("The file %s cannot be loaded: %s.", self.config_path, type(error).__name__)
             raise SESetupReplayFileError(error.cause, error.action) from error
 
-    def check_names(self, config: HarnessConfig) -> Dict[str, List[str]]:
+    def check_names(self, config: HarnessConfig) -> List[PackToolchains]:
         """Check the names and the toolchains of a configuration, reading and writing no file.
 
         Args:
             config (HarnessConfig): The configuration.
 
         Returns:
-            Dict[str, List[str]]: Each pack id mapped to its declared toolchains, the default first.
+            List[PackToolchains]: The declared toolchains of each pack, in order, the default first.
 
         Raises:
             SESetupReplayUnknownNameError: When a language or an AI tool is not installed.

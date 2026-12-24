@@ -6,6 +6,7 @@ from typing import ClassVar, Dict, List, Optional, Sequence, Set, Tuple
 
 # First-party imports
 from hscaffold.model.module.spec.contradiction.candidate.candidate import ContradictionCandidate
+from hscaffold.model.module.spec.contradiction.citation.citation import LineCitation
 from hscaffold.model.module.spec.contradiction.enums import ContradictionStatus
 from hscaffold.model.module.spec.contradiction.statement.statement import ContradictionStatement
 from hscaffold.module.spec.contradiction.value.value import StatementValues
@@ -21,7 +22,7 @@ class CitingPairs:
         tree (SpecTree): The specifications read.
         values (StatementValues): The reader of the values of a line.
         logger (Logger): The logger of the finder.
-        cache (Dict[str, Dict[int, List[str]]]): The citations of each page, by relative path.
+        cache (Dict[str, List[LineCitation]]): The citations of each page, by relative path.
 
     Notes:
         - The pages are paired through an index of ID to pages, never by comparing every pair of the corpus.
@@ -44,7 +45,7 @@ class CitingPairs:
         self.logger = logger if logger else getLogger(__name__)
         self.tree = tree
         self.values = values if values else StatementValues()
-        self.cache: Dict[str, Dict[int, List[str]]] = {}
+        self.cache: Dict[str, List[LineCitation]] = {}
 
     ############################
     # Internal Helpers Methods #
@@ -55,7 +56,7 @@ class CitingPairs:
         first: SpecDocument,
         second: SpecDocument,
         shared: List[str],
-        pair_lines: Tuple[int, int],
+        pair_lines: Tuple[LineCitation, LineCitation],
     ) -> Optional[ContradictionCandidate]:
         """Build the candidate of two lines when their values differ.
 
@@ -63,14 +64,14 @@ class CitingPairs:
             first (SpecDocument): The first page.
             second (SpecDocument): The second page.
             shared (List[str]): The IDs the pages share.
-            pair_lines (Tuple[int, int]): The line of the first page and the line of the second.
+            pair_lines (Tuple[LineCitation, LineCitation]): The cited line of each of the two pages.
 
         Returns:
             Optional[ContradictionCandidate]: The candidate, or ``None`` when the lines do not qualify.
         """
-        line_a, line_b = pair_lines
-        ids_a = self.citations(first)[line_a]
-        ids_b = self.citations(second)[line_b]
+        cited_a, cited_b = pair_lines
+        line_a, line_b = cited_a.line, cited_b.line
+        ids_a, ids_b = cited_a.spec_ids, cited_b.spec_ids
         common = sorted(set(ids_a) & set(ids_b) & set(shared))
         if len(common) < self.SHARED_IDS_MIN:
             self.logger.debug("Left out two lines sharing %d IDs.", len(common))
@@ -104,14 +105,14 @@ class CitingPairs:
     # Publicly Exposed Methods #
     ############################
 
-    def citations(self, document: SpecDocument) -> Dict[int, List[str]]:
+    def citations(self, document: SpecDocument) -> List[LineCitation]:
         """List the IDs cited on each line of a page.
 
         Args:
             document (SpecDocument): The page.
 
         Returns:
-            Dict[int, List[str]]: The sorted, unique IDs of each line, from 1. A line citing none is absent.
+            List[LineCitation]: The sorted, unique IDs of each line, sorted by line. A line citing none is absent.
 
         Notes:
             - Code spans, fences and comments are left out.
@@ -121,7 +122,7 @@ class CitingPairs:
         found: Dict[int, Set[str]] = {}
         for line, text in document.matches(self.tree.citation_pattern()):
             found.setdefault(line, set()).add(text)
-        result = {line: sorted(ids) for line, ids in sorted(found.items())}
+        result = [LineCitation(line=line, spec_ids=sorted(ids)) for line, ids in sorted(found.items())]
         self.cache[document.relative] = result
         self.logger.debug("Read the citations of %d lines of a page.", len(result))
         return result
@@ -139,7 +140,7 @@ class CitingPairs:
         ordered = sorted(documents, key=lambda document: document.relative)
         index: Dict[str, List[SpecDocument]] = {}
         for document in ordered:
-            cited = {identifier for ids in self.citations(document).values() for identifier in ids}
+            cited = {identifier for item in self.citations(document) for identifier in item.spec_ids}
             for identifier in sorted(cited):
                 index.setdefault(identifier, []).append(document)
         shared: Dict[Tuple[str, str], List[str]] = {}
@@ -170,9 +171,9 @@ class CitingPairs:
         """
         found: List[ContradictionCandidate] = []
         for first, second, shared in self.pairs(documents):
-            for line_a in self.citations(first):
-                for line_b in self.citations(second):
-                    candidate = self._candidate(first, second, shared, (line_a, line_b))
+            for cited_a in self.citations(first):
+                for cited_b in self.citations(second):
+                    candidate = self._candidate(first, second, shared, (cited_a, cited_b))
                     if candidate is not None:
                         found.append(candidate)
         found.sort(key=lambda item: (item.first.page, item.first.line, item.second.page, item.second.line))

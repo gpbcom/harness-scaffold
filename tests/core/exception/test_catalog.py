@@ -50,6 +50,8 @@ class TestExceptionCatalog:
             return exception_class("reviewer", "second-tool", self.CAUSE, self.ACTION)  # type: ignore[call-arg]
         if next(iter(parameters)) == "task_ids":
             return exception_class(["K01"], self.CAUSE, self.ACTION)  # type: ignore[call-arg, arg-type]
+        if next(iter(parameters)) == "changed":
+            return exception_class(["app.py"], self.CAUSE, self.ACTION)  # type: ignore[call-arg, arg-type]
         if "pack_id" in parameters:
             return exception_class("fake", self.CAUSE, self.ACTION)  # type: ignore[call-arg]
         return exception_class(self.CAUSE, self.ACTION)

@@ -7,6 +7,7 @@ on:
       - "packaging/freeze/**"
       - "packaging/winget/**"
       - "packaging/scoop/**"
+      - "src/hscaffold/model/core/packaging/**"
       - "pyproject.toml"
       - "uv.lock"
       - ".github/workflows/package-winget-scoop.yml"
@@ -50,9 +51,9 @@ jobs:
           HSCAFFOLD_WINGET_FOLDER: "build/winget"
           HSCAFFOLD_SCOOP_BUCKET: "build/scoop/bucket"
         run: |
-          uv run --no-project python packaging/winget/manifest.py
+          uv run --no-sync python packaging/winget/manifest.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          uv run --no-project python packaging/scoop/manifest.py
+          uv run --no-sync python packaging/scoop/manifest.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: "Tampered"
         env:
@@ -69,9 +70,9 @@ jobs:
           $bytes = [System.IO.File]::ReadAllBytes($copy)
           $bytes[$bytes.Length - 1] = $bytes[$bytes.Length - 1] -bxor 0xFF
           [System.IO.File]::WriteAllBytes($copy, $bytes)
-          uv run --no-project python packaging/winget/manifest.py
+          uv run --no-sync python packaging/winget/manifest.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          uv run --no-project python packaging/scoop/manifest.py
+          uv run --no-sync python packaging/scoop/manifest.py
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: "Serve"
         run: |

@@ -3,20 +3,20 @@ from __future__ import annotations
 # Standard library imports
 from logging import Logger, getLogger
 from re import match
-from typing import ClassVar, Dict, List, Optional, Tuple
-
-# Third-party imports
-from pydantic import JsonValue
+from typing import ClassVar, List, Optional, Tuple
 
 # First-party imports
 from hscaffold.model.extension.adapter.pm.board.item.item import BoardItem
 from hscaffold.model.extension.adapter.pm.column.mapping.mapping import ColumnMapping
 from hscaffold.model.extension.adapter.pm.enums import BoardItemKind, TicketState
+from hscaffold.model.extension.adapter.pm.linear.account.account import LinearAccount
+from hscaffold.model.extension.adapter.pm.linear.issue.inverse.inverse import LinearInverseRelation
+from hscaffold.model.extension.adapter.pm.linear.issue.issue import LinearIssue
 from hscaffold.model.extension.adapter.pm.tool.account.account import ToolAccount
 
 
 class LinearIssueReader:
-    """Reads one Linear issue node as the ``BoardItem`` of E-F6-01.
+    """Reads one Linear issue as the ``BoardItem`` of E-F6-01.
 
     Attributes:
         ROADMAP_ID_PATTERN (ClassVar[str]): The pattern of the roadmap ID that opens a title.
@@ -47,89 +47,44 @@ class LinearIssueReader:
     # Internal Helpers Methods #
     ############################
 
-    def _object(self, value: JsonValue) -> Dict[str, JsonValue]:
-        """Return a JSON value as an object, empty when it is not one.
-
-        Args:
-            value (JsonValue): The raw value.
-
-        Returns:
-            Dict[str, JsonValue]: The object, or an empty one.
-        """
-        if isinstance(value, dict):
-            return value
-        self.logger.debug("A JSON value is no object, read as an empty one.")
-        return {}
-
-    def _nodes(self, value: JsonValue) -> List[JsonValue]:
-        """Return the ``nodes`` of a Linear connection.
-
-        Args:
-            value (JsonValue): The raw connection.
-
-        Returns:
-            List[JsonValue]: The nodes, empty when there are none.
-        """
-        nodes = self._object(value).get("nodes")
-        if isinstance(nodes, list):
-            return nodes
-        self.logger.debug("A connection has no nodes.")
-        return []
-
-    def _text(self, value: JsonValue) -> Optional[str]:
-        """Return a JSON value as a string, ``None`` when it is not one.
-
-        Args:
-            value (JsonValue): The raw value.
-
-        Returns:
-            Optional[str]: The string, or ``None``.
-        """
-        if isinstance(value, str):
-            return value
-        self.logger.debug("A JSON value is no string.")
-        return None
-
-    def _account(self, value: JsonValue) -> Optional[ToolAccount]:
+    def _account(self, assignee: Optional[LinearAccount]) -> Optional[ToolAccount]:
         """Read the assignee of an issue.
 
         Args:
-            value (JsonValue): The raw assignee.
+            assignee (Optional[LinearAccount]): The assignee, if any.
 
         Returns:
             Optional[ToolAccount]: The account, ``None`` when unassigned.
         """
-        assignee = self._object(value)
-        if not assignee:
+        if assignee is None:
             self.logger.debug("The issue has no assignee.")
             return None
-        return ToolAccount(id=self._text(assignee.get("id")) or "", display_name=self._text(assignee.get("name")) or "")
+        return ToolAccount(id=assignee.id, display_name=assignee.name)
 
-    def _blockers(self, value: JsonValue) -> List[str]:
+    def _blockers(self, relations: List[LinearInverseRelation]) -> List[str]:
         """Read the roadmap IDs that block an issue.
 
         Args:
-            value (JsonValue): The raw ``inverseRelations`` connection.
+            relations (List[LinearInverseRelation]): The inverse relations of the issue.
 
         Returns:
             List[str]: The roadmap IDs of the blocking issues, in order.
         """
         blockers: List[str] = []
-        for relation in self._nodes(value):
-            fields = self._object(relation)
-            if fields.get("type") != self.BLOCKS:
+        for relation in relations:
+            if relation.type != self.BLOCKS:
                 continue
-            blocker = self.roadmap_id(self._text(self._object(fields.get("issue")).get("title")) or "")
+            blocker = self.roadmap_id(relation.issue.title)
             if blocker:
                 blockers.append(blocker)
         self.logger.debug("Found %d blocking issues.", len(blockers))
         return blockers
 
-    def _column(self, value: JsonValue) -> Optional[TicketState]:
+    def _column(self, name: str) -> Optional[TicketState]:
         """Read the column of an issue from the mapping.
 
         Args:
-            value (JsonValue): The raw name of the state.
+            name (str): The name of the state.
 
         Returns:
             Optional[TicketState]: The state, ``None`` without a mapping.
@@ -137,7 +92,7 @@ class LinearIssueReader:
         if self.mapping is None:
             self.logger.debug("No column mapping is set.")
             return None
-        return self.mapping.state_of(self._text(value) or "")
+        return self.mapping.state_of(name)
 
     ############################
     # Publicly Exposed Methods #
@@ -178,35 +133,30 @@ class LinearIssueReader:
                 self.logger.warning("Roadmap ID %r has no known kind, read as a ticket.", roadmap_id)
                 return BoardItemKind.TICKET
 
-    def read(self, node: Dict[str, JsonValue]) -> Optional[BoardItem]:
-        """Read one Linear issue node as a board item.
+    def read(self, issue: LinearIssue) -> Optional[BoardItem]:
+        """Read one Linear issue as a board item.
 
         Args:
-            node (Dict[str, JsonValue]): The issue node.
+            issue (LinearIssue): The issue.
 
         Returns:
             Optional[BoardItem]: The item, ``None`` when the title opens with no roadmap ID.
         """
-        title = self._text(node.get("title")) or ""
-        roadmap_id = self.roadmap_id(title)
+        roadmap_id = self.roadmap_id(issue.title)
         if roadmap_id is None:
-            self.logger.debug("Skipped issue %r: its title has no roadmap ID.", title)
+            self.logger.debug("Skipped issue %r: its title has no roadmap ID.", issue.title)
             return None
-        state = self._object(node.get("state"))
-        project = self._object(node.get("project"))
-        parent = self._object(node.get("parent"))
-        labels = [self._text(self._object(label).get("name")) for label in self._nodes(node.get("labels"))]
         return BoardItem(
             roadmap_id=roadmap_id,
             kind=self.kind_of(roadmap_id),
-            title=title,
-            tool_id=self._text(node.get("id")),
-            url=self._text(node.get("url")),
-            parent=self.roadmap_id(self._text(parent.get("title")) or "") or None,
-            blocked_by=self._blockers(node.get("inverseRelations")),
-            column=self._column(state.get("name")),
-            closed=state.get("type") in self.CLOSED_STATE_TYPES,
-            assignee=self._account(node.get("assignee")),
-            milestone=self._text(project.get("name")) or None,
-            labels=[label for label in labels if label],
+            title=issue.title,
+            tool_id=issue.id,
+            url=issue.url,
+            parent=self.roadmap_id(issue.parent.title) if issue.parent else None,
+            blocked_by=self._blockers(issue.inverse_relations.nodes),
+            column=self._column(issue.state.name),
+            closed=issue.state.type in self.CLOSED_STATE_TYPES,
+            assignee=self._account(issue.assignee),
+            milestone=issue.project.name if issue.project else None,
+            labels=[label.name for label in issue.labels.nodes],
         )

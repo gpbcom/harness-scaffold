@@ -12,6 +12,7 @@ from types import ModuleType
 from typing import Dict, List, Optional
 
 import pytest
+from pydantic import JsonValue
 
 
 class TestScoopManifest:
@@ -41,6 +42,10 @@ class TestScoopManifest:
     def _manifest(self, archive: Path, base_url: str = BASE_URL, version: Optional[str] = None) -> ModuleType:
         """Build the generator on an archive."""
         return self._module().ScoopManifest(archive, base_url, version)
+
+    def _dump(self, manifest: ModuleType) -> Dict[str, JsonValue]:
+        """Dump the document of the manifest, by the keys Scoop reads."""
+        return manifest.data().model_dump(mode="json", by_alias=True)
 
     def _run(self, folder: Path, tmp_path: Path, extra: Dict[str, str]) -> subprocess.CompletedProcess[str]:
         """Run the script as a child process with the variables of its interface."""
@@ -111,10 +116,10 @@ class TestScoopManifest:
         archive.write_bytes(bytes(content))
         assert self._manifest(archive).sha256() != before
 
-    def test_the_data_is_the_pinned_dictionary_in_its_order(self, tmp_path: Path) -> None:
+    def test_the_dumped_document_is_the_pinned_dictionary_in_its_order(self, tmp_path: Path) -> None:
         archive = self._archive(tmp_path)
-        data = self._manifest(archive).data()
-        assert data == {
+        data = self._dump(self._manifest(archive))
+        expected = {
             "version": "1.2.3",
             "description": "Battle-tested AI-agent harness and full SDLC for spec-driven development.",
             "homepage": "https://github.com/gpbcom/harness-scaffold",
@@ -128,18 +133,18 @@ class TestScoopManifest:
             },
             "bin": "hscaffold.exe",
         }
-        assert list(data) == ["version", "description", "homepage", "license", "architecture", "bin"]
+        assert json.dumps(data) == json.dumps(expected)
 
     def test_the_text_is_indented_json_with_a_final_newline(self, tmp_path: Path) -> None:
         manifest = self._manifest(self._archive(tmp_path))
-        assert manifest.text() == json.dumps(manifest.data(), indent=4) + "\n"
-        assert json.loads(manifest.text()) == manifest.data()
+        assert manifest.text() == json.dumps(self._dump(manifest), indent=4) + "\n"
+        assert json.loads(manifest.text()) == self._dump(manifest)
 
     def test_write_creates_the_folder_and_returns_the_path(self, tmp_path: Path) -> None:
         manifest = self._manifest(self._archive(tmp_path))
         path = manifest.write(tmp_path / "deep" / "bucket")
         assert path == tmp_path / "deep" / "bucket" / "hscaffold.json"
-        assert json.loads(path.read_text(encoding="utf-8")) == manifest.data()
+        assert json.loads(path.read_text(encoding="utf-8")) == self._dump(manifest)
 
     def test_writing_twice_gives_the_same_bytes(self, tmp_path: Path) -> None:
         manifest = self._manifest(self._archive(tmp_path))

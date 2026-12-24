@@ -285,12 +285,12 @@ class JournalRecorder:
         """
         digests = self.planner.task_digests(tasks)
         entries: List[JsonValue] = []
-        for task_id, digest in digests.items():
-            old = kept.get(task_id)
-            if old is not None and old.digest == digest:
+        for entry in digests:
+            old = kept.get(entry.id)
+            if old is not None and old.digest == entry.digest:
                 task = old
             else:
-                task = self._build_task(task_id, digest, JournalTaskState.PENDING)
+                task = self._build_task(entry.id, entry.digest, JournalTaskState.PENDING)
             entries.append(task.model_dump(mode="json", by_alias=True, exclude_none=True))
         data: Dict[str, JsonValue] = {
             "ticket": self.ticket,

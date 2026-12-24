@@ -48,14 +48,21 @@ class TestDataModelPages:
             body.append(line)
         return [line for line in body if line.strip()]
 
+    def _bodies(self, roots: ScopeRoots, entity: DataEntity) -> Dict[str, List[str]]:
+        return {section.heading: section.lines for section in DataModelPages(roots).sections(entity)}
+
     def test_the_constants_name_the_kind_and_the_headings(self) -> None:
         assert DataModelPages.KIND == "E"
         assert DataModelPages.FIELDS_HEADING == "Fields"
         assert DataModelPages.RELATIONS_HEADING == "Relations"
         assert DataModelPages.LIFECYCLE_HEADING == "Lifecycle"
 
-    def test_the_sections_hold_a_table_of_fields_with_a_row_each(self, roots: ScopeRoots) -> None:
+    def test_the_sections_are_fields_relations_and_lifecycle_in_that_order(self, roots: ScopeRoots) -> None:
         sections = DataModelPages(roots).sections(self._entity())
+        assert [section.heading for section in sections] == ["Fields", "Relations", "Lifecycle"]
+
+    def test_the_sections_hold_a_table_of_fields_with_a_row_each(self, roots: ScopeRoots) -> None:
+        sections = self._bodies(roots, self._entity())
         rows = sections[DataModelPages.FIELDS_HEADING]
         assert rows[0] == "| Field | Type | Required | Rule |"
         assert len(rows) == 4
@@ -63,15 +70,15 @@ class TestDataModelPages:
         assert all(word in rows[3] for word in ("note", "Text"))
 
     def test_the_sections_list_the_relations_as_bullets_of_target_and_description(self, roots: ScopeRoots) -> None:
-        sections = DataModelPages(roots).sections(self._entity())
+        sections = self._bodies(roots, self._entity())
         assert sections[DataModelPages.RELATIONS_HEADING] == ["- Customer: billed to"]
 
     def test_the_lifecycle_holds_the_states_then_the_invariants(self, roots: ScopeRoots) -> None:
-        text = "\n".join(DataModelPages(roots).sections(self._entity())[DataModelPages.LIFECYCLE_HEADING])
+        text = "\n".join(self._bodies(roots, self._entity())[DataModelPages.LIFECYCLE_HEADING])
         assert text.index("Draft") < text.index("Paid") < text.index("Total is never negative")
 
     def test_a_section_with_nothing_to_show_holds_none(self, roots: ScopeRoots) -> None:
-        sections = DataModelPages(roots).sections(DataEntity(name="Empty"))
+        sections = self._bodies(roots, DataEntity(name="Empty"))
         assert sections[DataModelPages.FIELDS_HEADING] == ["None."]
         assert sections[DataModelPages.RELATIONS_HEADING] == ["None."]
         assert sections[DataModelPages.LIFECYCLE_HEADING] == ["None."]

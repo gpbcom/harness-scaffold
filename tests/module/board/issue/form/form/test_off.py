@@ -10,10 +10,9 @@ from hscaffold.module.board.issue.form.form import IssueFormRender
 
 class TestFormsOff:
     def test_plain_git_renders_nothing(self, config_for: Callable[..., HarnessConfig]) -> None:
-        texts, origins = IssueFormRender().render(config_for("plain", None))
+        files = IssueFormRender().render(config_for("plain", None))
 
-        assert texts == {}
-        assert origins == {}
+        assert files == []
 
     def test_plain_git_reports_off(self, config_for: Callable[..., HarnessConfig]) -> None:
         report = IssueFormRender().report(config_for("plain", None))
@@ -24,10 +23,9 @@ class TestFormsOff:
         assert report.off() is True
 
     def test_bitbucket_renders_nothing(self, config_for: Callable[..., HarnessConfig]) -> None:
-        texts, origins = IssueFormRender().render(config_for("bitbucket"))
+        files = IssueFormRender().render(config_for("bitbucket"))
 
-        assert texts == {}
-        assert origins == {}
+        assert files == []
 
     def test_bitbucket_reports_a_degradation_that_is_not_off(self, config_for: Callable[..., HarnessConfig]) -> None:
         report = IssueFormRender().report(config_for("bitbucket"))

@@ -5,7 +5,7 @@ import asyncio
 import os
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, Dict, List, Mapping, Optional, Sequence, Union
+from typing import ClassVar, Dict, List, Mapping, Optional, Sequence
 
 # First-party imports
 from hscaffold.core.exception.enums import ExitCode
@@ -226,7 +226,7 @@ class SetupWizard:
                 f"The answers lack: {', '.join(missing)}.",
                 "Answer every step of the wizard, then confirm the summary.",
             )
-        languages: List[Union[str, Dict[str, str]]] = [choice.entry() for choice in answers.languages]
+        languages = [choice.to_config() for choice in answers.languages]
         self.logger.debug(
             "Building a configuration of %d languages and %d AI tools.", len(languages), len(answers.ai_tools)
         )

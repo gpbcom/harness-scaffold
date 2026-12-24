@@ -4,12 +4,13 @@ from __future__ import annotations
 import json
 import sys
 from logging import Logger, getLogger
-from typing import Dict, List, Optional
+from typing import List, Optional
 
 # First-party imports
 from hscaffold.core.terminal.log.mask import SecretMask
 from hscaffold.core.terminal.log.setup import LogSetup
 from hscaffold.extension.registry.registry import Registry
+from hscaffold.model.core.packaging.freeze.listing.listing import KindListing
 
 
 class RegistryListingEntry:
@@ -40,19 +41,19 @@ class RegistryListingEntry:
     # Publicly Exposed Methods #
     ############################
 
-    def listing(self) -> Dict[str, List[str]]:
+    def listing(self) -> List[KindListing]:
         """List the names of every kind.
 
         Returns:
-            Dict[str, List[str]]: The sorted names of each kind, keyed by the kind's value.
+            List[KindListing]: The sorted names of each kind, in the order of the registry's kinds.
 
         Raises:
             SERegistryDuplicateNameError: When two packages declare one name for one kind.
         """
-        listing: Dict[str, List[str]] = {}
+        listing: List[KindListing] = []
         for kind in self.registry.kinds():
-            listing[kind.value] = self.registry.names(kind)
-            self.logger.debug("Listed %d names of kind %s.", len(listing[kind.value]), kind.value)
+            listing.append(KindListing(kind=kind, names=self.registry.names(kind)))
+            self.logger.debug("Listed %d names of kind %s.", len(listing[-1].names), kind.value)
         return listing
 
     def text(self) -> str:
@@ -61,7 +62,7 @@ class RegistryListingEntry:
         Returns:
             str: The listing with sorted keys, ending with one newline.
         """
-        return json.dumps(self.listing(), sort_keys=True) + "\n"
+        return json.dumps({entry.kind.value: entry.names for entry in self.listing()}, sort_keys=True) + "\n"
 
     @staticmethod
     def main() -> None:

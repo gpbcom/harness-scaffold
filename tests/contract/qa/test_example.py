@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 # Standard library imports
+import json
 from pathlib import Path
-from typing import List
+from typing import Dict, List
 
 # Third-party imports
 import pytest
@@ -28,32 +29,30 @@ class TestExample:
             return [text for key, item in value.items() for text in [key, *self._strings(item)]]
         return []
 
+    def _raw(self, name: ContractName) -> Dict[str, JsonValue]:
+        return json.loads(self._file(name).read_text(encoding="utf-8"))
+
     @pytest.mark.parametrize("name", list(ContractName))
     def test_the_example_has_no_problem_against_its_schema(self, name: ContractName) -> None:
-        contract = FleetContract(name)
+        schema = json.loads(FleetContract(name).schema())
 
-        assert SchemaChecker(contract.schema()).problems(contract.example()) == []
+        assert SchemaChecker(schema).problems(self._raw(name)) == []
 
     @pytest.mark.parametrize("name", list(ContractName))
     def test_the_example_loads_into_its_model(self, name: ContractName) -> None:
         contract = FleetContract(name)
 
-        loaded = contract.load(contract.example(), f"{name.value} example")
-
-        assert isinstance(loaded, contract.model)
+        assert isinstance(contract.example(), contract.model)
 
     @pytest.mark.parametrize("name", list(ContractName))
     def test_the_loaded_model_written_back_equals_the_example(self, name: ContractName) -> None:
-        contract = FleetContract(name)
-        example = contract.example()
+        loaded = FleetContract(name).example()
 
-        loaded = contract.load(example, f"{name.value} example")
-
-        assert loaded.model_dump(mode="json", exclude_unset=True) == example
+        assert loaded.model_dump(mode="json", exclude_unset=True) == self._raw(name)
 
     @pytest.mark.parametrize("name", list(ContractName))
     def test_no_path_of_the_example_holds_a_backslash(self, name: ContractName) -> None:
-        strings = self._strings(FleetContract(name).example())
+        strings = self._strings(self._raw(name))
 
         assert [text for text in strings if "\\" in text] == []
 

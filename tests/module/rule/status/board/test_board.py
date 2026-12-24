@@ -8,6 +8,8 @@ from typing import ClassVar, Dict, List, Optional
 import pytest
 from pydantic import JsonValue
 
+from hscaffold.model.extension.adapter.pm.enums import TicketState
+from hscaffold.model.module.rule.status.count.count import TicketStateCount
 from hscaffold.module.rule.status.board.board import BoardCountFile
 
 
@@ -22,8 +24,14 @@ class TestBoardCountFile:
     def _write_items(self, git_dir: Path, items: List[Dict[str, JsonValue]]) -> None:
         self._write(git_dir, json.dumps({"items": items}))
 
-    def _counts(self, git_dir: Path) -> Optional[Dict[str, int]]:
+    def _counts(self, git_dir: Path) -> Optional[List[TicketStateCount]]:
         return BoardCountFile(git_dir).counts()
+
+    def _expected(self, **numbers: int) -> List[TicketStateCount]:
+        return [
+            TicketStateCount(state=TicketState(name), count=numbers.get(name.replace("-", "_"), 0))
+            for name in self.STATES
+        ]
 
     def test_the_relative_path_is_the_cache_of_the_clone(self) -> None:
         assert BoardCountFile.RELATIVE_PATH == "hscaffold/board-items.json"
@@ -44,9 +52,9 @@ class TestBoardCountFile:
             ],
         )
         counts = self._counts(tmp_path)
-        assert counts == {"backlog": 2, "ready": 0, "planned": 0, "running": 0, "in-review": 1, "done": 1}
+        assert counts == self._expected(backlog=2, in_review=1, done=1)
         assert counts is not None
-        assert list(counts) == self.STATES
+        assert [item.state.value for item in counts] == self.STATES
 
     def test_epics_and_phases_are_not_counted(self, tmp_path: Path) -> None:
         self._write_items(
@@ -60,8 +68,8 @@ class TestBoardCountFile:
         )
         counts = self._counts(tmp_path)
         assert counts is not None
-        assert counts["running"] == 1
-        assert sum(counts.values()) == 1
+        assert counts == self._expected(running=1)
+        assert sum(item.count for item in counts) == 1
 
     def test_a_column_outside_the_six_states_is_left_out(self, tmp_path: Path) -> None:
         self._write_items(
@@ -70,13 +78,12 @@ class TestBoardCountFile:
         )
         counts = self._counts(tmp_path)
         assert counts is not None
-        assert list(counts) == self.STATES
-        assert counts["ready"] == 1
-        assert sum(counts.values()) == 1
+        assert counts == self._expected(ready=1)
+        assert sum(item.count for item in counts) == 1
 
     def test_an_empty_board_gives_six_zeros(self, tmp_path: Path) -> None:
         self._write_items(tmp_path, [])
-        assert self._counts(tmp_path) == dict.fromkeys(self.STATES, 0)
+        assert self._counts(tmp_path) == self._expected()
 
     @pytest.mark.parametrize(
         "content",

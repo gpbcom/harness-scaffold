@@ -2,7 +2,7 @@ from __future__ import annotations
 
 # Standard library imports
 import re
-from typing import ClassVar, Dict, List, Optional
+from typing import ClassVar, List, Optional
 
 # Third-party imports
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, ValidationError, field_validator, model_validator
@@ -211,16 +211,3 @@ class RulePack(BaseModel):
             Optional[str]: The reason, or ``None`` when the rule is not off.
         """
         return next((item.reason for item in self.off if item.rule == rule), None)
-
-    def to_data(self) -> Dict[str, JsonValue]:
-        """Return the mapping written in ``harness.yaml``.
-
-        Returns:
-            Dict[str, JsonValue]: The fields in order, without ``signature`` when it is ``None``.
-        """
-        data: Dict[str, JsonValue] = {"name": self.name, "version": self.version, "source": self.source}
-        if self.signature is not None:
-            data["signature"] = self.signature
-        data["rules"] = list(self.rules)
-        data["off"] = [{"rule": item.rule, "reason": item.reason} for item in self.off]
-        return data

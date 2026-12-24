@@ -9,6 +9,7 @@ from pydantic import JsonValue, ValidationError
 
 # First-party imports
 from hscaffold.core.exception import SEInvalidModelException
+from hscaffold.model.core.config.language.config import LanguageConfig
 from hscaffold.model.module.setup.language.choice.choice import LanguageChoice
 from hscaffold.model.module.setup.language.choice.exception import (
     SEInvalidLanguageChoiceException,
@@ -75,14 +76,18 @@ class TestLanguageChoice:
         with pytest.raises(SELanguageChoiceInvalidEntry):
             LanguageChoice.model_validate(entry)
 
-    def test_the_entry_of_a_default_toolchain_is_the_id(self) -> None:
-        assert LanguageChoice(id="python").entry() == "python"
+    def test_the_config_of_a_default_toolchain_is_written_as_the_id(self) -> None:
+        config = LanguageChoice(id="python").to_config()
+        assert config == LanguageConfig(id="python")
+        assert config.model_dump(mode="json") == "python"
 
-    def test_the_entry_of_another_toolchain_is_a_mapping(self) -> None:
-        assert LanguageChoice(id="typescript", toolchain="npm").entry() == {"id": "typescript", "toolchain": "npm"}
+    def test_the_config_of_another_toolchain_is_written_as_a_mapping(self) -> None:
+        config = LanguageChoice(id="typescript", toolchain="npm").to_config()
+        assert config == LanguageConfig(id="typescript", toolchain="npm")
+        assert config.model_dump(mode="json") == {"id": "typescript", "toolchain": "npm"}
 
     def test_round_trip(self) -> None:
         choice = LanguageChoice(id="typescript", toolchain="npm")
         assert LanguageChoice.model_validate(choice.model_dump()) == choice
         assert LanguageChoice.model_validate_json(choice.model_dump_json()) == choice
-        assert LanguageChoice.model_validate(choice.entry()) == choice
+        assert LanguageChoice.model_validate(choice.to_config().model_dump(mode="json")) == choice

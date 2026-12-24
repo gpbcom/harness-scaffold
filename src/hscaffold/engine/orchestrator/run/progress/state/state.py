@@ -199,7 +199,8 @@ class AgentStateJudge:
             self.logger.debug("No evidence to judge the agents from.")
             return snapshot
         now = self.now()
-        partners = self.finder.partners({agent.task_id: agent.blocked_by for agent in evidence.agents})
+        found = self.finder.partners({agent.task_id: agent.blocked_by for agent in evidence.agents})
+        partners = {entry.task_id: entry.partners for entry in found}
         by_task = {agent.task_id: agent for agent in evidence.agents}
         lines = [
             self.state(line, by_task.get(line.task_id), partners.get(line.task_id, []), evidence.live, now)

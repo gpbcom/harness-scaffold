@@ -5,11 +5,13 @@ from logging import Logger, getLogger
 from typing import ClassVar, Dict, Optional
 
 # Third-party imports
-from pydantic import JsonValue
+from pydantic import JsonValue, ValidationError
 
 # First-party imports
 from hscaffold.extension.adapter.pm.assignee import ItemAssignee
 from hscaffold.extension.adapter.pm.gitlab.reader.reader import GitLabIssueReader
+from hscaffold.model.extension.adapter.pm.gitlab.user.exception import SEInvalidGitLabUserException
+from hscaffold.model.extension.adapter.pm.gitlab.user.user import GitLabUser
 from hscaffold.model.extension.adapter.pm.tool.account.account import ToolAccount
 
 
@@ -38,6 +40,30 @@ class GitLabAssignee(ItemAssignee):
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
+    # Internal Helpers Methods #
+    ############################
+
+    def _account(self, raw: JsonValue) -> Optional[ToolAccount]:
+        """Read one raw GitLab user as an account.
+
+        Args:
+            raw (JsonValue): The raw user.
+
+        Returns:
+            Optional[ToolAccount]: The account, ``None`` for no user or one that the model refuses.
+        """
+        if raw is None:
+            self.logger.debug("The issue names no user.")
+            return None
+        try:
+            user = GitLabUser.model_validate(raw, extra="ignore")
+        except (ValidationError, SEInvalidGitLabUserException) as error:
+            self.logger.warning("Skipped a GitLab user that could not be read: %s.", type(error).__name__)
+            return None
+        self.logger.debug("Read the user of an issue.")
+        return self.reader.account_of(user)
+
+    ############################
     # Publicly Exposed Methods #
     ############################
 
@@ -52,9 +78,9 @@ class GitLabAssignee(ItemAssignee):
         """
         assignees = issue.get("assignees")
         if isinstance(assignees, list) and assignees:
-            account = self.reader.account_of(assignees[0])
+            account = self._account(assignees[0])
             self.logger.debug("The first assignee of the issue is %s.", account.id if account else None)
             return account
-        account = self.reader.account_of(issue.get("assignee"))
+        account = self._account(issue.get("assignee"))
         self.logger.debug("The assignee of the issue is %s.", account.id if account else None)
         return account

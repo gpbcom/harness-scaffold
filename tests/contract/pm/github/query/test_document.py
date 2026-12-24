@@ -1,12 +1,32 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import List, Type
 
 import pytest
 
 import hscaffold.extension.adapter.pm.github.client.query as query_package
 from hscaffold.extension.adapter.pm.github.client.client import GitHubApiClient
 from hscaffold.model.extension.adapter.pm.exception import SEProjectToolRefusedError
+from hscaffold.model.extension.adapter.pm.github.answer.answer import GitHubAnswer
+from hscaffold.model.extension.adapter.pm.github.answer.mutation.assignee.addition.addition import AddAssigneesAnswer
+from hscaffold.model.extension.adapter.pm.github.answer.mutation.assignee.removal.removal import RemoveAssigneesAnswer
+from hscaffold.model.extension.adapter.pm.github.answer.mutation.issue.closure.closure import CloseIssueAnswer
+from hscaffold.model.extension.adapter.pm.github.answer.mutation.issue.creation.creation import CreateIssueAnswer
+from hscaffold.model.extension.adapter.pm.github.answer.mutation.issue.subissue.subissue import AddSubIssueAnswer
+from hscaffold.model.extension.adapter.pm.github.answer.mutation.issue.update.update import UpdateIssueAnswer
+from hscaffold.model.extension.adapter.pm.github.answer.mutation.label.creation.creation import CreateLabelAnswer
+from hscaffold.model.extension.adapter.pm.github.answer.mutation.label.removal.removal import RemoveLabelsAnswer
+from hscaffold.model.extension.adapter.pm.github.answer.mutation.project.creation.creation import CreateProjectAnswer
+from hscaffold.model.extension.adapter.pm.github.answer.mutation.project.item.item import AddProjectItemAnswer
+from hscaffold.model.extension.adapter.pm.github.answer.mutation.project.status.status import SetStatusAnswer
+from hscaffold.model.extension.adapter.pm.github.answer.query.issue.issue import IssueAnswer
+from hscaffold.model.extension.adapter.pm.github.answer.query.project.item.item import ProjectItemsAnswer
+from hscaffold.model.extension.adapter.pm.github.answer.query.project.project import ProjectsAnswer
+from hscaffold.model.extension.adapter.pm.github.answer.query.repository.backlog.backlog import RepositoryIssuesAnswer
+from hscaffold.model.extension.adapter.pm.github.answer.query.repository.repository import RepositoryAnswer
+from hscaffold.model.extension.adapter.pm.github.answer.query.user.user import UserAnswer
+from hscaffold.model.extension.adapter.pm.github.answer.query.viewer.viewer import ViewerAnswer
 
 
 class TestGitHubApiClientDocuments:
@@ -31,6 +51,26 @@ class TestGitHubApiClientDocuments:
         "User",
         "Viewer",
     ]
+    ANSWERS: List[Type[GitHubAnswer]] = [
+        AddAssigneesAnswer,
+        AddProjectItemAnswer,
+        AddSubIssueAnswer,
+        CloseIssueAnswer,
+        CreateIssueAnswer,
+        CreateLabelAnswer,
+        CreateProjectAnswer,
+        IssueAnswer,
+        ProjectItemsAnswer,
+        ProjectsAnswer,
+        RemoveAssigneesAnswer,
+        RemoveLabelsAnswer,
+        RepositoryAnswer,
+        RepositoryIssuesAnswer,
+        SetStatusAnswer,
+        UpdateIssueAnswer,
+        UserAnswer,
+        ViewerAnswer,
+    ]
     MUTATIONS = {
         "AddAssignees",
         "AddProjectItem",
@@ -48,6 +88,12 @@ class TestGitHubApiClientDocuments:
     def test_the_names_are_the_eighteen_operations_sorted(self) -> None:
         assert GitHubApiClient(*self.ADDRESSES).names() == sorted(self.OPERATIONS)
         assert len(self.OPERATIONS) == 18
+
+    def test_every_document_has_one_answer_model(self) -> None:
+        documents = [answer.DOCUMENT for answer in self.ANSWERS]
+
+        assert sorted(documents) == GitHubApiClient(*self.ADDRESSES).names()
+        assert len(set(documents)) == len(documents)
 
     @pytest.mark.parametrize("name", OPERATIONS)
     def test_each_document_declares_its_operation(self, name: str) -> None:

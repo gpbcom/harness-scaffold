@@ -156,9 +156,9 @@ class PhaseFactsReader:
         agent_time_s: Optional[int] = None
         tokens: Optional[Dict[str, Dict[str, int]]] = None
         if calls:
-            agent_time_s = sum(timings.durations(calls).values())
             totals = timings.totals(calls)
-            known = {agent: total for agent, total in totals.items() if total is not None}
+            agent_time_s = sum(total.duration_s for total in totals)
+            known = {total.agent: total.tokens for total in totals if total.tokens is not None}
             tokens = known if len(known) == len(totals) else None
         events = TicketProgressFile(folder).events()
         self.logger.debug("Read %d calls and %d events of %s.", len(calls), len(events), ticket_id)

@@ -277,7 +277,9 @@ adds and updates one, [`RulePackRemoval`](pack/removal/removal.py) turns one rul
 [`RulePackCheck`](pack/check/check.py) judges the packs a project holds when `rule check` runs. The rule files of a
 pack are read by [`RulePackContent`](pack/content/content.py), its files are copied by [`RulePackFiles`](pack/file/file.py),
 the backlogs of its new rules are read by [`RuleBacklogFile`](pack/backlog/backlog.py), and the rules of a language
-pack are found by [`LanguageRuleFiles`](pack/language/language.py).
+pack are found by [`LanguageRuleFiles`](pack/language/language.py). Before a change, `RulePackFiles.saved` gives one
+[`RulePackSnapshot`](../../model/module/rule/pack/snapshot/snapshot.py) (path and bytes, bytes absent for a file that did not
+exist) per file, and `restore` puts each file back from its snapshot.
 
 **The layout of a pack.** The pack's repository holds these parts, and each one goes to a fixed place in the project:
 
@@ -610,7 +612,7 @@ It has three parts, joined by two spaces:
 | --- | --- | --- |
 | Branch | `git symbolic-ref --short HEAD` in the folder | `branch <name>`, `branch detached` or `branch none` when Git fails |
 | Tickets | The journals of the Git common folder, read by `JournalRecorder` | `running <IDs>` for each ticket with a task running or handed off, else `running none` |
-| Board | The board's local count cache of the Git common folder, read by [`BoardCountFile`](status/board/board.py) | `board <state> <count>` for each non-zero state, `board empty`, or `board unknown` when the cache is absent |
+| Board | The board's local count cache of the Git common folder, read by [`BoardCountFile`](status/board/board.py), whose `counts()` gives one [`TicketStateCount`](../../model/module/rule/status/count/count.py) per state | `board <state> <count>` for each non-zero state, `board empty`, or `board unknown` when the cache is absent |
 
 A rich terminal adds an icon before each part. The line reads only local state, never the network, and it never fails:
 each failure is a `WARNING` and a word on the line. It exits with `0`.

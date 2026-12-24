@@ -2,6 +2,7 @@ from __future__ import annotations
 
 # Standard library imports
 from logging import Logger, getLogger
+from operator import attrgetter
 from typing import ClassVar, Dict, List, Optional
 
 # Third-party imports
@@ -11,8 +12,10 @@ from pydantic import JsonValue
 from hscaffold.extension.adapter.pm.gitlab.client.client import GitLabIssueClient
 from hscaffold.extension.adapter.pm.gitlab.reader.reader import GitLabIssueReader
 from hscaffold.model.extension.adapter.pm.column.mapping.mapping import ColumnMapping
-from hscaffold.model.extension.adapter.pm.exception import SEProjectToolRefusedError
+from hscaffold.model.extension.adapter.pm.gitlab.board.board import GitLabBoard
+from hscaffold.model.extension.adapter.pm.gitlab.label.label import GitLabLabel
 from hscaffold.model.extension.adapter.pm.project.board.board import ProjectBoard
+from hscaffold.model.extension.adapter.pm.tool.label.label import ToolLabel
 
 
 class GitLabIssueBoard:
@@ -21,11 +24,8 @@ class GitLabIssueBoard:
     Attributes:
         BOARD_NAME (ClassVar[str]): The only board that is read or changed.
         LABEL_COLOUR (ClassVar[str]): The colour of a label that is created.
-        BAD_BOARD_CAUSE (ClassVar[str]): The cause of a board that GitLab describes in an unexpected shape.
-        BAD_LABEL_CAUSE (ClassVar[str]): The cause of a label that GitLab describes in an unexpected shape.
-        BAD_ACTION (ClassVar[str]): What a person does about an answer of an unexpected shape.
         client (GitLabIssueClient): The client of the project.
-        found (Dict[str, JsonValue]): The board named ``BOARD_NAME``, empty until it is found, kept once found.
+        found (Optional[GitLabBoard]): The board named ``BOARD_NAME``, ``None`` until it is found, kept once found.
         logger (Logger): Logger of the board.
 
     Notes:
@@ -37,9 +37,6 @@ class GitLabIssueBoard:
 
     BOARD_NAME: ClassVar[str] = "Roadmap"
     LABEL_COLOUR: ClassVar[str] = "#ededed"
-    BAD_BOARD_CAUSE: ClassVar[str] = "GitLab answered {operation} with a board of an unexpected shape."
-    BAD_LABEL_CAUSE: ClassVar[str] = "GitLab answered {operation} with a label of an unexpected shape."
-    BAD_ACTION: ClassVar[str] = "Check project-management.site and project-management.project, then try again."
 
     def __init__(self, client: GitLabIssueClient, logger: Optional[Logger] = None) -> None:
         """Create the board, which makes no call.
@@ -49,100 +46,41 @@ class GitLabIssueBoard:
             logger (Optional[Logger]): Logger to use, a default one when ``None``.
         """
         self.client = client
-        self.found: Dict[str, JsonValue] = {}
+        self.found: Optional[GitLabBoard] = None
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
     # Internal Helpers Methods #
     ############################
 
-    def _is_int(self, value: JsonValue) -> bool:
-        """Tell whether a value is an integer other than a boolean.
-
-        Args:
-            value (JsonValue): The raw value.
-
-        Returns:
-            bool: ``True`` for an ``int`` that is no ``bool``.
-        """
-        return isinstance(value, int) and not isinstance(value, bool)
-
-    def _unsupported(self, operation: str, cause: str) -> SEProjectToolRefusedError:
-        """Log an answer of an unexpected shape and build its error, for ``raise self._unsupported(...)``.
-
-        Args:
-            operation (str): The operation that failed.
-            cause (str): The sentence that names what went wrong, with ``{operation}`` in it.
-
-        Returns:
-            SEProjectToolRefusedError: The error, to raise.
-        """
-        self.logger.error("GitLab board operation %s failed: unexpected answer.", operation)
-        return SEProjectToolRefusedError(
-            self.client.ADAPTER_ID, operation, cause.format(operation=operation), self.BAD_ACTION
-        )
-
-    def _identifier(self, operation: str, item: Dict[str, JsonValue], cause: str) -> int:
-        """Return the id of a board or a label.
-
-        Args:
-            operation (str): The operation that asks.
-            item (Dict[str, JsonValue]): The board or label.
-            cause (str): The cause to give when the id is not a number.
-
-        Returns:
-            int: The id.
-
-        Raises:
-            SEProjectToolRefusedError: If the id is not an integer.
-        """
-        identifier = item.get("id")
-        if not isinstance(identifier, int) or isinstance(identifier, bool):
-            raise self._unsupported(operation, cause)
-        self.logger.debug("Read the id of a GitLab board object for %s.", operation)
-        return identifier
-
-    def _position(self, entry: Dict[str, JsonValue]) -> int:
-        """Return the position of a list.
-
-        Args:
-            entry (Dict[str, JsonValue]): The list.
-
-        Returns:
-            int: The position, ``0`` when it is not a number.
-        """
-        position = entry.get("position")
-        self.logger.debug("Read the position of a GitLab list.")
-        return position if isinstance(position, int) and not isinstance(position, bool) else 0
-
-    def _search(self, operation: str) -> Dict[str, JsonValue]:
+    def _search(self, operation: str) -> Optional[GitLabBoard]:
         """Read the boards again and keep the one named ``BOARD_NAME``.
 
         Args:
             operation (str): The operation that asks.
 
         Returns:
-            Dict[str, JsonValue]: The board, empty when the project has none of that name.
+            Optional[GitLabBoard]: The board, ``None`` when the project has none of that name.
         """
-        boards = self.client.get_all(operation, self.client.project_path(operation, "/boards"))
-        for board in boards:
-            if board.get("name") == self.BOARD_NAME:
+        path = self.client.project_path(operation, "/boards")
+        for board in self.client.get_all(operation, path, GitLabBoard):
+            if board.name == self.BOARD_NAME:
                 self.found = board
                 self.logger.debug("Found the GitLab board %s.", self.BOARD_NAME)
                 return self.found
         self.logger.debug("The project has no GitLab board named %s.", self.BOARD_NAME)
         return self.found
 
-    def _board(self, operation: str) -> Dict[str, JsonValue]:
+    def _board(self, operation: str) -> Optional[GitLabBoard]:
         """Return the board, reading it again while it is not found.
 
         Args:
             operation (str): The operation that asks.
 
         Returns:
-            Dict[str, JsonValue]: The board, empty when there is none.
+            Optional[GitLabBoard]: The board, ``None`` when there is none.
         """
-        if self.found:
+        if self.found is not None:
             self.logger.debug("Kept the GitLab board %s.", self.BOARD_NAME)
             return self.found
         return self._search(operation)
@@ -156,14 +94,9 @@ class GitLabIssueBoard:
         Returns:
             List[str]: The label names.
         """
-        raw = self._board(operation).get("lists")
-        entries = [entry for entry in raw if isinstance(entry, dict)] if isinstance(raw, list) else []
-        names: List[str] = []
-        for entry in sorted(entries, key=self._position):
-            label = entry.get("label")
-            name = label.get("name") if isinstance(label, dict) else None
-            if isinstance(name, str):
-                names.append(name)
+        board = self._board(operation)
+        lists = sorted(board.lists, key=attrgetter("position")) if board is not None else []
+        names = [entry.label.name for entry in lists if entry.label is not None]
         self.logger.debug("The board has %d lists.", len(names))
         return names
 
@@ -211,49 +144,38 @@ class GitLabIssueBoard:
 
         Returns:
             str: ``<project web_url>/-/boards/<id>``, or ``<project web_url>/-/boards`` with no board.
-
-        Raises:
-            SEProjectToolRefusedError: If the project has no address or the board has no number.
         """
-        web_url = self.client.details(operation).get("web_url")
-        if not isinstance(web_url, str) or not web_url:
-            raise self._unsupported(operation, self.BAD_BOARD_CAUSE)
+        web_url = self.client.details(operation).web_url
         board = self._board(operation)
         self.logger.debug("Built the address of the GitLab board for %s.", operation)
-        if not board:
+        if board is None:
             return f"{web_url.rstrip('/')}/-/boards"
-        identifier = self._identifier(operation, board, self.BAD_BOARD_CAUSE)
-        return f"{web_url.rstrip('/')}/-/boards/{identifier}"
+        return f"{web_url.rstrip('/')}/-/boards/{board.id}"
 
-    def ensure_labels(self, operation: str, labels: List[str]) -> Dict[str, int]:
-        """Create each missing label once and return the id of every label asked for.
+    def ensure_labels(self, operation: str, labels: List[str]) -> List[ToolLabel]:
+        """Create each missing label once and return every label asked for.
 
         Args:
             operation (str): The operation that asks.
             labels (List[str]): The label names.
 
         Returns:
-            Dict[str, int]: The id of each label, by name.
+            List[ToolLabel]: One label for each distinct name, in the order first asked for.
 
         Raises:
-            SEProjectToolRefusedError: If a label is of an unexpected shape.
+            SEProjectToolRefusedError: If GitLab answers a created label in an unexpected shape.
         """
         path = self.client.project_path(operation, "/labels")
-        known: Dict[str, int] = {}
-        for label in self.client.get_all(operation, path):
-            name = label.get("name")
-            if isinstance(name, str):
-                known[name] = self._identifier(operation, label, self.BAD_LABEL_CAUSE)
-        ids: Dict[str, int] = {}
-        for name in labels:
-            if name not in known:
-                created = self.client.request(operation, "POST", path, body={"name": name, "color": self.LABEL_COLOUR})
-                if not isinstance(created, dict):
-                    raise self._unsupported(operation, self.BAD_LABEL_CAUSE)
-                known[name] = self._identifier(operation, created, self.BAD_LABEL_CAUSE)
+        known = {label.name: label for label in self.client.get_all(operation, path, GitLabLabel)}
+        ensured: List[ToolLabel] = []
+        for name in dict.fromkeys(labels):
+            label = known.get(name)
+            if label is None:
+                body: Dict[str, JsonValue] = {"name": name, "color": self.LABEL_COLOUR}
+                label = self.client.request(operation, "POST", path, GitLabLabel, body=body)
                 self.logger.info("Created the GitLab label %s.", name)
-            ids[name] = known[name]
-        return ids
+            ensured.append(ToolLabel(id=str(label.id), name=label.name))
+        return ensured
 
     def ensure(self, operation: str, mapping: Optional[ColumnMapping] = None) -> ProjectBoard:
         """Find or create the board and, with a mapping, its missing labels and lists.
@@ -269,25 +191,24 @@ class GitLabIssueBoard:
             SEProjectToolRefusedError: If GitLab answers in an unexpected shape.
         """
         self.client.details(operation)
-        if not self._board(operation):
-            created = self.client.request(
-                operation, "POST", self.client.project_path(operation, "/boards"), body={"name": self.BOARD_NAME}
-            )
-            if not isinstance(created, dict):
-                raise self._unsupported(operation, self.BAD_BOARD_CAUSE)
-            self.found = created
+        board = self._board(operation)
+        if board is None:
+            path = self.client.project_path(operation, "/boards")
+            board = self.client.request(operation, "POST", path, GitLabBoard, body={"name": self.BOARD_NAME})
+            self.found = board
             self.logger.info("Created the GitLab board %s.", self.BOARD_NAME)
-        identifier = self._identifier(operation, self.found, self.BAD_BOARD_CAUSE)
+        identifier = board.id
         if mapping is not None:
             self._search(operation)
             present = self._list_labels(operation)
-            missing = [column for column in self._wanted(mapping) if column not in present]
-            ids = self.ensure_labels(operation, self._wanted(mapping))
+            wanted = self._wanted(mapping)
+            ensured = dict(zip(wanted, self.ensure_labels(operation, wanted), strict=True))
+            missing = [column for column in wanted if column not in present]
             path = self.client.project_path(operation, f"/boards/{identifier}/lists")
             for column in missing:
-                self.client.request(operation, "POST", path, body={"label_id": ids[column]})
+                self.client.send(operation, "POST", path, body={"label_id": int(ensured[column].id)})
                 self.logger.info("Added the GitLab list %s.", column)
             if missing:
-                self.found = {}
+                self.found = None
                 self._search(operation)
         return ProjectBoard(tool_id=str(identifier), name=self.BOARD_NAME, url=self.url(operation))

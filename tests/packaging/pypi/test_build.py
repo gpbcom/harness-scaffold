@@ -51,7 +51,7 @@ class TestBuild:
 
     def _headers(self, dist: Path) -> Dict[str, List[str]]:
         metadata = self._module().DistributionMetadata(dist)
-        return metadata.headers(metadata.wheel())
+        return {header.name: header.values for header in metadata.headers(metadata.wheel())}
 
     def _wheel_text(self, dist: Path, suffix: str) -> str:
         wheel = self._module().DistributionMetadata(dist).wheel()
@@ -85,7 +85,9 @@ class TestBuild:
 
     def test_the_console_script_points_to_the_command(self, dist: Path) -> None:
         scripts = self._module().DistributionMetadata(dist).scripts()
-        assert scripts == {"hscaffold": "hscaffold.command.hscaffold:HscaffoldCommand.main"}
+        assert [(script.name, script.target) for script in scripts] == [
+            ("hscaffold", "hscaffold.command.hscaffold:HscaffoldCommand.main")
+        ]
 
     def test_the_wheel_lists_the_entry_points_of_the_four_groups(self, dist: Path) -> None:
         declared = self._project()["entry-points"]

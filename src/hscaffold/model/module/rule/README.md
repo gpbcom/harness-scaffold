@@ -55,6 +55,8 @@
 > T6.15 adds `EpicFacts` in `efficiency/epic/`, the facts of an epic that its efficiency report is written from, with its
 > `TicketFacts` and whether the host was available. Its keys are kebab-case, as `harness.yaml` names them (D38). It is
 > specified by [UC-F7-10](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-10-write-the-efficiency-report-of-an-epic.md).
+> T7.05 adds `RulePackSnapshot`, a file of a pack as it was before a change, and `TicketStateCount`, the count of one
+> state of the board, so that no public method of the rules returns a dictionary.
 
 ## 📑 Table of contents
 
@@ -88,6 +90,8 @@ one folder per entity (D580) rule asks:
 | [`enforcer/pattern/`](enforcer/pattern/) | `EnforcerPattern` | The regular expression a `pattern` enforcer looks for, and whether it must or must not appear |
 | [`enforcer/outcome/`](enforcer/outcome/) | `EnforcerOutcome` | What one enforcer gave on one file: whether it failed, and the files it named |
 | [`pack/`](pack/) | `RulePack`, `RuleOff`, `RuleBacklog`, `RulePackRule` | The rule pack of `harness.yaml`, the rules it turns off, the backlog of a rule and one rule read from a pack |
+| [`pack/snapshot/`](pack/snapshot/) | `RulePackSnapshot` | One file of a rule pack as it was before a change: its path and its bytes, or nothing when it was absent |
+| [`status/count/`](status/count/) | `TicketStateCount` | One state of the board and the number of tickets in it |
 | [`registry/`](registry/) | `EnforcementRegistry` | The enforcers of each rule, keyed by rule id |
 | [`finding/`](finding/) | `RuleFinding` | One gap that the check of the rules reports |
 | [`report/`](report/) | `RuleReport` | The report of the check: what was read, the gaps found, the questions asked and the rule files read |
@@ -515,8 +519,8 @@ The mechanism, in the order it runs:
     (a Git address, a path or `registry`, which marks a language pack), an optional `signature`, the ids of the rules on
     in `rules` and the `off` list. Each entry of `off` is a `RuleOff`: a rule id, or the kebab-case name of a language
     pack's rule, with a non-blank `reason`. A rule that is both on and off is refused, and so is a rule listed twice.
-    `RulePack.reason_of` returns the reason a rule is off, and `to_data` writes the mapping back in the order of
-    `harness.yaml`, with `signature` left out when it is `None`. A `RulePackRule` reads one rule of a pack: its
+    `RulePack.reason_of` returns the reason a rule is off. The pack is written back by its Pydantic dump in JSON mode,
+    without the fields that are `None`, which keeps the order of `harness.yaml`: `signature` is left out when it is `None`. A `RulePackRule` reads one rule of a pack: its
     `RuleEntry`, its page kept as given, and its `RuleDefinition`, whose id must equal the entry's
     ([`pack/pack.py`](pack/pack.py), [`pack/off/off.py`](pack/off/off.py), [`pack/rule/rule.py`](pack/rule/rule.py)).
 17. **A backlog is the files a rule tolerates.** `RuleBacklog` holds the rule's id and its project-relative files, with
@@ -609,6 +613,8 @@ Each model has one file of exceptions, in the `exception/` folder beside it. Its
 | `RulePage` | [`SEInvalidRulePageException`](page/exception/rule_page_exceptions.py) and `SERulePageInvalidCheck`, `SERulePageInvalidId`, `SERulePageInvalidRule`, `SERulePageInvalidTitle`, `SERulePageInvalidWhy` |
 | `RuleRendering` | [`SEInvalidRuleRenderingException`](rendering/exception/rule_rendering_exceptions.py) and `SERuleRenderingInvalidBytesMax`, `SERuleRenderingInvalidCut`, `SERuleRenderingInvalidPath`, `SERuleRenderingInvalidText`, `SERuleRenderingInvalidTool` |
 | `RuleReport` | [`SEInvalidRuleReportException`](report/exception/rule_report_exceptions.py) and `SERuleReportInvalidBudget`, `SERuleReportInvalidDefinitions`, `SERuleReportInvalidEntries`, `SERuleReportInvalidFindings`, `SERuleReportInvalidPageCount`, `SERuleReportInvalidQuestions`, `SERuleReportInvalidRegistry`, `SERuleReportInvalidRegistryPath`, `SERuleReportInvalidStatementLinesMax` |
+| `RulePackSnapshot` | [`SEInvalidRulePackSnapshotException`](pack/snapshot/exception/rule_pack_snapshot_exceptions.py) and `SERulePackSnapshotInvalidContent`, `SERulePackSnapshotInvalidPath` |
+| `TicketStateCount` | [`SEInvalidTicketStateCountException`](status/count/exception/ticket_state_count_exceptions.py) and `SETicketStateCountInvalidCount`, `SETicketStateCountInvalidState` |
 | `RuleScope` | [`SEInvalidRuleScopeException`](scope/exception/rule_scope_exceptions.py) and `SERuleScopeInvalidLanguages`, `SERuleScopeInvalidPaths` |
 
 The cross-field refusals are these:
@@ -708,9 +714,12 @@ rule/
 │   ├── off/            # RuleOff, one rule a pack turns off, with its reason
 │   │   ├── off.py      # Rule id and reason
 │   │   └── exception/  # The errors of a rule off
-│   └── rule/           # RulePackRule, one rule read from a pack
-│       ├── rule.py     # Entry, page and definition
-│       └── exception/  # The errors of a pack rule
+│   ├── rule/           # RulePackRule, one rule read from a pack
+│   │   ├── rule.py     # Entry, page and definition
+│   │   └── exception/  # The errors of a pack rule
+│   └── snapshot/       # RulePackSnapshot, one file of a pack as it was
+│       ├── snapshot.py # Path and content, None when the file was absent
+│       └── exception/  # The errors of a snapshot
 ├── page/               # RulePage, the page of one rule
 │   ├── page.py         # Id, title and the Rule, Why and Check parts
 │   └── exception/      # The errors of a rule page
@@ -723,9 +732,13 @@ rule/
 ├── report/             # RuleReport, the result of the check
 │   ├── report.py       # Entries, page count, registry and findings
 │   └── exception/      # The errors of a report
-└── scope/              # RuleScope, the globs and the languages of a rule
-    ├── scope.py        # Paths and languages
-    └── exception/      # The errors of a scope
+├── scope/              # RuleScope, the globs and the languages of a rule
+│   ├── scope.py        # Paths and languages
+│   └── exception/      # The errors of a scope
+└── status/             # TicketStateCount, the count of one board state
+    └── count/          # TicketStateCount, the number of tickets in one state
+        ├── count.py    # State and count
+        └── exception/  # The errors of a count
 ```
 
 ## 📖 Related documentation

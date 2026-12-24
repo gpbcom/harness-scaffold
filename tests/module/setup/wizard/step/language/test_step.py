@@ -62,7 +62,7 @@ class TestLanguageStep:
         console, _ = console_for("1\nnpm\n")
         answers = LanguageStep(console, registry, environment={"PATH": ""}).answer(WizardAnswers())
         assert answers.languages == [LanguageChoice(id="multi", toolchain="npm")]
-        assert answers.languages[0].entry() == {"id": "multi", "toolchain": "npm"}
+        assert answers.languages[0].to_config().model_dump(mode="json") == {"id": "multi", "toolchain": "npm"}
 
     def test_a_pack_with_one_toolchain_gets_no_question_and_its_entry_is_its_id(
         self, registry: Registry, console_for: Consoles
@@ -70,7 +70,7 @@ class TestLanguageStep:
         console, probe = console_for("2\n")
         answers = LanguageStep(console, registry, environment={"PATH": ""}).answer(WizardAnswers())
         assert answers.languages == [LanguageChoice(id="solo")]
-        assert answers.languages[0].entry() == "solo"
+        assert answers.languages[0].to_config().model_dump(mode="json") == "solo"
         assert "Which toolchain" not in probe.output.getvalue()
 
     def test_two_packs_are_asked_in_order(self, registry: Registry, console_for: Consoles) -> None:

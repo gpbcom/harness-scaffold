@@ -166,32 +166,32 @@ class HookMapping(ABC):
     # Publicly Exposed Methods #
     ############################
 
-    def hook_events(self) -> Dict[HookName, Union[HookWiring, Lack]]:
-        """Give the wiring or the lack of each hook, in the order of the enum.
+    def hook_event(self, name: HookName) -> Union[HookWiring, Lack]:
+        """Give the wiring or the lack of one hook.
+
+        Args:
+            name (HookName): The hook.
 
         Returns:
-            Dict[HookName, Union[HookWiring, Lack]]: One entry per hook.
+            Union[HookWiring, Lack]: The wiring of the hook, or what the tool lacks of it.
 
         Raises:
-            SEAdapterError: If a hook is neither wired nor lacking.
+            SEAdapterError: If the hook is neither wired nor lacking.
         """
-        events: Dict[HookName, Union[HookWiring, Lack]] = {}
-        for name in HookName:
-            if name in self.WIRINGS:
-                event, matcher = self.WIRINGS[name]
-                events[name] = HookWiring(event=event, matcher=matcher)
-            elif name in self.LACKS:
-                replacement, message = self.LACKS[name]
-                events[name] = Lack(capability=AdapterCapability.HOOKS, replacement=replacement, message=message)
-            else:
-                self.logger.error("The hook %s is neither wired nor lacking for %s.", name.value, self.TOOL_ID)
-                raise SEAdapterError(
-                    self.TOOL_ID,
-                    f"The hook {name.value} is neither wired nor lacking.",
-                    "Wire the hook or list it in the lacks of the mapping.",
-                )
-        self.logger.debug("Mapped %d hooks of %s.", len(events), self.TOOL_ID)
-        return events
+        if name in self.WIRINGS:
+            event, matcher = self.WIRINGS[name]
+            self.logger.debug("The hook %s of %s is wired.", name.value, self.TOOL_ID)
+            return HookWiring(event=event, matcher=matcher)
+        if name in self.LACKS:
+            replacement, message = self.LACKS[name]
+            self.logger.debug("The hook %s of %s is lacking.", name.value, self.TOOL_ID)
+            return Lack(capability=AdapterCapability.HOOKS, replacement=replacement, message=message)
+        self.logger.error("The hook %s is neither wired nor lacking for %s.", name.value, self.TOOL_ID)
+        raise SEAdapterError(
+            self.TOOL_ID,
+            f"The hook {name.value} is neither wired nor lacking.",
+            "Wire the hook or list it in the lacks of the mapping.",
+        )
 
     def hook_lacks(self) -> List[Lack]:
         """List what the tool lacks of the hooks, then of the status line.
@@ -199,7 +199,7 @@ class HookMapping(ABC):
         Returns:
             List[Lack]: The lacks, each for the hooks capability.
         """
-        lacks = [event for event in self.hook_events().values() if isinstance(event, Lack)]
+        lacks = [event for event in map(self.hook_event, HookName) if isinstance(event, Lack)]
         if self.STATUS_LINE_LACK is not None:
             replacement, message = self.STATUS_LINE_LACK
             lacks.append(Lack(capability=AdapterCapability.HOOKS, replacement=replacement, message=message))

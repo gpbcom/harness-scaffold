@@ -28,7 +28,7 @@ def a_fingerprint(prefix: str, number: int) -> str:
 @pytest.fixture
 def make_verdict() -> MakeVerdict:
     def build(update: Dict[str, Union[JsonValue, BaseModel]]) -> RunVerdict:
-        loaded = FleetContract(ContractName.VERDICT).load(FleetContract(ContractName.VERDICT).example(), "seed")
+        loaded = FleetContract(ContractName.VERDICT).example()
         assert isinstance(loaded, RunVerdict)
         return loaded.model_copy(update=update)
 

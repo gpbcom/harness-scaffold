@@ -9,6 +9,7 @@ from hscaffold.extension.adapter.pm.linear.reader.reader import LinearIssueReade
 from hscaffold.model.extension.adapter.pm.board.item.item import BoardItem
 from hscaffold.model.extension.adapter.pm.column.mapping.mapping import ColumnMapping
 from hscaffold.model.extension.adapter.pm.enums import BoardItemKind, TicketState
+from hscaffold.model.extension.adapter.pm.linear.issue.issue import LinearIssue
 from hscaffold.model.extension.adapter.pm.tool.account.account import ToolAccount
 
 
@@ -24,21 +25,31 @@ def a_mapping() -> ColumnMapping:
 
 
 def an_issue(
-    title: str = "T4.12 Linear adapter", state_name: str = "Backlog", state_type: str = "unstarted"
-) -> Dict[str, JsonValue]:
-    return {
-        "id": "issue-1",
-        "identifier": "ENG-12",
-        "title": title,
-        "description": None,
-        "url": "https://linear.app/team/issue/ENG-12",
-        "state": {"id": "state-1", "name": state_name, "type": state_type},
-        "assignee": None,
-        "parent": None,
-        "project": None,
-        "labels": {"nodes": []},
-        "inverseRelations": {"nodes": []},
-    }
+    title: str = "T4.12 Linear adapter",
+    state_name: str = "Backlog",
+    state_type: str = "unstarted",
+    assignee: Optional[Dict[str, JsonValue]] = None,
+    parent: Optional[Dict[str, JsonValue]] = None,
+    project: Optional[Dict[str, JsonValue]] = None,
+    labels: Optional[Dict[str, JsonValue]] = None,
+    inverse_relations: Optional[Dict[str, JsonValue]] = None,
+) -> LinearIssue:
+    return LinearIssue.model_validate(
+        {
+            "id": "issue-1",
+            "identifier": "ENG-12",
+            "title": title,
+            "description": None,
+            "url": "https://linear.app/team/issue/ENG-12",
+            "priority": 0,
+            "state": {"id": "state-1", "name": state_name, "type": state_type},
+            "assignee": assignee,
+            "parent": parent,
+            "project": project,
+            "labels": labels or {"nodes": []},
+            "inverseRelations": inverse_relations or {"nodes": []},
+        }
+    )
 
 
 class TestLinearIssueReader:
@@ -115,52 +126,50 @@ class TestLinearIssueReader:
         assert item.closed is closed
 
     def test_the_parent_is_the_roadmap_id_of_the_parent_issue(self) -> None:
-        node = an_issue()
-        node["parent"] = {"id": "parent-1", "title": "E4.3: Project management"}
-        item = LinearIssueReader().read(node)
+        issue = an_issue(parent={"id": "parent-1", "title": "E4.3: Project management"})
+        item = LinearIssueReader().read(issue)
         assert item is not None
         assert item.parent == "E4.3"
 
     def test_a_parent_without_a_roadmap_id_gives_no_parent(self) -> None:
-        node = an_issue()
-        node["parent"] = {"id": "parent-1", "title": "Misc"}
-        item = LinearIssueReader().read(node)
+        issue = an_issue(parent={"id": "parent-1", "title": "Misc"})
+        item = LinearIssueReader().read(issue)
         assert item is not None
         assert item.parent is None
 
     def test_blocked_by_lists_the_blocking_roadmap_ids_in_order(self) -> None:
-        node = an_issue()
-        node["inverseRelations"] = {
-            "nodes": [
-                {"type": "blocks", "issue": {"id": "a", "title": "T4.10 First"}},
-                {"type": "related", "issue": {"id": "b", "title": "T4.99 Related"}},
-                {"type": "blocks", "issue": {"id": "c", "title": "Untitled"}},
-                {"type": "blocks", "issue": {"id": "d", "title": "T4.11 Second"}},
-            ]
-        }
-        item = LinearIssueReader().read(node)
+        issue = an_issue(
+            inverse_relations={
+                "nodes": [
+                    {"type": "blocks", "issue": {"id": "a", "title": "T4.10 First"}},
+                    {"type": "related", "issue": {"id": "b", "title": "T4.99 Related"}},
+                    {"type": "blocks", "issue": {"id": "c", "title": "Untitled"}},
+                    {"type": "blocks", "issue": {"id": "d", "title": "T4.11 Second"}},
+                ]
+            }
+        )
+        item = LinearIssueReader().read(issue)
         assert item is not None
         assert item.blocked_by == ["T4.10", "T4.11"]
 
     def test_the_assignee_is_a_tool_account_without_a_handle(self) -> None:
-        node = an_issue()
-        node["assignee"] = {"id": "user-1", "name": "Ada Lovelace", "displayName": "ada"}
-        item = LinearIssueReader().read(node)
+        issue = an_issue(
+            assignee={"id": "user-1", "name": "Ada Lovelace", "displayName": "ada", "email": "ada@example.com"}
+        )
+        item = LinearIssueReader().read(issue)
         assert item is not None
         assert item.assignee == ToolAccount(id="user-1", display_name="Ada Lovelace")
         assert item.assignee is not None
         assert item.assignee.handle is None
 
     def test_the_milestone_is_the_project_name(self) -> None:
-        node = an_issue()
-        node["project"] = {"id": "project-1", "name": "P4 Project management"}
-        item = LinearIssueReader().read(node)
+        issue = an_issue(project={"id": "project-1", "name": "P4 Project management", "state": "planned"})
+        item = LinearIssueReader().read(issue)
         assert item is not None
         assert item.milestone == "P4 Project management"
 
     def test_the_labels_are_the_label_names_in_order(self) -> None:
-        node = an_issue()
-        node["labels"] = {"nodes": [{"id": "l1", "name": "backend"}, {"id": "l2", "name": "bug"}]}
-        item = LinearIssueReader().read(node)
+        issue = an_issue(labels={"nodes": [{"id": "l1", "name": "backend"}, {"id": "l2", "name": "bug"}]})
+        item = LinearIssueReader().read(issue)
         assert item is not None
         assert item.labels == ["backend", "bug"]

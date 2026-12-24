@@ -151,9 +151,9 @@ class DuplicateEdits:
             if page.relative == pair.second:
                 continue
             masked = page.masked.split("\n")
-            for line, ids in sorted(self.graph.citations(page).items()):
-                if pair.second_id in ids:
-                    edits.append(self._moved(page, line, masked[line - 1], pair))
+            for cited in self.graph.citations(page):
+                if pair.second_id in cited.spec_ids:
+                    edits.append(self._moved(page, cited.line, masked[cited.line - 1], pair))
         self.logger.info("Proposed %d edits to merge %s into %s.", len(edits), pair.second_id, pair.first_id)
         return edits
 

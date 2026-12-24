@@ -3,7 +3,8 @@ from __future__ import annotations
 # Standard library imports
 import json
 from logging import Logger, getLogger
-from typing import ClassVar, Dict, Optional, Tuple, Type
+from typing import ClassVar, Dict, Iterator, List, Optional, Tuple, Type
+from urllib.parse import quote
 
 # Third-party imports
 from pydantic import JsonValue
@@ -18,6 +19,12 @@ from hscaffold.model.extension.adapter.pm.exception import (
     SEProjectToolUnauthorizedError,
     SEProjectToolUnreachableError,
 )
+from hscaffold.model.extension.adapter.pm.notion.database.database import NotionDatabase
+from hscaffold.model.extension.adapter.pm.notion.page.page import NotionPage
+from hscaffold.model.extension.adapter.pm.notion.paragraph.paragraph import NotionParagraph
+from hscaffold.model.extension.adapter.pm.notion.property.enums import NotionPropertyKind
+from hscaffold.model.extension.adapter.pm.notion.property.property import NotionProperty
+from hscaffold.model.extension.adapter.pm.notion.user.user import NotionUser
 
 
 class NotionClient(ProjectToolClient):
@@ -115,11 +122,169 @@ class NotionClient(ProjectToolClient):
         cause = f"Notion still answered {status} after the retries."
         return SEProjectToolUnreachableError, cause, self.UNREACHABLE_ACTION
 
-    ############################
-    # Publicly Exposed Methods #
-    ############################
+    def _objects(self, value: JsonValue) -> List[Dict[str, JsonValue]]:
+        """Return the objects of a JSON list.
 
-    def request(
+        Args:
+            value (JsonValue): The JSON value.
+
+        Returns:
+            List[Dict[str, JsonValue]]: The objects, empty when the value is not a list.
+        """
+        if not isinstance(value, list):
+            self.logger.debug("The value is not a list.")
+            return []
+        return [entry for entry in value if isinstance(entry, dict)]
+
+    def _string(self, answer: Dict[str, JsonValue], key: str) -> Optional[str]:
+        """Return a non-blank string of an answer.
+
+        Args:
+            answer (Dict[str, JsonValue]): The JSON object.
+            key (str): The key of the string.
+
+        Returns:
+            Optional[str]: The string, ``None`` when it is missing or blank.
+        """
+        value = answer.get(key)
+        self.logger.debug("Read the key %s of an answer.", key)
+        return value if isinstance(value, str) and value.strip() else None
+
+    def _named_values(self, value: JsonValue) -> Dict[str, JsonValue]:
+        """Return the entries of a ``properties`` object that have a name.
+
+        Args:
+            value (JsonValue): The ``properties`` of an answer.
+
+        Returns:
+            Dict[str, JsonValue]: The entries keyed by a non-blank name, empty when the value is no object.
+        """
+        if not isinstance(value, dict):
+            self.logger.debug("The answer has no properties.")
+            return {}
+        return {name: entry for name, entry in value.items() if name.strip()}
+
+    def _plain_text(self, rich_text: JsonValue) -> str:
+        """Join the plain text of a rich text list.
+
+        Args:
+            rich_text (JsonValue): The rich text list.
+
+        Returns:
+            str: The joined plain text, empty when there is none.
+        """
+        parts = [part.get("plain_text") for part in self._objects(rich_text)]
+        self.logger.debug("The rich text has %d parts.", len(parts))
+        return "".join(text for text in parts if isinstance(text, str))
+
+    def _database_of(self, answer: Dict[str, JsonValue]) -> NotionDatabase:
+        """Read an answer as a database.
+
+        Args:
+            answer (Dict[str, JsonValue]): The JSON of the database.
+
+        Returns:
+            NotionDatabase: The database, with empty values for what is missing.
+        """
+        database = NotionDatabase(
+            id=self._string(answer, "id"),
+            name=self._plain_text(answer.get("title")),
+            url=self._string(answer, "url"),
+            properties=self._named_values(answer.get("properties")),
+        )
+        self.logger.debug("Read the database %s.", database.id)
+        return database
+
+    def _page_of(self, answer: Dict[str, JsonValue]) -> NotionPage:
+        """Read an answer as a page.
+
+        Args:
+            answer (Dict[str, JsonValue]): The JSON of the page.
+
+        Returns:
+            NotionPage: The page, with empty values for what is missing.
+        """
+        page = NotionPage(
+            id=self._string(answer, "id"),
+            url=self._string(answer, "url"),
+            archived=answer.get("archived") is True,
+            properties=self._named_values(answer.get("properties")),
+        )
+        self.logger.debug("Read the page %s.", page.id)
+        return page
+
+    def _user_of(self, answer: Dict[str, JsonValue]) -> Optional[NotionUser]:
+        """Read an answer as a user.
+
+        Args:
+            answer (Dict[str, JsonValue]): The JSON of the user.
+
+        Returns:
+            Optional[NotionUser]: The user, ``None`` when the answer has no id.
+        """
+        account_id = self._string(answer, "id")
+        if account_id is None:
+            self.logger.debug("The user has no id.")
+            return None
+        name = answer.get("name")
+        person = answer.get("person")
+        return NotionUser(
+            id=account_id,
+            name=name if isinstance(name, str) else None,
+            email=self._string(person, "email") if isinstance(person, dict) else None,
+            person=answer.get("type") == "person",
+        )
+
+    def _value_of(self, entry: NotionProperty) -> Dict[str, JsonValue]:
+        """Write the value of a property as Notion reads it.
+
+        Args:
+            entry (NotionProperty): The property.
+
+        Returns:
+            Dict[str, JsonValue]: The value under the type of the property.
+        """
+        self.logger.debug("Writing the %s property %s.", entry.kind.value, entry.name)
+        match entry.kind:
+            case NotionPropertyKind.TITLE:
+                return {"title": [{"type": "text", "text": {"content": entry.values[0]}}]}
+            case NotionPropertyKind.STATUS:
+                return {"status": {"name": entry.values[0]}}
+            case NotionPropertyKind.SELECT:
+                return {"select": {"name": entry.values[0]}}
+            case NotionPropertyKind.PEOPLE:
+                return {"people": [{"object": "user", "id": account_id} for account_id in entry.values]}
+            case NotionPropertyKind.RELATION:
+                return {"relation": [{"id": page_id} for page_id in entry.values]}
+            case NotionPropertyKind.MULTI_SELECT:
+                return {"multi_select": [{"name": name} for name in entry.values]}
+
+    def _properties_of(self, properties: List[NotionProperty]) -> Dict[str, JsonValue]:
+        """Write the ``properties`` body of a page, the last value of a name winning.
+
+        Args:
+            properties (List[NotionProperty]): The properties to set.
+
+        Returns:
+            Dict[str, JsonValue]: The values keyed by property name.
+        """
+        self.logger.debug("Writing %d properties.", len(properties))
+        return {entry.name: self._value_of(entry) for entry in properties}
+
+    def _block_of(self, paragraph: NotionParagraph) -> Dict[str, JsonValue]:
+        """Write a paragraph block.
+
+        Args:
+            paragraph (NotionParagraph): The paragraph.
+
+        Returns:
+            Dict[str, JsonValue]: The block, one text per chunk.
+        """
+        rich_text: List[JsonValue] = [{"type": "text", "text": {"content": chunk}} for chunk in paragraph.chunks]
+        self.logger.debug("Writing a paragraph of %d chunks.", len(rich_text))
+        return {"object": "block", "type": "paragraph", "paragraph": {"rich_text": rich_text}}
+
+    def _request(
         self, operation: str, method: str, path: str, body: Optional[Dict[str, JsonValue]] = None
     ) -> Dict[str, JsonValue]:
         """Send one call to Notion, waiting and retrying after a 429 or a 5xx answer.
@@ -172,40 +337,162 @@ class NotionClient(ProjectToolClient):
             )
         return answer
 
-    def get(self, operation: str, path: str) -> Dict[str, JsonValue]:
-        """Send a GET call.
+    ############################
+    # Publicly Exposed Methods #
+    ############################
+
+    def database(self, operation: str, database_id: str) -> NotionDatabase:
+        """Read a database.
 
         Args:
             operation (str): The operation, named by every error.
-            path (str): The path, starting with ``/v1/``.
+            database_id (str): The id of the database.
 
         Returns:
-            Dict[str, JsonValue]: The decoded JSON object of the answer.
+            NotionDatabase: The database.
         """
-        return self.request(operation, "GET", path)
+        return self._database_of(self._request(operation, "GET", f"/v1/databases/{quote(database_id, safe='')}"))
 
-    def post(self, operation: str, path: str, body: Dict[str, JsonValue]) -> Dict[str, JsonValue]:
-        """Send a POST call.
+    def query(
+        self, operation: str, database_id: str, criteria: Optional[Dict[str, JsonValue]] = None
+    ) -> List[NotionPage]:
+        """Query a database, following the cursor of every page of results.
 
         Args:
             operation (str): The operation, named by every error.
-            path (str): The path, starting with ``/v1/``.
-            body (Dict[str, JsonValue]): The JSON body.
+            database_id (str): The id of the database.
+            criteria (Optional[Dict[str, JsonValue]]): The ``filter`` of the query, none for every page.
 
         Returns:
-            Dict[str, JsonValue]: The decoded JSON object of the answer.
+            List[NotionPage]: The pages in order.
         """
-        return self.request(operation, "POST", path, body)
+        path = f"/v1/databases/{quote(database_id, safe='')}/query"
+        pages: List[NotionPage] = []
+        cursor: Optional[str] = None
+        while True:
+            body: Dict[str, JsonValue] = {}
+            if criteria is not None:
+                body["filter"] = criteria
+            if cursor is not None:
+                body["start_cursor"] = cursor
+            answer = self._request(operation, "POST", path, body)
+            pages.extend(self._page_of(entry) for entry in self._objects(answer.get("results")))
+            cursor = self._string(answer, "next_cursor")
+            if answer.get("has_more") is not True or cursor is None:
+                break
+        self.logger.debug("The query of %s found %d pages.", operation, len(pages))
+        return pages
 
-    def patch(self, operation: str, path: str, body: Dict[str, JsonValue]) -> Dict[str, JsonValue]:
-        """Send a PATCH call.
+    def page(self, operation: str, page_id: str) -> NotionPage:
+        """Read a page.
 
         Args:
             operation (str): The operation, named by every error.
-            path (str): The path, starting with ``/v1/``.
-            body (Dict[str, JsonValue]): The JSON body.
+            page_id (str): The id of the page.
 
         Returns:
-            Dict[str, JsonValue]: The decoded JSON object of the answer.
+            NotionPage: The page.
         """
-        return self.request(operation, "PATCH", path, body)
+        return self._page_of(self._request(operation, "GET", f"/v1/pages/{page_id}"))
+
+    def create_page(
+        self,
+        operation: str,
+        database_id: str,
+        properties: List[NotionProperty],
+        paragraphs: List[NotionParagraph],
+    ) -> NotionPage:
+        """Create a page in a database.
+
+        Args:
+            operation (str): The operation, named by every error.
+            database_id (str): The id of the database.
+            properties (List[NotionProperty]): The properties of the page.
+            paragraphs (List[NotionParagraph]): The body of the page.
+
+        Returns:
+            NotionPage: The created page.
+        """
+        body: Dict[str, JsonValue] = {
+            "parent": {"database_id": database_id},
+            "properties": self._properties_of(properties),
+            "children": [self._block_of(paragraph) for paragraph in paragraphs],
+        }
+        self.logger.debug("Creating a page for %s.", operation)
+        return self._page_of(self._request(operation, "POST", "/v1/pages", body))
+
+    def update_page(self, operation: str, page_id: str, properties: List[NotionProperty]) -> NotionPage:
+        """Set properties of a page.
+
+        Args:
+            operation (str): The operation, named by every error.
+            page_id (str): The id of the page.
+            properties (List[NotionProperty]): The properties to set.
+
+        Returns:
+            NotionPage: The page after the change.
+        """
+        body: Dict[str, JsonValue] = {"properties": self._properties_of(properties)}
+        self.logger.debug("Updating the page %s for %s.", page_id, operation)
+        return self._page_of(self._request(operation, "PATCH", f"/v1/pages/{page_id}", body))
+
+    def set_options(self, operation: str, database_id: str, property_name: str, options: List[str]) -> None:
+        """Set the options of a multi-select property of a database.
+
+        Args:
+            operation (str): The operation, named by every error.
+            database_id (str): The id of the database.
+            property_name (str): The name of the property.
+            options (List[str]): The names of every option.
+        """
+        named: List[JsonValue] = [{"name": name} for name in options]
+        body: Dict[str, JsonValue] = {"properties": {property_name: {"multi_select": {"options": named}}}}
+        self._request(operation, "PATCH", f"/v1/databases/{database_id}", body)
+        self.logger.debug("Set %d options of the property %s.", len(named), property_name)
+
+    def add_relations(self, operation: str, database_id: str, names: List[str]) -> None:
+        """Add relation properties from a database to itself.
+
+        Args:
+            operation (str): The operation, named by every error.
+            database_id (str): The id of the database.
+            names (List[str]): The names of the properties.
+        """
+        schema: Dict[str, JsonValue] = {
+            name: {"relation": {"database_id": database_id, "single_property": {}}} for name in names
+        }
+        self._request(operation, "PATCH", f"/v1/databases/{database_id}", {"properties": schema})
+        self.logger.debug("Added the relations %s.", names)
+
+    def bot(self, operation: str) -> Optional[NotionUser]:
+        """Read the bot user of the token.
+
+        Args:
+            operation (str): The operation, named by every error.
+
+        Returns:
+            Optional[NotionUser]: The bot, ``None`` when the answer has no id.
+        """
+        return self._user_of(self._request(operation, "GET", "/v1/users/me"))
+
+    def users(self, operation: str) -> Iterator[NotionUser]:
+        """List the users, asking for a page of results only when it is needed.
+
+        Args:
+            operation (str): The operation, named by every error.
+
+        Yields:
+            NotionUser: Each user that has an id.
+        """
+        path = "/v1/users"
+        while True:
+            answer = self._request(operation, "GET", path)
+            for entry in self._objects(answer.get("results")):
+                user = self._user_of(entry)
+                if user is not None:
+                    yield user
+            cursor = self._string(answer, "next_cursor")
+            if answer.get("has_more") is not True or cursor is None:
+                break
+            path = f"/v1/users?start_cursor={cursor}"
+        self.logger.debug("Listed every user for %s.", operation)

@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 import shlex
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Dict, List, Optional, Sequence
 
 import pytest
 import yaml
@@ -15,6 +15,7 @@ from hscaffold.extension.pack.pack import LanguagePack
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.file.enums import ManagedFileKind
 from hscaffold.model.extension.pack.ci.step.step import CiStep
+from hscaffold.model.module.setup.generation.raw.file.file import RawFile
 from hscaffold.module.setup.generation.pipeline.render import PipelineRender
 from tests.module.setup.generation.pipeline.step_pack import StepPack
 from tests.module.setup.init.summary.stand_in_pack_set import StandInPackSet
@@ -43,13 +44,13 @@ class TestPipelineRender:
         host: str = "github",
         languages: Sequence[str] = ("python",),
         logger: Optional[logging.Logger] = None,
-    ) -> Tuple[Dict[str, str], Dict[str, Tuple[str, str, ManagedFileKind]]]:
+    ) -> List[RawFile]:
         return PipelineRender(AdapterLookup(), StandInPackSet(packs), logger).render(self._config(host, languages))
 
     def _text(self, packs: Sequence[LanguagePack], host: str = "github", languages: Sequence[str] = ("python",)) -> str:
-        texts, _ = self._render(packs, host, languages)
-        assert len(texts) == 1
-        return next(iter(texts.values()))
+        files = self._render(packs, host, languages)
+        assert len(files) == 1
+        return files[0].text
 
     def _values(self, node: JsonValue) -> List[str]:
         if isinstance(node, str):
@@ -83,9 +84,9 @@ class TestPipelineRender:
         ],
     )
     def test_each_host_gives_its_one_path_with_its_origin(self, host: str, path: str) -> None:
-        texts, origins = self._render([StepPack("alpha", [self._step("echo", "one")])], host)
-        assert list(texts) == [path]
-        assert origins == {path: (host, "pipeline/ci.yml", ManagedFileKind.CI)}
+        files = self._render([StepPack("alpha", [self._step("echo", "one")])], host)
+        origins = [(file.path, file.tool, file.template, file.kind) for file in files]
+        assert origins == [(path, host, "pipeline/ci.yml", ManagedFileKind.CI)]
 
     @pytest.mark.parametrize("host", ["github", "gitlab", "bitbucket"])
     def test_the_rendered_text_is_valid_yaml(self, host: str) -> None:
@@ -153,8 +154,7 @@ class TestPipelineRender:
         assert "make test" in self._values(self._document(text))
 
     def _text_with_logger(self, packs: Sequence[LanguagePack], host: str, logger: logging.Logger) -> str:
-        texts, _ = self._render(packs, host, logger=logger)
-        return next(iter(texts.values()))
+        return self._render(packs, host, logger=logger)[0].text
 
     @pytest.mark.parametrize("host", ["github", "gitlab", "bitbucket"])
     def test_the_branches_of_the_configuration_are_named(self, host: str) -> None:
@@ -162,25 +162,25 @@ class TestPipelineRender:
         assert "trunk" in text
         assert "integration" in text
 
-    def test_plain_gives_two_empty_dictionaries_and_no_path(self) -> None:
+    def test_plain_gives_no_file_and_no_path(self) -> None:
         config = self._config("plain")
         render = PipelineRender(AdapterLookup(), StandInPackSet([StepPack("alpha", [self._step("make", "test")])]))
-        assert render.render(config) == ({}, {})
+        assert render.render(config) == []
         assert render.paths(config) == []
 
     @pytest.mark.parametrize("host", ["github", "gitlab", "bitbucket"])
-    def test_packs_that_give_no_step_give_two_empty_dictionaries_and_no_path(self, host: str) -> None:
+    def test_packs_that_give_no_step_give_no_file_and_no_path(self, host: str) -> None:
         config = self._config(host)
         render = PipelineRender(AdapterLookup(), StandInPackSet([StepPack("alpha", [])]))
-        assert render.render(config) == ({}, {})
+        assert render.render(config) == []
         assert render.paths(config) == []
 
     @pytest.mark.parametrize("host", ["github", "gitlab", "bitbucket"])
-    def test_the_paths_are_the_sorted_keys_of_the_render(self, host: str) -> None:
+    def test_the_paths_are_the_sorted_paths_of_the_render(self, host: str) -> None:
         config = self._config(host)
         render = PipelineRender(AdapterLookup(), StandInPackSet([StepPack("alpha", [self._step("make", "test")])]))
-        texts, _ = render.render(config)
-        assert render.paths(config) == sorted(texts)
+        files = render.render(config)
+        assert render.paths(config) == sorted(file.path for file in files)
 
     @pytest.mark.parametrize("host", ["github", "gitlab", "bitbucket"])
     def test_two_renders_give_the_same_text_with_line_feeds_only(self, host: str) -> None:

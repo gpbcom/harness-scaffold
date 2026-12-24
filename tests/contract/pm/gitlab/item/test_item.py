@@ -14,6 +14,7 @@ from hscaffold.model.extension.adapter.pm.degradation.degradation import Degrada
 from hscaffold.model.extension.adapter.pm.enums import BoardItemKind, FiledIssueKind, LinkKind, TicketState
 from hscaffold.model.extension.adapter.pm.exception import SEProjectToolRefusedError
 from hscaffold.model.extension.adapter.pm.filed.issue.issue import FiledIssue
+from hscaffold.model.extension.adapter.pm.gitlab.issue.issue import GitLabIssue
 from hscaffold.model.extension.adapter.pm.tool.account.account import ToolAccount
 from tests.contract.pm.gitlab.fake.server import GitLabStandIn
 
@@ -221,10 +222,10 @@ class TestGitLabItem:
             "setup",
             "POST",
             gitlab_adapter.client.project_path("setup", "/issues"),
+            GitLabIssue,
             body={"title": "Plain title", "description": "By hand."},
         )
-        assert isinstance(created, dict)
-        tool_id = str(created["iid"])
+        tool_id = str(created.iid)
         with pytest.raises(SEProjectToolRefusedError):
             gitlab_adapter.update_item(tool_id, "Another title", "Body.", [])
         assert self._puts(gitlab_stand_in, tool_id) == []

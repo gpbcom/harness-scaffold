@@ -50,7 +50,7 @@ def config_of(host: str) -> HarnessConfig:
 class TestFullPipelineSyntax:
     @pytest.mark.parametrize("host", HOSTS)
     def test_the_full_pipeline_has_no_schema_problem(self, host: str) -> None:
-        texts, _ = PipelineRender().render(config_of(host))
+        texts = {file.path: file.text for file in PipelineRender().render(config_of(host))}
 
         assert len(texts) == 1
         for text in texts.values():
@@ -67,11 +67,11 @@ class TestFullPipelineSyntax:
         ],
     )
     def test_every_project_job_is_in_the_pipeline(self, host: str, job: str) -> None:
-        (text,) = PipelineRender().render(config_of(host))[0].values()
+        (text,) = [file.text for file in PipelineRender().render(config_of(host))]
 
         assert job in text
 
     def test_plain_renders_nothing(self) -> None:
         config = config_of("plain")
 
-        assert PipelineRender().render(config) == ({}, {})
+        assert PipelineRender().render(config) == []

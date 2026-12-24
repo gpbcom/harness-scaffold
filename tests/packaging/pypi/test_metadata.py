@@ -89,6 +89,10 @@ class TestDistributionMetadata:
                 info.size = len(data)
                 sdist.addfile(info, io.BytesIO(data))
 
+    def _headers(self, folder: Path, archive: str) -> Dict[str, List[str]]:
+        headers = self._load().DistributionMetadata(folder).headers(folder / archive)
+        return {header.name: header.values for header in headers}
+
     def _run(
         self, folder: Path, tag: Optional[str] = None, output: Optional[Path] = None
     ) -> subprocess.CompletedProcess[str]:
@@ -181,13 +185,25 @@ class TestDistributionMetadata:
 
     def test_the_headers_of_a_wheel_keep_each_value_in_file_order(self, tmp_path: Path) -> None:
         self._build(tmp_path)
-        headers = self._load().DistributionMetadata(tmp_path).headers(tmp_path / self.WHEEL)
+        headers = self._headers(tmp_path, self.WHEEL)
         assert headers["Name"] == ["harness-scaffold"]
         assert [value.split(",")[0] for value in headers["Project-URL"]] == ["Homepage", "Repository", "Issues"]
 
+    def test_the_headers_give_each_name_once_in_the_order_it_first_appears(self, tmp_path: Path) -> None:
+        self._build(tmp_path)
+        headers = self._load().DistributionMetadata(tmp_path).headers(tmp_path / self.WHEEL)
+        assert [header.name for header in headers] == [
+            "Metadata-Version",
+            "Name",
+            "Version",
+            "License-Expression",
+            "Requires-Python",
+            "Project-URL",
+        ]
+
     def test_the_headers_of_an_sdist_are_read_from_its_pkg_info(self, tmp_path: Path) -> None:
         self._build(tmp_path)
-        headers = self._load().DistributionMetadata(tmp_path).headers(tmp_path / self.SDIST)
+        headers = self._headers(tmp_path, self.SDIST)
         assert headers["License-Expression"] == ["Apache-2.0"]
 
     def test_the_headers_of_a_zip_are_refused(self, tmp_path: Path) -> None:
@@ -204,11 +220,20 @@ class TestDistributionMetadata:
 
     def test_the_scripts_are_read_from_the_wheel(self, tmp_path: Path) -> None:
         self._build(tmp_path)
-        assert self._load().DistributionMetadata(tmp_path).scripts() == {"hscaffold": self.TARGET}
+        scripts = self._load().DistributionMetadata(tmp_path).scripts()
+        assert [(script.name, script.target) for script in scripts] == [("hscaffold", self.TARGET)]
+
+    def test_the_scripts_come_in_the_order_of_the_file(self, tmp_path: Path) -> None:
+        self._build(tmp_path, script="z.module:main\nalpha = a.module:main")
+        scripts = self._load().DistributionMetadata(tmp_path).scripts()
+        assert [(script.name, script.target) for script in scripts] == [
+            ("hscaffold", "z.module:main"),
+            ("alpha", "a.module:main"),
+        ]
 
     def test_a_wheel_without_entry_points_has_no_script(self, tmp_path: Path) -> None:
         self._build(tmp_path, script=None)
-        assert self._load().DistributionMetadata(tmp_path).scripts() == {}
+        assert self._load().DistributionMetadata(tmp_path).scripts() == []
 
     def test_the_version_is_read_from_the_wheel(self, tmp_path: Path) -> None:
         self._build(tmp_path)

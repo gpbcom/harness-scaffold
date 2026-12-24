@@ -120,7 +120,7 @@ class TestBugLedger:
         self, tmp_path: Path
     ) -> None:
         ledger = BugLedger(tmp_path)
-        data = dict(FleetContract(ContractName.BUG_REPORT).example())
+        data = FleetContract(ContractName.BUG_REPORT).example().model_dump(mode="json", exclude_unset=True)
         data["kind"] = "zzz-refused-value"
         ledger.path("bug-5c0d2f19a7e3b641").write_text(json.dumps(data), encoding="utf-8")
 

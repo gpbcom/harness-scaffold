@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import ClassVar, List, Mapping, Optional, Sequence, Set, Union
+from typing import ClassVar, List, Optional, Sequence, Set, Union
 
 # Third-party imports
 from pydantic import Field, JsonValue, field_validator, model_validator
@@ -18,6 +18,7 @@ from hscaffold.model.core.config.harness.config.exception import (
 from hscaffold.model.core.config.harness_section import HarnessSection
 from hscaffold.model.core.config.interface.gui.config import GuiConfig
 from hscaffold.model.core.config.language.config import LanguageConfig
+from hscaffold.model.core.config.language.toolchain.toolchain import PackToolchains
 from hscaffold.model.core.config.module.config import ModulesConfig
 from hscaffold.model.core.config.orchestrator.config import OrchestratorConfig
 from hscaffold.model.core.config.pm.config import ProjectManagementConfig
@@ -282,30 +283,32 @@ class HarnessConfig(HarnessSection):
         """
         return [language.id for language in self.languages]
 
-    def check_toolchains(self, toolchains: Mapping[str, Sequence[str]]) -> None:
+    def check_toolchains(self, toolchains: Sequence[PackToolchains]) -> None:
         """Check the toolchain of each language against the toolchains its pack declares.
 
         Args:
-            toolchains (Mapping[str, Sequence[str]]): The declared toolchains by pack id.
+            toolchains (Sequence[PackToolchains]): The declared toolchains of each pack.
 
         Raises:
             SELanguageConfigUnknownToolchain: If a toolchain is not declared by its pack.
         """
+        declared = {entry.pack_id: entry.toolchains for entry in toolchains}
         for language in self.languages:
-            if language.id in toolchains:
-                language.check_toolchain(toolchains[language.id])
+            if language.id in declared:
+                language.check_toolchain(declared[language.id])
 
-    def without_default_toolchains(self, toolchains: Mapping[str, Sequence[str]]) -> HarnessConfig:
+    def without_default_toolchains(self, toolchains: Sequence[PackToolchains]) -> HarnessConfig:
         """Drop each language's toolchain when it is its pack's default.
 
         Args:
-            toolchains (Mapping[str, Sequence[str]]): The declared toolchains by pack id.
+            toolchains (Sequence[PackToolchains]): The declared toolchains of each pack.
 
         Returns:
             HarnessConfig: A copy whose languages went through ``without_default_toolchain``.
         """
+        declared = {entry.pack_id: entry.toolchains for entry in toolchains}
         languages = [
-            language.without_default_toolchain(toolchains[language.id]) if language.id in toolchains else language
+            language.without_default_toolchain(declared[language.id]) if language.id in declared else language
             for language in self.languages
         ]
         return self.model_copy(update={"languages": languages})

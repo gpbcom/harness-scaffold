@@ -56,10 +56,15 @@ one folder per entity (D580, a decision of SimpleERP with no page here) rule ask
 | [`retro/`](retro/) | `RetroNote`, `RetroReport` | One line a retro-spec agent reports, and the report of one agent about one owner, with its role |
 | [`drawing/`](drawing/) | `DrawnFact` | One fact drawn from the code for a section of a page, with the ID of the page or decision that states it |
 | [`duplicate/`](duplicate/) | `DuplicatePair` | Two persona pages or two entity pages that may describe one thing, with the reasons they look alike, the fields or use cases they share and the state of the pair |
+| [`duplicate/term/`](duplicate/term/) | `TermAliases` | The aliases of one glossary term, as name keys, sorted and unique |
+| [`usage/line/`](usage/line/) | `CitedLine` | The IDs one line of a page cites, each once and in order of appearance, with the number of the line |
 | [`glossary/`](glossary/) | `GlossaryTerm` | One term of the glossary page of the specifications: its term, its definition, its aliases and the pages that use it |
 | [`impact/`](impact/) | `SpecCitation` | One line of one file that cites an asked specification ID, with the kind of the file and, for a task, its ID |
 | [`contradiction/`](contradiction/) | `ContradictionCandidate`, `ContradictionStatement`, `StatementValue`, `ContradictionVocabulary` | The search of the specifications for two statements that disagree: a candidate pair of lines, each statement with its page, its line, its IDs and its values, and the vocabulary of the values read from `app.yaml` |
+| [`contradiction/citation/`](contradiction/citation/) | `LineCitation` | The IDs one line of a page cites, sorted and unique, with the number of the line |
 | [`change/`](change/) | `SpecChangeProposal`, `SpecChangeItem`, `SpecChangeContradiction` | One change of the specifications as items added, modified and removed, the item of a page with its whole new text, and one contradiction between two statements, with the options that settle it |
+| [`change/text/`](change/text/) | `SpecChangeText` | The whole new text of one file that a change writes, with its absolute path |
+| [`data/model/section/`](data/model/section/) | `PageSection` | One section of an entity page: its heading and its body lines |
 | [`mockup/`](mockup/) | `ScreenState`, `Mockup`, `MockupResult`, `MockupRender`, `MockupPrivacy`, `PrivacyFinding` | One row of the States section of a screen page, one mock-up to draw, the result of one run on it, what the browser saw of its file, the privacy catalogue, and one real-looking datum a scan found |
 | [`wording/`](wording/) | `WordingCatalog` | The `spec-wording` section of `app.yaml`: the words and headings the wording and measure checks read |
 | [`capture/`](capture/) | `CaptureCapabilities`, `CaptureRequest`, `CaptureResult` | What one capture tool photographs, one screen state to photograph with its device, theme, clock and output, and the PNG a capture wrote with its size, digest and browser |
@@ -951,6 +956,10 @@ spec/
 │   │   ├── __init__.py                      # The package of the contradiction model
 │   │   ├── contradiction.py                 # SpecChangeContradiction: two statements that disagree, with the options that settle them
 │   │   └── exception/                       # The base and its exceptions, one per field
+│   ├── text/
+│   │   ├── __init__.py                      # The package of the change text model
+│   │   ├── text.py                          # SpecChangeText: the whole new text of one file, with its absolute path
+│   │   └── exception/                       # The base and its exceptions, one per field
 │   ├── item/
 │   │   ├── __init__.py                      # The package of the change item model
 │   │   ├── item.py                          # SpecChangeItem: one page of a change, with its whole new text
@@ -978,6 +987,9 @@ spec/
 │       ├── __init__.py                      # The package of the clarification question model
 │       ├── question.py                      # ClarificationQuestion: a finding put to the person, with its answer
 │       └── exception/                       # The base and one exception per field
+├── data/
+│   └── model/
+│       └── section/                         # PageSection: one section of an entity page, its heading and its body lines
 ├── contradiction/
 │   ├── __init__.py                          # The package of the contradiction models
 │   ├── enums.py                             # ContradictionStatus: cleared, confirmed or possible; ContradictionValueKind: enum, limit, modal or number
@@ -985,6 +997,10 @@ spec/
 │   │   ├── __init__.py                      # The package of the candidate model
 │   │   ├── candidate.py                     # ContradictionCandidate: two statements of two pages, the IDs they share and the status
 │   │   └── exception/                       # The base and its exceptions, one per field and the same-page refusal
+│   ├── citation/
+│   │   ├── __init__.py                      # The package of the line citation model
+│   │   ├── citation.py                      # LineCitation: the IDs one line of a page cites, with the line number
+│   │   └── exception/                       # The base and its exceptions, one per field
 │   ├── statement/
 │   │   ├── __init__.py                      # The package of the statement model
 │   │   ├── statement.py                     # ContradictionStatement: one line of a page, with its IDs and its values

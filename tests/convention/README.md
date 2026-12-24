@@ -15,7 +15,7 @@
 </p>
 
 > [!NOTE]
-> **Status:** 57 rules have a scanner and a broken fixture, and the repository passes all of them. The engine's own
+> **Status:** 58 rules have a scanner and a broken fixture, and the repository passes all of them. The engine's own
 > rules (command line, layers, packs and adapters) are among them. The rules kept by review (see below) have no test.
 
 ## 📑 Table of contents
@@ -161,6 +161,7 @@ Each scanner path is relative to this folder. The fixture column lists the broke
 | `import-placement` | Imports are absolute and at the top, never in a function | [`scanner/importing/placement.py`](scanner/importing/placement.py) (`ImportPlacementScanner`) | [`fixtures/import-placement/`](fixtures/import-placement/): `fixtures/import-placement/src/hscaffold/pkg/nested.py.txt` |
 | `union-pipe` | No `X | Y` in an annotation or an `isinstance` | [`scanner/annotation/union.py`](scanner/annotation/union.py) (`UnionScanner`) | [`fixtures/union-pipe/`](fixtures/union-pipe/): `fixtures/union-pipe/src/hscaffold/pkg/union.py.txt` |
 | `any-object` | No `Any` or `object` in an annotation, but the names in `FORCED_ANNOTATIONS` (`__eq__`, `__ne__`) | [`scanner/annotation/any_object.py`](scanner/annotation/any_object.py) (`AnyObjectScanner`) | [`fixtures/any-object/`](fixtures/any-object/): `fixtures/any-object/src/hscaffold/pkg/anything.py.txt` |
+| `public-raw-dict` | No public method of `src/` or `packaging/` returns a dictionary (`Dict`, `dict`, `Mapping`...), but Pydantic validators and serializers and `FORCED_ANNOTATIONS`; `tests/` and the bootstrap harness are not read | [`scanner/annotation/raw_dict.py`](scanner/annotation/raw_dict.py) (`PublicRawDictScanner`) | [`fixtures/public-raw-dict/`](fixtures/public-raw-dict/): `fixtures/public-raw-dict/packaging/release/answer.py.txt` |
 | `builtin-generics` | No `list[str]`, `dict[...]` and the like: use `typing` | [`scanner/annotation/builtin_generic.py`](scanner/annotation/builtin_generic.py) (`BuiltinGenericScanner`) | [`fixtures/builtin-generics/`](fixtures/builtin-generics/): `fixtures/builtin-generics/src/hscaffold/pkg/generic.py.txt` |
 | `unannotated` | Every parameter (but `self` and `cls`) and every return is annotated, `-> None` included | [`scanner/annotation/unannotated.py`](scanner/annotation/unannotated.py) (`UnannotatedScanner`) | [`fixtures/unannotated/`](fixtures/unannotated/): `fixtures/unannotated/src/hscaffold/pkg/bare.py.txt` |
 | `missing-docstring` | Every class and method of `src/` has a docstring, private ones included | [`scanner/docstring/missing_docstring.py`](scanner/docstring/missing_docstring.py) (`MissingDocstringScanner`) | [`fixtures/missing-docstring/`](fixtures/missing-docstring/): `fixtures/missing-docstring/src/hscaffold/pkg/plain.py.txt` |
@@ -235,7 +236,7 @@ tests/convention/
 ├── catalog/                        # ConventionRule (rule.py) and RuleCatalog (rule_catalog.py)
 ├── fixtures/                       # One folder per rule of broken *.py.txt files, and clean/
 └── scanner/                        # One scanner per rule, in a folder per topic
-    ├── annotation/                 # any-object, builtin-generics, unannotated, union-pipe
+    ├── annotation/                 # any-object, builtin-generics, public-raw-dict, unannotated, union-pipe
     ├── banner/                     # async-after-sync, internal-helper-names, banner-names, banner-order, banner-shape
     ├── command/                    # sys-argv, command-line-library, command-logic
     ├── docstring/                  # attribute-docs, docstring-completeness, missing-docstring, docstring-sections

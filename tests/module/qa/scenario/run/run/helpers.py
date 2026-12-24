@@ -58,7 +58,7 @@ def write_manifest(path: Path, release: str, delivers: List[str], later: Optiona
 
 
 def write_personas(folder: Path) -> Path:
-    data = FleetContract(ContractName.PERSONA).example()
+    data = FleetContract(ContractName.PERSONA).example().model_dump(mode="json", exclude_unset=True)
     data["id"] = PERSONA
     data["spec-refs"] = [UNCHANGED, CHANGED, ADDED]
     folder.mkdir(parents=True, exist_ok=True)
@@ -67,7 +67,7 @@ def write_personas(folder: Path) -> Path:
 
 
 def scenario_mapping(spec_id: str, title: str, refused: bool = False) -> Dict[str, JsonValue]:
-    data = FleetContract(ContractName.SCENARIO).example()
+    data = FleetContract(ContractName.SCENARIO).example().model_dump(mode="json", exclude_unset=True)
     data["title"] = title
     data["persona"] = PERSONA
     data["spec-refs"] = [spec_id]

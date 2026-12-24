@@ -1,9 +1,8 @@
 from __future__ import annotations
 
-from typing import Dict, List
+from typing import List
 
 import pytest
-from pydantic import JsonValue
 
 from hscaffold.extension.adapter.pm.linear.client.client import LinearGraphqlClient
 from hscaffold.extension.adapter.pm.linear.linear import LinearAdapter
@@ -12,34 +11,29 @@ from hscaffold.model.extension.adapter.pm.board.item.item import BoardItem
 from hscaffold.model.extension.adapter.pm.degradation.degradation import Degradation
 from hscaffold.model.extension.adapter.pm.enums import BoardItemKind, FiledIssueKind, LinkKind
 from hscaffold.model.extension.adapter.pm.exception import SEProjectToolRefusedError
+from hscaffold.model.extension.adapter.pm.linear.answer.issue.issue import LinearIssueAnswer
+from hscaffold.model.extension.adapter.pm.linear.answer.issue.label.label import LinearIssueLabelCreateAnswer
+from hscaffold.model.extension.adapter.pm.linear.answer.issue.update.update import LinearIssueUpdateAnswer
+from hscaffold.model.extension.adapter.pm.linear.answer.project.project import LinearProjectsAnswer
+from hscaffold.model.extension.adapter.pm.linear.answer.team.team import LinearTeamAnswer
+from hscaffold.model.extension.adapter.pm.linear.project.project import LinearProject
 from hscaffold.model.extension.adapter.pm.tool.account.account import ToolAccount
 from tests.contract.pm.linear.fake.server import LinearStandIn
 
 
 class TestLinearBoard:
-    TEAM_QUERY = "query Team($key: String!) { teams { nodes { id key name labels { nodes { id name } } } } }"
-    PROJECTS_QUERY = "query Projects { projects { nodes { id name state } } }"
-    LABEL_QUERY = (
-        "mutation IssueLabelCreate($input: IssueLabelCreateInput!) "
-        "{ issueLabelCreate(input: $input) { success issueLabel { id name } } }"
-    )
-    UPDATE_QUERY = (
-        "mutation IssueUpdate($id: String!, $input: IssueUpdateInput!) "
-        "{ issueUpdate(id: $id, input: $input) { success } }"
-    )
-
     def _item(self, adapter: LinearAdapter, kind: BoardItemKind, roadmap_id: str, milestone: str = "") -> BoardItem:
         created = adapter.create_item(kind, roadmap_id, f"Title of {roadmap_id}", "Body.", [], milestone or None)
         assert isinstance(created, BoardItem)
         return created
 
-    def _projects(self, client: LinearGraphqlClient) -> List[Dict[str, JsonValue]]:
-        data = client.execute("read", "Projects", self.PROJECTS_QUERY, {})
-        return data["projects"]["nodes"]  # type: ignore[index,return-value,call-overload]
+    def _projects(self, client: LinearGraphqlClient) -> List[LinearProject]:
+        answer = client.execute("read", "Projects", LinearGraphqlClient.PROJECTS, {"after": None}, LinearProjectsAnswer)
+        return answer.projects.nodes
 
     def _team_labels(self, client: LinearGraphqlClient) -> List[str]:
-        data = client.execute("read", "Team", self.TEAM_QUERY, {"key": "ENG"})
-        return [label["name"] for label in data["teams"]["nodes"][0]["labels"]["nodes"]]  # type: ignore[index,misc,call-overload,union-attr]
+        answer = client.execute("read", "Team", LinearGraphqlClient.TEAM, {"key": "ENG"}, LinearTeamAnswer)
+        return [label.name for label in answer.teams.nodes[0].labels.nodes]
 
     @pytest.mark.parametrize(
         ("kind", "roadmap_id"),
@@ -97,11 +91,20 @@ class TestLinearBoard:
         tool_id = str(ticket.tool_id)
         linear_adapter.assign(tool_id, ToolAccount(id="account-a", display_name="Account A"))
         created = linear_client.execute(
-            "write", "IssueLabelCreate", self.LABEL_QUERY, {"input": {"teamId": "team-eng", "name": "by-hand"}}
+            "write",
+            "IssueLabelCreate",
+            LinearGraphqlClient.ISSUE_LABEL_CREATE,
+            {"input": {"teamId": "team-eng", "name": "by-hand"}},
+            LinearIssueLabelCreateAnswer,
         )
-        label_id = created["issueLabelCreate"]["issueLabel"]["id"]  # type: ignore[index,call-overload]
+        label = created.issue_label_create.issue_label
+        assert label is not None
         linear_client.execute(
-            "write", "IssueUpdate", self.UPDATE_QUERY, {"id": tool_id, "input": {"labelIds": [label_id]}}
+            "write",
+            "IssueUpdate",
+            LinearGraphqlClient.ISSUE_UPDATE,
+            {"id": tool_id, "input": {"labelIds": [label.id]}},
+            LinearIssueUpdateAnswer,
         )
         updated = linear_adapter.update_item(tool_id, "T4.12 New title", "New body.", ["engine"])
         assert isinstance(updated, BoardItem)
@@ -114,7 +117,7 @@ class TestLinearBoard:
     ) -> None:
         assert linear_adapter.ensure_milestone("P4") is None
         assert linear_adapter.ensure_milestone("P4") is None
-        assert [project["name"] for project in self._projects(linear_client)] == ["P4"]
+        assert [project.name for project in self._projects(linear_client)] == ["P4"]
 
     def test_an_item_joins_the_project_of_its_milestone(self, linear_adapter: LinearAdapter) -> None:
         linear_adapter.ensure_milestone("P4")
@@ -135,7 +138,7 @@ class TestLinearBoard:
     ) -> None:
         linear_adapter.ensure_milestone("P4")
         assert linear_adapter.close_milestone("P4") is None
-        assert [project["state"] for project in self._projects(linear_client)] == ["completed"]
+        assert [project.state for project in self._projects(linear_client)] == ["completed"]
 
     def test_labels_are_created_once_and_one_can_be_removed(
         self, linear_adapter: LinearAdapter, linear_client: LinearGraphqlClient
@@ -157,13 +160,15 @@ class TestLinearBoard:
         second = linear_adapter.file_issue("Found a bug", "It breaks.", ["bug"], "abc123", FiledIssueKind.BUG)
         assert first.tool_id == second.tool_id  # type: ignore[union-attr]
         assert linear_adapter.list_items() == []
-        issue = linear_adapter.client.execute(
+        answer = linear_adapter.client.execute(
             "read",
             "Issue",
-            "query Issue($id: String!) { issue(id: $id) { id description } }",
+            LinearGraphqlClient.ISSUE,
             {"id": first.tool_id},  # type: ignore[union-attr]
+            LinearIssueAnswer,
         )
-        assert "hscaffold-fingerprint: abc123" in issue["issue"]["description"]  # type: ignore[index,operator,call-overload]
+        assert answer.issue.description is not None
+        assert "hscaffold-fingerprint: abc123" in answer.issue.description
 
     def test_a_project_on_the_second_page_is_found_and_not_created_again(
         self, linear_adapter: LinearAdapter, linear_stand_in: LinearStandIn

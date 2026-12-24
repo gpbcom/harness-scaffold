@@ -43,7 +43,7 @@ class TestTree:
 
     def _merged(self, project: CheckProject, proposal: SpecChangeProposal) -> SpecChangeTree:
         texts = SpecChangePlan(project.roots(), project.FOLDER).texts(proposal, self._disk(project))
-        tree = SpecChangeTree(project.docs, texts)
+        tree = SpecChangeTree(project.docs, {item.path: item.text for item in texts})
         for path in tree.paths():
             tree.add(path)
         return tree

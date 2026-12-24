@@ -2,7 +2,7 @@ from __future__ import annotations
 
 # Standard library imports
 import logging
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 # Third-party imports
 import pytest
@@ -12,6 +12,7 @@ from pydantic import JsonValue
 from hscaffold.extension.adapter.pm.notion.reader.reader import NotionReader
 from hscaffold.model.extension.adapter.pm.column.mapping.mapping import ColumnMapping
 from hscaffold.model.extension.adapter.pm.enums import LinkKind, TicketState
+from hscaffold.model.extension.adapter.pm.notion.database.database import NotionDatabase
 
 
 class TestNotionReaderDatabase:
@@ -21,39 +22,38 @@ class TestNotionReaderDatabase:
         options: List[JsonValue] = [{"name": name, "color": "default"} for name in names]
         return options
 
-    def _full(self) -> Dict[str, JsonValue]:
+    def _properties(self) -> Dict[str, JsonValue]:
         return {
-            "object": "database",
-            "id": "db-1",
-            "url": "https://www.notion.so/db-1",
-            "title": [{"plain_text": "Roadmap"}],
-            "properties": {
-                "Name": {"id": "title", "name": "Name", "type": "title", "title": {}},
-                "Status": {
-                    "id": "s",
-                    "name": "Status",
-                    "type": "status",
-                    "status": {"options": self._options(self.STATUSES)},
-                },
-                "Kind": {"id": "k", "name": "Kind", "type": "select", "select": {"options": []}},
-                "Labels": {
-                    "id": "l",
-                    "name": "Labels",
-                    "type": "multi_select",
-                    "multi_select": {"options": self._options(["bug", "docs"])},
-                },
-                "Assignee": {"id": "a", "name": "Assignee", "type": "people", "people": {}},
-                "Parent": {"id": "p", "name": "Parent", "type": "relation", "relation": {}},
-                "Blocked by": {"id": "b", "name": "Blocked by", "type": "relation", "relation": {}},
+            "Name": {"id": "title", "name": "Name", "type": "title", "title": {}},
+            "Status": {
+                "id": "s",
+                "name": "Status",
+                "type": "status",
+                "status": {"options": self._options(self.STATUSES)},
             },
+            "Kind": {"id": "k", "name": "Kind", "type": "select", "select": {"options": []}},
+            "Labels": {
+                "id": "l",
+                "name": "Labels",
+                "type": "multi_select",
+                "multi_select": {"options": self._options(["bug", "docs"])},
+            },
+            "Assignee": {"id": "a", "name": "Assignee", "type": "people", "people": {}},
+            "Parent": {"id": "p", "name": "Parent", "type": "relation", "relation": {}},
+            "Blocked by": {"id": "b", "name": "Blocked by", "type": "relation", "relation": {}},
         }
 
-    def _bare(self) -> Dict[str, JsonValue]:
-        return {
-            "object": "database",
-            "id": "db-2",
-            "properties": {"Title": {"id": "title", "name": "Title", "type": "title", "title": {}}},
-        }
+    def _full(self, properties: Optional[Dict[str, JsonValue]] = None) -> NotionDatabase:
+        return NotionDatabase(
+            id="db-1",
+            name="Roadmap",
+            url="https://www.notion.so/db-1",
+            properties=self._properties() if properties is None else properties,
+        )
+
+    def _bare(self, properties: Optional[Dict[str, JsonValue]] = None) -> NotionDatabase:
+        title: Dict[str, JsonValue] = {"Title": {"id": "title", "name": "Title", "type": "title", "title": {}}}
+        return NotionDatabase(id="db-2", properties=title if properties is None else properties)
 
     def _mapping(self) -> ColumnMapping:
         return ColumnMapping(
@@ -100,16 +100,18 @@ class TestNotionReaderDatabase:
         assert database.label_options == []
         assert database.relation_properties == {}
 
-    def test_a_database_without_a_title_property_uses_the_default_name(self) -> None:
-        payload = self._bare()
-        payload["properties"] = {}
+    def test_a_database_without_an_id_or_a_name_gives_empty_values(self) -> None:
+        database = NotionReader(NotionDatabase())
 
-        assert NotionReader(payload).title_property == NotionReader.TITLE_PROPERTY_DEFAULT
+        assert database.tool_id == ""
+        assert database.name == ""
+        assert database.url is None
+
+    def test_a_database_without_a_title_property_uses_the_default_name(self) -> None:
+        assert NotionReader(self._bare({})).title_property == NotionReader.TITLE_PROPERTY_DEFAULT
 
     def test_a_select_property_named_status_is_used_when_there_is_no_status_property(self) -> None:
-        payload = self._full()
-        properties = payload["properties"]
-        assert isinstance(properties, dict)
+        properties = self._properties()
         properties["Status"] = {
             "id": "s",
             "name": "Status",
@@ -117,16 +119,14 @@ class TestNotionReaderDatabase:
             "select": {"options": self._options(["Ready", "Done"])},
         }
 
-        database = NotionReader(payload)
+        database = NotionReader(self._full(properties))
 
         assert database.status_property == "Status"
         assert database.status_type == "select"
         assert database.status_options == ["Ready", "Done"]
 
     def test_a_status_property_wins_over_a_select_named_status(self) -> None:
-        payload = self._full()
-        properties = payload["properties"]
-        assert isinstance(properties, dict)
+        properties = self._properties()
         properties["Stage"] = {
             "id": "g",
             "name": "Stage",
@@ -135,18 +135,15 @@ class TestNotionReaderDatabase:
         }
         properties["Status"] = {"id": "s", "name": "Status", "type": "select", "select": {"options": []}}
 
-        database = NotionReader(payload)
+        database = NotionReader(self._full(properties))
 
         assert database.status_property == "Stage"
         assert database.status_type == "status"
 
     def test_a_select_property_with_another_name_is_not_a_status(self) -> None:
-        payload = self._bare()
-        properties = payload["properties"]
-        assert isinstance(properties, dict)
-        properties["State"] = {"id": "s", "name": "State", "type": "select", "select": {"options": []}}
+        state: Dict[str, JsonValue] = {"id": "s", "name": "State", "type": "select", "select": {"options": []}}
 
-        assert NotionReader(payload).status_property is None
+        assert NotionReader(self._bare({"State": state})).status_property is None
 
     def test_missing_statuses_is_empty_when_every_column_exists(self) -> None:
         assert NotionReader(self._full()).missing_statuses(self._mapping()) == []
@@ -154,16 +151,14 @@ class TestNotionReaderDatabase:
     def test_missing_statuses_gives_the_absent_states_in_board_order_and_warns(
         self, caplog: pytest.LogCaptureFixture
     ) -> None:
-        payload = self._full()
-        properties = payload["properties"]
-        assert isinstance(properties, dict)
+        properties = self._properties()
         properties["Status"] = {
             "id": "s",
             "name": "Status",
             "type": "status",
             "status": {"options": self._options(["Backlog", "Planned", "Done"])},
         }
-        database = NotionReader(payload)
+        database = NotionReader(self._full(properties))
 
         with caplog.at_level(logging.WARNING):
             missing = database.missing_statuses(self._mapping())
@@ -202,21 +197,10 @@ class TestNotionReaderDatabase:
         assert NotionReader(self._bare()).missing_relations() == ["Parent", "Blocked by"]
 
     def test_a_property_of_the_wrong_type_counts_as_a_missing_relation(self) -> None:
-        payload = self._full()
-        properties = payload["properties"]
-        assert isinstance(properties, dict)
+        properties = self._properties()
         properties["Parent"] = {"id": "p", "name": "Parent", "type": "rich_text", "rich_text": {}}
 
-        database = NotionReader(payload)
+        database = NotionReader(self._full(properties))
 
         assert database.missing_relations() == ["Parent"]
         assert database.relation_property(LinkKind.PARENT) is None
-
-    def test_relation_schema_gives_the_body_of_each_missing_relation(self) -> None:
-        assert NotionReader(self._bare()).relation_schema() == {
-            "Parent": {"relation": {"database_id": "db-2", "single_property": {}}},
-            "Blocked by": {"relation": {"database_id": "db-2", "single_property": {}}},
-        }
-
-    def test_relation_schema_is_empty_when_nothing_is_missing(self) -> None:
-        assert NotionReader(self._full()).relation_schema() == {}

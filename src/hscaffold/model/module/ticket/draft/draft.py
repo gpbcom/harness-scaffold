@@ -68,22 +68,26 @@ class TicketDraft(BaseModel):
 
     @field_validator("criteria", mode="before")
     def validate_criteria(cls, value: JsonValue) -> str:
-        """Check that ``criteria`` is a non-empty string and strip it.
+        """Check that ``criteria`` is a non-empty string, or a list of them, and give its stripped text.
 
         Args:
             value (JsonValue): The raw input.
 
         Returns:
-            str: The stripped text.
+            str: The stripped text, a list written as one ``- item`` line per criterion.
 
         Raises:
-            SETicketDraftInvalidCriteria: If the value is no string or is empty.
+            SETicketDraftInvalidCriteria: If the value is no non-empty string and no non-empty list of them.
         """
-        text = value.strip() if isinstance(value, str) else ""
+        if isinstance(value, list):
+            items = [item.strip() if isinstance(item, str) else "" for item in value]
+            text = "\n".join(f"- {item}" for item in items) if all(items) else ""
+        else:
+            text = value.strip() if isinstance(value, str) else ""
         if not text:
             raise SETicketDraftInvalidCriteria(
                 f"Invalid criteria: {value!r}.",
-                "Must be a non-empty string.",
+                "Must be a non-empty string or a non-empty list of them.",
             )
         return text
 

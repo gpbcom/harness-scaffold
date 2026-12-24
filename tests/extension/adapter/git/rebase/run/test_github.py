@@ -32,7 +32,7 @@ class TestGitHubRebaseRun:
             "project-management": {"tool": "none"},
             "ai-tools": [{"id": "claude-code", "scope": "project"}],
         }
-        texts, _ = PipelineRender().render(HarnessConfig.model_validate(data))
+        texts = {file.path: file.text for file in PipelineRender().render(HarnessConfig.model_validate(data))}
         job = yaml.safe_load(texts[".github/workflows/ci.yml"])["jobs"]["rebase"]
         (step,) = job["steps"]
         return step["run"], job["env"]

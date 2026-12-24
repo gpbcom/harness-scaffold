@@ -5,6 +5,7 @@ from pathlib import Path
 
 # First-party imports
 from hscaffold.model.module.rule.pack.pack import RulePack
+from hscaffold.model.module.rule.pack.snapshot.snapshot import RulePackSnapshot
 from hscaffold.module.rule.pack.file.file import RulePackFiles
 from tests.module.rule.pack.file.helpers import PACK, a_project, snapshot, write_pack
 
@@ -41,14 +42,19 @@ class TestRestore:
 
         assert snapshot(root) == before
 
-    def test_saved_gives_none_for_an_absent_path(self, tmp_path: Path) -> None:
+    def test_saved_gives_one_snapshot_per_path_in_order_with_none_for_an_absent_one(self, tmp_path: Path) -> None:
         present = tmp_path / "present.txt"
         present.write_bytes(b"data")
         absent = tmp_path / "absent.txt"
 
         saved = RulePackFiles(tmp_path).saved([present, absent])
+        reversed_saved = RulePackFiles(tmp_path).saved([absent, present])
 
-        assert saved == {present: b"data", absent: None}
+        assert saved == [
+            RulePackSnapshot(path=present, content=b"data"),
+            RulePackSnapshot(path=absent, content=None),
+        ]
+        assert reversed_saved == saved[::-1]
 
     def test_record_writes_the_packs_and_keeps_the_other_keys(self, tmp_path: Path) -> None:
         (tmp_path / "harness.yaml").write_text("git:\n  host: github\n", encoding="utf-8")

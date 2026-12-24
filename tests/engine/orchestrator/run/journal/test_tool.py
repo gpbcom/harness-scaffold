@@ -39,7 +39,7 @@ class TestJournalRecorderTool:
         return next(task for task in data["tasks"] if task["id"] == task_id)
 
     def _text_without_tools(self, recorder: JournalRecorder) -> str:
-        digests = recorder.planner.task_digests(self.PLAN)
+        digests = {entry.id: entry.digest for entry in recorder.planner.task_digests(self.PLAN)}
         data: Dict[str, JsonValue] = {
             "ticket": self.TICKET,
             "plan-digest": recorder.planner.plan_digest(self.PLAN),

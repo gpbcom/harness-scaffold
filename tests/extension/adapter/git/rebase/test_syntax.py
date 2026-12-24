@@ -16,7 +16,7 @@ HOSTS = pytest.mark.parametrize("host", ["github", "gitlab"], ids=["github", "gi
 
 class TestRebaseSyntax:
     def _text(self, host: str) -> str:
-        texts, _ = PipelineRender().render(config_of(host, rebase=True))
+        texts = {file.path: file.text for file in PipelineRender().render(config_of(host, rebase=True))}
         assert len(texts) == 1
         return next(iter(texts.values()))
 

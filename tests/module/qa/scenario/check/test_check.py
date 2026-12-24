@@ -20,7 +20,7 @@ class TestScenarioCheck:
 
     @staticmethod
     def data(changes: Optional[Dict[str, JsonValue]] = None) -> Dict[str, JsonValue]:
-        data = deepcopy(FleetContract(ContractName.SCENARIO).example())
+        data = deepcopy(FleetContract(ContractName.SCENARIO).example().model_dump(mode="json", exclude_unset=True))
         data.update(changes or {})
         return data
 

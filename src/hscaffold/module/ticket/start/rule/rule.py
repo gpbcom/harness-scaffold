@@ -229,9 +229,10 @@ class StartRule:
         """
         facts = PlannerFacts(self.root, self.root / self.TICKETS_FOLDER)
         kept: List[Tuple[str, List[str]]] = []
-        for holder, files in facts.held(row.id).items():
+        for item in facts.held(row.id):
+            holder = item.ticket
             if holder not in group or holder in running or await self.record.started(holder):
-                kept.append((holder, files))
+                kept.append((holder, item.files))
             else:
                 self.logger.debug("Holder %s is a group ticket not started, left out.", holder)
         return kept

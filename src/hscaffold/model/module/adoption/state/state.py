@@ -2,18 +2,20 @@ from __future__ import annotations
 
 # Standard library imports
 from pathlib import Path
-from typing import List, Optional
+from typing import List, Optional, Union
 
 # Third-party imports
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
 
 # First-party imports
 from hscaffold.model.module.adoption.importer.enums import ImportSource
+from hscaffold.model.module.adoption.inference.config.config import InferenceConfig
 from hscaffold.model.module.adoption.rule.rule import ExtractedRule
 from hscaffold.model.module.adoption.scan.gap.gap import ScanGap
 from hscaffold.model.module.adoption.scan.result.result import ScanResult
 from hscaffold.model.module.adoption.state.exception import (
     SEAdoptStateInvalidImportFrom,
+    SEAdoptStateInvalidInference,
     SEAdoptStateInvalidNotRead,
     SEAdoptStateInvalidRoot,
     SEAdoptStateInvalidRules,
@@ -30,6 +32,7 @@ class AdoptState(BaseModel):
         rules (List[ExtractedRule]): The rules extracted so far.
         not_read (List[ScanGap]): The sources the extraction steps could not read.
         import_from (Optional[ImportSource]): The kind of project to import, ``None`` unless ``--from`` is given.
+        inference (InferenceConfig): The settings of the step that infers the code conventions.
     """
 
     model_config = ConfigDict(
@@ -48,6 +51,9 @@ class AdoptState(BaseModel):
     not_read: List[ScanGap] = Field(default=[], description="The sources the extraction steps could not read.")
     import_from: Optional[ImportSource] = Field(
         default=None, description="The kind of project to import, None unless --from is given."
+    )
+    inference: InferenceConfig = Field(
+        default_factory=InferenceConfig, description="The settings of the inference of the conventions."
     )
 
     ############################
@@ -148,3 +154,22 @@ class AdoptState(BaseModel):
         raise SEAdoptStateInvalidImportFrom(
             f"Invalid import-from: {value!r}.", f"Must be None or one of {', '.join(allowed)}."
         )
+
+    @field_validator("inference", mode="before")
+    def validate_inference(cls, value: JsonValue) -> Union[JsonValue, InferenceConfig]:
+        """Check that ``inference`` is an inference config, and default ``None``.
+
+        Args:
+            value (JsonValue): The raw input.
+
+        Returns:
+            Union[JsonValue, InferenceConfig]: The settings, which the model then validates.
+
+        Raises:
+            SEAdoptStateInvalidInference: If the value is neither ``None`` nor an inference config.
+        """
+        if value is None:
+            return InferenceConfig()
+        if not isinstance(value, (InferenceConfig, dict)):
+            raise SEAdoptStateInvalidInference("Invalid inference.", "Must be an inference config or None.")
+        return value

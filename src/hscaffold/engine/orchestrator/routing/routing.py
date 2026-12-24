@@ -13,6 +13,7 @@ from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.engine.orchestrator.routing.route.route import AgentRoute
 from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
 
 
@@ -136,16 +137,18 @@ class AgentRouting:
             return tool
         return self.default_tool()
 
-    def routes(self) -> Dict[AgentKind, str]:
-        """Map every agent kind to its tool.
+    def routes(self) -> List[AgentRoute]:
+        """List the route of every agent kind.
 
         Returns:
-            Dict[AgentKind, str]: The tool of each agent kind.
+            List[AgentRoute]: The route of each agent kind, in ``AgentKind`` order.
 
         Raises:
             SERoutingToolMissingError: When a kind is not routed and ``ai-tools`` lists no tool.
         """
-        return {kind: self.tool_for(kind) for kind in AgentKind}
+        routes = [AgentRoute(kind=kind, tool=self.tool_for(kind)) for kind in AgentKind]
+        self.logger.debug("Routed %d agent kinds.", len(routes))
+        return routes
 
     def adapter_for(self, kind: AgentKind) -> AiToolAdapter:
         """Find the adapter an agent kind runs on.

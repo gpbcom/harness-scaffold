@@ -17,7 +17,8 @@
 
 > [!NOTE]
 > **Status:** the enums, `PmModel`, the nine models and the `SEProjectToolError` family are built, with their tests, by
-> ticket `T4.08`. The adapters that use them come with `T4.09` to `T4.11`.
+> ticket `T4.08`. The adapters that use them come with `T4.09` to `T4.11`. The models that each tool's own answers are read
+> into, and the `tool/` models of columns and labels, are listed below, with the adapters that read them.
 
 ## 📑 Table of contents
 
@@ -76,6 +77,10 @@ classDiagram
     PmModel <|-- BoardItem
     PmModel <|-- ColumnMapping
     PmModel <|-- ToolAccount
+    PmModel <|-- ToolColumn
+    PmModel <|-- ToolLabel
+    PmModel <|-- NotionPage
+    PmModel <|-- GitLabIssue
     PmModel <|-- ProjectBoard
     PmModel <|-- ItemLink
     PmModel <|-- FiledIssue
@@ -282,6 +287,28 @@ The tool's account of a person, never a token. In [`account.py`](tool/account/ac
 
 Exceptions, in [`tool_account_exceptions.py`](tool/account/exception/tool_account_exceptions.py): base `SEInvalidToolAccountException`; one per invalid field: `SEToolAccountInvalidDisplayName` (`display_name`), `SEToolAccountInvalidHandle` (`handle`), `SEToolAccountInvalidId` (`id`).
 
+### The models of each tool's answers
+
+The adapters read each tool's own answers into the models of that tool's folder, and the generic transports return no raw
+dictionary: `GitHubApiClient.graphql`, `rest` and `rest_list`, `LinearGraphqlClient.execute` and `GitLabIssueClient.get_all`
+build the model they are given, with one answer model per GraphQL document or REST resource kind. The GitHub models read
+GraphQL's camelCase keys and forbid unknown keys (`extra="forbid"`), since a document's model mirrors its selection set;
+the REST milestone and comment read their keys with `extra="ignore"`, because REST sends more fields than the adapter reads.
+The adapters of each tool and the adapters of the shared
+`tool/` folder read and write the columns and labels that every board has. Each of these models is a `PmModel`, or a
+base of its own that reads the tool's keys (`GitHubGraphqlModel` and `LinearModel`, in camelCase), with its enums and
+its exceptions in an `exception/` folder beside it: the grouped file `<model>_exceptions.py`, base `SEInvalid<Model>Exception`
+first, then one `SE<Model>Invalid<Field>` per field.
+
+| Folder | Models | Holds |
+| --- | --- | --- |
+| [`notion/`](notion/) | `NotionDatabase`, `NotionPage`, `NotionUser`, `NotionProperty` (with the enum `NotionPropertyKind`), `NotionParagraph` | A Notion database, page, user, property value and page paragraph, as the adapter reads and writes them |
+| [`gitlab/`](gitlab/) | `GitLabIssue`, `GitLabIssueLink`, `GitLabProject`, `GitLabBoard`, `GitLabBoardList`, `GitLabEpic`, `GitLabLabel`, `GitLabMilestone`, `GitLabUser`, `GitLabAccessToken` | A GitLab issue and its link, the project, its issue board and the board's lists, the epic, label, milestone and user, and an access token read for its scopes only |
+| [`github/`](github/) | `GitHubGraphqlModel` (the base), `GitHubAnswer` (the base of the answers), one answer per GraphQL document (`ViewerAnswer`, `ProjectsAnswer`, `IssueAnswer`, `ProjectItemsAnswer`, `RepositoryIssuesAnswer`, `SetStatusAnswer`, `CreateIssueAnswer`... under `answer/`), the nodes they select (`IssueNode`, `ProjectNode`, `ProjectItemNode`, `LabelNode`, `UserNode`, `MilestoneNode`...), the mutation payloads (`ItemPayload`, `SubIssuePayload`...), `CommentResource`, and the REST `MilestoneResource` (with the enum `MilestoneState`) | The `data` object of each GraphQL document as one answer model, the nodes and payloads those documents select, and the REST resources the adapter reads |
+| [`linear/`](linear/) | `LinearModel` (the base), `LinearAnswer` and one answer per document (`LinearViewerAnswer`, `LinearIssuesAnswer`, `LinearIssueCreateAnswer`...), `LinearPayload` and its payloads, `LinearConnection`, `LinearPage`, `LinearPageInfo`, `LinearIssue`, `LinearAccount`, `LinearOrganization`, `LinearTeam`, `LinearLabel`, `LinearProject`, `LinearState`, `LinearIssueReference`, `LinearIssueRelation` | The answer of one document, the mutation payloads, the connections and their page information, and the issue, account, team, label, project, state and relation the documents select |
+| [`tool/column/`](tool/column/) | `ToolColumn` | One list of a board, as the Trello adapter reads it |
+| [`tool/label/`](tool/label/) | `ToolLabel` | One label of a board, as the Trello and GitLab adapters read it |
+
 ## 🕸️ Code graph
 
 ![graphify graph of model/pm_adapters](.graphify/graph.svg)
@@ -312,12 +339,18 @@ pm/
 ├── exception/    # project_tool_errors.py: the SEProjectToolError family
 ├── filed/
 │   └── issue/    # FiledIssue and its exceptions
+├── github/       # The GraphQL answers (one per document), their nodes and payloads, and the REST milestone and comment
+├── gitlab/       # GitLab's issue, link, project, board and its lists, epic, label, milestone, user and token
 ├── item/
 │   └── link/     # ItemLink and its exceptions
+├── linear/       # The Linear answers (one per document), payloads, connections and nodes, with camelCase keys
+├── notion/       # The Notion database, page, user, property and paragraph
 ├── project/
 │   └── board/    # ProjectBoard and its exceptions
 └── tool/
-    └── account/  # ToolAccount and its exceptions
+    ├── account/  # ToolAccount and its exceptions
+    ├── column/   # ToolColumn and its exceptions
+    └── label/    # ToolLabel and its exceptions
 ```
 
 ## ✅ Testing

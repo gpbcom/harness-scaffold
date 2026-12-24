@@ -3,7 +3,7 @@ from __future__ import annotations
 # Standard library imports
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, Dict, List, Optional
+from typing import ClassVar, List, Optional
 
 # First-party imports
 from hscaffold.core.exception.enums import ExitCode
@@ -12,6 +12,7 @@ from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
 from hscaffold.model.module.spec.change.contradiction.contradiction import SpecChangeContradiction
 from hscaffold.model.module.spec.change.enums import SpecChangeState
 from hscaffold.model.module.spec.change.proposal.proposal import SpecChangeProposal
+from hscaffold.model.module.spec.change.text.text import SpecChangeText
 from hscaffold.module.spec.change.contradiction.search import SpecChangeContradictionSearch
 from hscaffold.module.spec.change.exception import SESpecChangeNotOpen
 from hscaffold.module.spec.change.flow import SpecChangeFlow
@@ -29,7 +30,7 @@ class SpecChangeCheck(SpecChangeFlow):
         INDENT (ClassVar[str]): The indent of the lines that follow the first one of a contradiction.
         proposal (Optional[SpecChangeProposal]): The proposal read by the last ``judge``.
         tree (Optional[SpecTree]): The living pages read by the last ``judge``.
-        texts (Dict[Path, str]): The new text of each file the merge would write, by absolute path.
+        texts (List[SpecChangeText]): The new text of each file the merge would write, with its absolute path.
         search (SpecChangeContradictionSearch): The search for contradictions.
         logger (Logger): Logger instance.
 
@@ -60,7 +61,7 @@ class SpecChangeCheck(SpecChangeFlow):
         self.logger = logger if logger else getLogger(__name__)
         self.proposal: Optional[SpecChangeProposal] = None
         self.tree: Optional[SpecTree] = None
-        self.texts: Dict[Path, str] = {}
+        self.texts: List[SpecChangeText] = []
         self.search = SpecChangeContradictionSearch()
 
     ############################
@@ -123,7 +124,7 @@ class SpecChangeCheck(SpecChangeFlow):
             self.logger.info("The proposal of %s has %d problems.", ticket, len(problems))
             return False
         self.texts = plan.texts(proposal, living)
-        merged = SpecChangeTree(self.root / self.folder, self.texts)
+        merged = SpecChangeTree(self.root / self.folder, {item.path: item.text for item in self.texts})
         for text_path in merged.paths():
             merged.add(text_path)
         found = checker.findings(merged, config)

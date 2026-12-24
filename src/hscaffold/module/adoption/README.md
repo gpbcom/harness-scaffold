@@ -4,7 +4,7 @@
 
 <p align="center">
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white">
-  <img alt="Status: scan, instructions, linter, pipeline, review, import and screen specifications built" src="https://img.shields.io/badge/status-scan%2C%20instructions%2C%20linter%2C%20pipeline%2C%20review%2C%20import%20and%20screen%20specifications%20built-yellow">
+  <img alt="Status: scan, instructions, linter, pipeline, inference, review, import and screen specifications built" src="https://img.shields.io/badge/status-scan%2C%20instructions%2C%20linter%2C%20pipeline%2C%20inference%2C%20review%2C%20import%20and%20screen%20specifications%20built-yellow">
   <img alt="Phase P7" src="https://img.shields.io/badge/roadmap-P7-6f42c1">
   <img alt="Licence Apache-2.0" src="https://img.shields.io/badge/licence-Apache--2.0-D22128">
 </p>
@@ -13,7 +13,7 @@
   <b>The adoption module</b> installs the harness on a project that <b>already has code</b>. It scans the folder,
   extracts the <b>rules the project already follows</b> from four sources, <b>merges</b> the rules that several sources
   state, lets the maintainer <b>confirm each one</b> in a review, then installs with <b>backups</b>. <b>The scan, the
-  instruction step, the linter rules, the pipeline source and the review are built</b>: the scan reads the folder and
+  instruction step, the linter rules, the pipeline source, the inference and the review are built</b>: the scan reads the folder and
   shows what it found, the instruction step extracts the rules of the AI coding tool instructions, the linter step
   extracts the rules of the linter and formatter configuration, the pipeline reads what CI, hooks, CODEOWNERS and branch
   protection enforce, and the review keeps the decisions in a file of the project.
@@ -69,7 +69,7 @@ third-party ones included.
 | T7.02 | **Built.** One proposed rule per instruction of `CLAUDE.md`, `AGENTS.md`, `GEMINI.md`, `.cursor/rules`, `.claude/` and `.codex/` | `module/adoption/instruction/`, `extension/adapter/ai/<tool>/instruction/` | [UC-F2-02](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-02-extract-the-rules-of-the-ai-coding-tool-instructions.md) |
 | T7.03 | **Built.** One rule per enforced setting of ruff, mypy, ESLint, Prettier and `tsconfig`, the setting being its enforcer | `module/adoption/linter/`, `model/module/adoption/linter/`, `extension/pack/<pack>/linter/` | [UC-F2-03](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-03-extract-the-rules-of-the-linter-and-formatter-configuration.md) |
 | T7.04 | **Built.** Rules from CI files, pre-commit and Git hooks, CODEOWNERS and the branch protection a host adapter can read | `module/adoption/pipeline/`, `extension/adapter/git/<host>/protection/` | [UC-F2-04](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-04-extract-what-ci-hooks-codeowners-and-branch-protection-enforce.md) |
-| T7.05 | To come. Conventions inferred by a read-only agent, each "(Proposed)" with the files that show it | `module/adoption/inference/` | [UC-F2-05](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-05-infer-the-code-conventions-with-an-agent.md) |
+| T7.05 | **Built.** Conventions inferred by a read-only agent, each "(Proposed)" with the files that show it, kept only when their evidence exists | `module/adoption/inference/` | [UC-F2-05](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-05-infer-the-code-conventions-with-an-agent.md) |
 | T7.06 | **Built.** The review: rules grouped by source, one rule merged from several sources, unenforced ones marked, confirm, edit or reject, the decisions kept in `.hscaffold/adoption/review.yaml` | `module/adoption/review/` (with `merge/` and `merge/step/`), `model/module/adoption/review/` | [UC-F2-06](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-06-review-and-confirm-the-proposed-rules.md) |
 | T7.07 | To come. The installation with backups, the manifest and the adoption report | `module/adoption/install/`, `model/adoption/report/`, `tests/e2e/adoption/` | [UC-F2-07](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-07-install-the-harness-on-the-adopted-project.md) |
 | T7.08 | **Built.** The screen step, for a graphical application only: the screens found from the routes the packs scan, written as Proposed | `module/adoption/screen/`, `extension/pack/<pack>/route/` | [UC-F10-06](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screenshots/README.md), [REQ-T12-07](../../../../docs/specs/03-technical/t12-rendering-and-capture/README.md) |
@@ -105,6 +105,9 @@ the review are built; the report comes with T7.07.
 - The protection readers of the Git host adapters, [`extension/adapter/git/protection.py`](../../extension/adapter/git/protection.py),
   are what the pipeline asks for branch protection. The GitHub, GitLab and Bitbucket adapters have one each; the plain
   Git adapter has none, and a host that refuses a read gives its own reason.
+- `AgentRunFactory` ([`engine/orchestrator/run/agent/factory/factory.py`](../../engine/orchestrator/run/agent/factory/factory.py))
+  builds the run of the inference agent from its request, and the AI coding tool adapter runs it in headless mode, as
+  [REQ-T06-02](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-02-agents-started-through-the-ai-coding-tool-adapter.md) asks.
 - The manifest of [`engine/managed/`](../../engine/managed/README.md) (`ManifestFile`) is what `adopt` checks first: a
   project with a `harness.yaml` or a manifest is managed already, and the flow stops there. The write that adoption
   will do with it is [REQ-T07-02](../../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-02-manifest-of-managed-files.md),
@@ -119,11 +122,11 @@ What F2 requires of the module, and why a company needs it:
 | Rule | Why it matters | Source |
 | --- | --- | --- |
 | No existing file is changed without a backup and a confirmation | A team's own files are never lost to a tool. The scan and the review change none, and the installation of T7.07 keeps this rule | [BR-F2-01](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-01-adoption-changes-no-existing-file-without-a-backup-and-a-confirmation.md) |
-| Every extracted rule cites its source file and line | A maintainer can check where a rule comes from. Built for the instructions (T7.02), for the linter rules (T7.03) and for the rules of CI, hooks, CODEOWNERS and branch protection (T7.04), each citing its file and line; the other sources follow | [BR-F2-02](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-02-every-extracted-rule-cites-its-source-file-and-line.md) |
-| An inferred convention stays "(Proposed)" until confirmed | A guess of an agent never passes for a decision of the team. The review shows the "(Proposed)" marker and keeps a rule undecided until the person confirms it. The inference itself comes with T7.05 | [BR-F2-03](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-03-an-inferred-convention-stays-proposed-until-confirmed.md) |
+| Every extracted rule cites its source file and line | A maintainer can check where a rule comes from. Built for the instructions (T7.02), for the linter rules (T7.03) and for the rules of CI, hooks, CODEOWNERS and branch protection (T7.04), each citing its file and line; the other sources follow, and an inferred convention is kept only when each of its evidence lines exists (T7.05) | [BR-F2-02](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-02-every-extracted-rule-cites-its-source-file-and-line.md) |
+| An inferred convention stays "(Proposed)" until confirmed | A guess of an agent never passes for a decision of the team. The review shows the "(Proposed)" marker and keeps a rule undecided until the person confirms it. The inference of T7.05 always proposes its conventions, and the engine, not the agent, sets their status | [BR-F2-03](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-03-an-inferred-convention-stays-proposed-until-confirmed.md) |
 | A rule with no enforcer is listed as unenforced | The team sees which of its rules nothing checks: the review marks it `[unenforced]`, the instruction step records the enforcers it names (T7.02), a linter rule without a command is marked unenforced (T7.03), and each rule of the pipeline has its enforcer | [BR-F2-04](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-04-a-rule-with-no-enforcer-is-listed-as-unenforced.md) |
 | The same rule from several sources is one rule with all its sources | The review does not ask twice: the merge step gives one rule with every source, and flags the rules that conflict. Identical instruction statements are joined already (T7.02), for the linter rules (T7.03) the same statement in the same language is one rule, and the CI rule of a check joins the linter rule of the same tool (T7.04) | [BR-F2-05](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-05-the-same-rule-from-several-sources-is-one-rule-with-all-its-sources.md) |
-| The inference agent only reads the code | A scan of a project never edits it. Not yet built (T7.05) | [BR-F2-06](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-06-the-inference-agent-only-reads-the-code.md) |
+| The inference agent only reads the code | A scan of a project never edits it. Built in T7.05: the request holds only the read and search tools, a tool that writes is refused before the run, and the folder digest is compared before and after it | [BR-F2-06](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-06-the-inference-agent-only-reads-the-code.md) |
 | The four sources of rules are fixed | Instructions, linter configuration, CI with hooks and branch protection, and inference | [D11](../../../../docs/specs/06-decisions/product/d11-adopt-extracts-from-four-sources.md) |
 | No secret is read into a rule, a file or a log | A CI command or a host's answer never carries a token into the extracted rules or the logs | [REQ-T08-03](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md) |
 | A person who has no terminal asks nothing | The review of a script or a CI job reports what waits and writes no file | [REQ-T09-02](../../../../docs/specs/03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md) |
@@ -134,7 +137,7 @@ What F2 requires of the module, and why a company needs it:
 ## ⚙️ How it works
 
 The flow the specification gives ([FL-F2-01](../../../../docs/specs/02-functional/f02-project-adoption/flows/fl-f2-01-adopt-an-existing-project.md))
-is drawn below. The solid path runs the scan, the instruction step, the linter step, the pipeline step, the merge and
+is drawn below. The solid path runs the scan, the instruction step, the linter step, the pipeline step, the inference, the merge and
 the review, which are built, and the import, which runs last and only with `--from`. The dashed steps belong to the
 tickets named in the diagram.
 
@@ -147,11 +150,11 @@ flowchart LR
     q -- yes --> ins[Instructions, built in T7.02]
     q -- yes --> lin[Linter and formatter, built in T7.03]
     q -- yes --> pip[CI, hooks, CODEOWNERS, protection, built in T7.04]
-    q -- yes --> inf[Inference by a read-only agent, T7.05]
+    q -- yes --> inf[Inference by a read-only agent, built in T7.05]
     ins -.-> mer[Merge, built in T7.06]
     lin -.-> mer
     pip --> mer
-    inf -.-> mer
+    inf --> mer
     mer --> rev[Review, built in T7.06]
     rev -- "quit or not confirmed" --> canc[Cancelled, exit 130, review kept]
     rev -- confirmed --> ins2[Install with backups, T7.07]
@@ -189,11 +192,11 @@ Today's run, in the order the code runs it:
    extracted and the lines of its configuration files it could not read.
 6. **Pipeline.** `PipelineStep` ([`pipeline/step/step.py`](pipeline/step/step.py)) reads what the project enforces, in
    the four readers of the next section, and joins the rules it finds into the rules of the state. It shows the count of
-   rules per source, whether the project has any CI, and each gap. It writes nothing.
+   rules per source, whether the project has any CI, and each gap. It writes nothing. The inference step, described in its own section below, runs next, before the merge.
 7. **Merge.** `MergeStep` ([`merge/step/step.py`](merge/step/step.py)) runs `RuleMerge` ([`review/merge/merge.py`](review/merge/merge.py)).
    It gives one `ExtractedRule` per rule, with the sources of every copy, and flags the pairs of rules that conflict.
-   It does no IO and is idempotent. Until the extraction step of T7.05 exists, the state holds only the rules of the
-   instruction step, of the linter step and of the pipeline step.
+   It does no IO and is idempotent. The state then holds the rules of the instruction step, of the linter step, of the pipeline step and of the
+   inference step.
 8. **Review.** `ReviewStep` ([`review/step/step.py`](review/step/step.py)) runs `RuleReview` ([`review/review.py`](review/review.py)).
    With no rule, it says so and returns. Otherwise it reads the decisions already saved, applies them to the rules
    through `ReviewLedger` ([`review/ledger/ledger.py`](review/ledger/ledger.py)) and then either:
@@ -261,7 +264,8 @@ and [FL-F10-02](../../../../docs/specs/02-functional/f10-ui-mock-ups-and-screens
    `gui.adopt.max-screens` screens.
 4. **Inventory.** `ScreenInventoryFile` ([`screen/inventory/inventory.py`](screen/inventory/inventory.py)) writes
    `screen-inventory.json`, and `ScreenCoverage` ([`screen/coverage/coverage.py`](screen/coverage/coverage.py)) the screen
-   rows of the coverage file, both under `specs.retro.folder`. A miss keeps its screen, its route or state, its account
+   rows of the coverage file, both under `specs.retro.folder`. `ScreenCoverage.items` gives one `OwnerScreens` per owner, sorted by owner, and each
+   owner's rows go to that owner's coverage file. A miss keeps its screen, its route or state, its account
    and its cause.
 
 ```mermaid
@@ -599,6 +603,71 @@ Four points of the pipeline need explaining to a reviewer:
 - **Ids never repeat.** `RuleNumbering` ([`pipeline/number/number.py`](pipeline/number/number.py)) starts after the rules
   the state already holds, so each extracted rule gets a new id.
 
+### The inference step (T7.05)
+
+`InferenceStep` ([`inference/step/step.py`](inference/step/step.py)) infers the conventions that the code follows and
+that no rule states, following [UC-F2-05](../../../../docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-05-infer-the-code-conventions-with-an-agent.md).
+It runs at `AdoptStage.INFERENCE`, after the pipeline step and before the merge.
+
+```mermaid
+flowchart TD
+    cfg{inference enabled?} -- no --> off[Skipped: not run, by configuration]
+    cfg -- yes --> tool{Tool installed and headless?}
+    tool -- no --> none[Skipped: the reason of each candidate]
+    tool -- yes --> brief[Brief: task, rules already stated, answer shape]
+    brief --> digest[Folder digest before the run]
+    digest --> run[Read-only run through the AI coding tool adapter]
+    run --> ans{Structured answer?}
+    ans -- no, first time --> run
+    ans -- no, again --> skip2[Skipped: not structured data]
+    ans -- yes --> same{Folder digest unchanged?}
+    same -- no --> refuse[Refused: SEInferenceFolderChangedError]
+    same -- yes --> ev{Evidence exists?}
+    ev -- every evidence --> prop[Proposed rules, merged into the rule they restate]
+    ev -- one missing --> drop[Convention dropped]
+```
+
+**Business logic**
+
+- **Read only.** The agent reads and searches the code and nothing else
+  ([BR-F2-06](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-06-the-inference-agent-only-reads-the-code.md)).
+  `InferenceRequest` ([`inference/request/request.py`](inference/request/request.py)) holds only the `read` and `search`
+  tools, and refuses the request before the run when it holds any other.
+- **Proposed.** Each convention becomes a rule of status `proposed`, labelled "(Proposed)" until the person confirms it
+  ([BR-F2-03](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-03-an-inferred-convention-stays-proposed-until-confirmed.md)).
+  `InferredRuleMaker` ([`inference/rule/rule.py`](inference/rule/rule.py)) sets the status, never the status the agent
+  claims. A convention whose statement restates a rule already extracted adds its evidence to that rule, which keeps
+  all its sources ([BR-F2-05](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-05-the-same-rule-from-several-sources-is-one-rule-with-all-its-sources.md)).
+- **Evidence.** A convention is kept only when it cites at least one file and line, and every cited path is a readable
+  file of the project, holds no secret and has that line. `EvidenceCheck` ([`inference/evidence/evidence.py`](inference/evidence/evidence.py))
+  judges it, and each source of a kept rule cites its file and line
+  ([BR-F2-02](../../../../docs/specs/02-functional/f02-project-adoption/business-rules/br-f2-02-every-extracted-rule-cites-its-source-file-and-line.md)).
+
+**The run**
+
+1. **Tool.** `InferenceToolChoice` ([`inference/tool/tool.py`](inference/tool/tool.py)) takes the tool named by the
+   `ai-tool` setting alone, or else the registered AI tools the scan found, in their order. It picks the first one that
+   is installed and runs without a person ([REQ-T06-02](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-02-agents-started-through-the-ai-coding-tool-adapter.md)).
+2. **Brief.** `InferenceBrief` ([`inference/brief/brief.py`](inference/brief/brief.py)) writes the prompt: the task, the
+   languages, the rules already stated so that the agent does not repeat them, the shape of the answer, the patterns of
+   the secret files it must not read, and the order to change no file. The prompt holds no file content.
+3. **Digest.** `FolderDigest` ([`inference/digest/digest.py`](inference/digest/digest.py)) takes a digest of every file of
+   the project before the run.
+4. **Run.** `ConventionInference` ([`inference/inference/inference.py`](inference/inference/inference.py)) builds the
+   request with the `timeout-s` setting (1800 s by default), and `AgentRunFactory` builds the run through the adapter,
+   which runs the agent in headless mode.
+5. **Single retry.** An answer that is not structured data is asked again once (`RETRIES` is 1), and then the step is
+   skipped with its reason. `InferenceAnswerReader` ([`inference/answer/answer.py`](inference/answer/answer.py)) reads
+   the structured result, or else the JSON in the text. A failed run, an unavailable tool and a timeout skip without a
+   retry.
+6. **Folder check.** The digests are compared after the run. A file added, removed or changed raises
+   `SEInferenceFolderChangedError`, which names the files and stops the flow. The file is never reverted.
+7. **Evidence and rules.** `EvidenceCheck` keeps the conventions whose evidence exists, and `InferredRuleMaker` adds them
+   to the rules of the state.
+8. **Skips.** With the inference switched off, the step prints that it is not run, by configuration, and runs no agent.
+   When no tool is installed, registered and headless, it prints the reason of each candidate, and runs no agent. Both
+   skips leave the exit code at success, and the rules of the other sources stay.
+
 ### What is never written, sent or logged
 
 - **Nothing is written by the scan.** The scan creates no file, no cache and no backup. The review writes only
@@ -670,6 +739,18 @@ adoption/
 │   │   └── openspec/     # OpenSpecReader: the capabilities and the live changes, as deltas
 │   ├── step/             # ImporterStep: the step of AdoptStage.IMPORTER
 │   └── view/             # ImportView: prints the preview and the report
+├── inference/            # The inference of the code conventions by a read-only agent (T7.05)
+│   ├── answer/           # InferenceAnswerReader: reads the conventions of the agent's answer
+│   ├── brief/            # InferenceBrief: writes the prompt, which holds no file content
+│   ├── digest/           # FolderDigest: the digest of each file, taken before and after the run
+│   ├── evidence/         # EvidenceCheck: keeps the conventions whose evidence lines exist
+│   ├── exception/        # inference_errors.py: SEInferenceError and its subclasses
+│   ├── inference/        # ConventionInference: runs the agent, retries an unstructured answer once
+│   ├── request/          # InferenceRequest: the read-only request, refused with a tool that writes
+│   ├── rule/             # InferredRuleMaker: proposed rules, merged into the rule they restate
+│   ├── secret/           # SecretFilePattern: the patterns of the files the agent never reads
+│   ├── step/             # InferenceStep: the step of AdoptStage.INFERENCE
+│   └── tool/             # InferenceToolChoice: the first installed tool that runs headless
 ├── instruction/          # The instruction step: the rules of the AI coding tool instructions
 │   ├── document/         # InstructionDocument: reads a file and follows its includes
 │   ├── extraction/       # InstructionExtractor: asks the tools and gives one extraction

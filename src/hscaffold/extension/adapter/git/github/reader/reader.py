@@ -456,29 +456,6 @@ class GitHubAnswer:
             notes=[],
         )
 
-    def protection_body(self, rules: BranchProtection) -> Dict[str, JsonValue]:
-        """Build the body of the call that sets the protection of a branch.
-
-        Args:
-            rules (BranchProtection): The rules to set.
-
-        Returns:
-            Dict[str, JsonValue]: The body.
-        """
-        self.logger.debug("Building the protection body of %s.", rules.branch)
-        contexts: List[JsonValue] = list(rules.required_checks)
-        status_checks: JsonValue = {"strict": True, "contexts": contexts} if contexts else None
-        reviews: JsonValue = (
-            {"required_approving_review_count": rules.required_approvals} if rules.required_approvals else None
-        )
-        return {
-            "required_status_checks": status_checks,
-            "enforce_admins": True,
-            "required_pull_request_reviews": reviews,
-            "restrictions": None,
-            "allow_force_pushes": rules.force_push_allowed,
-        }
-
     def workflow_run(self, data: JsonValue, workflow: str) -> WorkflowRun:
         """Read a workflow run.
 

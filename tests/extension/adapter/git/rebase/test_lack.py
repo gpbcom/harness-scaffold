@@ -34,7 +34,7 @@ class TestRebaseLack:
         config = config_of("plain", rebase=True)
 
         assert isinstance(PipelineRender().rebase_lack(config), Degradation)
-        assert PipelineRender().render(config) == ({}, {})
+        assert PipelineRender().render(config) == []
 
     @pytest.mark.parametrize("host", ["github", "gitlab", "bitbucket", "plain"])
     @pytest.mark.parametrize("rebase", [False, None], ids=["off", "absent"])

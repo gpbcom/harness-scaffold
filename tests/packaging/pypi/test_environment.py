@@ -9,7 +9,7 @@ import subprocess
 import sys
 from pathlib import Path
 from types import ModuleType
-from typing import Dict, List, Optional
+from typing import Optional
 
 # Third-party imports
 import pytest
@@ -70,12 +70,28 @@ class TestToolEnvironment:
 
     @NOT_WINDOWS
     def test_the_listing_holds_the_third_party_pack_beside_the_first_party_ones(self, tmp_path: Path) -> None:
-        listing: Dict[str, List[str]] = self._load().ToolEnvironment(self._stand_in(tmp_path)).listing()
-        names = listing[RegistryKind.LANGUAGE_PACK.value]
+        listing = self._load().ToolEnvironment(self._stand_in(tmp_path)).listing()
+        names = {entry.kind.value: entry.names for entry in listing}[RegistryKind.LANGUAGE_PACK.value]
         assert "throwaway" in names
         assert len(names) > 1
         assert names == sorted(names)
-        assert set(listing) == {kind.value for kind in RegistryKind}
+        assert [entry.kind.value for entry in listing] == sorted(kind.value for kind in RegistryKind)
+
+    @NOT_WINDOWS
+    def test_the_listing_is_sorted_by_kind_whatever_the_order_of_the_line(self, tmp_path: Path) -> None:
+        line = '{"pm-tool": ["jira"], "language-pack": [], "ai-tool": ["zed", "amp"]}'
+        folder = self._stand_in(tmp_path, body=f"#!/bin/sh\necho '{line}'\n")
+        listing = self._load().ToolEnvironment(folder).listing()
+        assert [(entry.kind.value, entry.names) for entry in listing] == [
+            ("ai-tool", ["zed", "amp"]),
+            ("language-pack", []),
+            ("pm-tool", ["jira"]),
+        ]
+
+    @NOT_WINDOWS
+    def test_lists_looks_only_in_the_kind_it_is_given(self, tmp_path: Path) -> None:
+        environment = self._load().ToolEnvironment(self._stand_in(tmp_path))
+        assert environment.lists("throwaway", RegistryKind.PM_TOOL.value) is False
 
     @NOT_WINDOWS
     @pytest.mark.parametrize(("name", "expected"), [("throwaway", True), ("absent", False)])

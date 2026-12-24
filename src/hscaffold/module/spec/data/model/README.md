@@ -97,7 +97,9 @@ flowchart TD
 5. **The record.** `DataModelRecord` writes one answer per approved entity into the data model topic of the record,
    before any page is written ([`record/record.py`](record/record.py)).
 6. **The pages.** `DataModelPages` creates the page of each approved entity through the page creation of the
-   specifications and fills its sections ([`page/page.py`](page/page.py)). If the creation is refused, the record is
+   specifications and fills its sections ([`page/page.py`](page/page.py)). `DataModelPages.sections` gives the sections
+   of an entity as one `PageSection` each (Fields, Relations and Lifecycle), a heading and its lines, which the page
+   is filled with ([`section/section.py`](../../../../model/module/spec/data/model/section/section.py)). If the creation is refused, the record is
    put back to its earlier state and `SEDataModelPageRefused` is raised.
 7. **The check.** `DataModelSelection` picks the entity pages a change touches, and `DataModelCheck` compares them with
    each other and with the code's models, read through the language packs by `DataModelCode`. It only asks, and its

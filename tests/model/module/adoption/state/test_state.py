@@ -8,6 +8,7 @@ from pydantic import ValidationError
 
 from hscaffold.core.exception import SEInvalidModelException
 from hscaffold.model.module.adoption.importer.enums import ImportSource
+from hscaffold.model.module.adoption.inference.config.config import InferenceConfig
 from hscaffold.model.module.adoption.rule.enums import ExtractedRuleOrigin
 from hscaffold.model.module.adoption.rule.rule import ExtractedRule
 from hscaffold.model.module.adoption.rule.source.enums import RuleSourceKind
@@ -17,6 +18,7 @@ from hscaffold.model.module.adoption.scan.gap.gap import ScanGap
 from hscaffold.model.module.adoption.scan.result.result import ScanResult
 from hscaffold.model.module.adoption.state.exception import (
     SEAdoptStateInvalidImportFrom,
+    SEAdoptStateInvalidInference,
     SEAdoptStateInvalidNotRead,
     SEAdoptStateInvalidRoot,
     SEAdoptStateInvalidRules,
@@ -46,6 +48,7 @@ class TestAdoptState:
         assert state.scan is None
         assert state.rules == []
         assert state.not_read == []
+        assert state.inference == InferenceConfig()
 
     def test_a_missing_root_is_refused(self) -> None:
         with pytest.raises(ValidationError):
@@ -196,6 +199,37 @@ class TestAdoptState:
         with pytest.raises(SEAdoptStateInvalidImportFrom):
             setattr(state, field, "unknown")
 
+    def test_inference_accepts_a_dict_with_kebab_case_keys(self, root: Path) -> None:
+        inference = {"enabled": False, "ai-tool": "claude-code", "timeout-s": 60}
+        state = AdoptState.model_validate({"root": root, "inference": inference})
+        assert state.inference == InferenceConfig(enabled=False, ai_tool="claude-code", timeout_s=60)
+
+    def test_inference_accepts_an_inference_config(self, root: Path) -> None:
+        config = InferenceConfig(enabled=False)
+        assert AdoptState(root=root, inference=config).inference == config
+
+    def test_none_for_inference_becomes_the_default(self, root: Path) -> None:
+        assert AdoptState.model_validate({"root": root, "inference": None}).inference == InferenceConfig()
+
+    @pytest.mark.parametrize("value", ["on", "", 3, True, ["claude-code"]])
+    def test_a_bad_inference_raises_its_own_exception(
+        self, root: Path, value: Union[str, int, bool, List[str]]
+    ) -> None:
+        with pytest.raises(SEAdoptStateInvalidInference):
+            AdoptState.model_validate({"root": root, "inference": value})
+
+    def test_inference_survives_a_round_trip(self, root: Path) -> None:
+        state = AdoptState(root=root, inference=InferenceConfig(ai_tool="codex"))
+        dumped = state.model_dump(by_alias=True)
+        assert dumped["inference"]["ai-tool"] == "codex"
+        assert AdoptState.model_validate(dumped) == state
+
+    def test_an_inference_assignment_is_validated(self, root: Path) -> None:
+        state = AdoptState(root=root)
+        field = "inference"
+        with pytest.raises(SEAdoptStateInvalidInference):
+            setattr(state, field, "on")
+
     def test_the_model_exception_subclasses_the_invalid_model_root(self) -> None:
         assert issubclass(SEInvalidAdoptStateException, SEInvalidModelException)
 
@@ -203,6 +237,7 @@ class TestAdoptState:
         "exception",
         [
             SEAdoptStateInvalidImportFrom,
+            SEAdoptStateInvalidInference,
             SEAdoptStateInvalidNotRead,
             SEAdoptStateInvalidRoot,
             SEAdoptStateInvalidRules,

@@ -11,6 +11,7 @@ from pydantic import JsonValue
 from hscaffold.core.terminal.output.console.console import TerminalConsole
 from hscaffold.core.terminal.output.mode.mode import ModeProbe
 from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
+from hscaffold.model.module.setup.interview.count.count import PartCount
 from hscaffold.model.module.setup.interview.question.question import InterviewQuestion
 from hscaffold.model.module.setup.interview.record.enums import RecordStatus
 from hscaffold.model.module.setup.interview.record.record import InterviewRecord
@@ -77,36 +78,17 @@ def first(lines: List[str], text: str) -> int:
 class TestReportDisplay:
     def test_each_topic_is_counted_once_and_the_totals_add_up(self) -> None:
         counts = a_report().counts(partial_record())
-        assert counts["functional"] == {
-            "topics": 1,
-            "answered": 1,
-            "proposed": 0,
-            "open": 0,
-            "not-applicable": 0,
-            "to-do": 0,
-        }
-        assert counts["technical"] == {
-            "topics": 2,
-            "answered": 0,
-            "proposed": 1,
-            "open": 0,
-            "not-applicable": 0,
-            "to-do": 1,
-        }
-        assert counts["total"] == {
-            "topics": 3,
-            "answered": 1,
-            "proposed": 1,
-            "open": 0,
-            "not-applicable": 0,
-            "to-do": 1,
-        }
+        assert counts == [
+            PartCount(part="functional", topics=1, answered=1, proposed=0, open=0, not_applicable=0, to_do=0),
+            PartCount(part="technical", topics=2, answered=0, proposed=1, open=0, not_applicable=0, to_do=1),
+            PartCount(part="total", topics=3, answered=1, proposed=1, open=0, not_applicable=0, to_do=1),
+        ]
 
     def test_an_open_topic_is_counted_as_open_and_not_as_to_do(self) -> None:
-        counts = a_report().counts(complete_record())
-        assert counts["technical"]["open"] == 1
-        assert counts["total"]["to-do"] == 0
-        assert counts["total"]["topics"] == 3
+        _, technical, total = a_report().counts(complete_record())
+        assert technical.open == 1
+        assert total.to_do == 0
+        assert total.topics == 3
 
     def test_the_reading_line_is_written_by_report_and_not_by_display(self) -> None:
         assert not any(line.startswith("Reading") for line in show(partial_record()))

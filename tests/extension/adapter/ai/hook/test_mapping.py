@@ -14,7 +14,7 @@ from pydantic import JsonValue
 # First-party imports
 from hscaffold.extension.adapter.ai.hook import HookMapping
 from hscaffold.model.extension.adapter.ai.enums import AdapterCapability
-from hscaffold.model.extension.adapter.ai.exception import SEAdapterHookEventUnreadable
+from hscaffold.model.extension.adapter.ai.exception import SEAdapterError, SEAdapterHookEventUnreadable
 from hscaffold.model.extension.adapter.ai.hook.answer.answer import HookAnswer
 from hscaffold.model.extension.adapter.ai.hook.wiring.wiring import HookWiring
 from hscaffold.model.extension.adapter.ai.lack.lack import Lack
@@ -49,33 +49,39 @@ class TestMapping:
         assert HookMapping.STATUS_LINE_LACK is None
         assert HookMapping.SHELL_EVENTS_ONLY is True
 
-    def test_hook_events_covers_every_hook_name_in_the_order_of_the_enum(self) -> None:
-        events = StandInHookMapping().hook_events()
-        assert list(events) == list(HookName)
+    @pytest.mark.parametrize("name", list(HookName))
+    def test_every_hook_name_has_a_wiring_or_a_lack(self, name: HookName) -> None:
+        entry = StandInHookMapping().hook_event(name)
+        assert isinstance(entry, HookWiring if name in StandInHookMapping.WIRINGS else Lack)
 
     def test_a_wired_hook_gives_its_event_and_matcher(self) -> None:
-        events = StandInHookMapping().hook_events()
-        assert events[HookName.GUARD_GIT] == HookWiring(event="BeforeShell", matcher="shell")
-        assert events[HookName.GUARD_CONFIRM] == HookWiring(event="BeforeShell", matcher="shell")
-        assert events[HookName.GUARD_ROLE] == HookWiring(event="BeforeAny", matcher=None)
+        mapping = StandInHookMapping()
+        assert mapping.hook_event(HookName.GUARD_GIT) == HookWiring(event="BeforeShell", matcher="shell")
+        assert mapping.hook_event(HookName.GUARD_CONFIRM) == HookWiring(event="BeforeShell", matcher="shell")
+        assert mapping.hook_event(HookName.GUARD_ROLE) == HookWiring(event="BeforeAny", matcher=None)
 
     def test_a_lacking_hook_gives_a_lack_for_the_hooks_capability(self) -> None:
-        lack = StandInHookMapping().hook_events()[HookName.CHECK_TOUCHED]
+        lack = StandInHookMapping().hook_event(HookName.CHECK_TOUCHED)
         assert lack == Lack(
             capability=AdapterCapability.HOOKS,
             replacement="The orchestrator checks at hand-back.",
             message="The stand-in has no stop event.",
         )
 
-    def test_a_hook_neither_wired_nor_lacking_is_no_key_error(self) -> None:
+    def test_a_hook_neither_wired_nor_lacking_is_refused_after_an_error_log(
+        self, caplog: pytest.LogCaptureFixture
+    ) -> None:
         wirings = {name: wiring for name, wiring in StandInHookMapping.WIRINGS.items() if name != HookName.GUARD_ROLE}
         incomplete = type("IncompleteHookMapping", (StandInHookMapping,), {"WIRINGS": wirings})
-        try:
-            incomplete().hook_events()
-        except KeyError as error:
-            pytest.fail(f"A missing hook raised a bare KeyError: {error!r}")
-        except Exception:
-            pass
+        with caplog.at_level(logging.DEBUG), pytest.raises(SEAdapterError):
+            incomplete().hook_event(HookName.GUARD_ROLE)
+        assert [record for record in caplog.records if record.levelno == logging.ERROR]
+
+    def test_hook_lacks_of_an_incomplete_mapping_is_refused(self) -> None:
+        wirings = {name: wiring for name, wiring in StandInHookMapping.WIRINGS.items() if name != HookName.GUARD_ROLE}
+        incomplete = type("IncompleteHookMapping", (StandInHookMapping,), {"WIRINGS": wirings})
+        with pytest.raises(SEAdapterError):
+            incomplete().hook_lacks()
 
     def test_hook_lacks_lists_the_lacks_then_the_status_lines(self) -> None:
         lacks = StandInHookMapping().hook_lacks()

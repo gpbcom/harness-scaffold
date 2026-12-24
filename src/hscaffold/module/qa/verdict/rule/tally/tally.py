@@ -2,7 +2,7 @@ from __future__ import annotations
 
 # Standard library imports
 from logging import Logger, getLogger
-from typing import Dict, Optional, Sequence
+from typing import Dict, List, Optional, Sequence, Tuple
 
 # First-party imports
 from hscaffold.model.module.qa.enums import FindingKind
@@ -11,6 +11,7 @@ from hscaffold.model.module.qa.judge.outcome.outcome import TriageOutcome
 from hscaffold.model.module.qa.release.manifest.manifest import ReleaseManifest
 from hscaffold.model.module.qa.scenario.enums import ScenarioStatus
 from hscaffold.model.module.qa.scenario.scenario import QaScenario
+from hscaffold.model.module.qa.verdict.count.count import FindingCount
 from hscaffold.model.module.qa.verdict.coverage.coverage import VerdictCoverage
 from hscaffold.model.module.qa.verdict.model import VerdictModel
 
@@ -55,24 +56,26 @@ class VerdictTally:
     # Publicly Exposed Methods #
     ############################
 
-    def counts(self, outcomes: Sequence[TriageOutcome]) -> Dict[FindingKind, Dict[str, int]]:
+    def counts(self, outcomes: Sequence[TriageOutcome]) -> List[FindingCount]:
         """Count the classified outcomes by kind and rating.
 
         Args:
             outcomes (Sequence[TriageOutcome]): The triage outcomes.
 
         Returns:
-            Dict[FindingKind, Dict[str, int]]: The counts, kinds and ratings in sorted order.
+            List[FindingCount]: One count per kind and rating, sorted by kind value then rating.
         """
-        raw: Dict[FindingKind, Dict[str, int]] = {}
+        raw: Dict[Tuple[FindingKind, str], int] = {}
         for outcome in outcomes:
             if outcome.status is not TriageStatus.CLASSIFIED or outcome.kind is None:
                 continue
-            ratings = raw.setdefault(outcome.kind, {})
-            rating = self._rating(outcome)
-            ratings[rating] = ratings.get(rating, 0) + 1
-        result = {kind: dict(sorted(raw[kind].items())) for kind in sorted(raw, key=lambda kind: kind.value)}
-        self.logger.debug("Counted %d kinds of finding.", len(result))
+            key = (outcome.kind, self._rating(outcome))
+            raw[key] = raw.get(key, 0) + 1
+        result = [
+            FindingCount(kind=kind, rating=rating, count=raw[(kind, rating)])
+            for kind, rating in sorted(raw, key=lambda item: (item[0].value, item[1]))
+        ]
+        self.logger.debug("Counted %d kinds and ratings of finding.", len(result))
         return result
 
     def coverage(self, scenarios: Sequence[QaScenario], manifest: ReleaseManifest) -> VerdictCoverage:

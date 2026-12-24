@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import Callable, ClassVar, Dict, List, Tuple
+from typing import Callable, ClassVar, Dict, List, Optional, Tuple
 
 # Third-party imports
 import pytest
@@ -26,6 +26,10 @@ class TestGitHubForms:
         assert isinstance(loaded, dict)
         return loaded
 
+    def _texts(self, config: HarnessConfig, render: Optional[IssueFormRender] = None) -> Dict[str, str]:
+        files = (render or IssueFormRender()).render(config)
+        return {file.path: file.text for file in files}
+
     def _assert_text(self, value: JsonValue) -> None:
         assert isinstance(value, str)
         assert value
@@ -48,18 +52,18 @@ class TestGitHubForms:
                 self._assert_text(item["id"])
 
     def test_the_two_forms_and_the_configuration_are_rendered(self, config_for: Callable[..., HarnessConfig]) -> None:
-        texts, _ = IssueFormRender().render(config_for("github"))
+        files = IssueFormRender().render(config_for("github"))
 
-        assert sorted(texts) == sorted([self.BUG, self.FEATURE, self.CONFIG])
+        assert [file.path for file in files] == sorted([self.BUG, self.FEATURE, self.CONFIG])
 
     @pytest.mark.parametrize("path", [BUG, FEATURE])
     def test_each_form_passes_the_issue_form_schema(self, config_for: Callable[..., HarnessConfig], path: str) -> None:
-        texts, _ = IssueFormRender().render(config_for("github"))
+        texts = self._texts(config_for("github"))
 
         self._assert_form_schema(self._load(texts[path]))
 
     def test_the_configuration_passes_its_schema(self, config_for: Callable[..., HarnessConfig]) -> None:
-        texts, _ = IssueFormRender().render(config_for("github"))
+        texts = self._texts(config_for("github"))
         configuration = self._load(texts[self.CONFIG])
 
         assert isinstance(configuration["blank_issues_enabled"], bool)
@@ -72,7 +76,7 @@ class TestGitHubForms:
                 self._assert_text(link[key])
 
     def test_the_bug_form_requires_the_description(self, config_for: Callable[..., HarnessConfig]) -> None:
-        texts, _ = IssueFormRender().render(config_for("github"))
+        texts = self._texts(config_for("github"))
         areas = [
             item
             for item in self._body(self._load(texts[self.BUG]))
@@ -85,7 +89,7 @@ class TestGitHubForms:
         assert validations["required"] is True
 
     def test_the_bug_form_has_two_required_confirmations(self, config_for: Callable[..., HarnessConfig]) -> None:
-        texts, _ = IssueFormRender().render(config_for("github"))
+        texts = self._texts(config_for("github"))
         boxes = [item for item in self._body(self._load(texts[self.BUG])) if item["type"] == "checkboxes"]
 
         assert len(boxes) == 1
@@ -105,7 +109,7 @@ class TestGitHubForms:
     def test_the_bug_form_warns_against_secrets_and_personal_data(
         self, config_for: Callable[..., HarnessConfig]
     ) -> None:
-        texts, _ = IssueFormRender().render(config_for("github"))
+        texts = self._texts(config_for("github"))
         text = texts[self.BUG].lower()
 
         assert "secret" in text
@@ -117,7 +121,7 @@ class TestGitHubForms:
     def test_the_configuration_refuses_blank_issues_and_links_the_security_policy(
         self, config_for: Callable[..., HarnessConfig]
     ) -> None:
-        texts, _ = IssueFormRender().render(config_for("github"))
+        texts = self._texts(config_for("github"))
         configuration = self._load(texts[self.CONFIG])
         links = configuration["contact_links"]
         assert isinstance(links, list)
@@ -130,12 +134,12 @@ class TestGitHubForms:
     def test_the_labels_of_a_form_are_those_of_its_kind(
         self, config_for: Callable[..., HarnessConfig], path: str, kind: CustomerIssueKind
     ) -> None:
-        texts, _ = IssueFormRender().render(config_for("github"))
+        texts = self._texts(config_for("github"))
 
         assert self._load(texts[path])["labels"] == [IssueLabels().label_of(kind)]
 
     def test_every_text_ends_with_one_line_feed(self, config_for: Callable[..., HarnessConfig]) -> None:
-        texts, _ = IssueFormRender().render(config_for("github"))
+        texts = self._texts(config_for("github"))
 
         for text in texts.values():
             assert text.endswith("\n")
@@ -144,10 +148,9 @@ class TestGitHubForms:
     def test_the_origins_give_the_adapter_and_the_template_of_each_path(
         self, config_for: Callable[..., HarnessConfig]
     ) -> None:
-        texts, origins = IssueFormRender().render(config_for("github"))
+        files = IssueFormRender().render(config_for("github"))
 
-        assert sorted(origins) == sorted(texts)
-        assert {path: (origin[0], origin[1]) for path, origin in origins.items()} == {
+        assert {file.path: (file.tool, file.template) for file in files} == {
             self.BUG: ("github", "form/bug-report.yml"),
             self.FEATURE: ("github", "form/feature-request.yml"),
             self.CONFIG: ("github", "form/config.yml"),
@@ -169,7 +172,7 @@ class TestGitHubForms:
         config = config_for("github", None)
 
         report = render.report(config)
-        texts, _ = render.render(config)
+        texts = self._texts(config, render)
 
         assert self.CONFIG in report.skipped
         assert report.skipped[self.CONFIG]

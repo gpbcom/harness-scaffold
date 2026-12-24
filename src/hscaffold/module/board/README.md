@@ -133,8 +133,9 @@ Their code is in [`issue/`](issue/), with one class per step:
 - **The forms.** `IssueFormRender` ([`form.py`](issue/form/form.py)) renders the forms from the templates of the
   configured host, in `conf/templates/adapter/git/<host>/issue/`. The `config.yml` that selects the forms is a sibling
   template of those forms, so `_sources` adds it beside each listed form. A template that needs a value not set is
-  skipped with its reason, and never raises. Nothing is written by the render: `render` returns the files, and `report`
-  gives an `IssueFormReport` with the paths, the skipped forms and any degradation.
+  skipped with its reason, and never raises. Nothing is written by the render: `render` returns one `RawFile` per form
+  (its path, its text, its tool and its template, sorted by path), and `report` gives an `IssueFormReport` with the paths,
+  the skipped forms and any degradation.
 - **Degradation.** A host that cannot read a form says so, and the report carries the degradation. Bitbucket reads no
   issue form, so its forms are reported as a degradation that sends the issue to the project-management tool. On plain
   Git the feature is off: `IssueFormReport.off` is true, and nothing is rendered.
@@ -476,8 +477,8 @@ classDiagram
     class BranchRepository {
         +check()
         +fetch(remote) bool
-        +heads() Dict
-        +tracked(remote) Dict
+        +heads() List~BranchReference~
+        +tracked(remote) List~BranchReference~
         +ancestor(reference, base) bool
         +delete_local(name)
         +delete_tracked(remote, name)
@@ -543,7 +544,7 @@ classDiagram
     BoardFlow <|-- BranchPublication
     BranchPublication --> PublicationBranch
     class IssueFormRender {
-        +render(config) Tuple
+        +render(config) List~RawFile~
         +report(config) IssueFormReport
     }
     class CustomerIssueFiling {

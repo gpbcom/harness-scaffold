@@ -5,6 +5,7 @@ from typing import Dict, List, Optional, Sequence
 
 import pytest
 
+from hscaffold.model.module.spec.usage.line.line import CitedLine
 from hscaffold.module.spec.tree.document.document import SpecDocument
 from hscaffold.module.spec.tree.tree import SpecTree
 from hscaffold.module.spec.usage.graph.graph import CitationGraph
@@ -68,12 +69,15 @@ class TestCitationGraph:
         )
         tree = self._tree(tmp_path, {self.USE_CASE: text})
         citations = CitationGraph(tree).citations(self._page(tree, self.USE_CASE))
-        assert citations == {3: ["U02", "E-F4-01", "U01"], 5: ["BR-F4-01"]}
+        assert citations == [
+            CitedLine(line=3, spec_ids=["U02", "E-F4-01", "U01"]),
+            CitedLine(line=5, spec_ids=["BR-F4-01"]),
+        ]
 
     def test_the_own_id_of_a_page_is_left_out(self, tmp_path: Path) -> None:
         text = "# UC-F4-01 Order\n\nUC-F4-01 is done by U01.\nUC-F4-01 only.\n"
         tree = self._tree(tmp_path, {self.USE_CASE: text})
-        assert CitationGraph(tree).citations(self._page(tree, self.USE_CASE)) == {3: ["U01"]}
+        assert CitationGraph(tree).citations(self._page(tree, self.USE_CASE)) == [CitedLine(line=3, spec_ids=["U01"])]
 
     @pytest.mark.parametrize(
         "body",
@@ -83,7 +87,7 @@ class TestCitationGraph:
     def test_an_id_in_code_or_a_comment_is_not_cited(self, tmp_path: Path, body: str) -> None:
         tree = self._tree(tmp_path, {self.USE_CASE: f"# Order\n\n{body}"})
         graph = CitationGraph(tree)
-        assert graph.citations(self._page(tree, self.USE_CASE)) == {}
+        assert graph.citations(self._page(tree, self.USE_CASE)) == []
         assert graph.citers("U01") == []
 
     def test_the_cited_ids_are_the_union_of_the_lines(self, tmp_path: Path) -> None:

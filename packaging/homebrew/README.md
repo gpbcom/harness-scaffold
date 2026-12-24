@@ -81,7 +81,7 @@ flowchart LR
 ```
 
 1. **The sums are read.** `HomebrewFormula.archives()` reads `SHA256SUMS` and keeps the lines of the four archives of
-   the version: `hscaffold-<version>-<platform>.tar.gz` for `macos-arm64`, `macos-x86_64`, `linux-arm64` and
+   the version, each as a `HomebrewArchive` model: `hscaffold-<version>-<platform>.tar.gz` for `macos-arm64`, `macos-x86_64`, `linux-arm64` and
    `linux-x86_64` ([`formula.py`](formula.py)). A malformed line, a blank version or a missing archive stops the
    generator with an error.
 2. **The URLs are built.** The base address of the archives is the GitHub release of the version, unless
@@ -105,8 +105,8 @@ Its environment variables are:
 | `HSCAFFOLD_RELEASE_URL` | The base address of the archives, the GitHub release of the version by default |
 | `HSCAFFOLD_FORMULA_FOLDER` | The folder that receives `hscaffold.rb`, `build/homebrew` by default |
 
-The generator logs to the standard error, so its standard output holds the path of the formula alone. It uses the
-standard library only, and the release pipeline runs it by path with `uv run --no-project python`.
+The generator logs to the standard error, so its standard output holds the path of the formula alone. It imports the `HomebrewArchive` model of `hscaffold`, so it runs in the project's environment: the release pipeline
+runs it by path with `uv run --locked --no-dev python`.
 
 ## 🕸️ Code graph
 
@@ -126,7 +126,7 @@ homebrew/
 Write the formula of a release from its checksums, from the repository root:
 
 ```bash
-HSCAFFOLD_RELEASE_VERSION=1.2.3 HSCAFFOLD_RELEASE_SUMS=SHA256SUMS uv run --no-project python packaging/homebrew/formula.py
+HSCAFFOLD_RELEASE_VERSION=1.2.3 HSCAFFOLD_RELEASE_SUMS=SHA256SUMS uv run --locked --no-dev python packaging/homebrew/formula.py
 ```
 
 A user installs it from the tap:

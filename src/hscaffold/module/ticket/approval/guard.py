@@ -5,7 +5,7 @@ import hashlib
 from datetime import UTC, datetime
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, Dict, List, Optional
+from typing import ClassVar, List, Optional
 
 # First-party imports
 from hscaffold.core.git.process.process import GitProcess
@@ -16,6 +16,7 @@ from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.config.team.config import TeamConfig
 from hscaffold.model.extension.adapter.git.enums import GitCaller
 from hscaffold.model.module.ticket.approval.enums import ApprovalKind
+from hscaffold.model.module.ticket.approval.holder.holder import RoleHolders
 from hscaffold.model.module.ticket.approval.record.record import ApprovalRecord
 from hscaffold.module.ticket.approval.approver.approver import Approver
 from hscaffold.module.ticket.approval.exception import SEApprovalByAgent, SEApprovalNotNamed
@@ -130,25 +131,27 @@ class ApprovalGuard:
         if team is None:
             self.logger.debug("No team, so no role approves a %s.", kind.value)
             return []
-        named = list(team.approvers.by_kind()[kind.value])
+        named = [role for step in team.approvers.by_kind() if step.kind == kind.value for role in step.roles]
         self.logger.debug("%d roles approve a %s.", len(named), kind.value)
         return named
 
-    def holders(self, kind: ApprovalKind) -> Dict[str, List[str]]:
+    def holders(self, kind: ApprovalKind) -> List[RoleHolders]:
         """List who holds each role that approves a kind.
 
         Args:
             kind (ApprovalKind): The kind of approval.
 
         Returns:
-            Dict[str, List[str]]: Each role mapped to the ids of the active people who hold it.
+            List[RoleHolders]: Each role, in the order of ``roles``, with the ids of the active people who hold it.
         """
         team = self._team()
-        found: Dict[str, List[str]] = {}
-        for role in self.roles(kind):
-            found[role] = (
-                [person.id for person in team.people if person.active and role in person.roles] if team else []
+        people = team.people if team else []
+        found = [
+            RoleHolders.model_validate(
+                {"role": role, "people": [person.id for person in people if person.active and role in person.roles]}
             )
+            for role in self.roles(kind)
+        ]
         self.logger.debug("Found the holders of %d roles.", len(found))
         return found
 
@@ -251,7 +254,7 @@ class ApprovalGuard:
         role = next((name for name in named if name in person.roles), None)
         if role is None:
             holders = self.holders(kind)
-            who = ", ".join(f"{one} ({name})" for name, ids in holders.items() for one in ids)
+            who = ", ".join(f"{one} ({held.role})" for held in holders for one in held.people)
             cause = f"{person.id} holds none of the roles that approve a {kind.value}: {', '.join(named)}."
             self.logger.error("%s holds none of the roles that approve a %s.", person.id, kind.value)
             raise SEApprovalNotNamed(cause, f"Ask one of them: {who}.")

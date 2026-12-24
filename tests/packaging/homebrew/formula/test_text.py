@@ -3,7 +3,7 @@ from __future__ import annotations
 import importlib.util
 from pathlib import Path
 from types import ModuleType
-from typing import Dict, List, Optional, Tuple, Union
+from typing import List, Optional, Tuple, Union
 
 import pytest
 
@@ -64,9 +64,21 @@ class TestHomebrewFormula:
             f"{self.SUM}  {self._name('macos-x86_64')}\n"
         )
         archives = self._formula(self._sums(tmp_path, content)).archives()
-        assert list(archives) == self.PLATFORMS
-        assert archives["linux-x86_64"] == (self._name("linux-x86_64"), self.SUM)
-        assert archives["macos-arm64"] == (self._name("macos-arm64"), self.SUM)
+        assert [archive.platform for archive in archives] == self.PLATFORMS
+        assert [archive.name for archive in archives] == [self._name(platform) for platform in self.PLATFORMS]
+        assert [archive.sha256 for archive in archives] == [self.SUM] * len(self.PLATFORMS)
+
+    def test_each_archive_is_a_homebrew_archive_model(self, tmp_path: Path) -> None:
+        archives = self._formula(self._full_sums(tmp_path)).archives()
+        assert isinstance(archives, list)
+        assert [type(archive).__name__ for archive in archives] == ["HomebrewArchive"] * len(self.PLATFORMS)
+
+    def test_only_the_listed_platforms_are_returned(self, tmp_path: Path) -> None:
+        sums = self._sums(tmp_path, f"{self.SUM}  {self._name('linux-x86_64')}\n")
+        archives = self._formula(sums).archives()
+        assert [(archive.platform, archive.name, archive.sha256) for archive in archives] == [
+            ("linux-x86_64", self._name("linux-x86_64"), self.SUM)
+        ]
 
     @pytest.mark.parametrize(
         "line",
@@ -120,8 +132,11 @@ class TestHomebrewFormula:
         base_url = "https://example.org/dl"
         sums = self._full_sums(tmp_path)
         lines: List[str] = self._formula(sums, base_url=base_url).text().splitlines()
-        archives: Dict[str, Tuple[str, str]] = self._formula(sums).archives()
-        for platform, (name, digest) in archives.items():
+        archives: List[Tuple[str, str, str]] = [
+            (archive.platform, archive.name, archive.sha256) for archive in self._formula(sums).archives()
+        ]
+        assert len(archives) == len(self.PLATFORMS)
+        for platform, name, digest in archives:
             index = lines.index(f'      url "{base_url}/{name}"')
             following = [line for line in lines[index + 1 :] if line.strip()]
             assert following[0].strip() == f'sha256 "{digest}"'

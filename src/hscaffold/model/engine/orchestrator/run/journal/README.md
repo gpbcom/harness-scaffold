@@ -16,8 +16,8 @@
 </p>
 
 > [!NOTE]
-> **Status:** the three models (`JournalTaskState`, `JournalTask` and `RunJournal`), their kebab-case keys and their
-> exceptions exist. The files that read, write and resume the journal are in
+> **Status:** the four models (`JournalTaskState`, `JournalTask`, `RunJournal` and `TaskDigest`), their kebab-case keys
+> and their exceptions exist. The files that read, write and resume the journal are in
 > [`orchestrator/journal/`](../../../../../engine/orchestrator/run/journal/).
 
 ## 📑 Table of contents
@@ -82,6 +82,10 @@ classDiagram
         +str handoff
         +str tool
     }
+    class TaskDigest {
+        +str id
+        +str digest
+    }
     class JournalTaskState {
         <<enumeration>>
         PENDING
@@ -92,6 +96,7 @@ classDiagram
         BLOCKED
     }
     RunJournal "1" *-- "many" JournalTask : tasks
+    RunJournal ..> TaskDigest : planned digests
     JournalTask --> JournalTaskState : state
 ```
 
@@ -128,6 +133,10 @@ The provider, model, reasoning and turns of a step are not in this journal: they
 record, as [REQ-T06-18](../../../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-18-each-step-records-its-provider-model-reasoning-and-turns.md)
 sets, and that record belongs to T5.25.
 
+**Digest.** [`TaskDigest`](digest/digest.py) is the digest of one task of a plan, `id` and `digest`, in plan order. The
+orchestrator's `JournalResumePlanner.task_digests` gives one per task, so the list of a plan is a list of models, never a
+dictionary. Its `id` is a non-empty, stripped string, and its `digest` a `sha256:` value like the task's.
+
 **Enum.** [`JournalTaskState`](enums.py) has six states, each a kebab-case value: `pending` (not started), `running`,
 `handed-off` (its patch waits to be integrated), `integrated`, `failed` and `blocked` (it needs something it cannot
 get).
@@ -147,6 +156,8 @@ get).
 | `JournalTask` | `ended` | `Optional[datetime]` | `None` | Timezone-aware, kept in UTC, not before `started` |
 | `JournalTask` | `handoff` | `Optional[str]` | `None` | Stripped and non-empty when given. Its shape as a POSIX path is not checked here |
 | `JournalTask` | `tool` | `Optional[str]` | `None` | Kebab-case name of the tool the task last started on, stripped. Left out when unknown |
+| `TaskDigest` | `id` | `str` | required | Stripped, non-empty |
+| `TaskDigest` | `digest` | `str` | required | `sha256:` and 64 lowercase hexadecimal characters |
 
 **Refusals.** Each refusal derives from `SEInvalidModelException` through its model's base, names the field and the
 value, and says what must hold. The task refusals are in
@@ -172,6 +183,9 @@ value, and says what must hold. The task refusals are in
 | `SEJournalTaskEndedBeforeStarted` | `ended` is earlier than `started` |
 | `SEJournalTaskMissingStarted` | The task is `running` and has no `started` |
 | `SEJournalTaskMissingHandoff` | The task is `handed-off` or `integrated` and has no `handoff` |
+| `SEInvalidTaskDigestException` | Base of the digest's refusals |
+| `SETaskDigestInvalidId` | `id` is no string or is empty |
+| `SETaskDigestInvalidDigest` | `digest` is not a `sha256:` value of 64 lowercase hexadecimal characters |
 
 ## 🕸️ Code graph
 
@@ -194,6 +208,12 @@ journal/
 ├── __init__.py                         # The run journal models package
 ├── enums.py                            # JournalTaskState: the states of one task
 ├── journal.py                          # RunJournal: the ticket, its plan digest, its files and its tasks
+├── digest/                             # One entity: the digest of one planned task
+│   ├── __init__.py                     # Re-exports TaskDigest
+│   ├── digest.py                       # TaskDigest: the id and the digest of one task, in plan order
+│   └── exception/
+│       ├── __init__.py                 # Re-exports the digest's exceptions, sorted in __all__
+│       └── task_digest_exceptions.py   # SEInvalidTaskDigestException and its refusals
 ├── exception/
 │   ├── __init__.py                     # Re-exports the journal's exceptions, sorted in __all__
 │   └── run_journal_exceptions.py       # SEInvalidRunJournalException and its refusals

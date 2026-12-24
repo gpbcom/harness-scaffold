@@ -111,12 +111,20 @@ class TestScopeRender:
         render = self._render(tmp_path, specs, RuleRender())
         files, _ = render.render(self._config())
         raw = render.render_raw(self._config())
-        assert sorted(raw) == [managed.path for managed, _ in files]
+        assert [file.path for file in raw] == [managed.path for managed, _ in files]
 
     def test_the_raw_render_ignores_an_override_that_the_render_merges(self, tmp_path: Path) -> None:
         render = self._render(tmp_path, [self._spec("CLAUDE.md", "greeting.tpl")])
         overrides = tmp_path / "scope" / ".hscaffold" / "overrides"
         overrides.mkdir(parents=True)
         (overrides / "CLAUDE.md").write_bytes(b"mine\n")
-        assert render.render_raw(self._config())["CLAUDE.md"] == "Hello acme-api\n"
+        raw = render.render_raw(self._config())
+        assert [(file.path, file.text) for file in raw] == [("CLAUDE.md", "Hello acme-api\n")]
         assert render.render(self._config())[0][0][1] == b"mine\n"
+
+    def test_each_raw_file_names_the_tool_template_and_kind_it_comes_from(self, tmp_path: Path) -> None:
+        render = self._render(tmp_path, [self._spec("CLAUDE.md", "greeting.tpl")], RuleRender())
+        raw = render.render_raw(self._config())
+        origins = {file.path: (file.tool, file.template, file.kind) for file in raw}
+        assert origins["CLAUDE.md"] == ("claude-code", "greeting.tpl", ManagedFileKind.INSTRUCTIONS)
+        assert origins[".claude/rules/index.md"] == ("claude-code", RuleRender.TEMPLATE_ID, ManagedFileKind.RULE)

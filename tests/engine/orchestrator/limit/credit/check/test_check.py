@@ -180,17 +180,24 @@ class TestCreditCheck:
         grants = self._grants(check, 3)
         wait = check.try_take("anthropic", "t3", self.SHARE)
         assert isinstance(wait, CreditWait)
-        assert check.waiting == {"t3": wait}
+        assert check.waiting == [wait]
+        assert [entry.task for entry in check.waiting] == ["t3"]
         assert wait.summary == "waiting for credit: anthropic, requests per minute spent"
         check.give_back(grants[0])
         check.try_take("anthropic", "t3", self.SHARE)
-        assert "t3" not in check.waiting
+        assert "t3" not in [entry.task for entry in check.waiting]
+
+    def test_waiting_lists_the_tasks_in_the_order_they_first_waited(self, check: CreditCheck) -> None:
+        check.report_rate_limit("anthropic", delay_s=5.0)
+        for task in ("t4", "t3", "t4"):
+            check.try_take("anthropic", task, self.SHARE)
+        assert [entry.task for entry in check.waiting] == ["t4", "t3"]
 
     def test_the_waiting_copy_does_not_change_the_check(self, check: CreditCheck) -> None:
         check.report_rate_limit("anthropic", delay_s=5.0)
         check.try_take("anthropic", "t0", self.SHARE)
         check.waiting.clear()
-        assert "t0" in check.waiting
+        assert [entry.task for entry in check.waiting] == ["t0"]
 
     @pytest.mark.parametrize("delay", [-1.0, float("nan"), float("inf"), True])
     def test_a_bad_delay_is_refused(self, check: CreditCheck, delay: float) -> None:
@@ -225,11 +232,11 @@ class TestCreditCheck:
 
         grant = asyncio.run(take_while_another_gives_back())
         assert grant.share_id
-        assert "t3" not in check.waiting
+        assert "t3" not in [entry.task for entry in check.waiting]
 
     def test_take_times_out_and_clears_the_task_from_waiting(self, check: CreditCheck) -> None:
         for n in range(3):
             check.try_take("anthropic", f"t{n}", self.SHARE)
         with pytest.raises(SECreditTimeoutError):
             asyncio.run(check.take("anthropic", "t3", self.SHARE, timeout_s=0.3))
-        assert "t3" not in check.waiting
+        assert "t3" not in [entry.task for entry in check.waiting]

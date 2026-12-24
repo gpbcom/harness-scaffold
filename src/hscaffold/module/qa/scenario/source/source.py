@@ -3,9 +3,10 @@ from __future__ import annotations
 # Standard library imports
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence
+from typing import List, Optional, Sequence
 
 # First-party imports
+from hscaffold.model.module.qa.scenario.text.text import SpecText
 from hscaffold.module.qa.scenario.exception import SEScenarioSpecUnreadable
 from hscaffold.module.spec.exception import SESpecPageUnreadable
 from hscaffold.module.spec.tree.tree import SpecTree
@@ -87,24 +88,29 @@ class SpecSource:
         self.logger.debug("Found %d specification IDs.", len(found))
         return found
 
-    def texts(self, spec_ids: Sequence[str]) -> Dict[str, str]:
+    def texts(self, spec_ids: Sequence[str]) -> List[SpecText]:
         """Give the text of the pages that carry each ID.
 
         Args:
             spec_ids (Sequence[str]): The IDs.
 
         Returns:
-            Dict[str, str]: The text of each ID that has a page, the pages sorted by relative path and joined with a
-                line break. An ID with no page is left out.
+            List[SpecText]: The text of each ID that has a page, in the order of ``spec_ids``, the pages sorted by
+                relative path and joined with a line break. An ID with no page, or with blank pages only, is left out.
 
         Raises:
             SEScenarioSpecUnreadable: If the folder is missing or is no folder, or a page cannot be read.
         """
         tree = self._read()
-        found: Dict[str, str] = {}
+        found: List[SpecText] = []
         for spec_id in spec_ids:
             holders = sorted(tree.holders(spec_id), key=lambda page: page.relative)
-            if holders:
-                found[spec_id] = "\n".join("\n".join(page.lines) for page in holders)
+            if not holders:
+                continue
+            text = "\n".join("\n".join(page.lines) for page in holders)
+            if not text.strip():
+                self.logger.warning("The pages of %s hold no text, so it is left out.", spec_id)
+                continue
+            found.append(SpecText(spec_id=spec_id, text=text))
         self.logger.debug("Gave the text of %d of %d IDs.", len(found), len(spec_ids))
         return found

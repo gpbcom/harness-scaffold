@@ -109,5 +109,5 @@ class TestReleaseWorkflowSummary:
                 "HSCAFFOLD_NEEDS": "${{ toJSON(needs) }}",
                 "HSCAFFOLD_RUN_JOBS": "jobs.jsonl",
             },
-            "run": "uv run --no-project python packaging/release/summary.py",
+            "run": "uv run --locked --no-dev python packaging/release/summary.py",
         }

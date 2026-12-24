@@ -91,8 +91,8 @@ class OutOfScope:
         found: Set[str] = set()
         for readme in self.tree.readmes():
             for start, end in self._sections(readme):
-                for line, ids in self.graph.citations(readme).items():
-                    if start < line < end:
-                        found.update(ids)
+                for cited in self.graph.citations(readme):
+                    if start < cited.line < end:
+                        found.update(cited.spec_ids)
         self.logger.debug("Found %d IDs out of scope.", len(found))
         return found

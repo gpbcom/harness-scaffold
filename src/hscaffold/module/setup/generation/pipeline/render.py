@@ -16,10 +16,10 @@ from hscaffold.engine.managed.file.template.template import TemplateRenderer
 from hscaffold.extension.adapter.lookup.lookup import AdapterLookup
 from hscaffold.extension.pack.pack import LanguagePack
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
-from hscaffold.model.core.file.enums import ManagedFileKind
 from hscaffold.model.extension.adapter.git.degradation.degradation import Degradation
 from hscaffold.model.extension.adapter.git.pipeline.file.file import PipelineFile
 from hscaffold.model.extension.pack.ci.step.step import CiStep
+from hscaffold.model.module.setup.generation.raw.file.file import RawFile
 from hscaffold.module.board.release.document.document import ReleaseDocuments
 from hscaffold.module.setup.generation.pack.set import PackSet
 from hscaffold.module.setup.generation.pipeline.project.project import ProjectJobRender
@@ -378,30 +378,28 @@ class PipelineRender:
         Returns:
             List[str]: The sorted paths, empty on a degradation or when no pack gives a CI step.
         """
-        texts, _ = self.render(config)
-        self.logger.debug("Found %d pipeline paths.", len(texts))
-        return sorted(texts)
+        paths = sorted(file.path for file in self.render(config))
+        self.logger.debug("Found %d pipeline paths.", len(paths))
+        return paths
 
-    def render(self, config: HarnessConfig) -> Tuple[Dict[str, str], Dict[str, Tuple[str, str, ManagedFileKind]]]:
+    def render(self, config: HarnessConfig) -> List[RawFile]:
         """Render the pipeline files, before any override.
 
         Args:
             config (HarnessConfig): The validated ``harness.yaml``.
 
         Returns:
-            Tuple[Dict[str, str], Dict[str, Tuple[str, str, ManagedFileKind]]]: The text of each path, and its host
-            id, template id and kind. Both are empty on a degradation or when no pack gives a CI step.
+            List[RawFile]: One per pipeline file in the adapter's order, its tool the Git host id. Empty on a
+            degradation or when no pack gives a CI step.
         """
-        texts: Dict[str, str] = {}
-        origins: Dict[str, Tuple[str, str, ManagedFileKind]] = {}
+        rendered: List[RawFile] = []
         files, folder, host = self._files(config)
-        if not files:
-            return texts, origins
         for file in files:
             parts = (folder / file.template).parent
             jobs = self._jobs(config, parts)
             if not jobs:
-                return {}, {}
+                self.logger.debug("No pack gives a CI step, so there is no pipeline.")
+                return []
             jobs.extend(self._project_jobs(config, parts))
             release = self._release(config, parts, self._job_ids(jobs))
             rebase = self._rebase(config, parts)
@@ -414,10 +412,17 @@ class PipelineRender:
                 "release": release,
             }
             text = self._fill(folder / file.template, values) + "\n"
-            texts[file.path] = TextFile().normalise(text)
-            origins[file.path] = (host, file.template, file.kind)
+            rendered.append(
+                RawFile(
+                    path=file.path,
+                    text=TextFile().normalise(text),
+                    tool=host,
+                    template=file.template,
+                    kind=file.kind,
+                )
+            )
             self.logger.debug("Rendered %s.", file.path)
-        return texts, origins
+        return rendered
 
     def rebase_lack(self, config: HarnessConfig) -> Optional[Degradation]:
         """Say what the host lacks to rebase the open pull requests after a merge (REQ-T03-06).

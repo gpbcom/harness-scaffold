@@ -431,8 +431,8 @@ class Upgrade(LifecycleFlow):
         manifest = self._read_manifest(root)
         renderer = ScopeRender(root, scope, self.lookup)
         files, overrides = renderer.render(config, self.scope)
-        raw = renderer.render_raw(config, self.scope)
-        folder = OverrideFolder(root, comment_styles=renderer.packs.comment_styles(config))
+        raw = {file.path: file.text for file in renderer.render_raw(config, self.scope)}
+        folder = renderer.packs.overrides(config, root)
         preview = UpgradeDiff(root).compare(scope, files, overrides, manifest, self.engine_version)
         files, offered, preview = self._offered(root, scope, files, overrides, raw, manifest, preview, folder)
         self.screen.display(preview)

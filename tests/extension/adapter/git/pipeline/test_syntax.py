@@ -49,7 +49,7 @@ class TestPipelineSyntax:
     @pytest.mark.parametrize("host", HOSTS)
     @pytest.mark.parametrize("languages", LANGUAGES)
     def test_the_rendered_pipeline_has_no_schema_problem(self, host: str, languages: List[Language]) -> None:
-        texts, _ = PipelineRender().render(config_of(host, languages))
+        texts = {file.path: file.text for file in PipelineRender().render(config_of(host, languages))}
 
         assert len(texts) == 1
         for text in texts.values():
@@ -59,7 +59,7 @@ class TestPipelineSyntax:
     @pytest.mark.parametrize("languages", LANGUAGES)
     def test_every_ci_command_of_every_pack_is_in_the_pipeline(self, host: str, languages: List[Language]) -> None:
         config = config_of(host, languages)
-        (text,) = PipelineRender().render(config)[0].values()
+        (text,) = [file.text for file in PipelineRender().render(config)]
 
         for pack in PackSet().packs(config):
             steps = pack.ci_steps(config)
@@ -75,5 +75,5 @@ class TestPipelineSyntax:
     def test_plain_renders_nothing(self) -> None:
         config = config_of("plain", ["python"])
 
-        assert PipelineRender().render(config) == ({}, {})
+        assert PipelineRender().render(config) == []
         assert PipelineRender().paths(config) == []

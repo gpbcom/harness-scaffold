@@ -17,7 +17,7 @@ from hscaffold.core.exception.enums import ExitCode
 from hscaffold.extension.adapter.ai.hook import HookMapping
 from hscaffold.extension.registry.registry import Registry
 from hscaffold.model.extension.adapter.ai.enums import AdapterCapability
-from hscaffold.model.extension.adapter.ai.exception import SEAdapterHookEventUnreadable
+from hscaffold.model.extension.adapter.ai.exception import SEAdapterError, SEAdapterHookEventUnreadable
 from hscaffold.model.extension.adapter.ai.hook.wiring.wiring import HookWiring
 from hscaffold.model.extension.adapter.ai.lack.lack import Lack
 from hscaffold.model.extension.registry.enums import RegistryKind
@@ -221,10 +221,12 @@ class HookContract:
         self._require(
             mapping, mapping.CONTRACT_VERSION == "1", f"its contract version is {mapping.CONTRACT_VERSION!r}."
         )
-        events = mapping.hook_events()
-        self._require(mapping, list(events) == list(HookName), f"hook_events() covers {list(events)}.")
         lacks: List[Lack] = []
-        for name, entry in events.items():
+        for name in HookName:
+            try:
+                entry = mapping.hook_event(name)
+            except SEAdapterError:
+                self._fail(mapping, f"{name.value} is neither wired nor lacking.")
             if isinstance(entry, HookWiring):
                 wanted = mapping.WIRINGS.get(name)
                 self._require(

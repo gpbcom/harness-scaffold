@@ -1,0 +1,25 @@
+from __future__ import annotations
+
+from reading.reading import ReadingList
+
+
+class TestReadingList:
+    def test_a_new_list_has_nothing_to_read(self) -> None:
+        assert ReadingList().unread() == []
+
+    def test_an_added_title_is_unread(self) -> None:
+        reading = ReadingList()
+
+        reading.add("Emma")
+        reading.add("Dracula")
+
+        assert sorted(reading.unread()) == ["Dracula", "Emma"]
+
+    def test_a_title_marked_as_read_is_no_longer_unread(self) -> None:
+        reading = ReadingList()
+        reading.add("Emma")
+        reading.add("Dracula")
+
+        reading.mark_read("Emma")
+
+        assert reading.unread() == ["Dracula"]

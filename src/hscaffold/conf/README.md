@@ -34,8 +34,9 @@
 time from its own folder, beside [`core/config/`](../core/config/README.md), which holds the reader of `app.yaml`. Three
 kinds of file sit in it:
 
-- [`app.yaml`](app.yaml), one top-level section per catalogue that the engine reads, given on demand by `AppConfigFile` one section at a time, so that
-  no YAML file is read from a Python module;
+- [`app.yaml`](app.yaml), one top-level section per catalogue, given on demand by `AppConfigFile` one section at a time, so that
+  no YAML file is read from a Python module. The engine reads most of them; the `head-to-head` section is read by the test-side
+  catalog of the benchmark, and by no engine module;
 - [`logger.yaml`](logger.yaml), the logging: the console on stderr and a rotating file in the user's log folder;
 - [`templates/`](templates/), every shipped template, in one folder per owner: the pack or the adapter that renders it.
 
@@ -115,11 +116,14 @@ its own section. The sections, and the code that reads each one:
 | `spec-wording` | The settings of the wording and measure checks of a specification change: the requirement kinds, the statement heading, the scenario headings, the empty bodies, the requirement words, the placeholders, the vague words, the quality words and the statement length limit ([UC-F4-08](../../../docs/specs/02-functional/f04-specifications/use-cases/uc-f4-08-check-the-wording-and-terminology-of-a-change.md)) | [`module/spec/wording/catalog/catalog.py`](../module/spec/wording/catalog/catalog.py), validated by [`model/module/spec/wording/catalog/catalog.py`](../model/module/spec/wording/catalog/catalog.py) |
 | `workflow-pack` | The shipped workflow packs, one entry per pack: its `name`, its `version`, the `engine` range it runs on and its `steps`, each step a kind, an agent kind, a tier, a reasoning level and its limits. The `default` pack is today's run of a ticket ([D43](../../../docs/specs/06-decisions/technical/d43-workflows-as-provider-neutral-data.md), [D47](../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)). A pack names no provider, tool or model ([BR-F5-13](../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-13-a-workflow-pack-names-no-provider-tool-or-model.md)) | [`module/engine/orchestrator/pack/`](../module/engine/orchestrator/pack/) |
 | `document-icons` | The icon list of every specification page, index, written template and the home page's legend: one entry per icon, with its `name`, its `group` (`state`, `kind`, `section` or `navigation`), its `icon` and the `words` its legend gives. The `{{icon:<name>}}`, `{{badge:<name>}}` and `{{legend:icon}}` placeholders are filled from it, as [REQ-T07-09](../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-09-every-generated-document-takes-its-icons-from-one-list.md) and [D53](../../../docs/specs/06-decisions/product/d53-one-rich-icon-list-for-every-specification-and-ticket-document.md) require | [`module/document/icon/icon.py`](../module/document/icon/icon.py) and [`module/document/legend/legend.py`](../module/document/legend/legend.py) |
+| `head-to-head` | The samples, steps, measures, model measures, checks, tracked facts and criteria of the head-to-head against BMAD and OpenSpec, with the minutes of one intervention (`samples`, `steps`, `measures`, `model-measures`, `checks`, `tracked`, `minutes-per-intervention`, `criteria`). Each criterion has an `id`, a `title`, a `measure`, a `better` direction, a `next-step` and a `nobody-wins` flag ([REQ-T11-06](../../../docs/specs/03-technical/t11-documentation/requirements/req-t11-06-the-head-to-head-against-bmad-and-openspec.md), [D46](../../../docs/specs/06-decisions/vision/d46-scope-of-v2-and-the-head-to-head.md)) | [`tests/e2e/benchmark/catalog/catalog.py`](../../../tests/e2e/benchmark/catalog/catalog.py), a test-side reader and not an engine module ([D47](../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)) |
 
 The `spec-wording` section holds data, never code: the quality words that need a measure are listed there, as the
 [quality requirement rule](../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-09-a-quality-requirement-gives-its-measure-and-its-target.md)
 asks, and a word is changed in `app.yaml`, not in Python. A check that finds a fault only asks a question, and none refuses
 or rewrites, as [D47](../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md) requires.
+
+The `head-to-head` section is data for the benchmark only: the engine's behaviour does not change with it, as [D47](../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md) requires. The maintainer may add criteria rows to its `criteria` list, and each row is read as it stands, with no change to the engine.
 | `qa-runner` | The settings of the isolated QA runner, one key each (see below) | [`module/qa/runner/settings/settings.py`](../module/qa/runner/settings/settings.py) |
 The `qa-runner` section is read by `RunnerSettingsSection`, which validates it into `RunnerSettings`. Its keys are:
 | Key | Holds |
@@ -432,7 +436,7 @@ host that has a pipeline must carry all four parts under `pipeline/project/`, an
 ```text
 src/hscaffold/conf/
 ├── README.md              # This page
-├── app.yaml               # The catalogues of the engine, one top-level section each
+├── app.yaml               # The catalogues of the engine and of the head-to-head, one top-level section each
 ├── logger.yaml            # The logging: the console on stderr and a rotating file
 └── templates/             # Every shipped template, one folder per owner
     ├── adapter/           # The AI coding tools (ai/<tool>/, and ai/common/ for the common layer) and the Git hosts (git/<host>/)

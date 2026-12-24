@@ -1,0 +1,9 @@
+- id: length-of-a-category
+  kind: contradictions
+  marker: up to 40 characters
+- id: amount-entry-or-transaction
+  kind: terminology-drift
+  marker: Each transaction keeps the day
+- id: meaning-of-balance
+  kind: corpus-meaning
+  marker: the balance is what came in during the month

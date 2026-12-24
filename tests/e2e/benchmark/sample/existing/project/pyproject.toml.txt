@@ -1,0 +1,13 @@
+[project]
+name = "ledger"
+version = "0.1.0"
+description = "A small ledger of amounts, kept in cents."
+requires-python = ">=3.11"
+dependencies = []
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["test"]

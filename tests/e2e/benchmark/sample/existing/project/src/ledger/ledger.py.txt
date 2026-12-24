@@ -1,0 +1,32 @@
+"""A small ledger of amounts, kept in memory."""
+
+from __future__ import annotations
+
+from datetime import date
+from typing import List, Tuple
+
+
+class Ledger:
+    """Keeps amounts in cents, each with its category and its day."""
+
+    def __init__(self) -> None:
+        """Start an empty ledger."""
+        self.entries: List[Tuple[int, str, date]] = []
+
+    def add(self, amount_cents: int, category: str, day: date) -> None:
+        """Add one amount.
+
+        Args:
+            amount_cents (int): The amount in whole cents, negative for a refund or a correction.
+            category (str): What the amount is for.
+            day (date): The day it was made.
+        """
+        self.entries.append((amount_cents, category, day))
+
+    def total(self) -> int:
+        """Sum every amount.
+
+        Returns:
+            int: The sum in cents, 0 for an empty ledger.
+        """
+        return sum(amount_cents for amount_cents, _, _ in self.entries)

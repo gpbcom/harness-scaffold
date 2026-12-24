@@ -1,0 +1,18 @@
+from __future__ import annotations
+
+from datetime import date
+
+from ledger.ledger import Ledger
+
+
+class TestLedger:
+    def test_an_empty_ledger_totals_nothing(self) -> None:
+        assert Ledger().total() == 0
+
+    def test_the_total_sums_every_amount(self) -> None:
+        ledger = Ledger()
+
+        ledger.add(1250, "food", date(2026, 3, 4))
+        ledger.add(-250, "food", date(2026, 4, 5))
+
+        assert ledger.total() == 1000

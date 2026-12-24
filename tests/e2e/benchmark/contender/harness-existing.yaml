@@ -1,0 +1,24 @@
+# Applied by `hscaffold upgrade` to the existing sample: the Python pack (T3.28) and Claude Code.
+# It is the file of the new sample but for the project's name and description.
+project:
+  name: ledger
+  description: A ledger that keeps the amounts of its owner
+languages:
+  - python
+git:
+  host: github
+  main-branch: main
+  development-branch: develop
+project-management:
+  tool: none
+ai-tools:
+  - id: claude-code
+    scope: project
+modules:
+  tickets: true
+  specs: true
+  board: true
+  rules: true
+  qa: false
+specs:
+  change-format: delta

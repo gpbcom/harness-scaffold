@@ -1,0 +1,25 @@
+from __future__ import annotations
+
+from datetime import date
+
+from ledger.ledger import Ledger
+
+
+class TestMonthlyTotal:
+    def test_only_the_amounts_of_the_month_are_summed(self) -> None:
+        ledger = Ledger()
+        ledger.add(1200, "food", date(2026, 3, 1))
+        ledger.add(-200, "food", date(2026, 3, 31))
+        ledger.add(500, "rent", date(2026, 4, 1))
+
+        assert ledger.monthly_total(2026, 3) == 1000
+
+    def test_the_same_month_of_another_year_is_left_out(self) -> None:
+        ledger = Ledger()
+        ledger.add(700, "travel", date(2025, 3, 10))
+        ledger.add(300, "travel", date(2026, 3, 10))
+
+        assert ledger.monthly_total(2026, 3) == 300
+
+    def test_a_month_with_no_amount_comes_to_nothing(self) -> None:
+        assert Ledger().monthly_total(2026, 1) == 0

@@ -1,0 +1,322 @@
+# The engine's own plan: only the installed {engine} script, checked against its --help, never the source tree.
+requires:
+- claude
+- git
+- python3
+version:
+- '{engine}'
+- --version
+steps:
+  install:
+    new:
+    - kind: command
+      run:
+      - '{engine}'
+      - --version
+      interventions: 0
+    existing:
+    - kind: command
+      run:
+      - '{engine}'
+      - --version
+      interventions: 0
+  set-up:
+    new:
+    - kind: command
+      run:
+      - mv
+      - '{project}/BRIEF.md'
+      - '{project}.brief'
+      interventions: 0
+    - kind: command
+      run:
+      - cp
+      - '{plan}/harness.yaml'
+      - '{project}/harness.yaml'
+      interventions: 0
+    # init runs the AI tool (claude --version), so it is an agent call whose usage the log holds.
+    - kind: agent
+      run:
+      - '{engine}'
+      - init
+      - --config
+      - '{project}/harness.yaml'
+      interventions: 0
+    - kind: command
+      run:
+      - mv
+      - '{project}.brief'
+      - '{project}/BRIEF.md'
+      interventions: 0
+    existing:
+    # adopt stops on a project without a harness.yaml, so the replayed one is copied in and applied by upgrade.
+    - kind: command
+      run:
+      - cp
+      - '{plan}/harness-existing.yaml'
+      - '{project}/harness.yaml'
+      interventions: 0
+    - kind: agent
+      run:
+      - '{engine}'
+      - upgrade
+      - --yes
+      interventions: 1
+  specify:
+    new:
+    - kind: command
+      run:
+      - '{engine}'
+      - spec
+      - init
+      - --yes
+      interventions: 0
+    - kind: agent
+      run:
+      - claude
+      - -p
+      - 'Write the specifications of this brief as pages under docs/specs, and one roadmap phase page under docs/specs/00-vision/roadmap/phases
+        with one ticket, T1.01, that delivers the whole brief. Brief: {brief}'
+      - --output-format
+      - json
+      interventions: 0
+    - kind: command
+      run:
+      - '{engine}'
+      - spec
+      - change
+      - new
+      - T1.01
+      interventions: 0
+    - kind: command
+      run:
+      - '{engine}'
+      - spec
+      - change
+      - check
+      - T1.01
+      interventions: 0
+    - kind: command
+      run:
+      - '{engine}'
+      - spec
+      - check
+      interventions: 0
+    existing:
+    - kind: command
+      run:
+      - '{engine}'
+      - spec
+      - init
+      - --yes
+      interventions: 0
+    - kind: agent
+      run:
+      - claude
+      - -p
+      - 'Write the specifications of this brief as pages under docs/specs, and one roadmap phase page under docs/specs/00-vision/roadmap/phases
+        with one ticket, T1.01, that delivers the whole brief. Brief: {brief}'
+      - --output-format
+      - json
+      interventions: 0
+    - kind: command
+      run:
+      - '{engine}'
+      - spec
+      - change
+      - new
+      - T1.01
+      interventions: 0
+    - kind: command
+      run:
+      - '{engine}'
+      - spec
+      - change
+      - check
+      - T1.01
+      interventions: 0
+    - kind: command
+      run:
+      - '{engine}'
+      - spec
+      - check
+      interventions: 0
+  plan:
+    new:
+    - kind: agent
+      run:
+      - '{engine}'
+      - ticket
+      - open
+      - T1.01
+      interventions: 0
+    - kind: agent
+      run:
+      - '{engine}'
+      - ticket
+      - plan
+      - --workflow
+      - quick
+      - T1.01
+      interventions: 0
+    - kind: agent
+      run:
+      - '{engine}'
+      - ticket
+      - approve
+      - T1.01
+      interventions: 1
+    existing:
+    - kind: agent
+      run:
+      - '{engine}'
+      - ticket
+      - open
+      - T1.01
+      interventions: 0
+    - kind: agent
+      run:
+      - '{engine}'
+      - ticket
+      - plan
+      - --workflow
+      - quick
+      - T1.01
+      interventions: 0
+    - kind: agent
+      run:
+      - '{engine}'
+      - ticket
+      - approve
+      - T1.01
+      interventions: 1
+  build:
+    new:
+    - kind: agent
+      run:
+      - '{engine}'
+      - ticket
+      - run
+      - T1.01
+      interventions: 0
+    existing:
+    - kind: agent
+      run:
+      - '{engine}'
+      - ticket
+      - run
+      - T1.01
+      interventions: 0
+  review:
+    new:
+    - kind: agent
+      run:
+      - '{engine}'
+      - ticket
+      - run
+      - T1.01
+      interventions: 0
+    existing:
+    - kind: agent
+      run:
+      - '{engine}'
+      - ticket
+      - run
+      - T1.01
+      interventions: 0
+  merge:
+    new:
+    - kind: agent
+      run:
+      - '{engine}'
+      - ticket
+      - run
+      - T1.01
+      interventions: 1
+    existing:
+    - kind: agent
+      run:
+      - '{engine}'
+      - ticket
+      - run
+      - T1.01
+      interventions: 1
+probes:
+  one-commit-per-ticket:
+  - - python3
+    - -c
+    - |
+      import subprocess
+      import sys
+
+      git = ["git", "rev-list"]
+      root = subprocess.check_output(git + ["--max-parents=0", "HEAD"], text=True).split()[0]
+      count = subprocess.check_output(git + ["--count", root + "..HEAD", "--", "src"], text=True).strip()
+      sys.exit(0 if count == "1" else 1)
+  drift-checked-files:
+  - - python3
+    - -c
+    - |
+      import pathlib
+      import subprocess
+      import sys
+
+      check = [sys.argv[1], *sys.argv[2:]]
+      page = pathlib.Path("CLAUDE.md")
+      kept = page.read_bytes()
+      if subprocess.call(check):
+          sys.exit(1)
+      page.write_bytes(kept + b"drift\n")
+      code = subprocess.call(check)
+      page.write_bytes(kept)
+      sys.exit(0 if code else 1)
+    - '{engine}'
+    - doctor
+    - --drift-only
+  spec-ids:
+  - - python3
+    - -c
+    - |
+      import pathlib
+      import subprocess
+      import sys
+
+      check = [sys.argv[1], *sys.argv[2:]]
+      page = pathlib.Path("docs/specs/README.md")
+      kept = page.read_bytes()
+      if subprocess.call(check):
+          sys.exit(1)
+      page.write_bytes(kept + b"[broken](nowhere.md)\n")
+      code = subprocess.call(check)
+      page.write_bytes(kept)
+      sys.exit(0 if code else 1)
+    - '{engine}'
+    - spec
+    - check
+  change-format:
+  - - '{engine}'
+    - spec
+    - change
+    - check
+    - T1.01
+  elicitation:
+  - - python3
+    - -c
+    - |
+      import pathlib
+      import sys
+
+      sys.exit(0 if pathlib.Path(".claude/skills/interview/SKILL.md").is_file() else 1)
+additions:
+- T3.28
+- T3.31
+- T3.33
+- T3.34
+- T3.36
+- T3.37
+- T4.12
+- T5.18
+- T5.21
+- T5.22
+- T5.28
+- T7.11

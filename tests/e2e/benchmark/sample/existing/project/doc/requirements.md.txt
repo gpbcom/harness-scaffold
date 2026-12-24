@@ -1,0 +1,18 @@
+# Requirements of the ledger
+
+## Amounts
+
+- Each entry holds an amount in whole cents. A negative amount is a refund or a correction.
+- Each transaction keeps the day it was made and one category.
+- A record, once added, is never changed.
+
+## Categories
+
+- A category is a short name, such as `food` or `rent`.
+- A category name holds at most 20 characters.
+- Long names, up to 40 characters, must be accepted as they are.
+
+## Totals
+
+- The balance is the sum of every amount the ledger holds, and `total()` returns it.
+- In the monthly review, the balance is what came in during the month, refunds left out.

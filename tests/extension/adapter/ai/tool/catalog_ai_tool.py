@@ -24,6 +24,8 @@ class CatalogAiTool(AiToolAdapter):
         DISPLAY_NAME (ClassVar[str]): ``Catalog Tool``.
         EXECUTABLE (ClassVar[str]): ``catalog-ai-tool``.
         CAPABILITIES (ClassVar[FrozenSet[AdapterCapability]]): Every capability.
+        PROJECT_KINDS (ClassVar[Tuple[FileKind, ...]]): ``instructions`` and ``skill``, so the adapter has a
+            command form, though its one scope holds only the instructions.
         CATALOG_PROVIDER (ClassVar[str]): ``anthropic``.
         REASONING_ARGUMENTS (ClassVar[Tuple[str, ...]]): ``--effort`` and the value.
         TURN_ARGUMENTS (ClassVar[Tuple[str, ...]]): ``--max-turns`` and the value.
@@ -33,6 +35,7 @@ class CatalogAiTool(AiToolAdapter):
     DISPLAY_NAME: ClassVar[str] = "Catalog Tool"
     EXECUTABLE: ClassVar[str] = "catalog-ai-tool"
     CAPABILITIES: ClassVar[FrozenSet[AdapterCapability]] = frozenset(AdapterCapability)
+    PROJECT_KINDS: ClassVar[Tuple[FileKind, ...]] = (FileKind.INSTRUCTIONS, FileKind.SKILL)
     CATALOG_PROVIDER: ClassVar[str] = "anthropic"
     REASONING_ARGUMENTS: ClassVar[Tuple[str, ...]] = ("--effort", "{value}")
     TURN_ARGUMENTS: ClassVar[Tuple[str, ...]] = ("--max-turns", "{value}")

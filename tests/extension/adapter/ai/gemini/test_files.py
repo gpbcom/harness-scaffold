@@ -60,22 +60,24 @@ class TestGeminiAdapterFiles:
             self._spec(FileKind.COMMAND, "commands/ticket-run.toml", "gemini-command-ticket-run"),
         ]
 
-    def test_the_project_files_are_the_nine_of_the_interface(self) -> None:
+    def test_the_project_files_are_the_nine_of_the_interface_then_the_command_skills(self) -> None:
         specs = GeminiAdapter().files(self._config(), AiToolScope.PROJECT)
+        commands = GeminiAdapter().command_files(AiToolScope.PROJECT)
 
-        assert len(specs) == 9
-        assert specs == self._project()
+        assert len(specs) == 9 + len(commands)
+        assert specs == self._project() + commands
 
     def test_only_the_settings_file_belongs_to_one_repository(self) -> None:
         specs = GeminiAdapter().files(self._config(), AiToolScope.PROJECT)
 
         assert [spec.path for spec in specs if spec.repository_only] == [".gemini/settings.json"]
 
-    def test_the_global_files_are_the_eight_of_the_interface(self) -> None:
+    def test_the_global_files_are_the_eight_of_the_interface_then_the_command_skills(self) -> None:
         specs = GeminiAdapter().files(self._config(), AiToolScope.GLOBAL)
+        commands = GeminiAdapter().command_files(AiToolScope.GLOBAL)
 
-        assert len(specs) == 8
-        assert specs == self._global()
+        assert len(specs) == 8 + len(commands)
+        assert specs == self._global() + commands
 
     def test_the_global_files_hold_nothing_of_one_repository(self) -> None:
         specs = GeminiAdapter().files(self._config(), AiToolScope.GLOBAL)

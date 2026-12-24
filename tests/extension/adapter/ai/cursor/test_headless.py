@@ -108,7 +108,7 @@ class TestCursorAdapterHeadless:
         specs = CursorAdapter(executable=missing_executable).files(harness_config, AiToolScope.PROJECT)
         paths = [spec.path for spec in specs]
 
-        assert len(specs) == 17
+        assert len(specs) == 17 + len(CursorAdapter().command_files(AiToolScope.PROJECT))
         assert "AGENTS.md" in paths
         assert any(path.startswith(".cursor/") for path in paths)
         assert any(path.startswith(".grok/") for path in paths)

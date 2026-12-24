@@ -2,7 +2,7 @@ from __future__ import annotations
 
 # Standard library imports
 from logging import Logger, getLogger
-from typing import ClassVar, Dict, FrozenSet, Optional, Tuple
+from typing import ClassVar, Dict, FrozenSet, List, Optional, Tuple
 
 # First-party imports
 from hscaffold.core.instruction.reader import InstructionReader
@@ -14,6 +14,7 @@ from hscaffold.extension.adapter.ai.hook import HookMapping
 from hscaffold.extension.adapter.ai.layout import RuleLayout
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.model.core.config.ai.tool.enums import AiToolScope
+from hscaffold.model.core.skill.command.command import HarnessCommand
 from hscaffold.model.extension.adapter.ai.enums import AdapterCapability, FileKind
 from hscaffold.model.extension.adapter.ai.headless.command.command import HeadlessCommand
 from hscaffold.model.extension.adapter.ai.run.request.request import AgentRequest
@@ -55,6 +56,8 @@ class CursorAdapter(AiToolAdapter[CursorOutputReader]):
         - The ``cursor`` catalogue holds one model for every tier and no reasoning setting, and the command line has
           no option for a reasoning level or a turn limit, so the base reports both as lacks.
         - No folder exception and no file managed key by key.
+        - Cursor and Grok Build are both served (Q14 open), so the skill of each harness command has two copies,
+          ``cursor-<name>`` below ``.cursor/skills`` and ``grok-<name>`` below ``.grok/skills``.
         - The headless command line, ``grok -p`` with the prompt on stdin, is Proposed until Q9 is answered.
     """
 
@@ -183,7 +186,9 @@ class CursorAdapter(AiToolAdapter[CursorOutputReader]):
             scope (ScopeSpec): The scope the file is for.
 
         Returns:
-            str: The path of ``PATHS``, or the editor's path of the kind for a name it does not list.
+            str: The path of ``PATHS``, or for a name it does not list, the editor's path of the kind. A skill
+                named ``cursor-<name>`` or ``grok-<name>`` goes to the folder ``<name>`` of the editor or of the
+                command line.
 
         Raises:
             SEAdapterKindUnsupported: When Cursor has no file of that kind.
@@ -200,7 +205,12 @@ class CursorAdapter(AiToolAdapter[CursorOutputReader]):
             case FileKind.AGENT:
                 path = f"{self.EDITOR_FOLDER}/agents/{name}.md"
             case FileKind.SKILL:
-                path = f"{self.EDITOR_FOLDER}/skills/{name}/SKILL.md"
+                folder = self.EDITOR_FOLDER
+                skill = name.removeprefix("cursor-")
+                if name.startswith("grok-"):
+                    folder = self.COMMAND_LINE_FOLDER
+                    skill = name.removeprefix("grok-")
+                path = f"{folder}/skills/{skill}/SKILL.md"
             case FileKind.COMMAND:
                 path = f"{self.EDITOR_FOLDER}/commands/{name}.md"
             case FileKind.HOOK:
@@ -211,6 +221,18 @@ class CursorAdapter(AiToolAdapter[CursorOutputReader]):
                 raise self._unsupported(kind, scope)
         self.logger.debug("Cursor path of %s %s is %s.", kind.value, name, path)
         return path
+
+    def _command_names(self, command: HarnessCommand) -> List[str]:
+        """Give the file names of the copies of the skill of one command.
+
+        Args:
+            command (HarnessCommand): The command.
+
+        Returns:
+            List[str]: ``cursor-<name>`` for Cursor, then ``grok-<name>`` for Grok Build.
+        """
+        self.logger.debug("Cursor holds two copies of the skill of %s.", command.name)
+        return [f"cursor-{command.name}", f"grok-{command.name}"]
 
     def _headless_command(self, executable: str, request: AgentRequest, model: str) -> HeadlessCommand:
         """Build the command of one headless run, ``grok -p`` with the prompt on stdin.

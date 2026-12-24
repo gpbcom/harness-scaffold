@@ -41,9 +41,9 @@ class TestCursorAdapterFiles:
         return [
             FileSpec(kind=kind, path=path, template=template, template_version="1", repository_only=repository_only)
             for kind, path, template, repository_only in self.ROWS
-        ]
+        ] + CursorAdapter().command_files(AiToolScope.PROJECT)
 
-    def test_the_seventeen_files_are_listed_in_order(self, harness_config: HarnessConfig) -> None:
+    def test_the_files_and_command_skills_are_listed_in_order(self, harness_config: HarnessConfig) -> None:
         assert CursorAdapter().files(harness_config, AiToolScope.PROJECT) == self._expected()
 
     @pytest.mark.parametrize(

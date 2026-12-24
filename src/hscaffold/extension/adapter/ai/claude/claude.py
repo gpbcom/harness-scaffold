@@ -73,6 +73,7 @@ class ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader]):
     Notes:
         - ``instruction_reader`` gives the ``ClaudeCodeInstructionReader``, which follows the ``@path`` includes.
         - Claude Code lacks nothing, so ``LACKS`` stays empty.
+        - Each harness command a person runs is a skill, rendered at ``.claude/skills/<name>/SKILL.md``.
     """
 
     ID: ClassVar[str] = "claude-code"
@@ -332,10 +333,13 @@ class ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader]):
         return ClaudeCodeHookMapping()
 
     def templates(self) -> List[Template]:
-        """List the templates of the adapter, sorted by id.
+        """List the templates of the adapter, sorted by id, then those of the command skills.
 
         Returns:
-            List[Template]: One template per file of the templates folder.
+            List[Template]: One template per file of the templates folder, then one per harness command skill.
+
+        Raises:
+            SESkillCatalogInvalid: When the catalogue of the harness commands is invalid.
         """
         folder = self._templates_folder()
         paths: Dict[str, str] = {
@@ -354,6 +358,7 @@ class ClaudeCodeAdapter(AiToolAdapter[ClaudeCodeOutputReader]):
             for key, value in paths.items()
         ]
         found.sort(key=lambda template: template.id)
+        found.extend(self.command_templates())
         self.logger.debug("Claude Code holds %d templates.", len(found))
         return found
 

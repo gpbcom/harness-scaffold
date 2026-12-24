@@ -8184,3 +8184,108 @@ head-to-head:
       better: higher
       next-step: Add the wording rule or the plan question that finds each ambiguity the run missed
       nobody-wins: false
+
+# The commands of the harness, each a skill of every AI coding tool or a terminal command (REQ-T13-10, D40).
+harness-commands:
+  - name: tickets-open
+    words: [ticket, open]
+    arguments: ""
+    kind: person
+    confirms: false
+    summary: "Write the TICKET.md of a ticket of the roadmap."
+  - name: tickets-plan
+    words: [ticket, plan]
+    arguments: ""
+    kind: person
+    confirms: true
+    summary: "Write the PLAN.md of a ticket as a task graph, awaiting approval."
+  - name: tickets-approve
+    words: [ticket, approve]
+    arguments: "<refs>"
+    kind: person
+    confirms: true
+    summary: "Approve the plans of a group of tickets after one question, so that they can run."
+  - name: tickets-run
+    words: [ticket, run]
+    arguments: ""
+    kind: person
+    confirms: true
+    summary: "Run the approved plan of a ticket wave by wave and leave its files uncommitted."
+  - name: board-show
+    words: [board]
+    arguments: ""
+    kind: person
+    confirms: false
+    summary: "Show the board, per phase, each ticket under its column, with its worktree and pull request."
+  - name: board-create
+    words: [board, create]
+    arguments: ""
+    kind: person
+    confirms: false
+    summary: "Create the board of the roadmap on the project-management tool, each item once."
+  - name: board-publish
+    words: [board, publish]
+    arguments: ""
+    kind: person
+    confirms: false
+    summary: "Push the current branch and open its pull request with the automerge label."
+  - name: board-branches
+    words: [board, branches]
+    arguments: ""
+    kind: person
+    confirms: false
+    summary: "Print the verdict of every branch, local and on the host."
+  - name: board-prune
+    words: [board, prune]
+    arguments: ""
+    kind: person
+    confirms: false
+    summary: "Delete the branches whose verdict allows it, after a backup bundle."
+  - name: board-release
+    words: [release]
+    arguments: "[<version>]"
+    kind: person
+    confirms: true
+    summary: "Release a version by starting the release job on the host, which writes and merges the release."
+  - name: claim-take
+    words: [claim, take]
+    arguments: "<tickets>"
+    kind: person
+    confirms: false
+    summary: "Claim tickets for yourself."
+  - name: claim-handover
+    words: [claim, handover]
+    arguments: "<ticket> --to <person>"
+    kind: person
+    confirms: false
+    summary: "Hand a ticket you hold over to another person."
+  - name: claim-release
+    words: [claim, release]
+    arguments: "<ticket>"
+    kind: person
+    confirms: false
+    summary: "Release a ticket you hold."
+  - name: claim-idle
+    words: [claim, idle]
+    arguments: ""
+    kind: person
+    confirms: false
+    summary: "Release the claims left idle for too long."
+  - name: init
+    words: [init]
+    arguments: ""
+    kind: terminal
+    confirms: false
+    summary: "Set up the harness and the skeleton of a new project."
+  - name: adopt
+    words: [adopt]
+    arguments: ""
+    kind: terminal
+    confirms: false
+    summary: "Scan an existing project and adopt it into the harness."
+  - name: install
+    words: []
+    arguments: ""
+    kind: terminal
+    confirms: false
+    summary: "Install the hscaffold command line on this machine."

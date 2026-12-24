@@ -41,4 +41,4 @@ class TestHeadlessUnavailable:
 
         files = adapter.files(harness_config, AiToolScope.PROJECT)
 
-        assert len(files) == self.CURSOR_FILES
+        assert len(files) == self.CURSOR_FILES + len(adapter.command_files(AiToolScope.PROJECT))

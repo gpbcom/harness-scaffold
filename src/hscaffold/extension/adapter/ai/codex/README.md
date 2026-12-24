@@ -97,7 +97,9 @@ The rules go into `AGENTS.md`. [`rule/layout.py`](rule/layout.py) names that pat
    kinds of file it holds: instructions, agents, skills, permissions, hooks and rules, in
    [`codex.py`](codex.py).
 2. **It lists the files of the scope.** `_entries()` gives one template id and one template file for each file: the
-   instruction file, one agent per name of `AGENT_TIERS`, four skills, the configuration, the hooks and the rules.
+   instruction file, one agent per name of `AGENT_TIERS`, four skills, the configuration, the hooks and the rules, then
+   one skill per person command (`_templates()` appends `command_templates()`, from the shared folder
+   [`conf/templates/adapter/ai/command/`](../../../../conf/templates/adapter/ai/command/)).
    `_target_path()` turns each kind into its path, so the adapter never writes a file itself.
 3. **The templates are read in place.** `templates()` returns the template of each file from the
    [`conf/templates/adapter/ai/codex/`](../../../../conf/templates/adapter/ai/codex/) folder, at version `TEMPLATE_VERSION`.
@@ -155,7 +157,7 @@ The values of the levels are the catalogue's, as the owner confirms them.
 
 | Capability | Lack | Replacement |
 | --- | --- | --- |
-| Commands | Codex has no custom commands | Each command is a skill in `.agents/skills/` |
+| Commands | Codex has no custom commands | Each person command is a skill in `.agents/skills/<name>/SKILL.md` |
 | Structured output | Codex returns text only | A JSON object read from the last agent message |
 | Tool limits | Codex cannot limit the tools of one agent | The read-only or workspace-write sandbox, the checks at hand-back and the Git hooks |
 | Turn limit | The adapter passes no turn limit to `codex exec` | The engine's time limit, the `timeout_s` of the request, stands in for the turns |
@@ -210,6 +212,7 @@ the rules file. Codex declares no global scope, so nothing is written outside th
 | [`skills/release/SKILL.md`](../../../../conf/templates/adapter/ai/codex/skills/release/SKILL.md) | Skill | `.agents/skills/release/SKILL.md` | A front matter and one sentence: a placeholder to prepare a release |
 | [`skills/interview/SKILL.md`](../../../../conf/templates/adapter/ai/codex/skills/interview/SKILL.md) | Skill | `.agents/skills/interview/SKILL.md` | The requirements interview of the project, one topic after another: one question at a time with two to four options, the recommended one first; without structured questions the options are numbered, `0` for a free answer, with `later`, `not applicable` and `back` accepted; only the person answers; each answer is written at once, with the person's name and the date, to `docs/INTERVIEW.md`; the generation of the specifications is never started |
 | [`skills/rule-add/SKILL.md`](../../../../conf/templates/adapter/ai/codex/skills/rule-add/SKILL.md) | Skill | `.agents/skills/rule-add/SKILL.md` | The front matter, and the steps that add a rule from the chat: the draft is proved with `hscaffold rule add` on a broken and a clean example, and the person approves it before `hscaffold upgrade` renders it for each tool |
+| [`command/<name>.md`](../../../../conf/templates/adapter/ai/command/) (14, shared) | Skill | `.agents/skills/<name>/SKILL.md` | The person command's skill: its front matter, and the one command line `hscaffold <words> <arguments>` it runs, with the arguments passed through and the output shown in the chat ([REQ-T13-10](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-10-every-harness-command-is-a-skill-of-each-ai-coding-tool.md)) |
 
 The 13 agents, with the `model` each template names (the `openai` catalogue gives the same models to the tiers):
 

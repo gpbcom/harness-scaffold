@@ -84,16 +84,17 @@ class TestClaudeCodeAdapterFiles:
                 repository_only=True,
             )
         )
-        return specs
+        return specs + ClaudeCodeAdapter().command_files(AiToolScope.PROJECT)
 
     def test_the_project_files_are_exactly_those_of_the_interface(self, harness_config: HarnessConfig) -> None:
         assert ClaudeCodeAdapter().files(harness_config, AiToolScope.PROJECT) == self._expected_project()
 
-    def test_the_global_files_are_the_agents_then_the_skills(self, harness_config: HarnessConfig) -> None:
+    def test_the_global_files_end_with_the_command_skills(self, harness_config: HarnessConfig) -> None:
         names = ClaudeCodeAdapter.AGENT_NAMES
         expected_paths = [f"agents/{name}.md" for name in names] + [
             f"skills/{name}/SKILL.md" for name in ClaudeCodeAdapter.SKILL_NAMES
         ]
+        expected_paths += [spec.path for spec in ClaudeCodeAdapter().command_files(AiToolScope.GLOBAL)]
         specs = ClaudeCodeAdapter().files(harness_config, AiToolScope.GLOBAL)
         assert [spec.path for spec in specs] == expected_paths
         assert {spec.kind for spec in specs} == {FileKind.AGENT, FileKind.SKILL}
@@ -117,8 +118,10 @@ class TestClaudeCodeAdapterFiles:
             assert spec.template in by_id
             assert by_id[spec.template].path.is_file()
 
-    def test_the_templates_are_sorted_by_id_and_there_are_twenty_two(self) -> None:
-        ids = [template.id for template in ClaudeCodeAdapter().templates()]
+    def test_the_own_templates_are_sorted_by_id_and_there_are_twenty_two(self) -> None:
+        adapter = ClaudeCodeAdapter()
+        commands = {template.id for template in adapter.command_templates()}
+        ids = [template.id for template in adapter.templates() if template.id not in commands]
         assert ids == sorted(ids)
         assert len(ids) == 22
 

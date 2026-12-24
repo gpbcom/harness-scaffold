@@ -67,6 +67,7 @@ class CodexAdapter(AiToolAdapter[CodexOutputReader]):
           ``model_reasoning_effort``.
         - Codex has the project scope only, no folder exception and no file merged key by key: its
           ``config.toml`` is wholly managed.
+        - Each harness command is also a skill, at ``.agents/skills/<name>/SKILL.md``.
     """
 
     ID: ClassVar[str] = "codex"
@@ -291,15 +292,19 @@ class CodexAdapter(AiToolAdapter[CodexOutputReader]):
         return CodexHookMapping()
 
     def templates(self) -> List[Template]:
-        """List the templates of the adapter, in the order of its files.
+        """List the templates of the adapter, in the order of its files, then those of the command skills.
 
         Returns:
-            List[Template]: One template per file.
+            List[Template]: One template per file, then one per command skill.
+
+        Raises:
+            SESkillCatalogInvalid: When the catalogue of the harness commands is invalid.
         """
         folder = self._templates_folder()
         found = [
             Template(id=template, version=self.TEMPLATE_VERSION, path=folder / file)
             for _, _, template, file in self._entries()
         ]
+        found.extend(self.command_templates())
         self.logger.debug("Codex holds %d templates.", len(found))
         return found

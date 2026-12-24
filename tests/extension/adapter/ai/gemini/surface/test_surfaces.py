@@ -52,7 +52,9 @@ class TestGeminiAdapterSurfaces:
         catalogue = TypeAdapter(Dict[str, List[Dict[str, JsonValue]]]).validate_python(
             AppConfigFile().section("adapter", "ai", "gemini", "templates")
         )["templates"]
-        return folder / next(str(entry["file"]) for entry in catalogue if entry["id"] == template)
+        paths = {str(entry["id"]): folder / str(entry["file"]) for entry in catalogue}
+        paths.update({command.id: command.path for command in GeminiAdapter().command_templates()})
+        return paths[template]
 
     def _template_text(self, path: str) -> str:
         adapter = GeminiAdapter()

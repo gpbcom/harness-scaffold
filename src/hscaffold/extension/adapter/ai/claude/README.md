@@ -164,7 +164,7 @@ The adapter works in four steps, in [`claude.py`](claude.py) and the base class
 
 1. **Declare the scopes.** The base class's `scopes` returns, from `GLOBAL_ROOT` and the kinds, the project scope, rooted at `.`, with every project kind, and the global
    scope, rooted at `~/.claude`, with the instructions, agents, skills and commands kinds. The global kinds are
-   declared, but only agents and skills have files there today.
+   declared, but only agents and skills have files there today: the agent files and the command skills.
 2. **List the files of a scope.** `_templates` gives one row per file, with its template id `claude-code/<name>`:
    the instructions, one agent file per name of `AGENT_NAMES`, one skill file per name of `SKILL_NAMES`, then the
    settings, the rule index, the CI settings and the MCP servers. The base class's `_files` turns each row into a
@@ -197,7 +197,7 @@ Paths of the files, relative to the root of each scope:
 | Instructions | `CLAUDE.md` | not written |
 | Agent | `.claude/agents/<name>.md` | `~/.claude/agents/<name>.md` |
 | Skill | `.claude/skills/<name>/SKILL.md` | `~/.claude/skills/<name>/SKILL.md` |
-| Command | `.claude/commands/<name>.md` | `~/.claude/commands/<name>.md` (declared, none written) |
+| Command | `.claude/commands/<name>.md` | `~/.claude/commands/<name>.md` (declared, none written: each command is a skill, below) |
 | Hooks and permissions | `.claude/settings.json` | not written |
 | Hooks and permissions of the agents in CI | `.claude/ci/settings.json` | not written |
 | MCP servers | `.mcp.json` | not written |
@@ -205,9 +205,10 @@ Paths of the files, relative to the root of each scope:
 
 ### Every template, file by file
 
-The adapter lists 22 files, each from one template of [`conf/templates/adapter/ai/claude/`](../../../../conf/templates/adapter/ai/claude/) with the id `claude-code/<name>`. The
-engine fills a template with the values of `harness.yaml` (`{{ project.name }}` is the project's name) and writes it
-at the path below. A file marked **repository only** is never written at global scope.
+The adapter lists 22 files, each from one template of [`conf/templates/adapter/ai/claude/`](../../../../conf/templates/adapter/ai/claude/) with the id `claude-code/<name>`,
+and 14 command skills, each from one shared template of [`conf/templates/adapter/ai/command/`](../../../../conf/templates/adapter/ai/command/) with the id
+`claude-code-command-<name>`. The engine fills a template with the values of `harness.yaml` (`{{ project.name }}` is the
+project's name) and writes it at the path below. A file marked **repository only** is never written at global scope.
 
 | Template (in `conf/templates/adapter/ai/claude/`) | Kind | Project scope | Global scope (`~/.claude`) | What it holds |
 | --- | --- | --- | --- | --- |
@@ -221,6 +222,7 @@ at the path below. A file marked **repository only** is never written at global 
 | [`skills/release.md`](../../../../conf/templates/adapter/ai/claude/skills/release.md) | Skill | `.claude/skills/release/SKILL.md` | `skills/release/SKILL.md` | The front matter, and one sentence: the skill runs `hscaffold release`, only after the person asked for a release |
 | [`skills/interview.md`](../../../../conf/templates/adapter/ai/claude/skills/interview.md) | Skill | `.claude/skills/interview/SKILL.md` | `skills/interview/SKILL.md` | The requirements interview of the project: one question at a time through the `AskUserQuestion` tool with two to four options, the recommended one first; only the person answers; a proposal is marked `(Proposed)`; a topic can be left open or not applicable with a reason; each answer is written at once, with the person's name and the date, to `docs/INTERVIEW.md`; the generation of the specifications is never started |
 | [`skills/rule-add.md`](../../../../conf/templates/adapter/ai/claude/skills/rule-add.md) | Skill | `.claude/skills/rule-add/SKILL.md` | `skills/rule-add/SKILL.md` | The front matter, and the steps that add a rule from the chat: the draft is proved with `hscaffold rule add` on a broken and a clean example, and the person approves it before `hscaffold upgrade` renders it for each tool |
+| `command/<name>.md` (14, shared) | Skill | `.claude/skills/<name>/SKILL.md` | `skills/<name>/SKILL.md` | The front matter, with the person command's summary, and the one command line `hscaffold <words> <arguments>` the skill runs, with the arguments passed through and its output shown in the chat |
 
 The 13 agents, with the `model` each one names in its front matter. The same tiers run through the other adapters:
 
@@ -230,9 +232,10 @@ The 13 agents, with the `model` each one names in its front matter. The same tie
 | Mid | `sonnet` | `implementer`, `test-writer`, `frontend-implementer`, `integrator`, `ticket-writer`, `explainer` |
 | Light | `haiku` | `doc-writer`, `scribe`, `verifier`, `runner` |
 
+
 The `board` and `release` skills and the agents are placeholders: they name what they do, and their real instructions
-come with P5. The adapter lists no command file: the `command` kind has a path (`.claude/commands/<name>.md`) but no
-template, so none is written.
+come with P5. The adapter lists no file of the `command` kind: each person command is a skill of the table, as
+[REQ-T13-10](../../../../../../docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-10-every-harness-command-is-a-skill-of-each-ai-coding-tool.md) asks.
 
 Hooks, and the Claude Code event each one fires on:
 

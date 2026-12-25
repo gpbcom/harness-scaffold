@@ -167,6 +167,14 @@ class TestAgentDefinitions:
         assert "pinned interface" in body
         assert "A collection error is your own failure to fix" in body
 
+    def test_the_test_writer_uses_only_the_pinned_interface_and_the_reviewer_checks_it(self) -> None:
+        writer = " ".join(agent_body(agent_path("test-writer")).split())
+        assert "Your tests use only the interface the approved plan pins" in writer
+        assert "Never invent one for the implementers to follow" in writer
+        reviewer = " ".join(agent_body(agent_path("reviewer")).split())
+        assert "**Pinned interface (TKT-3, TKT-4):**" in reviewer
+        assert "a test-writer invented" in reviewer
+
     @pytest.mark.parametrize("name", CODING_AGENTS)
     def test_a_coding_agent_never_dodges_a_failing_guard_test(self, name: str) -> None:
         body = " ".join(agent_body(agent_path(name)).split())

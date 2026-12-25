@@ -11,12 +11,20 @@ under ``tests/convention/``, and the run stopped on it as a guard while K07's ow
 A document of the ticket (``PLAN.md``, ``TICKET.md``, those of the scribe and the explainer) is never given to a task
 (TKT-11): in T7.07 K05 named ``PLAN.md`` as its blocker, ``adopt`` gave it the approved plan, and its retry changed
 another task's interface and files. The change is the person's to approve.
+
+A file ``origin/develop`` changed after the shared branch's base is never given (TKT-16, TKT-19): in T6.13 K06 was given
+``approval.py``, merged on ``develop`` by #526 while ``feature/tickets`` still had the old one, and rewrote another
+ticket's merged file. ``adopt`` refuses it with ``behind`` true, and the shared branch is refreshed onto develop.
+
+A test-writer is never given a file that is no test (TKT-4, TKT-19): in T5.26 the test-writer K02 was given
+``agent.py`` of ``src/``. ``adopt`` refuses it with ``tests_only`` true, naming the tasks whose folder holds it, and
+a fix task of a test-writer and a coding task gives it to the coding task.
 """
 
 from __future__ import annotations
 
 from pathlib import Path
-from typing import List
+from typing import Dict, List
 
 import pytest
 
@@ -32,7 +40,16 @@ from tests.harness.ticket_tree.fixer_files.helpers import (
     planned_repo,
     write,
 )
-from tests.harness.ticket_tree.helpers import OTHER, TICKET, TICKET_FOLDER, git, repo_root, run, run_json
+from tests.harness.ticket_tree.helpers import (
+    OTHER,
+    TICKET,
+    TICKET_FOLDER,
+    add_worktree,
+    git,
+    repo_root,
+    run,
+    run_json,
+)
 
 README = "backend/svc/README.md"
 GRAPH = ["backend/svc/.graphify/graph.svg"]
@@ -42,6 +59,8 @@ ORDINARY = "tests/core/plain/test_plain.py"
 NOT_IN_REPOSITORY = "tests/convention/fixtures/builtin-generics/src/demo/pkg/generic.py.txt"
 MKDOCS = "mkdocs.yml"
 WORKER_TREE = ".claude/worktrees/wf_6c3cddeb-d77-54"
+FRESH = "backend/svc/src/erp_svc/other/fresh.py"
+TEST_HELPER = "tests/harness/layout/moves/conftest.py"
 DOCUMENTS = ["PLAN.md", "TICKET.md", "PROGRESS.md", "REVIEW.md", "EXPLAIN.md", "IMPLEMENTATION.md"]
 
 
@@ -71,6 +90,24 @@ def mkdocs_repo(tmp_path: Path) -> Path:
     git(main, "add", "--", MKDOCS)
     git(main, "commit", "-q", "-m", "mkdocs")
     return main
+
+
+def develop_changes(main: Path, files: Dict[str, str]) -> None:
+    """Commit ``files`` on ``origin/develop`` after the shared branch's base, as a pull request merged there does."""
+    side = add_worktree(main, "develop-side")
+    write(side, files)
+    git(side, "add", "-A")
+    git(side, "commit", "-q", "-m", "merged on develop")
+    git(main, "update-ref", "refs/remotes/origin/develop", git(side, "rev-parse", "HEAD").strip())
+    git(main, "worktree", "remove", "--force", str(side))
+
+
+def refused_flags(result: JsonTypes.Object, flag: str) -> List[List[str]]:
+    refused = result["refused"]
+    assert isinstance(refused, list)
+    return [
+        [str(entry["file"]), str(entry["reason"])] for entry in refused if isinstance(entry, dict) and entry.get(flag)
+    ]
 
 
 def refused_guards(result: JsonTypes.Object) -> List[List[str]]:
@@ -271,3 +308,65 @@ class TestTicketTreeAdopt:
         result = adopt(main, "K02", name)
         assert result["adopted"] == [{"task": "K02", "file": name}]
         assert result["refused"] == []
+
+    def test_a_file_develop_changed_after_the_shared_branch_s_base_is_refused_for_a_refresh(
+        self, tmp_path: Path
+    ) -> None:
+        main = readme_repo(tmp_path)
+        develop_changes(main, {OLD_SUB_FOLDER_FILE: "OLD = 2\n"})
+        result = adopt(main, "K02", OLD_SUB_FOLDER_FILE)
+        assert result["adopted"] == []
+        behind = refused_flags(result, "behind")
+        assert [name for name, _ in behind] == [OLD_SUB_FOLDER_FILE]
+        assert "origin/develop changed it after the base of the shared branch" in behind[0][1]
+        assert f"ticket_tree.py refresh --ticket {TICKET}" in behind[0][1]
+        assert refused_owners(result) == [[OLD_SUB_FOLDER_FILE, ""]]
+        assert OLD_SUB_FOLDER_FILE not in plan_files(main, "K02")
+
+    def test_a_file_new_on_develop_is_refused_for_a_refresh_and_never_absent(self, tmp_path: Path) -> None:
+        main = readme_repo(tmp_path)
+        develop_changes(main, {FRESH: "FRESH = 1\n"})
+        result = run_json(main, "adopt", "--task", "K02", "--path", FRESH, "--present-only")
+        assert result["absent"] == []
+        assert [name for name, _ in refused_flags(result, "behind")] == [FRESH]
+        assert FRESH not in plan_files(main, "K02")
+
+    def test_a_file_develop_left_as_the_base_has_it_is_still_given(self, tmp_path: Path) -> None:
+        main = readme_repo(tmp_path)
+        develop_changes(main, {"a.txt": "changed on develop\n"})
+        result = adopt(main, "K02", OLD_SUB_FOLDER_FILE)
+        assert result["adopted"] == [{"task": "K02", "file": OLD_SUB_FOLDER_FILE}]
+        assert refused_flags(result, "behind") == []
+
+    def test_a_test_writer_is_never_given_a_file_that_is_no_test(self, tmp_path: Path) -> None:
+        main = readme_repo(tmp_path)
+        result = adopt(main, "K03", OLD_SUB_FOLDER_FILE)
+        assert result["adopted"] == []
+        tests_only = refused_flags(result, "tests_only")
+        assert [name for name, _ in tests_only] == [OLD_SUB_FOLDER_FILE]
+        assert "K03 is a test-writer, which writes tests only" in tests_only[0][1]
+        assert "K01, K02, whose folder holds it" in tests_only[0][1]
+        assert refused_owners(result) == [[OLD_SUB_FOLDER_FILE, ""]]
+        assert OLD_SUB_FOLDER_FILE not in plan_files(main, "K03")
+
+    def test_a_test_writer_is_never_given_a_readme_and_no_task_s_folder_holds_it(self, tmp_path: Path) -> None:
+        main = readme_repo(tmp_path)
+        result = adopt(main, "K03", README)
+        assert result["adopted"] == []
+        tests_only = refused_flags(result, "tests_only")
+        assert [name for name, _ in tests_only] == [README]
+        assert "an implementer or a doc-writer task" in tests_only[0][1]
+
+    def test_a_test_writer_is_still_given_a_test_file(self, tmp_path: Path) -> None:
+        main = readme_repo(tmp_path)
+        result = adopt(main, "K03", TEST_HELPER)
+        assert result["adopted"] == [{"task": "K03", "file": TEST_HELPER}]
+        assert result["refused"] == []
+
+    def test_a_fix_task_of_a_test_writer_and_a_coding_task_gives_a_file_that_is_no_test_to_the_coding_task(
+        self, tmp_path: Path
+    ) -> None:
+        main = readme_repo(tmp_path)
+        result = adopt(main, "FIX-K03+K02", OLD_SUB_FOLDER_FILE)
+        assert result["adopted"] == [{"task": "K02", "file": OLD_SUB_FOLDER_FILE}]
+        assert OLD_SUB_FOLDER_FILE in plan_files(main, "K02")

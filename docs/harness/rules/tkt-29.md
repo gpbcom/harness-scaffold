@@ -23,7 +23,11 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   closed, TKT-30), once, for the whole repository: `python3 .claude/scripts/docs/readmes.py graph --all`
   (`MilestoneGraphs`) draws every missing or stale graph of a README folder, or of a folder that already shows one
   beside its README (`tests/e2e`), removes the `.graphify/` of a folder that has no README or no code any more, and
-  prints the most connected nodes of each graph it drew; it exits 1 when one could not be drawn. Step 7 of the
+  prints the most connected nodes of each graph it drew; it exits 1 when one could not be drawn. **It ends about
+  when its largest graph is drawn**: it draws the graphs several at once (half the processors, 4 at most), the
+  largest first, and stops each graphify run past a time that grows with its graph (the layout's time grows with the
+  square of its nodes), naming the folder whose graph it could not draw while it draws the others; so its caller runs
+  it in the background and gives it no limit of its own (L-189). Step 7 of the
   `issue-run` skill runs it when its group finishes a phase (the `harness-efficiency` skill names it too), in a
   worktree of `origin/develop` on `feature/harness-graphs-P<n>`, writes the Code graph paragraph of each README drawn
   again from those nodes, checks that `readmes.py check` prints nothing, and publishes it with automerge (TKT-28).
@@ -77,7 +81,8 @@ under a folder the ticket owns included), `tests/harness/ticket_tree/graph/test_
 `.graphify/` file is binary to git, and a replay keeps `develop`'s graph without merging its lines),
 `tests/harness/docs/milestone/test_milestone_graphs.py` (`graph --all` draws every missing or stale graph with its most
 connected nodes, never a fresh one, removes those no README shows, and
-fails without `uvx`), `tests/harness/docs/test_readmes_arguments.py` (`graph` draws nothing without `--all` or
+fails without `uvx`), `tests/harness/docs/milestone/test_milestone_graph_time.py` (the graphs are drawn at once, the
+largest first, a hung graphify is stopped and named while the others are drawn, and its time grows with its graph), `tests/harness/docs/test_readmes_arguments.py` (`graph` draws nothing without `--all` or
 `--folder`), `tests/harness/docs/test_readmes.py` (the shape, the diagram, a graph not drawn yet or stale that is no
 problem of the check), `tests/harness/docs/drawer/` (NumPy and OpenBLAS draw with their baseline kernels on one thread,
 and a drawing leaves the SVG and no report), `tests/harness/docs/test_readme_sources.py` (a deleted or moved README is

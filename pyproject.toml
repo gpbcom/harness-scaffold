@@ -26,6 +26,7 @@ codex = "hscaffold.extension.adapter.ai.codex.codex:CodexAdapter"
 gemini = "hscaffold.extension.adapter.ai.gemini.gemini:GeminiAdapter"
 cursor = "hscaffold.extension.adapter.ai.cursor.cursor:CursorAdapter"
 antigravity = "hscaffold.extension.adapter.ai.antigravity.antigravity:AntigravityAdapter"
+opencode = "hscaffold.extension.adapter.ai.opencode.opencode:OpenCodeAdapter"
 
 [project.entry-points."hscaffold.git_hosts"]
 github = "hscaffold.extension.adapter.git.github.github:GitHubAdapter"

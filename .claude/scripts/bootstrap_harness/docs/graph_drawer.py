@@ -5,6 +5,7 @@ import json
 import os
 import platform
 import re
+import signal
 import subprocess
 import tempfile
 from logging import Logger, getLogger
@@ -12,6 +13,7 @@ from pathlib import Path
 from typing import ClassVar, Dict, List, Optional, Tuple
 
 # First-party imports
+from bootstrap_harness.docs.models.drawn_graph import DrawnGraph
 from bootstrap_harness.docs.models.exceptions import SEReadmeGraphifyFailed
 from bootstrap_harness.docs.readme_checker import ReadmeChecker
 from bootstrap_harness.docs.readme_sources import ReadmeSources
@@ -30,6 +32,10 @@ class GraphDrawer:
         PINNED_MATHS (Dict[str, str]): The environment that holds the maths to one code on every x86-64 machine.
         GOD_NODE (re.Pattern[str]): A line of the most connected nodes in graphify's report.
         MATPLOTLIBRC (str): The matplotlib settings that make a graph drawn twice the same.
+        TIMEOUT_S_MIN (int): The least time a graphify run is given, in seconds.
+        UPDATE_TIMEOUT_PER_FILE_S (int): The time ``graphify update`` is given per source file, past the least.
+        EXPORT_TIMEOUT_PER_NODE_PAIR_US (float): The time ``graphify export svg`` is given per pair of nodes, in
+            microseconds.
         sources (ReadmeSources): The folders and the code files of the tree.
         most_connected (List[str]): The most connected nodes of the last graph drawn, such as ``Store (12 edges)``.
         logger (Logger): Logger instance.
@@ -54,6 +60,12 @@ class GraphDrawer:
           the drawer warns.
         - **No ticket draws a graph** (TKT-29, L-144): only ``readmes.py graph``, run when a phase ends
           (``MilestoneGraphs``) or by the person, uses the drawer.
+        - **Each graphify run is stopped past a time that grows with its graph**, its whole process group killed, and
+          the graph is then not drawn (``SEReadmeGraphifyFailed``). The layout of ``export svg`` takes a time that
+          grows with the square of the nodes: ``src/hscaffold``'s 36,599 took 77 minutes on 2026-12-24, about 3.5 us
+          a pair, so ``EXPORT_TIMEOUT_PER_NODE_PAIR_US`` gives some six times that, and no slow machine loses a
+          graph. ``update`` reads the files once, so its time grows with their number.
+        - ``draw_graph`` keeps nothing on the drawer, so that several graphs are drawn at once by one drawer.
     """
 
     MATPLOTLIB: ClassVar[str] = "matplotlib==3.10.7"
@@ -70,6 +82,9 @@ class GraphDrawer:
     }
     GOD_NODE: ClassVar[re.Pattern[str]] = re.compile(r"^\d+\. `([^`]+)` - (\d+) edges?$", re.M)
     MATPLOTLIBRC: ClassVar[str] = "svg.hashsalt: simpleerp\nsvg.fonttype: none\n"
+    TIMEOUT_S_MIN: ClassVar[int] = 900
+    UPDATE_TIMEOUT_PER_FILE_S: ClassVar[int] = 2
+    EXPORT_TIMEOUT_PER_NODE_PAIR_US: ClassVar[float] = 20.0
 
     def __init__(self, sources: Optional[ReadmeSources] = None, logger: Optional[Logger] = None) -> None:
         """Create the drawer.
@@ -86,16 +101,21 @@ class GraphDrawer:
     # Internal Helpers Methods #
     ############################
 
-    def _graphify(self, arguments: List[str], cwd: Path, env: Dict[str, str]) -> None:
+    def _graphify(self, arguments: List[str], cwd: Path, env: Dict[str, str], timeout_s: int) -> None:
         """Run graphify with its pinned tools.
 
         Args:
             arguments (List[str]): The graphify command line arguments.
             cwd (Path): The folder graphify runs in.
             env (Dict[str, str]): The environment variables graphify runs with.
+            timeout_s (int): The time graphify is given, in seconds.
 
         Raises:
-            SEReadmeGraphifyFailed: When graphify exits with an error.
+            SEReadmeGraphifyFailed: When graphify exits with an error or runs past its time.
+
+        Notes:
+            graphify runs in a session of its own, so that a run past its time is killed with every process it
+            started (``uvx`` runs graphify as its child), and none is left drawing (TKT-27).
         """
         command = [
             "uvx",
@@ -113,14 +133,42 @@ class GraphDrawer:
             "graphify",
         ]
         command += arguments
-        result = subprocess.run(command, cwd=cwd, env=env, capture_output=True, text=True, check=False)
-        if result.returncode != 0:
-            self.logger.error("graphify %s exited with %d.", " ".join(arguments), result.returncode)
+        process = subprocess.Popen(
+            command,
+            cwd=cwd,
+            env=env,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+            start_new_session=True,
+        )
+        try:
+            stdout, stderr = process.communicate(timeout=timeout_s)
+        except subprocess.TimeoutExpired as error:
+            os.killpg(process.pid, signal.SIGKILL)
+            process.communicate()
+            self.logger.error("graphify %s ran past its %d s.", arguments[0], timeout_s)
             raise SEReadmeGraphifyFailed(
-                f"graphify {' '.join(arguments)} failed:\n{result.stdout[-2000:]}\n{result.stderr[-2000:]}"
-            )
+                f"graphify {' '.join(arguments)} ran past its limit of {timeout_s} s and was stopped."
+            ) from error
+        if process.returncode != 0:
+            self.logger.error("graphify %s exited with %d.", " ".join(arguments), process.returncode)
+            raise SEReadmeGraphifyFailed(f"graphify {' '.join(arguments)} failed:\n{stdout[-2000:]}\n{stderr[-2000:]}")
 
-    def _write_svg(self, folder: str, files: List[str], out: Path, target: Path) -> None:
+    def _nodes(self, out: Path) -> int:
+        """Count the nodes of the graph graphify wrote.
+
+        Args:
+            out (Path): The folder graphify wrote its output to.
+
+        Returns:
+            int: The number of nodes of ``graph.json``.
+        """
+        nodes = len(json.loads((out / "graph.json").read_text(encoding="utf-8")).get("nodes", []))
+        self.logger.debug("The graph has %d nodes.", nodes)
+        return nodes
+
+    def _write_svg(self, folder: str, files: List[str], out: Path, target: Path, nodes: int) -> None:
         """Write the graph of a folder, stamped with the digest of its sources and its node count.
 
         Args:
@@ -128,10 +176,10 @@ class GraphDrawer:
             files (List[str]): The source files of the folder, without their tests.
             out (Path): The folder graphify wrote its output to.
             target (Path): The path of the SVG to write.
+            nodes (int): The number of nodes of the graph.
         """
         svg = (out / "graph.svg").read_text(encoding="utf-8")
         svg = re.sub(r"\s*<dc:date>[^<]*</dc:date>", "", svg)
-        nodes = len(json.loads((out / "graph.json").read_text(encoding="utf-8")).get("nodes", []))
         stamp = f"<!-- graphify sources sha256:{self.sources.digest(folder, files)} nodes:{nodes} -->"
         svg = re.sub(r"^(<\?xml[^>]*\?>\n)", lambda match: f"{match.group(1)}{stamp}\n", svg, count=1)
         if not ReadmeChecker.STAMP.search(svg[: ReadmeChecker.STAMP_WINDOW]):
@@ -158,6 +206,28 @@ class GraphDrawer:
     # Publicly Exposed Methods #
     ############################
 
+    def update_timeout_s(self, files: int) -> int:
+        """Return the time ``graphify update`` is given to read a folder.
+
+        Args:
+            files (int): The number of source files of the folder.
+
+        Returns:
+            int: ``TIMEOUT_S_MIN``, and ``UPDATE_TIMEOUT_PER_FILE_S`` more per file, in seconds.
+        """
+        return self.TIMEOUT_S_MIN + files * self.UPDATE_TIMEOUT_PER_FILE_S
+
+    def export_timeout_s(self, nodes: int) -> int:
+        """Return the time ``graphify export svg`` is given to lay a graph out.
+
+        Args:
+            nodes (int): The number of nodes of the graph.
+
+        Returns:
+            int: ``EXPORT_TIMEOUT_PER_NODE_PAIR_US`` per pair of nodes, ``TIMEOUT_S_MIN`` at least, in seconds.
+        """
+        return max(self.TIMEOUT_S_MIN, int(nodes * nodes * self.EXPORT_TIMEOUT_PER_NODE_PAIR_US / 1_000_000))
+
     def environment(self, config: Path, machine: Optional[str] = None) -> Dict[str, str]:
         """Return the environment graphify draws with: the same bytes on every x86-64 machine.
 
@@ -176,22 +246,22 @@ class GraphDrawer:
             self.logger.warning("Drawing on %s, not x86-64: the graph may differ from the one CI draws.", machine)
         return env
 
-    def draw(self, folder: str) -> Optional[Path]:
-        """Draw the graph of a folder into ``<folder>/.graphify/``.
+    def draw_graph(self, folder: str) -> DrawnGraph:
+        """Draw the graph of a folder into ``<folder>/.graphify/``, keeping nothing on the drawer.
 
         Args:
             folder (str): The folder, relative to the root.
 
         Returns:
-            Optional[Path]: The SVG, ``None`` when the folder holds no code.
+            DrawnGraph: The SVG, ``None`` when the folder holds no code, and the graph's most connected nodes.
 
         Raises:
-            SEReadmeGraphifyFailed: When graphify exits with an error.
+            SEReadmeGraphifyFailed: When graphify exits with an error or runs past its time.
         """
         files = self.sources.sources(folder)
         if not files:
             self.logger.debug("No code to draw in %s.", folder)
-            return None
+            return DrawnGraph(None, [])
         root = self.sources.root
         graph = root / folder / ReadmeSources.GRAPH_FOLDER
         with tempfile.TemporaryDirectory(prefix="erp-readme-graph-") as temp:
@@ -204,12 +274,31 @@ class GraphDrawer:
             config.mkdir()
             (config / "matplotlibrc").write_text(self.MATPLOTLIBRC, encoding="utf-8")
             env = self.environment(config)
-            self._graphify(["update", str(corpus), "--force"], Path(temp), env)
+            self._graphify(["update", str(corpus), "--force"], Path(temp), env, self.update_timeout_s(len(files)))
             out = corpus / "graphify-out"
-            self._graphify(["export", "svg", "--graph", str(out / "graph.json")], Path(temp), env)
+            nodes = self._nodes(out)
+            export = ["export", "svg", "--graph", str(out / "graph.json")]
+            self._graphify(export, Path(temp), env, self.export_timeout_s(nodes))
             graph.mkdir(parents=True, exist_ok=True)
-            self._write_svg(folder, files, out, graph)
+            self._write_svg(folder, files, out, graph, nodes)
             (graph / "GRAPH_REPORT.md").unlink(missing_ok=True)
-            self.most_connected = self._god_nodes(out)
+            most_connected = self._god_nodes(out)
         self.logger.info("Drew the graph of %s.", folder)
-        return root / folder / ReadmeSources.GRAPH_SVG
+        return DrawnGraph(root / folder / ReadmeSources.GRAPH_SVG, most_connected)
+
+    def draw(self, folder: str) -> Optional[Path]:
+        """Draw the graph of a folder into ``<folder>/.graphify/``, and keep its most connected nodes.
+
+        Args:
+            folder (str): The folder, relative to the root.
+
+        Returns:
+            Optional[Path]: The SVG, ``None`` when the folder holds no code.
+
+        Raises:
+            SEReadmeGraphifyFailed: When graphify exits with an error or runs past its time.
+        """
+        drawn = self.draw_graph(folder)
+        self.most_connected = drawn.most_connected
+        self.logger.debug("Kept %d most connected nodes of %s.", len(drawn.most_connected), folder)
+        return drawn.svg

@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 # Standard library imports
+import asyncio
 import shutil
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, List, Optional
+from typing import ClassVar, List, Optional, Tuple
 
 # First-party imports
 from hscaffold.core.file.tree.tree import FileTree
@@ -20,6 +21,12 @@ class WorktreeFolder:
     Attributes:
         SUFFIX (ClassVar[str]): The suffix of the folder's name, after the checkout's name.
         ACTION (ClassVar[str]): The action a failed worktree suggests.
+        GIT_ATTEMPTS (ClassVar[int]): How many times ``git worktree add`` or ``git worktree list`` is tried before
+            it fails.
+        GIT_BACKOFF_MS (ClassVar[int]): The wait before the second attempt, in milliseconds, longer by as much before
+            each next one.
+        GIT_TRANSIENT_ERRORS (ClassVar[Tuple[str, ...]]): The lower-case texts of Git's failures that a concurrent
+            Git operation on the same repository causes, the only ones tried again.
         checkout (Path): The resolved main checkout.
         ticket (str): The identifier of the ticket.
         git (GitProcess): The Git runner.
@@ -34,10 +41,25 @@ class WorktreeFolder:
           own index, so that its base tree is the state the worker started from.
         - Every method that runs Git is a coroutine, because each Git call is one ``GitCommand`` awaited through
           ``GitProcess``.
+        - **Several runs add, list and prune worktrees of one repository at once**: a ``git worktree prune`` or
+          ``remove`` can take away the administrative folder another ``git worktree add`` has just made, or that a
+          ``git worktree list`` is reading, so an add or a list that fails that way is tried again, up to
+          ``GIT_ATTEMPTS`` times.
     """
 
     SUFFIX: ClassVar[str] = "-hscaffold"
     ACTION: ClassVar[str] = "Check that Git is installed and that the checkout is clean enough to copy, then run again."
+    GIT_ATTEMPTS: ClassVar[int] = 4
+    GIT_BACKOFF_MS: ClassVar[int] = 200
+    GIT_TRANSIENT_ERRORS: ClassVar[Tuple[str, ...]] = (
+        "already exists",
+        "could not",
+        "failed to read",
+        "lock",
+        "no such file or directory",
+        "unable to",
+        "worktrees/",
+    )
 
     def __init__(self, checkout: Path, ticket: str, logger: Optional[Logger] = None) -> None:
         """Create the folder handle.
@@ -69,20 +91,34 @@ class WorktreeFolder:
         """
         return path.parent == self.path.resolve() and path.name.startswith(f"{self.ticket}-")
 
+    def _is_transient(self, error: SEGitError) -> bool:
+        """Tell whether a failure of ``git worktree add`` or ``list`` comes from a concurrent Git operation.
+
+        Args:
+            error (SEGitError): The failure, whose cause quotes Git's error line.
+
+        Returns:
+            bool: ``True`` when the cause holds one of ``GIT_TRANSIENT_ERRORS``.
+        """
+        cause = error.cause.lower()
+        transient = any(text in cause for text in self.GIT_TRANSIENT_ERRORS)
+        self.logger.debug("The failure of a git worktree call is transient: %s.", transient)
+        return transient
+
     async def _listed(self) -> List[Path]:
         """List every worktree Git registers, the main checkout included.
 
         Returns:
             List[Path]: The resolved paths of the registered worktrees.
         """
-        text = await self.git.call(["worktree", "list", "--porcelain", "-z"], self.checkout)
+        text = await self._call_again(["worktree", "list", "--porcelain", "-z"])
         prefix = "worktree "
         listed = [Path(field[len(prefix) :]).resolve() for field in text.split("\0") if field.startswith(prefix)]
         self.logger.debug("Git registers %d worktrees.", len(listed))
         return listed
 
-    async def _discard(self, path: Path) -> bool:
-        """Remove one worktree, whether Git registers it or not, and prune what Git keeps.
+    async def _clear(self, path: Path) -> bool:
+        """Remove one worktree, whether Git registers it or not, without pruning.
 
         Args:
             path (Path): The worktree folder.
@@ -95,8 +131,63 @@ class WorktreeFolder:
         await self.git.probe(["worktree", "remove", "--force", str(path)], self.checkout)
         if path.exists():
             self.tree.remove(path)
-        await self.git.probe(["worktree", "prune"], self.checkout)
         return existed
+
+    async def _discard(self, path: Path) -> bool:
+        """Remove one worktree, whether Git registers it or not, and prune what Git keeps.
+
+        Args:
+            path (Path): The worktree folder.
+
+        Returns:
+            bool: ``True`` when something was there to remove.
+        """
+        existed = await self._clear(path)
+        await self.git.probe(["worktree", "prune"], self.checkout)
+        self.logger.debug("Pruned the worktrees of %s.", self.checkout)
+        return existed
+
+    async def _call_again(self, arguments: List[str], target: Optional[Path] = None) -> str:
+        """Run one Git call on the worktrees, again after a growing wait when a concurrent Git operation broke it.
+
+        Args:
+            arguments (List[str]): The arguments given to Git, run in the main checkout.
+            target (Optional[Path]): The worktree folder the call creates, cleared before each new attempt, or
+                ``None`` when it creates none.
+
+        Returns:
+            str: The standard output of the attempt that succeeded.
+
+        Raises:
+            SEGitError: If Git fails for another reason, or still fails after ``GIT_ATTEMPTS`` attempts.
+
+        Notes:
+            - Before each new attempt, what the failed one left at ``target`` is removed, but nothing is pruned, so
+              that the retry never breaks the call of another run in turn.
+        """
+        attempt = 1
+        while True:
+            try:
+                return await self.git.call(arguments, self.checkout)
+            except SEGitError as error:
+                if attempt >= self.GIT_ATTEMPTS or not self._is_transient(error):
+                    self.logger.error(
+                        "Git worktree %s failed, attempt %d of %d.", arguments[1], attempt, self.GIT_ATTEMPTS
+                    )
+                    raise
+                backoff_ms = self.GIT_BACKOFF_MS * attempt
+                self.logger.warning(
+                    "Git worktree %s failed, attempt %d of %d, trying again in %d ms (%s).",
+                    arguments[1],
+                    attempt,
+                    self.GIT_ATTEMPTS,
+                    backoff_ms,
+                    error.cause,
+                )
+                if target is not None:
+                    await self._clear(target)
+                await asyncio.sleep(backoff_ms / 1000)
+                attempt += 1
 
     async def _copy_untracked(self, destination: Path) -> int:
         """Copy the untracked files that are not ignored from the checkout into a worktree.
@@ -196,7 +287,7 @@ class WorktreeFolder:
             await self._discard(target)
         self.path.mkdir(parents=True, exist_ok=True)
         try:
-            await self.git.call(["worktree", "add", "--detach", str(target), "HEAD"], self.checkout)
+            await self._call_again(["worktree", "add", "--detach", str(target), "HEAD"], target)
             await self._copy_tracked(target, task)
             await self._copy_untracked(target)
             await self.git.call(["add", "-A"], target)

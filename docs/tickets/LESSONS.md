@@ -180,6 +180,7 @@ happened, so that each problem is closed once and never met twice
 | [L-178](#l-178) | 2026-12-24 | adopt gave a worker the approved plan | 🟢 Closed |
 | [L-179](#l-179) | 2026-12-25 | refresh replaced the person's uncommitted generated file without a word | 🟢 Closed |
 | [L-180](#l-180) | 2026-12-25 | A review fix could break a README and the run only learnt it 21 minutes later | 🟢 Closed |
+| [L-181](#l-181) | 2026-12-25 | The group-run test failed once in a dozen runs, on two races | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -2684,3 +2685,25 @@ happened, so that each problem is closed once and never met twice
   changed.
 - **Test:** `tests/harness/workflows/readme/test_review_fix_readmes.py`
 - **Rule:** [TKT-12](../../.claude/rules/tickets.md#tkt-12)
+
+### <a id="l-181"></a>L-181: The group-run test failed once in a dozen runs, on two races
+
+- **Status:** 🟢 Closed
+- **Seen:** T5.26, verification round 1 (2026-12-25)
+- **What happened:** tests/module/ticket/group/run/test_run.py failed once in about a dozen runs during T5.26's
+  verification, and passed 6/6 when run again, so a flaky test held the ticket's checks.
+- **Cause:** Two races. The stand-in worker of the tests counts each key's runs in one count-<key>.txt that all the
+  tickets of a group share, read then rewritten from several processes: a reviewer that read the file while another
+  rewrote it found it empty and crashed. And WorktreeFolder.create ran git worktree add once, while another run's git
+  worktree prune on the same repository can remove the folder the add has just made, about once in 1,200 to 2,500 runs;
+  GitProcess quoted the first line of Git's error output, its progress line, so the fatal line that said why was hidden.
+- **Fix:** The stand-in worker updates its count of a key under a lock file opened with O_EXCL, writing a temporary file
+  then os.replace, so concurrent reviewers each count once. WorktreeFolder runs git worktree add and git worktree list
+  through _call_again, which tries again up to GIT_ATTEMPTS (4) times, after GIT_BACKOFF_MS (200 ms) times the attempt,
+  when Git's failure is one of GIT_TRANSIENT_ERRORS, clearing what a failed add left without pruning, logging each retry
+  at WARNING and raising SEGitError after the last one; GitProcess._first_line quotes Git's fatal: or error: line rather
+  than its progress line. 4,000 concurrent create and remove cycles in eight processes then failed none, against 2
+  failures in 1,500 before.
+- **Test:** `tests/engine/orchestrator/worktree/test_worktree.py`, `tests/core/git/process/test_process.py`,
+  `tests/module/ticket/run/test_stand_in_worker.py`
+- **Rule:** [TKT-16](../../.claude/rules/tickets.md#tkt-16)

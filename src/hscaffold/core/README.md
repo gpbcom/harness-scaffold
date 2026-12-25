@@ -103,7 +103,7 @@ flowchart TD
    [`SEGitError`](git/exception/git_errors.py), and a non-zero exit code raises nothing there. Its
    [factory](git/command/factory/factory.py), `GitCommandFactory`, builds it with `create()`, which takes the executable, arguments, folder and timeout it was given. [`GitProcess`](git/process/process.py)
    builds and executes one: `call` returns the output as text, `call_bytes` the raw bytes, and both raise `SEGitError`
-   with the first line of Git's error output when the exit code is not zero. `probe` returns the exit code and the
+   with Git's `fatal:` or `error:` line (else the first line of its error output) when the exit code is not zero. `probe` returns the exit code and the
    error text whatever the code. A call may take 120 s.
 8. **The configuration, the credentials, the errors, the runnables and the terminal** have a page of their own: the
    [configuration](config/README.md), the [credentials](credential/README.md), the [errors](exception/README.md), the

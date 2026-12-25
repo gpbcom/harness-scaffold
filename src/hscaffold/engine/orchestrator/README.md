@@ -402,7 +402,7 @@ the main checkout and never in the temporary folder of the system. Every method 
 | `path` | The folder of the worktrees |
 | `worktree_path(task)` | `<ticket>-<task>` in that folder |
 | `paths()` | The worktrees of this ticket that Git registers, sorted |
-| `create(task)` | Removes a leftover of the same name, runs `git worktree add --detach` at `HEAD`, applies the tracked changes of the checkout (`git diff --binary HEAD`, through a patch file deleted at once), copies the untracked files that are not ignored, stages everything in the worktree's own index, and reads the start commit and the base tree. A failure removes the partial worktree and raises `SEGitError` |
+| `create(task)` | Removes a leftover of the same name, runs `git worktree add --detach` at `HEAD` (tried again, up to `GIT_ATTEMPTS` times after a growing wait, when a concurrent Git operation on the same repository breaks it, as another run's `git worktree prune` can; `git worktree list` is tried again the same way), applies the tracked changes of the checkout (`git diff --binary HEAD`, through a patch file deleted at once), copies the untracked files that are not ignored, stages everything in the worktree's own index, and reads the start commit and the base tree. A failure removes the partial worktree and raises `SEGitError` |
 | `remove(worktree)` | Removes one worktree, doing nothing when it is gone |
 | `remove_all()` | Removes every worktree of the ticket, those a killed run left included, prunes, deletes the folder when it is empty and returns the count. A second call returns `0` |
 

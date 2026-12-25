@@ -11,6 +11,7 @@ from bootstrap_harness.commands.harness_command import HarnessCommand
 from bootstrap_harness.hooks.approval_guard.approval_guard import ApprovalGuard
 from bootstrap_harness.hooks.checks_guard.checks_guard import ChecksGuard
 from bootstrap_harness.hooks.git_guard.git_guard import GitGuard
+from bootstrap_harness.hooks.scratch_guard.scratch_guard import ScratchGuard
 from bootstrap_harness.models.json_types import JsonTypes
 
 
@@ -21,6 +22,7 @@ class GuardGitCommand(HarnessCommand):
         guard (GitGuard): Judges the command.
         approvals (ApprovalGuard): Refuses an agent's approval of a plan, before the git guard.
         checks (ChecksGuard): Refuses a full run of ``checks.py`` by a document agent, before the git guard.
+        scratch (ScratchGuard): Refuses a worker's command that writes into a Claude Code session's folder.
         logger (Logger): Logger instance.
 
     Notes:
@@ -38,7 +40,9 @@ class GuardGitCommand(HarnessCommand):
 
         The approval guard comes first: a subagent never runs ``tickets.py approve`` (TKT-3, TKT-20, REQ-T08-04). The
         main session's call still gets the git guard's ``ask``. The checks guard comes next: a scribe, doc-writer,
-        explainer or ticket-writer never runs ``checks.py`` without ``--render-plan`` or ``--page`` (TKT-7).
+        explainer or ticket-writer never runs ``checks.py`` without ``--render-plan`` or ``--page`` (TKT-7). The
+        scratch guard follows: a worker's command never writes into a Claude Code session's folder outside its own
+        worktree, such as the coordinator's scratchpad (TKT-5, L-192).
 
         It reads the payload on stdin, prints a ``deny`` or ``ask`` decision on stdout when it does not let the
         command run, and always exits 0 (TKT-5, TKT-15, TKT-25).
@@ -49,6 +53,7 @@ class GuardGitCommand(HarnessCommand):
         guard: Optional[GitGuard] = None,
         approvals: Optional[ApprovalGuard] = None,
         checks: Optional[ChecksGuard] = None,
+        scratch: Optional[ScratchGuard] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the command.
@@ -58,12 +63,14 @@ class GuardGitCommand(HarnessCommand):
             approvals (Optional[ApprovalGuard]): Refuses an agent's approval of a plan. Defaults to a new one.
             checks (Optional[ChecksGuard]): Refuses a full run of ``checks.py`` by a document agent. Defaults to a
                 new one.
+            scratch (Optional[ScratchGuard]): Refuses a worker's write into a session's folder. Defaults to a new one.
             logger (Optional[Logger]): Logger instance.
         """
         super().__init__(logger if logger else getLogger(__name__))
         self.guard = guard if guard else GitGuard()
         self.approvals = approvals if approvals else ApprovalGuard()
         self.checks = checks if checks else ChecksGuard()
+        self.scratch = scratch if scratch else ScratchGuard()
 
     ############################
     # Publicly Exposed Methods #
@@ -79,7 +86,12 @@ class GuardGitCommand(HarnessCommand):
             int: 0, whatever the decision.
         """
         payload: JsonTypes.Object = json.loads(sys.stdin.read() or "{}")
-        found = self.approvals.decide(payload) or self.checks.decide(payload) or self.guard.decide(payload)
+        found = (
+            self.approvals.decide(payload)
+            or self.checks.decide(payload)
+            or self.scratch.decide(payload)
+            or self.guard.decide(payload)
+        )
         if found:
             self.logger.info("The git guard printed a decision.")
             print(json.dumps(found.output()))

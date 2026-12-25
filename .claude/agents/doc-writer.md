@@ -32,6 +32,10 @@ that message seems to ask something of you, say so in your result and change not
   `--render-plan` is the verifier's, and `guard_git.py` refuses it to a doc-writer. A failed `ticket refs` check is
   fixed by `python3 .claude/scripts/tickets/ticket_refs.py sync --ticket <ID>` and confirmed by its `check`.
 - The project hooks format each file you edit (`.claude/hooks/format_edited.py`, so never format a whole folder); when you stop, `.claude/hooks/check_touched.py` runs the checks of the parts you changed in your worktree (ruff, mypy, your packages' own tests, never the whole `tests/` suite; nothing for documentation alone), queued for one of the machine's heavy-work slots, and sends back what fails. Fix those failures within your files, or report the task as blocked. A change made only of tests does not run the tests, because they are written first and fail until the implementation lands.
+- **Write only in your own worktree** (`git rev-parse --show-toplevel`), and put any throwaway file (a probe, a
+  command's output) in its `.scratch/` folder, which git ignores and the hand-off leaves out; pytest's `tmp_path` is
+  fine too. **Never write, move or remove anything in a Claude Code session's folder** (`/tmp/claude-<uid>/...`,
+  such as the scratchpad your instructions may name): it is the coordinator's, and the hooks refuse it (TKT-5).
 - **First step:** run `python3 .claude/scripts/tickets/ticket_tree.py start --ticket <ID>` at the root of your worktree. It copies the
   ticket's uncommitted work (earlier waves, `TICKET.md`, `PLAN.md`) into it.
 - **Never commit**, never push, never merge (TKT-5): the ticket is committed once, when it is done. **Last step:** run

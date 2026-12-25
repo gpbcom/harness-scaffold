@@ -51,6 +51,8 @@ class MilestoneSection:
           once per milestone, and a ``running`` ticket outside it is written ``⏹️ stopped`` (REQ-T06-13). A run is
           live by the one rule of ``LiveWorkflows.stalled``, the 👥 Live runs section's: a run inside a long tool call
           is never written stopped.
+        - **The 📊 line counts such a ticket ``⏹️ stopped``, never ``🔄 running``**, as its own line shows it: a run
+          stopped by hand (``progress.py stop``) left T9.13 at ``🔄 running 1`` beside its ``⏹️`` line (L-191).
         - **A pull request is shown only with its number**: ``gh`` answers ``null null`` for a branch without one,
           which would read ``#null``.
     """
@@ -250,10 +252,14 @@ class MilestoneSection:
         rows = list(facts.rows)
         areas = self.groups.rule.graph_file.graph(main)
         live = self.groups.workflows.live_tickets(main, "ticket-run")
-        counts = " · ".join(
-            f"{GroupReport.ICON[name]} {GroupReport.LABEL[name]} {sum(1 for row in rows if row.state == name)}"
-            for name in self.COUNTED
-        )
+        stopped = {row.ticket for row in rows if row.state == "running" and row.ticket not in live}
+        parts: List[str] = []
+        for name in self.COUNTED:
+            number = sum(1 for row in rows if row.state == name and row.ticket not in stopped)
+            parts.append(f"{GroupReport.ICON[name]} {GroupReport.LABEL[name]} {number}")
+            if name == "running" and stopped:
+                parts.append(f"{self.STOPPED_ICON} stopped {len(stopped)}")
+        counts = " · ".join(parts)
         lines = [
             f"🏁 Milestone {self.bars.bar(facts.done, facts.total)} · {facts.done}/{facts.total} tickets done"
             f" · ⏳ {facts.total - facts.done} left",

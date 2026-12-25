@@ -11,6 +11,7 @@ import pytest
 
 # First-party imports
 from bootstrap_harness.models.json_types import JsonTypes
+from bootstrap_harness.reports.progress.live.run_journal import RunJournal
 from bootstrap_harness.reports.progress.live.run_reader import RunReader
 from bootstrap_harness.reports.progress.live.turn_limits import TurnLimits
 from bootstrap_harness.reports.progress.report.sections.runs_section import RunsSection
@@ -81,9 +82,35 @@ class TestRunsSectionStates:
         self.run(tmp_path, main, events, {"a1": [a_row(self.now - 5, "m1")]})
         text = self.text(main, tmp_path)
         assert "### ⏹️" in text
-        assert "ended: stopped-by-hand" in text
+        assert "ended: stopped by hand: stopped by the person" in text
         assert "| ⏹️ |" in text
         assert "· ⏹️ 1 stopped" in text
+
+    def test_a_run_recorded_as_stopped_shows_its_reason_and_no_agent_working(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        main = a_repository(tmp_path, monkeypatch)
+        running_ticket(main, ["K01", "K02"], [])
+        events = [
+            started("g1", "gate runner", "Gate"),
+            returned("g1", {"status": "done"}),
+            started("a1", "K01", "Waves"),
+            started("a2", "K02", "Waves"),
+        ]
+        call = a_row(self.now - 30, "m1", [a_tool_use("t1", "Bash", 10 * 60 * 1000)])
+        rows = {"g1": [a_row(self.now - 60, "m0")], "a1": [call], "a2": [a_row(self.now - 5, "m2")]}
+        run = self.run(tmp_path, main, events, rows)
+        assert RunJournal().record_stop(run, "K01 improvised an interface nobody approved")
+        text = self.text(main, tmp_path)
+        assert "### ⏹️" in text
+        assert "### ⏳" not in text
+        assert "ended: stopped by hand: K01 improvised an interface nobody approved" in text
+        assert "· 🔄 0 working" in text
+        assert "· ⏹️ 2 stopped" in text
+        assert "| 🔄 |" not in text
+        assert "call running for" not in text
+        assert "✅ Gate ▸ ⏹️ Waves ▸ ⬜ Verify" in text
+        assert "1/5 done" in text
 
     def test_one_failed_agent_marks_the_agent_and_never_the_run(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch

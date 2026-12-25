@@ -11,6 +11,7 @@ from bootstrap_harness.commands.harness_command import HarnessCommand
 from bootstrap_harness.hooks.approval_guard.approval_guard import ApprovalGuard
 from bootstrap_harness.hooks.models.pre_tool_use_decision import PreToolUseDecision
 from bootstrap_harness.hooks.ownership.ownership_guard import OwnershipGuard
+from bootstrap_harness.hooks.scratch_guard.scratch_guard import ScratchGuard
 
 
 class GuardOwnershipCommand(HarnessCommand):
@@ -19,6 +20,7 @@ class GuardOwnershipCommand(HarnessCommand):
     Attributes:
         guard (OwnershipGuard): Judges the write.
         approvals (ApprovalGuard): Refuses a write of a plan's approval line, before the ownership guard.
+        scratch (ScratchGuard): Refuses a worker's write into a Claude Code session's folder, after the approvals.
         logger (Logger): Logger instance.
 
     Notes:
@@ -35,6 +37,8 @@ class GuardOwnershipCommand(HarnessCommand):
           why it catches every ``Exception`` (BR-F25-22).
         - The approval guard comes first, in every session: no write adds ``**Plan:** 🟢 Approved`` to a ``PLAN.md``
           (TKT-3, REQ-T08-04).
+        - The scratch guard comes next: a worker never writes into a Claude Code session's folder outside its own
+          worktree, such as the coordinator's scratchpad (TKT-5, L-192).
         - It prints the decision without a new line, and always exits 0.
     """
 
@@ -42,6 +46,7 @@ class GuardOwnershipCommand(HarnessCommand):
         self,
         guard: Optional[OwnershipGuard] = None,
         approvals: Optional[ApprovalGuard] = None,
+        scratch: Optional[ScratchGuard] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the command.
@@ -49,11 +54,13 @@ class GuardOwnershipCommand(HarnessCommand):
         Args:
             guard (Optional[OwnershipGuard]): Judges the write. Defaults to a new one.
             approvals (Optional[ApprovalGuard]): Refuses a write of the approval line. Defaults to a new one.
+            scratch (Optional[ScratchGuard]): Refuses a worker's write into a session's folder. Defaults to a new one.
             logger (Optional[Logger]): Logger instance.
         """
         super().__init__(logger if logger else getLogger(__name__))
         self.guard = guard if guard else OwnershipGuard()
         self.approvals = approvals if approvals else ApprovalGuard()
+        self.scratch = scratch if scratch else ScratchGuard()
 
     ############################
     # Publicly Exposed Methods #
@@ -72,7 +79,9 @@ class GuardOwnershipCommand(HarnessCommand):
         try:
             payload = json.loads(sys.stdin.read() or "{}")
             decision = (
-                (self.approvals.decide(payload) or self.guard.decide(payload)) if isinstance(payload, dict) else None
+                (self.approvals.decide(payload) or self.scratch.decide(payload) or self.guard.decide(payload))
+                if isinstance(payload, dict)
+                else None
             )
         except Exception as error:  # noqa: BLE001
             self.logger.info("The write is let through: the guard failed (%s).", type(error).__name__)

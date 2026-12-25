@@ -22,6 +22,7 @@ class RunsSection:
 
     Attributes:
         RECENT_END_S (int): How long a run that ended normally stays listed, to show its last state.
+        REASON_WIDTH (int): The characters of a hand stop's reason the heading shows, before it is cut.
         TABLE_HEAD (List[str]): The head of the table of a run's agents.
         runs (RunReader): Reads a run.
         workflows (LiveWorkflows): Finds the transcripts and tells a live run from a killed one.
@@ -37,7 +38,8 @@ class RunsSection:
           one hour, so its journal is read when it changed within that hour. ``LiveWorkflows.stalled`` is that rule,
           the same for this section and for the milestone's ``⏹️ stopped``.
         - **A run that failed is not listed**, and one that ended normally, a hand stop included, only for
-          ``RECENT_END_S``. A hand-stopped run shows ⏹️ in its heading.
+          ``RECENT_END_S``. **A hand-stopped run shows ⏹️ and the person's reason in its heading** (``ended: stopped
+          by hand: <reason>``), the phase it cut ⏹️ and its unfinished agents ⏹️, never ⏳ or 🔄 (L-191).
         - **Deadlocked agents show 🪢**: blocked tasks whose blocking files belong to each other, the owners read from
           the ``PLAN.md`` through ``ProgressBars.plan_file_owners``. The count line adds the failed, stopped, capped,
           silent and deadlocked counts only when they are above 0.
@@ -45,6 +47,7 @@ class RunsSection:
     """
 
     RECENT_END_S: ClassVar[int] = 5 * 60
+    REASON_WIDTH: ClassVar[int] = 160
     TABLE_HEAD: ClassVar[List[str]] = [
         "| | Agent | Model | ⏱️ | 🪙 | 📝 Result |",
         "| --- | --- | --- | --- | --- | --- |",
@@ -155,6 +158,10 @@ class RunsSection:
         head = "⏹️" if run.stopped else ("❌" if run.failed else "🏁") if run.ended else "⏳"
         name = " ".join(run.tickets) or run.workflow
         ended = f" · ended: {run.ended}" if run.ended else ""
+        if run.stopped:
+            reason = " ".join(run.stop_reason.split()) or "no reason given"
+            cut = reason if len(reason) <= self.REASON_WIDTH else reason[: self.REASON_WIDTH - 1] + "…"
+            ended = f" · ended: stopped by hand: {cut}"
         lines = [
             f"### {head} {name} · {run.workflow} · run {run.run_id} · ⏱️ {int(run.elapsed_s // 60)} min"
             f" · 🪙 {fmt.figure(run.tokens)}{ended}",

@@ -329,6 +329,21 @@
     "kind": "test",
     "path": "tests/harness/ticket_tree/track/test_ticket_tree_worktree_paths.py",
     "what": "a ticket's own files are repository paths: a state naming mkdocs.yml also by its worker worktree path finishes and commits it once, and track records a worker worktree path as its repository path (L-172)"
+   },
+   {
+    "kind": "hook",
+    "path": ".claude/hooks/guard_ownership.py",
+    "what": "a worker's Write, Edit, MultiEdit or NotebookEdit into a Claude Code session's folder outside its own worktree is refused (ScratchGuard, L-192)"
+   },
+   {
+    "kind": "hook",
+    "path": ".claude/hooks/guard_git.py",
+    "what": "a worker's Bash redirection or writing command (rm, mkdir, tee, the destination of cp...) into a Claude Code session's folder outside its own worktree is refused (ScratchGuard, L-192)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/scratch_guard/test_scratch_guard.py",
+    "what": "a worker's write or command into the coordinator's scratchpad is denied by both hooks, the main session and the other agents keep theirs, reads and the worker's own .scratch/ pass, each worker agent names the folders it writes and git ignores .scratch/ (L-192)"
    }
   ],
   "TKT-6": [
@@ -712,6 +727,16 @@
     "kind": "test",
     "path": "tests/harness/tickets/choice/test_report_live_run.py",
     "what": "the report reads the live runs before the milestone: a run whose gate starts while the report is written is listed live, never offered by a CAN START line, and the tickets it overlaps wait for it (L-115)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/progress/report/sections/test_runs_section_states.py",
+    "what": "a run recorded as stopped by hand shows ⏹️ with its reason, the step it cut ⏹️ and not done, its unfinished agents ⏹️ and none 🔄 or inside a pending call (L-191)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/progress/report/sections/test_milestone_section.py",
+    "what": "the 📊 line counts an open ticket whose run was stopped by hand ⏹️ stopped, never 🔄 running (L-191)"
    }
   ],
   "TKT-10": [

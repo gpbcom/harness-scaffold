@@ -38,6 +38,10 @@ report on demand.
 section lists no live run of it: both decide by `LiveWorkflows.stalled`, and a step still inside a running tool call is
 live until that call's deadline, however long the call. **The report reads its 👥 Live runs before its milestone**, so that a
 ticket whose run it lists live is counted as starting by its `▶️ CAN START` lines and its ✋ Waiting tickets (L-115).
+**A run stopped by hand reads as stopped everywhere** (L-191): once `progress.py stop --run <id> --reason <text>`
+recorded it, its heading shows ⏹️ and `ended: stopped by hand: <reason>`, the step it cut ⏹️ and not done, each agent
+that had not returned ⏹️, never ⏳ or 🔄, and the milestone's 📊 line counts its open ticket `⏹️ stopped`, never
+`🔄 running`.
 
 **Every sub-agent, not only the ticket workflows.** Background work the harness does not watch (sub-agents of the
 Agent tool, a long shell job) is added to the relay one line each: 🔄 working, ✅ finished, ❌ failed, ⚠️ silent; its
@@ -71,7 +75,10 @@ develop does not say so; when a worktree removed while the section reads it cost
 the other worktrees and the pull requests (L-138), or a worktree still on disk that git cannot read no longer fails the
 section; when the usage line shows without `HS_USAGE_CACHE`, or not with it.
 `tests/harness/progress/report/sections/test_milestone_section.py` fails when a run whose agent has been inside one Bash
-call for longer than 20 minutes is written `⏹️ stopped` while the Live runs section lists it.
+call for longer than 20 minutes is written `⏹️ stopped` while the Live runs section lists it, or when the 📊 line counts
+an open ticket whose run was stopped by hand as running. `tests/harness/progress/report/sections/test_runs_section_states.py`
+fails when a run recorded as stopped by hand shows ⏳, an agent 🔄 or a pending call, its step cut ✅, or no reason
+(L-191).
 `tests/harness/tickets/test_groups.py` checks the milestone lines of `tickets.py watch` (`▶️ CAN START`, 🛠️ plan being
 written, ✋ waiting for the person). `tests/harness/tickets/choice/test_report_live_run.py` fails when a run whose gate
 agent starts while the report is written is listed live but offered by a `▶️ CAN START` line, or a ticket it overlaps is

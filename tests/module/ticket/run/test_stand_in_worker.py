@@ -6,7 +6,7 @@ import subprocess
 import sys
 import time
 from pathlib import Path
-from typing import ClassVar, List
+from typing import ClassVar, List, Tuple
 
 # First-party imports
 from tests.module.ticket.run.stand_in_worker import StandInWorkerAdapter
@@ -33,6 +33,13 @@ class TestStandInWorker:
             for _ in range(self.PROCESSES)
         ]
 
+    def _answer(self, child: subprocess.Popen[str]) -> Tuple[str, str]:
+        assert child.stdout is not None
+        assert child.stderr is not None
+        stdout, stderr = child.stdout.read(), child.stderr.read()
+        child.wait(timeout=60)
+        return stdout, stderr
+
     def test_concurrent_runs_of_one_key_each_count_once(self, tmp_path: Path) -> None:
         checkout = tmp_path / "checkout"
         checkout.mkdir()
@@ -45,7 +52,7 @@ class TestStandInWorker:
         for child in children:
             assert child.stdin is not None
             child.stdin.close()
-        answers = [child.communicate(timeout=60) for child in children]
+        answers = [self._answer(child) for child in children]
         for child, (stdout, stderr) in zip(children, answers, strict=True):
             assert child.returncode == 0, stderr
             assert json.loads(stdout) == {"verdict": "approve", "findings": []}

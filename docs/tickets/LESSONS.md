@@ -178,6 +178,9 @@ happened, so that each problem is closed once and never met twice
 | [L-176](#l-176) | 2026-12-24 | A verdict page held a command line far bigger than the page | 🟢 Closed |
 | [L-177](#l-177) | 2026-12-24 | A garbled plan outline part stopped the run | 🟢 Closed |
 | [L-178](#l-178) | 2026-12-24 | adopt gave a worker the approved plan | 🟢 Closed |
+| [L-179](#l-179) | 2026-12-25 | A re-planned task with no recorded definition counted as integrated | 🟢 Closed |
+| [L-180](#l-180) | 2026-12-25 | A wording fix of an approved plan ran integrated tasks again and reset the push approval | 🟢 Closed |
+| [L-181](#l-181) | 2026-12-25 | A test-writer invented a public interface the approved plan did not state | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -2649,3 +2652,49 @@ happened, so that each problem is closed once and never met twice
   person approves.
 - **Test:** `tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt.py`
 - **Rule:** [TKT-11](../../.claude/rules/tickets.md#tkt-11)
+
+### <a id="l-179"></a>L-179: A re-planned task with no recorded definition counted as integrated
+
+- **Status:** 🟢 Closed
+- **Seen:** T5.26, 2026-12-25
+- **What happened:** The re-planned plan of T5.26 reused the IDs K01 to K03, integrated under the plan before OpenCode
+  with no recorded definition: ticket_tree.py status counted them as integrated and current, and the re-run skipped them
+  although their files and briefs had changed. The coordinator stopped the run and moved their hand-offs aside by hand.
+- **Cause:** TaskDefinitions.changed compared only the tasks whose definition was recorded, and TKT-11 said a task
+  integrated with no recorded definition counts as integrated.
+- **Fix:** TaskDefinitions.changed takes the integrated tasks: one the plan holds with no recorded definition is listed
+  under changed by ticket_tree.py status, and ticket-run.js names it and runs it again (TKT-11). The new tests of
+  test_ticket_tree_changed_task.py, test_changed_tasks.py and test_stale_plan_paths.py fail without the fix.
+- **Test:** `tests/harness/ticket_tree/changed_task/test_ticket_tree_changed_task.py`
+- **Rule:** [TKT-11](../../.claude/rules/tickets.md#tkt-11)
+
+### <a id="l-180"></a>L-180: A wording fix of an approved plan ran integrated tasks again and reset the push approval
+
+- **Status:** 🟢 Closed
+- **Seen:** T6.13, 2026-12-24
+- **What happened:** The person approved the push of T6.13 and a wording fix of its plan. The re-run listed four
+  integrated tasks as changed, ran them again with no file changed, and stopped for the code review again, so the
+  person's push approval had to be written a second time.
+- **Cause:** TaskDefinitions fingerprinted the whole brief: any rewording counted as a change of the task's work, and a
+  push approval counts only when every task is integrated.
+- **Fix:** Only material fields are fingerprinted: agent, files, interface, depends_on, done_when and the code the brief
+  names between backticks. A title or a brief reworded around the same code lists no task as changed, so a push approved
+  after every task is integrated stays approved (TKT-11, TKT-18). The reworded-brief tests fail without the fix.
+- **Test:** `tests/harness/ticket_tree/changed_task/test_ticket_tree_changed_task.py`
+- **Rule:** [TKT-11](../../.claude/rules/tickets.md#tkt-11)
+
+### <a id="l-181"></a>L-181: A test-writer invented a public interface the approved plan did not state
+
+- **Status:** 🟢 Closed
+- **Seen:** T9.13, 2026-12-24
+- **What happened:** A test-writer's tests imported a dataclass interface that the approved plan of T9.13 did not state.
+  The implementers had to follow it, and the run was stopped for a plan change with five Pydantic models.
+- **Cause:** The test-writer's instructions asked it to import only what its brief pins, but nothing checked it: the
+  stop hook took any import of code not written yet as expected.
+- **Fix:** The stop hook's builtin interface check (PinnedImports) sends a ticket's worker back when its tests import a
+  name of src/ that neither its tree nor the interface or brief of a task of PLAN.md holds; test-writer.md says the
+  tests use only the pinned interface, and reviewer.md makes an invented name, signature or method a blocking finding.
+  Method calls are left to the reviewer: telling them from a helper's without running the code would refuse sound tests.
+  The new tests fail without the fix.
+- **Test:** `tests/harness/check_touched/others/test_check_touched_pinned_imports.py`
+- **Rule:** [TKT-4](../../.claude/rules/tickets.md#tkt-4)

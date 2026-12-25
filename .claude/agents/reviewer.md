@@ -42,6 +42,10 @@ Review that diff for:
   redrawn: the graphs are drawn when the phase ends (TKT-29), so a stale graph, or a ticket that leaves the Code graph
   paragraph as it was, is no finding, and a ticket that commits a `.graphify/` file is one. A README that claims what
   the code does not do is a blocking finding.
+- **Pinned interface (TKT-3, TKT-4):** the tests written first use only the interface the approved `PLAN.md` pins
+  (its tasks' `interface` and briefs) or code already on `origin/develop`: a public name, signature or method of
+  `src/` a test-writer invented, that the implementers then had to follow, is a blocking finding naming the plan
+  change it needs (L-181). The stop hook checks the imports only, so read the calls.
 - **Assumptions:** each one reported by the agents is acceptable under the specifications, or rejected.
 - **Decisions:** each implementation decision reported by the agents (choice, alternatives, trade-off) is sound;
   a decision that breaks a rule or a budget is a finding like any other. The explainer writes them to

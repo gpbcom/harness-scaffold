@@ -171,12 +171,27 @@
    {
     "kind": "agent",
     "path": ".claude/agents/test-writer.md",
-    "what": "proves its tests load before its hand-off and reports each expected import"
+    "what": "proves its tests load before its hand-off, reports each expected import, and uses only the interface the approved plan pins (L-181)"
    },
    {
     "kind": "test",
     "path": "tests/harness/check_plan/test_check_plan_shared_files.py",
     "what": "check_plan.py refuses a plan whose project README folder has no task owning its README.md, or whose root manifest and lock file belong to different tasks; a container's README and a README's graph are never required (LV-P0-02, L-144)"
+   },
+   {
+    "kind": "hook",
+    "path": ".claude/hooks/check_touched.py",
+    "what": "a ticket's worker whose tests import a name of src/ that neither its tree nor the interface or brief of a task of PLAN.md holds is sent back (builtin interface, L-181)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/check_touched/others/test_check_touched_pinned_imports.py",
+    "what": "an import of src/ pinned by nothing sends the worker back; one the tree or the plan holds, a worktree of no ticket and an unreadable plan do not"
+   },
+   {
+    "kind": "agent",
+    "path": ".claude/agents/reviewer.md",
+    "what": "a public name, signature or method a test-writer invented beyond the pinned interface is a blocking finding (L-181)"
    }
   ],
   "TKT-5": [
@@ -765,7 +780,7 @@
    {
     "kind": "test",
     "path": "tests/harness/ticket_tree/changed_task/test_ticket_tree_changed_task.py",
-    "what": "a task whose files, brief, done_when or interface changed since its integration is listed under changed and not as integrated, its dependant stays; integrated again it counts again; a title, the files' order, a harness-added path and a task with no recorded definition are no change"
+    "what": "a task whose agent, files, interface, depends_on, done_when or brief's code changed since its integration, or that has no recorded definition, is listed under changed and not as integrated, its dependant stays; integrated again it counts again; a title, a reworded brief, the files' order and a harness-added path are no change (L-179, L-180)"
    },
    {
     "kind": "test",
@@ -775,12 +790,17 @@
    {
     "kind": "test",
     "path": "tests/harness/plan_paths/test_stale_plan_paths.py",
-    "what": "an integrated task changed since its integration is read again"
+    "what": "an integrated task changed since its integration, or with no recorded definition, is read again"
    },
    {
     "kind": "test",
     "path": "tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt.py",
     "what": "adopt never gives a task a document of the ticket it does not list (PLAN.md, TICKET.md, PROGRESS.md, REVIEW.md, EXPLAIN.md, IMPLEMENTATION.md): refused with document true, so that the run stops for the plan change the person approves (T7.07)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/rerun/test_changed_tasks.py",
+    "what": "a task status lists as changed is named and run again; a push approved with no task changed goes to the push (L-179, L-180)"
    }
   ],
   "TKT-12": [
@@ -1270,6 +1290,11 @@
     "kind": "test",
     "path": "tests/harness/progress/records/test_progress_review.py",
     "what": "progress.py review records the start and the end of the person's code review, once each (LV-P0-15)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/rerun/test_changed_tasks.py",
+    "what": "a plan change of prose lists no task as changed, so the push the person approved goes on to the push (L-180)"
    }
   ],
   "TKT-19": [

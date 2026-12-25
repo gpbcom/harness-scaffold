@@ -7,6 +7,7 @@ from typing import Dict, List, Optional, Tuple
 
 # First-party imports
 from bootstrap_harness.checks.check_tools import CheckTools
+from bootstrap_harness.hooks.touched.interface.pinned_imports import PinnedImports
 from bootstrap_harness.hooks.touched.touched_scripts import TouchedScripts
 from bootstrap_harness.hooks.touched.worker_changes import WorkerChanges
 from bootstrap_harness.tickets.tree.models.exceptions import SETicketTreeError
@@ -14,13 +15,14 @@ from bootstrap_harness.tickets.tree.state.ticket_states import TicketStates
 
 
 class BuiltinChecks:
-    """The checks of the catalogue that the hook makes itself: ``ownership`` and ``structure`` (TKT-16).
+    """The checks of the catalogue that the hook makes itself: ``ownership``, ``structure`` and ``interface``.
 
     Attributes:
         scripts (TouchedScripts): Gives the parts of the verifier's checks.
         changes (WorkerChanges): Reads the worker's worktree.
         notes (List[str]): The notes for the person, in the order they arise: the hook prints them on stderr.
         states (TicketStates): Reads the files the open tickets own.
+        pinned (PinnedImports): Reads the imports of the worker's tests against the plan.
         logger (Logger): Logger instance.
 
     Notes:
@@ -29,6 +31,8 @@ class BuiltinChecks:
         - ``ownership``: a file another open ticket owns, which ``integrate`` would refuse.
         - ``structure``: a folder over the limit of ``AGENT.md`` once the open tickets are merged, counted as
           ``checks.py``'s ``structure with open tickets`` counts it in the verifier.
+        - ``interface``: a name of ``src/`` the worker's tests import that neither its tree nor the plan pins (TKT-4,
+          L-181).
     """
 
     def __init__(
@@ -37,6 +41,7 @@ class BuiltinChecks:
         changes: WorkerChanges,
         notes: List[str],
         states: Optional[TicketStates] = None,
+        pinned: Optional[PinnedImports] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the checks.
@@ -46,12 +51,14 @@ class BuiltinChecks:
             changes (WorkerChanges): Reads the worker's worktree.
             notes (List[str]): The notes for the person, shared with the other parts of the hook.
             states (Optional[TicketStates]): Reads the files the open tickets own. Defaults to a new one.
+            pinned (Optional[PinnedImports]): Reads the imports of the worker's tests. Defaults to a new one.
             logger (Optional[Logger]): Logger instance.
         """
         self.scripts = scripts
         self.changes = changes
         self.notes = notes
         self.states = states if states else TicketStates()
+        self.pinned = pinned if pinned else PinnedImports()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -148,4 +155,20 @@ class BuiltinChecks:
             )
             found += [(path, text) for path in mine]
         self.logger.debug("%d files of the worker are in a folder over the limit.", len(found))
+        return found
+
+    def interface_problems(self, top: Path, ticket: str, own: List[str]) -> List[Tuple[str, str]]:
+        """Return the worker's tests that import a name of ``src/`` neither its tree nor the plan pins (TKT-4).
+
+        Args:
+            top (Path): The worker's worktree.
+            ticket (str): The worker's ticket.
+            own (List[str]): The worker's own files.
+
+        Returns:
+            List[Tuple[str, str]]: Each such test, with the problem.
+        """
+        found = self.pinned.problems(top, ticket, own)
+        if found:
+            self.logger.info("%d imports of the worker's tests are pinned by nothing.", len(found))
         return found

@@ -44,6 +44,6 @@ class TestTaskOrder:
         state: Dict[str, JsonValue] = {}
         definitions.record(plan, state, IDS)
         for task in tasks:
-            task["brief"] = f"Do {task['id']} again."
+            task["done_when"] = f"{task['id']} passes again."
         write_plan(tmp_path, APPROVED, tasks)
-        assert definitions.changed(plan, state) == IN_ORDER
+        assert definitions.changed(plan, state, IDS) == IN_ORDER

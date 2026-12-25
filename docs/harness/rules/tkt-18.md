@@ -25,12 +25,15 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   last verify that passed, the checks reuse that verdict** instead of running again (`checks.py`, TKT-6, LV-P0-13):
   only the ticket's documents are checked again; a change of one byte, even the person's, runs every check.
 - An approval written before every task is integrated does not count: the run does the work and stops for review
-  again.
+  again. **A plan change of prose only (a title, a brief reworded around the same code) keeps it**: it leaves every
+  task integrated (TKT-11, L-180), so the next run goes on to the push; only a task run again, for a material change of
+  the plan, calls for a new review.
 
 **Why:** the person answers for what reaches `develop`. Seeing the code before it leaves the machine costs one look at
 a diff, and a pushed pull request is merged by GitHub as soon as CI passes (TKT-15), with no other chance to stop it.
 
 **Check:** the workflow returns `awaitingReview` and makes no commit while `PLAN.md` does not say
 `**Push:** 🟢 Approved`; the tests of `tests/harness/checks/pre_push/test_checks_reuse.py` (an unchanged tree reuses the
-verdict, one byte changed runs every check) and `tests/harness/progress/records/test_progress_review.py` pass;
+verdict, one byte changed runs every check) and `tests/harness/progress/records/test_progress_review.py` pass; `tests/harness/workflows/rerun/test_changed_tasks.py`
+fails when a push approved with no task changed does not go to the push;
 `grep -n 'tkt-18' .claude/rules/tickets.md docs/harness/rules/tkt-18.md` finds the index entry and the heading.

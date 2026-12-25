@@ -221,6 +221,7 @@ class TouchedChecksRunner:
                 "structure",
                 self.builtins.structure_problems(top, ticket, own, checks) if "structure" in builtins else [],
             ),
+            ("interface", self.builtins.interface_problems(top, ticket, own) if "interface" in builtins else []),
         ):
             if problems:
                 failures.append((builtins[kind], "\n".join(sorted({text for _, text in problems}))))

@@ -336,9 +336,10 @@ class TicketStates:
         Returns:
             List[str]: The task IDs, sorted.
         """
-        if not self.definitions.recorded(state):
+        integrated = self.integrated_ids(state)
+        if not integrated:
             return []
-        found = self.definitions.changed(self.plan_file(top, ticket, state), state)
+        found = self.definitions.changed(self.plan_file(top, ticket, state), state, integrated)
         if found:
             self.logger.info("Tasks of %s changed since their integration: %s.", ticket, ", ".join(found))
         return found

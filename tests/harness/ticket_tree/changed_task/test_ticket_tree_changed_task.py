@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 from typing import Dict, List
@@ -27,6 +28,12 @@ class TestTicketTreeChangedTask:
 
     In T7.08 a test file had to be added to the integrated task K11: a re-run would have skipped it, so a new task K18
     was written by hand.
+
+    In T5.26 (2026-12-25) the re-planned plan reused the IDs K01 to K03, integrated under the old plan with no recorded
+    definition: they counted as integrated and current, and the re-run skipped them although their files and briefs
+    had changed (L-179). In T6.13 (2026-12-24) a wording fix of the approved plan ran four integrated tasks again,
+    which changed no file, and reset the person's push approval (L-180). Only a material field counts: the agent, the
+    files, the interface, the dependencies, the check, and the code a brief names in backticks.
     """
 
     def task(self, ident: str, files: List[str], depends_on: List[str]) -> Dict[str, JsonValue]:
@@ -70,9 +77,11 @@ class TestTicketTreeChangedTask:
         ("field", "value"),
         [
             ("files", [FIRST, "tests/test_one.py"]),
-            ("brief", "Build K01 and its test."),
+            ("brief", "Build K01 with `ONE` in `src/first/one.py`."),
             ("done_when", "The new test passes."),
             ("interface", "ONE: int"),
+            ("agent", "test-writer"),
+            ("depends_on", ["K00"]),
         ],
     )
     def test_a_task_changed_since_its_integration_is_listed_as_changed_and_its_dependant_stays(
@@ -87,7 +96,7 @@ class TestTicketTreeChangedTask:
 
     def test_a_task_integrated_again_counts_as_integrated_with_its_new_definition(self, tmp_path: Path) -> None:
         main = self.checkout(tmp_path)
-        self.change(main, "brief", "Build K01 again.")
+        self.change(main, "interface", "ONE: int")
         worker_writes(main, "w3", "K01", {FIRST: "ONE = 11\n"})
         run_json(main, "integrate", "--task", "K01")
         status = run_json(main, "status")
@@ -100,16 +109,66 @@ class TestTicketTreeChangedTask:
         self.change(main, "files", [FIRST, FIRST])
         assert run_json(main, "status")["changed"] == []
 
-    def test_a_task_integrated_with_no_recorded_definition_stays_integrated(self, tmp_path: Path) -> None:
+    @pytest.mark.parametrize(
+        "brief",
+        ["Build K01, carefully.", "Build  K01.", "Builds K01, as the specification says."],
+    )
+    def test_a_brief_reworded_without_a_new_code_name_is_no_change(self, tmp_path: Path, brief: str) -> None:
+        main = self.checkout(tmp_path)
+        self.change(main, "brief", brief)
+        status = run_json(main, "status")
+        assert status["integrated"] == ["K01", "K02"]
+        assert status["changed"] == []
+
+    def test_a_brief_reworded_around_the_same_code_names_is_no_change(self, tmp_path: Path) -> None:
+        main = self.checkout(tmp_path)
+        self.change(main, "brief", "Build `ONE` in `src/first/one.py`.")
+        worker_writes(main, "w3", "K01", {FIRST: "ONE = 11\n"})
+        run_json(main, "integrate", "--task", "K01")
+        self.change(main, "brief", "Write the constant `ONE`, in `src/first/one.py`, as the specification says.")
+        assert run_json(main, "status")["changed"] == []
+
+    def test_a_task_integrated_with_no_recorded_definition_is_listed_as_changed(self, tmp_path: Path) -> None:
+        main = self.checkout(tmp_path)
+        path = state_path(main, TICKET)
+        state = json.loads(path.read_text(encoding="utf-8"))
+        state["definitions"] = {"K02": state["definitions"]["K02"]}
+        path.write_text(json.dumps(state), encoding="utf-8")
+        status = run_json(main, "status")
+        assert status["integrated"] == ["K02"]
+        assert status["changed"] == ["K01"]
+
+    def test_a_state_with_no_recorded_definition_at_all_lists_every_planned_task_as_changed(
+        self, tmp_path: Path
+    ) -> None:
         main = self.checkout(tmp_path)
         path = state_path(main, TICKET)
         state = json.loads(path.read_text(encoding="utf-8"))
         del state["definitions"]
+        state["integrated"] = [*state["integrated"], "FIX-K01"]
         path.write_text(json.dumps(state), encoding="utf-8")
-        self.change(main, "brief", "Another brief.")
         status = run_json(main, "status")
-        assert status["integrated"] == ["K01", "K02"]
-        assert status["changed"] == []
+        assert status["integrated"] == ["FIX-K01"]
+        assert status["changed"] == ["K01", "K02"]
+
+    def test_a_definition_recorded_before_the_material_fields_is_compared_as_it_was_recorded(
+        self, tmp_path: Path
+    ) -> None:
+        main = self.checkout(tmp_path)
+        path = state_path(main, TICKET)
+        state = json.loads(path.read_text(encoding="utf-8"))
+        state["definitions"] = {task["id"]: self.legacy(task) for task in self.graph(main)}
+        path.write_text(json.dumps(state), encoding="utf-8")
+        assert run_json(main, "status")["changed"] == []
+        self.change(main, "brief", "Another brief.")
+        assert run_json(main, "status")["changed"] == ["K01"]
+
+    def legacy(self, task: Dict[str, JsonValue]) -> str:
+        defined = {key: task.get(key) for key in ("files", "brief", "done_when", "interface")}
+        files = defined["files"]
+        assert isinstance(files, list)
+        defined["files"] = sorted({str(name) for name in files})
+        return hashlib.sha256(json.dumps(defined, sort_keys=True).encode("utf-8")).hexdigest()
 
     def test_a_file_adopted_by_an_integrated_task_is_no_change(self, tmp_path: Path) -> None:
         main = self.checkout(tmp_path)
@@ -126,7 +185,7 @@ class TestTicketTreeChangedTask:
 
     def test_an_adoption_keeps_a_change_already_approved(self, tmp_path: Path) -> None:
         main = self.checkout(tmp_path)
-        self.change(main, "brief", "Another brief.")
+        self.change(main, "done_when", "Another check.")
         (main / ADDED).write_text("MORE = 3\n", encoding="utf-8")
         run_json(main, "adopt", "--task", "K01", "--path", ADDED)
         assert run_json(main, "status")["changed"] == ["K01"]

@@ -22,7 +22,7 @@ class PackStandInTool:
 
     RECORD_VARIABLE: ClassVar[str] = "HSCAFFOLD_PACK_STAND_IN_RECORD"
     TOOL_VARIABLE: ClassVar[str] = "HSCAFFOLD_PACK_STAND_IN_TOOL"
-    TOOLS: ClassVar[Tuple[str, ...]] = ("antigravity", "claude-code", "codex", "cursor", "gemini")
+    TOOLS: ClassVar[Tuple[str, ...]] = ("antigravity", "claude-code", "codex", "cursor", "gemini", "opencode")
     ANSWER: ClassVar[str] = "The stand-in work is done."
     VERSION: ClassVar[str] = "stand-in 1.0.0"
     UNKNOWN_EXIT_CODE: ClassVar[int] = 2
@@ -44,12 +44,15 @@ class PackStandInTool:
         claude = json.dumps({"result": self.ANSWER, "is_error": False})
         event = {"type": "item.completed", "item": {"type": "agent_message", "text": self.ANSWER}}
         codex = json.dumps(event) + "\n" + json.dumps({"type": "turn.completed", "usage": {}})
+        text = {"type": "text", "part": {"type": "text", "text": self.ANSWER}}
+        opencode = json.dumps(text) + "\n" + json.dumps({"type": "step_finish", "part": {}})
         return {
             "antigravity": envelope,
             "claude-code": claude,
             "codex": codex,
             "cursor": self.ANSWER,
             "gemini": envelope,
+            "opencode": opencode,
         }
 
     ############################

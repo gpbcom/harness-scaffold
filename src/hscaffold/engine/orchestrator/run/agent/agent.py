@@ -96,12 +96,13 @@ class AgentRun(AsyncRunnable):
         return SEAgentUnavailable(self.request.task_id, self.adapter.DISPLAY_NAME, cause, action)
 
     def _run_lacks(self) -> List[Lack]:
-        """Return the lacks of the adapter that matter to a run, each logged at warning.
+        """Return the lacks of the adapter and of the request that matter to a run, each logged at warning.
 
         Returns:
-            List[Lack]: The lacks of the run capabilities.
+            List[Lack]: The lacks of the run capabilities, those of the adapter first.
         """
-        lacks = [lack for lack in self.adapter.lacks() if lack.capability in self.RUN_CAPABILITIES]
+        found = [*self.adapter.lacks(), *self.adapter.lacks_for(self.request)]
+        lacks = [lack for lack in found if lack.capability in self.RUN_CAPABILITIES]
         for lack in lacks:
             self.logger.warning("Adapter %s lacks %s.", self.adapter.ID, lack.capability.value)
         return lacks

@@ -9,7 +9,6 @@ from pathlib import Path
 from typing import ClassVar, List, Optional, Set, Tuple
 
 # First-party imports
-from bootstrap_harness.models.json_types import JsonTypes
 from bootstrap_harness.plans.models.exceptions import SEPlanError
 from bootstrap_harness.plans.rendering.plan_reader import PlanReader
 

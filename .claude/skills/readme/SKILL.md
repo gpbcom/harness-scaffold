@@ -23,9 +23,11 @@ professional as the root `README.md`, which is its model, and follows `templates
    It draws every missing or stale `<folder>/.graphify/graph.svg` with the pinned graphify (stamped with the digest
    of its sources and its node count), removes the graphs no README shows, and prints the most connected nodes (the
    god nodes) of each graph it drew, for the README. No report is kept: no Markdown file but `README.md` sits beside
-   the code. **During a ticket, leave every `.graphify/` folder and the Code graph paragraph that names the god nodes
-   as they are**: `finish` commits no graph, and a paragraph changed by two tickets at once conflicts. A new folder's
-   Code graph section says `> No code graph: drawn when its phase ends (TKT-29).` until then.
+   the code. It draws several graphs at once, the largest first, and stops a graphify run past a time that grows
+   with its graph: run it in the background, with no `timeout` of your own. **During a ticket, leave every
+   `.graphify/` folder and the Code graph paragraph that names the god nodes as they are**: `finish` commits no graph,
+   and a paragraph changed by two tickets at once conflicts. A new folder's Code graph section says
+   `> No code graph: drawn when its phase ends (TKT-29).` until then.
 3. **Write the README** from `templates/README.md`, every section in its order:
 
    | Section | Holds |

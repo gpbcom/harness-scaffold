@@ -15,6 +15,7 @@ class PythonChecks(CodeCheck):
 
     Attributes:
         PROJECT_PREFIXES (Tuple[str, ...]): The folders of Python code that ruff checks.
+        ENGINE_PREFIXES (Tuple[str, ...]): The folders of Python code that CI's engine job checks and tests.
         HARNESS_PREFIXES (Tuple[str, ...]): The folders of the harness and CI Python, which CI's harness job checks and
             tests.
         WORKSPACE_FILES (Tuple[str, ...]): The files every job of CI depends on.
@@ -25,8 +26,11 @@ class PythonChecks(CodeCheck):
         logger (Logger): Logger instance.
 
     Notes:
-        - A change under ``src/`` or ``tests/`` (the harness's tests aside) gets what CI's engine job runs: ``mypy src
-          tests`` and ``pytest tests`` without ``tests/harness`` and ``tests/ci``.
+        - A change under ``src/``, ``packaging/`` or ``tests/`` (the harness's tests aside) gets what CI's engine job
+          runs: ruff, ``mypy src tests`` and ``pytest tests`` without ``tests/harness`` and ``tests/ci``.
+        - **``packaging/`` is the engine job's too**: CI runs ``ruff check .`` and ``ruff format --check .`` on every
+          file, and ``mypy src tests`` follows the imports of ``tests/packaging/`` into it. Left out of the prefixes,
+          a ticket that changed only ``packaging/`` passed its checks, and its pull request failed CI's lint.
         - A change under ``.claude/``, ``.github/``, ``tests/harness`` or ``tests/ci`` gets what CI's harness job runs:
           ruff and ``pytest tests/harness tests/ci``, with ``tests/convention``, which judges that code too. The
           harness job runs no mypy.
@@ -36,7 +40,8 @@ class PythonChecks(CodeCheck):
           request went red after its checks passed (T0.09, L-67).
     """
 
-    PROJECT_PREFIXES: ClassVar[Tuple[str, ...]] = ("src/", "tests/", ".claude/", ".github/")
+    PROJECT_PREFIXES: ClassVar[Tuple[str, ...]] = ("src/", "packaging/", "tests/", ".claude/", ".github/")
+    ENGINE_PREFIXES: ClassVar[Tuple[str, ...]] = ("src/", "packaging/", "tests/")
     HARNESS_PREFIXES: ClassVar[Tuple[str, ...]] = (".claude/", ".github/", "tests/harness/", "tests/ci/")
     WORKSPACE_FILES: ClassVar[Tuple[str, ...]] = ("pyproject.toml", "uv.lock")
     ENGINE_MYPY: ClassVar[Tuple[str, ...]] = ("src", "tests", "--exclude", "^tests/(harness|ci)/")
@@ -77,7 +82,7 @@ class PythonChecks(CodeCheck):
             checks.check("ruff format", ["uv", "run", "ruff", "format", "--check", *files], files[0])
         harness = workspace or any(f.startswith(self.HARNESS_PREFIXES) for f in files)
         engine = workspace or any(
-            f.startswith(("src/", "tests/")) and not f.startswith(self.HARNESS_PREFIXES) for f in files
+            f.startswith(self.ENGINE_PREFIXES) and not f.startswith(self.HARNESS_PREFIXES) for f in files
         )
         if engine:
             if self.packages.source_folders(root):

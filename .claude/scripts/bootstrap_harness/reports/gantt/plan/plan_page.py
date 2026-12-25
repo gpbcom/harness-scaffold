@@ -16,7 +16,8 @@ class PlanPage:
     """The two outputs of the parallel plan, ``parallel-plan.html`` and ``parallel-plan.md``.
 
     Attributes:
-        PAGE_HEAD (str): The top of ``parallel-plan.md`` when the page does not exist yet.
+        TITLE (str): The words of the page's title.
+        PAGE_HEAD (str): The top of ``parallel-plan.md`` when the page does not exist yet, below its title.
         paths (RoadmapPaths): Where the roadmap and its outputs are.
         logger (Logger): Logger instance.
 
@@ -24,8 +25,8 @@ class PlanPage:
         Only the text between the markers of ``parallel-plan.md`` is written: the rest of the page is kept.
     """
 
-    PAGE_HEAD: ClassVar[str] = """# ⛓️ Parallel plan
-
+    TITLE: ClassVar[str] = "Parallel plan"
+    PAGE_HEAD: ClassVar[str] = """
 Which roadmap tickets can run at the same time, and when the software tickets can be built. Everything between the
 markers below is written by `python3 .claude/scripts/reports/roadmap_gantt.py build`, never by hand.
 """
@@ -69,10 +70,14 @@ markers below is written by `python3 .claude/scripts/reports/roadmap_gantt.py bu
         self.logger.debug("Returning the text each output should hold now.")
         plan = ParallelPlan(self.paths)
         renderer = PlanRenderer(plan)
-        page = self.paths.page.read_text(encoding="utf-8") if self.paths.page.is_file() else self.PAGE_HEAD
+        markdown = PlanMarkdown(plan, renderer)
+        if self.paths.page.is_file():
+            page = self.paths.page.read_text(encoding="utf-8")
+        else:
+            page = markdown.heading(self.TITLE, 1) + "\n" + self.PAGE_HEAD
         return {
             self.paths.html: renderer.html(),
-            self.paths.page: self.with_block(page, PlanMarkdown(plan, renderer).markdown()),
+            self.paths.page: self.with_block(page, markdown.markdown()),
         }
 
     def build(self) -> None:

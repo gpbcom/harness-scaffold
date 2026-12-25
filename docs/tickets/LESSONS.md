@@ -187,6 +187,9 @@ happened, so that each problem is closed once and never met twice
 | [L-185](#l-185) | 2026-12-25 | A blocker claim ran the whole test suite and was asked again | 🟢 Closed |
 | [L-186](#l-186) | 2026-12-24 | adopt gave a worker a file develop had already fixed | 🟢 Closed |
 | [L-187](#l-187) | 2026-12-25 | adopt gave a test-writer a source file | 🟢 Closed |
+| [L-188](#l-188) | 2026-12-25 | checks.py did not lint packaging/ | 🟢 Closed |
+| [L-189](#l-189) | 2026-12-25 | readmes.py graph --all ran past its caller's limit | 🟢 Closed |
+| [L-190](#l-190) | 2026-12-25 | roadmap_gantt.py build wrote headings the icons check refuses | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -2810,3 +2813,50 @@ happened, so that each problem is closed once and never met twice
   file and the reason.
 - **Test:** `tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt.py`
 - **Rule:** [TKT-4](../../.claude/rules/tickets.md#tkt-4)
+
+### <a id="l-188"></a>L-188: checks.py did not lint packaging/
+
+- **Status:** 🟢 Closed
+- **Seen:** the harness review after T9.13, which filled packaging/marketplaces/ (2026-12-25)
+- **What happened:** A ticket that changed packaging/ passed checks.py, the done check of TKT-6, with no ruff check,
+  ruff format --check, mypy nor engine pytest on its packaging files, while CI's engine job runs ruff check . and ruff
+  format --check . on every file and mypy src tests, which follows tests/packaging/'s imports into packaging/, so CI
+  could fail after the push.
+- **Cause:** PythonChecks judged only the Python files under src/, tests/, .claude/ and .github/ (PROJECT_PREFIXES), and
+  ran CI's engine job only for src/ and tests/: packaging/, which T0.10 and the P9 tickets filled, was never added.
+- **Fix:** PythonChecks judges packaging/ as CI's engine job does (ENGINE_PREFIXES: src/, packaging/, tests/): ruff
+  check and ruff format --check on its changed Python files, mypy src tests and the engine's pytest.
+- **Test:** `tests/harness/checks/runs/test_checks_python.py`
+- **Rule:** [TKT-6](../../.claude/rules/tickets.md#tkt-6)
+
+### <a id="l-189"></a>L-189: readmes.py graph --all ran past its caller's limit
+
+- **Status:** 🟢 Closed
+- **Seen:** P6 graphs, feature/harness-graphs-P6 (2026-12-24)
+- **What happened:** readmes.py graph --all, run when P6 ended under a 50-minute timeout, was killed before
+  src/hscaffold's graph was drawn; drawn one by one, every other folder took 38 minutes, then src/hscaffold's 36,599
+  nodes 77 more, and the graphs had to be drawn again by hand, folder lists apart.
+- **Cause:** MilestoneGraphs drew the stale graphs one at a time in the folders' order, the largest last, and graphify's
+  layout takes a time that grows with the square of the nodes, so the run took the sum of every drawing; no graphify run
+  had a limit of its own, so its caller gave the command a fixed one.
+- **Fix:** MilestoneGraphs draws the stale graphs on a pool of workers (half the processors, 4 at most), the largest
+  first, so the run ends about when its largest graph is drawn, and keeps the lines in the folders' order; GraphDrawer
+  stops each graphify run past a time that grows with its graph (update by its files, export svg by the square of its
+  nodes), killing its process group, and the folder is named while the others are drawn; the issue-run and readme skills
+  run it in the background with no timeout of the caller's own.
+- **Test:** `tests/harness/docs/milestone/test_milestone_graph_time.py`
+- **Rule:** [TKT-29](../../.claude/rules/tickets.md#tkt-29)
+
+### <a id="l-190"></a>L-190: roadmap_gantt.py build wrote headings the icons check refuses
+
+- **Status:** 🟢 Closed
+- **Seen:** P6 and T5.26 (2026-12-25)
+- **What happened:** python3 .claude/scripts/reports/roadmap_gantt.py build --write wrote '📆 Timeline' and '🤝 External
+  acceptance' (and '⛓️ Parallel plan' for a new page), which icons.py check refuses, so the committed parallel-plan.md
+  was left stale against the ticket graph rather than fail the check.
+- **Cause:** PlanMarkdown and PlanPage wrote their headings' icons by hand instead of taking them from the one list of
+  icons (IconList), so they drifted from it when the pages were restyled (T5.31).
+- **Fix:** PlanMarkdown.heading takes each heading's icon from the icon list (IconList.for_heading), the page's title
+  included, and the committed parallel-plan.md and parallel-plan.html are built again from the current ticket graph.
+- **Test:** `tests/harness/roadmap_gantt/test_roadmap_gantt_plan.py`
+- **Rule:** [TKT-17](../../.claude/rules/tickets.md#tkt-17)

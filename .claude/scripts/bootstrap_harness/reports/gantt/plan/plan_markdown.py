@@ -8,6 +8,7 @@ from typing import ClassVar, List, Optional
 from bootstrap_harness.reports.gantt.plan.parallel_plan import ParallelPlan
 from bootstrap_harness.reports.gantt.plan.plan_labels import PlanLabels
 from bootstrap_harness.reports.gantt.plan.plan_renderer import PlanRenderer
+from bootstrap_harness.tickets.icons.icon_list import IconList
 
 
 class PlanMarkdown:
@@ -19,7 +20,13 @@ class PlanMarkdown:
         plan (ParallelPlan): The plan written.
         renderer (PlanRenderer): The figures the text quotes.
         labels (PlanLabels): The words and dates of the outputs.
+        icons (IconList): The one list of icons the headings take theirs from.
         logger (Logger): Logger instance.
+
+    Notes:
+        **Every heading takes its icon from the list** (``IconList.for_heading``), as ``icons.py check`` wants: written
+        here by hand, the Timeline and External acceptance headings had other icons than the list's, so each
+        ``build`` wrote a page the check refused, and the committed page went stale rather than fail it.
     """
 
     START: ClassVar[str] = "<!-- gantt:plan -->"
@@ -30,6 +37,7 @@ class PlanMarkdown:
         plan: ParallelPlan,
         renderer: Optional[PlanRenderer] = None,
         labels: Optional[PlanLabels] = None,
+        icons: Optional[IconList] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the writer of one plan.
@@ -38,12 +46,14 @@ class PlanMarkdown:
             plan (ParallelPlan): The plan to write.
             renderer (Optional[PlanRenderer]): The figures the text quotes.
             labels (Optional[PlanLabels]): The words and dates of the outputs.
+            icons (Optional[IconList]): The list of icons. Defaults to the harness's own, as its template is.
             logger (Optional[Logger]): Logger instance.
         """
         self.logger = logger if logger else getLogger(__name__)
         self.plan = plan
         self.labels = labels if labels else PlanLabels()
         self.renderer = renderer if renderer else PlanRenderer(plan, self.labels)
+        self.icons = icons if icons else IconList(plan.paths.harness)
 
     ############################
     # Internal Helpers Methods #
@@ -66,6 +76,24 @@ class PlanMarkdown:
     # Publicly Exposed Methods #
     ############################
 
+    def heading(self, words: str, level: int, anchor: str = "") -> str:
+        """Return a heading with the icon the list gives its words.
+
+        Args:
+            words (str): The heading's words, such as ``Timeline``.
+            level (int): Its level, 1 for the page's title.
+            anchor (str): The ID of its anchor tag, none when empty.
+
+        Returns:
+            str: The heading's line, such as ``## <a id="timeline"></a>🛣️ Timeline``.
+        """
+        entry = self.icons.for_heading(words)
+        if entry is None:
+            self.logger.warning("The list of icons has no entry for the heading %s.", words)
+        tag = f'<a id="{anchor}"></a>' if anchor else ""
+        icon = f"{entry.icon} " if entry else ""
+        return f"{'#' * level} {tag}{icon}{words}"
+
     def markdown(self) -> str:
         """Return the generated part of the parallel plan page.
 
@@ -77,7 +105,7 @@ class PlanMarkdown:
         out: List[str] = [
             self.START,
             "",
-            '## <a id="timeline"></a>📆 Timeline',
+            self.heading("Timeline", 2, "timeline"),
             "",
             (
                 f"As of {n['__AS_OF__']}: {n['__MERGED__']} of the {n['__TOTAL__']} tickets are merged. The "
@@ -133,7 +161,7 @@ class PlanMarkdown:
         out += [
             "```",
             "",
-            '## <a id="dependencies"></a>⛓️ Dependencies',
+            self.heading("Dependencies", 2, "dependencies"),
             "",
             "**Ready now**, every ticket they need merged:",
             "",
@@ -161,7 +189,7 @@ class PlanMarkdown:
             out.append(f"| {wave} | {' '.join(mine)} | {len(mine)} |")
         out += [
             "",
-            '## <a id="external"></a>🤝 External acceptance',
+            self.heading("External acceptance", 2, "external"),
             "",
             (
                 f"{n['__EXT_N__']} software tickets are built and tested here first, but their acceptance waits for "

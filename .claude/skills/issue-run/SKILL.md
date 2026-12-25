@@ -44,9 +44,12 @@ The arguments are references: `#12` (a ticket issue, or an epic or phase issue w
    **Then draw the README graphs of the phase, the only time they are drawn** (TKT-29): no ticket draws, commits
    or requires a graph, so they are stale since the phase began. In a worktree of `origin/develop` beside the main
    checkout, on a branch `feature/harness-graphs-P<n>` (never in the main checkout, which holds the running tickets'
-   work), run `python3 .claude/scripts/docs/readmes.py graph --all`: it draws every missing or stale graph, removes
-   those no README shows, and prints a line per folder, with the most connected nodes of each graph drawn; it exits 1
-   when a graph could not be drawn (no `uvx`, a graphify failure), which is reported to the person. In the README of
+   work), run `python3 .claude/scripts/docs/readmes.py graph --all` **in the background, with no `timeout` of your
+   own**: it draws every missing or stale graph, several at once and the largest first, removes those no README
+   shows, and prints a line per folder, with the most connected nodes of each graph drawn. It ends about when its
+   largest graph is drawn (`src/hscaffold`, more than an hour), and stops by itself any graphify run past a time that
+   grows with its graph. It exits 1 when a graph could not be drawn (no `uvx`, a graphify failure or a run past its
+   time, each named), which is reported to the person. In the README of
    each folder drawn, write the 🕸️ Code graph paragraph again from its `most connected` line, and replace a
    `> No code graph: drawn when its phase ends` line with the image; `python3 .claude/scripts/docs/readmes.py check`
    prints nothing. Commit the `.graphify/` folders and those READMEs, publish them with the `publish-branch` skill

@@ -3,6 +3,7 @@ from __future__ import annotations
 # Standard library imports
 import json
 import re
+import shutil
 from pathlib import Path
 
 # First-party imports
@@ -14,10 +15,14 @@ from tests.harness.roadmap_gantt.helpers import (
     ROADMAP,
     TICKETS,
     make_roadmap_repo,
+    repo_root,
     run_script,
 )
 
 SCRIPT = "reports/roadmap_gantt.py"
+ICONS = "docs/icons.py"
+# The one list of icons every page takes its icons from, and the aliases that name its entries.
+ICON_LIST = ("src/hscaffold/conf/app.yaml", ".claude/skills/ticket/templates/document-icons.json")
 
 
 class TestRoadmapGanttPlan:
@@ -31,6 +36,17 @@ class TestRoadmapGanttPlan:
         assert re.search(r"^    P10 Hosted services \(\d+\) :p10, ", page, re.MULTILINE)
         assert "<!-- gantt:plan -->" in page
         assert "<!-- /gantt:plan -->" in page
+
+    def test_the_page_built_passes_the_icons_check(self, tmp_path: Path) -> None:
+        repo = make_roadmap_repo(tmp_path)
+        for name in ICON_LIST:
+            (repo / name).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(repo_root() / name, repo / name)
+        assert run_script(SCRIPT, repo, "build", "--write").returncode == 0
+        result = run_script(ICONS, repo, "check", "--only", "specs", "--root", str(repo))
+        page = f"{ROADMAP / 'parallel-plan.md'}:"
+        assert [line for line in result.stdout.splitlines() if line.startswith(page)] == []
+        assert "<!-- gantt:plan -->" in (repo / ROADMAP / "parallel-plan.md").read_text(encoding="utf-8")
 
     def test_the_interactive_page_has_a_colour_and_a_row_per_phase(self, tmp_path: Path) -> None:
         repo = make_roadmap_repo(tmp_path)

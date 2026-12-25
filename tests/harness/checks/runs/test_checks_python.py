@@ -15,6 +15,10 @@ from tests.harness.checks.recording_commands import RecordingCommands
 
 SOURCE = "src/hscaffold/core/config/loader.py"
 TEST = "tests/core/config/test_loader.py"
+# CI's engine job runs ``ruff check .``, ``ruff format --check .``, ``mypy src tests`` (which follows the tests'
+# imports into ``packaging/``) and ``pytest tests`` on a change of ``packaging/`` (T9.13).
+PACKAGING = "packaging/marketplaces/plugin.py"
+PACKAGING_TEST = "tests/packaging/marketplace/test_plugin.py"
 
 
 def python_run(root: Path, changed: List[str]) -> Tuple[List[List[str]], List[str]]:
@@ -47,6 +51,16 @@ class TestChecksPython:
             "--ignore=tests/harness",
             "--ignore=tests/ci",
         ] in [command[: command.index("--basetemp")] for command in commands if "--basetemp" in command]
+
+    @pytest.mark.parametrize("changed", [PACKAGING, PACKAGING_TEST], ids=["packaging", "packaging-test"])
+    def test_a_packaging_change_runs_ci_s_engine_job_on_it(self, tmp_path: Path, changed: str) -> None:
+        commands, skipped = python_run(tmp_path, [changed])
+        assert ["uv", "run", "ruff", "check", changed] in commands
+        assert ["uv", "run", "ruff", "format", "--check", changed] in commands
+        assert ["uv", "run", "mypy", "src", "tests", "--exclude", "^tests/(harness|ci)/"] in commands
+        pytests = [command[: command.index("--basetemp")] for command in commands if "--basetemp" in command]
+        assert [cmd[3] for cmd in pytests] == ["tests"]
+        assert skipped == []
 
     def test_an_engine_change_runs_none_of_the_harness_commands(self, tmp_path: Path) -> None:
         commands, _ = python_run(tmp_path, [SOURCE, TEST])

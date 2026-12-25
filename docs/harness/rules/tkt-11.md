@@ -16,11 +16,23 @@ the ticket (`TICKET.md`, `PLAN.md`, `PROGRESS.md`, `REVIEW.md`, `EXPLAIN.md`, `I
 task its plan entry does not list, nor changed by its hand-off: the run stops, naming the file and the problem the
 worker reported, for the change the person approves (L-178).
 
-**A task changed since its integration runs again.** `integrate` records what each task was asked to do (its `files`,
-`brief`, `done_when` and `interface` in `PLAN.md`). When the person approves a change to one of them, `status` no
-longer lists the task as integrated, but under `changed`, and the re-run runs it again; its integrated dependants stay
-integrated. A path the harness adds to a task (TKT-19) is no such change, and a task integrated with no recorded
-definition counts as integrated.
+**A task changed since its integration runs again.** `integrate` records what each task was asked to do: a
+fingerprint of its material fields in `PLAN.md`. When the person approves a change to one of them, `status` no longer
+lists the task as integrated, but under `changed`, the re-run names it and runs it again, and its integrated
+dependants stay integrated. A path the harness adds to a task (TKT-19) is no such change.
+
+- **Material** (the task's work changes): `agent`, `files` (their order and repeats aside), `interface`, `depends_on`,
+  `done_when`, and the code its `brief` writes between backticks (a module, a class, a signature, a path, a command).
+- **Prose** (no change of its work): the `title`, and the `brief`'s wording around that code. A wording fix of an
+  approved plan runs nothing again, and so leaves a push the person approved approved (TKT-18): that approval is
+  reset only when a task runs again, which a material change of the plan or new code calls for (L-183).
+- **An integrated task with no recorded definition has changed** (L-182): its work answered a plan nobody recorded,
+  such as the plan before a re-plan that reused its ID, so it runs again. A fix task, which no plan holds, does not.
+  A definition recorded before the material fields (the whole brief) is compared as it was recorded.
+
+This is the conservative split (TKT-8): a change that could change the code (who writes it, where, against which
+interface, after what, checked how) runs the task again, and only prose the code never reads is ignored. A brief whose
+rewording changes the work without touching any of those is a plan to fix with a material field, never left to wording.
 
 **An integration cut off half-way loses nothing.** `ticket_tree.py integrate` records each task as integrated, with its
 files and the tree, as soon as its patch is applied, before the derived files (the importers map) are written again,
@@ -31,7 +43,10 @@ integration ends it too. `--resolved` speaks of the first task given only: the t
 needs to judge: on 2026-12-01 T1.40 and T1.42 each stopped for a new path under a folder its task already owned. On
 2026-12-15 T4.14's integration was cut off while a graph was redrawn: K08 was applied and recorded nowhere, and
 integrating it again refused with "No hand-off for K08". On 2026-12-18 T3.24's adoption of two files left the plan failing
-`check_plan.py`, the run went on to the person's code review, and only the push run's gate would have refused it.
+`check_plan.py`, the run went on to the person's code review, and only the push run's gate would have refused it. On
+2026-12-24 a wording fix of T6.13's approved plan ran four integrated tasks again, which changed no file, and the
+person's push approval had to be written again; on 2026-12-25 T5.26's re-plan reused K01 to K03, integrated under the
+old plan with no recorded definition, and the re-run skipped them.
 
 **Check:** the re-run's timings show no step for the skipped tasks;
 `tests/harness/ticket_tree/fixer_files/test_ticket_tree_fixer_files.py` fails when a path a fixer added under its
@@ -40,6 +55,8 @@ task's folders leaves `PLAN.md` failing `check_plan.py` or `plan.py check`, or w
 `check_plan.py` does not stop the run before the task's retry with the plan change to approve;
 `tests/harness/ticket_tree/interrupted/test_ticket_tree_interrupted.py` kills an integration while its derived files are
 written, and fails when the task applied is not recorded or cannot be integrated again;
-`tests/harness/ticket_tree/changed_task/test_ticket_tree_changed_task.py` fails when a task whose `files`, `brief`,
-`done_when` or `interface` changed since its integration is still listed as integrated, or when a path the harness added
-makes it run again.
+`tests/harness/ticket_tree/changed_task/test_ticket_tree_changed_task.py` fails when a task whose `agent`, `files`,
+`interface`, `depends_on`, `done_when` or brief's code changed since its integration, or that has no recorded definition,
+is still listed as integrated, or when a title, a reworded brief or a path the harness added makes it run again;
+`tests/harness/workflows/rerun/test_changed_tasks.py` fails when the run does not name and run again a task `status`
+lists as changed, or when a push approved with no task changed does not go to the push.

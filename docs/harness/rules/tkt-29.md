@@ -27,7 +27,7 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   when its largest graph is drawn**: it draws the graphs several at once (half the processors, 4 at most), the
   largest first, and stops each graphify run past a time that grows with its graph (the layout's time grows with the
   square of its nodes), naming the folder whose graph it could not draw while it draws the others; so its caller runs
-  it in the background and gives it no limit of its own (L-180). Step 7 of the
+  it in the background and gives it no limit of its own (L-189). Step 7 of the
   `issue-run` skill runs it when its group finishes a phase (the `harness-efficiency` skill names it too), in a
   worktree of `origin/develop` on `feature/harness-graphs-P<n>`, writes the Code graph paragraph of each README drawn
   again from those nodes, checks that `readmes.py check` prints nothing, and publishes it with automerge (TKT-28).

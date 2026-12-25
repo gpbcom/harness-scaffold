@@ -105,6 +105,12 @@
       "match": "(?!)",
       "run": [],
       "builtin": "structure"
+    },
+    {
+      "name": "imports the plan does not pin",
+      "match": "(?!)",
+      "run": [],
+      "builtin": "interface"
     }
   ]
 }

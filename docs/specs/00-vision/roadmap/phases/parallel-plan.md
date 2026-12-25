@@ -7,16 +7,16 @@ markers below is written by `python3 .claude/scripts/reports/roadmap_gantt.py bu
 
 ## <a id="timeline"></a>🛣️ Timeline
 
-As of 25 Dec 2026: 161 of the 176 tickets are merged. The 15 software tickets left are scheduled in working days of 6 hours, without holidays. The [interactive Gantt chart](gantt/parallel-plan.html) shows every ticket.
+As of 25 Dec 2026: 162 of the 176 tickets are merged. The 14 software tickets left are scheduled in working days of 6 hours, without holidays. The [interactive Gantt chart](gantt/parallel-plan.html) shows every ticket.
 
 | Scenario | Lanes | Review time | Working days | Built by | Review load |
 | --- | --- | --- | --- | --- | --- |
-| One ticket at a time | 1 | full | 3 | 29 Dec 2026 | 47 % |
-| 2 tickets at once | 2 | full | 2 | 29 Dec 2026 | 61 % |
-| 3 tickets at once | 3 | full | 2 | 29 Dec 2026 | 59 % |
-| 4 tickets at once | 4 | full | 2 | 29 Dec 2026 | 57 % |
-| 4 at once, lighter review | 4 | halved off the security-critical code | 2 | 28 Dec 2026 | 40 % |
-| 6 at once, lighter review | 6 | halved off the security-critical code | 2 | 28 Dec 2026 | 40 % |
+| One ticket at a time | 1 | full | 2 | 29 Dec 2026 | 47 % |
+| 2 tickets at once | 2 | full | 2 | 29 Dec 2026 | 57 % |
+| 3 tickets at once | 3 | full | 2 | 29 Dec 2026 | 55 % |
+| 4 tickets at once | 4 | full | 2 | 29 Dec 2026 | 55 % |
+| 4 at once, lighter review | 4 | halved off the security-critical code | 2 | 28 Dec 2026 | 38 % |
+| 6 at once, lighter review | 6 | halved off the security-critical code | 2 | 28 Dec 2026 | 38 % |
 
 ```mermaid
 gantt
@@ -39,7 +39,7 @@ gantt
     dateFormat YYYY-MM-DD
     axisFormat %d %b
     P0 Foundations (4) :p0, 2026-12-25, 2026-12-28
-    P5 Orchestrator and tickets (2) :p5, 2026-12-25, 2026-12-25
+    P5 Orchestrator and tickets (1) :p5, 2026-12-25, 2026-12-25
     P9 Distribution, documentation and 1.0 (4) :p9, 2026-12-25, 2026-12-28
     P10 SimpleERP on Harness-Scaffold (5) :p10, 2026-12-28, 2026-12-29
 ```
@@ -52,7 +52,7 @@ gantt
 - T0.02: Coding rules of SimpleERP's AGENT.md and their convention tests
 - T0.03: CI on Windows, macOS and Linux
 - T0.04: Bootstrap harness to build Harness-Scaffold
-- T5.26: An adapter for an open, multi-provider coding agent
+- T5.27: Parity with the bootstrap harness
 - T9.08: User manual
 
 **Critical path**, 7 tickets and 7 hours of work: the floor, whatever the number of lanes.
@@ -63,8 +63,8 @@ T9.08 › T9.10 › T9.11 › T9.12 › T10.01 › T10.03 › T10.05
 
 | Wave | Tickets | Count |
 | --- | --- | --- |
-| 1 | T0.01 T0.02 T0.03 T0.04 T5.26 T9.08 | 6 |
-| 2 | T5.27 T9.10 | 2 |
+| 1 | T0.01 T0.02 T0.03 T0.04 T5.27 T9.08 | 6 |
+| 2 | T9.10 | 1 |
 | 3 | T9.11 | 1 |
 | 4 | T9.12 | 1 |
 | 5 | T10.01 T10.02 T10.04 | 3 |
@@ -81,7 +81,7 @@ gantt
     dateFormat YYYY-MM-DD
     axisFormat %b %Y
     section Software
-    15 tickets, 4 at once :sw, 2026-12-25, 2026-12-29
+    14 tickets, 4 at once :sw, 2026-12-25, 2026-12-29
 ```
 
 | Item | Date | Tickets waiting for it | Tickets after it |

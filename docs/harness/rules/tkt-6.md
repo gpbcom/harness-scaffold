@@ -42,7 +42,7 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
    **A ticket that changes `packaging/` gets CI's engine job, as one that changes `src/` does**: `ruff check` and
    `ruff format --check` on its changed files, `mypy src tests`, which follows the imports of `tests/packaging/` into
    it, and the engine's `pytest tests`; CI's `ruff check .` and `ruff format --check .` read every file, and a
-   `packaging/` file the checks left out would fail CI after the push (L-179).
+   `packaging/` file the checks left out would fail CI after the push (L-188).
    **For a change to shared back-end paths, the local checks select the same front-end packages CI would**: a change
    outside `frontend/` and the pnpm workspace files runs lint, type check and tests on each front-end project that
    CI's `detect_changes.py` selects for it (`CiSelection`), so `backend/models/` and `backend/shared/` check every

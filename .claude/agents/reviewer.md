@@ -42,6 +42,10 @@ Review that diff for:
   redrawn: the graphs are drawn when the phase ends (TKT-29), so a stale graph, or a ticket that leaves the Code graph
   paragraph as it was, is no finding, and a ticket that commits a `.graphify/` file is one. A README that claims what
   the code does not do is a blocking finding.
+- **Pinned interface (TKT-3, TKT-4):** the tests written first use only the interface the approved `PLAN.md` pins
+  (its tasks' `interface` and briefs) or code already on `origin/develop`: a public name, signature or method of
+  `src/` a test-writer invented, that the implementers then had to follow, is a blocking finding naming the plan
+  change it needs (L-184). The stop hook checks the imports only, so read the calls.
 - **Assumptions:** each one reported by the agents is acceptable under the specifications, or rejected.
 - **Decisions:** each implementation decision reported by the agents (choice, alternatives, trade-off) is sound;
   a decision that breaks a rule or a budget is a finding like any other. The explainer writes them to
@@ -62,7 +66,9 @@ When in doubt, a finding is a follow-up.
 - **full review** (round 1): the whole diff, as above.
 - **confirm fixes** (later rounds): check only that each previous blocking finding is resolved, and look only at the
   diff you are given for blocking defects it introduced. Report anything else you notice as a follow-up; do not
-  start a new full review.
+  start a new full review. **Re-read every README line a fix changed** (L-180), against the code it describes: the
+  run checks the shape of a fixed README (`readmes.py check`) before you, but no check sees a false statement, and a
+  README that claims what the code does not do is blocking, as in round 1.
 
 **Review note.** Besides the verdict and the findings, write in the structured field `note` a review note in Markdown, following `.claude/skills/ticket/templates/REVIEW.md`. The review note is for the person, who must be able to review the ticket in under an hour. It holds: the verdict; what changed, in at most five bullets, each a behaviour or a decision and never a file list; each acceptance criterion of `TICKET.md`, in order, with its evidence (a file of `tests-evidences/` or a test name) and its result; what to look at first, the design and behaviour points with their files, read line by line for identity, permissions and company data isolation; the assumptions accepted, with the reason; and the follow-ups. Never restate the diff.
 

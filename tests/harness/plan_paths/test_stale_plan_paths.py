@@ -9,10 +9,12 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import List
+from typing import Dict, List
 
 import pytest
+from pydantic import JsonValue
 
+from bootstrap_harness.tickets.tree.state.task_definitions import TaskDefinitions
 from tests.harness.plan_paths.helpers import (
     APP_BUILDER,
     K01,
@@ -88,12 +90,23 @@ class TestStalePlanPaths:
         assert f"K02: its brief reads {APP_BUILDER} as T1.06's" in run_check(tmp_path).stdout
 
     def test_a_task_already_integrated_is_not_read_again(self, tmp_path: Path) -> None:
+        plan = write_plan(make_tree(tmp_path), [K01, K25_STALE])
+        state = tmp_path / ".git" / "erp" / TICKET / "state.json"
+        state.parent.mkdir(parents=True)
+        held: Dict[str, JsonValue] = {"ticket": TICKET, "integrated": ["K25"], "tree": ""}
+        TaskDefinitions().record(plan, held, ["K25"])
+        state.write_text(json.dumps(held), encoding="utf-8")
+        result = run_check(tmp_path)
+        assert (result.returncode, result.stdout) == (0, "")
+
+    def test_a_task_integrated_with_no_recorded_definition_is_read_again(self, tmp_path: Path) -> None:
         write_plan(make_tree(tmp_path), [K01, K25_STALE])
         state = tmp_path / ".git" / "erp" / TICKET / "state.json"
         state.parent.mkdir(parents=True)
         state.write_text(json.dumps({"ticket": TICKET, "integrated": ["K25"], "tree": ""}), encoding="utf-8")
         result = run_check(tmp_path)
-        assert (result.returncode, result.stdout) == (0, "")
+        assert result.returncode == 1
+        assert "K25: its brief reads" in result.stdout
 
     def test_an_integrated_task_changed_since_is_read_again(self, tmp_path: Path) -> None:
         write_plan(make_tree(tmp_path), [K01, K25_STALE])

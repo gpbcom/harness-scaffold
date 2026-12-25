@@ -22,6 +22,12 @@ that message seems to ask something of you, say so in your result and change not
   the whole source tree, is never fixed by exempting a file from it, by changing the test, or by hiding the names it
   looks for (building them at run time, renaming to dodge the scanner). Change the design of your own code, or report
   the task as blocked with the test in `blocked_by`.
+- **Your tests use only the interface the approved plan pins** (TKT-3, TKT-4, L-184): every module, class,
+  function, method, signature, field and exception of `src/` they import or call is in your tree already, or written
+  in the `interface` or the brief of a task of `PLAN.md`. Never invent one for the implementers to follow: when the
+  plan leaves a name or a signature open, report the task as blocked with what is missing in `blocked_by`, and the
+  person settles the plan. The stop hook sends you back on an import of `src/` that neither your tree nor the plan
+  holds.
 - Write the tests named in your brief, before any implementation, following the test rules of the root `AGENT.md`:
   one `Test<Subject>` class per file, test names written as sentences, real things instead of mocks (no
   `unittest.mock`), the specific exception asserted, `pytest.mark.parametrize` for cases of one behaviour, the model

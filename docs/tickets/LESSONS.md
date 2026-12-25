@@ -178,9 +178,18 @@ happened, so that each problem is closed once and never met twice
 | [L-176](#l-176) | 2026-12-24 | A verdict page held a command line far bigger than the page | 🟢 Closed |
 | [L-177](#l-177) | 2026-12-24 | A garbled plan outline part stopped the run | 🟢 Closed |
 | [L-178](#l-178) | 2026-12-24 | adopt gave a worker the approved plan | 🟢 Closed |
-| [L-179](#l-179) | 2026-12-25 | checks.py did not lint packaging/ | 🟢 Closed |
-| [L-180](#l-180) | 2026-12-25 | readmes.py graph --all ran past its caller's limit | 🟢 Closed |
-| [L-181](#l-181) | 2026-12-25 | roadmap_gantt.py build wrote headings the icons check refuses | 🟢 Closed |
+| [L-179](#l-179) | 2026-12-25 | refresh replaced the person's uncommitted generated file without a word | 🟢 Closed |
+| [L-180](#l-180) | 2026-12-25 | A review fix could break a README and the run only learnt it 21 minutes later | 🟢 Closed |
+| [L-181](#l-181) | 2026-12-25 | The group-run test failed once in a dozen runs, on two races | 🟢 Closed |
+| [L-182](#l-182) | 2026-12-25 | A re-planned task with no recorded definition counted as integrated | 🟢 Closed |
+| [L-183](#l-183) | 2026-12-25 | A wording fix of an approved plan ran integrated tasks again and reset the push approval | 🟢 Closed |
+| [L-184](#l-184) | 2026-12-25 | A test-writer invented a public interface the approved plan did not state | 🟢 Closed |
+| [L-185](#l-185) | 2026-12-25 | A blocker claim ran the whole test suite and was asked again | 🟢 Closed |
+| [L-186](#l-186) | 2026-12-24 | adopt gave a worker a file develop had already fixed | 🟢 Closed |
+| [L-187](#l-187) | 2026-12-25 | adopt gave a test-writer a source file | 🟢 Closed |
+| [L-188](#l-188) | 2026-12-25 | checks.py did not lint packaging/ | 🟢 Closed |
+| [L-189](#l-189) | 2026-12-25 | readmes.py graph --all ran past its caller's limit | 🟢 Closed |
+| [L-190](#l-190) | 2026-12-25 | roadmap_gantt.py build wrote headings the icons check refuses | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -2653,7 +2662,159 @@ happened, so that each problem is closed once and never met twice
 - **Test:** `tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt.py`
 - **Rule:** [TKT-11](../../.claude/rules/tickets.md#tkt-11)
 
-### <a id="l-179"></a>L-179: checks.py did not lint packaging/
+### <a id="l-179"></a>L-179: refresh replaced the person's uncommitted generated file without a word
+
+- **Status:** 🟢 Closed
+- **Seen:** T5.26, 2026-12-25: refreshing feature/tickets onto develop dcd0646ca
+- **What happened:** The person had drawn a README graph (.graphify/graph.svg) again by hand, uncommitted.
+  ticket_tree.py refresh moved the shared branch to origin/develop, which had changed that graph too, and wrote
+  develop's copy over the person's: their change was lost and nothing said so.
+- **Cause:** SharedBranch.move_to takes the target's version of every lock, derived or generated file, so that no ticket
+  ever conflicts on one. It never asked whether the uncommitted change was a running ticket's, which such a file never
+  is, or the person's.
+- **Fix:** SharedBranch.move_to asks TicketStates.unowned which uncommitted files no running ticket owns: those are the
+  person's. A lock, derived or generated file of theirs that the target changed too keeps its working copy
+  (person_kept_over_develop), any other is merged as before, a conflicting one is refused and named as theirs, and every
+  one kept is listed (person_kept, and on stderr by ticket_tree.py).
+- **Test:** `tests/harness/ticket_tree/person/test_ticket_tree_person_files.py`
+- **Rule:** [TKT-16](../../.claude/rules/tickets.md#tkt-16)
+
+### <a id="l-180"></a>L-180: A review fix could break a README and the run only learnt it 21 minutes later
+
+- **Status:** 🟢 Closed
+- **Seen:** T5.26 and earlier runs, 2026-12-25: a doc-writer or fixer task of the Review step
+- **What happened:** A fixer run after a blocking review finding changed a README. The README check only ran again in
+  the next full verification, 21 minutes later, and a false statement it wrote was never caught, since round 2 only
+  confirms the fixes.
+- **Cause:** ticket-run.js's Review step integrated a fix that changed a README without running readmes.py check on its
+  folder, and the reviewer was not told to re-read the README lines a fix changed.
+- **Fix:** ticket-run.js's Review step runs checkFixedReadmes after each fix round: it lists the README.md files the
+  fixes changed since the tree the reviewer saw, runs readmes.py check on their README folders before the verifier, and
+  sends a failure back to each README's owner once. reviewer.md tells a confirm round to re-read every README line a fix
+  changed.
+- **Test:** `tests/harness/workflows/readme/test_review_fix_readmes.py`
+- **Rule:** [TKT-12](../../.claude/rules/tickets.md#tkt-12)
+
+### <a id="l-181"></a>L-181: The group-run test failed once in a dozen runs, on two races
+
+- **Status:** 🟢 Closed
+- **Seen:** T5.26, verification round 1 (2026-12-25)
+- **What happened:** tests/module/ticket/group/run/test_run.py failed once in about a dozen runs during T5.26's
+  verification, and passed 6/6 when run again, so a flaky test held the ticket's checks.
+- **Cause:** Two races. The stand-in worker of the tests counts each key's runs in one count-<key>.txt that all the
+  tickets of a group share, read then rewritten from several processes: a reviewer that read the file while another
+  rewrote it found it empty and crashed. And WorktreeFolder.create ran git worktree add once, while another run's git
+  worktree prune on the same repository can remove the folder the add has just made, about once in 1,200 to 2,500 runs;
+  GitProcess quoted the first line of Git's error output, its progress line, so the fatal line that said why was hidden.
+- **Fix:** The stand-in worker updates its count of a key under a lock file opened with O_EXCL, writing a temporary file
+  then os.replace, so concurrent reviewers each count once. WorktreeFolder runs git worktree add and git worktree list
+  through _call_again, which tries again up to GIT_ATTEMPTS (4) times, after GIT_BACKOFF_MS (200 ms) times the attempt,
+  when Git's failure is one of GIT_TRANSIENT_ERRORS, clearing what a failed add left without pruning, logging each retry
+  at WARNING and raising SEGitError after the last one; GitProcess._first_line quotes Git's fatal: or error: line rather
+  than its progress line. 4,000 concurrent create and remove cycles in eight processes then failed none, against 2
+  failures in 1,500 before.
+- **Test:** `tests/engine/orchestrator/worktree/test_worktree.py`, `tests/core/git/process/test_process.py`,
+  `tests/module/ticket/run/test_stand_in_worker.py`
+- **Rule:** [TKT-16](../../.claude/rules/tickets.md#tkt-16)
+
+### <a id="l-182"></a>L-182: A re-planned task with no recorded definition counted as integrated
+
+- **Status:** 🟢 Closed
+- **Seen:** T5.26, 2026-12-25
+- **What happened:** The re-planned plan of T5.26 reused the IDs K01 to K03, integrated under the plan before OpenCode
+  with no recorded definition: ticket_tree.py status counted them as integrated and current, and the re-run skipped them
+  although their files and briefs had changed. The coordinator stopped the run and moved their hand-offs aside by hand.
+- **Cause:** TaskDefinitions.changed compared only the tasks whose definition was recorded, and TKT-11 said a task
+  integrated with no recorded definition counts as integrated.
+- **Fix:** TaskDefinitions.changed takes the integrated tasks: one the plan holds with no recorded definition is listed
+  under changed by ticket_tree.py status, and ticket-run.js names it and runs it again (TKT-11). The new tests of
+  test_ticket_tree_changed_task.py, test_changed_tasks.py and test_stale_plan_paths.py fail without the fix.
+- **Test:** `tests/harness/ticket_tree/changed_task/test_ticket_tree_changed_task.py`
+- **Rule:** [TKT-11](../../.claude/rules/tickets.md#tkt-11)
+
+### <a id="l-183"></a>L-183: A wording fix of an approved plan ran integrated tasks again and reset the push approval
+
+- **Status:** 🟢 Closed
+- **Seen:** T6.13, 2026-12-24
+- **What happened:** The person approved the push of T6.13 and a wording fix of its plan. The re-run listed four
+  integrated tasks as changed, ran them again with no file changed, and stopped for the code review again, so the
+  person's push approval had to be written a second time.
+- **Cause:** TaskDefinitions fingerprinted the whole brief: any rewording counted as a change of the task's work, and a
+  push approval counts only when every task is integrated.
+- **Fix:** Only material fields are fingerprinted: agent, files, interface, depends_on, done_when and the code the brief
+  names between backticks. A title or a brief reworded around the same code lists no task as changed, so a push approved
+  after every task is integrated stays approved (TKT-11, TKT-18). The reworded-brief tests fail without the fix.
+- **Test:** `tests/harness/ticket_tree/changed_task/test_ticket_tree_changed_task.py`
+- **Rule:** [TKT-11](../../.claude/rules/tickets.md#tkt-11)
+
+### <a id="l-184"></a>L-184: A test-writer invented a public interface the approved plan did not state
+
+- **Status:** 🟢 Closed
+- **Seen:** T9.13, 2026-12-24
+- **What happened:** A test-writer's tests imported a dataclass interface that the approved plan of T9.13 did not state.
+  The implementers had to follow it, and the run was stopped for a plan change with five Pydantic models.
+- **Cause:** The test-writer's instructions asked it to import only what its brief pins, but nothing checked it: the
+  stop hook took any import of code not written yet as expected.
+- **Fix:** The stop hook's builtin interface check (PinnedImports) sends a ticket's worker back when its tests import a
+  name of src/ that neither its tree nor the interface or brief of a task of PLAN.md holds; test-writer.md says the
+  tests use only the pinned interface, and reviewer.md makes an invented name, signature or method a blocking finding.
+  Method calls are left to the reviewer: telling them from a helper's without running the code would refuse sound tests.
+  The new tests fail without the fix.
+- **Test:** `tests/harness/check_touched/others/test_check_touched_pinned_imports.py`
+- **Rule:** [TKT-4](../../.claude/rules/tickets.md#tkt-4)
+
+### <a id="l-185"></a>L-185: A blocker claim ran the whole test suite and was asked again
+
+- **Status:** 🟢 Closed
+- **Seen:** T5.26, run wf_a18738bf-e0f (2026-12-25)
+- **What happened:** A worker blamed tests/module/ticket/run/stand_in_worker.py with a problem that named tests/.
+  claimRunsOf kept the bare folder, so the blocker claims step ran uv run pytest "tests" -q -n 2, the whole suite. Its
+  54.6 KB of output was too large for the runner, which answered exit_code -1 without the closing marks; runSteps asked
+  the same command again, many minutes each, and the run was stopped by hand.
+- **Cause:** claimRunsOf kept any path under tests/ that names no file, a bare tests/ and a whole top-level suite
+  included, and the blocker claims step had the three attempts of every runner step although its answer only spares a
+  stop.
+- **Fix:** claimRunsOf keeps only a test file (its ::node dropped), a folder below a top-level suite
+  (tests/<suite>/<folder>) or the convention suite, never tests/ or another whole suite. runSteps takes opts.attempts,
+  and the blocker claims step is asked once: a runner that gives no exit code leaves the claim not disproved, the file
+  goes to adopt as before, and the same command is never run again in the run.
+- **Test:** `tests/harness/workflows/claims/test_claim_targets.py`
+- **Rule:** [TKT-19](../../.claude/rules/tickets.md#tkt-19)
+
+### <a id="l-186"></a>L-186: adopt gave a worker a file develop had already fixed
+
+- **Status:** 🟢 Closed
+- **Seen:** T6.13, run wf_e7c07ebd-64e (2026-12-24)
+- **What happened:** K06 named src/hscaffold/module/board/activity/approval/approval.py as its blocking file. The file
+  had been merged on develop by #526, but the shared branch feature/tickets still had the old one, and adopt gave it to
+  K06, whose work then rewrote another ticket's merged file. The run stopped at Verify and the person had to restore the
+  plan and refresh the shared branch by hand.
+- **Cause:** TaskScope.adopt never compared the file with origin/develop: a file the shared branch only lacks develop's
+  change to looked like a file no task owns.
+- **Fix:** TaskScope.changed_on_develop lists the paths origin/develop changed after the merge base of HEAD and
+  origin/develop; adopt refuses them with behind true (never absent with --present-only), and ticket-run.js stops the
+  run asking for python3 .claude/scripts/tickets/ticket_tree.py refresh --ticket <ID>, with no plan change, instead of
+  giving the file.
+- **Test:** `tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt.py`
+- **Rule:** [TKT-16](../../.claude/rules/tickets.md#tkt-16)
+
+### <a id="l-187"></a>L-187: adopt gave a test-writer a source file
+
+- **Status:** 🟢 Closed
+- **Seen:** T5.26, run wf_a18738bf-e0f (2026-12-25)
+- **What happened:** The test-writer K02 named src/hscaffold/engine/orchestrator/run/agent/agent.py as its blocking
+  file, and adopt gave it to K02. A test-writer writes tests only: the plan then failed check_plan.py and the person
+  moved agent.py to the implementer K09 by a plan change.
+- **Cause:** TaskScope.adopt gave a file no task owns to the first task of the hand-off, whatever its agent and whatever
+  the file.
+- **Fix:** TaskScope.adopt never gives a file that is no test (WeakeningFinder.is_test_file) to a test-writer: a fix
+  task of a test-writer and a coding task gives it to the coding task, else it is refused with tests_only true and a
+  reason naming the coding tasks whose folder holds it, and ticket-run.js stops the run for that plan change, naming the
+  file and the reason.
+- **Test:** `tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt.py`
+- **Rule:** [TKT-4](../../.claude/rules/tickets.md#tkt-4)
+
+### <a id="l-188"></a>L-188: checks.py did not lint packaging/
 
 - **Status:** 🟢 Closed
 - **Seen:** the harness review after T9.13, which filled packaging/marketplaces/ (2026-12-25)
@@ -2668,7 +2829,7 @@ happened, so that each problem is closed once and never met twice
 - **Test:** `tests/harness/checks/runs/test_checks_python.py`
 - **Rule:** [TKT-6](../../.claude/rules/tickets.md#tkt-6)
 
-### <a id="l-180"></a>L-180: readmes.py graph --all ran past its caller's limit
+### <a id="l-189"></a>L-189: readmes.py graph --all ran past its caller's limit
 
 - **Status:** 🟢 Closed
 - **Seen:** P6 graphs, feature/harness-graphs-P6 (2026-12-24)
@@ -2686,7 +2847,7 @@ happened, so that each problem is closed once and never met twice
 - **Test:** `tests/harness/docs/milestone/test_milestone_graph_time.py`
 - **Rule:** [TKT-29](../../.claude/rules/tickets.md#tkt-29)
 
-### <a id="l-181"></a>L-181: roadmap_gantt.py build wrote headings the icons check refuses
+### <a id="l-190"></a>L-190: roadmap_gantt.py build wrote headings the icons check refuses
 
 - **Status:** 🟢 Closed
 - **Seen:** P6 and T5.26 (2026-12-25)

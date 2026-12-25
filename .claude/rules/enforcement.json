@@ -171,12 +171,37 @@
    {
     "kind": "agent",
     "path": ".claude/agents/test-writer.md",
-    "what": "proves its tests load before its hand-off and reports each expected import"
+    "what": "proves its tests load before its hand-off, reports each expected import, and uses only the interface the approved plan pins (L-184)"
    },
    {
     "kind": "test",
     "path": "tests/harness/check_plan/test_check_plan_shared_files.py",
     "what": "check_plan.py refuses a plan whose project README folder has no task owning its README.md, or whose root manifest and lock file belong to different tasks; a container's README and a README's graph are never required (LV-P0-02, L-144)"
+   },
+   {
+    "kind": "hook",
+    "path": ".claude/hooks/check_touched.py",
+    "what": "a ticket's worker whose tests import a name of src/ that neither its tree nor the interface or brief of a task of PLAN.md holds is sent back (builtin interface, L-184)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/check_touched/others/test_check_touched_pinned_imports.py",
+    "what": "an import of src/ pinned by nothing sends the worker back; one the tree or the plan holds, a worktree of no ticket and an unreadable plan do not"
+   },
+   {
+    "kind": "agent",
+    "path": ".claude/agents/reviewer.md",
+    "what": "a public name, signature or method a test-writer invented beyond the pinned interface is a blocking finding (L-184)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt.py",
+    "what": "adopt never gives a test-writer a file that is no test: it gives it to the coding task of a fix task, or refuses it with tests_only true naming the coding tasks whose folder holds it (L-187)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/adoption/test_refused_adoptions.py",
+    "what": "a file that is no test refused to a test-writer stops the run for the plan change, naming the file and the reason (L-187)"
    }
   ],
   "TKT-5": [
@@ -449,11 +474,6 @@
    },
    {
     "kind": "test",
-    "path": "tests/harness/checks/runs/test_checks_python.py",
-    "what": "a ticket that changes packaging/ gets CI's engine job on it, as one that changes src/ does: ruff check and ruff format --check on its changed files, mypy src tests and the engine's pytest (L-179)"
-   },
-   {
-    "kind": "test",
     "path": "tests/harness/checks/failures/test_checks_dumped_text.py",
     "what": "a failure whose assertion quotes a whole document blames only the files of its own source line and traceback, never every path the quoted text names (L-68)"
    },
@@ -486,6 +506,11 @@
     "kind": "test",
     "path": "tests/harness/checks/verdicts/test_verdict_file.py",
     "what": "a verdict page shows a check's command cut to COMMAND_CHARS_MAX characters, so a check run on every file of a large ticket still fits the page its reader sees; its failures are never cut, and the file and its routes keep the whole command (L-176)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/checks/runs/test_checks_python.py",
+    "what": "a ticket that changes packaging/ gets CI's engine job on it, as one that changes src/ does: ruff check and ruff format --check on its changed files, mypy src tests and the engine's pytest (L-188)"
    }
   ],
   "TKT-7": [
@@ -770,7 +795,7 @@
    {
     "kind": "test",
     "path": "tests/harness/ticket_tree/changed_task/test_ticket_tree_changed_task.py",
-    "what": "a task whose files, brief, done_when or interface changed since its integration is listed under changed and not as integrated, its dependant stays; integrated again it counts again; a title, the files' order, a harness-added path and a task with no recorded definition are no change"
+    "what": "a task whose agent, files, interface, depends_on, done_when or brief's code changed since its integration, or that has no recorded definition, is listed under changed and not as integrated, its dependant stays; integrated again it counts again; a title, a reworded brief, the files' order and a harness-added path are no change (L-182, L-183)"
    },
    {
     "kind": "test",
@@ -780,12 +805,17 @@
    {
     "kind": "test",
     "path": "tests/harness/plan_paths/test_stale_plan_paths.py",
-    "what": "an integrated task changed since its integration is read again"
+    "what": "an integrated task changed since its integration, or with no recorded definition, is read again"
    },
    {
     "kind": "test",
     "path": "tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt.py",
     "what": "adopt never gives a task a document of the ticket it does not list (PLAN.md, TICKET.md, PROGRESS.md, REVIEW.md, EXPLAIN.md, IMPLEMENTATION.md): refused with document true, so that the run stops for the plan change the person approves (T7.07)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/rerun/test_changed_tasks.py",
+    "what": "a task status lists as changed is named and run again; a push approved with no task changed goes to the push (L-182, L-183)"
    }
   ],
   "TKT-12": [
@@ -808,6 +838,16 @@
     "kind": "test",
     "path": "tests/harness/workflows/test_review_continues.py",
     "what": "a re-run after blocking findings continues with the confirm-only review of them, never a new full review (LV-P0-07)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/readme/test_review_fix_readmes.py",
+    "what": "a README a review fix changed is checked with readmes.py check before the verifier, its failure goes back to its owner once, and the reviewer re-reads every README line a fix changed (L-180)"
+   },
+   {
+    "kind": "agent",
+    "path": ".claude/agents/reviewer.md",
+    "what": "a confirm round re-reads every README line a fix changed, against the code (L-180)"
    }
   ],
   "TKT-13": [
@@ -1176,6 +1216,36 @@
     "kind": "test",
     "path": "tests/harness/tickets/live_run/test_just_started_run.py",
     "what": "a run whose journal holds only its launched line counts for the ticket of the run with the same arguments, in watch and check, while its journal is fresh"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/person/test_ticket_tree_person_files.py",
+    "what": "a refresh never discards the person's uncommitted change of a file no running ticket owns: a generated one keeps its copy over develop's, a conflicting one is refused and named, every one kept is listed (L-179)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/engine/orchestrator/worktree/test_worktree.py",
+    "what": "a git worktree add or list that a concurrent Git operation on the same repository breaks is tried again, a bounded number of times, and the last failure quotes Git's fatal line (L-181)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/core/git/process/test_process.py",
+    "what": "a Git failure quotes Git's fatal line, never the progress line before it (L-181)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/module/ticket/run/test_stand_in_worker.py",
+    "what": "the stand-in worker of the group-run tests counts each key's runs exactly when many processes run it at once (L-181)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt.py",
+    "what": "adopt refuses with behind true, never absent, a file origin/develop changed after the base of the shared branch, and still gives one develop left as the base has it (L-186)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/adoption/test_refused_adoptions.py",
+    "what": "a blocking file develop already changed stops the run for ticket_tree.py refresh, with no plan change (L-186)"
    }
   ],
   "TKT-17": [
@@ -1202,7 +1272,7 @@
    {
     "kind": "test",
     "path": "tests/harness/roadmap_gantt/test_roadmap_gantt_plan.py",
-    "what": "the phases are found from their pages, however many (P0 to P10), and the parallel plan is built and checked, and the page build writes passes icons.py check, each heading's icon taken from the icon list (L-181)"
+    "what": "the phases are found from their pages, however many (P0 to P10), and the parallel plan is built and checked, and the page build writes passes icons.py check, each heading's icon taken from the icon list (L-190)"
    },
    {
     "kind": "script",
@@ -1275,6 +1345,11 @@
     "kind": "test",
     "path": "tests/harness/progress/records/test_progress_review.py",
     "what": "progress.py review records the start and the end of the person's code review, once each (LV-P0-15)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/rerun/test_changed_tasks.py",
+    "what": "a plan change of prose lists no task as changed, so the push the person approved goes on to the push (L-183)"
    }
   ],
   "TKT-19": [
@@ -1492,6 +1567,16 @@
     "kind": "test",
     "path": "tests/harness/progress/live/test_agent_state.py",
     "what": "deadlocked() of agent_state.py reads tests/harness/progress/live/deadlock-cases.json, the cases deadlocked() of ticket-run.js is held to, so the 🪢 of the report and the merge of the workflow are one reading (L-175)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/claims/test_claim_targets.py",
+    "what": "a blocker claim runs only a test file, a folder below a top-level suite or the convention suite, never tests/ or a whole suite, and a claim whose runner gives no exit code is asked once and not disproved (L-185)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/adoption/test_refused_adoptions.py",
+    "what": "a blocking file adopt refused with behind or tests_only stops the run, naming the file and the refresh or the plan change (L-186, L-187)"
    }
   ],
   "TKT-20": [
@@ -1961,17 +2046,12 @@
    {
     "kind": "script",
     "path": ".claude/scripts/bootstrap_harness/docs/milestone_graphs.py",
-    "what": "draws, when a phase ends, every missing or stale README graph of the repository and only those, removes the graphs of folders with no README or no code, and names each graph's most connected nodes for its README, drawing several at once, the largest first (L-180)"
+    "what": "draws, when a phase ends, every missing or stale README graph of the repository and only those, removes the graphs of folders with no README or no code, and names each graph's most connected nodes for its README, drawing several at once, the largest first (L-189)"
    },
    {
     "kind": "test",
     "path": "tests/harness/docs/milestone/test_milestone_graphs.py",
     "what": "graph --all draws every missing or stale graph once, leaves a fresh one alone, removes an orphan's and a codeless folder's, and fails without uvx (L-144)"
-   },
-   {
-    "kind": "test",
-    "path": "tests/harness/docs/milestone/test_milestone_graph_time.py",
-    "what": "graph --all draws the graphs several at once, the largest first, stops a hung graphify past a time that grows with its graph and names its folder while it draws the others, so the run ends about when its largest graph is drawn (L-180)"
    },
    {
     "kind": "test",
@@ -1992,6 +2072,11 @@
     "kind": "workflow",
     "path": ".claude/skills/issue-run/SKILL.md",
     "what": "step 7 draws every graph with readmes.py graph --all when the watched group finishes a phase, and publishes them on a feature/harness-graphs-P<n> branch with automerge"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/docs/milestone/test_milestone_graph_time.py",
+    "what": "graph --all draws the graphs several at once, the largest first, stops a hung graphify past a time that grows with its graph and names its folder while it draws the others, so the run ends about when its largest graph is drawn (L-189)"
    }
   ],
   "TKT-30": [

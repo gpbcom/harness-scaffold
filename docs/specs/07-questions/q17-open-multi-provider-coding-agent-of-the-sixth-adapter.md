@@ -2,7 +2,7 @@
 
 # ❓ Q17 The open, multi-provider coding agent of the sixth adapter
 
-**Status:** ❓ open
+**Status:** ✅ answered by the owner on 2026-12-25
 
 ## ❓ Question
 
@@ -14,9 +14,9 @@ The five adapters reach three providers: Anthropic, OpenAI and Google, with Curs
 
 ## ⚖️ Options
 
-No option is chosen. Two candidates the owner named as examples, to be compared on a headless mode, structured output, hooks, a turn limit and the providers it reaches (Proposed):
+Two candidates the owner named as examples, to be compared on a headless mode, structured output, hooks, a turn limit and the providers it reaches (Proposed):
 
-- **OpenCode:** an open coding agent with many providers and local models.
+- **OpenCode** (chosen): an open coding agent with many providers and local models.
 - **Aider:** an open command-line pair programmer with many providers.
 
 Others may be added. A candidate must run headless, return structured output, and have a licence compatible with [D8](../06-decisions/vision/d8-apache-2-licence.md).
@@ -27,7 +27,19 @@ The owner of Harness-Scaffold.
 
 ## 🔑 Answer
 
-Open.
+The owner answered on 2026-12-25: the sixth adapter drives **OpenCode**. It is named `opencode`, like the five others after their tool, in `src/hscaffold/extension/adapter/ai/opencode/` with its contract tests in `tests/contract/ai/opencode/` ([REQ-T05-12](../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-12-an-adapter-for-an-open-multi-provider-coding-agent.md), [T5.26 of P5](../00-vision/roadmap/phases/06-p5-orchestrator-and-tickets.md)).
+
+OpenCode's documentation, read on 2026-12-25, against the criteria above:
+
+- **Headless:** `opencode run "<prompt>"` sends a message and prints the reply without the interactive interface, for scripts and CI. `--standalone` runs it with a private server.
+- **Structured output:** `--format json` prints newline-delimited JSON.
+- **Model and agent:** `--model <provider>/<model>` chooses the model and `--agent <name>` the agent. `--auto` approves the permissions that are not explicitly denied.
+- **Turn limit:** an agent's `steps` sets a positive maximum number of model steps.
+- **Hooks:** plugins add tools, hooks, commands and agents.
+- **Providers:** the providers and models of models.dev, custom OpenAI-compatible endpoints and gateways, and local models through Ollama, LM Studio and vLLM.
+- **Licence:** MIT, compatible with [D8](../06-decisions/vision/d8-apache-2-licence.md).
+
+How the adapter maps these onto [I-T05-01](../03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md), and what OpenCode lacks, is T5.26's work.
 
 ---
 

@@ -1516,6 +1516,15 @@ const openReview = reviewState && Array.isArray(reviewState.blocking) && reviewS
   : null
 const gatePush = statusLines.find(l => l.startsWith('**Push:**')) || ''
 if (alreadyDone.size) log(`Re-run: ${alreadyDone.size} task(s) already integrated on ticket/${ID} are skipped (TKT-11): ${[...alreadyDone].join(', ')}`)
+// TKT-11, L-182, L-183: status lists under changed an integrated task whose material definition (agent, files,
+// interface, depends_on, done_when, or the code its brief names) is not the one recorded at its integration, or that has
+// none recorded, such as a task of the plan before a re-plan that reused its ID (T5.26, 2026-12-25). It runs again, and
+// the run says so; a plan change of prose only lists none, so the person's push approval stands.
+const changedTasks = Array.isArray(integratedState.changed) ? integratedState.changed.map(String).filter(id => tasks.some(t => t.id === id)) : []
+if (changedTasks.length) {
+  log(`Re-run: ${changedTasks.length} integrated task(s) changed since their integration, or with no recorded definition, run again (TKT-11): ${changedTasks.join(', ')}`)
+  note(`Run again, their definition changed since their integration: ${changedTasks.join(', ')}`, 'workflow', '🔁')
+}
 // TKT-18: the person approved the push of the code they reviewed. Every task is integrated and the review is done, so
 // this run only checks the code again (the person may have changed it), then commits and pushes. An approval written
 // before every task is integrated does not count: the person has not seen that code yet.

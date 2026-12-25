@@ -10,11 +10,11 @@ The engine must have a sixth AI coding tool adapter that drives an open coding a
 
 ## 💭 Why
 
-The five adapters reach three providers, and the engine must not stop there ([D43](../../../06-decisions/technical/d43-workflows-as-provider-neutral-data.md)). One adapter for an open agent that talks to many providers reaches the rest. Which agent it drives is [Q17](../../../07-questions/q17-open-multi-provider-coding-agent-of-the-sixth-adapter.md).
+The five adapters reach three providers, and the engine must not stop there ([D43](../../../06-decisions/technical/d43-workflows-as-provider-neutral-data.md)). One adapter for an open agent that talks to many providers reaches the rest. It drives OpenCode, the owner's answer to [Q17](../../../07-questions/q17-open-multi-provider-coding-agent-of-the-sixth-adapter.md).
 
 ## ☑️ Acceptance criteria
 
-1. Given the chosen open agent ([Q17](../../../07-questions/q17-open-multi-provider-coding-agent-of-the-sixth-adapter.md)), when the adapter is registered, then it implements [I-T05-01](../../../03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md) and passes the contract suite of `tests/contract/ai/`.
+1. Given OpenCode, the open agent chosen in [Q17](../../../07-questions/q17-open-multi-provider-coding-agent-of-the-sixth-adapter.md), when the adapter is registered, then it implements [I-T05-01](../../../03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md) and passes the contract suite of `tests/contract/ai/`.
 2. Given a provider's API or a local model, when `ai-tools` and `catalogues` name it, then the adapter builds the headless command for each tier and level of that provider's catalogue ([REQ-T05-10](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-10-one-model-catalogue-per-provider.md)).
 3. Given the packs `default`, `quick` and `thorough`, when they run through the adapter's stand-in executable, then they pass as on the other adapters ([REQ-T05-09](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-09-packs-and-agent-instructions-are-provider-neutral.md)).
 4. Given a capability the open agent lacks, when the harness is installed, then the lack is reported with what replaces it ([REQ-T05-07](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)).
@@ -27,7 +27,7 @@ Contract tests passed: all of [I-T05-01](../../../03-technical/t05-ai-coding-too
 
 ## 🚦 Priority
 
-Should, until [Q17](../../../07-questions/q17-open-multi-provider-coding-agent-of-the-sixth-adapter.md) is answered.
+Should. [Q17](../../../07-questions/q17-open-multi-provider-coding-agent-of-the-sixth-adapter.md) is answered: OpenCode.
 
 ## 🔗 Capabilities served
 
@@ -35,11 +35,11 @@ Should, until [Q17](../../../07-questions/q17-open-multi-provider-coding-agent-o
 
 ## 🧪 Tests
 
-The contract suite and the adapter's own tests, with a stand-in executable of the chosen agent, a temporary project and a temporary home folder, on the three systems ([P5](../../../00-vision/roadmap/phases/06-p5-orchestrator-and-tickets.md), ticket T5.26).
+The contract suite and the adapter's own tests, with a stand-in executable of OpenCode, a temporary project and a temporary home folder, on the three systems ([P5](../../../00-vision/roadmap/phases/06-p5-orchestrator-and-tickets.md), ticket T5.26).
 
 ## ❓ Open questions
 
-[Q17](../../../07-questions/q17-open-multi-provider-coding-agent-of-the-sixth-adapter.md): which open, multi-provider coding agent the adapter drives.
+None: [Q17](../../../07-questions/q17-open-multi-provider-coding-agent-of-the-sixth-adapter.md), which open agent the adapter drives, is answered: OpenCode.
 
 ---
 

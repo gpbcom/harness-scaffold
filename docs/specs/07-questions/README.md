@@ -26,7 +26,7 @@ Every open or answered question, one file each.
 | ❓ | Q14 | [Gemini CLI and Cursor changed in 2026](q14-gemini-cli-and-cursor-changed-in-2026.md) | ❓ |
 | ❓ | Q15 | [Syntax-tree engine of structural rules](q15-syntax-tree-engine-of-structural-rules.md) | ❓ |
 | ❓ | Q16 | [Domains and programmes over several repositories](q16-domains-and-programmes-over-several-repositories.md) | ❓ |
-| ❓ | Q17 | [The open, multi-provider coding agent of the sixth adapter](q17-open-multi-provider-coding-agent-of-the-sixth-adapter.md) | ❓ |
+| ❓ | Q17 | [The open, multi-provider coding agent of the sixth adapter](q17-open-multi-provider-coding-agent-of-the-sixth-adapter.md) | ✅ |
 
 ---
 

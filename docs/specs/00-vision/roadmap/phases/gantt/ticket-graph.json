@@ -1340,7 +1340,7 @@
         "T5.16"
       ],
       "external": [],
-      "area": "src/hscaffold/extension/adapter/ai/open/, tests/contract/ai/open/",
+      "area": "src/hscaffold/extension/adapter/ai/opencode/, tests/contract/ai/opencode/",
       "size": "M",
       "sprint": "S16"
     },

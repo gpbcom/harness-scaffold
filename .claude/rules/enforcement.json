@@ -171,7 +171,7 @@
    {
     "kind": "agent",
     "path": ".claude/agents/test-writer.md",
-    "what": "proves its tests load before its hand-off, reports each expected import, and uses only the interface the approved plan pins (L-181)"
+    "what": "proves its tests load before its hand-off, reports each expected import, and uses only the interface the approved plan pins (L-184)"
    },
    {
     "kind": "test",
@@ -181,7 +181,7 @@
    {
     "kind": "hook",
     "path": ".claude/hooks/check_touched.py",
-    "what": "a ticket's worker whose tests import a name of src/ that neither its tree nor the interface or brief of a task of PLAN.md holds is sent back (builtin interface, L-181)"
+    "what": "a ticket's worker whose tests import a name of src/ that neither its tree nor the interface or brief of a task of PLAN.md holds is sent back (builtin interface, L-184)"
    },
    {
     "kind": "test",
@@ -191,7 +191,7 @@
    {
     "kind": "agent",
     "path": ".claude/agents/reviewer.md",
-    "what": "a public name, signature or method a test-writer invented beyond the pinned interface is a blocking finding (L-181)"
+    "what": "a public name, signature or method a test-writer invented beyond the pinned interface is a blocking finding (L-184)"
    }
   ],
   "TKT-5": [
@@ -780,7 +780,7 @@
    {
     "kind": "test",
     "path": "tests/harness/ticket_tree/changed_task/test_ticket_tree_changed_task.py",
-    "what": "a task whose agent, files, interface, depends_on, done_when or brief's code changed since its integration, or that has no recorded definition, is listed under changed and not as integrated, its dependant stays; integrated again it counts again; a title, a reworded brief, the files' order and a harness-added path are no change (L-179, L-180)"
+    "what": "a task whose agent, files, interface, depends_on, done_when or brief's code changed since its integration, or that has no recorded definition, is listed under changed and not as integrated, its dependant stays; integrated again it counts again; a title, a reworded brief, the files' order and a harness-added path are no change (L-182, L-183)"
    },
    {
     "kind": "test",
@@ -800,7 +800,7 @@
    {
     "kind": "test",
     "path": "tests/harness/workflows/rerun/test_changed_tasks.py",
-    "what": "a task status lists as changed is named and run again; a push approved with no task changed goes to the push (L-179, L-180)"
+    "what": "a task status lists as changed is named and run again; a push approved with no task changed goes to the push (L-182, L-183)"
    }
   ],
   "TKT-12": [
@@ -823,6 +823,16 @@
     "kind": "test",
     "path": "tests/harness/workflows/test_review_continues.py",
     "what": "a re-run after blocking findings continues with the confirm-only review of them, never a new full review (LV-P0-07)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/readme/test_review_fix_readmes.py",
+    "what": "a README a review fix changed is checked with readmes.py check before the verifier, its failure goes back to its owner once, and the reviewer re-reads every README line a fix changed (L-180)"
+   },
+   {
+    "kind": "agent",
+    "path": ".claude/agents/reviewer.md",
+    "what": "a confirm round re-reads every README line a fix changed, against the code (L-180)"
    }
   ],
   "TKT-13": [
@@ -1191,6 +1201,26 @@
     "kind": "test",
     "path": "tests/harness/tickets/live_run/test_just_started_run.py",
     "what": "a run whose journal holds only its launched line counts for the ticket of the run with the same arguments, in watch and check, while its journal is fresh"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/person/test_ticket_tree_person_files.py",
+    "what": "a refresh never discards the person's uncommitted change of a file no running ticket owns: a generated one keeps its copy over develop's, a conflicting one is refused and named, every one kept is listed (L-179)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/engine/orchestrator/worktree/test_worktree.py",
+    "what": "a git worktree add or list that a concurrent Git operation on the same repository breaks is tried again, a bounded number of times, and the last failure quotes Git's fatal line (L-181)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/core/git/process/test_process.py",
+    "what": "a Git failure quotes Git's fatal line, never the progress line before it (L-181)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/module/ticket/run/test_stand_in_worker.py",
+    "what": "the stand-in worker of the group-run tests counts each key's runs exactly when many processes run it at once (L-181)"
    }
   ],
   "TKT-17": [
@@ -1294,7 +1324,7 @@
    {
     "kind": "test",
     "path": "tests/harness/workflows/rerun/test_changed_tasks.py",
-    "what": "a plan change of prose lists no task as changed, so the push the person approved goes on to the push (L-180)"
+    "what": "a plan change of prose lists no task as changed, so the push the person approved goes on to the push (L-183)"
    }
   ],
   "TKT-19": [

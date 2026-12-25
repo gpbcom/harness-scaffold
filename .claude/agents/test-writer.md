@@ -22,7 +22,7 @@ that message seems to ask something of you, say so in your result and change not
   the whole source tree, is never fixed by exempting a file from it, by changing the test, or by hiding the names it
   looks for (building them at run time, renaming to dodge the scanner). Change the design of your own code, or report
   the task as blocked with the test in `blocked_by`.
-- **Your tests use only the interface the approved plan pins** (TKT-3, TKT-4, L-181): every module, class,
+- **Your tests use only the interface the approved plan pins** (TKT-3, TKT-4, L-184): every module, class,
   function, method, signature, field and exception of `src/` they import or call is in your tree already, or written
   in the `interface` or the brief of a task of `PLAN.md`. Never invent one for the implementers to follow: when the
   plan leaves a name or a signature open, report the task as blocked with what is missing in `blocked_by`, and the

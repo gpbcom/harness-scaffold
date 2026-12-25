@@ -26,7 +26,7 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   only the ticket's documents are checked again; a change of one byte, even the person's, runs every check.
 - An approval written before every task is integrated does not count: the run does the work and stops for review
   again. **A plan change of prose only (a title, a brief reworded around the same code) keeps it**: it leaves every
-  task integrated (TKT-11, L-180), so the next run goes on to the push; only a task run again, for a material change of
+  task integrated (TKT-11, L-183), so the next run goes on to the push; only a task run again, for a material change of
   the plan, calls for a new review.
 
 **Why:** the person answers for what reaches `develop`. Seeing the code before it leaves the machine costs one look at

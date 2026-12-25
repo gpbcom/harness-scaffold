@@ -1,4 +1,4 @@
-"""Tests written first import only what the tree holds or the approved plan pins (TKT-3, TKT-4, L-181).
+"""Tests written first import only what the tree holds or the approved plan pins (TKT-3, TKT-4, L-184).
 
 In T9.13 (2026-12-24) a test-writer's tests imported a dataclass interface the approved plan did not state, the
 implementers had to follow it, and the run was stopped for a plan change with Pydantic models. The stop hook now reads

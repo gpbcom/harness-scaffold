@@ -75,7 +75,7 @@ The shared bases sit in this folder, beside the sub-folders and never inside one
 another adapter.
 
 The adapters are found through the `hscaffold.ai_tools` entry point of [`pyproject.toml`](../../../../../pyproject.toml),
-under the names `claude-code`, `codex`, `gemini`, `cursor` and `antigravity`. They deliver the
+under the names `claude-code`, `codex`, `gemini`, `cursor`, `antigravity` and `opencode`. They deliver the
 interface of the [T5 capability, AI coding tool adapters](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/README.md),
 [I-T05-01](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md),
 which every adapter implements. The registry of packs and adapters,
@@ -148,11 +148,13 @@ classDiagram
     AgentOutputReader <|-- CursorOutputReader
     JsonEnvelopeReader <|-- GeminiOutputReader
     JsonEnvelopeReader <|-- AntigravityOutputReader
+    AgentOutputReader <|-- OpenCodeOutputReader
     AiToolAdapter <|-- ClaudeCodeAdapter
     AiToolAdapter <|-- CodexAdapter
     AiToolAdapter <|-- CursorAdapter
     AiToolAdapter <|-- GeminiAdapter
     AiToolAdapter <|-- AntigravityAdapter
+    AiToolAdapter <|-- OpenCodeAdapter
     AiToolAdapter --> AgentOutputReader : output_reader
 ```
 
@@ -189,6 +191,7 @@ The base classes work in four steps:
 | [`gemini/`](gemini/README.md) | `gemini` | `gemini` | project, global `~/.gemini` | `GEMINI.md`, both scopes | `GEMINI.md` | The JSON envelope |
 | [`cursor/`](cursor/README.md) | `cursor` | `grok` | project | `AGENTS.md` | `.cursor/rules/index.mdc` | Plain text |
 | [`antigravity/`](antigravity/README.md) | `antigravity` | `agy` | project, global `~/.gemini/config` | `AGENTS.md`, both scopes | None: `rule_layout()` returns `None` | The JSON envelope |
+| [`opencode/`](opencode/README.md) | `opencode` | `opencode` | project, global `~/.config/opencode` | `AGENTS.md`, both scopes | `AGENTS.md` | JSON events of `opencode run --format json` |
 | [`common/`](common/README.md) | `agents-md` | None: no headless run | project | `AGENTS.md`, with six skills in `.agents/skills/` | `AGENTS.md`, within 12,000 bytes | Refused: every output is unreadable |
 
 Each adapter's README says, template by template, which file it writes, where, in which scope and what it holds. The
@@ -354,6 +357,7 @@ src/hscaffold/extension/adapter/ai/
 - [`gemini/`](gemini/README.md): the Gemini CLI adapter.
 - [`cursor/`](cursor/README.md): the Cursor adapter.
 - [`antigravity/`](antigravity/README.md): the Antigravity CLI adapter, Proposed until Q14 is answered.
+- [`opencode/`](opencode/README.md): the OpenCode adapter, the sixth, which runs any provider's model ([Q17](../../../../../docs/specs/07-questions/q17-open-multi-provider-coding-agent-of-the-sixth-adapter.md), [REQ-T05-12](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-12-an-adapter-for-an-open-multi-provider-coding-agent.md)).
 - [T5 capability, AI coding tool adapters](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/README.md),
   the specification these adapters deliver.
 - [`../../managed/README.md`](../../../engine/managed/README.md): the templates and the generation that write the files.

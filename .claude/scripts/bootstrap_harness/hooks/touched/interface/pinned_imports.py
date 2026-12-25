@@ -26,7 +26,7 @@ class PinnedImports:
         logger (Logger): Logger instance.
 
     Notes:
-        - **Tests use only the interface the approved plan pins** (L-181): in T9.13 a test-writer imported a
+        - **Tests use only the interface the approved plan pins** (L-184): in T9.13 a test-writer imported a
           dataclass interface the plan did not state, and the implementers had to follow it. A name is pinned when it
           is in the worker's tree (``origin/develop``, the earlier waves, its own files), or when the ``interface``
           or ``brief`` of a task of the ticket's ``PLAN.md`` writes it, and its module, dotted or as a path (or a

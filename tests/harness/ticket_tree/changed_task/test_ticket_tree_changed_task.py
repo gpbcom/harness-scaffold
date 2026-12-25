@@ -31,8 +31,8 @@ class TestTicketTreeChangedTask:
 
     In T5.26 (2026-12-25) the re-planned plan reused the IDs K01 to K03, integrated under the old plan with no recorded
     definition: they counted as integrated and current, and the re-run skipped them although their files and briefs
-    had changed (L-179). In T6.13 (2026-12-24) a wording fix of the approved plan ran four integrated tasks again,
-    which changed no file, and reset the person's push approval (L-180). Only a material field counts: the agent, the
+    had changed (L-182). In T6.13 (2026-12-24) a wording fix of the approved plan ran four integrated tasks again,
+    which changed no file, and reset the person's push approval (L-183). Only a material field counts: the agent, the
     files, the interface, the dependencies, the check, and the code a brief names in backticks.
     """
 

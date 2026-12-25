@@ -1,9 +1,9 @@
 """A task ``status`` lists as changed runs again, and the run says so; one it lists as integrated does not (TKT-11).
 
 In T5.26 (2026-12-25) the re-planned plan reused K01 to K03, integrated under the old plan with no recorded definition:
-the re-run skipped them (L-179). ``status`` now lists them under ``changed``, and the run names them before it runs
+the re-run skipped them (L-182). ``status`` now lists them under ``changed``, and the run names them before it runs
 them again. In T6.13 (2026-12-24) a wording fix of the approved plan ran four tasks again and reset the person's push
-approval (L-180): a plan change of prose lists no task as changed, so a push approved after every task is integrated
+approval (L-183): a plan change of prose lists no task as changed, so a push approved after every task is integrated
 still goes straight to the push.
 """
 

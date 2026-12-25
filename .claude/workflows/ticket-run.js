@@ -1516,7 +1516,7 @@ const openReview = reviewState && Array.isArray(reviewState.blocking) && reviewS
   : null
 const gatePush = statusLines.find(l => l.startsWith('**Push:**')) || ''
 if (alreadyDone.size) log(`Re-run: ${alreadyDone.size} task(s) already integrated on ticket/${ID} are skipped (TKT-11): ${[...alreadyDone].join(', ')}`)
-// TKT-11, L-179, L-180: status lists under changed an integrated task whose material definition (agent, files,
+// TKT-11, L-182, L-183: status lists under changed an integrated task whose material definition (agent, files,
 // interface, depends_on, done_when, or the code its brief names) is not the one recorded at its integration, or that has
 // none recorded, such as a task of the plan before a re-plan that reused its ID (T5.26, 2026-12-25). It runs again, and
 // the run says so; a plan change of prose only lists none, so the person's push approval stands.
@@ -1935,6 +1935,47 @@ function keep(findings) {
   }
   return findings.filter(x => x.severity === 'blocking')
 }
+// TKT-12, TKT-29 (T5.26, 2026-12-25, L-180): a review fix (a doc-writer or another fixer) could leave a README out of
+// shape, and the run learnt it only from the next full verification, 21 minutes later. After each review fix round, the
+// README.md files the fixes changed (ticket_tree.py diff from the tree the reviewer saw) are checked at once with the
+// README's own check, readmes.py check on their folders, before the verifier runs; its problems go back to each
+// README's owner once, like the other fixers' retries. A README of no README folder (the root's) has no shape to check.
+// A false statement is no failing check: the reviewer of the next round re-reads every README line a fix changed.
+const README_FILE = /(^|\/)README\.md$/
+async function checkFixedReadmes(from, round) {
+  if (!/^[0-9a-f]{7,40}$/.test(String(from || ''))) return
+  const listed = await runSteps(HOME, [
+    { name: 'names', command: `python3 .claude/scripts/tickets/ticket_tree.py diff --ticket ${ID} --from ${from} --name-only` },
+    { name: 'folders', command: 'python3 .claude/scripts/docs/readmes.py folders' },
+  ], { phase: 'Review', label: `READMEs of review fix ${round + 1}` })
+  if (!listed || listed.names.exit_code !== 0 || listed.folders.exit_code !== 0) {
+    log(`Review: the READMEs the fixes of round ${round + 1} changed could not be listed; the verifier checks them`)
+    return
+  }
+  const shaped = new Set(listed.folders.output.map(l => String(l).trim()).filter(Boolean))
+  const changed = listed.names.output.map(l => String(l).split('\t').pop().trim()).filter(n => README_FILE.test(n))
+  const folders = [...new Set(changed.map(n => n.replace(README_FILE, '').replace(/\/+$/, '')))].filter(f => shaped.has(f))
+  if (!folders.length) return
+  const command = `python3 .claude/scripts/docs/readmes.py check ${folders.map(f => `--folder ${f}`).join(' ')}`
+  const checked = await runExactly(HOME, command, { exit: 0, quiet: true }, { phase: 'Review', label: `readmes.py check after review fix ${round + 1}` })
+  if (!checked) {
+    log(`Review: readmes.py check of ${folders.join(', ')} gave no answer; the verifier checks them`)
+    return
+  }
+  if (checked.passed) {
+    note(`Review fix ${round + 1}: ${folders.length} README(s) the fixes changed pass readmes.py check`, 'runner', '✅')
+    return
+  }
+  const problemsOf = f => checked.problems.map(String).filter(p => p.startsWith(`${f}/README.md`))
+  const failing = folders.filter(f => problemsOf(f).length)
+  const items = (failing.length ? failing : folders).map(f => ({
+    file: `${f}/README.md`, check: 'readme',
+    detail: `readmes.py check --folder ${f} fails after your review fix: ${(failing.length ? problemsOf(f) : checked.problems).join(' ')}`,
+  }))
+  log(`Review: readmes.py check fails on ${items.map(i => i.file).join(', ')} after fix round ${round + 1}; back to their owners once (L-180)`)
+  note(`Review fix ${round + 1}: readmes.py check fails on ${items.map(i => i.file).join(', ')}, sent back to their owners once`, 'runner', '🔁')
+  await fixRound(items, 'Review')
+}
 // LV-P0-07: a re-run whose previous run stopped on blocking findings (review-findings.json, read at the gate) continues
 // with the confirm-only review of those findings, from the tree that review saw: there is never a new full review
 // (P0 paid 8 extra full opus reviews for it). The tree the last review saw is kept for the next re-run.
@@ -1973,6 +2014,8 @@ if (verdict && verdict.passed && !pushOnly && !planChanges.length) {
     if (!blocking.length || round === MAX_FIX_ROUNDS) break
     reviewedTree = currentTree
     await fixRound(blocking.map(f => ({ file: f.file, check: f.rule, detail: f.change })), 'Review')
+    if (planChanges.length) break
+    await checkFixedReadmes(reviewedTree, round)
     if (planChanges.length) break
     verdict = await verify(`verifier after review ${round + 1}`, 'Review')
     if (!verdict || !verdict.passed) break

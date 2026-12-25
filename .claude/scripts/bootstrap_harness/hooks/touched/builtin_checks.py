@@ -32,7 +32,7 @@ class BuiltinChecks:
         - ``structure``: a folder over the limit of ``AGENT.md`` once the open tickets are merged, counted as
           ``checks.py``'s ``structure with open tickets`` counts it in the verifier.
         - ``interface``: a name of ``src/`` the worker's tests import that neither its tree nor the plan pins (TKT-4,
-          L-181).
+          L-184).
     """
 
     def __init__(

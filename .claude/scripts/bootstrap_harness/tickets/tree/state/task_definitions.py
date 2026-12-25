@@ -33,11 +33,11 @@ class TaskDefinitions:
         logger (Logger): Logger instance.
 
     Notes:
-        - **Only a material change runs a task again** (TKT-11, L-180): its ``agent``, ``files``, ``interface``,
+        - **Only a material change runs a task again** (TKT-11, L-183): its ``agent``, ``files``, ``interface``,
           ``depends_on`` or ``done_when``, or a name of code its ``brief`` writes between backticks (a module, a
           class, a signature, a path, a command). A title, and a brief reworded around the same code, are prose: the
           task stays integrated, and a push the person approved stays approved.
-        - **An integrated task with no recorded definition is changed** (L-179): its work answered a plan nobody
+        - **An integrated task with no recorded definition is changed** (L-182): its work answered a plan nobody
           recorded, such as the plan before a re-plan that reused its ID. A fix task, which no plan holds, never is.
         - A fingerprint recorded before the material fields (a bare SHA-256 of ``files``, ``brief``, ``done_when``
           and ``interface``) is compared as it was recorded, then recorded anew at the task's next integration.

@@ -25,8 +25,8 @@ dependants stay integrated. A path the harness adds to a task (TKT-19) is no suc
   `done_when`, and the code its `brief` writes between backticks (a module, a class, a signature, a path, a command).
 - **Prose** (no change of its work): the `title`, and the `brief`'s wording around that code. A wording fix of an
   approved plan runs nothing again, and so leaves a push the person approved approved (TKT-18): that approval is
-  reset only when a task runs again, which a material change of the plan or new code calls for (L-180).
-- **An integrated task with no recorded definition has changed** (L-179): its work answered a plan nobody recorded,
+  reset only when a task runs again, which a material change of the plan or new code calls for (L-183).
+- **An integrated task with no recorded definition has changed** (L-182): its work answered a plan nobody recorded,
   such as the plan before a re-plan that reused its ID, so it runs again. A fix task, which no plan holds, does not.
   A definition recorded before the material fields (the whole brief) is compared as it was recorded.
 

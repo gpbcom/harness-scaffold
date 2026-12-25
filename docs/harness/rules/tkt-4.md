@@ -12,7 +12,7 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   TypeScript, `playwright test --list` for Playwright. A collection error is its own failure to fix; the only expected
   one is an import of code not written yet that the brief's pinned interface names, which it reports. The SubagentStop
   hook runs the same collection on a change made only of tests (TKT-13), and sends it back on any other error.
-- **Tests written first use only the interface the approved plan pins** (TKT-3, L-181): every name of `src/` they
+- **Tests written first use only the interface the approved plan pins** (TKT-3, L-184): every name of `src/` they
   import or call is in the tree already, or written in the `interface` or the brief of a task of `PLAN.md`. A name the
   plan leaves open is reported as blocked, never invented for the implementers to follow. The stop hook sends a
   ticket's worker back on an import of `src/` that neither its tree nor the plan holds (`interface`, in

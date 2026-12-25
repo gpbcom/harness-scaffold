@@ -178,7 +178,9 @@ happened, so that each problem is closed once and never met twice
 | [L-176](#l-176) | 2026-12-24 | A verdict page held a command line far bigger than the page | 🟢 Closed |
 | [L-177](#l-177) | 2026-12-24 | A garbled plan outline part stopped the run | 🟢 Closed |
 | [L-178](#l-178) | 2026-12-24 | adopt gave a worker the approved plan | 🟢 Closed |
-| [L-179](#l-179) | 2026-12-25 | The group-run test failed once in a dozen runs, on two races | 🟢 Closed |
+| [L-179](#l-179) | 2026-12-25 | refresh replaced the person's uncommitted generated file without a word | 🟢 Closed |
+| [L-180](#l-180) | 2026-12-25 | A review fix could break a README and the run only learnt it 21 minutes later | 🟢 Closed |
+| [L-181](#l-181) | 2026-12-25 | The group-run test failed once in a dozen runs, on two races | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -2651,7 +2653,40 @@ happened, so that each problem is closed once and never met twice
 - **Test:** `tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt.py`
 - **Rule:** [TKT-11](../../.claude/rules/tickets.md#tkt-11)
 
-### <a id="l-179"></a>L-179: The group-run test failed once in a dozen runs, on two races
+### <a id="l-179"></a>L-179: refresh replaced the person's uncommitted generated file without a word
+
+- **Status:** 🟢 Closed
+- **Seen:** T5.26, 2026-12-25: refreshing feature/tickets onto develop dcd0646ca
+- **What happened:** The person had drawn a README graph (.graphify/graph.svg) again by hand, uncommitted.
+  ticket_tree.py refresh moved the shared branch to origin/develop, which had changed that graph too, and wrote
+  develop's copy over the person's: their change was lost and nothing said so.
+- **Cause:** SharedBranch.move_to takes the target's version of every lock, derived or generated file, so that no ticket
+  ever conflicts on one. It never asked whether the uncommitted change was a running ticket's, which such a file never
+  is, or the person's.
+- **Fix:** SharedBranch.move_to asks TicketStates.unowned which uncommitted files no running ticket owns: those are the
+  person's. A lock, derived or generated file of theirs that the target changed too keeps its working copy
+  (person_kept_over_develop), any other is merged as before, a conflicting one is refused and named as theirs, and every
+  one kept is listed (person_kept, and on stderr by ticket_tree.py).
+- **Test:** `tests/harness/ticket_tree/person/test_ticket_tree_person_files.py`
+- **Rule:** [TKT-16](../../.claude/rules/tickets.md#tkt-16)
+
+### <a id="l-180"></a>L-180: A review fix could break a README and the run only learnt it 21 minutes later
+
+- **Status:** 🟢 Closed
+- **Seen:** T5.26 and earlier runs, 2026-12-25: a doc-writer or fixer task of the Review step
+- **What happened:** A fixer run after a blocking review finding changed a README. The README check only ran again in
+  the next full verification, 21 minutes later, and a false statement it wrote was never caught, since round 2 only
+  confirms the fixes.
+- **Cause:** ticket-run.js's Review step integrated a fix that changed a README without running readmes.py check on its
+  folder, and the reviewer was not told to re-read the README lines a fix changed.
+- **Fix:** ticket-run.js's Review step runs checkFixedReadmes after each fix round: it lists the README.md files the
+  fixes changed since the tree the reviewer saw, runs readmes.py check on their README folders before the verifier, and
+  sends a failure back to each README's owner once. reviewer.md tells a confirm round to re-read every README line a fix
+  changed.
+- **Test:** `tests/harness/workflows/readme/test_review_fix_readmes.py`
+- **Rule:** [TKT-12](../../.claude/rules/tickets.md#tkt-12)
+
+### <a id="l-181"></a>L-181: The group-run test failed once in a dozen runs, on two races
 
 - **Status:** 🟢 Closed
 - **Seen:** T5.26, verification round 1 (2026-12-25)

@@ -344,8 +344,10 @@ The mechanism, in the order it runs:
     needs a headless mode the tool lacks with `SEWorkflowPackCheckHeadlessMissing`, and returns the other lacks.
 11. **The adapter is optional.** [`WorkflowPackRunFactory`](pack/run/factory/factory.py) and `WorkflowPackRun` take an
     optional adapter of the AI coding tool. The run checks the lacks in `initialize()` only when it has one, and keeps
-    them in `lacks`. Without an adapter, no capability is checked and the run behaves as before: only the performers
-    are checked.
+    them in `lacks`. A run reports the lacks of its adapter and those of its request (`lacks_for(request)`, which
+    gives the reasoning levels, the turn limit and, for OpenCode, the tiers of a run with no named provider), keeping
+    only the run capabilities. Without an adapter, no capability is checked and the run behaves as before: only the
+    performers are checked.
 
 The pack and its steps are models, described in
 [the pack models](../../model/engine/orchestrator/pack/README.md). The controls of [BR-F5-12](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-12-no-workflow-pack-removes-the-person-s-controls.md)

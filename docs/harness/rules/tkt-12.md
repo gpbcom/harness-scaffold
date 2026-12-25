@@ -21,13 +21,22 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   that tree (what the person or the fixers changed since), with the fix rounds of TKT-6. Only a ticket with no open
   finding (a first run, or one whose last review approved) gets a full review. A file that is missing or does not
   parse means no open finding, as for a ticket started before this rule.
+- **A fixed README is checked before the verifier** (L-180). After each review fix round, the run lists the
+  `README.md` files the fixes changed (`ticket_tree.py diff --from` the tree the reviewer saw) and runs their own
+  check, `readmes.py check` on their folders, before the next verification; its problems go back to each README's
+  owner once, like the other fixers' retries. No check sees a false statement, so the reviewer of a confirm round
+  re-reads every README line a fix changed.
 
 **Why:** a fresh full review finds new things every time; without severity and a confirm-only mode, a ticket never
 converges and every round costs an opus review. In P0 (`docs/tickets/HARNESS-EFFICIENCY-P0.md`, LV-P0-07) 25 tickets
 had 33 full reviews: the 8 extra were re-runs after a stop on blocking findings, each a new full opus review of 1.76M
-tokens that found new things instead of confirming the old ones.
+tokens that found new things instead of confirming the old ones. A review fix that broke a README was found only by the
+next full verification, 21 minutes later, or never when it wrote a false statement (L-180).
 
 **Check:** `PROGRESS.md` shows at most one full review per run, and the merge happens with follow-ups open. The tests
 of `tests/harness/workflows/test_review_continues.py` pass: a re-run after blocking findings sends the reviewer only a
 confirm-only review of them, from the tree it saw; a first run, an approved review or an unreadable file gives a full
-review; the findings left open are written for the next run.
+review; the findings left open are written for the next run. The tests of
+`tests/harness/workflows/readme/test_review_fix_readmes.py` pass: a README a review fix changed is checked before the
+verifier and its failure goes back to its owner once, one that passes or is of no README folder goes to no fixer, and
+the reviewer re-reads every README line a fix changed.

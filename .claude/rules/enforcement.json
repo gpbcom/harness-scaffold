@@ -803,6 +803,16 @@
     "kind": "test",
     "path": "tests/harness/workflows/test_review_continues.py",
     "what": "a re-run after blocking findings continues with the confirm-only review of them, never a new full review (LV-P0-07)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/readme/test_review_fix_readmes.py",
+    "what": "a README a review fix changed is checked with readmes.py check before the verifier, its failure goes back to its owner once, and the reviewer re-reads every README line a fix changed (L-180)"
+   },
+   {
+    "kind": "agent",
+    "path": ".claude/agents/reviewer.md",
+    "what": "a confirm round re-reads every README line a fix changed, against the code (L-180)"
    }
   ],
   "TKT-13": [
@@ -1174,18 +1184,23 @@
    },
    {
     "kind": "test",
+    "path": "tests/harness/ticket_tree/person/test_ticket_tree_person_files.py",
+    "what": "a refresh never discards the person's uncommitted change of a file no running ticket owns: a generated one keeps its copy over develop's, a conflicting one is refused and named, every one kept is listed (L-179)"
+   },
+   {
+    "kind": "test",
     "path": "tests/engine/orchestrator/worktree/test_worktree.py",
-    "what": "a git worktree add or list that a concurrent Git operation on the same repository breaks is tried again, a bounded number of times, and the last failure quotes Git's fatal line (L-179)"
+    "what": "a git worktree add or list that a concurrent Git operation on the same repository breaks is tried again, a bounded number of times, and the last failure quotes Git's fatal line (L-181)"
    },
    {
     "kind": "test",
     "path": "tests/core/git/process/test_process.py",
-    "what": "a Git failure quotes Git's fatal line, never the progress line before it (L-179)"
+    "what": "a Git failure quotes Git's fatal line, never the progress line before it (L-181)"
    },
    {
     "kind": "test",
     "path": "tests/module/ticket/run/test_stand_in_worker.py",
-    "what": "the stand-in worker of the group-run tests counts each key's runs exactly when many processes run it at once (L-179)"
+    "what": "the stand-in worker of the group-run tests counts each key's runs exactly when many processes run it at once (L-181)"
    }
   ],
   "TKT-17": [

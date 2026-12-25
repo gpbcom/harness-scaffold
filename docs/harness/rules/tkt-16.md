@@ -111,6 +111,12 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   `checks.py` writes it again in its clean tree before the checks, and `finish` commits it written from the ticket's
   own files, as it does the lock files, and commits no graph; `follow-develop` takes `develop`'s version of one both
   changed. A README's text stays a file of the ticket that changes it.
+- **A move of the shared branch never discards the person's uncommitted change** (L-179). An uncommitted file that
+  no running ticket owns (neither one of its own files nor under a folder it owns) is the person's. When `develop`
+  changed it too, `follow-develop` and `refresh` keep the person's copy of a lock, derived or generated file (a README
+  graph the person drew again by hand), instead of `develop`'s, and list it (`person_kept_over_develop`); any other
+  file of theirs is merged as a ticket's, and one that conflicts refuses the move, the message naming it as theirs.
+  Once moved, every uncommitted file of no running ticket that stays is listed (`person_kept`), on stderr as well.
 - **The shared branch follows `develop` while tickets run.** When `develop` already holds every commit of
   `feature/tickets` (the tickets committed on it are merged), `python3 .claude/scripts/tickets/ticket_tree.py
   follow-develop --ticket <ID>` moves the branch to `origin/develop`, so a harness fix merged on `develop` reaches the
@@ -192,7 +198,8 @@ graphs of the folders it changed, at each finish and refresh, for graphs that th
 On 2026-12-23 T3.11 was merged by #473, so `check --ticket T3.12` printed nothing and the gate of `/ticket-run` passed,
 but the main checkout's `feature/tickets` sat 11 commits behind `origin/develop`, other tickets running there, so
 `prepare` did not move it: the workers' worktrees were made without T3.11, and the test-writer stopped, blocked by a
-file of T3.11 its base did not hold.
+file of T3.11 its base did not hold. On 2026-12-25 a refresh onto `develop` wrote `develop`'s README graph over the
+one the person had drawn again by hand, uncommitted, without a word (L-179).
 
 **Check:** the tests of `tests/harness/tickets/` and `tests/harness/ticket_tree/` pass, among them
 `tests/harness/tickets/file_lock/test_tickets_file_lock_lock_files.py` (a manifest holds its lock file),
@@ -206,6 +213,9 @@ in git's common directory, a second step waits for the first and says so, a kill
 when its holder is killed, a waiting run says what it waits for and who holds the slots, `HS_HEAVY_SLOTS` sets their
 number, a run under a holder takes no second slot, the slots are in git's common directory),
 `tests/harness/check_touched/runs/test_check_touched_worktree.py` (the hook's checks hold a slot),
+`tests/harness/ticket_tree/person/test_ticket_tree_person_files.py` (a refresh keeps the person's redrawn graph over
+`develop`'s, and one `develop` deleted, lists every uncommitted file of no running ticket, still takes `develop`'s lock
+file a ticket owns, and refuses a conflicting file of the person naming it as theirs),
 `tests/harness/ticket_tree/test_ticket_tree_follow_develop.py` (nothing `develop` deleted or
 moved stays behind, a ticket's own files untouched, a file named resolved keeps its working copy unless it holds a
 conflict marker), `tests/harness/ticket_tree/readme/test_follow_develop_readmes.py` (READMEs that are the only

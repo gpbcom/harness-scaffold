@@ -184,6 +184,9 @@ happened, so that each problem is closed once and never met twice
 | [L-182](#l-182) | 2026-12-25 | A re-planned task with no recorded definition counted as integrated | 🟢 Closed |
 | [L-183](#l-183) | 2026-12-25 | A wording fix of an approved plan ran integrated tasks again and reset the push approval | 🟢 Closed |
 | [L-184](#l-184) | 2026-12-25 | A test-writer invented a public interface the approved plan did not state | 🟢 Closed |
+| [L-185](#l-185) | 2026-12-25 | A blocker claim ran the whole test suite and was asked again | 🟢 Closed |
+| [L-186](#l-186) | 2026-12-24 | adopt gave a worker a file develop had already fixed | 🟢 Closed |
+| [L-187](#l-187) | 2026-12-25 | adopt gave a test-writer a source file | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -2755,4 +2758,55 @@ happened, so that each problem is closed once and never met twice
   Method calls are left to the reviewer: telling them from a helper's without running the code would refuse sound tests.
   The new tests fail without the fix.
 - **Test:** `tests/harness/check_touched/others/test_check_touched_pinned_imports.py`
+- **Rule:** [TKT-4](../../.claude/rules/tickets.md#tkt-4)
+
+### <a id="l-185"></a>L-185: A blocker claim ran the whole test suite and was asked again
+
+- **Status:** 🟢 Closed
+- **Seen:** T5.26, run wf_a18738bf-e0f (2026-12-25)
+- **What happened:** A worker blamed tests/module/ticket/run/stand_in_worker.py with a problem that named tests/.
+  claimRunsOf kept the bare folder, so the blocker claims step ran uv run pytest "tests" -q -n 2, the whole suite. Its
+  54.6 KB of output was too large for the runner, which answered exit_code -1 without the closing marks; runSteps asked
+  the same command again, many minutes each, and the run was stopped by hand.
+- **Cause:** claimRunsOf kept any path under tests/ that names no file, a bare tests/ and a whole top-level suite
+  included, and the blocker claims step had the three attempts of every runner step although its answer only spares a
+  stop.
+- **Fix:** claimRunsOf keeps only a test file (its ::node dropped), a folder below a top-level suite
+  (tests/<suite>/<folder>) or the convention suite, never tests/ or another whole suite. runSteps takes opts.attempts,
+  and the blocker claims step is asked once: a runner that gives no exit code leaves the claim not disproved, the file
+  goes to adopt as before, and the same command is never run again in the run.
+- **Test:** `tests/harness/workflows/claims/test_claim_targets.py`
+- **Rule:** [TKT-19](../../.claude/rules/tickets.md#tkt-19)
+
+### <a id="l-186"></a>L-186: adopt gave a worker a file develop had already fixed
+
+- **Status:** 🟢 Closed
+- **Seen:** T6.13, run wf_e7c07ebd-64e (2026-12-24)
+- **What happened:** K06 named src/hscaffold/module/board/activity/approval/approval.py as its blocking file. The file
+  had been merged on develop by #526, but the shared branch feature/tickets still had the old one, and adopt gave it to
+  K06, whose work then rewrote another ticket's merged file. The run stopped at Verify and the person had to restore the
+  plan and refresh the shared branch by hand.
+- **Cause:** TaskScope.adopt never compared the file with origin/develop: a file the shared branch only lacks develop's
+  change to looked like a file no task owns.
+- **Fix:** TaskScope.changed_on_develop lists the paths origin/develop changed after the merge base of HEAD and
+  origin/develop; adopt refuses them with behind true (never absent with --present-only), and ticket-run.js stops the
+  run asking for python3 .claude/scripts/tickets/ticket_tree.py refresh --ticket <ID>, with no plan change, instead of
+  giving the file.
+- **Test:** `tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt.py`
+- **Rule:** [TKT-16](../../.claude/rules/tickets.md#tkt-16)
+
+### <a id="l-187"></a>L-187: adopt gave a test-writer a source file
+
+- **Status:** 🟢 Closed
+- **Seen:** T5.26, run wf_a18738bf-e0f (2026-12-25)
+- **What happened:** The test-writer K02 named src/hscaffold/engine/orchestrator/run/agent/agent.py as its blocking
+  file, and adopt gave it to K02. A test-writer writes tests only: the plan then failed check_plan.py and the person
+  moved agent.py to the implementer K09 by a plan change.
+- **Cause:** TaskScope.adopt gave a file no task owns to the first task of the hand-off, whatever its agent and whatever
+  the file.
+- **Fix:** TaskScope.adopt never gives a file that is no test (WeakeningFinder.is_test_file) to a test-writer: a fix
+  task of a test-writer and a coding task gives it to the coding task, else it is refused with tests_only true and a
+  reason naming the coding tasks whose folder holds it, and ticket-run.js stops the run for that plan change, naming the
+  file and the reason.
+- **Test:** `tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt.py`
 - **Rule:** [TKT-4](../../.claude/rules/tickets.md#tkt-4)

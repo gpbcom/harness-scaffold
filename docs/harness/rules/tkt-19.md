@@ -111,7 +111,14 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   named passes, and that the failure is in its own files; a finished task that reported it sends nothing. A changed
   file, a check that fails, a problem that names no check, or a path of a hand-off `integrate` refused (its judgement,
   not a worker's word) is given as above; so is the file a task names again after that retry, since its own work may
-  need it changed.
+  need it changed. **A claim runs only a test file (its `::` node dropped), a folder below a top-level suite
+  (`tests/<suite>/<folder>`) or the convention suite, never `tests/` or another whole suite, and is asked once**
+  (L-185): a runner that gives no exit code leaves the claim not disproved, the file goes to `adopt`, and the same
+  command is not run again. In T5.26 a problem naming `tests/` ran the whole suite, whose output the runner could not
+  relay, three times.
+- **`adopt` never gives a file `develop` already changed, nor a file that is no test to a test-writer** (TKT-16,
+  TKT-4): the first is refused with `behind` true and stops the run for `ticket_tree.py refresh` (L-186), the second
+  with `tests_only` true and stops it for the plan change that gives it to a coding task (L-187).
 - **A path that names no file or folder of the repository is never a guard test** (L-124): neither in the ticket's
   home nor in `HEAD`, it guards nothing, under `tests/convention/` too. When the blocked task's problem names a failing
   test that another task of the plan owns, the workflow runs `adopt --present-only`, which lists such a path under
@@ -255,6 +262,10 @@ the task that owns it before its retry, or when the run stops on it as a guard t
 `tests/harness/workflows/blockers/test_adopted_blockers.py` also fails when a guard test is not run again before the
 wave stops on it, when one that passes after the round's fixes still stops the run or its blocked task is not retried
 once, or when one that still fails no longer stops it (L-133).
+`tests/harness/workflows/claims/test_claim_targets.py` fails when a blocker claim runs `tests/` or a top-level suite,
+no longer runs a test file or a folder below a suite, or asks a claim whose runner gave no exit code again (L-185);
+`tests/harness/workflows/adoption/test_refused_adoptions.py` fails when a file `adopt` refused with `behind` or
+`tests_only` does not stop the run, naming the file, and the refresh or the plan change (L-186, L-187).
 `tests/harness/workflows/claims/test_unchanged_blockers.py` fails when a file no task owns, unchanged from the ticket's
 base and whose named check passes in the home, is given to the task that blamed it or stops the run, when that task is
 not retried once with the fact that the failure is in its own files, when a finished task's such report sends anything,

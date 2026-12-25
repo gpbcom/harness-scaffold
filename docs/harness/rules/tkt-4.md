@@ -19,6 +19,11 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   `.claude/hooks/layer-checks.json`); a method a test calls is read by the reviewer, since telling it from a
   helper's without running the code would refuse sound tests.
 - Within a wave, a file belongs to one task only; a task that needs a file owned by another waits for the next wave.
+- **A test-writer writes tests only** (L-187): `ticket_tree.py adopt` never gives it a file that is no test (a file
+  outside every `tests`, `test`, `e2e` or `__tests__` folder, not named as a test). A fix task made of a test-writer and
+  a coding task gives such a file to the coding task; otherwise it is refused with `tests_only` true and a reason that
+  names the coding tasks whose folder holds it, and the run stops for the plan change that gives it to one of them,
+  approved by the person (TKT-11). In T5.26 the test-writer K02 was given `agent.py` of `src/`.
 - **Shared files have their owner in the plan** (LV-P0-02): `check_plan.py` refuses a plan in which a README folder
   above its files that holds a project (no container) has no task owning its `README.md` (its `.graphify/` is owned by no task, since no
   ticket draws a graph, TKT-29), or in which a root manifest and its lock file (`pyproject.toml` and `uv.lock`, `package.json` and
@@ -39,4 +44,6 @@ test of its own fault sends the test-writer back) and `tests/harness/wiring/test
 test-writer runs the three loads) pass;
 `tests/harness/check_touched/others/test_check_touched_pinned_imports.py` fails when a test importing a name of
 `src/` that neither the tree nor the plan pins does not send the worker back, or when one the tree or the plan holds
-does.
+does; `tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt.py` fails when `adopt` gives a test-writer a file
+that is no test, or no longer gives it a test file, and `tests/harness/workflows/adoption/test_refused_adoptions.py`
+when such a refusal does not stop the run for the plan change, naming the file and the reason (L-187).

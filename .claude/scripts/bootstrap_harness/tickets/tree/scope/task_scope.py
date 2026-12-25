@@ -16,6 +16,7 @@ from bootstrap_harness.tickets.tree.models.scope_verdict import ScopeVerdict
 from bootstrap_harness.tickets.tree.scope.guard_tests import GuardTests
 from bootstrap_harness.tickets.tree.scope.repository_path import RepositoryPath
 from bootstrap_harness.tickets.tree.state.ticket_states import TicketStates
+from bootstrap_harness.verification.checks.weakening_finder import WeakeningFinder
 
 
 class TaskScope:
@@ -26,6 +27,7 @@ class TaskScope:
         FIX_JOIN (str): What joins their IDs.
         NEW_STATUSES (str): The ``git diff --name-status`` letters whose last path is new in the ticket.
         MARKER (str): The name of the file that makes a folder a Python package.
+        TEST_AGENT (str): The agent of a task that writes tests only.
         DOCUMENTS (Tuple[str, ...]): The ticket's own documents in its folder, which the person, the scribe, the
             ticket-writer or the explainer write, never a task.
         git (TicketGit): Runs git.
@@ -35,6 +37,7 @@ class TaskScope:
         mergeable (MergeableFiles): Says which files two tickets in two worktrees may both change.
         guards (GuardTests): Says which tests guard code no task owns.
         paths (RepositoryPath): Reads a path a worker named as the repository names it.
+        tests (WeakeningFinder): Says which paths are test files.
         logger (Logger): Logger instance.
 
     Notes:
@@ -77,12 +80,21 @@ class TaskScope:
           task's interface and files in the json block. ``TICKET.md``, ``PLAN.md``, ``PROGRESS.md``, ``REVIEW.md``,
           ``EXPLAIN.md`` and ``IMPLEMENTATION.md`` of ``docs/tickets/<ID>/`` are refused, so that the run stops for a
           plan change the person approves (TKT-3). Only a task whose plan entry lists the document itself keeps it.
+        - **A file ``origin/develop`` changed after the shared branch's base is never given** (TKT-16, TKT-19, T6.13):
+          K06 named ``approval.py``, merged on ``develop`` by #526 while ``feature/tickets`` still had the old one, and
+          ``adopt`` gave it to K06, which rewrote another ticket's merged file. ``adopt`` refuses it with ``behind``,
+          and the workflow stops for ``ticket_tree.py refresh``, which brings develop's version to the shared branch.
+        - **A test-writer is never given a file that is no test** (TKT-4, TKT-19, T5.26): the test-writer K02 was given
+          ``agent.py`` of ``src/``. ``adopt`` refuses it with ``tests_only``, naming the coding tasks whose folder holds
+          it, so that the run stops for the plan change the person approves; a fix task made of a test-writer and a
+          coding task gives it to the coding task.
     """
 
     FIX_PREFIX: ClassVar[str] = "FIX-"
     FIX_JOIN: ClassVar[str] = "+"
     NEW_STATUSES: ClassVar[str] = "ACR"
     MARKER: ClassVar[str] = "__init__.py"
+    TEST_AGENT: ClassVar[str] = "test-writer"
     DOCUMENTS: ClassVar[Tuple[str, ...]] = (
         "TICKET.md",
         "PLAN.md",
@@ -116,6 +128,7 @@ class TaskScope:
         self.mergeable = MergeableFiles()
         self.guards = GuardTests(self.git)
         self.paths = RepositoryPath()
+        self.tests = WeakeningFinder()
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -282,6 +295,62 @@ class TaskScope:
             "nor changed by it. A change to it is a plan change the person approves (TKT-3, TKT-11), never a worker's"
         )
 
+    def _behind_reason(self, name: str, ticket: str, task: str) -> str:
+        """Return why a file ``origin/develop`` changed after the shared branch's base is not given to a task.
+
+        Args:
+            name (str): The path.
+            ticket (str): The ticket ID.
+            task (str): The task.
+
+        Returns:
+            str: The reason, which names the only fix.
+        """
+        self.logger.info("%s changed on develop after the shared branch's base: not given to %s.", name, task)
+        return (
+            f"origin/develop changed it after the base of the shared branch, which lacks that change: never given to "
+            f"{task}, whose work would rewrite develop's version. Refresh the shared branch onto develop with "
+            f"python3 .claude/scripts/tickets/ticket_tree.py refresh --ticket {ticket}, then run the ticket again "
+            "(TKT-16, TKT-19)"
+        )
+
+    def _writers(self, name: str, others: List[JsonTypes.Object]) -> List[str]:
+        """Return the tasks that write code or documents whose folder is the deepest one holding a path.
+
+        Args:
+            name (str): The path.
+            others (List[JsonTypes.Object]): The other tasks of the plan.
+
+        Returns:
+            List[str]: Their IDs, sorted, none when no such task's folder holds the path.
+        """
+        writers = [item for item in others if item.get("agent") != self.TEST_AGENT]
+        for parent in PurePosixPath(name).parents:
+            found = sorted(str(item.get("id")) for item in writers if str(parent) in self._folders(item))
+            if found:
+                self.logger.debug("Writers of %s: %s.", name, ", ".join(found))
+                return found
+        self.logger.debug("No task that writes code holds %s.", name)
+        return []
+
+    def _tests_only_reason(self, name: str, task: str, writers: List[str]) -> str:
+        """Return why a file that is no test is not given to a test-writer.
+
+        Args:
+            name (str): The path.
+            task (str): The test-writer task.
+            writers (List[str]): The coding tasks whose folder holds it.
+
+        Returns:
+            str: The reason, which names the plan change.
+        """
+        self.logger.info("%s is no test: not given to the test-writer %s.", name, task)
+        owner = f"{', '.join(writers)}, whose folder holds it" if writers else "an implementer or a doc-writer task"
+        return (
+            f"no test, and {task} is a test-writer, which writes tests only: never given to it. The plan change gives "
+            f"it to {owner}, approved by the person (TKT-4, TKT-11)"
+        )
+
     def _holder(self, top: Path, ticket: str, name: str) -> str:
         """Return another open ticket that holds a new path: in its folder, its tasks' files or its plan (TKT-16).
 
@@ -345,6 +414,37 @@ class TaskScope:
         found = path.removeprefix(folder) if path.startswith(folder) else ""
         self.logger.debug("Document of %s: %s.", path, found if found in self.DOCUMENTS else "none")
         return found if found in self.DOCUMENTS else ""
+
+    def changed_on_develop(self, top: Path, names: List[str]) -> List[str]:
+        """Return the paths ``origin/develop`` changed after the base of the home's branch (TKT-16).
+
+        Args:
+            top (Path): The ticket's home.
+            names (List[str]): The paths, relative to the repository.
+
+        Returns:
+            List[str]: Those that ``origin/develop`` holds otherwise than the merge base of ``HEAD`` and it, a file new
+                there included, sorted; none when ``origin/develop`` is unknown or the merge base cannot be read.
+
+        Notes:
+            - **Without ``origin/develop``, or in a shallow checkout without the merge base, nothing is behind**
+              (TKT-24): the adoption goes on as before.
+        """
+        develop = f"{self.git.REMOTE}/{self.git.DEVELOP}"
+        if not names:
+            return []
+        if self.git.command(top, "rev-parse", "--verify", "--quiet", f"{develop}^{{commit}}", check=False)[0] != 0:
+            self.logger.debug("No %s: no path is behind it.", develop)
+            return []
+        code, base = self.git.command(top, "merge-base", "HEAD", develop, check=False)
+        if code != 0 or not base:
+            self.logger.warning("The merge base of HEAD and %s cannot be read: no path is judged behind it.", develop)
+            return []
+        changed = self.git.command(top, "diff", "--name-only", base, develop, "--", *names, check=False)[1]
+        listed = set(changed.splitlines())
+        found = sorted(name for name in names if any(c == name or c.startswith(name.rstrip("/") + "/") for c in listed))
+        self.logger.info("%d of %d paths changed on %s after the base of HEAD.", len(found), len(names), develop)
+        return found
 
     def tasks_of(self, task: str, graph: List[JsonTypes.Object]) -> List[JsonTypes.Object]:
         """Return the tasks of the plan a hand-off is for: the task itself, or each task a fix task is made of.
@@ -464,8 +564,9 @@ class TaskScope:
             ScopeVerdict: Under ``added``, each path given to the task (the first of a fix task's), as the repository
                 names it; under ``refused``, each path another task of the plan or another open ticket holds, with it,
                 each guard test no task owns, each document of the ticket no task lists, each path outside the
-                repository, as given, or every path when the plan does not know the task. A path the task already
-                lists is in neither.
+                repository, as given, each path ``origin/develop`` changed after the base of ``HEAD`` (also under
+                ``behind``), each path that is no test for a task that only writes tests (also under ``tests_only``),
+                or every path when the plan does not know the task. A path the task already lists is in neither.
         """
         graph = self.plan_tasks(top, ticket)
         mine = self.tasks_of(task, graph)
@@ -480,6 +581,7 @@ class TaskScope:
                 verdict.reasons[given] = f"outside the repository of {ticket}: no file of it to give to {task} (TKT-19)"
                 continue
             names.add(name)
+        behind = set(self.changed_on_develop(top, sorted(names))) if mine else set()
         for name in sorted(names):
             if not mine:
                 verdict.refused[name] = ""
@@ -497,17 +599,33 @@ class TaskScope:
                 verdict.refused[name] = owner
                 verdict.reasons[name] = f"owned by {owner}, which a fix round sends it to (TKT-19)"
                 continue
+            if name in behind:
+                verdict.refused[name] = ""
+                verdict.behind[name] = f"{self.git.REMOTE}/{self.git.DEVELOP}"
+                verdict.reasons[name] = self._behind_reason(name, ticket, task)
+                continue
             guard = self.guards.kind(top, name)
             if guard:
                 verdict.refused[name] = ""
                 verdict.reasons[name] = self._guard_reason(guard, task)
+                continue
+            writer = (
+                mine[0]
+                if self.tests.is_test_file(name)
+                else next((item for item in mine if item.get("agent") != self.TEST_AGENT), None)
+            )
+            if writer is None:
+                writers = self._writers(name, others)
+                verdict.refused[name] = ""
+                verdict.tests_only[name] = ", ".join(writers)
+                verdict.reasons[name] = self._tests_only_reason(name, task, writers)
                 continue
             holder = self._holder(top, ticket, name)
             if holder:
                 verdict.refused[name] = holder
                 verdict.reasons[name] = f"held by the open ticket {holder} (TKT-16)"
                 continue
-            verdict.added[name] = str(mine[0].get("id"))
+            verdict.added[name] = str(writer.get("id"))
         self.logger.info(
             "Adoption for %s of %s: %d paths given, %d refused.", task, ticket, len(verdict.added), len(verdict.refused)
         )

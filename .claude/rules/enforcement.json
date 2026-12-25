@@ -1171,6 +1171,21 @@
     "kind": "test",
     "path": "tests/harness/tickets/live_run/test_just_started_run.py",
     "what": "a run whose journal holds only its launched line counts for the ticket of the run with the same arguments, in watch and check, while its journal is fresh"
+   },
+   {
+    "kind": "test",
+    "path": "tests/engine/orchestrator/worktree/test_worktree.py",
+    "what": "a git worktree add or list that a concurrent Git operation on the same repository breaks is tried again, a bounded number of times, and the last failure quotes Git's fatal line (L-179)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/core/git/process/test_process.py",
+    "what": "a Git failure quotes Git's fatal line, never the progress line before it (L-179)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/module/ticket/run/test_stand_in_worker.py",
+    "what": "the stand-in worker of the group-run tests counts each key's runs exactly when many processes run it at once (L-179)"
    }
   ],
   "TKT-17": [

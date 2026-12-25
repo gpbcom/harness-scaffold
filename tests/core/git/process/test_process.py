@@ -101,3 +101,15 @@ class TestGitProcess:
         asyncio.run(GitProcess().call(["read-tree", "HEAD"], sample_repository, {"GIT_INDEX_FILE": str(index_file)}))
         assert index_file.is_file()
         assert own_index.read_bytes() == before
+
+    def test_a_failure_quotes_the_fatal_line_of_git_and_not_its_progress(
+        self, sample_repository: Path, tmp_path: Path
+    ) -> None:
+        target = tmp_path / "busy"
+        target.mkdir()
+        (target / "busy.txt").write_text("busy\n", encoding="utf-8")
+        with pytest.raises(SEGitError) as caught:
+            asyncio.run(GitProcess().call(["worktree", "add", "--detach", str(target), "HEAD"], sample_repository))
+        assert "fatal:" in caught.value.cause
+        assert "already exists" in caught.value.cause
+        assert "Preparing worktree" not in caught.value.cause

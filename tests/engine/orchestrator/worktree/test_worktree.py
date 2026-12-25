@@ -3,6 +3,7 @@ from __future__ import annotations
 # Standard library imports
 import asyncio
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -13,6 +14,7 @@ from typing import ClassVar, List
 import pytest
 
 # First-party imports
+from hscaffold.core.git.exception import SEGitError
 from hscaffold.engine.orchestrator.worktree.worktree import WorktreeFolder
 
 
@@ -36,6 +38,45 @@ class TestWorktreeFolder:
         "print(worktree.path, flush=True)\n"
         "time.sleep(600)\n"
     )
+    STAND_IN_GIT: ClassVar[str] = (
+        "#!{python}\n"
+        "import shutil, subprocess, sys\n"
+        "from pathlib import Path\n"
+        "arguments = sys.argv[1:]\n"
+        "marks = Path({marks!r})\n"
+        "if arguments[2:4] == ['worktree', {sub_command!r}]:\n"
+        "    number = len(list(marks.iterdir()))\n"
+        "    (marks / str(number)).write_text(' '.join(arguments), encoding='utf-8')\n"
+        "    if number < {failures} and arguments[3] == 'add':\n"
+        "        target = Path(arguments[-2])\n"
+        "        target.mkdir(parents=True, exist_ok=True)\n"
+        "        (target / 'busy.txt').write_text('a concurrent Git operation', encoding='utf-8')\n"
+        "    if number < {failures} and arguments[3] == 'list':\n"
+        "        removed = Path('.git', 'worktrees', 'being-removed')\n"
+        "        (removed / 'locked').mkdir(parents=True)\n"
+        "        (removed / 'gitdir').write_text(str(Path.cwd().parent / 'gone' / '.git'), encoding='utf-8')\n"
+        "        code = subprocess.run([{git!r}, *arguments]).returncode\n"
+        "        shutil.rmtree(removed)\n"
+        "        sys.exit(code)\n"
+        "sys.exit(subprocess.run([{git!r}, *arguments]).returncode)\n"
+    )
+
+    def _stand_in_git(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch, sub_command: str, failures: int) -> Path:
+        real = shutil.which("git")
+        assert real is not None
+        marks = tmp_path / "calls"
+        marks.mkdir()
+        folder = tmp_path / "bin"
+        folder.mkdir()
+        script = folder / "git"
+        source = self.STAND_IN_GIT.format(
+            python=sys.executable, marks=str(marks), sub_command=sub_command, failures=failures, git=real
+        )
+        script.write_text(source, encoding="utf-8")
+        script.chmod(0o755)
+        monkeypatch.setenv("PATH", f"{folder}{os.pathsep}{os.environ.get('PATH', '')}")
+        monkeypatch.setattr(WorktreeFolder, "GIT_BACKOFF_MS", 1)
+        return marks
 
     def test_the_folder_sits_beside_the_checkout(self, sample_repository: Path) -> None:
         folder = WorktreeFolder(sample_repository, "T5.03")
@@ -189,3 +230,51 @@ class TestWorktreeFolder:
         finally:
             asyncio.run(mine.remove_all())
             asyncio.run(other.remove_all())
+
+    @pytest.mark.skipif(sys.platform == "win32", reason="The stand-in Git is a script.")
+    def test_an_add_that_a_concurrent_git_operation_breaks_is_retried(
+        self, sample_repository: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        marks = self._stand_in_git(tmp_path, monkeypatch, "add", failures=1)
+        folder = WorktreeFolder(sample_repository, "T5.03")
+        try:
+            worktree = asyncio.run(folder.create("K01"))
+            assert worktree.path == folder.worktree_path("K01").resolve()
+            assert not (worktree.path / "busy.txt").exists()
+            assert (worktree.path / "README.md").exists()
+            assert len(list(marks.iterdir())) == 2
+            assert worktree.path in listed(sample_repository)
+        finally:
+            asyncio.run(folder.remove_all())
+
+    @pytest.mark.skipif(sys.platform == "win32", reason="The stand-in Git is a script.")
+    def test_an_add_that_keeps_failing_raises_after_the_last_attempt_with_the_fatal_line_of_git(
+        self, sample_repository: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        marks = self._stand_in_git(tmp_path, monkeypatch, "add", failures=WorktreeFolder.GIT_ATTEMPTS + 1)
+        folder = WorktreeFolder(sample_repository, "T5.03")
+        try:
+            with pytest.raises(SEGitError) as caught:
+                asyncio.run(folder.create("K01"))
+            assert len(list(marks.iterdir())) == WorktreeFolder.GIT_ATTEMPTS
+            cause = caught.value.__cause__
+            assert isinstance(cause, SEGitError)
+            assert "already exists" in cause.cause
+            assert listed(sample_repository) == [sample_repository]
+            assert not folder.worktree_path("K01").exists()
+        finally:
+            asyncio.run(folder.remove_all())
+
+    @pytest.mark.skipif(sys.platform == "win32", reason="The stand-in Git is a script.")
+    def test_a_list_that_a_worktree_being_removed_breaks_is_retried(
+        self, sample_repository: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        folder = WorktreeFolder(sample_repository, "T5.03")
+        try:
+            first = asyncio.run(folder.create("K01"))
+            marks = self._stand_in_git(tmp_path, monkeypatch, "list", failures=1)
+            assert asyncio.run(folder.paths()) == [first.path]
+            assert len(list(marks.iterdir())) == 2
+            assert not (sample_repository / ".git" / "worktrees" / "being-removed").exists()
+        finally:
+            asyncio.run(folder.remove_all())

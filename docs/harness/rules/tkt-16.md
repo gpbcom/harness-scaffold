@@ -246,4 +246,9 @@ folders) and `tests/ci/models/test_model_importers.py` (`importers.yaml` matches
 started twice: `tickets.py check` refuses a ticket with a live run, open or not, even with `--force`, the gate of a
 run is let through only when that run is the ticket's only live one or every other has ended, and a run with no agent
 yet counts for the ticket of its arguments (`tests/harness/tickets/live_run/test_check_live_run.py`,
-`tests/harness/tickets/live_run/test_just_started_run.py`).
+`tests/harness/tickets/live_run/test_just_started_run.py`). The engine's runs of several tickets at once share one
+repository and its tests run them in parallel: `tests/engine/orchestrator/worktree/test_worktree.py` (a
+`git worktree add` or `list` that a concurrent Git operation breaks is tried again, up to `GIT_ATTEMPTS` times, and
+the last failure quotes Git's `fatal:` line), `tests/core/git/process/test_process.py` (a Git failure quotes that line, never the
+progress line before it) and `tests/module/ticket/run/test_stand_in_worker.py` (the stand-in worker counts each key's
+runs exactly when many processes run it at once).

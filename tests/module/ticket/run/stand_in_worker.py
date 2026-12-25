@@ -42,8 +42,20 @@ agent = re.search(r"^Agent:\\s*(\\S+)", prompt, re.MULTILINE).group(1)
 task = re.search(r"^Task:\\s*([^\\s:]+)", prompt, re.MULTILINE).group(1)
 key = "integrator" if agent == "integrator" else task
 counter = folder / ("count-" + key + ".txt")
-number = int(counter.read_text(encoding="utf-8")) if counter.exists() else 0
-counter.write_text(str(number + 1), encoding="utf-8")
+lock = folder / ("count-" + key + ".lock")
+while True:  # The reviewers of a group's tickets share one key: the count is updated under a lock.
+    try:
+        os.close(os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+        break
+    except FileExistsError:
+        time.sleep(0.005)
+try:
+    number = int(counter.read_text(encoding="utf-8")) if counter.exists() else 0
+    staged = folder / ("count-" + key + "." + str(os.getpid()) + ".tmp")
+    staged.write_text(str(number + 1), encoding="utf-8")
+    os.replace(staged, counter)
+finally:
+    lock.unlink()
 steps = scenario["steps"].get(key, [])
 if number < len(steps):
     step = steps[number]

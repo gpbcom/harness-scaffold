@@ -15,7 +15,7 @@
 
 > [!NOTE]
 > **Status:** `CommandSkillCheck` exists, built by ticket T6.13. It is **not yet called by `hscaffold doctor`**: the doctor
-> report does not show these problems until that is wired. The graph is drawn when the phase ends.
+> report does not show these problems until that is wired.
 
 ## 📑 Table of contents
 
@@ -76,7 +76,15 @@ flowchart LR
 
 ## 🕸️ Code graph
 
-> No code graph: drawn when its phase ends (TKT-29).
+![graphify graph of skill](.graphify/graph.svg)
+
+The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
+out: each node is a module, a class, a function or a method, each colour a community of code that works together, and a
+dashed edge a link graphify inferred rather than read.
+
+```bash
+python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/engine/skill
+```
 
 ## 📁 Structure
 

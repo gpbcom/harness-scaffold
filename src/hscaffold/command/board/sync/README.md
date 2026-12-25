@@ -105,7 +105,15 @@ A tool that refuses the credential or cannot be read stops the sync with its err
 
 ## 🕸️ Code graph
 
-> No code graph: drawn when its phase ends (TKT-29).
+![graphify graph of sync](.graphify/graph.svg)
+
+The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from the code of this folder, its tests left
+out: each node is a module, a class, a function or a method, each colour a community of code that works together, and a
+dashed edge a link graphify inferred rather than read.
+
+```bash
+python3 .claude/scripts/docs/readmes.py graph --folder src/hscaffold/command/board/sync
+```
 
 ## 📁 Structure
 

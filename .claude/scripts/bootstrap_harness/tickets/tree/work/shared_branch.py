@@ -39,6 +39,8 @@ class SharedBranch:
             base and ``develop``'s version.
         EXECUTABLE_MODE (str): The index mode of an executable file.
         MODES_CHUNK (int): The most files one ``git ls-files`` call is given.
+        PERSON_KEY (str): The key of the uncommitted files of no running ticket kept by a move, in the output.
+        PERSON_OVER_KEY (str): The key of the person's generated files kept instead of the target's version.
 
     Notes:
         - ``prepare`` puts the main checkout on the shared branch, from ``origin/develop`` when no other ticket runs,
@@ -56,6 +58,12 @@ class SharedBranch:
         - **A derived file never conflicts** (D576): ``importers.yaml`` and a README graph that ``develop`` changed
           take ``develop``'s version, since they belong to no ticket; the map is then written again from the checkout
           once the branch has moved (``derived``), and a graph is never drawn (TKT-29, L-144).
+        - **A move never discards the person's uncommitted change** (L-179): a file no running ticket owns is the
+          person's, such as a README graph they drew again by hand. A lock, derived or generated file of theirs that
+          the target changed too keeps its working copy (``person_kept_over_develop``), instead of the target's
+          version; any other file of theirs is merged as a ticket's, and one that conflicts is refused, named as
+          theirs. Once moved, every uncommitted file of no running ticket that stays is listed (``person_kept``).
+          The move once wrote ``develop``'s graph over the one the person had drawn, without a word.
         - **A file named ``resolved`` keeps its working copy** when it conflicts: the person or a fixer already
           merged ``develop``'s version into it, so the old base no longer tells the change apart. It is refused while
           it still holds a conflict marker, and a resolved file that does not conflict is merged as any other.
@@ -80,6 +88,8 @@ class SharedBranch:
     MARK_LABELS: ClassVar[Tuple[str, str, str]] = ("ticket", "base", "develop")
     EXECUTABLE_MODE: ClassVar[str] = "100755"
     MODES_CHUNK: ClassVar[int] = 500
+    PERSON_KEY: ClassVar[str] = "person_kept"
+    PERSON_OVER_KEY: ClassVar[str] = "person_kept_over_develop"
 
     def __init__(
         self,
@@ -123,6 +133,45 @@ class SharedBranch:
             bool: ``True`` when the content holds a line git writes in a file it could not merge.
         """
         return content is not None and any(marker in content for marker in self.CONFLICT_MARKERS)
+
+    def _is_generated(self, name: str) -> bool:
+        """Tell whether a file is written again from others, so that the target's version replaces a ticket's.
+
+        Args:
+            name (str): The file, relative to the checkout.
+
+        Returns:
+            bool: ``True`` for a lock file, a derived file or a file of a graph folder.
+        """
+        locks = {lock for lock, _, _ in LockRebuilder.LOCK_FILES}
+        return name in locks or self.derived.is_derived(name) or self.mergeable.is_generated(name)
+
+    def _conflict_message(
+        self, conflicts: Dict[str, Tuple[Optional[bytes], Optional[bytes], Optional[bytes]]], person: Set[str]
+    ) -> str:
+        """Return the refusal of a move on conflicting files, naming those that belong to no running ticket.
+
+        Args:
+            conflicts (Dict[str, Tuple[Optional[bytes], Optional[bytes], Optional[bytes]]]): The conflicting files.
+            person (Set[str]): The uncommitted files of no running ticket, the person's own (L-179).
+
+        Returns:
+            str: The message, one sentence per line of its source.
+        """
+        names = ", ".join(conflicts)
+        own = [name for name in conflicts if name in person]
+        theirs = ", ".join(own)
+        self.logger.debug("%d conflicting files, %d of no running ticket.", len(conflicts), len(own))
+        if not theirs:
+            return (
+                f"{self.git.DEVELOP} and the running tickets both changed these files and they do not merge: {names}. "  # noqa: E501
+                f"Nothing was changed."
+            )
+        return (
+            f"{self.git.DEVELOP} and the uncommitted work both changed these files and they do not merge: {names}. "  # noqa: E501
+            f"These are the person's own, since they belong to no running ticket: {theirs}. "
+            f"Nothing was changed."
+        )
 
     def _kept(self, home: Path, name: str, ours: Optional[bytes], resolved: Set[str], moves: Tuple[str, str]) -> bool:
         """Tell whether a conflicting file keeps its working copy, because it was named resolved.
@@ -468,8 +517,10 @@ class SharedBranch:
             JsonTypes.Object: Whether the branch moved, its head, and, once moved, the files written (``updated``),
             the files removed (``removed``), the stale bytecode and empty folders removed after them (``cleaned``),
             the derived files written again (``derived``), the files named resolved whose working copy was kept
-            (``kept``), and the open tickets. When READMEs were written with their conflict markers, the branch did
-            not move and they are listed under ``readmes``.
+            (``kept``), the uncommitted files of no running ticket left in the working copy (``person_kept``), those
+            of them kept instead of the target's generated version (``person_kept_over_develop``), and the open
+            tickets. When READMEs were written with their conflict markers, the branch did not move and they are
+            listed under ``readmes``.
 
         Raises:
             SETicketTreeError: When the target and the running tickets changed a file in ways that conflict, or when
@@ -486,22 +537,27 @@ class SharedBranch:
             return {"moved": False, "head": current}
         upstream = self.trees.changed_names(home, current, target)
         local = set(self.trees.changed_names(home, current, self.trees.snapshot(home)))
+        person = set(self.states.unowned(home, sorted(local)))
         merged: Dict[str, Optional[bytes]] = {}
         conflicts: Dict[str, Tuple[Optional[bytes], Optional[bytes], Optional[bytes]]] = {}
         kept: List[str] = []
+        over: List[str] = []
+        caught_up: Set[str] = set()
         named = set(resolved or [])
-        locks = {lock for lock, _, _ in LockRebuilder.LOCK_FILES}
         for name in upstream:
             theirs = self.trees.blob(home, target, name)
-            if name not in local or name in locks or self.derived.is_derived(name):
-                merged[name] = theirs
-                continue
-            if self.mergeable.is_generated(name):
+            generated = self._is_generated(name)
+            if name not in local or (generated and name not in person):
                 merged[name] = theirs
                 continue
             base = self.trees.blob(home, current, name)
             ours = (home / name).read_bytes() if (home / name).is_file() else None
             if theirs == ours:
+                caught_up.add(name)
+                continue
+            if generated:
+                self.logger.warning("Kept the person's %s over %s's version: no running ticket owns it.", name, develop)
+                over.append(name)
                 continue
             result = (
                 None if base is None or ours is None or theirs is None else self.trees.three_way(base, ours, theirs)
@@ -523,10 +579,7 @@ class SharedBranch:
             return {"moved": False, "head": current, self.READMES_KEY: list(readmes)}
         if conflicts:
             self.logger.error("Refused follow-develop: %d files conflict.", len(conflicts))
-            raise SETicketTreeError(
-                f"{develop} and the running tickets both changed these files and they do not merge: "
-                f"{', '.join(conflicts)}. Nothing was changed."
-            )
+            raise SETicketTreeError(self._conflict_message(conflicts, person))
         self.git.command(home, "reset", "--quiet", "--mixed", target)
         removed: List[str] = []
         for name, content in merged.items():
@@ -545,6 +598,9 @@ class SharedBranch:
             self.logger.warning("%d derived files were not written again: %s", len(notes), " ".join(notes))
         tickets = self.record_states(home, target)
         written = sorted(name for name, content in merged.items() if content is not None)
+        own = sorted(person - caught_up)
+        if own:
+            self.logger.info("Kept %d uncommitted files of no running ticket: %s", len(own), " ".join(own))
         self.logger.info("Moved %s to %s, %d files updated, %d removed.", shared, target, len(written), len(removed))
         return {
             "moved": True,
@@ -554,5 +610,7 @@ class SharedBranch:
             "cleaned": list(cleaned),
             "derived": list(derived),
             "kept": list(sorted(kept)),
+            self.PERSON_KEY: list(own),
+            self.PERSON_OVER_KEY: list(sorted(over)),
             "tickets": list(tickets),
         }

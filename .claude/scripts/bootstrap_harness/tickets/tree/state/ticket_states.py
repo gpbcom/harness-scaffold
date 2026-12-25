@@ -293,6 +293,28 @@ class TicketStates:
                 return ticket
         return None
 
+    def unowned(self, home: Path, names: List[str]) -> List[str]:
+        """Return the files that no open ticket living in a checkout owns: the person's own changes (L-179).
+
+        Args:
+            home (Path): The main checkout, or a ticket's own worktree.
+            names (List[str]): The files, relative to the repository.
+
+        Returns:
+            List[str]: The files no open ticket of ``home`` changed nor holds under a folder it owns, sorted; none when
+            a state written before TKT-16 owns the whole checkout.
+        """
+        owners: Dict[str, str] = {}
+        for ticket in self.states_in(home):
+            for path in self.ticket_paths(self.load_state(home, ticket), ticket):
+                owners.setdefault(path, ticket)
+        if "." in owners:
+            self.logger.debug("A ticket owns the whole of %s: no file is the person's.", home)
+            return []
+        found = sorted(name for name in names if self.owner_of(name, owners) is None)
+        self.logger.debug("%d of %d files belong to no open ticket of %s.", len(found), len(names), home)
+        return found
+
     def integrated_ids(self, state: JsonTypes.Object) -> List[str]:
         """Return the integrated task IDs.
 

@@ -17,6 +17,7 @@ class GitProcess:
     Attributes:
         GIT_TIMEOUT_S (ClassVar[int]): The time one Git call may take, in seconds.
         ACTION (ClassVar[str]): The action every failure suggests.
+        ERROR_PREFIXES (ClassVar[Tuple[str, ...]]): The prefixes of the lines where Git says why it failed.
         executable (str): The Git executable to run.
         logger (Logger): The logger of the process.
 
@@ -29,6 +30,7 @@ class GitProcess:
 
     GIT_TIMEOUT_S: ClassVar[int] = 120
     ACTION: ClassVar[str] = GitCommand.ACTION
+    ERROR_PREFIXES: ClassVar[Tuple[str, ...]] = ("fatal:", "error:")
 
     def __init__(self, executable: str = "git", logger: Optional[Logger] = None) -> None:
         """Create the process runner.
@@ -45,15 +47,25 @@ class GitProcess:
     ############################
 
     def _first_line(self, stderr: bytes) -> str:
-        """Return the first non-empty line of Git's error output.
+        """Return the line of Git's error output that says why it failed.
 
         Args:
             stderr (bytes): The raw error output.
 
         Returns:
-            str: The first non-empty line, or an empty string.
+            str: The first line starting with ``fatal:`` or ``error:``, else the first non-empty line, or an empty
+            string.
+
+        Notes:
+            - Git prints its progress before its failure: ``worktree add`` writes ``Preparing worktree`` first, then
+              ``fatal: '<path>' already exists``, and only the second line says what went wrong.
         """
-        return next((line.strip() for line in stderr.decode("utf-8", "replace").splitlines() if line.strip()), "")
+        lines = [line.strip() for line in stderr.decode("utf-8", "replace").splitlines() if line.strip()]
+        failure = next((line for line in lines if line.startswith(self.ERROR_PREFIXES)), None)
+        self.logger.debug(
+            "Git wrote %d lines of error output, a failure line among them: %s.", len(lines), bool(failure)
+        )
+        return failure if failure is not None else (lines[0] if lines else "")
 
     async def _execute(
         self, arguments: List[str], cwd: Path, environment: Optional[Dict[str, str]] = None

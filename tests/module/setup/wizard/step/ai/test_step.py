@@ -60,7 +60,7 @@ class TestAiToolStep:
         step, _ = self.build("")
         names = Registry().names(RegistryKind.AI_TOOL)
         assert [adapter.ID for adapter in step.adapters()] == names
-        assert len(names) == 5
+        assert len(names) == 6
 
     def test_every_adapter_is_listed_with_its_scopes_and_availability(self) -> None:
         step, probe = self.build("1\n\n")

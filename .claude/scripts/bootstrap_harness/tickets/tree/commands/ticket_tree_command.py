@@ -177,7 +177,10 @@ the script uses git *trees* (``git write-tree`` on a temporary index), which nev
   own worktree), when the only files that still conflict are READMEs, nothing moves: each gets its three-way merge
   with conflict markers (``ticket``, ``base``, ``develop``) in its working copy, they are listed under ``readmes``,
   and the command exits 3. Once their markers are resolved, ``--resolved`` names them. A conflict in any other file
-  changes nothing and exits 1, as without it (L-126).
+  changes nothing and exits 1, as without it (L-126). The person's uncommitted change of a file no running ticket
+  owns is never discarded (L-179): a generated file of theirs, such as a README graph drawn again by hand, keeps its
+  working copy instead of ``develop``'s (``person_kept_over_develop``), every such file that stays is listed under
+  ``person_kept`` and on stderr, and one that conflicts refuses the move, named as theirs.
 - ``refresh`` moves the shared branch to ``origin/develop`` even when it holds commits of its own (a finished ticket
   awaiting its merge): those commits are replayed on ``origin/develop``, with their message and author, in a temporary
   worktree, a generated file that conflicts is regenerated, and any other conflict changes nothing. A file a replayed
@@ -457,6 +460,29 @@ Each command prints JSON (or the diff or table asked for) on stdout, and a failu
         )
         return True
 
+    def _print_person_files(self, output: Union[str, JsonTypes.Object]) -> None:
+        """Print the person's uncommitted files a move kept, those of no running ticket (L-179).
+
+        Args:
+            output (Union[str, JsonTypes.Object]): What the command returned.
+        """
+        if not isinstance(output, dict):
+            return
+        kept = output.get(SharedBranch.PERSON_KEY)
+        over = output.get(SharedBranch.PERSON_OVER_KEY)
+        if isinstance(kept, list) and kept:
+            self.logger.debug("A move kept %d files of the person.", len(kept))
+            print(
+                f"ℹ️ Kept your uncommitted files, which belong to no running ticket: {' '.join(map(str, kept))}.",
+                file=sys.stderr,
+            )
+        if isinstance(over, list) and over:
+            print(
+                f"⚠️ Kept your copy of these generated files instead of develop's: {' '.join(map(str, over))}. "  # noqa: E501
+                f"Draw or write them again on top of develop, or check them out from it, as you choose.",
+                file=sys.stderr,
+            )
+
     def _print_notes(self) -> None:
         """Print the notes the classes reported, in the order they arose, and forget them."""
         self.logger.debug("Print notes.")
@@ -491,6 +517,7 @@ Each command prints JSON (or the diff or table asked for) on stdout, and a failu
             print(f"❌ {error}", file=sys.stderr)
             return 1
         self._print_notes()
+        self._print_person_files(output)
         if self._readme_conflict(args.command, args.ticket, output):
             code = self.README_CONFLICT
         if (

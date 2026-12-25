@@ -182,6 +182,20 @@ model-catalog:
       input-usd-per-token: not-known
       output-usd-per-token: not-known
 
+  opencode:
+    provider: opencode
+    version: "1"
+    tiers:
+      strong: default
+      mid: default
+      light: default
+    models:
+    - name: default
+      turn-limit: not-known
+      context-tokens: not-known
+      input-usd-per-token: not-known
+      output-usd-per-token: not-known
+
 vendor-words:
   providers:
     - anthropic
@@ -7451,6 +7465,38 @@ adapter:
             kind: command
             name: ticket-run
             file: commands/ticket-run.toml
+            repository-only: false
+            scopes: [project, global]
+
+    opencode:
+      templates:
+        templates:
+          - id: opencode-instructions
+            version: "1"
+            kind: instructions
+            name: agents
+            file: AGENTS.md
+            repository-only: false
+            scopes: [project, global]
+          - id: opencode-permissions
+            version: "1"
+            kind: permissions
+            name: opencode
+            file: opencode.json
+            repository-only: true
+            scopes: [project]
+          - id: opencode-agent-planner
+            version: "1"
+            kind: agent
+            name: planner
+            file: agent/planner.md
+            repository-only: false
+            scopes: [project, global]
+          - id: opencode-agent-implementer
+            version: "1"
+            kind: agent
+            name: implementer
+            file: agent/implementer.md
             repository-only: false
             scopes: [project, global]
 

@@ -135,7 +135,7 @@ function silenceOf(ran, lines, missing) {
 // run. The prompt gives the Bash call its time limit: without one, Claude Code moves the command to the background
 // after two minutes, and stops it with the runner. T4.14's integration was cut off that way and its run ended.
 // L-112: the prompt says to answer only in a later turn than the Bash call, once its result has come back.
-// L-179 (T5.26, 2026-12-25): opts.attempts lowers the attempts of a step whose answer only spares a stop, such as the
+// L-185 (T5.26, 2026-12-25): opts.attempts lowers the attempts of a step whose answer only spares a stop, such as the
 // blocker claims: a command whose output is too large for the runner is cut again at every attempt, many minutes each.
 const RUNNER_TIMEOUT_MS = 1800000
 const RUNNER_ATTEMPTS = 3

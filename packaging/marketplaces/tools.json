@@ -1,0 +1,4 @@
+{
+  "claude-code": {"catalogue": ".claude-plugin/marketplace.json", "manifest": ".claude-plugin/plugin.json", "skills": "skills", "validator": "claude plugin validate"},
+  "codex": {"catalogue": "", "manifest": ".codex-plugin/plugin.json", "skills": "skills", "validator": ""}
+}

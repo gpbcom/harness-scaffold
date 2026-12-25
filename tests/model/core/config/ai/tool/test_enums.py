@@ -19,6 +19,7 @@ class TestEnums:
             ("GEMINI", "gemini"),
             ("CURSOR", "cursor"),
             ("ANTIGRAVITY", "antigravity"),
+            ("OPENCODE", "opencode"),
             ("AGENTS_MD", "agents-md"),
         ]
 

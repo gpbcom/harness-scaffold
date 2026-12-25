@@ -50,24 +50,27 @@ class TestProviderCatalogFile:
         "  input-usd-per-token: not-known\n"
         "  output-usd-per-token: not-known\n"
     )
-    PACKAGED: ClassVar[List[str]] = ["anthropic", "cursor", "google", "openai"]
+    PACKAGED: ClassVar[List[str]] = ["anthropic", "cursor", "google", "openai", "opencode"]
     TIERS: ClassVar[Dict[str, Dict[str, str]]] = {
         "anthropic": {"strong": "opus", "mid": "sonnet", "light": "haiku"},
         "openai": {"strong": "gpt-5-codex", "mid": "gpt-5", "light": "gpt-5-codex-mini"},
         "google": {"strong": "gemini-2.5-pro", "mid": "gemini-2.5-flash", "light": "gemini-2.5-flash-lite"},
         "cursor": {"strong": "default", "mid": "default", "light": "default"},
+        "opencode": {"strong": "default", "mid": "default", "light": "default"},
     }
     KINDS: ClassVar[Dict[str, Optional[ReasoningKind]]] = {
         "anthropic": ReasoningKind.EFFORT,
         "openai": ReasoningKind.REASONING_EFFORT,
         "google": ReasoningKind.THINKING_BUDGET,
         "cursor": None,
+        "opencode": None,
     }
     LEVELS: ClassVar[Dict[str, Dict[str, str]]] = {
         "anthropic": {"low": "low", "medium": "medium", "high": "high"},
         "openai": {"low": "low", "medium": "medium", "high": "high"},
         "google": {"low": "1024", "medium": "8192", "high": "24576"},
         "cursor": {},
+        "opencode": {},
     }
 
     def write(self, folder: Path, provider: str, text: str) -> None:
@@ -149,7 +152,7 @@ class TestProviderCatalogFile:
     def test_every_refusal_belongs_to_the_catalog_family(self, error: Type[Exception]) -> None:
         assert issubclass(error, SECatalogError)
 
-    def test_the_packaged_folder_holds_the_four_providers(self) -> None:
+    def test_the_packaged_folder_holds_the_five_providers(self) -> None:
         assert ProviderCatalogFile().providers() == self.PACKAGED
 
     @pytest.mark.parametrize("provider", PACKAGED)

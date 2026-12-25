@@ -27,7 +27,7 @@
 > contract suite, built by ticket `T4.08` (`pm/`), checks every project-management adapter, and the Jira adapter's
 > run of it, built by ticket `T4.10` (`pm/jira/`), runs against a recorded Jira Cloud stand-in. The headless contract
 > suite, built by ticket `T5.02` (`ai/headless/`), runs each AI coding tool end to end against a stand-in
-> executable. The plain Git adapter's suite, built by ticket `T4.06` (`git/host/plain/`), runs its checks on local
+> executable. Its `ai/opencode/` folder holds the OpenCode run tests and the `opencode` stand-in executable, built by ticket `T5.26` (task K02). The plain Git adapter's suite, built by ticket `T4.06` (`git/host/plain/`), runs its checks on local
 > repositories, offline. The other kinds of
 > adapter come with their phases on the [roadmap](../../docs/specs/00-vision/roadmap/README.md).
 > The Shortcut suite, built by ticket `T4.15` (`pm/shortcut/`), checks the Shortcut adapter against a recorded REST API.
@@ -193,7 +193,7 @@ checked for every adapter or pack, the fakes included.
 
 **A headless run is checked end to end.** Before the agents of a ticket start, each AI coding tool is run the way the
 harness runs it: the command line of Claude Code (`claude -p`), Codex (`codex exec`), Gemini CLI (`gemini -p`) and
-Cursor (`grok -p`) is checked, as are the model of each tier and the read-only and editing tool limits. The answer is
+Cursor (`grok -p`) and OpenCode (`opencode run --format json`) are checked, as is the model of each tier and the read-only and editing tool limits. The answer is
 read back, and a malformed answer is refused. A tool that is not installed is refused before the start, with the tool
 and the fix named, while Cursor's configuration stays complete without its agent (REQ-T06-02, I-T06-01, BR-F5-10,
 UC-F5-04). The suite runs on Windows, macOS and Linux ([Platforms](../../docs/specs/05-non-functional/platforms.md)).

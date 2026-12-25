@@ -135,6 +135,11 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   lines named, for the person to merge them in (`AddedLines`, L-146). A
   README one side deleted, or any other file in conflict, still changes nothing and stops the run. While the branch cannot move, `checks.py` still checks each ticket's own changes merged onto
   `origin/develop`, as CI will (TKT-6).
+- **A file `develop` already changed is never given to a running ticket** (L-180). When a worker's blocking file is one
+  that `origin/develop` changed after the base of the shared branch (a fix merged there that `feature/tickets` lacks),
+  `ticket_tree.py adopt` refuses it with `behind` true, never `absent`, and the run stops with no plan change, asking
+  for `python3 .claude/scripts/tickets/ticket_tree.py refresh --ticket <ID>`, which brings develop's version, then the
+  run again. In T6.13 K06 was given `approval.py`, merged on `develop` by #526, and rewrote another ticket's file.
 - **A done ticket is never open** (TKT-23): merged on `develop` or its issue closed, it is left out of the open
   tickets, whatever worktree on `feature/<ID>` or state in `.git/erp/<ID>/` it left behind. It shows in no list, holds
   no area and no file in `check`, `next`, `adopt`, `integrate`, the worker's hook and the checks, and nothing is asked

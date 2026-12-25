@@ -427,8 +427,9 @@ class TicketIntegrator:
             JsonTypes.Object: ``adopted`` (each file given, with its ``task``), ``tracked`` (the files given that
                 became the ticket's own files now), ``refused`` (each file another task or ticket holds, or a guard
                 test no task owns, or a document of the ticket no task lists, or a path outside the repository, as
-                given, with its ``owner``, ``reason``, ``guard``, true for a guard test, and ``document``, true for a
-                document of the ticket), ``derived``
+                given, with its ``owner``, ``reason``, ``guard``, true for a guard test, ``document``, true for a
+                document of the ticket, ``behind``, true for a file ``origin/develop`` changed after the shared
+                branch's base, and ``tests_only``, true for a file that is no test asked for a test-writer), ``derived``
                 (the derived files, which block nothing: the importers map is written again by ``integrate``, and the
                 README graphs are drawn when the phase ends) and ``problems`` (what
                 ``check_plan.py`` says of the plan now and did not say before: the push run's gate would stop on it) and
@@ -454,6 +455,11 @@ class TicketIntegrator:
             - **A document of the ticket its task does not list is never given** (TKT-11, T7.07): ``PLAN.md``,
               ``TICKET.md`` and the documents the scribe and the explainer write are refused with ``document`` true,
               and the workflow stops the run for the plan change the person approves.
+            - **A file ``origin/develop`` changed after the shared branch's base is never given, nor ``absent``**
+              (TKT-16, T6.13): it is refused with ``behind`` true, even when the home lacks it, and the workflow stops
+              the run for ``ticket_tree.py refresh``, which brings develop's version to the shared branch.
+            - **A test-writer is never given a file that is no test** (TKT-4, T5.26): it is refused with ``tests_only``
+              true, and the workflow stops the run for the plan change that gives it to a coding task.
             - **A path that names no file or folder of the repository is never a guard test** (TKT-19, T3.28): K14 of
               T3.28 named a path the Python pack's skeleton writes into a user's project, under ``tests/convention/``,
               and the run stopped on it as a guard. With ``present_only`` such a path is not given either: it is listed
@@ -467,8 +473,11 @@ class TicketIntegrator:
         outside = sorted(given for given, name in found.items() if name is None)
         names = sorted({name for name in found.values() if name})
         derived = [name for name in names if self.derived.is_derived(name)]
+        behind = set(self.scope.changed_on_develop(top, names)) if present_only else set()
         absent = [
-            name for name in names if present_only and name not in derived and not self.tracker.names_a_file(top, name)
+            name
+            for name in names
+            if present_only and name not in derived and name not in behind and not self.tracker.names_a_file(top, name)
         ]
         for name in absent:
             self.logger.info("%s names no file or folder of the repository: not given to %s (TKT-19).", name, task)
@@ -495,6 +504,8 @@ class TicketIntegrator:
                 "reason": verdict.reasons.get(name, ""),
                 "guard": bool(self.scope.guards.kind(top, name)),
                 "document": bool(self.scope.document_of(ticket, name)),
+                "behind": name in verdict.behind,
+                "tests_only": name in verdict.tests_only,
             }
             for name, owner in sorted(verdict.refused.items())
         ]

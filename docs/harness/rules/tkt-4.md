@@ -13,6 +13,11 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   one is an import of code not written yet that the brief's pinned interface names, which it reports. The SubagentStop
   hook runs the same collection on a change made only of tests (TKT-13), and sends it back on any other error.
 - Within a wave, a file belongs to one task only; a task that needs a file owned by another waits for the next wave.
+- **A test-writer writes tests only** (L-181): `ticket_tree.py adopt` never gives it a file that is no test (a file
+  outside every `tests`, `test`, `e2e` or `__tests__` folder, not named as a test). A fix task made of a test-writer and
+  a coding task gives such a file to the coding task; otherwise it is refused with `tests_only` true and a reason that
+  names the coding tasks whose folder holds it, and the run stops for the plan change that gives it to one of them,
+  approved by the person (TKT-11). In T5.26 the test-writer K02 was given `agent.py` of `src/`.
 - **Shared files have their owner in the plan** (LV-P0-02): `check_plan.py` refuses a plan in which a README folder
   above its files that holds a project (no container) has no task owning its `README.md` (its `.graphify/` is owned by no task, since no
   ticket draws a graph, TKT-29), or in which a root manifest and its lock file (`pyproject.toml` and `uv.lock`, `package.json` and
@@ -29,4 +34,7 @@ test-writer (LV-P0-03 of [the P0 report](../../tickets/HARNESS-EFFICIENCY-P0.md)
 **Check:** the workflow moves any task that shares a file with another of its wave to the next wave, and logs it; the
 tests of `tests/harness/check_touched/runs/test_check_touched_tests_first.py` (code not written yet is expected, a
 test of its own fault sends the test-writer back) and `tests/harness/wiring/test_agent_definitions.py` (the
-test-writer runs the three loads) pass.
+test-writer runs the three loads) pass; `tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt.py` fails when
+`adopt` gives a test-writer a file that is no test, or no longer gives it a test file, and
+`tests/harness/workflows/adoption/test_refused_adoptions.py` when such a refusal does not stop the run for the plan
+change, naming the file and the reason (L-181).

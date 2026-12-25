@@ -135,24 +135,29 @@ function silenceOf(ran, lines, missing) {
 // run. The prompt gives the Bash call its time limit: without one, Claude Code moves the command to the background
 // after two minutes, and stops it with the runner. T4.14's integration was cut off that way and its run ended.
 // L-112: the prompt says to answer only in a later turn than the Bash call, once its result has come back.
+// L-179 (T5.26, 2026-12-25): opts.attempts lowers the attempts of a step whose answer only spares a stop, such as the
+// blocker claims: a command whose output is too large for the runner is cut again at every attempt, many minutes each.
 const RUNNER_TIMEOUT_MS = 1800000
 const RUNNER_ATTEMPTS = 3
 const RUNNER_SILENCES = {}
 async function runSteps(dir, steps, opts) {
   const label = (opts && opts.label) || 'a step'
+  const attempts = (opts && opts.attempts) || RUNNER_ATTEMPTS
+  const agentOpts = { ...opts }
+  delete agentOpts.attempts
   const prompt =
     `Run exactly this one command line, in one Bash call, and nothing else: ${batchLine(dir, steps)}\n` +
     `Give that Bash call timeout: ${RUNNER_TIMEOUT_MS}, never run_in_background, and wait for it to end: it may take many minutes.\n` +
     `Make that Bash call alone in its turn. Call StructuredOutput only in a later turn, once the Bash result has come back, never in the same turn as the Bash call: an answer without the ${DONE_MARK} line the command prints last is refused.\n` +
     `Report every line it printed, in order, the ${STEP_MARK}, ${EXIT_MARK} and ${DONE_MARK} lines included, and in exit_code the number after the last ${EXIT_MARK}.`
   const silences = []
-  for (let attempt = 1; attempt <= RUNNER_ATTEMPTS; attempt++) {
+  for (let attempt = 1; attempt <= attempts; attempt++) {
     const refused = silences.length
       ? `\nThe runner before you ${silences[silences.length - 1]}, and its answer was refused. Wait for the Bash result, then answer in your next turn.`
       : ''
     let ran = null
     try {
-      ran = await agent(prompt + refused, { agentType: 'runner', schema: RUN, ...opts })
+      ran = await agent(prompt + refused, { agentType: 'runner', schema: RUN, ...agentOpts })
     } catch (error) {
       log(`The runner of ${label} ended without a result: ${String((error && error.message) || error)}`)
     }
@@ -167,7 +172,7 @@ async function runSteps(dir, steps, opts) {
       return parsed
     }
     silences.push(silence)
-    log(`The runner of ${label} ${silence}: its answer is refused (attempt ${attempt} of ${RUNNER_ATTEMPTS})`)
+    log(`The runner of ${label} ${silence}: its answer is refused (attempt ${attempt} of ${attempts})`)
   }
   RUNNER_SILENCES[label] = silences
   return null

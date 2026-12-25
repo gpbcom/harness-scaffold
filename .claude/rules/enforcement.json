@@ -177,6 +177,16 @@
     "kind": "test",
     "path": "tests/harness/check_plan/test_check_plan_shared_files.py",
     "what": "check_plan.py refuses a plan whose project README folder has no task owning its README.md, or whose root manifest and lock file belong to different tasks; a container's README and a README's graph are never required (LV-P0-02, L-144)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt.py",
+    "what": "adopt never gives a test-writer a file that is no test: it gives it to the coding task of a fix task, or refuses it with tests_only true naming the coding tasks whose folder holds it (L-181)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/adoption/test_refused_adoptions.py",
+    "what": "a file that is no test refused to a test-writer stops the run for the plan change, naming the file and the reason (L-181)"
    }
   ],
   "TKT-5": [
@@ -1171,6 +1181,16 @@
     "kind": "test",
     "path": "tests/harness/tickets/live_run/test_just_started_run.py",
     "what": "a run whose journal holds only its launched line counts for the ticket of the run with the same arguments, in watch and check, while its journal is fresh"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt.py",
+    "what": "adopt refuses with behind true, never absent, a file origin/develop changed after the base of the shared branch, and still gives one develop left as the base has it (L-180)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/adoption/test_refused_adoptions.py",
+    "what": "a blocking file develop already changed stops the run for ticket_tree.py refresh, with no plan change (L-180)"
    }
   ],
   "TKT-17": [
@@ -1487,6 +1507,16 @@
     "kind": "test",
     "path": "tests/harness/progress/live/test_agent_state.py",
     "what": "deadlocked() of agent_state.py reads tests/harness/progress/live/deadlock-cases.json, the cases deadlocked() of ticket-run.js is held to, so the 🪢 of the report and the merge of the workflow are one reading (L-175)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/claims/test_claim_targets.py",
+    "what": "a blocker claim runs only a test file, a folder below a top-level suite or the convention suite, never tests/ or a whole suite, and a claim whose runner gives no exit code is asked once and not disproved (L-179)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/workflows/adoption/test_refused_adoptions.py",
+    "what": "a blocking file adopt refused with behind or tests_only stops the run, naming the file and the refresh or the plan change (L-180, L-181)"
    }
   ],
   "TKT-20": [

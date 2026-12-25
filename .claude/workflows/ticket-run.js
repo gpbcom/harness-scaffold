@@ -251,24 +251,29 @@ function silenceOf(ran, lines, missing) {
 // run. The prompt gives the Bash call its time limit: without one, Claude Code moves the command to the background
 // after two minutes, and stops it with the runner. T4.14's integration was cut off that way and its run ended.
 // L-112: the prompt says to answer only in a later turn than the Bash call, once its result has come back.
+// L-179 (T5.26, 2026-12-25): opts.attempts lowers the attempts of a step whose answer only spares a stop, such as the
+// blocker claims: a command whose output is too large for the runner is cut again at every attempt, many minutes each.
 const RUNNER_TIMEOUT_MS = 1800000
 const RUNNER_ATTEMPTS = 3
 const RUNNER_SILENCES = {}
 async function runSteps(dir, steps, opts) {
   const label = (opts && opts.label) || 'a step'
+  const attempts = (opts && opts.attempts) || RUNNER_ATTEMPTS
+  const agentOpts = { ...opts }
+  delete agentOpts.attempts
   const prompt =
     `Run exactly this one command line, in one Bash call, and nothing else: ${batchLine(dir, steps)}\n` +
     `Give that Bash call timeout: ${RUNNER_TIMEOUT_MS}, never run_in_background, and wait for it to end: it may take many minutes.\n` +
     `Make that Bash call alone in its turn. Call StructuredOutput only in a later turn, once the Bash result has come back, never in the same turn as the Bash call: an answer without the ${DONE_MARK} line the command prints last is refused.\n` +
     `Report every line it printed, in order, the ${STEP_MARK}, ${EXIT_MARK} and ${DONE_MARK} lines included, and in exit_code the number after the last ${EXIT_MARK}.`
   const silences = []
-  for (let attempt = 1; attempt <= RUNNER_ATTEMPTS; attempt++) {
+  for (let attempt = 1; attempt <= attempts; attempt++) {
     const refused = silences.length
       ? `\nThe runner before you ${silences[silences.length - 1]}, and its answer was refused. Wait for the Bash result, then answer in your next turn.`
       : ''
     let ran = null
     try {
-      ran = await agent(prompt + refused, { agentType: 'runner', schema: RUN, ...opts })
+      ran = await agent(prompt + refused, { agentType: 'runner', schema: RUN, ...agentOpts })
     } catch (error) {
       log(`The runner of ${label} ended without a result: ${String((error && error.message) || error)}`)
     }
@@ -283,7 +288,7 @@ async function runSteps(dir, steps, opts) {
       return parsed
     }
     silences.push(silence)
-    log(`The runner of ${label} ${silence}: its answer is refused (attempt ${attempt} of ${RUNNER_ATTEMPTS})`)
+    log(`The runner of ${label} ${silence}: its answer is refused (attempt ${attempt} of ${attempts})`)
   }
   RUNNER_SILENCES[label] = silences
   return null
@@ -557,6 +562,14 @@ function holdUnowned(stuck, label) {
 // TKT-19 (T3.24, 2026-12-18): the event of a blocker that stops the run. A guard test (a convention test, or a test that
 // walks the whole source tree) that adopt refused is named as such: it fails on the ticket's own code.
 function heldNote(label, u) {
+  if (u.behind) {
+    note(`${label}: ${u.file} changed on origin/develop after the base of the shared branch: ${u.task} not retried, refresh the shared branch onto develop (TKT-16)`, 'workflow', '⛔')
+    return
+  }
+  if (u.testsOnly) {
+    note(`${label}: ${u.file} is no test, never given to the test-writer ${u.task}: plan change needed (TKT-4, TKT-11)`, 'workflow', '⛔')
+    return
+  }
   if (u.document) {
     note(`${label}: ${u.file} blocks ${u.task}, a document of the ticket never given to a task: ${u.task} not retried, plan change for the person to approve (TKT-11)`, 'workflow', '⛔')
     return
@@ -607,9 +620,21 @@ function heldNote(label, u) {
 // with that fact, the failure being in its own files. A changed file, a failing check, a problem naming no check, or a
 // refused hand-off (integrate's judgement, not a worker's word) is given as before (LV-P0-02); so is the file a task
 // names again after that retry, since its own work may need it changed.
+// TKT-7, TKT-19, L-179 (T5.26, 2026-12-25): a claim runs only a test file (its ::node dropped), a folder below a
+// top-level suite (tests/<suite>/<folder>) or the convention suite, never tests/ or another whole suite. A worker named
+// tests/ in its problem, the claim ran uv run pytest "tests" -q -n 2, the whole suite, whose 54.6 KB of output the runner
+// could not relay: it answered exit_code -1 without the closing marks, and runSteps asked the same command again, many
+// minutes each, until the run was stopped by hand. A claim is now asked once (attempts: 1): a runner that gives no
+// exit code leaves the claim not disproved, the file goes to adopt as before, and the same command is never run again.
 const disproved = new Set()
 const handedOff = new Set()
 const claimNotes = new Map()
+const unanswered = new Set()
+function claimTarget(p) {
+  if (/(^|\/)test_[^/]*\.py$/.test(p)) return true
+  if (namesAFile(p)) return false
+  return p.split('/').filter(Boolean).length > 2 || guardRunOf(`${p}/`) === p
+}
 function claimKey(u) {
   return `${u.task}\n${u.file}`
 }
@@ -619,7 +644,7 @@ function disprovedClaim(u) {
 function claimRunsOf(u) {
   const named = (String(u.problem || '').match(/tests\/[\w.\/:-]*/g) || [])
     .map(p => p.replace(/::.*$/, '').replace(/[.:\/-]+$/, ''))
-    .filter(p => /(^|\/)test_[^/]*\.py$/.test(p) || !namesAFile(p))
+    .filter(claimTarget)
   if (named.length) return [...new Set(named)]
   const own = guardRunOf(u.file)
   return own ? [own] : []
@@ -634,7 +659,8 @@ function claimNoteFor(task) {
   return text
 }
 async function disprovedClaims(stuck, label) {
-  const asked = stuck.filter(u => !handedOff.has(claimKey(u)) && !disproved.has(claimKey(u)) && namesAFile(u.file) && claimRunsOf(u).length)
+  const asked = stuck.filter(u => !handedOff.has(claimKey(u)) && !disproved.has(claimKey(u)) && namesAFile(u.file) && claimRunsOf(u).length &&
+    !unanswered.has(claimCommandOf(u)))
   if (!asked.length) return []
   const files = [...new Set(asked.map(u => u.file))]
   const checks = [...new Set(asked.map(claimCommandOf))]
@@ -642,7 +668,14 @@ async function disprovedClaims(stuck, label) {
     { name: 'unchanged', command: `python3 .claude/scripts/tickets/ticket_tree.py unchanged --ticket ${ID} ${files.map(f => `--path ${JSON.stringify(f)}`).join(' ')}` },
     ...checks.map((command, i) => ({ name: `claim${i}`, command, when: ['unchanged'] })),
   ]
-  const ran = await runSteps(HOME, steps, { phase: label, label: `blocker claims ${label}` })
+  const ran = await runSteps(HOME, steps, { phase: label, label: `blocker claims ${label}`, attempts: 1 })
+  const answered = c => ran && ran.unchanged && (ran.unchanged.exit_code !== 0 ||
+    Number.isInteger(ran[`claim${checks.indexOf(c)}`].exit_code))
+  for (const c of checks.filter(x => !answered(x))) {
+    unanswered.add(c)
+    log(`${label}: the runner gave no exit code for the blocker claims step ${c} (${silenceText(RUNNER_SILENCES[`blocker claims ${label}`])}): ` +
+      `the claim is not disproved and is not asked again (TKT-7, TKT-19)`)
+  }
   const printed = ran && ran.unchanged ? jsonOf(ran.unchanged.output) : null
   const same = new Set(printed && Array.isArray(printed.unchanged) ? printed.unchanged.map(String) : [])
   const passing = new Set(checks.filter((c, i) => ran && ran[`claim${i}`] && ran[`claim${i}`].exit_code === 0))
@@ -692,6 +725,8 @@ async function adoptUnowned(stuck, label) {
     const refused = new Set((printed.refused || []).map(r => r.file))
     const guards = new Map((printed.refused || []).filter(r => r.guard).map(r => [r.file, String(r.reason || '')]))
     const documents = new Map((printed.refused || []).filter(r => r.document).map(r => [r.file, String(r.reason || '')]))
+    const behind = new Map((printed.refused || []).filter(r => r.behind).map(r => [r.file, String(r.reason || '')]))
+    const testsOnly = new Map((printed.refused || []).filter(r => r.tests_only).map(r => [r.file, String(r.reason || '')]))
     const derived = new Set(printed.derived || [])
     const absent = new Set(printed.absent || [])
     const problems = (printed.problems || []).map(String)
@@ -711,6 +746,8 @@ async function adoptUnowned(stuck, label) {
         continue
       }
       if (documents.has(u.file)) { kept.push({ ...u, document: true, reason: documents.get(u.file) }); continue }
+      if (behind.has(u.file)) { kept.push({ ...u, behind: true, reason: behind.get(u.file) }); continue }
+      if (testsOnly.has(u.file)) { kept.push({ ...u, testsOnly: true, reason: testsOnly.get(u.file) }); continue }
       if (guards.has(u.file)) { kept.push({ ...u, guard: true, reason: guards.get(u.file) }); continue }
       if (refused.has(u.file)) { kept.push(u); continue }
       if (problems.length && !derived.has(u.file)) { kept.push({ ...u, plan: problems }); continue }
@@ -726,11 +763,18 @@ async function adoptUnowned(stuck, label) {
 }
 // L-44: the stop for a plan change, naming each file no task of the approved plan owns, the task it blocks and the
 // problem, and the change the person approves and records before /ticket-run again (TKT-11).
+// TKT-16, L-180 (T6.13, 2026-12-24): a file origin/develop changed after the base of the shared branch is no plan
+// change: the stop asks for ticket_tree.py refresh, which brings develop's version, then the run again. TKT-4, L-181
+// (T5.26, 2026-12-25): a file that is no test, refused to a test-writer, stops for the plan change that gives it to a
+// coding task, with adopt's reason, which names the tasks whose folder holds it.
 function planChangeOf(where, unowned, others) {
-  const documents = unowned.filter(u => u.document)
-  const guards = unowned.filter(u => u.guard && !u.document)
-  const planned = unowned.filter(u => u.plan && !u.guard && !u.document)
-  const plain = unowned.filter(u => !u.guard && !u.plan && !u.document)
+  const behind = unowned.filter(u => u.behind)
+  const testsOnly = unowned.filter(u => u.testsOnly && !u.behind)
+  const special = u => u.behind || u.testsOnly
+  const documents = unowned.filter(u => u.document && !special(u))
+  const guards = unowned.filter(u => u.guard && !u.document && !special(u))
+  const planned = unowned.filter(u => u.plan && !u.guard && !u.document && !special(u))
+  const plain = unowned.filter(u => !u.guard && !u.plan && !u.document && !special(u))
   const files = [...new Set(plain.map(u => u.file))]
   const kept = `The integrated work stays uncommitted in ${HOME} on ${BRANCH}`
   const record = `record it in 📝 Events with python3 .claude/scripts/reports/progress.py event --ticket ${ID} --row "| <the plan change> | 👤 person | 🟢 |", ` +
@@ -754,6 +798,15 @@ function planChangeOf(where, unowned, others) {
   const documentNext = documents.length ? `${documentFiles.join(', ')} ${documentFiles.length > 1 ? 'are documents' : 'is a document'} of the ticket, ` +
     `which no task of the approved plan changes: show the person the change ${[...new Set(documents.map(u => u.task))].join(', ')} reported, ` +
     `make it in ${HOME}/docs/tickets/${ID}/ only once the person approves it, leave the "**Plan:**" line as it is, ${record}` : ''
+  const behindStop = behind.length ? `${where}: file(s) origin/develop changed after the base of the shared branch ${BRANCH}, never given to a task (TKT-16): ` +
+    behind.map(u => `${u.file} blocks ${u.task}${u.problem ? ` (${u.problem})` : ''}`).join('; ') : ''
+  const behindNext = behind.length ? `${BRANCH} lacks develop's version of ${[...new Set(behind.map(u => u.file))].join(', ')}: no plan change is needed. ` +
+    `Refresh the shared branch onto develop with python3 .claude/scripts/tickets/ticket_tree.py refresh --ticket ${ID}, then run /ticket-run ${ID} again (TKT-16, TKT-11).` : ''
+  const testsOnlyStop = testsOnly.length ? `${where}: file(s) that are no test blocked a test-writer, never given to it (TKT-4, TKT-19): ` +
+    testsOnly.map(u => `${u.file} blocks ${u.task}${u.problem ? ` (${u.problem})` : ''}${u.reason ? `: ${u.reason}` : ''}`).join('; ') : ''
+  const testsOnlyFiles = [...new Set(testsOnly.map(u => u.file))]
+  const testsOnlyNext = testsOnly.length ? `Change the plan in ${HOME}/docs/tickets/${ID}/PLAN.md so that a coding task owns ${testsOnlyFiles.join(', ')} ` +
+    `(an implementer, or a doc-writer for a document), or so that the test-writer's brief no longer needs ${testsOnlyFiles.length > 1 ? 'them' : 'it'}; have the person approve the change, ${record}` : ''
   const guardFiles = [...new Set(guards.map(u => u.file))]
   const guardNext = guards.length ? `${guardFiles.join(', ')} ${guardFiles.length > 1 ? 'are guard tests' : 'is a guard test'} ` +
     `(a convention test, or a test that walks the whole source tree) that no task of the approved plan owns: the test is right, and the ticket's own code is not. ` +
@@ -761,8 +814,8 @@ function planChangeOf(where, unowned, others) {
     `or a plan change in ${HOME}/docs/tickets/${ID}/PLAN.md for that design change, approved by the person; ${record}` : ''
   return {
     blockedBy: unowned,
-    stopped: [documentStop, guardStop, planStop, plainStop].filter(Boolean).join('. ') + also + '.',
-    next: [documentNext, guardNext, planNext, plainNext, `${kept}.`].filter(Boolean).join(' '),
+    stopped: [behindStop, testsOnlyStop, documentStop, guardStop, planStop, plainStop].filter(Boolean).join('. ') + also + '.',
+    next: [behindNext, testsOnlyNext, documentNext, guardNext, planNext, plainNext, `${kept}.`].filter(Boolean).join(' '),
   }
 }
 // TKT-19: the ticket's own files a guard test fails on, as the blocked task's problem names them, or its code as a whole.
@@ -1111,8 +1164,9 @@ async function reportedItems(results, label) {
   const files = open.filter(u => namesAFile(u.file) && !/\s/.test(u.file) && tasks.some(t => t.id === u.task))
   const refused = await adoptUnowned(files, label)
   // TKT-19 (T3.24): a guard test a finished task names is never given to it: its own code fails the guard, and the run
-  // stops. So does a file whose adoption left the plan failing check_plan.py, or a document of the ticket (TKT-11).
-  const guards = refused.filter(u => u.guard || u.plan || u.document)
+  // stops. So does a file whose adoption left the plan failing check_plan.py, or a document of the ticket (TKT-11), or a
+  // file origin/develop changed after the base of the shared branch, which a refresh brings (TKT-16, L-180).
+  const guards = refused.filter(u => u.guard || u.plan || u.document || u.behind)
   holdUnowned(guards, label)
   for (const u of open) {
     if (guards.some(g => g.task === u.task && g.file === u.file)) continue

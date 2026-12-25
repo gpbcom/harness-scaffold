@@ -178,6 +178,8 @@ happened, so that each problem is closed once and never met twice
 | [L-176](#l-176) | 2026-12-24 | A verdict page held a command line far bigger than the page | 🟢 Closed |
 | [L-177](#l-177) | 2026-12-24 | A garbled plan outline part stopped the run | 🟢 Closed |
 | [L-178](#l-178) | 2026-12-24 | adopt gave a worker the approved plan | 🟢 Closed |
+| [L-191](#l-191) | 2026-12-24 | A run stopped by hand still read as running | 🟢 Closed |
+| [L-192](#l-192) | 2026-12-24 | Workers wrote into the coordinator's scratchpad | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -2649,3 +2651,38 @@ happened, so that each problem is closed once and never met twice
   person approves.
 - **Test:** `tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt.py`
 - **Rule:** [TKT-11](../../.claude/rules/tickets.md#tkt-11)
+
+### <a id="l-191"></a>L-191: A run stopped by hand still read as running
+
+- **Status:** 🟢 Closed
+- **Seen:** T9.13, run wf_d56107f8-580 (2026-12-24), and T5.26, runs wf_e4f018ff-3d6 and wf_a18738bf-e0f (2026-12-25)
+- **What happened:** The coordinator stopped the runs with TaskStop and recorded each stop with progress.py stop
+  --reason, yet the watch went on reading them as running: the Milestone's count line still said 🔄 running 1 beside the
+  ticket's own ⏹️ stopped line, the run heading said only ended: stopped-by-hand without the reason the person gave, and
+  the step the stop cut (Waves, Verify) showed ✅ done.
+- **Cause:** MilestoneSection counted the open ticket by its ledger state, running, though its line used the live runs;
+  RunReader kept only whether the journal held a hand stop, never its reason, and _phase_states marked every phase it
+  had seen ✅ once the run had ended, whatever the agents of that phase had returned.
+- **Fix:** RunReader keeps the reason of the hand stop (LiveRun.stop_reason) and marks a phase whose agents the stop cut
+  ⏹️, not ✅; RunsSection writes the heading ended: stopped by hand: <reason>; MilestoneSection counts an open ticket
+  with no live run ⏹️ stopped on the 📊 line, never 🔄 running (test_milestone_section.py).
+- **Test:** `tests/harness/progress/report/sections/test_runs_section_states.py`
+- **Rule:** [TKT-9](../../.claude/rules/tickets.md#tkt-9)
+
+### <a id="l-192"></a>L-192: Workers wrote into the coordinator's scratchpad
+
+- **Status:** 🟢 Closed
+- **Seen:** T5.19, a test-writer of run wf_0fe74e6d-884 (2026-12-24), and other workers of that day
+- **What happened:** A test-writer wrote scratchpad/probe/test_probe.py into the coordinator's session scratchpad,
+  /tmp/claude-<uid>/s/<session>/scratchpad/, and the coordinator's own files there (its log of the live runs, its relay
+  scripts) were wiped: the coordinator had to rebuild its log by hand.
+- **Cause:** Claude Code gives a subagent the session's scratchpad as its temporary folder, the worker agents'
+  instructions named no folder they may write in, and no PreToolUse guard judged where a worker writes:
+  guard_ownership.py judges team workers only, and guard_git.py only git.
+- **Fix:** ScratchGuard, run by guard_ownership.py on file writes and by guard_git.py on Bash, refuses a test-writer,
+  implementer, frontend-implementer or doc-writer (agent_type) that writes, moves or removes anything in a Claude Code
+  session's folder (/tmp/claude-<uid>/...) outside its own worktree; the main session keeps its scratchpad. The four
+  worker agents are told to write only in their worktree, throwaway files in its .scratch/ folder, which .gitignore
+  leaves out of the hand-off.
+- **Test:** `tests/harness/scratch_guard/test_scratch_guard.py`
+- **Rule:** [TKT-5](../../.claude/rules/tickets.md#tkt-5)

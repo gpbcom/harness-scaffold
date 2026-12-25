@@ -136,6 +136,8 @@ and Bash's longest default. Changing them changes the report only.
 
 - A run heading shows ⏹️ when the person stopped the run by hand, ❌ when it failed, 🏁 when it ended, and ⏳ while it
   runs.
+- **A run stopped by hand shows the person's reason**, `ended: stopped by hand: <reason>` (cut at 160 characters),
+  the step it cut ⏹️ and not done, and each agent that had not returned ⏹️: never ⏳, 🔄 or a pending call (L-191).
 - The count line of the Live runs section adds `❌ n failed`, `⏹️ n stopped`, `🧢 n capped`, `🔇 n silent` and
   `🪢 n deadlocked` **only when the count is above 0**. The done, working and blocked counts always show.
 
@@ -152,6 +154,8 @@ adds nothing (TKT-23). Use the skill, never the command, as TKT-34 requires
 
 - An **open ticket with no live run** is written ⏹️ `stopped: open, but no run of it is live` in the Milestone (REQ-T06-13).
   An open ticket with a live run is shown as running, as before.
+- The 📊 line counts such a ticket `⏹️ stopped n`, after `🔄 running`, and only when there is one: never as running
+  (L-191).
 - A **pull request** appears on a ticket's line only with its number, as `#<n>`. A branch without a pull request shows no
   pull request text, never `#null` (REQ-T06-10 and the pull request rule of [TKT-28](rules/tkt-28.md)).
 

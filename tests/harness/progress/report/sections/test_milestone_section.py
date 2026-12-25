@@ -9,6 +9,7 @@ from typing import List
 import pytest
 
 # First-party imports
+from bootstrap_harness.reports.progress.live.run_journal import RunJournal
 from bootstrap_harness.reports.progress.models.report.group_facts import GroupFacts
 from bootstrap_harness.reports.progress.report.sections.milestone_section import MilestoneSection
 from bootstrap_harness.reports.progress.report.sections.runs_section import RunsSection
@@ -48,6 +49,18 @@ class TestMilestoneSection:
         text = milestone_text(main)
         assert f"- ⏹️ {TICKET}" in text
         assert "stopped: open, but no run of it is live" in text
+
+    def test_an_open_ticket_whose_run_was_stopped_by_hand_is_counted_stopped_never_running(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        main = a_repository(tmp_path, monkeypatch)
+        running_ticket(main, ["K01"], [])
+        run = a_ticket_run(tmp_path / "config", main, gate_done_verify_running())
+        assert f"- 🔄 {TICKET}" in milestone_text(main)
+        RunJournal().record_stop(run, "the plan needs a change")
+        text = milestone_text(main)
+        assert f"- ⏹️ {TICKET}" in text
+        assert "📊 🔄 running 0 · ⏹️ stopped 1 · " in text
 
     def test_an_open_ticket_with_a_live_run_is_shown_running(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch

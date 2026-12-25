@@ -12,6 +12,9 @@ build/
 .claude/worktrees/
 .claude/settings.local.json
 
+# A worker's throwaway files, in its own worktree: never in a Claude Code session's folder (TKT-5)
+/.scratch/
+
 # Editor settings stay local to each person, but for the workspace settings that keep VS Code off the harness's
 # worktrees and caches
 .vscode/*

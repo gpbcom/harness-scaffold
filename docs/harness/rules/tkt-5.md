@@ -27,7 +27,14 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
     when its LFS files are pointers, so that no git command of the worker runs `git-lfs` or downloads an image,
     and the main checkout keeps its filter;
   - its last step, `ticket_tree.py handoff --task <task id>`, saves its own changes since that tree as a patch in the
-    shared git directory (`.git/erp/<ID>/pending/`).
+    shared git directory (`.git/erp/<ID>/pending/`);
+  - **it writes only in its own worktree** (L-192): a throwaway file goes in the worktree's `.scratch/` folder, which
+    git ignores, so the hand-off leaves it out. A test-writer, implementer, frontend-implementer or doc-writer, its
+    fixers included, never writes, moves or removes anything in a Claude Code session's folder
+    (`/tmp/claude-<uid>/...`, the coordinator's scratchpad and task outputs) outside its worktree: the PreToolUse
+    hooks refuse its `Write`, `Edit`, `MultiEdit` and `NotebookEdit` there (`guard_ownership.py`) and its Bash
+    redirections and writing commands (`guard_git.py`), through `ScratchGuard`, which tells a worker by the payload's
+    `agent_type`. The main session keeps its scratchpad.
 - After each wave, the **integrator** runs `ticket_tree.py integrate` with the wave's task ids in task order: it applies
   each patch to the main checkout, adds the files it changes to the ticket's own files, stops at the first conflict for
   the integrator to resolve, removes the integrated worktrees and records the task ids (TKT-11). `ticket_tree.py diff`,
@@ -119,9 +126,13 @@ then drew its graphs for 21 minutes while #388 and #389 merged: its commit sat o
 a conflicting branch (L-121). At 21:41 the same day, `finish` was run again to repair #390: T5.22's state was gone,
 the empty state read as the whole checkout, and a second commit `Tasks: none recorded.` pushed 74 files that were not
 T5.22's, the person's `.claude/github.json` and `.gitignore`, ten other tickets' documents and another ticket's
-unmerged code, to the public repository (L-123).
+unmerged code, to the public repository (L-123). On 2026-12-24 a test-writer of T5.19 wrote
+`scratchpad/probe/test_probe.py` into the coordinator's scratchpad, the folder Claude Code gives every subagent of the
+session, and wiped the coordinator's log of the live runs there (L-192).
 
-**Check:** `git log develop` shows one commit per ticket and its merge; `python3 .claude/scripts/tickets/ticket_tree.py status
+**Check:** `tests/harness/scratch_guard/test_scratch_guard.py` fails when a worker's write or Bash command into a
+session's folder is let through, the main session's is refused, or a worker agent's instructions or `.gitignore` lose its
+`.scratch/` folder (L-192); `git log develop` shows one commit per ticket and its merge; `python3 .claude/scripts/tickets/ticket_tree.py status
 --ticket <ID>` lists the tasks integrated so far; the tests of `tests/harness/ticket_tree/` pass, among them
 `finish_locks/` (the committed `uv.lock` and `pnpm-lock.yaml` hold the ticket's package and not the other ticket's,
 and a missing tool leaves the lock with a note), `finish_trailers/` (the commit and the local merge end with the

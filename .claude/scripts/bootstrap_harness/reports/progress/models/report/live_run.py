@@ -26,6 +26,8 @@ class LiveRun:
         agents (Tuple[RunAgent, ...]): Its agents, in the order they started.
         by_model (Tuple[Tuple[str, int], ...]): Its tokens by model, each model with its icon.
         stopped (bool): Whether the person stopped the run by hand.
+        stop_reason (str): Why the person stopped it, as ``progress.py stop --reason`` recorded it, empty when they did
+            not.
         waiting_until (Optional[float]): The latest call deadline of its agents still working while it has not ended,
             in seconds since the epoch, ``None`` otherwise.
     """
@@ -41,6 +43,7 @@ class LiveRun:
     agents: Tuple[RunAgent, ...]
     by_model: Tuple[Tuple[str, int], ...]
     stopped: bool = False
+    stop_reason: str = ""
     waiting_until: Optional[float] = None
 
     ############################

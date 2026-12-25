@@ -51,7 +51,8 @@ class RunReader:
           started agent's key fails that agent, and the run goes on.
         - An agent whose ``result`` event holds ``"status": "failed"`` (what the workflows write) fails too, with its
           ``note`` or ``error`` as the detail.
-        - A hand stop (``RunJournal.HAND_STOP_TYPE``) ends the run as stopped, not failed.
+        - A hand stop (``RunJournal.HAND_STOP_TYPE``) ends the run as stopped, not failed, with the reason the person
+          gave (``progress.py stop --reason``): its agents that had not returned show ⏹️, never 🔄 (L-191).
         - A run with none of the new evidence reads as it always did.
     """
 
@@ -101,16 +102,17 @@ class RunReader:
 
     def _read_journal(
         self, run: Path
-    ) -> Tuple[Dict[str, JournalAgent], List[str], Optional[str], Dict[str, str], bool]:
+    ) -> Tuple[Dict[str, JournalAgent], List[str], Optional[str], Dict[str, str], Optional[str]]:
         """Read the journal of a run: its agents, their order, its end event, its failed agents and its hand stop.
 
         Args:
             run (Path): The folder of the run.
 
         Returns:
-            Tuple[Dict[str, JournalAgent], List[str], Optional[str], Dict[str, str], bool]: The agents by key, the
-                keys in start order, the end event (``None`` while the run lives), the failure detail of each failed
-                agent by key, and whether the person stopped the run by hand.
+            Tuple[Dict[str, JournalAgent], List[str], Optional[str], Dict[str, str], Optional[str]]: The agents by
+                key, the keys in start order, the end event (``None`` while the run lives), the failure detail of each
+                failed agent by key, and the reason of the hand stop (``None`` when the person did not stop the run
+                by hand, ``RunJournal.DEFAULT_REASON`` when the record gives none).
         """
         self.logger.debug(
             "Reading the journal of a run: its agents by key, the keys in the order they started and its end event."
@@ -119,7 +121,7 @@ class RunReader:
         order: List[str] = []
         ended: Optional[str] = None
         failures: Dict[str, str] = {}
-        stopped = False
+        stop_reason: Optional[str] = None
         for event in self.reader.read_jsonl(run / "journal.jsonl"):
             kind = str(event.get("type", ""))
             key = str(event.get("key", ""))
@@ -136,18 +138,18 @@ class RunReader:
                     failures[key] = detail[: self.BLOCKED_WIDTH]
                     self.logger.debug("Agent %s returned a failed result.", key)
             elif kind == RunJournal.HAND_STOP_TYPE:
-                stopped = True
+                stop_reason = stop_reason or str(event.get("reason") or RunJournal.DEFAULT_REASON)
                 ended = kind
             elif kind not in self.RUNNING_TYPES and key in agents:
                 detail = str(event.get("error") or event.get("result") or kind)
                 failures[key] = detail[: self.BLOCKED_WIDTH]
                 self.logger.debug("Agent %s failed on the event %s.", key, kind)
-            elif kind not in self.RUNNING_TYPES and not stopped:
+            elif kind not in self.RUNNING_TYPES and stop_reason is None:
                 ended = kind
-        return agents, order, ended, failures, stopped
+        return agents, order, ended, failures, stop_reason
 
     def _phase_states(
-        self, phases: List[str], agents: Dict[str, JournalAgent], ended: Optional[str]
+        self, phases: List[str], agents: Dict[str, JournalAgent], ended: Optional[str], stopped: bool = False
     ) -> Tuple[Tuple[str, str], ...]:
         """Return each phase of the workflow with its state icon.
 
@@ -155,9 +157,14 @@ class RunReader:
             phases (List[str]): The phases of the workflow, in order.
             agents (Dict[str, JournalAgent]): The agents of the journal, by key.
             ended (Optional[str]): The end event of the run, ``None`` while it lives.
+            stopped (bool): Whether the person stopped the run by hand.
 
         Returns:
             Tuple[Tuple[str, str], ...]: Each phase with its state icon.
+
+        Notes:
+            - **A phase the hand stop cut shows ⏹️, never ✅**: an agent of it had not returned when the person
+              stopped the run, so the phase was not done (L-191).
         """
         self.logger.debug("Returning each phase of the workflow with its state icon.")
         running_phases = {str(agent.phase) for agent in agents.values() if not agent.done}
@@ -166,6 +173,8 @@ class RunReader:
         for phase in phases or sorted(seen_phases):
             if phase in running_phases and not ended:
                 states.append(("🔄", phase))
+            elif phase in running_phases and stopped:
+                states.append((AgentState.STOPPED, phase))
             elif phase in seen_phases:
                 states.append(("✅", phase))
             else:
@@ -253,7 +262,8 @@ class RunReader:
             LiveRun: Its phases, its agents (state, model, time, tokens, result) and its tokens by model.
         """
         meta = self.paths.workflow_meta(run)
-        agents, order, ended, failures, stopped = self._read_journal(run)
+        agents, order, ended, failures, stop_reason = self._read_journal(run)
+        stopped = stop_reason is not None
         now = self.now()
         quiet_s = now - (run / "journal.jsonl").stat().st_mtime
         finished = all(agent.done or key in failures for key, agent in agents.items())
@@ -326,9 +336,10 @@ class RunReader:
             last_change=self.last_change(run),
             ended=ended or "",
             failed=bool(ended) and not stopped and any(word in str(ended) for word in self.FAILED_WORDS),
-            phases=self._phase_states(meta.phases, agents, ended),
+            phases=self._phase_states(meta.phases, agents, ended, stopped),
             agents=tuple(rows),
             by_model=tuple(by_model.items()),
             stopped=stopped,
+            stop_reason=stop_reason or "",
             waiting_until=max(deadlines) if deadlines else None,
         )

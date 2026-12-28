@@ -1,3 +1,161 @@
 # F3 Harness lifecycle
 
-This chapter is written in P9 of the [roadmap](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/00-vision/roadmap/phases/10-p9-distribution-and-documentation.md). Its capability is specified in [F3 Harness lifecycle](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/02-functional/f03-harness-lifecycle/README.md).
+This chapter explains how the harness lives with a project after its setup: how the managed files follow a newer
+engine, how an installation is diagnosed and removed, and how the workflow packs are kept up to date. The capability is
+specified in [F3 Harness lifecycle](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/02-functional/f03-harness-lifecycle/README.md).
+
+Run the commands of this chapter from the root of a project. Use `--dry-run` to see a change and write nothing. The
+examples run on a sample project with a `harness.yaml`, no AI coding tool and a plain Git remote, so that the
+transcripts are the same on every machine. The options of each command are listed under its transcript.
+
+## Upgrade the managed files
+
+Use `hscaffold upgrade` after you install a newer `hscaffold`, or after you change `harness.yaml`. The command previews
+every change to the managed files, then rewrites them from the newer templates, merging the overrides and leaving every
+other file alone. See [UC-F3-01](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-01-upgrade-the-engine-and-the-managed-files.md).
+
+Preview the changes of both scopes with `--dry-run`, which writes nothing. The sample project configures no AI coding
+tool, so there is nothing to upgrade and the command says so:
+
+```console
+$ hscaffold upgrade --dry-run
+[i] information No AI tool is configured in harness.yaml: nothing to upgrade.
+```
+
+> **In a terminal:** the same output, with colour when the terminal supports it.
+
+The options of `hscaffold upgrade` are:
+
+- `--scope <project|global>` upgrades one scope only. Both scopes are upgraded when it is omitted.
+- `--dry-run` shows the changes and writes nothing.
+- `--yes` applies the changes without asking. Use it only when a person has already read the preview.
+- `--help` shows the help of the command and exits.
+
+## Uninstall the harness
+
+Use `hscaffold uninstall` to remove the managed files of one scope and its manifest. Every other file of the project is
+left in place. The overrides folder is kept unless you ask for it to be removed. See
+[UC-F3-06](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-06-uninstall-the-harness-from-a-scope.md).
+
+Show what would be removed, without removing anything, with `--dry-run`. Pass `--scope` to name the scope. On the sample
+project nothing is installed yet, so the preview removes nothing:
+
+```console
+$ hscaffold uninstall --scope project --dry-run
+[i] information Nothing is installed in the project scope.
+```
+
+> **In a terminal:** the same output, with colour when the terminal supports it.
+
+The options of `hscaffold uninstall` are:
+
+- `--scope <project|global>` names the scope to uninstall, project or global.
+- `--dry-run` shows what would be removed and removes nothing.
+- `--yes` removes without asking.
+- `--purge-overrides` removes the overrides folder as well. Without it, the team's overrides are kept.
+- `--help` shows the help of the command and exits.
+
+## Diagnose an installation
+
+Use `hscaffold doctor` to report what is installed in each scope and whether it is healthy. The report includes the
+managed files that were edited by hand, which is the drift that CI also fails on. See
+[UC-F3-05](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-05-diagnose-an-installation.md)
+and the doctor report screen [S-F3-02](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/02-functional/f03-harness-lifecycle/screens/s-f3-02-doctor-report.md).
+On the sample project nothing is installed, so the report says so and exits with code 2:
+
+```console
+$ hscaffold doctor
+doctor: engine <version>
+--------------------------------------------------------------------------------
+[x] failed Nothing is installed in the project or global scope.
+[next] next step Run: hscaffold upgrade
+Git host
+[i] information info  plain  not read: The hosting feature accounts is off: the Git host is plain Git. Do it by hand: plain Git has no hosting features.
+Result: 0 problems, 0 warnings, exit code 2
+```
+
+> **In a terminal:** the same report, with colour when the terminal supports it.
+
+The options of `hscaffold doctor` are:
+
+- `--scope <project|global>` diagnoses one scope. Both scopes are diagnosed when it is omitted.
+- `--drift-only` reports only the managed files that were edited by hand, so that a person can check them quickly.
+- `--help` shows the help of the command and exits.
+
+## Manage the workflow packs
+
+The workflow packs and the model catalogues are kept in a project through `hscaffold workflow`, which has four
+sub-commands: `update`, `new`, `check` and `explain`. Nothing is written without the person's approval, so each
+sub-command that writes first shows a preview. See
+[UC-F3-08](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/02-functional/f03-harness-lifecycle/use-cases/uc-f3-08-update-the-workflow-packs-and-model-catalogues.md).
+
+Check the default workflow pack of the project:
+
+```console
+$ hscaffold workflow check
+[ok] done The workflow pack default is valid.
+```
+
+> **In a terminal:** the same output, with colour when the terminal supports it.
+
+Preview an update of the pinned workflow packs with `--dry-run`. The sample project is already up to date:
+
+```console
+$ hscaffold workflow update --dry-run
+[i] information Already up to date.
+```
+
+> **In a terminal:** the same output, with colour when the terminal supports it.
+
+Copy a shipped workflow pack with `new`. Without `--yes` nothing is written, because no terminal is there to confirm
+the change, and the command says how to write it:
+
+```console
+$ hscaffold workflow new --name x
+[!] warning Nothing written: no terminal to confirm. Run hscaffold workflow new --yes to write the changes.
+WARNING Nothing written for workflow new: no terminal.
+```
+
+> **In a terminal:** the same warning, with the question asked before anything is written.
+
+Draw the steps of the default workflow pack as a Mermaid diagram with `explain`:
+
+```console
+$ hscaffold workflow explain
+flowchart TD
+    s1["plan (run-agent, planner, strong, high, 40 turns)"]
+    s2["plan-approval (stop-for-person)"]
+    s3["start-gate (run-gate)"]
+    s4["waves (run-agent)"]
+    s5["integrate (integrate-handoffs)"]
+    s6["done-check (run-gate)"]
+    s7["review (run-agent, reviewer, strong)"]
+    s8["explain (run-agent, explainer, mid)"]
+    s9["code-review (stop-for-person)"]
+    s10["finish (commit-and-publish)"]
+    s1 --> s2
+    s2 --> s3
+    s3 --> s4
+    s4 --> s5
+    s5 --> s6
+    s6 --> s7
+    s7 --> s8
+    s8 --> s9
+    s9 --> s10
+```
+
+> **In a terminal:** the same diagram, which a Mermaid renderer draws as ten steps in order.
+
+The sub-commands of `hscaffold workflow` are:
+
+- `update` updates the pinned workflow packs and model catalogues, after a preview. Its options are `--dry-run`, which
+  shows the preview and writes nothing, `--yes`, which writes without asking and is for a person only, and
+  `--rollback PACK`, which returns one pack to its previous pin, after a preview.
+- `new` copies a shipped workflow pack into the project, so that you can make your own. Its options are `--from`, the
+  name of the shipped pack to copy (`default` when omitted), `--name`, the name of the copy (the name of the shipped pack
+  when omitted), and `--yes`, which writes without asking.
+- `check [NAME]` checks that a workflow pack is valid. `NAME` is the name of the pack, `default` when omitted.
+- `explain [NAME]` draws the steps of a workflow pack as a Mermaid diagram. `NAME` is the name of the pack, `default`
+  when omitted.
+
+Every sub-command accepts `--help`, which shows its options and exits.

@@ -12,7 +12,8 @@
   <b>The layout tests</b> prove that the repository is laid out as its specification says: every folder of the layout
   exists with its <code>README.md</code>, every package is a Python package, the licence and the GitHub topics are the
   ones decided, pytest and Ruff are configured as <code>AGENT.md</code> needs, the <b>root README</b> keeps its shape and
-  the <b>documentation site</b> builds without a warning.
+  the <b>documentation site</b> builds without a warning, and the <b>user manual</b> runs its own commands and documents
+  every command and option of <code>hscaffold --help</code>.
 </p>
 
 > [!NOTE]
@@ -31,7 +32,7 @@
 
 ## 🔭 Overview
 
-The folder holds the layout tests and the tests of the technical documentation. The layout tests read the repository tree
+The folder holds the layout tests, the tests of the technical documentation and the tests of the user manual. The layout tests read the repository tree
 and its configuration files (`pyproject.toml`, `mkdocs.yml`, `.gitignore`, `LICENSE`, `.github/repository.yaml`,
 `README.md`). The technical tests read the pages of `docs/technical/` and the source of the abstract classes they
 describe, and import only the few engine models that the interface pages name. They are part of the `checks` job of
@@ -44,6 +45,7 @@ request on every system CI runs.
 | The layers and the one-class-per-entity layout | [D54](../../docs/specs/06-decisions/technical/d54-the-engine-s-code-in-layers-and-one-class-per-entity-or-action.md) |
 | Pydantic validators written without `@classmethod` | D37, in [`AGENT.md`](../../AGENT.md) |
 | Technical documentation pages, checked against the code | [REQ-T11-04](../../docs/specs/03-technical/t11-documentation/requirements/req-t11-04-technical-documentation.md) |
+| The user manual: its pages, its console transcripts and its coverage of the help | [REQ-T11-03](../../docs/specs/03-technical/t11-documentation/requirements/req-t11-03-user-manual.md) |
 
 ## 💼 Business logic
 
@@ -60,6 +62,9 @@ request on every system CI runs.
   `pydantic.model_validator` as class-method decorators (D37).
 - **The root README keeps one shape**, so the first thing a visitor reads is the same on every release.
 - **The documentation site builds with `--strict`**, and leaves the specifications and the tickets out.
+- **The manual shows what the program does.** Each command of a `console` block runs on a sample project, and its output
+  is the one the page shows, after the volatile parts are masked. Every command and option of `hscaffold --help` appears
+  in the manual.
 - **The technical pages match the code.** The interface pages of `docs/technical/interfaces/` list the signatures of
   their abstract class, so a change to the class that its page does not follow fails the test, and every page keeps its
   links and its names true.
@@ -78,6 +83,14 @@ flowchart LR
     files --> technical[documentation/technical: pages of docs/technical]
     technical --> signature[InterfaceSignature: signatures of the abstract classes]
     technical --> links[Links, paths and names of each page]
+    files --> manual[documentation/manual: pages of docs/manual]
+    manual --> transcript[ManualTranscript: console blocks of each page]
+    transcript --> sandbox[ManualSandbox: sample project, installed hscaffold]
+    sandbox --> mask[OutputMask: volatile parts of the output]
+    mask --> run[TestManualRun: each command against its shown output]
+    manual --> help[CommandTree: commands and options of hscaffold --help]
+    help --> coverage[TestManualHelpCoverage: each one is in the manual]
+    manual --> chapters[TestManualChapters, TestInstallPage, TestManualCredentials, TestManualNavigation]
 ```
 
 | File | Class | Tests | What it proves |
@@ -93,6 +106,56 @@ flowchart LR
 | [`documentation/technical/test_link.py`](documentation/technical/test_link.py) | `TestTechnicalLinks` | every page of `docs/technical/` | See below |
 | [`documentation/technical/page/test_page.py`](documentation/technical/page/test_page.py) | `TestTechnicalPage` | the reader of one page | The reader of [`page.py`](documentation/technical/page/page.py) returns the title, the headings outside fences, a section, the blocks of a language, a table, the links and the names in backticks, and it reports a broken relative link or repository URL |
 | [`documentation/technical/signature/test_signature.py`](documentation/technical/signature/test_signature.py) | `TestInterfaceSignature` | the signature comparison | See below |
+| [`documentation/manual/page/page.py`](documentation/manual/page/page.py) | `ManualPage` | `TestManualPage` | Reads one manual page: its title, its sections, its console blocks, its links and the specification paths it names |
+| [`documentation/manual/page/test_page.py`](documentation/manual/page/test_page.py) | `TestManualPage` | the reader, on small pages | The reader keeps the title and the sections, skips the fenced blocks and reports a broken link |
+| [`documentation/manual/test_chapter.py`](documentation/manual/test_chapter.py) | `TestManualChapters` | the thirteen pages | Each page starts with a title, links its specification, shows a command with what it prints, and holds no em dash or escape character |
+| [`documentation/manual/test_install.py`](documentation/manual/test_install.py) | `TestInstallPage` | the install page | The channels, each with its command, then the check of the install and the signing note |
+| [`documentation/manual/test_credential.py`](documentation/manual/test_credential.py) | `TestManualCredentials` | the pages that name a credential | A page naming a credential links its specification, points to the keyring, names an environment variable and shows no token |
+| [`documentation/manual/test_navigation.py`](documentation/manual/test_navigation.py) | `TestManualNavigation` | the navigation of `mkdocs.yml` | Each page of the manual is in the navigation, and the navigation lists no other page |
+| [`documentation/manual/transcript/transcript.py`](documentation/manual/transcript/transcript.py) | `ManualTranscript` | none (a reader) | Reads the `console` blocks of one page, each command with its expected output (`commands()`), the other programs of those blocks (`foreign()`) and the `hscaffold` lines of its `shell` blocks (`shell_commands()`) |
+| [`documentation/manual/transcript/command.py`](documentation/manual/transcript/command.py) | `TranscriptCommand` | none (a data holder) | One command of a block: its page, its line, its text, its arguments and its expected output |
+| [`documentation/manual/transcript/test_transcript.py`](documentation/manual/transcript/test_transcript.py) | `TestManualTranscript` | the reader, on small pages | The blocks come in page order, the commands are split as a shell splits them, a block that is not a `hscaffold` command is reported, and an `hscaffold` line in a shell block is reported |
+| [`documentation/manual/mask/mask.py`](documentation/manual/mask/mask.py) | `OutputMask` | none (a helper) | Replaces the project folder, the home folder, the version, the times, dates and durations of an output, and reduces each log record to its level and message |
+| [`documentation/manual/mask/test_mask.py`](documentation/manual/mask/test_mask.py) | `TestOutputMask` | the mask | Each volatile part is masked, the longer folder first, a log record is reduced to its level and message, and masking twice gives the same text |
+| [`documentation/manual/sandbox/sandbox.py`](documentation/manual/sandbox/sandbox.py) | `ManualSandbox` | none (a helper) | The sample project, its `harness.yaml` and its home folder, and the run of the installed `hscaffold` on them, with the caller's settings named in the sandbox dropped, a closed proxy and no AI tool beside Git |
+| [`documentation/manual/sandbox/outcome.py`](documentation/manual/sandbox/outcome.py) | `SandboxOutcome` | none (a data holder) | What one run printed: its return code, its standard output and its standard error |
+| [`documentation/manual/sandbox/test_sandbox.py`](documentation/manual/sandbox/test_sandbox.py) | `TestManualSandbox` | the sandbox | The sample commit is made once on `main`, the sample has a `harness.yaml` an offline command reads, a run sees no setting of the caller that the sandbox drops, and the version is printed by the installed script |
+| [`documentation/manual/run/test_run.py`](documentation/manual/run/test_run.py) | `TestManualRun` | every command of every page | Every `console` block runs `hscaffold`, no `shell` block holds an `hscaffold` line (`ManualTranscript.shell_commands()`), and each command prints what its page shows |
+| [`documentation/manual/help/tree.py`](documentation/manual/help/tree.py) | `CommandTree` | none (a helper) | The commands and options of `hscaffold --help`, sorted by path, with the hidden ones left out |
+| [`documentation/manual/help/entry.py`](documentation/manual/help/entry.py) | `HelpEntry` | none (a data holder) | One command or group of the help, with its path and its options |
+| [`documentation/manual/help/test_tree.py`](documentation/manual/help/test_tree.py) | `TestCommandTree` | the tree | Every visible command and group is an entry, a hidden command is left out, and the help option is never listed |
+| [`documentation/manual/help/test_coverage.py`](documentation/manual/help/test_coverage.py) | `TestManualHelpCoverage` | every command and option of the help | Each command appears in the manual, and each option appears beside its command |
+
+### The user manual
+
+`documentation/manual/` checks the pages of `docs/manual/`, the chapters that tell a person how to install and use the
+engine ([REQ-T11-03](../../docs/specs/03-technical/t11-documentation/requirements/req-t11-03-user-manual.md)). A page
+shows a command as a `console` block: a line that starts with `$ hscaffold`, then the lines the command prints.
+
+1. **The transcript format.** A `console` fence holds `$ ` and a command, and the lines below it are its expected output,
+   up to the closing fence. A `shell` block or a fence inside another block is not a transcript. A line that starts with
+   another program than `hscaffold` is reported, so the manual never shows a command the tests cannot run.
+   [`ManualTranscript.shell_commands()`](documentation/manual/transcript/transcript.py) returns each line of a shell block
+   that starts with `hscaffold`, and `TestManualRun` requires that list to be empty, so a command is written as a
+   `console` transcript or as inline code.
+2. **The masks.** The output of a run and the expected output are compared after
+   [`OutputMask`](documentation/manual/mask/mask.py) has replaced the project folder by `<project>`, the home folder by
+   `<home>`, the installed version by `<version>`, a date-time or clock time by `<time>`, a date by `<date>` and a duration
+   by `<duration>`. It also reduces each log record of `conf/logger.yaml` to its level and its message, so that a log
+   line the page shows compares with the run. A mask changes nothing else, so an output that differs in a word still fails.
+3. **The sandbox.** [`ManualSandbox`](documentation/manual/sandbox/sandbox.py) creates a sample Git project with one
+   commit on `main`, a home folder of its own, a `harness.yaml` that names no AI coding tool and a plain Git host, and a
+   run of the installed `hscaffold` on it. The run drops the caller's `NO_PROXY`, `FORCE_COLOR`, the `GIT_DIR` family and
+   the `HSCAFFOLD_*` and `XDG_*` variables, and keeps the other variables of the caller. It sets its own `PATH`, which
+   holds the folder of Git alone, its home folder, `NO_COLOR`, `COLUMNS`, a stand-in `HSCAFFOLD_GITHUB_TOKEN`, a closed
+   local proxy for `HTTPS_PROXY` and `https_proxy`, and the author and committer of the commit. No AI coding tool is
+   reached, and no run reaches the network.
+4. **The help.** [`CommandTree`](documentation/manual/help/tree.py) reads the commands and options of `hscaffold --help`,
+   and [`TestManualHelpCoverage`](documentation/manual/help/test_coverage.py) fails for each command or option that the
+   manual does not name, beside its command.
+
+The rows of the file table above name each file. The pages are read by [`ManualPage`](documentation/manual/page/page.py),
+and the other chapter tests check the install channels, the credentials and the navigation of the site.
 
 ### The root README
 
@@ -188,20 +251,46 @@ tests/layout/
 ├── test_pytest_settings.py         # TestPytestSettings: tests are imported by path
 ├── test_repository_layout.py       # TestRepositoryLayout: the folders, packages, licence and topics
 ├── test_ruff_settings.py           # TestRuffSettings: the validators take cls without @classmethod
-└── documentation/
-    ├── conftest.py                 # built_site: the strict build of the site, once per session
-    ├── test_root_readme.py         # TestRootReadme: the shape of README.md
-    ├── test_site.py                # TestDocumentationSite: mkdocs.yml, the navigation and the build
-    └── technical/
-        ├── test_architecture.py    # TestTechnicalPages: the architecture, layout, configuration and coding rules pages
-        ├── test_interface.py       # TestInterfacePages: the interface pages against their abstract classes
-        ├── test_link.py            # TestTechnicalLinks: the links, paths and names of every technical page
-        ├── page/
-        │   ├── page.py             # TechnicalPage: reads one page, its title, headings, tables and links
-        │   └── test_page.py        # TestTechnicalPage: the reader, on small pages of its own
-        └── signature/
-            ├── signature.py        # InterfaceSignature: compares a page's signatures with the class in the code
-            └── test_signature.py   # TestInterfaceSignature: the comparison, on small classes of its own
+├── documentation/
+│   ├── conftest.py                 # built_site: the strict build of the site, once per session
+│   ├── test_root_readme.py         # TestRootReadme: the shape of README.md
+│   ├── test_site.py                # TestDocumentationSite: mkdocs.yml, the navigation and the build
+│   ├── manual/
+│   │   ├── test_chapter.py         # TestManualChapters: the pages of the manual, their titles, links and commands
+│   │   ├── test_credential.py      # TestManualCredentials: the pages that name a credential
+│   │   ├── test_install.py         # TestInstallPage: the channels and the check of the install
+│   │   ├── test_navigation.py      # TestManualNavigation: every page is in the navigation
+│   │   ├── help/
+│   │   │   ├── entry.py            # HelpEntry: one command or group of the help
+│   │   │   ├── test_coverage.py    # TestManualHelpCoverage: every command and option is in the manual
+│   │   │   ├── test_tree.py        # TestCommandTree: the commands and options of the help
+│   │   │   └── tree.py             # CommandTree: reads the commands and options of hscaffold --help
+│   │   ├── mask/
+│   │   │   ├── mask.py             # OutputMask: replaces the volatile parts of an output
+│   │   │   └── test_mask.py        # TestOutputMask: the masks, on small outputs of their own
+│   │   ├── page/
+│   │   │   ├── page.py             # ManualPage: reads one page, its title, sections, blocks and links
+│   │   │   └── test_page.py        # TestManualPage: the reader, on small pages of its own
+│   │   ├── run/
+│   │   │   └── test_run.py         # TestManualRun: each console command prints what its page shows
+│   │   ├── sandbox/
+│   │   │   ├── outcome.py          # SandboxOutcome: what one run printed
+│   │   │   ├── sandbox.py          # ManualSandbox: the sample project and the installed hscaffold run on it
+│   │   │   └── test_sandbox.py     # TestManualSandbox: the sandbox, on its own sample project
+│   │   └── transcript/
+│   │       ├── command.py          # TranscriptCommand: one command of a console block
+│   │       ├── test_transcript.py  # TestManualTranscript: the console blocks, on small pages of their own
+│   │       └── transcript.py       # ManualTranscript: reads the console blocks of one page
+│   └── technical/
+│       ├── test_architecture.py    # TestTechnicalPages: the architecture, layout, configuration and coding rules pages
+│       ├── test_interface.py       # TestInterfacePages: the interface pages against their abstract classes
+│       ├── test_link.py            # TestTechnicalLinks: the links, paths and names of every technical page
+│       ├── page/
+│       │   ├── page.py             # TechnicalPage: reads one page, its title, headings, tables and links
+│       │   └── test_page.py        # TestTechnicalPage: the reader, on small pages of its own
+│       └── signature/
+│           ├── signature.py        # InterfaceSignature: compares a page's signatures with the class in the code
+│           └── test_signature.py   # TestInterfaceSignature: the comparison, on small classes of its own
 ```
 
 ## ✅ Testing
@@ -210,11 +299,14 @@ tests/layout/
 uv run pytest tests/layout -n 2
 ```
 
+The user manual tests alone run with `uv run pytest tests/layout/documentation/manual -n 2`. The run test needs the
+installed `hscaffold` console script and Git, since it runs every command of the manual on a sample project.
+
 The technical documentation tests alone run with `uv run pytest tests/layout/documentation/technical -n 2`. They read
 the pages of `docs/technical/` and import the engine models that the interface pages name, so `uv sync` must have run.
 
-The site tests need `mkdocs` and `mkdocs-material`, which `uv sync` installs from the `dev` group. Nothing else is
-needed: no Git, no network.
+The site tests need `mkdocs` and `mkdocs-material`, which `uv sync` installs from the `dev` group.
+The other layout tests need neither Git nor the network.
 
 ## 📖 Related documentation
 

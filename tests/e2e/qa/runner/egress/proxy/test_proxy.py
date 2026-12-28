@@ -29,13 +29,6 @@ class TestEgressProxy:
         path.write_text("\n".join(entries) + "\n", encoding="utf-8")
         return EgressAllowlist(path)
 
-    def _closed_port(self) -> int:
-        probe = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        probe.bind(("127.0.0.1", 0))
-        port = probe.getsockname()[1]
-        probe.close()
-        return port
-
     def test_a_connect_to_an_allowed_host_reaches_the_stand_in(self, tmp_path: Path, stand_in: StandInServer) -> None:
         target = f"127.0.0.1:{stand_in.port}"
         allowlist = self._allowlist(tmp_path, [target])
@@ -84,13 +77,16 @@ class TestEgressProxy:
         )
 
     def test_an_allowed_but_closed_port_gets_a_bad_gateway(self, tmp_path: Path) -> None:
-        target = f"127.0.0.1:{self._closed_port()}"
-        allowlist = self._allowlist(tmp_path, [target])
+        # The port stays bound, never listening, until the proxy has answered: no other test can take it meanwhile.
+        with socket.socket() as held:
+            held.bind(("127.0.0.1", 0))
+            target = f"127.0.0.1:{held.getsockname()[1]}"
+            allowlist = self._allowlist(tmp_path, [target])
 
-        async def work(proxy: EgressProxy) -> Tuple[bytes, bytes]:
-            return await self._exchange(proxy, f"CONNECT {target} HTTP/1.1\r\nHost: {target}\r\n\r\n".encode())
+            async def work(proxy: EgressProxy) -> Tuple[bytes, bytes]:
+                return await self._exchange(proxy, f"CONNECT {target} HTTP/1.1\r\nHost: {target}\r\n\r\n".encode())
 
-        head, _ = asyncio.run(self._with_proxy(allowlist, work))
+            head, _ = asyncio.run(self._with_proxy(allowlist, work))
         assert head.startswith(b"HTTP/1.1 502")
 
     def test_closing_before_initialising_raises_nothing(self, tmp_path: Path) -> None:

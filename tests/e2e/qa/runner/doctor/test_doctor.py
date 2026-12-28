@@ -39,11 +39,6 @@ class TestQaDoctor:
         path.write_text("\n".join(["# the doctor's allowlist", *lines]) + "\n", encoding="utf-8")
         return path
 
-    def _closed_port(self) -> int:
-        with socket.socket() as probe:
-            probe.bind(("127.0.0.1", 0))
-            return int(probe.getsockname()[1])
-
     def _run(self, project: Path, allowlist: Path, search_path: str = "") -> ExitCode:
         return asyncio.run(QaDoctor(project, allowlist, search_path=search_path).doctor())
 
@@ -74,8 +69,11 @@ class TestQaDoctor:
 
     def test_an_allowlist_with_only_a_closed_port_fails(self, tmp_path: Path) -> None:
         project = self._project(tmp_path)
-        allowlist = self._allowlist(tmp_path, f"127.0.0.1:{self._closed_port()}")
-        assert self._run(project, allowlist) == ExitCode.FAILURE
+        # The port stays bound, never listening, until the doctor is done: no other test can take it meanwhile.
+        with socket.socket() as held:
+            held.bind(("127.0.0.1", 0))
+            allowlist = self._allowlist(tmp_path, f"127.0.0.1:{int(held.getsockname()[1])}")
+            assert self._run(project, allowlist) == ExitCode.FAILURE
 
     def test_an_empty_allowlist_fails(self, tmp_path: Path) -> None:
         project = self._project(tmp_path)

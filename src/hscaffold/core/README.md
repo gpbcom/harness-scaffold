@@ -99,7 +99,10 @@ flowchart TD
    returns `False`, with a warning, when it cannot remove it.
 7. **Git is called.** [`GitCommand`](git/command/command.py) is one `AsyncRunnable` per Git call: it starts
    `git -c core.quotepath=false <arguments>` with no standard input and `GIT_TERMINAL_PROMPT=0`, as a list of
-   arguments and never through a shell, and keeps the exit code and the raw output. `sub_command` names the first argument that is no option, for the logs and messages, `initialize()` only logs (nothing is acquired), `run()` starts Git and waits for it, and `close()` kills a process that still runs, safely when it never started. A missing Git or a timeout raises
+   arguments and never through a shell, and keeps the exit code and the raw output. Every call also gets `LC_ALL=C`
+   and `LANGUAGE=C`, which no variable given to it can change, so Git's messages are the English texts the code
+   recognises (the `fatal:` line `GitProcess` quotes, the failures the worktree retry matches) whatever the machine's
+   locale; Git reads file names as bytes, so a name with non-ASCII characters keeps its UTF-8 bytes. `sub_command` names the first argument that is no option, for the logs and messages, `initialize()` only logs (nothing is acquired), `run()` starts Git and waits for it, and `close()` kills a process that still runs, safely when it never started. A missing Git or a timeout raises
    [`SEGitError`](git/exception/git_errors.py), and a non-zero exit code raises nothing there. Its
    [factory](git/command/factory/factory.py), `GitCommandFactory`, builds it with `create()`, which takes the executable, arguments, folder and timeout it was given. [`GitProcess`](git/process/process.py)
    builds and executes one: `call` returns the output as text, `call_bytes` the raw bytes, and both raise `SEGitError`

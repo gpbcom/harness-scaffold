@@ -265,5 +265,8 @@ yet counts for the ticket of its arguments (`tests/harness/tickets/live_run/test
 repository and its tests run them in parallel: `tests/engine/orchestrator/worktree/test_worktree.py` (a
 `git worktree add` or `list` that a concurrent Git operation breaks is tried again, up to `GIT_ATTEMPTS` times, and
 the last failure quotes Git's `fatal:` line), `tests/core/git/process/test_process.py` (a Git failure quotes that line, never the
-progress line before it) and `tests/module/ticket/run/test_stand_in_worker.py` (the stand-in worker counts each key's
+progress line before it), `tests/core/git/command/test_command.py` (every Git call runs with `LC_ALL=C` and
+`LANGUAGE=C`, which neither the process's locale nor a given variable changes, so the texts the retry and that quote
+match are Git's English ones on a machine whose locale translates them, and a file name with non-ASCII characters
+keeps its UTF-8 bytes) and `tests/module/ticket/run/test_stand_in_worker.py` (the stand-in worker counts each key's
 runs exactly when many processes run it at once).

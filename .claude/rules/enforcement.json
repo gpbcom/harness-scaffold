@@ -1269,6 +1269,11 @@
    },
    {
     "kind": "test",
+    "path": "tests/core/git/command/test_command.py",
+    "what": "every Git call runs with LC_ALL=C and LANGUAGE=C, which neither the process's locale nor a given variable changes, so Git's messages are the English texts the worktree retry and GitProcess recognise, and a file name with non-ASCII characters keeps its UTF-8 bytes (L-193)"
+   },
+   {
+    "kind": "test",
     "path": "tests/module/ticket/run/test_stand_in_worker.py",
     "what": "the stand-in worker of the group-run tests counts each key's runs exactly when many processes run it at once (L-181)"
    },

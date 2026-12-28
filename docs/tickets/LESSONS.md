@@ -192,6 +192,7 @@ happened, so that each problem is closed once and never met twice
 | [L-190](#l-190) | 2026-12-25 | roadmap_gantt.py build wrote headings the icons check refuses | 🟢 Closed |
 | [L-191](#l-191) | 2026-12-24 | A run stopped by hand still read as running | 🟢 Closed |
 | [L-192](#l-192) | 2026-12-24 | Workers wrote into the coordinator's scratchpad | 🟢 Closed |
+| [L-193](#l-193) | 2026-12-28 | Git's messages were matched in English under any locale | 🟢 Closed |
 | [L-194](#l-194) | 2026-12-28 | A run resumed after a hand stop still read as stopped | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
@@ -2898,6 +2899,23 @@ happened, so that each problem is closed once and never met twice
   leaves out of the hand-off.
 - **Test:** `tests/harness/scratch_guard/test_scratch_guard.py`
 - **Rule:** [TKT-5](../../.claude/rules/tickets.md#tkt-5)
+
+### <a id="l-193"></a>L-193: Git's messages were matched in English under any locale
+
+- **Status:** 🟢 Closed
+- **Seen:** Coordinator review of L-181's fix (2026-12-28)
+- **What happened:** WorktreeFolder tries git worktree add and list again when Git's error output holds one of
+  GIT_TRANSIENT_ERRORS, lower-case English texts, and GitProcess quotes Git's fatal: or error: line, but GitCommand
+  started Git with the machine's locale, so on a machine whose locale translates Git's messages (LANG=fr_FR.UTF-8 with
+  Git's translations) neither would recognise them.
+- **Cause:** GitCommand._environment passed the process's locale variables through: only GIT_TERMINAL_PROMPT was fixed,
+  so LANG, LC_ALL, LC_MESSAGES and LANGUAGE chose the language of Git's messages and of the system errors it quotes.
+- **Fix:** GitCommand gives every Git call FIXED_ENVIRONMENT, GIT_TERMINAL_PROMPT=0, LC_ALL=C and LANGUAGE=C, over the
+  process's variables and the given ones, so Git's messages and the system errors it quotes are untranslated whatever
+  the locale. LC_ALL wins over every other locale variable and C exists on every system; Git reads file names as bytes,
+  so a name with non-ASCII characters keeps its UTF-8 bytes.
+- **Test:** `tests/core/git/command/test_command.py`
+- **Rule:** [TKT-16](../../.claude/rules/tickets.md#tkt-16)
 
 ### <a id="l-194"></a>L-194: A run resumed after a hand stop still read as stopped
 

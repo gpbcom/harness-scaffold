@@ -4,6 +4,11 @@ Harness-Scaffold sets up, and keeps up to date, the whole AI-agent harness of a 
 its tickets run by parallel agents, its board and its release. It is one command line, `hscaffold`, and one Python
 package, and the [repository](https://github.com/gpbcom/harness-scaffold) holds its source.
 
+This is the documentation of Harness-Scaffold 1.0.0.
+
+The engine is compared with BMAD and OpenSpec in the [head-to-head](head-to-head/result.md), which lists every criterion
+it does not strictly win as a gap.
+
 This site has three parts. Start with the one that matches your task.
 
 ```mermaid

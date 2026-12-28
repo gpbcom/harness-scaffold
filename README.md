@@ -152,7 +152,7 @@ hscaffold --version
 The output today:
 
 ```text
-hscaffold 0.1.0.dev0
+hscaffold 1.0.0
 ```
 
 Then set up a project, from its folder, with `hscaffold init`:
@@ -245,6 +245,9 @@ uv run pytest -n 2 tests/harness tests/ci
 The [documentation site](https://gpbcom.github.io/harness-scaffold/) is built from `docs/` by `mkdocs.yml` at the
 root (D18), and it is published at each release
 ([REQ-T11-02](docs/specs/03-technical/t11-documentation/requirements/req-t11-02-documentation-site-published-at-each-release.md)).
+The site also publishes the head-to-head result with BMAD and OpenSpec, in its Head-to-head section
+([REQ-T11-06](docs/specs/03-technical/t11-documentation/requirements/req-t11-06-the-head-to-head-against-bmad-and-openspec.md)),
+which lists every criterion the engine does not strictly win as a gap.
 
 ## 🤝 Contributing
 

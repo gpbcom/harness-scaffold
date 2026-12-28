@@ -1,6 +1,6 @@
 [project]
 name = "harness-scaffold"
-version = "0.1.0.dev0"
+version = "1.0.0"
 description = "Battle-tested AI-agent harness and full SDLC for spec-driven development, used to build SimpleERP: requirements interview, specifications, rules, tickets run by parallel agents, review, board, GitFlow, release and a QA fleet, for Claude Code, Codex, Gemini CLI and Cursor, in any language and on any Git host."
 readme = "README.md"
 license = "Apache-2.0"

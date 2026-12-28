@@ -22,7 +22,9 @@ jobs:
   # The legs this run builds on. GitHub's hosted macOS runners are scarce, and a job that waits for one is often
   # cancelled before it starts ("not acquired by Runner of type hosted"). A pull request builds on macOS only when it
   # changes packaging/ or one of the two packaging workflows, comes from a release or a hotfix, goes to master or is
-  # labelled `full-matrix`. A push to develop or master and a run by hand always build on macOS.
+  # labelled `full-matrix`. A push to develop or master and a run by hand always build on macOS. A pull request that
+  # is not a release's, a hotfix's or one to master builds on the Intel runner `macos-15-intel`, since the arm64 pool
+  # of `macos-latest` is the one GitHub runs short of; the others keep `macos-latest`, which builds the arm64 binary.
   scope:
     name: "Homebrew · scope"
     # D42: the 1-core runner, at a third of the 2-core's price, is enough for a git diff.
@@ -39,16 +41,21 @@ jobs:
         id: "scope"
         env:
           SYSTEMS: '["ubuntu-latest", "macos-latest"]'
+          # The Intel macOS runner of a pull request: the arm64 pool of macos-latest is the scarce one.
+          INTEL: "macos-15-intel"
           EVENT: "${{ github.event_name }}"
           HEAD_REF: "${{ github.head_ref || github.ref_name }}"
           BASE_REF: "${{ github.base_ref }}"
           LABELS: "${{ join(github.event.pull_request.labels.*.name, ' ') }}"
         run: |
           macos=true
+          release=true
           if [ "$EVENT" = pull_request ]; then
             macos=false
-            case "$HEAD_REF" in release/*|hotfix/*) macos=true ;; esac
-            [ "$BASE_REF" != master ] || macos=true
+            release=false
+            case "$HEAD_REF" in release/*|hotfix/*) release=true ;; esac
+            [ "$BASE_REF" != master ] || release=true
+            [ "$release" = false ] || macos=true
             case " $LABELS " in *" full-matrix "*) macos=true ;; esac
             files=$(git diff --name-only HEAD^1 HEAD)
             while IFS= read -r file; do
@@ -57,8 +64,10 @@ jobs:
               esac
             done <<< "$files"
           fi
-          if [ "$macos" = true ]; then
+          if [ "$macos" = true ] && [ "$release" = true ]; then
             systems=$(jq -c . <<< "$SYSTEMS")
+          elif [ "$macos" = true ]; then
+            systems=$(jq -c --arg intel "$INTEL" 'map(if . == "macos-latest" then $intel else . end)' <<< "$SYSTEMS")
           else
             systems=$(jq -c 'map(select(. != "macos-latest"))' <<< "$SYSTEMS")
           fi
@@ -66,7 +75,7 @@ jobs:
             echo "macos=$macos"
             echo "systems=$systems"
           } >> "$GITHUB_OUTPUT"
-          echo "Scope of $EVENT on $HEAD_REF: macOS $macos, systems $systems."
+          echo "Scope of $EVENT on $HEAD_REF: macOS $macos, release $release, systems $systems."
 
   # Freezes the engine and packs the archive on Linux and, as the scope says, macOS, then writes the formula into a
   # throw-away local tap, installs it, tests and audits it. It publishes and signs nothing.

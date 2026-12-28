@@ -287,6 +287,11 @@ and a run by hand get the whole list. A pull request loses `macos-latest` unless
 names a file under `packaging/`, `package-binaries.yml` or `package-homebrew.yml`, its head is `release/*` or
 `hotfix/*`, its base is `master`, or it is labelled `full-matrix`.
 
+A pull request whose head is neither `release/*` nor `hotfix/*` and whose base is not `master` runs its macOS leg on
+`INTEL` (`macos-15-intel`) instead of `macos-latest`: GitHub's arm64 macOS pool is the scarce one, and its jobs were
+cancelled unstarted ("not acquired by Runner of type hosted"). A release, a hotfix, a pull request to `master`, a push
+and a run by hand keep `macos-latest`, which builds the arm64 binary that is shipped.
+
 `binary` waits for `scope` and runs on each of its `systems` (`fail-fast: false`, 30 minutes), Python 3.11, with
 `astral-sh/setup-uv@v6` and its cache. Its triggers are a `pull_request`, a `push` to `develop` or `master`, and a
 `workflow_dispatch`, and each of the first two runs only when a change touches `packaging/**`, `src/**`,

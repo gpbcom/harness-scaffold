@@ -497,15 +497,20 @@ function earlierWorkOf(reply, cause) {
 function failedResult(cause) {
   return { status: 'failed', worktree: '', files_changed: [], checks: [], assumptions: [], decisions: [], blocked_by: [], note: `ended without its result twice (${cause})` }
 }
+// L-195: the worktree a worker or worktree fixer names in its result, kept for the check of a claim it makes.
+function treeKept(t, result) {
+  workerTrees.set(t.id, result && typeof result.worktree === 'string' ? result.worktree : '')
+  return result
+}
 // Runs one worker or worktree fixer; at most one retry for having no result. Returns { result, cause }.
 async function askOnce(t, prompt, options, retryLabel) {
   const first = await agent(prompt(''), options)
   const cause = endCauseOf(first)
-  if (!cause) return { result: first, cause }
+  if (!cause) return { result: treeKept(t, first), cause }
   log(`${t.id} ended without its result (${cause}): retried once with its earlier work (REQ-T06-11)`)
   note(`${t.id} ended without its result (${cause}): retried once with its earlier work`, 'workflow', '🔄')
   const second = await agent(prompt(earlierWorkOf(first, cause)), { ...options, label: retryLabel })
-  if (!endCauseOf(second)) return { result: second, cause }
+  if (!endCauseOf(second)) return { result: treeKept(t, second), cause }
   log(`${t.id} ended without its result twice (${cause}): failed, never read as a pass (REQ-T06-11)`)
   note(`${t.id} ended without its result twice (${cause}): failed`, 'workflow', '❌')
   return { result: failedResult(cause), cause }
@@ -626,10 +631,21 @@ function heldNote(label, u) {
 // could not relay: it answered exit_code -1 without the closing marks, and runSteps asked the same command again, many
 // minutes each, until the run was stopped by hand. A claim is now asked once (attempts: 1): a runner that gives no
 // exit code leaves the claim not disproved, the file goes to adopt as before, and the same command is never run again.
+// TKT-19, L-195 (T5.27, 2026-12-28): a check that passes in the home ran without the blocked task's change, so it could
+// never confirm a claim on a test the change itself makes fail. K16 added parity.md to the mkdocs navigation, as its
+// brief asked, and named test_site.py, whose fixed TECHNICAL_PAGES list lacked the page: the test passed in the home,
+// the claim was taken for disproved, K16 was retried with the same brief, blocked again, and the run stopped. Now a
+// check that passes in the home runs again in the blocked task's own worktree, which holds its change (test -d first,
+// in the same runner step). One that fails there confirms the claim (🔎): the file goes to adopt, which gives it to the
+// task or refuses it and stops the run for the plan change naming it, never a retry with the same brief. One that
+// passes there too still disproves the claim; so does a task whose worktree is gone or unnamed, which holds no change.
+// A check with the change whose runner gives no exit code is asked once and leaves the claim not disproved (L-185).
 const disproved = new Set()
 const handedOff = new Set()
 const claimNotes = new Map()
 const unanswered = new Set()
+const workerTrees = new Map()
+const confirmedClaims = new Set()
 function claimTarget(p) {
   if (/(^|\/)test_[^/]*\.py$/.test(p)) return true
   if (namesAFile(p)) return false
@@ -652,6 +668,15 @@ function claimRunsOf(u) {
 function claimCommandOf(u) {
   return `uv run pytest ${claimRunsOf(u).map(r => JSON.stringify(r)).join(' ')} -q -n 2`
 }
+// L-195: the worktree of the task's last result, which holds its change, or '' when it named none.
+function claimTreeOf(u) {
+  const tree = String(workerTrees.get(u.task) || '')
+  return tree.startsWith('/') ? tree : ''
+}
+// L-195: the same check, run in the blocked task's worktree, with its change.
+function changeCommandOf(u) {
+  return `uv run --directory ${JSON.stringify(claimTreeOf(u))} pytest ${claimRunsOf(u).map(r => JSON.stringify(r)).join(' ')} -q -n 2`
+}
 // The note the task's next prompt carries, once: added by runTasks and runFixers.
 function claimNoteFor(task) {
   const text = claimNotes.get(task.id) || ''
@@ -659,39 +684,75 @@ function claimNoteFor(task) {
   return text
 }
 async function disprovedClaims(stuck, label) {
-  const asked = stuck.filter(u => !handedOff.has(claimKey(u)) && !disproved.has(claimKey(u)) && namesAFile(u.file) && claimRunsOf(u).length &&
-    !unanswered.has(claimCommandOf(u)))
+  const asked = stuck.filter(u => !handedOff.has(claimKey(u)) && !disproved.has(claimKey(u)) && !confirmedClaims.has(claimKey(u)) && namesAFile(u.file) && claimRunsOf(u).length &&
+    !unanswered.has(claimCommandOf(u)) && !(claimTreeOf(u) && unanswered.has(changeCommandOf(u))))
   if (!asked.length) return []
   const files = [...new Set(asked.map(u => u.file))]
   const checks = [...new Set(asked.map(claimCommandOf))]
+  const trees = [...new Set(asked.map(claimTreeOf).filter(Boolean))]
+  const changes = [...new Set(asked.filter(u => claimTreeOf(u)).map(changeCommandOf))]
+  const changeOf = c => asked.find(u => claimTreeOf(u) && changeCommandOf(u) === c)
   const steps = [
     { name: 'unchanged', command: `python3 .claude/scripts/tickets/ticket_tree.py unchanged --ticket ${ID} ${files.map(f => `--path ${JSON.stringify(f)}`).join(' ')}` },
     ...checks.map((command, i) => ({ name: `claim${i}`, command, when: ['unchanged'] })),
+    ...trees.map((tree, i) => ({ name: `tree${i}`, command: `test -d ${JSON.stringify(tree)}` })),
+    ...changes.map((command, i) => {
+      const u = changeOf(command)
+      return { name: `change${i}`, command, when: ['unchanged', `claim${checks.indexOf(claimCommandOf(u))}`, `tree${trees.indexOf(claimTreeOf(u))}`] }
+    }),
   ]
   const ran = await runSteps(HOME, steps, { phase: label, label: `blocker claims ${label}`, attempts: 1 })
+  const exitOf = name => (ran && ran[name] ? ran[name].exit_code : null)
   const answered = c => ran && ran.unchanged && (ran.unchanged.exit_code !== 0 ||
     Number.isInteger(ran[`claim${checks.indexOf(c)}`].exit_code))
-  for (const c of checks.filter(x => !answered(x))) {
+  // L-195: a check with the change is answered when its guards skipped it, or when it gave its exit code.
+  const changeAnswered = c => {
+    if (!ran || !ran.unchanged) return false
+    const step = steps.find(s => s.command === c && s.name.startsWith('change'))
+    return step.when.some(n => Number.isInteger(exitOf(n)) && exitOf(n) !== 0) || Number.isInteger(exitOf(step.name))
+  }
+  for (const c of [...checks.filter(x => !answered(x)), ...changes.filter(x => !changeAnswered(x))]) {
     unanswered.add(c)
     log(`${label}: the runner gave no exit code for the blocker claims step ${c} (${silenceText(RUNNER_SILENCES[`blocker claims ${label}`])}): ` +
       `the claim is not disproved and is not asked again (TKT-7, TKT-19)`)
   }
   const printed = ran && ran.unchanged ? jsonOf(ran.unchanged.output) : null
   const same = new Set(printed && Array.isArray(printed.unchanged) ? printed.unchanged.map(String) : [])
-  const passing = new Set(checks.filter((c, i) => ran && ran[`claim${i}`] && ran[`claim${i}`].exit_code === 0))
-  const found = asked.filter(u => same.has(u.file) && passing.has(claimCommandOf(u)))
+  const passing = new Set(checks.filter((c, i) => exitOf(`claim${i}`) === 0))
+  // L-195: what the check gives with the task's change: 'fails', 'passes', 'none' (no worktree holds a change) or
+  // 'unknown' (the runner gave no exit code).
+  const withChange = u => {
+    const tree = claimTreeOf(u)
+    if (!tree) return 'none'
+    const t = exitOf(`tree${trees.indexOf(tree)}`)
+    if (Number.isInteger(t) && t !== 0) return 'none'
+    const c = changeCommandOf(u)
+    if (unanswered.has(c)) return 'unknown'
+    const e = exitOf(`change${changes.indexOf(c)}`)
+    return e === 0 ? 'passes' : Number.isInteger(e) ? 'fails' : 'unknown'
+  }
+  const homePasses = u => same.has(u.file) && passing.has(claimCommandOf(u))
+  const confirmed = asked.filter(u => homePasses(u) && withChange(u) === 'fails')
+  const found = asked.filter(u => homePasses(u) && ['passes', 'none'].includes(withChange(u)))
   for (const u of found) {
     disproved.add(claimKey(u))
     const check = claimCommandOf(u)
+    const where = withChange(u) === 'passes' ? `passes in the ticket's home and in your own worktree, with your change` : `passes in the ticket's home`
     claimNotes.set(u.task, [claimNotes.get(u.task), `You named ${u.file} in blocked_by, but ${u.file} is unchanged from the ticket's base ` +
-      `(HEAD of its home), no hand-off of this ticket changed it, and the check your problem names, ${check}, passes in the ticket's home: ` +
+      `(HEAD of its home), no hand-off of this ticket changed it, and the check your problem names, ${check}, ${where}: ` +
       `the failure you saw is in your own files. Find it there and finish your work. Name ${u.file} in blocked_by again only if your own work ` +
       `needs a change to it, saying exactly what to change and why (TKT-19).`].filter(Boolean).join('\n'))
     note(`${label}: ${u.file} blocks ${u.task}, but ${u.file} is unchanged from the ticket's base and ${check} passes in its home: ` +
       `not given, ${u.task} retried once (TKT-19)`, 'workflow', '🔎')
   }
-  for (const u of asked.filter(x => !found.includes(x))) {
-    log(`${label}: ${u.file} blocks ${u.task}, and ${same.has(u.file) ? 'the check its problem names fails in the home' : 'the ticket changed it'}: the claim stands (TKT-19)`)
+  for (const u of confirmed) {
+    confirmedClaims.add(claimKey(u))
+    note(`${label}: ${u.file} blocks ${u.task}, and ${claimCommandOf(u)} passes in its home but fails with the change of ${u.task} ` +
+      `in its worktree: claim confirmed (TKT-19)`, 'workflow', '🔎')
+  }
+  for (const u of asked.filter(x => !found.includes(x) && !confirmed.includes(x))) {
+    log(`${label}: ${u.file} blocks ${u.task}, and ${!same.has(u.file) ? 'the ticket changed it' : !passing.has(claimCommandOf(u))
+      ? 'the check its problem names fails in the home' : 'its check with the change gave no exit code'}: the claim stands (TKT-19)`)
   }
   return found
 }

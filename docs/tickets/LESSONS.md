@@ -192,6 +192,7 @@ happened, so that each problem is closed once and never met twice
 | [L-190](#l-190) | 2026-12-25 | roadmap_gantt.py build wrote headings the icons check refuses | 🟢 Closed |
 | [L-191](#l-191) | 2026-12-24 | A run stopped by hand still read as running | 🟢 Closed |
 | [L-192](#l-192) | 2026-12-24 | Workers wrote into the coordinator's scratchpad | 🟢 Closed |
+| [L-195](#l-195) | 2026-12-28 | A blocker claim was checked without the change that made its test fail | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -2897,3 +2898,23 @@ happened, so that each problem is closed once and never met twice
   leaves out of the hand-off.
 - **Test:** `tests/harness/scratch_guard/test_scratch_guard.py`
 - **Rule:** [TKT-5](../../.claude/rules/tickets.md#tkt-5)
+
+### <a id="l-195"></a>L-195: A blocker claim was checked without the change that made its test fail
+
+- **Status:** 🟢 Closed
+- **Seen:** T5.27, K16 of run wf_a895626e-276 (2026-12-28)
+- **What happened:** K16 (doc-writer) added docs/technical/parity.md to the mkdocs navigation, as its brief asked, and
+  was blocked by tests/layout/documentation/test_site.py, whose fixed TECHNICAL_PAGES list lacked the page. The blocker
+  claim step found the test unchanged from the ticket's base and its test passing in the ticket's home, so the claim was
+  taken for disproved: K16 was retried with the same brief, blocked again, and the run stopped with "K16 not done after
+  one retry".
+- **Cause:** disprovedClaims ran the named test only in the ticket's home, which holds no pending hand-off: a test that
+  passes without the blocked task's change and fails with it, the very case of a test that must follow the change, could
+  never confirm a claim.
+- **Fix:** Once the named check passes in the home, disprovedClaims runs it again in the blocked task's own worktree,
+  which holds its change (test -d <worktree>, then uv run --directory <worktree> pytest <test> -q -n 2, in the same
+  runner step, asked once). A check that fails there confirms the claim with a 🔎 event and the file goes to adopt, which
+  gives it to the task or refuses it and stops the run for the plan change naming it, never a retry with the same brief;
+  one that passes there too, or a task whose worktree is gone or unnamed, disproves it as before.
+- **Test:** `tests/harness/workflows/claims/test_checked_with_the_change.py`
+- **Rule:** [TKT-19](../../.claude/rules/tickets.md#tkt-19)

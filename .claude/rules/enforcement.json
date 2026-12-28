@@ -1575,6 +1575,11 @@
    },
    {
     "kind": "test",
+    "path": "tests/harness/workflows/claims/test_checked_with_the_change.py",
+    "what": "a blocker claim whose check passes in the home runs again in the blocked task's worktree, with its change: one that fails there is confirmed and goes to adopt (given, or a stop for the plan change naming the file, without a retry), one that passes there too or a task with no worktree is disproved as before, and a check with the change is asked once (L-195)"
+   },
+   {
+    "kind": "test",
     "path": "tests/harness/ticket_tree/unchanged/test_ticket_tree_unchanged.py",
     "what": "ticket_tree.py unchanged never takes for unchanged a file changed in the home, not in HEAD, integrated for the ticket or in a pending hand-off (L-135)"
    },

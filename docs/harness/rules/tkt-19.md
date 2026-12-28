@@ -115,7 +115,13 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   (`tests/<suite>/<folder>`) or the convention suite, never `tests/` or another whole suite, and is asked once**
   (L-185): a runner that gives no exit code leaves the claim not disproved, the file goes to `adopt`, and the same
   command is not run again. In T5.26 a problem naming `tests/` ran the whole suite, whose output the runner could not
-  relay, three times.
+  relay, three times. **A check that passes in the home runs again with the blocked task's change** (L-195), in the
+  worktree its result names (`test -d <worktree>`, then `uv run --directory <worktree> pytest <test path> -q -n 2`, in
+  the same runner step): one that fails there confirms the claim, with a 🔎 event, and the file goes to `adopt`, which
+  gives it to the task or refuses it and stops the run for the plan change naming it, never a retry with the same
+  brief; one that passes there too, or a task whose worktree is gone or unnamed (it holds no change), disproves it as
+  above. In T5.27 K16 added a page to the mkdocs navigation and named `test_site.py`, whose fixed page list lacked it:
+  the test passed without the change, so the claim was taken for disproved and the run stopped after a useless retry.
 - **`adopt` never gives a file `develop` already changed, nor a file that is no test to a test-writer** (TKT-16,
   TKT-4): the first is refused with `behind` true and stops the run for `ticket_tree.py refresh` (L-186), the second
   with `tests_only` true and stops it for the plan change that gives it to a coding task (L-187).
@@ -273,6 +279,11 @@ or when a changed file, a failing check, a problem naming no check or a file nam
 given as before; and `tests/harness/ticket_tree/unchanged/test_ticket_tree_unchanged.py` when `ticket_tree.py
 unchanged` takes for unchanged a file changed in the home, not in `HEAD`, integrated for the ticket or in a pending
 hand-off (L-135).
+`tests/harness/workflows/claims/test_checked_with_the_change.py` fails when a claim whose check passes in the home is
+not run again in the blocked task's worktree, when one that fails there is taken for disproved instead of going to
+`adopt` (given, or a stop for the plan change naming it, without a retry), when one that passes there too, or a task
+with no worktree, no longer disproves the claim, or when a check with the change whose runner gives no exit code is
+asked again (L-195).
 `tests/harness/ticket_tree/fixer_files/test_ticket_tree_adopt.py` also fails when `adopt` gives a file named by its
 absolute path in a worker worktree, under the home or another checkout, or by a path under `.claude/worktrees/<name>/`,
 under any path but its repository

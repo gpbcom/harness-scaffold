@@ -1286,6 +1286,11 @@
     "kind": "test",
     "path": "tests/harness/workflows/adoption/test_refused_adoptions.py",
     "what": "a blocking file develop already changed stops the run for ticket_tree.py refresh, with no plan change (L-186)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/tickets/start_rule/test_start_rule_precise_areas.py",
+    "what": "a ticket's area written as paths is locked as written, no wider (D48): a file at the repository root locks that file only, a folder overlaps the paths below it, a word or a root folder outside the layout still locks every area (L-196)"
    }
   ],
   "TKT-17": [

@@ -142,3 +142,39 @@ class TestGitCommand:
         )
         asyncio.run(command.execute())
         assert command.stdout.strip() == b"given"
+
+    def test_git_messages_stay_untranslated_whatever_locale_the_environment_asks_for(
+        self, sample_repository: Path
+    ) -> None:
+        command = self._with_environment(
+            ["-c", "alias.locale=!printenv LC_ALL LANGUAGE", "locale"],
+            sample_repository,
+            {"LANG": "fr_FR.UTF-8", "LC_ALL": "fr_FR.UTF-8", "LC_MESSAGES": "fr_FR.UTF-8", "LANGUAGE": "fr"},
+        )
+        asyncio.run(command.execute())
+        assert command.stdout.split() == [b"C", b"C"]
+
+    def test_git_messages_stay_untranslated_under_a_french_process_locale(
+        self, sample_repository: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        for name, value in (("LANG", "fr_FR.UTF-8"), ("LC_ALL", "fr_FR.UTF-8"), ("LANGUAGE", "fr")):
+            monkeypatch.setenv(name, value)
+        shown = self._command(["-c", "alias.locale=!printenv LC_ALL LANGUAGE", "locale"], sample_repository)
+        asyncio.run(shown.execute())
+        failed = self._command(["add", "no-such-file-xyz"], sample_repository)
+        asyncio.run(failed.execute())
+        assert shown.stdout.split() == [b"C", b"C"]
+        assert failed.stderr.startswith(b"fatal: pathspec 'no-such-file-xyz' did not match any files")
+
+    def test_a_path_with_non_ascii_characters_keeps_its_utf8_bytes(self, sample_repository: Path) -> None:
+        name = "caf\u00e9-\u00e9t\u00e9.txt"
+        (sample_repository / name).write_text("x\n", encoding="utf-8")
+        added = self._command(["add", name], sample_repository)
+        asyncio.run(added.execute())
+        listed = self._command(["ls-files", name], sample_repository)
+        asyncio.run(listed.execute())
+        missing = self._command(["add", f"no-{name}"], sample_repository)
+        asyncio.run(missing.execute())
+        assert added.exit_code == 0
+        assert listed.stdout == f"{name}\n".encode()
+        assert f"pathspec 'no-{name}' did not match".encode() in missing.stderr

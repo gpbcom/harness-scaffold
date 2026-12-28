@@ -18,6 +18,8 @@ class GitCommand(AsyncRunnable):
 
     Attributes:
         ACTION (ClassVar[str]): The action every failure suggests.
+        FIXED_ENVIRONMENT (ClassVar[Dict[str, str]]): The variables every invocation gets, over the process's and the
+            given ones: no prompt, and Git's messages untranslated.
         executable (str): The Git executable to run.
         arguments (List[str]): The arguments given to Git, after ``-c core.quotepath=false``.
         cwd (Path): The folder Git runs in.
@@ -32,11 +34,18 @@ class GitCommand(AsyncRunnable):
     Notes:
         - ``run()`` starts ``<executable> -c core.quotepath=false <arguments>`` with ``GIT_TERMINAL_PROMPT=0`` in its
           environment and no standard input, so Git never prompts.
+        - **Git's messages are never translated:** ``LC_ALL=C`` and ``LANGUAGE=C`` are set for every invocation, so its
+          ``fatal:`` and ``error:`` lines and the system errors it quotes are the English texts that ``GitProcess``
+          and the retry of ``WorktreeFolder`` (``GIT_TRANSIENT_ERRORS``) recognise, whatever the machine's locale.
+        - ``LC_ALL=C`` is chosen over ``LC_MESSAGES=C`` because ``LC_ALL`` wins over every other locale variable, the
+          one a person may have set included, and the ``C`` locale exists on every system. Git reads and writes file
+          names as bytes, so a name with non-ASCII characters keeps its UTF-8 bytes.
         - A non-zero exit code raises nothing: the caller reads ``exit_code``, ``stdout`` and ``stderr``.
         - ``close()`` kills the process if it still runs, as after a timeout, and is safe when it never started.
     """
 
     ACTION: ClassVar[str] = "Check that Git is installed and that the folder is a repository, then run it again."
+    FIXED_ENVIRONMENT: ClassVar[Dict[str, str]] = {"GIT_TERMINAL_PROMPT": "0", "LC_ALL": "C", "LANGUAGE": "C"}
 
     def __init__(
         self,
@@ -54,8 +63,8 @@ class GitCommand(AsyncRunnable):
             arguments (List[str]): The arguments given to Git.
             cwd (Path): The folder Git runs in.
             timeout_s (int): The time the invocation may take, in seconds.
-            environment (Optional[Dict[str, str]]): Extra variables for Git, which win over those of the process.
-                Copied, so a later change by the caller has no effect.
+            environment (Optional[Dict[str, str]]): Extra variables for Git, which win over those of the process
+                but not over ``FIXED_ENVIRONMENT``. Copied, so a later change by the caller has no effect.
             logger (Optional[Logger]): Logger to use. A logger named after the module is created when omitted.
         """
         super().__init__()
@@ -75,13 +84,13 @@ class GitCommand(AsyncRunnable):
     ############################
 
     def _environment(self) -> Dict[str, str]:
-        """Return the process environment with the Git prompt turned off.
+        """Return the process environment with the Git prompt turned off and Git's messages untranslated.
 
         Returns:
-            Dict[str, str]: The environment of this process, then the given variables, then
-            ``GIT_TERMINAL_PROMPT=0``, which no given variable can change.
+            Dict[str, str]: The environment of this process, then the given variables, then ``FIXED_ENVIRONMENT``
+            (``GIT_TERMINAL_PROMPT=0``, ``LC_ALL=C`` and ``LANGUAGE=C``), which no given variable can change.
         """
-        return {**os.environ, **self.environment, "GIT_TERMINAL_PROMPT": "0"}
+        return {**os.environ, **self.environment, **self.FIXED_ENVIRONMENT}
 
     ############################
     # Publicly Exposed Methods #

@@ -8,6 +8,7 @@ from typing import ClassVar, List, Tuple, Type
 
 # Third-party imports
 import yaml
+from pathspec.gitignore import GitIgnoreSpec
 from pydantic import JsonValue
 
 Built = Tuple[subprocess.CompletedProcess[str], Path]
@@ -43,7 +44,8 @@ class TestDocumentationSite:
         "technical/guides/pack.md",
         "technical/guides/adapter.md",
     ]
-    SECTIONS: ClassVar[List[str]] = ["Home", "User manual", "Technical documentation"]
+    HEAD_TO_HEAD_PAGES: ClassVar[List[str]] = ["head-to-head/result.md"]
+    SECTIONS: ClassVar[List[str]] = ["Home", "User manual", "Technical documentation", "Head-to-head"]
 
     def _env(self, reader: yaml.SafeLoader, node: yaml.Node) -> JsonValue:
         assert isinstance(node, yaml.SequenceNode)
@@ -142,6 +144,7 @@ class TestDocumentationSite:
             for path in (self.ROOT / "docs" / "technical" / "adapters").glob("*.md")
         )
         assert self._paths(nav[2]) == ["technical/index.md", *self.TECHNICAL_PAGES, *adapters]
+        assert self._paths(nav[3]) == self.HEAD_TO_HEAD_PAGES
 
     def test_every_navigation_page_exists_and_starts_with_a_title(self) -> None:
         for path in self._paths(self._nav()):
@@ -169,6 +172,27 @@ class TestDocumentationSite:
         assert site.is_dir()
         assert not (site / "specs").exists()
         assert not (site / "tickets").exists()
+
+    def test_the_head_to_head_result_is_not_excluded(self) -> None:
+        excluded = self._get("exclude_docs")
+        assert isinstance(excluded, str)
+        matching = [
+            line
+            for line in excluded.splitlines()
+            if GitIgnoreSpec.from_lines([line]).match_file(self.HEAD_TO_HEAD_PAGES[0])
+        ]
+        assert matching == []
+
+    def test_the_head_to_head_result_is_built_and_its_method_readme_is_not(self, built_site: Built) -> None:
+        _, site = built_site
+        assert (site / "head-to-head" / "result" / "index.html").is_file()
+        assert not (site / "head-to-head" / "index.html").exists()
+
+    def test_the_home_page_names_the_project_version(self) -> None:
+        with open(self.ROOT / "pyproject.toml", "rb") as handle:
+            version = tomllib.load(handle)["project"]["version"]
+        with open(self.ROOT / "docs" / "index.md", encoding="utf-8") as handle:
+            assert f"Harness-Scaffold {version}" in handle.read()
 
     def test_the_logo_of_the_site_is_the_logo_mark(self, built_site: Built) -> None:
         _, site = built_site

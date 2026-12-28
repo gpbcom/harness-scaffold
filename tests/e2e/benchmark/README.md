@@ -53,7 +53,7 @@ has its own tests beside it:
 | `spread/` | How a measure that depends on a model spreads over repeated runs |
 | `score/` | The re-scored matrix, its rows and its gaps |
 | `page/` | The result written as a Markdown page |
-| `claim/` | The check that no page claims to beat a contender without a result showing it |
+| `claim/` | The check that no page, nor the root `CHANGELOG.md`, claims to beat a contender without a result showing it |
 | `install/` | The engine built into a wheel and installed into an environment of its own |
 | `run/` | The orchestration of all of the above |
 
@@ -71,7 +71,8 @@ has its own tests beside it:
 - **Community and maturity are tracked, never scored.** They sit beside the result as items of the catalogue, so they
   cannot change a score ([D46](../../../docs/specs/06-decisions/vision/d46-scope-of-v2-and-the-head-to-head.md)).
 - **A claim needs a result.** A page of the repository that says a contender is beaten on a criterion must name a
-  criterion the result shows the subject winning. The check reads every page outside the specifications and the tickets.
+  criterion the result shows the subject winning. The check reads every page outside the specifications and the tickets, and
+  the root `CHANGELOG.md`, the changelog of a release (`ClaimCheck.ROOT_PAGES`).
 - **Nothing in the engine changes.** The head-to-head reads its own section of `app.yaml`, and the engine's behaviour
   stays as it is ([D47](../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
 
@@ -89,14 +90,14 @@ flowchart LR
     measures --> score[HeadToHeadScore]
     spread --> page[ResultPage]
     score --> page
-    page --> claim[ClaimCheck over the pages]
+    page --> claim[ClaimCheck over the pages and CHANGELOG.md]
 ```
 
 The run takes each sample copy, runs the steps of each contender in it, and reads what they cost from the usage log of the
 wrapper. A stand-in agent answers in its place in CI, so that the harness is checked without a paid call. The
 measures of each contender and sample go to the score, which ranks the contenders on each criterion, and to the
 spread, which summarises the runs that repeat a model measure. The page writes the matrix, the gaps and the spreads, and
-the claim check reads the documentation for any sentence the result does not support.
+the claim check reads the documentation and the root changelog for any sentence the result does not support.
 
 The two samples are stored as `.txt` files. They are copied, not imported, so that the repository's own tests and linters
 do not run the tests of a sample project. The copy is a Git repository of one commit.

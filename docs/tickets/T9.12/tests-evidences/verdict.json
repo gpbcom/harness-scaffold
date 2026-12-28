@@ -1,0 +1,91 @@
+{
+ "ticket": "T9.12",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "",
+   "exit_code": null,
+   "status": "passed",
+   "output": "",
+   "reason": "reused from the verdict of 2026-12-28 18:18:40",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "",
+   "exit_code": null,
+   "status": "passed",
+   "output": "",
+   "reason": "reused from the verdict of 2026-12-28 18:18:40",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "",
+   "exit_code": null,
+   "status": "passed",
+   "output": "",
+   "reason": "reused from the verdict of 2026-12-28 18:18:40",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "",
+   "exit_code": null,
+   "status": "passed",
+   "output": "",
+   "reason": "reused from the verdict of 2026-12-28 18:18:40",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "",
+   "exit_code": null,
+   "status": "passed",
+   "output": "",
+   "reason": "reused from the verdict of 2026-12-28 18:18:40",
+   "failures": []
+  },
+  {
+   "name": "pytest harness",
+   "command": "",
+   "exit_code": null,
+   "status": "passed",
+   "output": "",
+   "reason": "reused from the verdict of 2026-12-28 18:18:40",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "",
+   "exit_code": null,
+   "status": "skipped",
+   "output": "",
+   "reason": "no other ticket is open",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T9.12",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.12/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T9.12",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.12/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ],
+ "reused": {
+  "tree": "64eec6ef4f595658c90b62b6cc1b1d56788ee614",
+  "at": "2026-12-28 18:18:40"
+ }
+}

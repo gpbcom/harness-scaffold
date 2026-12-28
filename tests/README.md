@@ -52,7 +52,7 @@ The tests are specified in [repository-layout](../docs/specs/03-technical/reposi
 | [`convention/`](convention/README.md) | The rules of `AGENT.md`, as scanners |
 | [`e2e/`](e2e/README.md) | 14 | 38 | The product end to end |
 | [`layout/`](layout/README.md) | The repository layout and the documentation site |
-| [`packaging/`](#packaging) | The frozen binary |
+| [`packaging/`](#packaging) | The frozen binary and the release |
 | [`harness/`](#harness) | The bootstrap harness (`.claude/`) |
 | [`ci/`](#ci) | The bootstrap harness's CI scripts (`.github/scripts/`) |
 
@@ -277,6 +277,11 @@ Tests of `src/hscaffold/module/`, one folder per capability. They use real folde
 that the frozen binary uses (`test_registry_listing_entry.py`), and the binary itself (its frozen-binary test: no Python
 on the PATH, `--version`, `--help`, the frozen registry equals the Python one, the listing leaves the working folder
 empty). The last needs `HSCAFFOLD_FROZEN_BUILD` and runs in the `freeze` job only.
+
+`packaging/release/` checks the project version (`test_version.py`): it is a final `MAJOR.MINOR.PATCH` version, at least
+1.0.0, the tag `v<version>` is one the release pipeline publishes (`packaging/release/plan.py`), and `uv.lock` and the
+installed `harness-scaffold` package both carry that version. The other files of the folder check the release plan,
+its assets, its push and its summary.
 
 ### `harness/`
 

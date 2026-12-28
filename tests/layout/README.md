@@ -228,11 +228,15 @@ blocks, and the line each problem names.
   and its `docs_dir` is `docs`;
 - the theme is `material` with the `search` plugin, and the four validation levels (`nav.omitted_files`,
   `nav.not_found`, `links.not_found`, `links.anchors`) are `warn`;
-- the navigation is exactly Home, User manual and Technical documentation, with `index.md`, the thirteen manual pages,
-  and `technical/index.md` followed by the new technical pages, the four concept pages (architecture, layout,
+- the navigation is exactly Home, User manual, Technical documentation and Head-to-head, with `index.md`, the thirteen
+  manual pages, `technical/index.md` followed by the new technical pages, the four concept pages (architecture, layout,
   configuration and coding rules), the four interface pages and the two guides (`technical/guides/pack.md` and
-  `technical/guides/adapter.md`), and then every `technical/adapters/*.md` found on disk;
+  `technical/guides/adapter.md`), then every `technical/adapters/*.md` found on disk, and the Head-to-head section, which
+  holds only `head-to-head/result.md`;
 - each navigation page exists and starts with a `# ` title;
+- the Head-to-head result is not excluded by `exclude_docs` (a gitignore pattern of `mkdocs.yml` must not match it), and
+  the build holds `head-to-head/result/index.html` but no `head-to-head/index.html`, so the method README stays out of
+  the site;
 - the build exits 0 and prints no `WARNING`, each manual page is built at `manual/<page>/index.html`, and `specs/` and
   `tickets/` are absent from the site;
 - the site's logo is a byte copy of `assets/logo-mark.svg`;
@@ -249,8 +253,9 @@ session, and `site/conftest.py` builds one for a release version:
   and every image of the home page has a text alternative;
 - `TestSiteContent` checks what is published: no internal folder (`specs/`, `tickets/`, `harness/`), no credential in
   any page, and no font fetched from Google;
-- `TestHomePage` checks the home page: it starts with a title, links each entry point, and holds one Mermaid diagram,
-  and it no longer announces the documentation.
+- `TestHomePage` checks the home page: it starts with a title, links each entry point, holds one Mermaid diagram, and
+  names the project version of `pyproject.toml` (`Harness-Scaffold <version>`), and it no longer announces the
+  documentation.
 
 `test_site.py` was changed for the release pipeline: the build reads its copyright from `HSCAFFOLD_SITE_COPYRIGHT`,
 and the test checks that the default is kept. The link check of the built site is tested with the packaging code, in

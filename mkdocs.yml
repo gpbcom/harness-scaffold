@@ -41,7 +41,6 @@ exclude_docs: |
   /harness/
   /INTERVIEW.md
   /BENCHMARK.md
-  /head-to-head/
   /PAID-QUOTAS.md
 nav:
   - Home: index.md
@@ -79,3 +78,5 @@ nav:
           - technical/adapters/github.md
           - technical/adapters/gitlab-issues.md
           - technical/adapters/gitlab.md
+  - Head-to-head:
+      - head-to-head/result.md

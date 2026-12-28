@@ -120,6 +120,18 @@ class TestClaimCheck:
             "src/README.md",
         ]
 
+    def test_the_changelog_at_the_root_is_a_page(self, tmp_path: Path) -> None:
+        root = self._root(tmp_path, "Nothing is claimed.")
+        check = ClaimCheck(root)
+        assert root / "CHANGELOG.md" not in check.pages()
+        changelog = self._page(root, "CHANGELOG.md", "# Changelog\n")
+        assert changelog in check.pages()
+
+    def test_a_claim_in_the_changelog_is_reported(self, tmp_path: Path) -> None:
+        root = self._root(tmp_path, "Nothing is claimed.")
+        self._page(root, "CHANGELOG.md", "# Changelog\n\nHarness-Scaffold beats BMAD.\n")
+        assert ClaimCheck(root).claims(None) == ["CHANGELOG.md:3"]
+
     def test_no_page_of_the_repository_claims_to_beat_a_contender(self) -> None:
         root = Path(__file__).resolve().parents[4]
         assert ClaimCheck(root).claims(None) == []

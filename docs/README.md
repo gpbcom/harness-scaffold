@@ -34,8 +34,10 @@ opening them all.
 | Harness design | [`harness/`](harness/rules/README.md) | The harness's owner | The person and the agents that run the tickets |
 | Founding documents | [`INTERVIEW.md`](INTERVIEW.md), [`PAID-QUOTAS.md`](PAID-QUOTAS.md) | The owner and Claude | Why the project is shaped as it is, and what it costs to run |
 
-The home page of the documentation site is [`index.md`](index.md), three lines that point to the manual and the
-technical documentation.
+The home page of the documentation site is [`index.md`](index.md), which names the version of the engine and points to
+the manual and the technical documentation. The site also holds a Head-to-head section, built from
+[`head-to-head/result.md`](head-to-head/result.md); the method page [`head-to-head/README.md`](head-to-head/README.md)
+stays out of the site.
 
 ## 💼 Business logic
 

@@ -3,7 +3,7 @@
 The engine's code follows SimpleERP's `AGENT.md`, with the differences of its own section, which win where the two
 differ. The whole file is [AGENT.md](https://github.com/gpbcom/harness-scaffold/blob/develop/AGENT.md). This page
 summarises the rules that the code of `src/hscaffold/` follows, and names the tests that enforce them. The specification
-is [REQ-T01-06](../specs/03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md),
+is [REQ-T01-06](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md),
 and the decision is D21.
 
 ## The layers

@@ -4,7 +4,7 @@ from __future__ import annotations
 import subprocess
 import tomllib
 from pathlib import Path
-from typing import ClassVar, List, Tuple
+from typing import ClassVar, List, Tuple, Type
 
 # Third-party imports
 import yaml
@@ -45,9 +45,19 @@ class TestDocumentationSite:
     ]
     SECTIONS: ClassVar[List[str]] = ["Home", "User manual", "Technical documentation"]
 
+    def _env(self, reader: yaml.SafeLoader, node: yaml.Node) -> JsonValue:
+        assert isinstance(node, yaml.SequenceNode)
+        return {"env": reader.construct_sequence(node)}
+
+    def _loader(self) -> Type[yaml.SafeLoader]:
+        loader: Type[yaml.SafeLoader] = type("SiteLoader", (yaml.SafeLoader,), {})
+        loader.add_constructor("!ENV", self._env)
+        loader.add_multi_constructor("tag:yaml.org,2002:python/name:", lambda reader, name, node: name)
+        return loader
+
     def _get(self, *keys: str) -> JsonValue:
         with open(self.ROOT / "mkdocs.yml", encoding="utf-8") as handle:
-            value: JsonValue = yaml.safe_load(handle)
+            value: JsonValue = yaml.load(handle, Loader=self._loader())
         for key in keys:
             assert isinstance(value, dict), key
             value = value[key]
@@ -67,8 +77,33 @@ class TestDocumentationSite:
             return [path for entry in item for path in self._paths(entry)]
         return []
 
-    def test_the_configuration_loads_as_plain_yaml(self) -> None:
+    def test_the_configuration_loads_with_its_env_and_python_name_tags(self) -> None:
         assert isinstance(self._get(), dict)
+
+    def test_the_site_has_its_published_address(self) -> None:
+        assert self._get("site_url") == "https://gpbcom.github.io/harness-scaffold/"
+
+    def test_the_theme_fetches_no_third_party_font(self) -> None:
+        assert self._get("theme", "font") is False
+
+    def test_the_copyright_is_read_from_the_environment_with_a_default(self) -> None:
+        assert self._get("copyright") == {"env": ["HSCAFFOLD_SITE_COPYRIGHT", "Harness-Scaffold, development version"]}
+
+    def test_mermaid_fences_are_rendered_by_superfences(self) -> None:
+        extensions = self._get("markdown_extensions")
+        assert isinstance(extensions, list)
+        fences = [
+            entry["pymdownx.superfences"]
+            for entry in extensions
+            if isinstance(entry, dict) and "pymdownx.superfences" in entry
+        ]
+        assert fences == [
+            {
+                "custom_fences": [
+                    {"name": "mermaid", "class": "mermaid", "format": "pymdownx.superfences.fence_code_format"}
+                ]
+            }
+        ]
 
     def test_the_site_has_its_identity(self) -> None:
         assert self._get("site_name") == "Harness-Scaffold"

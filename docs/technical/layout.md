@@ -1,7 +1,7 @@
 # Repository layout
 
 The repository is one installable package, `hscaffold`, with its code in `src/hscaffold/`, its tests in `tests/` and its
-documentation in `docs/`. The layout is specified in [Repository layout](../specs/03-technical/repository-layout.md),
+documentation in `docs/`. The layout is specified in [Repository layout](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/repository-layout.md),
 and the code of the layers is described in [Architecture](architecture.md).
 
 ## Tree
@@ -44,7 +44,7 @@ harness-scaffold/
 
 - **`src/hscaffold/`** is the engine. It holds the six layers, `command`, `module`, `engine`, `extension`, `core` and
   `model`, and nothing beside them. The layer a folder belongs to is its first word below `src/hscaffold/`.
-- **`src/hscaffold/conf/`** is the engine's data and no code (D56, [decision](../specs/06-decisions/technical/d56-the-engine-s-data-and-templates-in-one-conf-folder.md)).
+- **`src/hscaffold/conf/`** is the engine's data and no code (D56, [decision](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/06-decisions/technical/d56-the-engine-s-data-and-templates-in-one-conf-folder.md)).
   `app.yaml` holds every catalogue in its own section, `logger.yaml` the logging, and `templates/<owner>/` the templates
   of the pack or adapter that renders them. Apart from `README.md`, no other Markdown file and no other YAML file is
   kept in `src/hscaffold/`.
@@ -65,4 +65,4 @@ harness-scaffold/
 - Each layer uses only the layers below it, and the `layer-imports` rule of `tests/convention/` checks it.
 - A pack or an adapter imports the engine's interfaces, never another pack or adapter.
 
-<p align="center"><sub>Part of <a href="README.md">Technical documentation</a> · <a href="../README.md">Harness-Scaffold</a></sub></p>
+<p align="center"><sub>Part of <a href="https://github.com/gpbcom/harness-scaffold/blob/develop/docs/technical/README.md">Technical documentation</a> · <a href="https://github.com/gpbcom/harness-scaffold/blob/develop/docs/README.md">Harness-Scaffold</a></sub></p>

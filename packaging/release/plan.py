@@ -12,10 +12,13 @@ from typing import ClassVar, Optional, Tuple
 
 
 class ReleasePlan:
-    """Version a release run builds, and whether the run publishes it.
+    """Version a release run builds, whether the run publishes it, and where the site goes.
 
     Attributes:
         TAG (re.Pattern[str]): Pattern of a release tag, ``v<x.y.z>``, capturing its version.
+        TEST_TAG (re.Pattern[str]): Pattern of a site test tag, ``v<x.y.z>-site-test.<n>``, capturing its version
+            and its number.
+        SITE_TARGETS (Tuple[str, ...]): Targets of the site, ``pages``, ``test`` and ``none``, in that order.
         PYPROJECT (str): Default path of the project file, relative to the working folder.
         EVENTS (Tuple[str, ...]): Events whose run may publish.
         event (str): Name of the event that started the run.
@@ -30,9 +33,15 @@ class ReleasePlan:
           library only and is never imported as a package.
         - Only a release tag equal to the project version publishes. Any other ref, and a dry run, build and verify
           everything and publish nothing.
+        - A site test tag equal to the project version publishes no channel: outside a dry run, of an event in
+          ``EVENTS``, it publishes the site alone, to the test target.
+        - The site target is ``pages`` for a run that publishes, ``test`` for such a site test tag and ``none`` for
+          every other run.
     """
 
     TAG: ClassVar[re.Pattern[str]] = re.compile(r"^v(\d+\.\d+\.\d+)$")
+    TEST_TAG: ClassVar[re.Pattern[str]] = re.compile(r"^v(\d+\.\d+\.\d+)-site-test\.(\d+)$")
+    SITE_TARGETS: ClassVar[Tuple[str, ...]] = ("pages", "test", "none")
     PYPROJECT: ClassVar[str] = "pyproject.toml"
     EVENTS: ClassVar[Tuple[str, ...]] = ("push", "workflow_dispatch")
 
@@ -106,6 +115,14 @@ class ReleasePlan:
         """
         return self.ref_type == "tag" and self.TAG.match(self.ref_name) is not None
 
+    def test_tag(self) -> bool:
+        """Tell whether the ref of the run is a site test tag.
+
+        Returns:
+            bool: ``True`` for a tag named ``v<x.y.z>-site-test.<n>``.
+        """
+        return self.ref_type == "tag" and self.TEST_TAG.match(self.ref_name) is not None
+
     def version(self) -> str:
         """Give the version the run builds.
 
@@ -113,14 +130,15 @@ class ReleasePlan:
             str: The project version, stripped.
 
         Raises:
-            ValueError: When the project version is blank, or a release tag names another version.
+            ValueError: When the project version is blank, or a release tag or a site test tag names another
+                version.
         """
         version = self.project_version.strip()
         if not version:
             self.logger.error("The project version is blank.")
             raise ValueError("The project version is blank.")
-        match = self.TAG.match(self.ref_name)
-        if self.release_tag() and match is not None and match.group(1) != version:
+        match = self.TAG.match(self.ref_name) or self.TEST_TAG.match(self.ref_name)
+        if self.ref_type == "tag" and match is not None and match.group(1) != version:
             self.logger.error("The tag %s does not match the project version %s.", self.ref_name, self.project_version)
             raise ValueError(f"The tag {self.ref_name} does not match the project version {self.project_version}.")
         self.logger.debug("The run builds version %s.", version)
@@ -133,6 +151,22 @@ class ReleasePlan:
             bool: ``True`` for a release tag, outside a dry run, of an event in ``EVENTS``.
         """
         return self.release_tag() and not self.dry_run and self.event in self.EVENTS
+
+    def site_target(self) -> str:
+        """Tell where the run publishes the site.
+
+        Returns:
+            str: ``pages`` for a run that publishes, ``test`` for a site test tag, outside a dry run, of an event in
+                ``EVENTS``, and ``none`` otherwise.
+        """
+        pages, test, nowhere = self.SITE_TARGETS
+        target = nowhere
+        if self.publish():
+            target = pages
+        elif self.test_tag() and not self.dry_run and self.event in self.EVENTS:
+            target = test
+        self.logger.debug("The site target of the ref %s is %s.", self.ref_name, target)
+        return target
 
     def reason(self) -> str:
         """Write the sentence that says what the run does.
@@ -147,6 +181,11 @@ class ReleasePlan:
         self.logger.debug("Explaining the plan of the ref %s.", self.ref_name)
         if self.publish():
             return f"The tag {self.ref_name} is a release tag: version {version} is built, verified and published."
+        if self.test_tag() and not self.dry_run:
+            return (
+                f"The tag {self.ref_name} is a site test tag: "
+                f"version {version} is built and verified, and only the site is published, to the test target."
+            )
         if self.release_tag() and self.dry_run:
             return f"This run is a dry run: version {version} is built and verified, and nothing is published."
         return (
@@ -193,7 +232,10 @@ class ReleasePlan:
         output_path = os.environ.get("GITHUB_OUTPUT")
         if output_path:
             with open(output_path, "a", encoding="utf-8") as output:
-                output.write(f"version={version}\ntag=v{version}\npublish={'true' if plan.publish() else 'false'}\n")
+                publish = "true" if plan.publish() else "false"
+                output.write(
+                    f"version={version}\ntag=v{version}\npublish={publish}\nsite-target={plan.site_target()}\n"
+                )
         summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
         if summary_path:
             with open(summary_path, "a", encoding="utf-8") as summary:

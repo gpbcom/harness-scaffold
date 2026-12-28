@@ -2,7 +2,7 @@
 
 The interface every project-management tool adapter implements, the `ProjectToolAdapter` class (I-T04-01). It is the
 seam between the engine's board, claims and filed issues and one tool, such as GitHub Projects or Linear. The
-specification is [I-T04-01](../../specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md),
+specification is [I-T04-01](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t04-project-management-adapters/interfaces/i-t04-01-project-management-adapter-interface.md),
 the class is [`src/hscaffold/extension/adapter/pm/tool.py`](https://github.com/gpbcom/harness-scaffold/blob/develop/src/hscaffold/extension/adapter/pm/tool.py).
 
 ## Operations
@@ -37,7 +37,7 @@ and a failure raises an `SEProjectToolError` (see [Errors](#errors)).
 `assignee` is not one of the 21 operations of the contract. It is a concrete read of `ProjectToolAdapter` that every
 adapter gets from `read_item`: it returns the `ToolAccount` holding the item, `None` when the item has none, or the
 `Degradation` of the read. `assign` refuses an item another account holds and names that holder, and `update_item`,
-`move_item`, `close_item` and `link` never clear an assignee ([REQ-T04-07](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-07-assignees-of-the-board-items.md)).
+`move_item`, `close_item` and `link` never clear an assignee ([REQ-T04-07](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-07-assignees-of-the-board-items.md)).
 
 ### Comments
 
@@ -56,8 +56,8 @@ of 100 comments, so `comments` never degrades there.
 
 **What the start rule does:** the start rule of a ticket publishes the ticket's areas and plan files as a comment on
 its item, and reads the comments of the other people's items to see their locks
-([UC-F9-04](../../specs/02-functional/f09-team-collaboration/use-cases/uc-f9-04-run-tickets-from-several-machines-at-once.md),
-[BR-F9-04](../../specs/02-functional/f09-team-collaboration/business-rules/br-f9-04-the-start-rule-holds-across-every-person-s-open-tickets.md)).
+([UC-F9-04](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/02-functional/f09-team-collaboration/use-cases/uc-f9-04-run-tickets-from-several-machines-at-once.md),
+[BR-F9-04](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/02-functional/f09-team-collaboration/business-rules/br-f9-04-the-start-rule-holds-across-every-person-s-open-tickets.md)).
 When `comment` degrades, the start is refused, since the other people could not see the lock. When `comments` degrades,
 the other people's locks cannot be read; the specification does not settle what the rule does then, so the rule
 reports the degradation and holds the start, the most conservative choice, until a person decides.
@@ -173,7 +173,7 @@ is logged just before it is raised.
 
 An adapter is found through the entry-point group `hscaffold.pm_tools` (`RegistryKind.PM_TOOL.group`), so that a
 third-party adapter is registered like the first-party ones
-([REQ-T01-05](../../specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md)).
+([REQ-T01-05](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md)).
 The package declares the adapter in its `pyproject.toml`:
 
 ```toml

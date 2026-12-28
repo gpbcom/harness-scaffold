@@ -3,7 +3,7 @@
 The language pack interface is the contract of a language pack: the part of the engine that teaches it one language, such
 as the commands of its toolchain, the files of its skeleton and the rules it enforces. It is the interface `LanguagePack`
 of [`pack.py`](https://github.com/gpbcom/harness-scaffold/blob/develop/src/hscaffold/extension/pack/pack.py), specified as
-[I-T02-01](../../specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md). Every pack holds
+[I-T02-01](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md). Every pack holds
 no state, calls no network, never prints and never exits: it only says what to run, write and check, and the engine
 runs the commands it returns.
 
@@ -105,7 +105,7 @@ The operations raise these `SE` errors, each in the module named beside it, and 
 
 A pack is found through the entry-point group `hscaffold.language_packs` (`RegistryKind.LANGUAGE_PACK.group`), so a
 third-party pack is installed and listed without any change to the engine, as
-[REQ-T01-05](../../specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md)
+[REQ-T01-05](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md)
 states. The package declares its pack in its own `pyproject.toml`:
 
 ```toml

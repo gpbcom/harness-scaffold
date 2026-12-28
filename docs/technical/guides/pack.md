@@ -6,8 +6,8 @@ with files `.smp`. Every file of the sample is in this page: copy each block int
 the tests of [section 7](#7-contract-tests) check the result.
 
 The interface the pack implements is described in [the language pack interface](../interfaces/language-pack.md)
-([I-T02-01](../../specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md)). The
-requirement behind this guide is [REQ-T11-05](../../specs/03-technical/t11-documentation/requirements/req-t11-05-guides-to-write-a-language-pack-or-an-adapter.md).
+([I-T02-01](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md)). The
+requirement behind this guide is [REQ-T11-05](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t11-documentation/requirements/req-t11-05-guides-to-write-a-language-pack-or-an-adapter.md).
 
 ## 1. Package layout
 
@@ -321,7 +321,7 @@ The pack declares its toolchains in `describe()`, and `DEFAULT_TOOLCHAINS` gives
 working folder.
 
 The Python pack is the example to follow: its defaults are uv for the environment, ruff for the format and the lint,
-mypy for the types and pytest for the tests, as [REQ-T02-02](../../specs/03-technical/t02-language-packs/requirements/req-t02-02-python-pack-uv-ruff-mypy-pytest.md)
+mypy for the types and pytest for the tests, as [REQ-T02-02](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t02-language-packs/requirements/req-t02-02-python-pack-uv-ruff-mypy-pytest.md)
 states. An unknown toolchain raises `SELanguagePackToolchainUnknownError`, and nothing else is written.
 
 ## 7. Contract tests
@@ -351,7 +351,7 @@ The pack is published on PyPI as its distribution name, `hscaffold-sample-pack` 
 by the registry in the same way as one installed from a folder.
 
 The first-party set is the packs the project ships itself. Proposing a pack for that set is still Proposed in
-[REQ-T11-05](../../specs/03-technical/t11-documentation/requirements/req-t11-05-guides-to-write-a-language-pack-or-an-adapter.md):
+[REQ-T11-05](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t11-documentation/requirements/req-t11-05-guides-to-write-a-language-pack-or-an-adapter.md):
 the way to propose it is not yet settled, so for now open an issue on
 [`gpbcom/harness-scaffold`](https://github.com/gpbcom/harness-scaffold/issues) that names the pack and links its
 contract run.

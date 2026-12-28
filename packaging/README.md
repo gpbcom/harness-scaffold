@@ -65,6 +65,7 @@ package and never changes it. Its entry scripts import the engine's command line
 | Checksums of the archive, which each manifest checks at install | [REQ-T10-06](../docs/specs/03-technical/t10-distribution/requirements/req-t10-06-checksums-and-signatures.md) |
 | One release pipeline for every channel: the plan of the run, the assets of the release, the summary and the push of each channel ([`release/`](release/)) | [REQ-T10-07](../docs/specs/03-technical/t10-distribution/requirements/req-t10-07-one-release-pipeline-for-every-channel.md) |
 | Nothing is published twice: a second run for one tag publishes nothing | [REQ-T01-03](../docs/specs/03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md) |
+| The documentation site is published at each release, and a test tag can push it to a test repository first ([`site/`](site/)) | [REQ-T11-02](../docs/specs/03-technical/t11-documentation/requirements/req-t11-02-documentation-site-published-at-each-release.md) and [D18](../docs/specs/06-decisions/distribution/d18-mkdocs-material-site.md) |
 | The whole distribution technical capability | [T10](../docs/specs/03-technical/t10-distribution/README.md) |
 
 ## 💼 Business logic
@@ -327,6 +328,35 @@ flowchart LR
    says how each channel installs the version, and one sentence for each job that failed or was cancelled, to the
    standard output and the step summary. The state of each channel is a `ChannelState` model.
 
+### The documentation site
+
+```mermaid
+flowchart LR
+    mkdocs[mkdocs build --strict] --> site[site folder]
+    site --> link[site/link.py]
+    link -->|no broken link, exit 0| artifact[documentation-site artifact]
+    link -->|broken link, exit 1| fail[pipeline stops]
+    link -->|no folder, exit 2| fail
+    plan[release/plan.py] --> target{site target}
+    target -->|pages| pages[Pages artifact, publish-site]
+    target -->|test| testsite[push to the test repository]
+    target -->|none| nothing[no site job publishes]
+```
+
+1. **The site is built and its links checked.** [`link.py`](site/link.py) (`SiteLinkCheck`) is run by
+   [`docs-site.yml`](../.github/workflows/docs-site.yml) on the folder `site`, named by `HSCAFFOLD_SITE_FOLDER`, after
+   the strict MkDocs build. It reads each HTML page, collects the links, images and scripts that stay inside the site
+   (`http:`, `https:`, `mailto:`, `data:`, `javascript:`, `tel:` and `//` are never fetched), and reports each one that
+   leads to no file of the site. Its class `LinkParser` ([`parser.py`](site/parser.py)) collects those links, and
+   `BrokenLink` ([`broken.py`](site/broken.py)) is the model of one report line, `<page>: <target>`.
+2. **The exit codes.** `0` when no link is broken, `1` when one is, each on the standard output, and `2` when the folder
+   does not exist, with the error on the standard output. The logs go to the standard error, so the answer stands
+   alone. The sitemap is read only to name the public address of the site.
+3. **The target of the site is planned.** [`plan.py`](release/plan.py) writes `site-target`: `pages` for a run that
+   publishes, `test` for a site test tag `v<x.y.z>-site-test.<n>` equal to the project version, outside a dry run, and
+   `none` for every other run. The release pipeline uses it to deploy to GitHub Pages or to push the site alone to the
+   test repository, as [`release.yml`](../.github/workflows/release.yml) describes.
+
 ### The classes and entry scripts
 
 | Item | File | Does |
@@ -402,11 +432,15 @@ packaging/
 │   └── manifest.py                    # WingetManifest: the winget manifests of the Windows archive
 ├── scoop/
 │   └── manifest.py                    # ScoopManifest: the Scoop bucket manifest of the Windows archive
-└── release/
-    ├── plan.py                        # ReleasePlan: is this a release tag, which version, does the run publish
-    ├── assets.py                      # ReleaseAssets: is the list of files complete, which are still to attach
-    ├── summary.py                     # ReleaseSummary: the channel table and the failures of the pipeline
-    └── push.sh                        # Idempotent push of a channel's files to its destination repository
+├── release/
+│   ├── plan.py                        # ReleasePlan: is this a release tag, which version, does the run publish
+│   ├── assets.py                      # ReleaseAssets: is the list of files complete, which are still to attach
+│   ├── summary.py                     # ReleaseSummary: the channel table and the failures of the pipeline
+│   └── push.sh                        # Idempotent push of a channel's files to its destination repository
+└── site/
+    ├── link.py                        # SiteLinkCheck: the internal links of the built site, exit 0, 1 or 2
+    ├── parser.py                      # LinkParser: collects the links, images and scripts of one HTML page
+    └── broken.py                      # BrokenLink: one broken link, reported as page: target
 ```
 
 ## 🚀 Usage

@@ -4,7 +4,7 @@ The Git host interface is the contract of a Git host adapter: the part of the en
 the project, such as pushing a branch, opening a pull request or reading the checks of a commit. It is the interface
 `GitHostAdapter` of
 [`host.py`](https://github.com/gpbcom/harness-scaffold/blob/develop/src/hscaffold/extension/adapter/git/host.py),
-specified as [I-T03-01](../../specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md).
+specified as [I-T03-01](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md).
 The adapters that implement it are documented beside it: the [GitHub adapter](../adapters/github.md) and the
 [GitLab adapter](../adapters/gitlab.md).
 
@@ -88,7 +88,7 @@ A host declares its capabilities in `CAPABILITIES`, and each capability stands f
 When a host does not have a capability, each of its operations returns a `Degradation` through `degrade()`, which
 names the operation, the reason, what is done instead, and whether the feature is off. The degradation is logged at
 `WARNING`, so that a missing capability is reported and never silently dropped, as
-[REQ-T05-07](../../specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)
+[REQ-T05-07](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)
 states for the tools, and as the host degradations apply here.
 
 ## Signatures
@@ -184,7 +184,7 @@ invocation is `SEGitError`.
 ## Registration
 
 An adapter is found through the entry-point group `hscaffold.git_hosts` (`RegistryKind.GIT_HOST.group`), with no change
-to the engine, as [REQ-T01-05](../../specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md)
+to the engine, as [REQ-T01-05](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md)
 states. The package declares its adapter in its own `pyproject.toml`:
 
 ```toml

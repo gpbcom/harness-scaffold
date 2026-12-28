@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import ClassVar, List
+from typing import ClassVar, List, Type
 
 # Third-party imports
 import pytest
 import yaml
+from pydantic import JsonValue
 
 # First-party imports
 from tests.layout.documentation.manual.page.page import ManualPage
@@ -14,9 +15,18 @@ from tests.layout.documentation.manual.page.page import ManualPage
 class TestManualNavigation:
     SECTION: ClassVar[str] = "User manual"
 
+    def _tagged(self, reader: yaml.SafeLoader, suffix: str, node: yaml.Node) -> JsonValue:
+        return suffix
+
+    def _loader(self) -> Type[yaml.SafeLoader]:
+        loader: Type[yaml.SafeLoader] = type("NavigationLoader", (yaml.SafeLoader,), {})
+        loader.add_multi_constructor("!", self._tagged)
+        loader.add_multi_constructor("tag:yaml.org,2002:python/name:", self._tagged)
+        return loader
+
     def _listed(self) -> List[str]:
         with open(ManualPage.ROOT / "mkdocs.yml", encoding="utf-8") as handle:
-            configuration = yaml.safe_load(handle)
+            configuration = yaml.load(handle, Loader=self._loader())
         sections = [entry[self.SECTION] for entry in configuration["nav"] if self.SECTION in entry]
         assert len(sections) == 1, f"mkdocs.yml: no single '{self.SECTION}' entry in nav"
         return sections[0]

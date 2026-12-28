@@ -1,0 +1,58 @@
+# The documentation site (T9.10, REQ-T11-02, D18): the one definition of how the site is built and checked. MkDocs
+# builds it in strict mode, then packaging/site/link.py checks the links of the built site. It runs on every pull request
+# that changes the site, and release.yml calls it with the version the site is published for and, to publish it,
+# prepares the GitHub Pages artifact. The built site is always kept as an artifact. It uses no secret (NFR-SEC-02).
+name: Documentation site
+
+on:
+  pull_request:
+    paths: ["docs/**", "mkdocs.yml", "assets/**", "packaging/site/**", ".github/workflows/docs-site.yml"]
+  workflow_call:
+    inputs:
+      version:
+        description: The version the site is built for, empty for the development version.
+        type: string
+        required: false
+        default: ""
+      pages:
+        description: Whether to prepare the GitHub Pages artifact of the built site.
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.11"
+          enable-cache: true
+      - name: Build
+        env:
+          HSCAFFOLD_SITE_COPYRIGHT: "Harness-Scaffold ${{ inputs.version || 'development version' }}"
+        run: uv run --locked mkdocs build --strict --site-dir site
+      - name: Links
+        env:
+          HSCAFFOLD_SITE_FOLDER: site
+        run: uv run --no-project python packaging/site/link.py
+      - name: Upload
+        uses: actions/upload-artifact@v4
+        with:
+          name: documentation-site
+          path: site
+          if-no-files-found: error
+          retention-days: 7
+      - name: Pages
+        if: inputs.pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site

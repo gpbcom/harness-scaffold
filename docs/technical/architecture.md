@@ -7,7 +7,7 @@ tool), and the **managed files** are the harness files the engine renders and ke
 **orchestrator** runs the agents of a ticket in their own worktrees, and the **registry** finds the packs and the
 adapters, first-party or third-party, through entry points.
 
-The specification of the engine is in [T01 Engine core](../specs/03-technical/t01-engine-core/README.md), and the
+The specification of the engine is in [T01 Engine core](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t01-engine-core/README.md), and the
 layout of the repository is in [Repository layout](layout.md).
 
 ## Overview
@@ -33,7 +33,7 @@ flowchart TB
 
 ## The six layers
 
-The code is in six layers (D54, [decision](../specs/06-decisions/technical/d54-the-engine-s-code-in-layers-and-one-class-per-entity-or-action.md)).
+The code is in six layers (D54, [decision](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/06-decisions/technical/d54-the-engine-s-code-in-layers-and-one-class-per-entity-or-action.md)).
 Each layer uses only the layers below it, and no folder sits beside them:
 
 | Layer | Holds | May use |
@@ -46,7 +46,7 @@ Each layer uses only the layers below it, and no folder sits beside them:
 | `model` | The Pydantic models, their enums and their exceptions, in the same folders as the code that uses them | `core/exception` only |
 
 The `layer-imports` rule of the convention tests holds the layers: a layer never imports one above it. The `model` layer
-never logs and never holds a class method (D37, [decision](../specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md)).
+never logs and never holds a class method (D37, [decision](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md)).
 
 ## Packs and adapters
 
@@ -80,7 +80,7 @@ its `pyproject.toml`, and the registry reads the groups of each kind. The kinds 
 | `RegistryKind.AI_TOOL` | `ai-tool` | `hscaffold.ai_tools` |
 
 The first-party packs and adapters register through the same groups as a third-party package does, so the plugin
-interface is proven on them ([REQ-T01-05](../specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md)).
+interface is proven on them ([REQ-T01-05](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md)).
 For example, the first-party Python pack is declared in `pyproject.toml` as:
 
 ```toml
@@ -107,4 +107,4 @@ and releases everything, and a runnable is built only through its factory.
 The engine's code follows the root `AGENT.md`, as [coding rules](coding-rules.md) lists them (REQ-T01-06). The
 configuration the engine reads is described in [Configuration](configuration.md).
 
-<p align="center"><sub>Part of <a href="../README.md">Harness-Scaffold</a>, the generic engine of the ticket harness · Apache-2.0</sub></p>
+<p align="center"><sub>Part of <a href="https://github.com/gpbcom/harness-scaffold/blob/develop/docs/README.md">Harness-Scaffold</a>, the generic engine of the ticket harness · Apache-2.0</sub></p>

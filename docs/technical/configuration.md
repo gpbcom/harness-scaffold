@@ -2,7 +2,7 @@
 
 The configuration of a project is one file, `harness.yaml`. The engine validates it against the `HarnessConfig` model
 and refuses a file that breaks one of its rules, with a message that says what to change. This page gives a complete example, then what each top-level key holds, its default and the model that reads
-it. The specification is [REQ-T11-04](../specs/03-technical/t11-documentation/requirements/req-t11-04-technical-documentation.md),
+it. The specification is [REQ-T11-04](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t11-documentation/requirements/req-t11-04-technical-documentation.md),
 criterion 1.
 
 ## Example
@@ -120,7 +120,7 @@ Holds the settings of the board, the tool's view of the tickets. It is absent un
 Its only key is:
 
 - `close-done`: whether the items of what is done are closed on the tool, `true` by default. It must be `true` or
-  `false` ([UC-F6-02](../specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-02-move-a-card-as-its-ticket-progresses.md)).
+  `false` ([UC-F6-02](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-02-move-a-card-as-its-ticket-progresses.md)).
 
 ### `rules`
 
@@ -151,20 +151,20 @@ agent starts, and the seconds between two progress reports. It is absent unless 
 [`orchestrator/config.py`](https://github.com/gpbcom/harness-scaffold/blob/develop/src/hscaffold/model/core/config/orchestrator/config.py).
 Its defaults are 8 agents, 85 percent of CPU, 80 percent of memory and 120 seconds.
 
-The section also holds two optional keys, both Proposed names of [D43](../specs/06-decisions/technical/d43-workflows-as-provider-neutral-data.md)
+The section also holds two optional keys, both Proposed names of [D43](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/06-decisions/technical/d43-workflows-as-provider-neutral-data.md)
 (`orchestrator.workflow` and `orchestrator.routing`), which pin the workflow the project's tickets run:
 
 - **`workflow`** names the workflow pack that the project's tickets run, in kebab-case, such as `default`, `quick` or
   `thorough`. The pack is one of the shipped packs of [`app.yaml`](https://github.com/gpbcom/harness-scaffold/blob/develop/src/hscaffold/conf/app.yaml)
-  (`workflow-pack`). When the key is absent, the pack `default` runs ([REQ-T06-14](../specs/03-technical/t06-orchestrator/requirements/req-t06-14-the-engine-runs-versioned-workflow-packs.md)).
+  (`workflow-pack`). When the key is absent, the pack `default` runs ([REQ-T06-14](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t06-orchestrator/requirements/req-t06-14-the-engine-runs-versioned-workflow-packs.md)).
   The model is `OrchestratorConfig`, in
   [`orchestrator/config.py`](https://github.com/gpbcom/harness-scaffold/blob/develop/src/hscaffold/model/core/config/orchestrator/config.py).
 - **`routing`** maps each agent kind to the AI coding tool that serves it, as a mapping from the kind's name to the tool's
   name, optionally with its model in parentheses. Its shape is checked when the file is read; its behaviour, the choice of
-  the tool for each agent, comes with T5.20 of [P5](../specs/00-vision/roadmap/phases/06-p5-orchestrator-and-tickets.md).
+  the tool for each agent, comes with T5.20 of [P5](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/00-vision/roadmap/phases/06-p5-orchestrator-and-tickets.md).
 
 Both keys are optional. A `harness.yaml` that writes neither behaves as today: the `default` pack runs on the tool the
-project chose, as [D47](../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md) requires.
+project chose, as [D47](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md) requires.
 
 ### `gui`
 

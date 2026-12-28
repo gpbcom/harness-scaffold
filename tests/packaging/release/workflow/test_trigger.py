@@ -21,6 +21,7 @@ class TestReleaseWorkflowTrigger:
         "pypi",
         "homebrew",
         "winget-scoop",
+        "site",
         "checksums",
         "verify",
         "manifests",
@@ -29,6 +30,8 @@ class TestReleaseWorkflowTrigger:
         "publish-tap",
         "publish-winget",
         "publish-scoop",
+        "publish-site",
+        "test-site",
         "summary",
     ]
 
@@ -108,8 +111,11 @@ class TestReleaseWorkflowTrigger:
     def test_no_platform_signing_is_done_while_q4_is_open(self, text: str, tool: str) -> None:
         assert tool not in text
 
-    def test_only_three_jobs_may_mint_an_id_token(self, jobs: Dict[str, Data]) -> None:
-        assert self.holders(jobs, "id-token") == ["pypi", "checksums", "publish-pypi"]
+    def test_only_the_named_jobs_may_mint_an_id_token(self, jobs: Dict[str, Data]) -> None:
+        assert self.holders(jobs, "id-token") == ["pypi", "checksums", "publish-pypi", "publish-site"]
+
+    def test_only_the_site_job_may_write_the_pages(self, jobs: Dict[str, Data]) -> None:
+        assert self.holders(jobs, "pages") == ["publish-site"]
 
     def test_only_the_release_job_may_write_the_contents(self, jobs: Dict[str, Data]) -> None:
         assert self.holders(jobs, "contents") == ["publish-release"]

@@ -26,6 +26,7 @@ class TestReleaseWorkflowPublish:
         "publish-tap",
         "publish-winget",
         "publish-scoop",
+        "publish-site",
     ]
     PUSH_JOBS: ClassVar[List[str]] = ["publish-tap", "publish-winget", "publish-scoop"]
     PUSH_SETTINGS: ClassVar[Dict[str, Data]] = {
@@ -51,6 +52,22 @@ class TestReleaseWorkflowPublish:
             "TARGET": "bucket",
         },
     }
+    TEST_SITE_PUSH: ClassVar[Data] = {
+        "name": "Push",
+        "id": "push",
+        "run": "bash packaging/release/push.sh",
+        "env": {
+            "REPOSITORY": "${{ vars.HSCAFFOLD_PAGES_TEST_REPOSITORY }}",
+            "TOKEN": "${{ secrets.HSCAFFOLD_PAGES_TEST_TOKEN }}",
+            "VERSION": VERSION,
+            "SOURCE": "build/documentation-site",
+            "TARGET": "docs",
+        },
+    }
+    DEPLOY_STEPS: ClassVar[List[Data]] = [
+        {"name": "Deploy", "id": "deploy", "uses": "actions/deploy-pages@v4"},
+        {"name": "State", "id": "state", "run": 'echo "state=published" >> "$GITHUB_OUTPUT"'},
+    ]
 
     @pytest.fixture
     def text(self) -> str:
@@ -100,6 +117,7 @@ class TestReleaseWorkflowPublish:
             ("publish-tap", ["plan", "publish-release"]),
             ("publish-winget", ["plan", "publish-tap"]),
             ("publish-scoop", ["plan", "publish-winget"]),
+            ("publish-site", ["plan", "site", "publish-release"]),
         ],
     )
     def test_each_publishing_job_waits_for_the_one_before_it(
@@ -116,6 +134,9 @@ class TestReleaseWorkflowPublish:
             ("publish-release", "publish-tap"),
             ("publish-tap", "publish-winget"),
             ("publish-winget", "publish-scoop"),
+            ("site", "publish-site"),
+            ("publish-pypi", "publish-site"),
+            ("publish-release", "publish-site"),
         ],
     )
     def test_the_needs_chain_fixes_the_publishing_order(self, jobs: Dict[str, Data], earlier: str, later: str) -> None:
@@ -138,6 +159,10 @@ class TestReleaseWorkflowPublish:
                 ["if", "name", "needs", "outputs", "permissions", "runs-on", "steps", "timeout-minutes"],
             ),
             ("publish-scoop", ["if", "name", "needs", "outputs", "permissions", "runs-on", "steps", "timeout-minutes"]),
+            (
+                "publish-site",
+                ["environment", "if", "name", "needs", "outputs", "permissions", "runs-on", "steps", "timeout-minutes"],
+            ),
         ],
     )
     def test_each_publishing_job_has_exactly_its_keys(self, jobs: Dict[str, Data], job: str, keys: List[str]) -> None:
@@ -162,6 +187,10 @@ class TestReleaseWorkflowPublish:
             ("publish-scoop", "name", "Publish · Scoop"),
             ("publish-scoop", "timeout-minutes", 10),
             ("publish-scoop", "permissions", {"contents": "read"}),
+            ("publish-site", "name", "Publish · Documentation site"),
+            ("publish-site", "timeout-minutes", 10),
+            ("publish-site", "environment", {"name": "github-pages", "url": "${{ steps.deploy.outputs.page_url }}"}),
+            ("publish-site", "permissions", {"pages": "write", "id-token": "write"}),
         ],
     )
     def test_each_publishing_job_key_has_its_value(
@@ -181,6 +210,7 @@ class TestReleaseWorkflowPublish:
             ("publish-tap", "push"),
             ("publish-winget", "push"),
             ("publish-scoop", "push"),
+            ("publish-site", "state"),
         ],
     )
     def test_each_publishing_job_exposes_its_state(self, jobs: Dict[str, Data], job: str, step: str) -> None:
@@ -195,6 +225,7 @@ class TestReleaseWorkflowPublish:
             ("publish-tap", [None, None, "Push"]),
             ("publish-winget", [None, None, "Push"]),
             ("publish-scoop", [None, None, "Push"]),
+            ("publish-site", ["Deploy", "State"]),
         ],
     )
     def test_the_steps_of_each_publishing_job_come_in_order(
@@ -292,8 +323,42 @@ class TestReleaseWorkflowPublish:
             "env": self.PUSH_SETTINGS[job],
         }
 
-    def test_the_three_push_tokens_are_the_only_secrets(self, text: str) -> None:
-        assert text.count("secrets.") == 3
+    def test_the_site_is_deployed_to_pages_and_then_reported_published(self, jobs: Dict[str, Data]) -> None:
+        assert self.steps_of(jobs, "publish-site") == self.DEPLOY_STEPS
+
+    def test_the_test_site_runs_only_for_the_test_target(self, jobs: Dict[str, Data]) -> None:
+        assert jobs["test-site"]["if"] == "needs.plan.outputs.site-target == 'test'"
+
+    def test_the_test_site_job_has_exactly_its_keys(self, jobs: Dict[str, Data]) -> None:
+        keys = ["if", "name", "needs", "outputs", "permissions", "runs-on", "steps", "timeout-minutes"]
+        assert sorted(jobs["test-site"]) == keys
+
+    @pytest.mark.parametrize(
+        ("key", "expected"),
+        [
+            ("name", "Publish · Test site"),
+            ("needs", ["plan", "site"]),
+            ("runs-on", "ubuntu-latest"),
+            ("timeout-minutes", 10),
+            ("permissions", {"contents": "read"}),
+            ("outputs", {"state": "${{ steps.push.outputs.state }}"}),
+        ],
+    )
+    def test_each_test_site_key_has_its_value(self, jobs: Dict[str, Data], key: str, expected: JsonValue) -> None:
+        assert jobs["test-site"][key] == expected
+
+    def test_the_test_site_job_pushes_the_downloaded_site(self, jobs: Dict[str, Data]) -> None:
+        assert self.steps_of(jobs, "test-site") == [
+            self.CHECKOUT,
+            {
+                "uses": "actions/download-artifact@v4",
+                "with": {"name": "documentation-site", "path": "build/documentation-site"},
+            },
+            self.TEST_SITE_PUSH,
+        ]
+
+    def test_the_four_push_tokens_are_the_only_secrets(self, text: str) -> None:
+        assert text.count("secrets.") == 4
 
     def test_no_secret_is_written_into_a_command(self, jobs: Dict[str, Data]) -> None:
         runs = [
@@ -313,8 +378,9 @@ class TestReleaseWorkflowPublish:
     @pytest.mark.parametrize(
         ("permission", "holders"),
         [
-            ("id-token", ["pypi", "checksums", "publish-pypi"]),
+            ("id-token", ["pypi", "checksums", "publish-pypi", "publish-site"]),
             ("contents", ["publish-release"]),
+            ("pages", ["publish-site"]),
         ],
     )
     def test_only_the_named_jobs_may_write(self, jobs: Dict[str, Data], permission: str, holders: List[str]) -> None:

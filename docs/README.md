@@ -11,8 +11,8 @@ opening them all.
 
 > [!NOTE]
 > **Status:** the specifications are written (their README holds the status board) and `tickets/` holds the folders of
-> the tickets run so far, T0.05 to T5.16. The [user manual](manual/README.md) has its chapter list and no text yet: it is written in P9. The
-> [technical documentation](technical/README.md) holds three adapter pages.
+> the tickets run so far, T0.05 to T5.16. The [user manual](manual/README.md) is written, and its
+> tests run its commands. The [technical documentation](technical/README.md) holds three adapter pages.
 
 ## 📑 Table of contents
 
@@ -98,7 +98,7 @@ docs/
 │   ├── check-load.md      # The machine-wide queue of the heavy checks
 │   ├── progress-report.md # The 2-minute progress report
 │   └── rules/             # One page per TKT rule, tkt-1.md to tkt-36.md, and the index README.md
-├── manual/                # The user manual: stubs until P9
+├── manual/                # The user manual: the chapters of the documentation site
 ├── specs/                 # The specifications
 │   ├── 00-vision/         # Vision, glossary and the roadmap with one page per phase
 │   ├── 01-users/          # The personas

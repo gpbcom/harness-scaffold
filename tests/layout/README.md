@@ -241,6 +241,21 @@ blocks, and the line each problem names.
 A page added to the manual or to the technical adapters must be added to the navigation of `mkdocs.yml`, or the
 navigation test fails (the manual list is written in the test).
 
+The tests of `documentation/site/` run on the built site (REQ-T11-02, D18), `documentation/conftest.py` builds it once for the
+session, and `site/conftest.py` builds one for a release version:
+
+- `TestSiteRender` checks the rendered pages: every page with a Mermaid fence holds a rendered diagram, the footer shows
+  the version of the release (or says development version when there is none), the search index lists the manual pages,
+  and every image of the home page has a text alternative;
+- `TestSiteContent` checks what is published: no internal folder (`specs/`, `tickets/`, `harness/`), no credential in
+  any page, and no font fetched from Google;
+- `TestHomePage` checks the home page: it starts with a title, links each entry point, and holds one Mermaid diagram,
+  and it no longer announces the documentation.
+
+`test_site.py` was changed for the release pipeline: the build reads its copyright from `HSCAFFOLD_SITE_COPYRIGHT`,
+and the test checks that the default is kept. The link check of the built site is tested with the packaging code, in
+[`tests/packaging/site/`](../packaging/site/) (T9.10).
+
 ### The technical documentation
 
 `documentation/technical/` checks the pages of `docs/technical/`, the design that a person reads to know how the engine
@@ -310,7 +325,12 @@ tests/layout/
 │   │   └── mermaid/
 │   │       ├── mermaid.py          # MermaidBlock: parses one Mermaid block
 │   │       └── test_mermaid.py     # TestMermaidBlock: the parse, on sample blocks
-│   ├── test_site.py                # TestDocumentationSite: mkdocs.yml, the navigation and the build
+│   ├── test_site.py                # TestDocumentationSite: mkdocs.yml, the navigation, the build and the logo
+│   ├── site/
+│   │   ├── conftest.py             # versioned_site: a build of the site for a release version, once per session
+│   │   ├── test_render.py          # TestSiteRender: the rendered pages, Mermaid diagrams, footer, search index and images
+│   │   ├── test_content.py         # TestSiteContent: no internal folder, no credential, no font from Google in the site
+│   │   └── test_home.py            # TestHomePage: the home page's title, entry points and diagram
 │   ├── manual/
 │   │   ├── test_chapter.py         # TestManualChapters: the pages of the manual, their titles, links and commands
 │   │   ├── test_credential.py      # TestManualCredentials: the pages that name a credential

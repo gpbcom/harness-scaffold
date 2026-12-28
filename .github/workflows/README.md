@@ -195,6 +195,16 @@ flowchart TD
     rpypi --> rrelease[GitHub release] --> rtap[Homebrew tap] --> rwin[winget] --> rscoop[Scoop]
     checksums_flow --> sums[sums.py, scan.py, provenance]
     sums --> verify_flow[verify on Linux, macOS and Windows]
+    site_pr[Pull request touching the site, or a call] --> site_build[docs-site.yml build]
+    site_build --> site_strict[strict MkDocs build, link check]
+    site_strict --> site_artifact[(documentation-site, 7 days)]
+    site_strict --> site_pages[Pages artifact, when asked]
+    site_strict --> site_done[Documentation site]
+    site_done --> done
+    rplan --> rsite[docs-site.yml, site]
+    rsite --> rtest[test-site, test repository]
+    rsite --> rdeploy[publish-site, GitHub Pages]
+    rrelease --> rdeploy
 ```
 
 Every workflow sets `permissions: contents: read` at the top, and only the `merge` job of `automerge.yml` raises it, and
@@ -338,7 +348,8 @@ rather than the archive alone. It uploads nothing and publishes nothing.
 
 ### 9. `automerge.yml`, job `merge`
 
-Runs when the finished workflow's conclusion is `success`, on `ubuntu-slim`, 10 minutes. Job permissions: `contents`,
+Runs when the finished workflow's conclusion is `success`, for the workflows `CI`, `gitflow`, `Package binaries`,
+`Package Homebrew` and `Documentation site` (T9.10), on `ubuntu-slim`, 10 minutes. Job permissions: `contents`,
 `pull-requests` and `issues` write, `checks` and `statuses` read. Secrets: `GITHUB_TOKEN` (as `GH_TOKEN`) and
 `RELEASE_TOKEN`. The checkout is pinned to a commit hash with `persist-credentials: false`. Its single step, in order:
 
@@ -515,6 +526,38 @@ Every `publish-*` job needs `plan` with `publish` `true`, so a dry run never rea
 is the only one a publishing job may enter, and PyPI's trusted publisher must name `release.yml` with the environment
 `pypi`.
 
+The documentation site (T9.10, REQ-T11-02, D18) has three jobs of its own:
+
+- **`site`** calls `docs-site.yml` with the planned `version` and `pages` set when the run publishes. Every run builds
+  and checks the site.
+- **`publish-site`** (environment `github-pages`, `pages: write`, `id-token: write`, 10 minutes) runs after
+  `publish-release` and only when `publish` is `true`. It deploys the Pages artifact of `site` with
+  `actions/deploy-pages`, which replaces the site published before.
+- **`test-site`** (10 minutes) runs only when the planned `site-target` is `test`, that is for a tag
+  `v<version>-site-test.<n>` equal to the project version. It downloads the `documentation-site` artifact and pushes it
+  alone, through `packaging/release/push.sh`, to the test repository, in its `docs/` folder. No channel is published.
+
+The person's actions, which no workflow does: turn on GitHub Pages with **GitHub Actions** as its source, create the test
+repository with Pages on its `docs/` folder, and push a site test tag to try it.
+
+> [!NOTE]
+> A pull request that touches only the site (`docs/**`, `mkdocs.yml`, `assets/**`, `packaging/site/**` or
+> `docs-site.yml`) is checked by `docs-site.yml`, and `automerge.yml` waits for it before the merge.
+
+### 16. `docs-site.yml`, job `build`
+
+Runs on a pull request that changes `docs/**`, `mkdocs.yml`, `assets/**`, `packaging/site/**` or the workflow itself,
+and by `workflow_call` from `release.yml` with the inputs `version` (empty for the development version) and `pages`.
+Permissions: `contents: read`. It uses no secret (NFR-SEC-02). Its one job, `build`, runs on `ubuntu-latest` for 15
+minutes, in this order:
+
+1. Builds the site with `uv run --locked mkdocs build --strict --site-dir site`, the footer copyright read from
+   `HSCAFFOLD_SITE_COPYRIGHT` (the version, or the development version). Strict mode fails on any warning.
+2. Checks the internal links of the built site with `packaging/site/link.py` (`HSCAFFOLD_SITE_FOLDER=site`), run by
+   path with `uv run --no-project python`. Its exit codes are in [`packaging/README.md`](../../packaging/README.md).
+3. Uploads the `documentation-site` artifact, kept for 7 days, which the release's `test-site` job reuses.
+4. When `pages` is set, uploads the same folder as the GitHub Pages artifact, which `publish-site` deploys.
+
 ## 🕸️ Code graph
 
 ![graphify graph of .github/workflows](.graphify/graph.svg)
@@ -539,6 +582,9 @@ The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from th
 | `HSCAFFOLD_TAP_REPOSITORY`, `HSCAFFOLD_WINGET_REPOSITORY`, `HSCAFFOLD_SCOOP_REPOSITORY` | `release.yml`, jobs `publish-tap`, `publish-winget`, `publish-scoop` (repository variables) | The destination repository of each channel, as `owner/name`. Its channel is published only when it is set |
 | `HSCAFFOLD_TAP_TOKEN`, `HSCAFFOLD_WINGET_TOKEN`, `HSCAFFOLD_SCOOP_TOKEN` | `release.yml`, jobs `publish-tap`, `publish-winget`, `publish-scoop` (secrets) | The token that writes to each destination repository, never printed. Its channel is published only when it is set |
 | Environment `pypi` | `release.yml`, job `publish-pypi` | Trusted publishing (OIDC, no token) to PyPI, for a tag only |
+| `HSCAFFOLD_PAGES_TEST_REPOSITORY` | `release.yml`, job `test-site` (repository variable) | The test repository of the site, as `owner/name`, with Pages on its `docs/` folder. Its site is pushed only when it is set |
+| `HSCAFFOLD_PAGES_TEST_TOKEN` | `release.yml`, job `test-site` (secret) | The token that writes to the test repository, never printed |
+| Environment `github-pages` | `release.yml`, job `publish-site` | The GitHub Pages deployment of the release site, with GitHub Actions as the Pages source |
 | `HSCAFFOLD_DRY_RUN` | `release.yml`, job `plan` | `true` by default: the run builds and verifies, and publishes nothing |
 | `HSCAFFOLD_ATTACHED` | `release.yml`, job `publish-release` | The file that lists the assets the release already holds |
 | `HSCAFFOLD_NEEDS`, `HSCAFFOLD_RUN_JOBS` | `release.yml`, job `summary` | The results of the jobs, and the jobs and steps of the run, read by `summary.py` |
@@ -561,6 +607,7 @@ The graph is drawn by [graphify](https://github.com/safishamsi/graphify) from th
 ├── package-checksums.yml # Writes and checks SHA256SUMS for a release, and attests its provenance
 ├── automerge.yml    # Merges a labelled pull request once its checks pass, and a release into master
 ├── gitflow.yml      # Checks the branch, base and title of a pull request
+├── docs-site.yml    # Builds the documentation site in strict mode, checks its links, and keeps it as an artifact
 ├── package-binaries.yml # Freezes, licenses, archives and tests the engine on three systems, then uploads the archive
 ├── package-homebrew.yml # Freezes and archives the engine on Linux and macOS, then tests the Homebrew formula in a throw-away tap
 └── package-winget-scoop.yml # Writes the winget and Scoop manifests, refuses a changed archive, and installs on Windows

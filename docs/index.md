@@ -1,3 +1,27 @@
 # 🧰 Harness-Scaffold
 
-This site will hold the [user manual](manual/index.md) and the [technical documentation](technical/index.md) of Harness-Scaffold. Both are written in P9 of the [roadmap](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/00-vision/roadmap/phases/10-p9-distribution-and-documentation.md).
+Harness-Scaffold sets up, and keeps up to date, the whole AI-agent harness of a project: its specifications, its rules,
+its tickets run by parallel agents, its board and its release. It is one command line, `hscaffold`, and one Python
+package, and the [repository](https://github.com/gpbcom/harness-scaffold) holds its source.
+
+This site has three parts. Start with the one that matches your task.
+
+```mermaid
+flowchart LR
+    start([You start here]) --> choose{What do you want to do?}
+    choose -->|Use the tool in a project| manual["User manual"]
+    choose -->|Understand how it is built| technical["Technical documentation"]
+    choose -->|Extend it with your own language or tool| guides["Guides"]
+    manual --> install["Install"]
+    technical --> guides
+```
+
+- [User manual](manual/index.md) describes what a user can do with Harness-Scaffold, one chapter per feature, from the
+  project setup to the rules and their enforcement.
+- [Install](manual/install.md) shows how to install the `hscaffold` command and check that it runs.
+- [Technical documentation](technical/index.md) describes how the engine is built: its layers, its repository layout,
+  its configuration and its coding rules.
+- [Write a language pack](technical/guides/pack.md) is a guide that builds a language pack step by step, and checks it
+  against the contract tests of the language pack interface.
+- [Write an adapter](technical/guides/adapter.md) is a guide that builds an adapter for a Git host, a project manager or
+  an AI coding tool, and checks it against the contract tests of its kind.

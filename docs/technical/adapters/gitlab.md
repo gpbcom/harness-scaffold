@@ -2,10 +2,10 @@
 
 The GitLab adapter is the Git host adapter of Harness-Scaffold for GitLab, on gitlab.com or a self-managed instance. It
 implements the Git host interface of
-[I-T03-01](../../specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md) on the
-GitLab REST API, as [REQ-T03-03](../../specs/03-technical/t03-git-host-adapters/requirements/req-t03-03-gitlab.md)
+[I-T03-01](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md) on the
+GitLab REST API, as [REQ-T03-03](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-03-gitlab.md)
 states. Its code is in `src/hscaffold/extension/adapter/git/gitlab/`, and its least-privilege token scopes are listed below, as
-[REQ-T08-05](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md)
+[REQ-T08-05](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md)
 asks.
 
 ## What the adapter does
@@ -29,7 +29,7 @@ It works with gitlab.com and with a self-managed instance: the same calls go to 
 ## CI pipeline
 
 The adapter writes one managed file, `.gitlab-ci.yml`, at the root of the project, as
-[REQ-T03-06](../../specs/03-technical/t03-git-host-adapters/requirements/req-t03-06-the-ci-pipeline-of-each-host.md)
+[REQ-T03-06](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-06-the-ci-pipeline-of-each-host.md)
 asks. Its template is `src/hscaffold/conf/templates/adapter/git/gitlab/pipeline/ci.yml`, and `pipeline_files` gives the
 file with no call to GitLab and never degrades. The engine fills the template with one job per language pack, through
 `PipelineRender`, and records the file and its hash in the manifest.
@@ -61,9 +61,9 @@ runs the steps of its pack in order, each one in the folder of the pack, and set
 The image is the one of the first tool of the job that has an image, and `buildpack-deps:bookworm` when none has one. The
 versions come from the pack, not from this page.
 
-**Managed, not edited.** The file is a managed file of [D15](../../specs/06-decisions/product/d15-managed-files-plus-overrides.md),
+**Managed, not edited.** The file is a managed file of [D15](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/06-decisions/product/d15-managed-files-plus-overrides.md),
 rewritten by `upgrade`. A hand edit is drift: `hscaffold doctor --drift-only` flags it, as
-[REQ-T03-06](../../specs/03-technical/t03-git-host-adapters/requirements/req-t03-06-the-ci-pipeline-of-each-host.md) asks.
+[REQ-T03-06](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-06-the-ci-pipeline-of-each-host.md) asks.
 To change the pipeline, write an override in the configuration and the overrides folder, which is merged into the file
 on each render, and never edit `.gitlab-ci.yml` itself.
 
@@ -72,7 +72,7 @@ waits for the jobs the pipeline has, through `needs`, and it runs only when the 
 `hscaffold release` sets when the person starts it. It runs `hscaffold release "$version" --local`, pushes `release/<version>`,
 opens a merge request to the main branch with the `automerge` label, waits for its merge, creates the tag and the release,
 then opens the merge request that brings the main branch back into the development branch. Only the person starts it, through
-`hscaffold release`, never an agent ([REQ-T08-04](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)).
+`hscaffold release`, never an agent ([REQ-T08-04](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)).
 
 **The rebase job.** When `git.rebase-after-merge` is true, which is false by default, the pipeline gets a `rebase` job,
 rendered from `templates/adapter/git/gitlab/pipeline/rebase.yml`, in the `.post` stage on the `python:3.13-slim` image. It
@@ -80,15 +80,15 @@ runs only on a push to the development branch. It lists the open merge requests 
 one it asks GitLab to rebase it with `PUT /merge_requests/:iid/rebase`, authenticated by the `REBASE_TOKEN` CI/CD variable.
 A merge request that is up to date is skipped. A merge request that has conflicts, or that GitLab refuses to rebase, is
 commented on with a request to rebase it by hand: the job never forces a branch
-([REQ-T03-06](../../specs/03-technical/t03-git-host-adapters/requirements/req-t03-06-the-ci-pipeline-of-each-host.md),
-[D47](../../specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md),
-[BR-F6-01](../../specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-01-long-lived-branches-change-only-through-pull-requests.md)).
+([REQ-T03-06](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-06-the-ci-pipeline-of-each-host.md),
+[D47](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md),
+[BR-F6-01](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-01-long-lived-branches-change-only-through-pull-requests.md)).
 Bitbucket and plain Git have no such job: their pipeline render reports the lack through `PipelineRender.rebase_lack`.
 
 **Not in it yet.** These are Proposed in the specifications and are not rendered:
 
 - the run only for what changed;
-- the safeguards of projects with images, an API or front ends, of [REQ-T03-08](../../specs/03-technical/t03-git-host-adapters/requirements/req-t03-08-pipelines-of-projects-with-images-an-api-or-front-ends.md);
+- the safeguards of projects with images, an API or front ends, of [REQ-T03-08](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t03-git-host-adapters/requirements/req-t03-08-pipelines-of-projects-with-images-an-api-or-front-ends.md);
 - the names of the secrets the pipeline reads, which are the GitLab variables of the project.
 
 ## Configuration
@@ -105,15 +105,15 @@ address. The trailing slash of the site is ignored.
 ## Credential
 
 The adapter reads the token `gitlab` of the credential store, which holds it in the operating system keyring
-([D19](../../specs/06-decisions/technical/d19-os-keyring-and-environment-variables.md)).
+([D19](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/06-decisions/technical/d19-os-keyring-and-environment-variables.md)).
 
 - Set it with `hscaffold credentials set gitlab`.
 - The environment variable `HSCAFFOLD_GITLAB_TOKEN` overrides the keyring when it is set.
 - The same token serves the GitLab project-management adapter of
-  [REQ-T04-04](../../specs/03-technical/t04-project-management-adapters/requirements/req-t04-04-gitlab-issues-and-boards.md),
+  [REQ-T04-04](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-04-gitlab-issues-and-boards.md),
   so one token needs the scopes of both adapters.
 - The token is never written to a configuration file or to a log, and never appears in an answer or an error
-  ([REQ-T08-03](../../specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
+  ([REQ-T08-03](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
 
 ### One token for both adapters
 

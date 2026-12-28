@@ -2,9 +2,9 @@
 
 The interface every AI coding tool adapter implements, the `AiToolAdapter` class (I-T05-01). It writes the harness
 files of one tool, in the project or in the person's global folder, runs its agents headless and reads their output.
-The specification is [I-T05-01](../../specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md),
+The specification is [I-T05-01](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t05-ai-coding-tool-adapters/interfaces/i-t05-01-ai-coding-tool-adapter-interface.md),
 the class is [`src/hscaffold/extension/adapter/ai/tool.py`](https://github.com/gpbcom/harness-scaffold/blob/develop/src/hscaffold/extension/adapter/ai/tool.py).
-The instruction files it extracts the rules from, through `instruction_reader`, are those of [UC-F2-02](../../specs/02-functional/f02-project-adoption/use-cases/uc-f2-02-extract-the-rules-of-the-ai-coding-tool-instructions.md).
+The instruction files it extracts the rules from, through `instruction_reader`, are those of [UC-F2-02](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/02-functional/f02-project-adoption/use-cases/uc-f2-02-extract-the-rules-of-the-ai-coding-tool-instructions.md).
 
 ## Operations
 
@@ -116,7 +116,7 @@ class AiToolAdapter(ABC, Generic[OutputReaderT]):
 
 ## Scopes
 
-An adapter declares two scopes, the project and the global one ([REQ-T05-06](../../specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-06-project-and-global-scopes.md)).
+An adapter declares two scopes, the project and the global one ([REQ-T05-06](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-06-project-and-global-scopes.md)).
 
 - **The project scope** is the repository, with the root `PROJECT_ROOT`. Its kinds are `PROJECT_KINDS`.
 - **The global scope** is the person's home folder, with the root `GLOBAL_ROOT`. A tool without a global scope has
@@ -126,7 +126,7 @@ An adapter declares two scopes, the project and the global one ([REQ-T05-06](../
 ## Lacks
 
 What a tool lacks is degraded and reported, never silently dropped
-([REQ-T05-07](../../specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)).
+([REQ-T05-07](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)).
 The class declares each lack in `LACKS` as a capability, what replaces it and a message, and `CI_LACKS` for the lacks
 of the CI. `lacks()` returns them, and the report of `hscaffold doctor` prints each one with its replacement. A
 capability that the adapter neither implements nor lists as a lack fails the contract suite.
@@ -134,7 +134,7 @@ capability that the adapter neither implements nor lists as a lack fails the con
 ## Command skills
 
 Every harness command a person runs is a skill of each tool
-([REQ-T13-10](../../specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-10-every-harness-command-is-a-skill-of-each-ai-coding-tool.md)).
+([REQ-T13-10](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-10-every-harness-command-is-a-skill-of-each-ai-coding-tool.md)).
 A tool with no skills gets custom commands, and a tool with neither reports a lack of skills through `lacks()`. An
 adapter with templates of its own overrides `templates()` and returns them followed by `command_templates()`.
 
@@ -174,7 +174,7 @@ raised.
 ## Registration
 
 An adapter is found through the entry-point group `hscaffold.ai_tools` (`RegistryKind.AI_TOOL.group`), as every
-registered extension is ([REQ-T01-05](../../specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md)).
+registered extension is ([REQ-T01-05](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md)).
 A third-party adapter declares itself in its `pyproject.toml`:
 
 ```toml

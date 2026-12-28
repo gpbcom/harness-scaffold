@@ -1,8 +1,11 @@
 site_name: Harness-Scaffold
+site_url: https://gpbcom.github.io/harness-scaffold/
+copyright: !ENV [HSCAFFOLD_SITE_COPYRIGHT, "Harness-Scaffold, development version"]
 repo_url: https://github.com/gpbcom/harness-scaffold
 docs_dir: docs
 theme:
   name: material
+  font: false
   custom_dir: assets
   logo: logo-mark.svg
   favicon: logo-mark.svg
@@ -17,6 +20,12 @@ theme:
         name: Switch to light mode
 plugins:
   - search
+markdown_extensions:
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
 validation:
   nav:
     omitted_files: warn

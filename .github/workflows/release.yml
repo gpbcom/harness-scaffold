@@ -1,7 +1,9 @@
 # The release pipeline (T9.07, REQ-T10-07, D17): one version tag builds every install channel, verifies the release's own
 # archives on Linux, macOS and Windows, then publishes to PyPI, the GitHub release, the Homebrew tap, winget and Scoop,
-# in that order. A run by hand is a dry run unless told otherwise: it builds and verifies, and publishes nothing. What
-# is already published is skipped, so a failed run can run again. There is no platform signing while Q4 is open.
+# in that order. Every run also builds the documentation site (T9.10, REQ-T11-02, D18): a release tag deploys it to
+# GitHub Pages after PyPI and the GitHub release, and a tag v<version>-site-test.<n> pushes it alone to the test target
+# repository. A run by hand is a dry run unless told otherwise: it builds and verifies, and publishes nothing. What is
+# already published is skipped, so a failed run can run again. There is no platform signing while Q4 is open.
 name: release
 
 on:
@@ -32,6 +34,7 @@ jobs:
       version: ${{ steps.plan.outputs.version }}
       tag: ${{ steps.plan.outputs.tag }}
       publish: ${{ steps.plan.outputs.publish }}
+      site-target: ${{ steps.plan.outputs.site-target }}
     steps:
       - uses: actions/checkout@v5
       - uses: astral-sh/setup-uv@v6
@@ -69,6 +72,16 @@ jobs:
   winget-scoop:
     needs: plan
     uses: ./.github/workflows/package-winget-scoop.yml
+
+  # Builds and checks the documentation site, and prepares its Pages artifact when the run publishes.
+  site:
+    needs: plan
+    uses: ./.github/workflows/docs-site.yml
+    with:
+      version: ${{ needs.plan.outputs.version }}
+      pages: ${{ needs.plan.outputs.publish == 'true' }}
+    permissions:
+      contents: read
 
   # Sums and attests every archive, wheel and source package of this run.
   checksums:
@@ -374,6 +387,56 @@ jobs:
           TARGET: bucket
         run: bash packaging/release/push.sh
 
+  # The documentation site of the release, deployed to GitHub Pages: it replaces the one before.
+  publish-site:
+    name: Publish · Documentation site
+    needs: [plan, site, publish-release]
+    if: needs.plan.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    permissions:
+      pages: write
+      id-token: write
+    outputs:
+      state: ${{ steps.state.outputs.state }}
+    steps:
+      - name: Deploy
+        id: deploy
+        uses: actions/deploy-pages@v4
+      - name: State
+        id: state
+        run: echo "state=published" >> "$GITHUB_OUTPUT"
+
+  # The built site of a site test tag, pushed to the test target repository.
+  test-site:
+    name: Publish · Test site
+    needs: [plan, site]
+    if: needs.plan.outputs.site-target == 'test'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      state: ${{ steps.push.outputs.state }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: documentation-site
+          path: build/documentation-site
+      - name: Push
+        id: push
+        env:
+          REPOSITORY: ${{ vars.HSCAFFOLD_PAGES_TEST_REPOSITORY }}
+          TOKEN: ${{ secrets.HSCAFFOLD_PAGES_TEST_TOKEN }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          SOURCE: build/documentation-site
+          TARGET: docs
+        run: bash packaging/release/push.sh
+
   # Writes, whatever happened, the state of each channel and the failed jobs and steps.
   summary:
     name: Summary
@@ -383,6 +446,7 @@ jobs:
       - pypi
       - homebrew
       - winget-scoop
+      - site
       - checksums
       - verify
       - manifests
@@ -391,6 +455,8 @@ jobs:
       - publish-tap
       - publish-winget
       - publish-scoop
+      - publish-site
+      - test-site
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

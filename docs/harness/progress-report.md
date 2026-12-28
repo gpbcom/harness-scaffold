@@ -110,7 +110,7 @@ of its run. The first row that holds wins, and each state is written in the tabl
 | State | Icon | Evidence |
 | --- | --- | --- |
 | Failed | ❌ | A journal event keyed to the agent, a `result` event whose result has `"status": "failed"` (its `note` is shown), or its run ended without it. A failed agent never fails its run. |
-| Stopped by hand | ⏹️ | The run's journal holds a `stopped-by-hand` event, written by `/progress-stop`. Only an agent not done in that run. |
+| Stopped by hand | ⏹️ | The run's journal holds a `stopped-by-hand` event, written by `/progress-stop`, and no `started` or `launched` event after it. Only an agent not done in that run. |
 | Capped | 🧢 | Its turns reach the `maxTurns` of `.claude/agents/<type>.md`, done or not. |
 | Blocked | ⛔ | It finished blocked by another task's file (TKT-19, its `blocked_by` reasons first in its result). |
 | Deadlocked | 🪢 | Its blocking files belong to tasks that block each other, read from the `PLAN.md` files. |
@@ -138,6 +138,10 @@ and Bash's longest default. Changing them changes the report only.
   runs.
 - **A run stopped by hand shows the person's reason**, `ended: stopped by hand: <reason>` (cut at 160 characters),
   the step it cut ⏹️ and not done, and each agent that had not returned ⏹️: never ⏳, 🔄 or a pending call (L-191).
+- **A run resumed after its hand stop is live again** (L-194): a Workflow resumed with `resumeFromRunId` keeps the run
+  id and its journal, and appends its new `started` events after the `stopped-by-hand` line. The stop counts only
+  until then: the heading shows ⏳ again, with no reason, and the agents it starts read 🔄, never ⏹️. An agent started
+  again under the same key is one row. A stop recorded after the resume gives its own reason.
 - The count line of the Live runs section adds `❌ n failed`, `⏹️ n stopped`, `🧢 n capped`, `🔇 n silent` and
   `🪢 n deadlocked` **only when the count is above 0**. The done, working and blocked counts always show.
 
@@ -147,7 +151,8 @@ A person stops a run with the `/progress-stop` skill
 ([`progress-stop`](../../.claude/skills/progress-stop/SKILL.md)), which runs
 `python3 .claude/scripts/reports/progress.py stop --run <run id> [--reason <text>]`. The skill records a
 `stopped-by-hand` line in the run's journal, with its time and reason, and a second call prints `already recorded` and
-adds nothing (TKT-23). Use the skill, never the command, as TKT-34 requires
+adds nothing (TKT-23). Once the run is resumed (a `started` or `launched` line after the stop), a new stop is
+recorded as a new line. Use the skill, never the command, as TKT-34 requires
 ([rule](rules/tkt-34.md)).
 
 ### The milestone

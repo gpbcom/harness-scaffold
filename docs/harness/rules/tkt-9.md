@@ -41,7 +41,9 @@ ticket whose run it lists live is counted as starting by its `▶️ CAN START` 
 **A run stopped by hand reads as stopped everywhere** (L-191): once `progress.py stop --run <id> --reason <text>`
 recorded it, its heading shows ⏹️ and `ended: stopped by hand: <reason>`, the step it cut ⏹️ and not done, each agent
 that had not returned ⏹️, never ⏳ or 🔄, and the milestone's 📊 line counts its open ticket `⏹️ stopped`, never
-`🔄 running`.
+`🔄 running`. **The stop counts only until the run resumes** (L-194): a run resumed with the same run id, whose
+journal shows a `started` or `launched` event after the stop, reads as live again, its new agents 🔄, never ⏹️, and a
+stop recorded after the resume is written again with its own reason.
 
 **Every sub-agent, not only the ticket workflows.** Background work the harness does not watch (sub-agents of the
 Agent tool, a long shell job) is added to the relay one line each: 🔄 working, ✅ finished, ❌ failed, ⚠️ silent; its
@@ -78,7 +80,9 @@ section; when the usage line shows without `HS_USAGE_CACHE`, or not with it.
 call for longer than 20 minutes is written `⏹️ stopped` while the Live runs section lists it, or when the 📊 line counts
 an open ticket whose run was stopped by hand as running. `tests/harness/progress/report/sections/test_runs_section_states.py`
 fails when a run recorded as stopped by hand shows ⏳, an agent 🔄 or a pending call, its step cut ✅, or no reason
-(L-191).
+(L-191), and when a run resumed after its hand stop still shows ⏹️ or lists its resumed agent twice (L-194);
+`tests/harness/progress/live/test_run_reader.py` and `tests/harness/progress/records/test_run_journal.py` fail when a
+resumed run still reads as stopped by hand, or its next stop is not recorded with its own reason.
 `tests/harness/tickets/test_groups.py` checks the milestone lines of `tickets.py watch` (`▶️ CAN START`, 🛠️ plan being
 written, ✋ waiting for the person). `tests/harness/tickets/choice/test_report_live_run.py` fails when a run whose gate
 agent starts while the report is written is listed live but offered by a `▶️ CAN START` line, or a ticket it overlaps is

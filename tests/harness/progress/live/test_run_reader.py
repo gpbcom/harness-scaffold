@@ -104,6 +104,30 @@ class TestRunReader:
         assert live.agents[0].state == "⏹️"
         assert "⏹️ stopped by hand" in live.agents[0].result
 
+    def test_a_run_resumed_after_a_hand_stop_reads_as_running_again(self, tmp_path: Path) -> None:
+        now = time.time()
+        stop = {"type": RunJournal.HAND_STOP_TYPE, "reason": "paused by the person"}
+        events = [started("a1", "K01", "Waves"), stop, started("a1", "K01", "Waves"), started("a2", "K02", "Waves")]
+        live = read(tmp_path, now, events, {"a1": [a_row(now - MIN, "m1")], "a2": [a_row(now - MIN, "m2")]})
+        assert live.ended == ""
+        assert live.stopped is False
+        assert live.stop_reason == ""
+        assert [agent.state for agent in live.agents] == ["🔄", "🔄"]
+        assert all("stopped by hand" not in agent.result for agent in live.agents)
+
+    def test_a_resumed_run_stopped_again_gives_its_last_reason(self, tmp_path: Path) -> None:
+        now = time.time()
+        events = [
+            started("a1", "K01", "Waves"),
+            {"type": RunJournal.HAND_STOP_TYPE, "reason": "first pause"},
+            started("a1", "K01", "Waves"),
+            {"type": RunJournal.HAND_STOP_TYPE, "reason": "second pause"},
+        ]
+        live = read(tmp_path, now, events, {"a1": [a_row(now - MIN, "m1")]})
+        assert live.stopped is True
+        assert live.stop_reason == "second pause"
+        assert [agent.state for agent in live.agents] == ["⏹️"]
+
     @pytest.mark.parametrize(("turns", "capped"), [(3, True), (2, False)])
     def test_an_agent_is_capped_at_its_turn_limit(self, tmp_path: Path, turns: int, capped: bool) -> None:
         now = time.time()

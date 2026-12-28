@@ -57,6 +57,18 @@ class TestRunJournal:
         journal.record_stop(run, "x", MOMENT)
         assert journal.stopped_by_hand(run) is True
 
+    def test_a_run_resumed_after_its_stop_is_no_longer_stopped_and_its_next_stop_is_recorded(
+        self, tmp_path: Path
+    ) -> None:
+        run = a_run(tmp_path, [json.dumps(STARTED)])
+        journal = RunJournal()
+        journal.record_stop(run, "first pause", MOMENT)
+        with (run / "journal.jsonl").open("a", encoding="utf-8") as lines:
+            lines.write(json.dumps(STARTED) + "\n")
+        assert journal.stopped_by_hand(run) is False
+        assert journal.record_stop(run, "second pause", MOMENT + 60) is True
+        assert journal.stopped_by_hand(run) is True
+
     def test_a_run_without_a_journal_is_not_stopped_by_hand(self, tmp_path: Path) -> None:
         assert RunJournal().stopped_by_hand(tmp_path) is False
 

@@ -1,0 +1,78 @@
+{
+ "ticket": "T9.11",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T9.11/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check tests/layout/documentation/readme/check/check.py tests/layout/documentation/readme/check/test_check.py tests/layout/documentation/readme/mermaid/mermaid.py tests/layout/documentation/readme/mermaid/test_mermaid.py tests/layout/documentation/readme/test_logo.py tests/layout/documentation/readme/test_quickstart.py tests/layout/documentation/readme/test_readme.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.11/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check tests/layout/documentation/readme/check/check.py tests/layout/documentation/readme/check/test_check.py tests/layout/documentation/readme/mermaid/mermaid.py tests/layout/documentation/readme/mermaid/test_mermaid.py tests/layout/documentation/readme/test_logo.py tests/layout/documentation/readme/test_quickstart.py tests/layout/documentation/readme/test_readme.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.11/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.11/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-2456763-u5czecev-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.11/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "",
+   "exit_code": null,
+   "status": "skipped",
+   "output": "",
+   "reason": "no other ticket is open",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T9.11",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.11/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T9.11",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.11/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

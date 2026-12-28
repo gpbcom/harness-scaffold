@@ -11,9 +11,9 @@
 <p align="center">
   <b>The layout tests</b> prove that the repository is laid out as its specification says: every folder of the layout
   exists with its <code>README.md</code>, every package is a Python package, the licence and the GitHub topics are the
-  ones decided, pytest and Ruff are configured as <code>AGENT.md</code> needs, the <b>root README</b> keeps its shape and
-  the <b>documentation site</b> builds without a warning, and the <b>user manual</b> runs its own commands and documents
-  every command and option of <code>hscaffold --help</code>.
+  ones decided, pytest and Ruff are configured as <code>AGENT.md</code> needs, the <b>root README</b> keeps the shape of
+  SimpleERP's (REQ-T11-01), the <b>documentation site</b> builds without a warning, and the <b>user manual</b> runs its
+  own commands and documents every command and option of <code>hscaffold --help</code>.
 </p>
 
 > [!NOTE]
@@ -45,6 +45,8 @@ request on every system CI runs.
 | The layers and the one-class-per-entity layout | [D54](../../docs/specs/06-decisions/technical/d54-the-engine-s-code-in-layers-and-one-class-per-entity-or-action.md) |
 | Pydantic validators written without `@classmethod` | D37, in [`AGENT.md`](../../AGENT.md) |
 | Technical documentation pages, checked against the code | [REQ-T11-04](../../docs/specs/03-technical/t11-documentation/requirements/req-t11-04-technical-documentation.md) |
+| READMEs in the shape of SimpleERP's, with a README check (criterion 6) | [REQ-T11-01](../../docs/specs/03-technical/t11-documentation/requirements/req-t11-01-readme-in-the-shape-of-simpleerp-s.md) |
+| The logo is provided by the owner, and the tests check its files | [D23](../../docs/specs/06-decisions/distribution/d23-logo-provided-by-the-owner.md) |
 | The user manual: its pages, its console transcripts and its coverage of the help | [REQ-T11-03](../../docs/specs/03-technical/t11-documentation/requirements/req-t11-03-user-manual.md) |
 
 ## 💼 Business logic
@@ -61,6 +63,8 @@ request on every system CI runs.
 - **A validator takes `cls` without `@classmethod`.** Ruff's `pep8-naming` lists `pydantic.field_validator` and
   `pydantic.model_validator` as class-method decorators (D37).
 - **The root README keeps one shape**, so the first thing a visitor reads is the same on every release.
+- **The root README keeps one shape**, checked by the layout tests. The folder READMEs follow the readme skill, and
+  `readmes.py check` of the harness lists each gap in them, printing nothing when they are clean.
 - **The documentation site builds with `--strict`**, and leaves the specifications and the tickets out.
 - **The manual shows what the program does.** Each command of a `console` block runs on a sample project, and its output
   is the one the page shows, after the volatile parts are masked. Every command and option of `hscaffold --help` appears
@@ -76,7 +80,11 @@ flowchart LR
     pytest[pytest tests/layout] --> files[Reads files of the repository root]
     files --> layout[test_repository_layout: READMEs, __init__.py, LICENSE, topics]
     files --> pyproject[pyproject.toml: pytest and ruff settings]
-    files --> readme[documentation/test_root_readme: README.md]
+    files --> readme[documentation/readme: README.md of the root and of the folders]
+    readme --> check[ReadmeCheck: header, sections, steps, diagram, footer, links]
+    check --> mermaid[MermaidBlock: parse of each Mermaid fence]
+    readme --> quick[TestQuickStart: install commands and the hscaffold command]
+    readme --> logo[TestLogo: the SVG files of assets]
     files --> site[documentation/test_site: mkdocs.yml]
     site --> build[built_site: python -m mkdocs build --strict]
     build --> html[(temporary site folder)]
@@ -98,7 +106,11 @@ flowchart LR
 | [`test_repository_layout.py`](test_repository_layout.py) | `TestRepositoryLayout` | `test_every_folder_of_the_layout_exists_with_its_readme`, `test_every_folder_of_the_package_is_a_python_package` (one per folder of its lists), `test_the_licence_is_the_apache_licence_2_0`, `test_the_repository_settings_hold_twenty_topics` | The folders and README files above, the `__init__.py` of each of the 37 packages, the licence text and the 20 topics of `.github/repository.yaml` (counted as the lines starting with two spaces and `- `) |
 | [`test_pytest_settings.py`](test_pytest_settings.py) | `TestPytestSettings` | `test_test_files_are_imported_by_path` | `--import-mode=importlib` is in the `addopts` of `[tool.pytest.ini_options]` |
 | [`test_ruff_settings.py`](test_ruff_settings.py) | `TestRuffSettings` | `test_both_pydantic_validators_take_cls_without_a_classmethod` | `pydantic.field_validator` and `pydantic.model_validator` are in `lint.pep8-naming.classmethod-decorators` |
-| [`documentation/test_root_readme.py`](documentation/test_root_readme.py) | `TestRootReadme` | nine tests | See below |
+| [`documentation/readme/test_readme.py`](documentation/readme/test_readme.py) | `TestRootReadme` | the tests of the root README | See below |
+| [`documentation/readme/test_quickstart.py`](documentation/readme/test_quickstart.py) | `TestQuickStart` | the tests of the Quick start | See below |
+| [`documentation/readme/test_logo.py`](documentation/readme/test_logo.py) | `TestLogo` | the tests of the logo files | See below |
+| [`documentation/readme/check/test_check.py`](documentation/readme/check/test_check.py) | `TestReadmeCheck` | the README check, on sample READMEs | See below |
+| [`documentation/readme/mermaid/test_mermaid.py`](documentation/readme/mermaid/test_mermaid.py) | `TestMermaidBlock` | the Mermaid parse, on sample blocks | See below |
 | [`documentation/test_site.py`](documentation/test_site.py) | `TestDocumentationSite` | twelve tests | See below |
 | [`documentation/conftest.py`](documentation/conftest.py) | none | fixture `built_site` | Runs `python -m mkdocs build --strict --config-file mkdocs.yml --site-dir <temporary>` once per session, from the repository root, with a 240 second timeout, and gives its `CompletedProcess` and the site folder |
 | [`documentation/technical/test_architecture.py`](documentation/technical/test_architecture.py) | `TestTechnicalPages` | the architecture, layout, configuration and coding rules pages | See below |
@@ -157,21 +169,56 @@ shows a command as a `console` block: a line that starts with `$ hscaffold`, the
 The rows of the file table above name each file. The pages are read by [`ManualPage`](documentation/manual/page/page.py),
 and the other chapter tests check the install channels, the credentials and the navigation of the site.
 
-### The root README
+### The README check
 
-`TestRootReadme` reads `README.md` outside its code fences and checks that:
+The root README follows the shape of SimpleERP's, as [REQ-T11-01](../../docs/specs/03-technical/t11-documentation/requirements/req-t11-01-readme-in-the-shape-of-simpleerp-s.md)
+asks (criterion 6). The folder READMEs follow the shape of the readme skill
+([`.claude/skills/readme/`](../../.claude/skills/readme/SKILL.md)), which `readmes.py check` of the harness verifies.
+[`check/check.py`](documentation/readme/check/check.py) holds `ReadmeCheck`, which reads one README outside its code fences and lists each gap as a sentence, in this order:
 
-1. the header is a centred `<div>` with the logo (`assets/logo.svg`), exactly one `# ` title naming Harness-Scaffold, and
-   a badge from `img.shields.io` or the repository's Actions;
-2. a `> [!NOTE]` callout comes before the first `##` section;
-3. the `##` sections are exactly, in order: Table of contents, Overview, Key features, Architecture, Quick start,
-   Roadmap, How it is built, Project structure, Testing and quality, Documentation, Contributing, Security, Licence;
-4. the Quick start has the sub-headings Prerequisites, Install and First run, in that order;
-5. the Architecture section holds a Mermaid fence;
-6. the footer, from the Licence section on, is a centred block that closes the file;
-7. every relative link and `src` or `href` resolves to a file;
-8. the file holds no em dash;
-9. `assets/logo.svg` exists.
+1. **the header**: a centred block, the logo of `assets/`, one `# ` title, a badge, and a `> [!NOTE]` status callout;
+2. **the sections**: the missing sections of the expected list (Table of contents to Licence), then the unexpected ones
+   in file order, then the sections out of order;
+3. **the Quick start steps**: Prerequisites, Install and First run, missing or out of order;
+4. **the diagram**: a Mermaid fence under Architecture;
+5. **the footer**: a centred block after the Licence section, which closes the file;
+6. **the links**: every relative link and `src` or `href` that names no file or no heading, in line order;
+7. **the Mermaid blocks**: each problem that [`mermaid/mermaid.py`](documentation/readme/mermaid/mermaid.py) finds.
+
+`MermaidBlock` parses one block of a fence. It accepts the diagram types of Mermaid (flowchart, graph, sequence, class,
+state, entity-relationship, gantt, pie, journey, mindmap, timeline and git graph), and it checks what the parser of each
+type would refuse:
+
+- a flowchart or graph needs a direction (`TB`, `TD`, `BT`, `LR` or `RL`), and every line is a node, an edge or a
+  statement (`classDef`, `class`, `style`, `linkStyle`, `click`), with its brackets balanced and its `subgraph` closed by
+  `end`;
+- a sequence diagram closes its `loop`, `alt`, `opt`, `par`, `critical`, `break`, `rect` and `box` blocks, and `else` or
+  `and` belong to an `alt` or a `par`;
+- a pie or a gantt is checked for its type and its brackets only;
+- an empty block, an unknown type, and a line the parser would refuse are each reported with the line of the fence.
+
+The tests of the check are its proof. [`TestRootReadme`](documentation/readme/test_readme.py) runs the check on the root
+README and adds what the check does not: the centred header and the logo with its alternative text, the description of
+`.github/repository.yaml` as the pitch with its bold key words, the link to SimpleERP, the engine, the packs and the
+adapters in the architecture diagram, the link to the documentation site, one roadmap row per phase page, the Python
+badge naming the lowest version of `requires-python`, the library badges that name only dependencies, and no em dash.
+
+[`test_quickstart.py`](documentation/readme/test_quickstart.py) holds `TestQuickStart`, the Quick start of the root README. It
+proves that each install command of a channel (PyPI, Homebrew, WinGet, Scoop, the shell and PowerShell scripts) is shown,
+that the Scoop bucket is added under the name of the program, that the frozen binaries link to the releases page, that
+the first-run commands are shown, that `hscaffold --version` prints the version of the project, and that every
+`hscaffold` command of the Quick start exists. The last two run the installed console script, and skip when it is not
+installed.
+
+[`test_logo.py`](documentation/readme/test_logo.py) holds `TestLogo`. D23 says the owner provides the logo, so the tests
+check what its two files must hold: the mark is square, the wordmark is wider than it is high, each file has a glow and
+at least three neon colours, the mark has a painted background that covers it, the wordmark writes both words of the
+name, and neither file holds a script or links to an external file.
+
+The tests of the two helpers are [`check/test_check.py`](documentation/readme/check/test_check.py), which builds sample
+READMEs in a temporary folder and checks each gap and its order, and
+[`mermaid/test_mermaid.py`](documentation/readme/mermaid/test_mermaid.py), which checks the accepted and the refused
+blocks, and the line each problem names.
 
 ### The documentation site
 
@@ -253,7 +300,16 @@ tests/layout/
 ├── test_ruff_settings.py           # TestRuffSettings: the validators take cls without @classmethod
 ├── documentation/
 │   ├── conftest.py                 # built_site: the strict build of the site, once per session
-│   ├── test_root_readme.py         # TestRootReadme: the shape of README.md
+│   ├── readme/
+│   │   ├── test_readme.py          # TestRootReadme: the root README, its links and its pitch
+│   │   ├── test_quickstart.py      # TestQuickStart: the install commands and the console script
+│   │   ├── test_logo.py            # TestLogo: the two logo files
+│   │   ├── check/
+│   │   │   ├── check.py            # ReadmeCheck: lists the gaps of a README, in order
+│   │   │   └── test_check.py       # TestReadmeCheck: the check, on sample READMEs
+│   │   └── mermaid/
+│   │       ├── mermaid.py          # MermaidBlock: parses one Mermaid block
+│   │       └── test_mermaid.py     # TestMermaidBlock: the parse, on sample blocks
 │   ├── test_site.py                # TestDocumentationSite: mkdocs.yml, the navigation and the build
 │   ├── manual/
 │   │   ├── test_chapter.py         # TestManualChapters: the pages of the manual, their titles, links and commands
@@ -297,7 +353,11 @@ tests/layout/
 
 ```bash
 uv run pytest tests/layout -n 2
+uv run pytest tests/layout/documentation/readme -n 2
 ```
+
+The README check is `uv run pytest tests/layout/documentation/readme -q`. It is quiet when the README is clean, and
+each failing test names the gap.
 
 The user manual tests alone run with `uv run pytest tests/layout/documentation/manual -n 2`. The run test needs the
 installed `hscaffold` console script and Git, since it runs every command of the manual on a sample project.

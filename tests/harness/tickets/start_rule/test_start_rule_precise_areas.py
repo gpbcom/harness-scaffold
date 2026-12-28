@@ -2,6 +2,9 @@
 
 ``AreaResolver.areas`` widened ``.claude/scripts/bootstrap_harness/throttle/`` to ``.claude``: every harness ticket of
 E3.4 waited for the one running, and T5.02 and T5.03 waited for T5.01, though their paths never meet.
+
+A file at the repository root (``mkdocs.yml``, ``README.md``) made the whole list fall back to ``areas``: T9.10 got
+``.github`` and ``docs`` and waited for T9.08 (``docs/manual/``), and T9.11 did not lock ``README.md`` at all.
 """
 
 from __future__ import annotations
@@ -31,6 +34,10 @@ TICKETS: Dict[str, JsonTypes.Object] = {
         "tests/engine/orchestrator/worktrees/"
     },
     "T9.06": {"area": "the Backoffice and the customers service"},
+    "T9.07": {"area": "mkdocs.yml, docs/index.md"},
+    "T9.08": {"area": "docs/manual/"},
+    "T9.09": {"area": "README.md"},
+    "T9.11": {"area": "README.md, assets/"},
 }
 
 
@@ -47,6 +54,13 @@ class TestStartRulePreciseAreas:
             (".claude, tests/harness", {".claude", "tests/harness"}),
             ("backend/README.md", {"*"}),
             ("the harness, tests/harness", {"tests/harness"}),
+            (
+                "mkdocs.yml, docs/index.md, .github/workflows/docs-site.yml, .github/workflows/release.yml",
+                {"mkdocs.yml", "docs/index.md", ".github/workflows/docs-site.yml", ".github/workflows/release.yml"},
+            ),
+            ("README.md, assets/", {"README.md", "assets"}),
+            ("CHANGELOG.md, docs/releases/", {"CHANGELOG.md", "docs/releases"}),
+            ("README.md", {"README.md"}),
         ],
     )
     def test_a_list_of_paths_is_kept_as_written(self, text: str, expected: Set[str]) -> None:
@@ -58,6 +72,8 @@ class TestStartRulePreciseAreas:
             ("T9.01", "T9.02", []),
             ("T9.01", "T9.03", [".claude/workflows/ticket-run.js"]),
             ("T9.04", "T9.05", ["src/hscaffold/command/rule.py"]),
+            ("T9.07", "T9.08", []),
+            ("T9.09", "T9.11", ["README.md"]),
         ],
     )
     def test_two_tickets_share_an_area_only_where_their_paths_meet(
@@ -73,3 +89,15 @@ class TestStartRulePreciseAreas:
             "frontend/backoffice",
             "backend/customers",
         }
+
+    @pytest.mark.parametrize(
+        ("text", "expected"),
+        [
+            ("README.md, the harness", {"*"}),
+            ("qa/", {"*"}),
+            ("qa", {"*"}),
+            ("README.md, qa/", {"*"}),
+        ],
+    )
+    def test_a_word_or_a_root_folder_outside_the_layout_still_falls_back(self, text: str, expected: Set[str]) -> None:
+        assert AreaResolver().precise_areas(text, {}) == expected

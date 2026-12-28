@@ -195,6 +195,7 @@ happened, so that each problem is closed once and never met twice
 | [L-193](#l-193) | 2026-12-28 | Git's messages were matched in English under any locale | 🟢 Closed |
 | [L-194](#l-194) | 2026-12-28 | A run resumed after a hand stop still read as stopped | 🟢 Closed |
 | [L-195](#l-195) | 2026-12-28 | A blocker claim was checked without the change that made its test fail | 🟢 Closed |
+| [L-196](#l-196) | 2026-12-28 | A root file in a ticket's area widened the lock to whole folders | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -2956,3 +2957,20 @@ happened, so that each problem is closed once and never met twice
   one that passes there too, or a task whose worktree is gone or unnamed, disproves it as before.
 - **Test:** `tests/harness/workflows/claims/test_checked_with_the_change.py`
 - **Rule:** [TKT-19](../../.claude/rules/tickets.md#tkt-19)
+
+### <a id="l-196"></a>L-196: A root file in a ticket's area widened the lock to whole folders
+
+- **Status:** 🟢 Closed
+- **Seen:** T9.10 and T9.11, planned while T9.08 ran (2026-12-28)
+- **What happened:** The start rule read T9.10's area (mkdocs.yml, docs/index.md, .github/workflows/docs-site.yml,
+  .github/workflows/release.yml) as the folders .github and docs, so T9.10 waited for T9.08 (docs/manual/) though they
+  share no file; T9.11's area (README.md, assets/) gave assets only, so README.md was not locked at all, and T9.12's
+  (CHANGELOG.md, docs/releases/) widened the same way.
+- **Cause:** AreaResolver.precise_areas kept a list of paths as written only when every path was a folder of the layout;
+  a file at the repository root is none, areas() gave it every area, so the whole list fell back to the layout folders
+  and the root file was dropped.
+- **Fix:** A file at the repository root named in an area (a name without / that has an extension, or a file on disk)
+  counts as a precise path and locks that file only; a word, prose or a root folder outside the layout still falls back
+  to areas(), and a folder still overlaps the paths below it. TKT-16 says so.
+- **Test:** `tests/harness/tickets/start_rule/test_start_rule_precise_areas.py`
+- **Rule:** [TKT-16](../../.claude/rules/tickets.md#tkt-16)

@@ -53,6 +53,10 @@ class RunReader:
           ``note`` or ``error`` as the detail.
         - A hand stop (``RunJournal.HAND_STOP_TYPE``) ends the run as stopped, not failed, with the reason the person
           gave (``progress.py stop --reason``): its agents that had not returned show ⏹️, never 🔄 (L-191).
+        - **A hand stop counts only until the run resumes**: a ``started`` or ``launched`` event after it (a workflow
+          resumed with the same run id) makes the run live again, its agents never ⏹️; a later stop gives its own
+          reason (L-194).
+        - An agent started again under the same key (a resumed run) is one row, read from its last start.
         - A run with none of the new evidence reads as it always did.
     """
 
@@ -112,7 +116,7 @@ class RunReader:
             Tuple[Dict[str, JournalAgent], List[str], Optional[str], Dict[str, str], Optional[str]]: The agents by
                 key, the keys in start order, the end event (``None`` while the run lives), the failure detail of each
                 failed agent by key, and the reason of the hand stop (``None`` when the person did not stop the run
-                by hand, ``RunJournal.DEFAULT_REASON`` when the record gives none).
+                by hand or resumed the run since, ``RunJournal.DEFAULT_REASON`` when the record gives none).
         """
         self.logger.debug(
             "Reading the journal of a run: its agents by key, the keys in the order they started and its end event."
@@ -125,11 +129,15 @@ class RunReader:
         for event in self.reader.read_jsonl(run / "journal.jsonl"):
             kind = str(event.get("type", ""))
             key = str(event.get("key", ""))
+            if kind in RunJournal.RESUME_TYPES and stop_reason is not None:
+                self.logger.debug("Run %s resumed after its hand stop.", run.name)
+                stop_reason, ended = None, None
             if kind == "started":
+                if key not in agents:
+                    order.append(key)
                 agents[key] = JournalAgent(
                     event.get("label", "agent"), event.get("phase", ""), event.get("agentId", ""), False, None
                 )
-                order.append(key)
             elif kind == "result" and key in agents:
                 agents[key] = replace(agents[key], done=True, result=event.get("result"))
                 result = event.get("result")

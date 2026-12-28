@@ -5,7 +5,7 @@ import json
 import time
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, Dict, List, Optional
+from typing import ClassVar, Dict, List, Optional, Tuple
 
 # First-party imports
 from bootstrap_harness.models.json_types import JsonTypes
@@ -16,6 +16,7 @@ class RunJournal:
 
     Attributes:
         HAND_STOP_TYPE (str): The ``type`` of the journal line that says the person stopped the run.
+        RESUME_TYPES (Tuple[str, ...]): The ``type`` of the journal lines that say the run works again after a stop.
         DEFAULT_REASON (str): The reason written when the person gives none.
         JOURNAL (str): The name of a run's journal file.
         TIME_FORMAT (str): The format of the time of the line.
@@ -23,12 +24,16 @@ class RunJournal:
 
     Notes:
         - **The record is written once**: a run already stopped by hand is left unchanged (TKT-23).
+        - **A hand stop counts only until the run resumes**: a workflow resumed with the same run id appends its new
+          ``started`` lines to the same journal, after the stop, so the run works again, and a later stop is recorded
+          as a new line.
         - An agent of the run is unfinished when the journal holds its ``started`` line and no ``result`` of its key
           after it: a run stopped by hand kills such agents with no SubagentStop hook, so their API throttle slots
           are given back when the stop is recorded (TKT-35).
     """
 
     HAND_STOP_TYPE: ClassVar[str] = "stopped-by-hand"
+    RESUME_TYPES: ClassVar[Tuple[str, ...]] = ("launched", "started")
     DEFAULT_REASON: ClassVar[str] = "stopped by the person"
     JOURNAL: ClassVar[str] = "journal.jsonl"
     TIME_FORMAT: ClassVar[str] = "%Y-%m-%dT%H:%M:%S"
@@ -73,15 +78,24 @@ class RunJournal:
     ############################
 
     def stopped_by_hand(self, run: Path) -> bool:
-        """Tell whether the journal of a run holds a hand stop.
+        """Tell whether the journal of a run holds a hand stop that no resume followed.
 
         Args:
             run (Path): The folder of the run.
 
         Returns:
-            bool: True when a journal line has the hand stop type, False otherwise, a missing journal included.
+            bool: True when a journal line has the hand stop type and no line of ``RESUME_TYPES`` comes after it,
+                False otherwise, a missing journal included.
         """
-        return any(event.get("type") == self.HAND_STOP_TYPE for event in self._events(run))
+        stopped = False
+        for event in self._events(run):
+            kind = event.get("type")
+            if kind == self.HAND_STOP_TYPE:
+                stopped = True
+            elif kind in self.RESUME_TYPES:
+                stopped = False
+        self.logger.debug("The run %s is %sstopped by hand.", run.name, "" if stopped else "not ")
+        return stopped
 
     def unfinished_agents(self, run: Path) -> List[str]:
         """Return the ids of the agents of a run that started and never returned a result.

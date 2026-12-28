@@ -46,7 +46,7 @@ Must: the skeleton is built in P0 (T0.11) and completed in P9 (T9.11).
 
 ## ❓ Open questions
 
-None. The owner provides the logo ([D23](../../../06-decisions/distribution/d23-logo-provided-by-the-owner.md)); the README stays with the placeholder until then.
+None. The owner kept Claude's proposed logo on 2026-12-28 ([D23](../../../06-decisions/distribution/d23-logo-provided-by-the-owner.md)): `assets/logo.svg` and `assets/logo-mark.svg` take the place of the placeholder.
 
 ---
 

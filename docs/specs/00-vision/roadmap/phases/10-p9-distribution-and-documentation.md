@@ -66,7 +66,7 @@ A sprint groups tickets for reading, with no fixed length or dates. A ticket sta
 | [🗓️ S24](#s24) | T9.05 Install scripts · T9.06 Checksums and signing · T9.07 One release pipeline for every channel · T9.09 Technical documentation and guides to write a pack or an adapter · T9.13 A plugin in the AI coding tools' marketplaces · T9.15 The head-to-head against BMAD and OpenSpec | The scripts, the trust checks and the one pipeline, with the technical documentation, the marketplace plugin and the head-to-head | One tag on a test repository produces every channel, with checksums |
 | [🗓️ S25](#s25) | T9.08 User manual · T9.10 Documentation site published at each release · T9.11 README with the owner's logo · T9.12 Release 1.0 | Documentation published and 1.0 released | The [demo](#demo) of this page |
 
-**Total: 15 tickets** (S23 5, S24 6, S25 4).
+**Total: 15 tickets** (S23 5, S24 6, S25 4). In S25, T9.08, T9.10 and T9.11 start together, none waiting for another, each once its own prerequisites are merged, and T9.12 waits for the three, with T6.06, T9.13 and T9.15 (the prerequisites of the ticket graph, [D48](../../../06-decisions/product/d48-each-ticket-names-its-real-prerequisites.md)).
 
 ### <a id="s23"></a>S23: the four package channels
 
@@ -156,7 +156,7 @@ The channel names and addresses are those of the decisions: the exact tap and bu
 | Unsigned binaries are blocked by macOS or Windows | Users cannot run them | The decision is [Q4](../../../07-questions/q4-code-signing-of-the-binaries.md). Until then the notes say it, and the PyPI, Homebrew and Scoop channels remain |
 | A frozen binary misses a pack or an adapter | A command works from source and fails installed | The T9.01 test runs `init` from the binary on the three systems |
 | A channel breaks after the release | Users on one platform are stuck | The dry run and the install smoke tests on clean machines come before any publishing |
-| The owner's logo is late | T9.11 and the 1.0 README cannot close | The placeholder stays, the ticket is not done without the logo, and the date is raised with the owner |
+| The owner's logo is late | T9.11 and the 1.0 README cannot close | The owner kept the proposed logo on 2026-12-28 ([D23](../../../06-decisions/distribution/d23-logo-provided-by-the-owner.md)): `assets/logo.svg` and `assets/logo-mark.svg` replace the placeholder |
 | The documentation drifts from the commands | The manual lies | Its commands run in tests, and every command of `--help` must appear in it |
 | A release credential leaks through a log | Package indexes or the tap are compromised | Credentials from the Git host's secret store only, and a test that greps the logs of a dry run ([REQ-T08-03](../../../03-technical/t08-credentials-and-safety/README.md)) |
 | Supported Python versions are not chosen | The PyPI package may install where it cannot run | [Q1](../../../07-questions/q1-minimum-python-version.md) is asked before T9.02, and the binaries need no Python |

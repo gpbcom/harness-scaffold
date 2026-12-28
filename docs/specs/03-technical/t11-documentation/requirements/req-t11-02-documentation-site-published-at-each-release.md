@@ -15,7 +15,7 @@ The manual and the technical documentation are Markdown in `docs/`, readable on 
 ## ☑️ Acceptance criteria
 
 1. Given `mkdocs.yml`, when `mkdocs build --strict` runs (Proposed command), then it succeeds, with no warning, no missing page and no broken internal link.
-2. Given the site, when it is opened, then it has a navigation with the user manual, the technical documentation and the guides, a search box, and the logo (the placeholder until [D23](../../../06-decisions/distribution/d23-logo-provided-by-the-owner.md) is met).
+2. Given the site, when it is opened, then it has a navigation with the user manual, the technical documentation and the guides, a search box, and the logo (the owner's, kept on 2026-12-28, [D23](../../../06-decisions/distribution/d23-logo-provided-by-the-owner.md)).
 3. Given a release tag, when the release pipeline runs, then it builds the site and publishes it on GitHub Pages, and the manual page of the release opens at its public address.
 4. Given a dry run or a branch that is not a release, when the pipeline runs, then the site is built and not published.
 5. Given the site, when it is built, then it shows the version it documents, and the latest release replaces the one before it (Proposed: older versions are not kept).

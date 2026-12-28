@@ -747,6 +747,11 @@
     "kind": "test",
     "path": "tests/harness/progress/records/test_run_journal.py",
     "what": "a run resumed after its hand stop is no longer stopped by hand, and its next stop is recorded as a new line (L-194)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/progress/watch/test_progress_watch.py",
+    "what": "progress.py watch never stops while an agent of its run is working: a journal quiet past the stall limit while an agent is inside a tool call within its timeout keeps the reports coming with a ⏳ line, and a quiet journal with no agent working still stops with exit 1 and its ⚠️ line (L-197)"
    }
   ],
   "TKT-10": [

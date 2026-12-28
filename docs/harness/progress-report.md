@@ -17,7 +17,7 @@ whole report, and the session only relays it.
 | Watch | Used by | Milestone | Ends when |
 | --- | --- | --- | --- |
 | `python3 .claude/scripts/tickets/tickets.py watch <refs> --every 120` | `/issue-plan`, `/issue-run` | The references given (`P1`, `E1.2`, `T1.40`, `#12`) | The group is merged, or nothing moves and nothing may start (✋ waits for the person) |
-| `python3 .claude/scripts/reports/progress.py watch --every 120 --run <run id>` | `/ticket-plan`, `/ticket-run` | The phase of the run's ticket (`T1.40` → `P1`) | The run ends, or stalls 20 minutes |
+| `python3 .claude/scripts/reports/progress.py watch --every 120 --run <run id>` | `/ticket-plan`, `/ticket-run` | The phase of the run's ticket (`T1.40` → `P1`) | The run ends, or stalls: its journal unchanged for 20 minutes while no agent of the run works |
 
 Both call `ProgressReport.render`
 ([`progress_report.py`](../../.claude/scripts/bootstrap_harness/reports/progress/report/progress_report.py)), which returns
@@ -95,6 +95,13 @@ run ended without it. Models: 🟢 haiku, 🔵 sonnet, 🟣 opus, 🟠 fable, �
   [the states](#the-agent-and-run-states)). A run stopped on purpose (an end event that says it failed, was stopped,
   killed, aborted or cancelled) is not listed; one that ended normally is listed five more minutes, to show its last
   state. The run `progress.py watch --run` follows is always listed first.
+- **A quiet journal is no stall while an agent works.** `progress.py watch --run` stops with `⚠️ No progress for 20
+  min: the workflow may be stalled or waiting for an approval.` only when the run's journal has not changed for 20
+  minutes (`ProgressCommand.STALL_S`) and no agent of the run is 🔄 working (`ProgressSnapshot.working`). An agent
+  inside one long tool call (a verifier's full test suite) writes nothing to the journal until the call ends, so the
+  watch goes on, every `--every` seconds, and prints one line after the report:
+  `⏳ No change to the journal for <n> min, but the run is still working (<agents>): the watch goes on.` An agent stays
+  working only until its call's deadline, or 20 minutes without a row, so a stuck run still stops the watch.
 - **A cache is no edit.** The last edit of a worktree is the newest of the files git lists as changed, without
   walking the tree; `__pycache__`, `.ruff_cache`, `.pytest_cache`, `.mypy_cache`, `.venv` and `node_modules` are
   counted nowhere.

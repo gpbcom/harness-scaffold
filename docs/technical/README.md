@@ -38,6 +38,7 @@ The functional side, what users can do, is in [`docs/specs/02-functional/`](../s
 | [layout.md](layout.md) | [REQ-T11-04](../specs/03-technical/t11-documentation/requirements/req-t11-04-technical-documentation.md) |
 | [configuration.md](configuration.md) | [REQ-T11-04](../specs/03-technical/t11-documentation/requirements/req-t11-04-technical-documentation.md) |
 | [coding-rules.md](coding-rules.md) | [REQ-T11-04](../specs/03-technical/t11-documentation/requirements/req-t11-04-technical-documentation.md) |
+| [parity.md](parity.md) | [REQ-T06-19](../specs/03-technical/t06-orchestrator/requirements/req-t06-19-the-engine-does-everything-the-bootstrap-does-before-replacing-it.md) |
 | [interfaces/language-pack.md](interfaces/language-pack.md) | [REQ-T11-04](../specs/03-technical/t11-documentation/requirements/req-t11-04-technical-documentation.md) |
 | [interfaces/git-host.md](interfaces/git-host.md) | [REQ-T11-04](../specs/03-technical/t11-documentation/requirements/req-t11-04-technical-documentation.md) |
 | [interfaces/pm-tool.md](interfaces/pm-tool.md) | [REQ-T11-04](../specs/03-technical/t11-documentation/requirements/req-t11-04-technical-documentation.md) |
@@ -79,6 +80,7 @@ flowchart LR
     Index --> Layout[layout.md]
     Index --> Configuration[configuration.md]
     Index --> Coding[coding-rules.md]
+    Index --> Parity[parity.md]
     Index --> Interfaces[interfaces/]
     Index --> Guides[guides/]
     Index --> Adapters[adapters/]
@@ -102,6 +104,7 @@ flowchart LR
     PackGuide -->|checked by| T4[tests/contract/guide/test_pack.py]
     AdapterGuide -->|checked by| T5[tests/contract/guide/test_adapter.py]
     Index -->|checked by| T6[tests/layout/documentation/technical/test_link.py]
+    Parity -->|checked by| T7[tests/e2e/parity/check/test_repository.py]
 ```
 
 1. **The entry page leads to every page.** [`index.md`](index.md) lists the architecture, the layout, the configuration and
@@ -144,6 +147,7 @@ docs/technical/
 ├── layout.md                  # The repository layout: the package, its tests and its docs
 ├── configuration.md           # The harness.yaml file, its keys and their defaults
 ├── coding-rules.md            # The rules the engine's code follows, from AGENT.md
+├── parity.md                  # The parity checklist: each bootstrap item, its engine feature and its test
 ├── interfaces/
 │   ├── language-pack.md       # The language pack interface
 │   ├── git-host.md            # The Git host interface
@@ -171,6 +175,8 @@ docs/technical/
   and the model that validates it.
 - [coding-rules.md](coding-rules.md): the rules of `AGENT.md` that the engine follows, and the reversed rule of a command
   line.
+- [parity.md](parity.md): the parity checklist of the bootstrap harness, one row per rule, command and script, with its
+  engine feature, its test and its state, and the rows that still fail.
 - [interfaces/language-pack.md](interfaces/language-pack.md), [interfaces/git-host.md](interfaces/git-host.md),
   [interfaces/pm-tool.md](interfaces/pm-tool.md) and [interfaces/ai-tool.md](interfaces/ai-tool.md): the contract of each
   kind of extension, its class and its methods.

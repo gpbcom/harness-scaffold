@@ -13,7 +13,8 @@
   project and check the record it keeps: which topics are settled, what a revisit changes, and what a resume or a
   scripted run does with the answers. They also <b>replay</b> a <code>harness.yaml</code> through the installed
   <code>hscaffold</code> script, with no terminal, and check the bytes, the refusals and the second run. They run the real
-  steps, with no stand-in for the generation or the interview.
+  steps, with no stand-in for the generation or the interview. The <b>parity</b> suite proves that the engine does everything
+  the bootstrap harness does before that harness is removed.
 </p>
 
 > [!NOTE]
@@ -28,6 +29,8 @@
 > `packaging/install/` runs the install scripts `install.sh` and `install.ps1` against a stand-in release (T9.05).
 > `benchmark/` checks the head-to-head against BMAD and OpenSpec (REQ-T11-06, T9.15): its harness part runs in CI with
 > stand-in agents, and its full run is paid and left to the maintainer.
+> `parity/` (T5.27) proves the engine does everything the bootstrap harness does before it is removed. A row the engine
+> lacks is a strict expected failure, and its `failing` row holds that removal.
 
 ## 📑 Table of contents
 
@@ -190,6 +193,41 @@ The acceptance criteria 1 to 10 of [T9.05](../../docs/tickets/T9.05/TICKET.md) a
 `test_lint.py` adds the static checks: the shebang, the stop on errors, `shellcheck` and `PSScriptAnalyzer` finding nothing,
 and the `-AddToPath` switch.
 
+### The parity with the bootstrap
+
+The bootstrap harness, SimpleERP's ticket harness copied into `.claude/` ([D34](../../docs/specs/06-decisions/technical/d34-bootstrap-harness-copied-from-simpleerp.md)),
+is removed once phase P5 is done. [REQ-T06-19](../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-19-the-engine-does-everything-the-bootstrap-does-before-replacing-it.md)
+requires that the engine does everything the bootstrap does first. The parity checklist of [`docs/technical/parity.md`](../../docs/technical/parity.md)
+lists each TKT rule, command and script of the bootstrap with the engine feature that replaces it, and `parity/` checks
+it. The behaviour that must not change is the one of [D47](../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md).
+The criteria of [T5.27](../../docs/tickets/T5.27/TICKET.md) are checked as follows:
+
+| Criterion of T5.27 | Checked by |
+| --- | --- |
+| 1. The checklist has one row for each item of the bootstrap | `TestParityCheck`, in [`check/test_check.py`](check/test_check.py), and the reading of the page in `checklist/` |
+| 2. A TKT rule, a command or a script with no row fails and is named | `TestParityCheck`, in [`check/test_check.py`](check/test_check.py) |
+| 3. A line with no test fails and names its line | `TestParityCheck`, in [`check/test_check.py`](check/test_check.py) |
+| 4. A row's test proves the feature on a sample project, on the three systems | The area folders below, one test file per feature |
+| 5. A row dropped on purpose states why and the owner's decision | `TestParityCheck`, in [`check/test_check.py`](check/test_check.py) |
+| 6. Any failing row holds the removal and is named | `TestParityHold`, in [`check/test_hold.py`](check/test_hold.py) |
+| 7. The check changes no byte of the bootstrap | `TestParityCheck` and `TestParityRepository`, on the real page of [`docs/technical/parity.md`](../../docs/technical/parity.md) |
+| 8. The `default` pack reproduces today's flow | The existing tests of the engine, which must pass unchanged |
+
+[`TestParityRepository`](check/test_repository.py) runs the check on the real `docs/technical/parity.md`, and so checks
+the repository itself. The area folders hold the tests of the rows, one folder for each area:
+
+| Folder | Features the rows prove |
+| --- | --- |
+| `plan/` | Opening a ticket, the task graph of a plan, and the approval of the plan |
+| `run/` | The waves of a run, the worktree of each task, and the fixes of a hand-off |
+| `review/` | The review of a ticket, its done state, and the push after the person's review |
+| `start/` | The start rule, the assignee of a ticket, and the groups of issues |
+| `progress/` | The progress report, the timing of a ticket, the efficiency report and the throttle of agents |
+| `git/` | The branches, the board, the flow of GitFlow, the publication and the release |
+| `hook/` | The hooks, the enforcer, the skills and the conventions of the harness |
+| `team/` | The workers, their roles, the repair of a team and the screens of a front end |
+| `doc/` | The icons of the documents and the README of each folder |
+
 ## ⚙️ How it works
 
 ### The install scripts against a stand-in release
@@ -323,6 +361,31 @@ flowchart TD
 
 The temporary folders are the ones of pytest, under its own `tmp_path`, and the interview tests use a home folder beside the project.
 
+### The parity check
+
+`ParityCheck` in [`check/check.py`](check/check.py) compares the items of the bootstrap with the rows of the checklist,
+and gives a `CheckVerdict` in [`check/verdict.py`](check/verdict.py). A held verdict names each of its lines.
+
+```mermaid
+flowchart LR
+    BI[BootstrapInventory] --> PC[ParityCheck]
+    PL[ParityChecklist] --> PC
+    PC --> CV[CheckVerdict]
+    CV -->|no finding| OK[Removal not held]
+    CV -->|a finding| HELD[Removal held, each line named]
+```
+
+The verdict lists five kinds of finding, in this order: a missing row, a stale row, an untested row, an undecided
+dropped row and a failing row.
+
+### The failing rows
+
+A row the engine lacks has the state `failing`. Its test is a strict expected failure (`xfail`, strict), so the suite
+stays green while the feature is missing. Once the engine does it, the test reports an unexpected pass, which strict mode
+turns into a failure: the suite goes red, and the row must move to `carried` with its mark removed. A `failing` row holds the
+removal of the bootstrap, and `TestParityRepository` checks that each one names such a test. A row that is `carried`
+must name a test that is not an expected failure.
+
 ## 🕸️ Code graph
 
 ![graphify graph of e2e](.graphify/graph.svg)
@@ -365,6 +428,19 @@ e2e/
 │   └── run/                 # HeadToHead: every contender through the same steps on both samples
 ├── interview/               # The interview flow of F11, checked on its record
 │   └── test_flow.py         # TestInterviewFlow: the report, the resume, the revisit and the scripted keys
+├── parity/                  # The engine does everything the bootstrap does (T5.27)
+│   ├── check/               # ParityCheck and CheckVerdict, and the tests that hold the removal
+│   ├── checklist/           # ParityChecklist: the rows of docs/technical/parity.md
+│   ├── inventory/           # BootstrapInventory: the items of the bootstrap on disk
+│   ├── plan/                # Rows of the planning: opening, graph and approval
+│   ├── run/                 # Rows of the runs: waves, worktrees and fixes
+│   ├── review/              # Rows of the review, the done state and the push
+│   ├── start/               # Rows of the start: rule, assignee and groups
+│   ├── progress/            # Rows of the progress: report, timing, throttle and efficiency
+│   ├── git/                 # Rows of the git flow: branches, board, publication and release
+│   ├── hook/                # Rows of the hooks, skills and conventions
+│   ├── team/                # Rows of the team: workers, roles, repair and screens
+│   └── doc/                 # Rows of the documents: icons and READMEs
 ├── packaging/
 │   └── install/             # The install scripts install.sh and install.ps1 against a stand-in release
 │       ├── conftest.py      # The release, server, home, temp and environment fixtures
@@ -390,6 +466,7 @@ uv run pytest tests/e2e/interview -n 2
 uv run pytest tests/e2e/packaging/install -n 2
 uv run pytest tests/e2e/benchmark/run -n 2
 uv run pytest tests/e2e/benchmark/claim -n 2
+uv run pytest tests/e2e/parity -n 2
 ```
 
 The tests run from the repository root, with the environment of `uv sync`. A test that needs a missing tool is skipped.
@@ -420,10 +497,23 @@ uv run pytest tests/e2e/packaging/install/powershell -n 2
 uv run pytest tests/e2e/packaging/install/test_lint.py -n 2
 uv run pytest tests/e2e/benchmark/catalog -n 2
 uv run pytest tests/e2e/benchmark/claim -n 2
+uv run pytest tests/e2e/parity/check -n 2
+uv run pytest tests/e2e/parity/checklist -n 2
+uv run pytest tests/e2e/parity/inventory -n 2
+uv run pytest tests/e2e/parity/plan -n 2
+uv run pytest tests/e2e/parity/run -n 2
+uv run pytest tests/e2e/parity/review -n 2
+uv run pytest tests/e2e/parity/start -n 2
+uv run pytest tests/e2e/parity/progress -n 2
+uv run pytest tests/e2e/parity/git -n 2
+uv run pytest tests/e2e/parity/hook -n 2
+uv run pytest tests/e2e/parity/team -n 2
+uv run pytest tests/e2e/parity/doc -n 2
 ```
 
 ## 📖 Related documentation
 
+- [The parity checklist of the bootstrap harness](../../docs/technical/parity.md), with [REQ-T06-19](../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-19-the-engine-does-everything-the-bootstrap-does-before-replacing-it.md) and [D34](../../docs/specs/06-decisions/technical/d34-bootstrap-harness-copied-from-simpleerp.md).
 - [F1, the project setup](../../docs/specs/02-functional/f01-project-setup/README.md), with [UC-F1-07, the generation](../../docs/specs/02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md).
 - [F11, the requirements interview](../../docs/specs/02-functional/f11-requirements-interview/README.md), with its
   [business rules](../../docs/specs/02-functional/f11-requirements-interview/business-rules/) and

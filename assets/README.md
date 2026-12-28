@@ -14,10 +14,10 @@
 </p>
 
 > [!NOTE]
-> **Status:** both files are **Claude's proposal**, drawn on 2026-12-03 and kept until the owner keeps, changes or
-> replaces them ([D23](../docs/specs/06-decisions/distribution/d23-logo-provided-by-the-owner.md)). The root README
-> still calls the logo a placeholder, and the ticket T9.11 stays open until the owner provides one
-> ([REQ-T11-01](../docs/specs/03-technical/t11-documentation/requirements/req-t11-01-readme-in-the-shape-of-simpleerp-s.md)).
+> **Status:** both files are **Claude's proposal**, drawn on 2026-12-03. The owner kept it on 2026-12-28, so both files
+> are the owner's logo under [D23](../docs/specs/06-decisions/distribution/d23-logo-provided-by-the-owner.md), and no
+> placeholder remains. The README meets
+> [REQ-T11-01](../docs/specs/03-technical/t11-documentation/requirements/req-t11-01-readme-in-the-shape-of-simpleerp-s.md).
 
 ## 📑 Table of contents
 
@@ -44,8 +44,8 @@ as the requirement the README meets.
 
 ## 💼 Business logic
 
-- **The owner decides the logo.** D23 says the owner provides it. Until then the files here are a proposal, and the
-  README says so in its alt text and its footer.
+- **The owner decides the logo.** D23 says the owner provides it. On 2026-12-28 the owner kept Claude's proposal, so
+  the files here are the owner's logo for the README and the site. Any later logo from the owner replaces them.
 - **It must be fancy and flashy.** The owner asked on 2026-12-03 that the logo be bright and memorable: saturated neon
   colours with a glow, a mark that reads from 48 pixels up, and a wordmark that works on light and dark backgrounds.
 - **One mark, two files.** The site needs the mark alone, small and square. The README needs the mark with the name.
@@ -73,8 +73,8 @@ flowchart LR
    writes `Harness` in a gradient from cyan `#00e5ff` to violet `#7c4dff`, a short dash, and `Scaffold` from pink through
    orange `#ff6a3d` to amber. The font is Segoe UI, Helvetica Neue or Arial, at weight 800. Under it, in violet `#9b8cff`,
    runs the line `SPEC-DRIVEN · AGENT-POWERED · BATTLE-TESTED`.
-3. **To replace the logo**, overwrite both files with the owner's, keep their names so the README and `mkdocs.yml`
-   need no change, then remove the word "placeholder" from the README's alt text, its tree line and its footer.
+3. **To replace the logo**, when the owner provides another one, overwrite both files with it, keep their names so the
+   README and `mkdocs.yml` need no change, and check the result against the tests named under Related documentation.
 
 ## 🕸️ Code graph
 
@@ -92,8 +92,14 @@ assets/
 ## 📖 Related documentation
 
 - [D23, the logo is provided by the owner](../docs/specs/06-decisions/distribution/d23-logo-provided-by-the-owner.md).
+- Tests of the logo: [`tests/layout/documentation/readme/test_logo.py`](../tests/layout/documentation/readme/test_logo.py)
+  checks the square mark, the glow filter, the saturated neon colours, the background shape for light and dark themes,
+  and that no external file is used. [`tests/layout/documentation/test_site.py`](../tests/layout/documentation/test_site.py)
+  checks the logo of the documentation site.
 - [T11 Documentation](../docs/specs/03-technical/t11-documentation/README.md) and
   [REQ-T11-01, a README in the shape of SimpleERP's](../docs/specs/03-technical/t11-documentation/requirements/req-t11-01-readme-in-the-shape-of-simpleerp-s.md).
 - [The repository layout](../docs/specs/03-technical/repository-layout.md).
+- [NFR-LIC-07, the logo under a licence recorded in the repository](../docs/specs/05-non-functional/licences-of-dependencies.md)
+  (Proposed). The files here are under the licence the repository records, as the badge above shows.
 
 <p align="center"><sub>Part of <a href="../README.md">Harness-Scaffold</a>, the generic engine of the SimpleERP ticket harness · Apache-2.0</sub></p>

@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="assets/logo.svg" alt="Harness-Scaffold logo (placeholder until the owner provides the logo)" width="760">
+<img src="assets/logo.svg" alt="Harness-Scaffold logo, provided by the owner (D23)" width="760">
 
 # 🧰 Harness-Scaffold
 
@@ -11,13 +11,18 @@
 ![Typer](https://img.shields.io/badge/Typer-CLI-009688)
 ![Pydantic](https://img.shields.io/badge/Pydantic-v2-E92063)
 
-**Battle-tested** AI-agent harness and **full SDLC** for **spec-driven development**, **used to build SimpleERP**: a **requirements interview**, **specifications**, **rules** and their enforcers, **tickets** run by **parallel agents**, a **review**, a **board**, **GitFlow**, a **release** and a **QA fleet**, for Claude Code, Codex, Gemini CLI, Antigravity CLI and Cursor / Grok Build.
+**Battle-tested** AI-agent harness and **full SDLC** for **spec-driven development**, **used to build SimpleERP**:
+**requirements interview**, **specifications**, **rules**, **tickets run by parallel agents**, **review**, **board**,
+**GitFlow**, **release** and a **QA fleet**, for Claude Code, Codex, Gemini CLI and Cursor, in any language and on any
+Git host.
 
 </div>
 
 > [!NOTE]
-> **Status: the engine is being built, and it is in P0.** The [specifications](docs/specs/README.md) say what it will do,
-> and the [roadmap](docs/specs/00-vision/roadmap/README.md) says when. Commands marked *coming in P<n>* do not exist yet.
+> **Status: the engine is being built.** Its eleven phases are proposed and wait for the owner's confirmation, and
+> their tickets are merged one by one. The [specifications](docs/specs/README.md) say what it will do, and the
+> [roadmap](docs/specs/00-vision/roadmap/README.md) says when. Commands and features marked *coming in P<n>* do not
+> exist yet; the rest already ship in the engine.
 
 ## 🧭 Table of contents
 
@@ -46,14 +51,15 @@ Git host, project manager and AI coding tool plug into it. The engine's full des
 
 ## ✨ Key features
 
-- **Requirements interview.** A skill for the AI coding tool that writes `INTERVIEW.md` (coming in P2).
-- **Specifications.** One page per item, each with its ID, kept in `docs/specs/` (coming in P3).
-- **Rules and enforcers.** Every rule names what checks it, so that a rule is never only a sentence (coming in P3).
-- **Tickets run by parallel agents.** A task graph, isolated worktrees, hand-offs and one commit per ticket (coming in P5).
-- **Board and GitFlow.** The project board, the branches and the release, managed by the harness (coming in P6).
-- **QA persona fleet.** Black-box agents that test the product from the outside (coming in P8).
-- **Language packs and adapters.** A Python pack and a TypeScript pack first, and adapters for the AI coding tools, Git
-  hosts and project managers (coming in P2, P4 and P1).
+- **Requirements interview.** A skill for the AI coding tool that writes `INTERVIEW.md`, through the `interview` command.
+- **Specifications.** One page per item, each with its ID, kept in `docs/specs/`, through the `spec` command.
+- **Rules and enforcers.** Every rule names what checks it, so that a rule is never only a sentence, through the `rule` command.
+- **Tickets run by parallel agents.** A task graph, isolated worktrees, hand-offs and one commit per ticket
+  through the `ticket` command.
+- **Board and GitFlow.** The project board, through the `board` command, and the claims of tickets, through `claim`. The branches and their pruning, through `branches` and `prune`, publishing with automerge, through `publish`, and the release, through `release`.
+- **QA persona fleet.** Black-box agents that test the product from the outside, through the `qa` command.
+- **Language packs and adapters.** A Python pack and a TypeScript pack, and adapters for the AI coding tools, Git hosts
+  and project managers, all in the engine today.
 
 ## 🏗️ Architecture
 
@@ -83,27 +89,64 @@ The layout is described in [the repository layout](docs/specs/03-technical/repos
 
 ### Install
 
-From a clone of this repository, install the project and its development tools:
+Each channel below installs the same `hscaffold` command. A channel marked *coming with the 1.0 release* is not
+published yet, and its command works once that release is out.
+
+**From a clone of this repository**, which works today. Install the project and its development tools, then prefix
+each command with `uv run`:
 
 ```bash
 uv sync
+uv run hscaffold --version
 ```
 
-Other install channels come in P9, as the distribution requirements say:
+**Frozen binaries for every platform** (coming with the 1.0 release). Download the archive of your system from the
+[releases page](https://github.com/gpbcom/harness-scaffold/releases) and unpack it.
 
-- [Frozen binaries for every platform](docs/specs/03-technical/t10-distribution/requirements/req-t10-01-frozen-binaries-for-every-platform.md)
-- [PyPI package](docs/specs/03-technical/t10-distribution/requirements/req-t10-02-pypi-package.md)
-- [Homebrew tap](docs/specs/03-technical/t10-distribution/requirements/req-t10-03-homebrew-tap.md)
-- [winget and Scoop](docs/specs/03-technical/t10-distribution/requirements/req-t10-04-winget-and-scoop.md)
-- [Install scripts](docs/specs/03-technical/t10-distribution/requirements/req-t10-05-install-scripts.md)
+**PyPI package** (coming with the 1.0 release):
+
+```bash
+uv tool install harness-scaffold
+pipx install harness-scaffold
+```
+
+**Homebrew tap** (coming with the 1.0 release):
+
+```bash
+brew install gpbcom/tap/hscaffold
+```
+
+**winget** (coming with the 1.0 release):
+
+```powershell
+winget install --id Gpbcom.HarnessScaffold
+```
+
+**Scoop** (coming with the 1.0 release). The bucket address is set when the release pipeline publishes it:
+
+```powershell
+scoop bucket add hscaffold <bucket address>
+scoop install hscaffold/hscaffold
+```
+
+**Install scripts** (coming with the 1.0 release). On Linux and macOS:
+
+```bash
+curl -fsSL https://github.com/gpbcom/harness-scaffold/releases/latest/download/install.sh | sh
+```
+
+On Windows:
+
+```powershell
+irm https://github.com/gpbcom/harness-scaffold/releases/latest/download/install.ps1 | iex
+```
 
 ### First run
 
-Check the installed version, and list the commands:
+Check the installed version:
 
 ```bash
-uv run hscaffold --version
-uv run hscaffold --help
+hscaffold --version
 ```
 
 The output today:
@@ -112,26 +155,34 @@ The output today:
 hscaffold 0.1.0.dev0
 ```
 
-Setting up a project with `hscaffold init` comes in P2 ([the roadmap](docs/specs/00-vision/roadmap/phases/03-p2-language-packs-and-init.md)).
+Then set up a project, from its folder, with `hscaffold init`:
+
+```bash
+hscaffold init
+```
+
+`hscaffold init` sets up the harness and the skeleton of a new project. Its language packs come with P2
+([the roadmap](docs/specs/00-vision/roadmap/phases/03-p2-language-packs-and-init.md)).
 
 ## 🗺️ Roadmap
 
 The roadmap has eleven phases, each with its epics, sprints and tickets. The phases are in
-[docs/specs/00-vision/roadmap/phases/](docs/specs/00-vision/roadmap/phases/README.md):
+[docs/specs/00-vision/roadmap/phases/](docs/specs/00-vision/roadmap/phases/README.md). A phase is *under way* when some
+of its tickets are merged on `develop`, and *coming* when none is.
 
 | Phase | Goal | Status |
 | --- | --- | --- |
-| [P0: Foundations](docs/specs/00-vision/roadmap/phases/01-p0-foundations.md) | The repository, its rules, its CI and the engine's core | 🔄 In progress |
-| [P1: Managed files and AI coding tools](docs/specs/00-vision/roadmap/phases/02-p1-managed-files-and-ai-tools.md) | Managed files and the AI coding tools (coming) | Later |
-| [P2: Language packs and project setup](docs/specs/00-vision/roadmap/phases/03-p2-language-packs-and-init.md) | Language packs, and `hscaffold init` (coming) | Later |
-| [P3: Rules and specifications](docs/specs/00-vision/roadmap/phases/04-p3-rules-and-specifications.md) | Rules, enforcers and specifications (coming) | Later |
-| [P4: Git hosts, project management and credentials](docs/specs/00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md) | Git hosts, project managers and credentials (coming) | Later |
-| [P5: Orchestrator and tickets](docs/specs/00-vision/roadmap/phases/06-p5-orchestrator-and-tickets.md) | The agent graph that runs tickets (coming) | Later |
-| [P6: Board, GitFlow and release](docs/specs/00-vision/roadmap/phases/07-p6-board-gitflow-and-release.md) | The board, GitFlow and the release (coming) | Later |
-| [P7: Project adoption](docs/specs/00-vision/roadmap/phases/08-p7-project-adoption.md) | Adopting an existing project (coming) | Later |
-| [P8: QA persona fleet](docs/specs/00-vision/roadmap/phases/09-p8-qa-persona-fleet.md) | The black-box QA agents (coming) | Later |
-| [P9: Distribution, documentation and 1.0](docs/specs/00-vision/roadmap/phases/10-p9-distribution-and-documentation.md) | Install channels, documentation and 1.0 (coming) | Later |
-| [P10: SimpleERP on Harness-Scaffold](docs/specs/00-vision/roadmap/phases/11-p10-simpleerp-on-harness-scaffold.md) | SimpleERP runs on the engine (coming) | Later |
+| [P0: Foundations](docs/specs/00-vision/roadmap/phases/01-p0-foundations.md) | The repository, its rules, its CI and the engine's core | 🔄 Under way |
+| [P1: Managed files and AI coding tools](docs/specs/00-vision/roadmap/phases/02-p1-managed-files-and-ai-tools.md) | Managed files and the AI coding tools | 🔄 Under way |
+| [P2: Language packs and project setup](docs/specs/00-vision/roadmap/phases/03-p2-language-packs-and-init.md) | Language packs, and `hscaffold init` | 🔄 Under way |
+| [P3: Rules and specifications](docs/specs/00-vision/roadmap/phases/04-p3-rules-and-specifications.md) | Rules, enforcers and specifications | 🔄 Under way |
+| [P4: Git hosts, project management and credentials](docs/specs/00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md) | Git hosts, project managers and credentials | 🔄 Under way |
+| [P5: Orchestrator and tickets](docs/specs/00-vision/roadmap/phases/06-p5-orchestrator-and-tickets.md) | The agent graph that runs tickets | 🔄 Under way |
+| [P6: Board, GitFlow and release](docs/specs/00-vision/roadmap/phases/07-p6-board-gitflow-and-release.md) | The board, GitFlow and the release | 🔄 Under way |
+| [P7: Project adoption](docs/specs/00-vision/roadmap/phases/08-p7-project-adoption.md) | Adopting an existing project | 🔄 Under way |
+| [P8: QA persona fleet](docs/specs/00-vision/roadmap/phases/09-p8-qa-persona-fleet.md) | The black-box QA agents | 🔄 Under way |
+| [P9: Distribution, documentation and 1.0](docs/specs/00-vision/roadmap/phases/10-p9-distribution-and-documentation.md) | Install channels, documentation and 1.0 | 🔄 Under way |
+| [P10: SimpleERP on Harness-Scaffold](docs/specs/00-vision/roadmap/phases/11-p10-simpleerp-on-harness-scaffold.md) | SimpleERP runs on the engine | Coming |
 
 ## 🛠️ How it is built
 
@@ -151,15 +202,14 @@ harness-scaffold/
 ├── tests/                      the tests, mirroring src/hscaffold/
 ├── packaging/                  the frozen binaries and the install scripts (P9)
 ├── docs/                       the manual, the technical documentation, the specifications and the tickets
-├── assets/                     the logo (a placeholder until the owner provides it)
+├── assets/                     the logo, provided by the owner (D23)
 ├── .claude/                    the bootstrap harness (removed in P5)
 └── .github/                    the CI workflows and their scripts
 ```
 
 ## 🧪 Testing and quality
 
-The CI workflow, `.github/workflows/ci.yml`, runs on every push and pull request. It checks the engine on Windows,
-macOS and Linux with Python 3.11, and on Linux with Python 3.14. Run the same checks locally:
+The CI workflow, `.github/workflows/ci.yml`, runs on every push and pull request. Run the same checks locally:
 
 ```bash
 uv run ruff check .
@@ -187,18 +237,14 @@ uv run pytest -n 2 tests/harness tests/ci
 
 ## 📚 Documentation
 
-- [The manual](docs/manual/README.md) for the people who use the tool.
-- [The technical documentation](docs/technical/README.md) for the people who change it.
+- The user manual is written in `docs/manual/` for the people who use the tool, and it comes with the site
+  ([REQ-T11-03](docs/specs/03-technical/t11-documentation/requirements/req-t11-03-user-manual.md)).
+- [The technical documentation](docs/technical/README.md) for the people who change the tool.
 - [The specifications](docs/specs/README.md), read-only, for what the engine does.
 
-The documentation site is built from `docs/` by `mkdocs.yml` at the root (D18), and it is served while you write:
-
-```bash
-uv run mkdocs build --strict
-uv run mkdocs serve
-```
-
-The site comes with the documentation work of P9. Until then, the commands above name the setup it will use.
+The [documentation site](https://gpbcom.github.io/harness-scaffold/) is built from `docs/` by `mkdocs.yml` at the
+root (D18), and it is published at each release
+([REQ-T11-02](docs/specs/03-technical/t11-documentation/requirements/req-t11-02-documentation-site-published-at-each-release.md)).
 
 ## 🤝 Contributing
 
@@ -227,8 +273,8 @@ lists them with the command each one runs.
 
 ## 🔐 Security
 
-No credential is ever written to a file or a log. Secrets will be read from the system keyring or from environment
-variables (coming in P4), as [the credentials and safety specifications](docs/specs/03-technical/t08-credentials-and-safety/README.md)
+No credential is ever written to a file or a log. Secrets are read from the system keyring or from environment
+variables, through the `credentials` command, as [the credentials and safety specifications](docs/specs/03-technical/t08-credentials-and-safety/README.md)
 set out. The engine has no reporting address of its own yet.
 
 ## 📜 Licence
@@ -237,6 +283,6 @@ Harness-Scaffold is licensed under the [Apache License 2.0](LICENSE).
 
 <div align="center">
 
-Built with the harness it describes. Logo: placeholder until the owner provides it ([D23](docs/specs/06-decisions/distribution/d23-logo-provided-by-the-owner.md)).
+Built with the harness it describes. Logo provided by the owner ([D23](docs/specs/06-decisions/distribution/d23-logo-provided-by-the-owner.md)).
 
 </div>

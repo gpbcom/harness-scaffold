@@ -196,6 +196,7 @@ happened, so that each problem is closed once and never met twice
 | [L-194](#l-194) | 2026-12-28 | A run resumed after a hand stop still read as stopped | 🟢 Closed |
 | [L-195](#l-195) | 2026-12-28 | A blocker claim was checked without the change that made its test fail | 🟢 Closed |
 | [L-196](#l-196) | 2026-12-28 | A root file in a ticket's area widened the lock to whole folders | 🟢 Closed |
+| [L-197](#l-197) | 2026-12-28 | The watch stopped a healthy run inside a long tool call | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -2974,3 +2975,23 @@ happened, so that each problem is closed once and never met twice
   to areas(), and a folder still overlaps the paths below it. TKT-16 says so.
 - **Test:** `tests/harness/tickets/start_rule/test_start_rule_precise_areas.py`
 - **Rule:** [TKT-16](../../.claude/rules/tickets.md#tkt-16)
+
+### <a id="l-197"></a>L-197: The watch stopped a healthy run inside a long tool call
+
+- **Status:** 🟢 Closed
+- **Seen:** T9.12, run of ticket-run (2026-12-28)
+- **What happened:** progress.py watch --every 120 --run <run id> stopped with exit 1 and '⚠️ No progress for 20 min:
+  the workflow may be stalled or waiting for an approval.' while T9.12's run was healthy: its verifier was inside one
+  Bash call, the full pytest suite of 23 minutes, and the report printed just before showed '🔄 verifier round 1 ... ⏳
+  Bash call running for 21m18s, timeout 60m00s'. The person got no more 2-minute reports.
+- **Cause:** ProgressCommand._follow counted a journal.jsonl unchanged for STALL_S (20 minutes) as a stall whatever the
+  agents did, though one long tool call writes nothing to the journal until it ends, and the report it had just rendered
+  already knew the agent was working within its call's timeout.
+- **Fix:** A quiet journal is a stall only when no agent of the run is working: ProgressReport.render returns, in
+  ProgressSnapshot.working, the agents of the followed run in the 🔄 working state (AgentState: a pending call within its
+  timeout, or a row in the last 20 minutes), and while one works the watch goes on every --every seconds and prints one
+  '⏳ No change to the journal for <n> min, but the run is still working (<agents>): the watch goes on.' line after the
+  report. With no agent working, a journal quiet for 20 minutes still stops the watch with its ⚠️ line and exit 1. The
+  command takes its clock and its sleep as constructor arguments, so a test drives the 20 minutes. TKT-9 says so.
+- **Test:** `tests/harness/progress/watch/test_progress_watch.py`
+- **Rule:** [TKT-9](../../.claude/rules/tickets.md#tkt-9)

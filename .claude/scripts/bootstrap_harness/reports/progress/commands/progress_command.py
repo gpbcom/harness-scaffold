@@ -8,7 +8,7 @@ import time
 from datetime import datetime
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, List, Optional
+from typing import Callable, ClassVar, List, Optional
 
 # First-party imports
 from bootstrap_harness.commands.harness_command import HarnessCommand
@@ -32,12 +32,15 @@ class ProgressCommand(HarnessCommand):
     Attributes:
         USAGE (str): What the command prints to stderr when its arguments are wrong.
         STOP_USAGE (str): The usage of ``stop``.
-        STALL_S (int): The seconds without change after which ``watch`` reports a stall and stops.
+        STALL_S (int): The seconds without a change to the journal after which ``watch`` reports a stall and stops, when
+            no agent of the run is working.
         DEFAULT_EVERY_S (int): The seconds between two reports of ``watch``.
         TICKET_PATTERN (re.Pattern[str]): A ticket ID, such as ``T1.07``.
         PHASE_PATTERN (re.Pattern[str]): A phase, such as ``P1``.
         paths (ProgressPaths): Finds the runs and the tickets' folders.
         reader (TranscriptReader): Reads the journals and the transcripts.
+        clock (Callable[[], float]): Gives the current moment, in seconds since the epoch.
+        sleep (Callable[[float], None]): Waits the seconds between two reports of ``watch``.
         logger (Logger): Logger instance.
 
     Notes:
@@ -64,6 +67,10 @@ class ProgressCommand(HarnessCommand):
         - ``timings``, ``event``, ``review`` and ``coordinator`` write the figures and the rows of TKT-10, TKT-18 and
           TKT-30.
         - It exits 2 on wrong arguments, 1 when no workflow is found or a run stalls, and 0 otherwise.
+        - **A quiet journal is a stall only when no agent of the run is working**: an agent inside one long tool call
+          (the full test suite of a verifier, 23 minutes) writes nothing to the journal until the call ends, and the
+          watch of T9.12's healthy run stopped after 20 minutes (2026-12-28). While an agent works, ``watch`` goes on
+          reporting, with one ⏳ line after the report.
     """  # noqa: E501
 
     USAGE: ClassVar[
@@ -76,7 +83,8 @@ Usage, from the repository root:
 
 ``watch`` prints one report every ``--every`` seconds (default 120, rule TKT-9) and exits when the workflow ends (an end
 event, or every agent returned and the journal quiet for 90 seconds), or
-after 20 minutes without any change (stalled). Arm it with the Monitor tool: each report is one notification, one
+after 20 minutes without any change to the journal while no agent of the run is working (stalled): an agent inside a
+long tool call keeps the watch going, with a ⏳ line after the report. Arm it with the Monitor tool: each report is one notification, one
 Markdown block in six sections (milestone, waiting tickets, live runs, worktrees and pull requests, machine, running
 for), the same template as tickets.py watch (docs/harness/progress-report.md). ``once`` prints a single report.
 Without ``--run``, the most recently changed workflow of this project is used.
@@ -139,16 +147,26 @@ bars 🟦 in progress 🟩 complete ▫️ left |
         "usage: progress.py event --ticket T0.01 --step <event> --result <result> [--by <who>] [--at <time>]"
     )
 
-    def __init__(self, paths: Optional[ProgressPaths] = None, logger: Optional[Logger] = None) -> None:
+    def __init__(
+        self,
+        paths: Optional[ProgressPaths] = None,
+        clock: Optional[Callable[[], float]] = None,
+        sleep: Optional[Callable[[float], None]] = None,
+        logger: Optional[Logger] = None,
+    ) -> None:
         """Create the command.
 
         Args:
             paths (Optional[ProgressPaths]): Finds the runs and the tickets' folders. Defaults to a new one.
+            clock (Optional[Callable[[], float]]): Gives the current moment. Defaults to ``time.time``.
+            sleep (Optional[Callable[[float], None]]): Waits between two reports. Defaults to ``time.sleep``.
             logger (Optional[Logger]): Logger instance.
         """
         super().__init__(logger if logger else getLogger(__name__))
         self.reader = TranscriptReader(self.logger)
         self.paths = paths if paths else ProgressPaths(self.reader, logger=self.logger)
+        self.clock = clock if clock else time.time
+        self.sleep = sleep if sleep else time.sleep
 
     ############################
     # Internal Helpers Methods #
@@ -339,20 +357,37 @@ bars 🟦 in progress 🟩 complete ▫️ left |
 
         Returns:
             int: 0 when the run ended or one report was asked, 1 when it stalled.
+
+        Notes:
+            - **The journal quiet for ``STALL_S`` is a stall only when no agent of the run is working**
+              (``ProgressSnapshot.working``): an agent inside one long tool call writes nothing to the journal until
+              the call ends, so the watch goes on and prints one ⏳ line after the report. An agent stays working only
+              until its call's deadline, or 20 minutes without a row (``AgentState``), so a stuck run still stops.
         """
         main = self.paths.main_checkout()
         report = ProgressReport(main, paths=self.paths, reader=self.reader, logger=self.logger)
         refs = report.milestone_of(run)
-        last_change, last_size = time.time(), -1
+        last_change, last_size = self.clock(), -1
         while True:
             snapshot = report.render(main, refs, run)
             print(snapshot.text, flush=True)
             if once or snapshot.run_ended:
                 return 0
             size = (run / "journal.jsonl").stat().st_size
+            quiet_s = self.clock() - last_change
             if size != last_size:
-                last_size, last_change = size, time.time()
-            elif time.time() - last_change > self.STALL_S:
+                last_size, last_change = size, self.clock()
+            elif quiet_s > self.STALL_S and snapshot.working:
+                working = ", ".join(snapshot.working)
+                self.logger.info(
+                    "No change to the journal of %s for %d s, but %s still works.", run.name, quiet_s, working
+                )
+                print(
+                    f"⏳ No change to the journal for {int(quiet_s // 60)} min, "
+                    f"but the run is still working ({working}): the watch goes on.",
+                    flush=True,
+                )
+            elif quiet_s > self.STALL_S:
                 self.logger.warning("No progress in %s for %d minutes.", run.name, self.STALL_S // 60)
                 print(
                     f"⚠️ No progress for {self.STALL_S // 60} min: "
@@ -360,7 +395,7 @@ bars 🟦 in progress 🟩 complete ▫️ left |
                     flush=True,
                 )
                 return 1
-            time.sleep(every)
+            self.sleep(every)
 
     ############################
     # Publicly Exposed Methods #

@@ -27,7 +27,10 @@ sources of each line are in [the progress report](../progress-report.md).
 | ⏱️ Running for | Per running ticket: first `ticket-run`, runs, time worked (`progress.py timings`) |
 
 The session **relays each report whole, as printed**: its Markdown, its icons, every line, never summarised, never
-rewritten, and a last one when the watch ends, fails or stalls (⚠️ no change for 20 minutes). A source that fails prints
+rewritten, and a last one when the watch ends, fails or stalls (⚠️ no change for 20 minutes).
+**The watch never stops while an agent of the run is working**: a journal unchanged for 20 minutes is a stall only
+when no agent of the run is 🔄 working, so an agent inside one long tool call keeps the reports coming, each followed
+by one ⏳ line that says the journal is quiet and which agents still work. A source that fails prints
 one ⚠️ line in its own section, and the report still prints. **A ticket is shown only with its own pull request**: the
 open one of its `feature/<ID>` branch, or the open one of `feature/tickets` whose title starts with `<ID>:`, never
 another ticket's (L-147). A worktree removed while the report reads it is no failure: it is skipped, and the other
@@ -66,7 +69,10 @@ running for 20m27s` in `checks.py --ticket T5.28`: the milestone counted a run k
 change, the Live runs section waited for the call's deadline. The session trusted the milestone and started a second
 run, and two runs of T5.28 verified at once until one was stopped by hand. On 2026-12-21 a finish removed its
 `T3.34-rebuild-*` worktree between `git worktree list` and the `git -C` that read it, and the whole 🌿 section, its pull
-requests included, became one ⚠️ line (L-138).
+requests included, became one ⚠️ line (L-138). On 2026-12-28 `progress.py watch` stopped with
+`⚠️ No progress for 20 min` while T9.12's run was healthy: its verifier was inside one Bash call of 23 minutes, the full
+test suite, and the report it had just printed showed `⏳ Bash call running for 21m18s, timeout 60m00s`. A long call writes nothing to the journal
+until it ends, and the person got no more reports (L-197).
 
 **Check:** `tests/harness/progress/report/` fails when the report lacks its header or one of its six sections, or prints
 them out of order; when a bar has not ten cells, its colour or its percentage; when the Waves step does not count as
@@ -83,6 +89,9 @@ fails when a run recorded as stopped by hand shows ⏳, an agent 🔄 or a pendi
 (L-191), and when a run resumed after its hand stop still shows ⏹️ or lists its resumed agent twice (L-194);
 `tests/harness/progress/live/test_run_reader.py` and `tests/harness/progress/records/test_run_journal.py` fail when a
 resumed run still reads as stopped by hand, or its next stop is not recorded with its own reason.
+`tests/harness/progress/watch/test_progress_watch.py` fails when `progress.py watch` stops while the journal of its run
+is quiet but an agent of the run is inside a tool call within its timeout, or no longer stops, with exit 1 and its ⚠️
+line, when the journal is quiet and no agent of the run works (L-197).
 `tests/harness/tickets/test_groups.py` checks the milestone lines of `tickets.py watch` (`▶️ CAN START`, 🛠️ plan being
 written, ✋ waiting for the person). `tests/harness/tickets/choice/test_report_live_run.py` fails when a run whose gate
 agent starts while the report is written is listed live but offered by a `▶️ CAN START` line, or a ticket it overlaps is

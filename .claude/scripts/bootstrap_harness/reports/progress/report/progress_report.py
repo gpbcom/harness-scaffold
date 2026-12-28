@@ -190,7 +190,8 @@ class ProgressReport:
             target (Optional[Path]): The run a ``progress.py watch --run`` follows, listed whatever its state.
 
         Returns:
-            ProgressSnapshot: The report, what may start, and whether the group or the followed run ended.
+            ProgressSnapshot: The report, what may start, whether the group or the followed run ended, and the
+                agents of the followed run still working.
 
         Notes:
             - **The live runs are read before the milestone**, so that a ticket whose run the 👥 Live runs section
@@ -215,10 +216,16 @@ class ProgressReport:
         for heading, lines in zip(self.SECTIONS, (first, second, third, fourth, fifth, sixth), strict=True):
             out += ["", heading, "", *[self._item(line) for line in lines]]
         followed = runs[0] if target and runs else None
+        working = (
+            tuple(agent.label for agent in followed.agents if agent.state == self.reader.states.WORKING)
+            if followed and not followed.ended
+            else ()
+        )
         self.logger.info("Wrote the progress report of %s: %d live runs.", milestone, len(runs))
         return ProgressSnapshot(
             text="\n".join(out),
             startable=facts.startable if facts else (),
             group_ended=facts.ended if facts else False,
             run_ended=bool(followed and followed.ended),
+            working=working,
         )

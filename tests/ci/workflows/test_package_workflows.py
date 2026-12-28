@@ -27,6 +27,7 @@ class TestPackageWorkflows:
         ("package-homebrew.yml", "formula", "Homebrew", ["ubuntu-latest", "macos-latest"]),
     ]
     NAMES: ClassVar[List[str]] = [name for name, _, _, _ in WORKFLOWS]
+    INTEL: ClassVar[str] = "macos-15-intel"
 
     def git(self, repo: Path, *argv: str) -> None:
         subprocess.run(["git", "-C", str(repo), *argv], check=True, capture_output=True, text=True)
@@ -65,6 +66,7 @@ class TestPackageWorkflows:
         env = {
             **os.environ,
             "SYSTEMS": str(cast(Dict[str, str], step["env"])["SYSTEMS"]),
+            "INTEL": str(cast(Dict[str, str], step["env"])["INTEL"]),
             "EVENT": event,
             "HEAD_REF": head,
             "BASE_REF": base,
@@ -86,6 +88,9 @@ class TestPackageWorkflows:
     def systems(self, name: str) -> List[str]:
         [systems] = [every for workflow, _, _, every in self.WORKFLOWS if workflow == name]
         return systems
+
+    def intel(self, name: str) -> List[str]:
+        return [self.INTEL if system == "macos-latest" else system for system in self.systems(name)]
 
     @pytest.mark.parametrize("name", NAMES)
     @pytest.mark.parametrize(
@@ -114,12 +119,12 @@ class TestPackageWorkflows:
             [".github/workflows/package-homebrew.yml"],
         ],
     )
-    def test_a_pull_request_that_changes_the_packaging_builds_on_macos(
+    def test_a_pull_request_that_changes_the_packaging_builds_on_the_intel_macos_runner(
         self, tmp_path: Path, name: str, changed: List[str]
     ) -> None:
         outputs = self.scope(name, self.repository(tmp_path, changed))
         assert outputs["macos"] == "true"
-        assert json.loads(outputs["systems"]) == self.systems(name)
+        assert json.loads(outputs["systems"]) == self.intel(name)
 
     @pytest.mark.parametrize("name", NAMES)
     @pytest.mark.parametrize(
@@ -128,15 +133,29 @@ class TestPackageWorkflows:
             ("release/0.2.0", "master", "automerge"),
             ("hotfix/0.2.1-GH-14-rounding", "master", "automerge"),
             ("release/0.2.0", "develop", "automerge"),
-            ("feature/x", "develop", "automerge full-matrix"),
+            ("feature/x", "master", "automerge"),
         ],
     )
-    def test_a_release_a_hotfix_or_the_label_builds_on_macos(
-        self, tmp_path: Path, name: str, head: str, base: str, labels: str
+    @pytest.mark.parametrize("changed", [["src/hscaffold/a.py"], ["packaging/freeze/freeze_setup.py"]])
+    def test_a_release_a_hotfix_or_a_pull_request_to_master_builds_on_macos_latest(
+        self, tmp_path: Path, name: str, head: str, base: str, labels: str, changed: List[str]
     ) -> None:
-        repo = self.repository(tmp_path, ["src/hscaffold/a.py"])
+        repo = self.repository(tmp_path, changed)
         outputs = self.scope(name, repo, head=head, base=base, labels=labels)
+        assert outputs["macos"] == "true"
         assert json.loads(outputs["systems"]) == self.systems(name)
+
+    @pytest.mark.parametrize("name", NAMES)
+    def test_the_full_matrix_label_builds_on_the_intel_macos_runner(self, tmp_path: Path, name: str) -> None:
+        repo = self.repository(tmp_path, ["src/hscaffold/a.py"])
+        outputs = self.scope(name, repo, labels="automerge full-matrix")
+        assert outputs["macos"] == "true"
+        assert json.loads(outputs["systems"]) == self.intel(name)
+
+    @pytest.mark.parametrize("name", NAMES)
+    def test_the_intel_runner_is_named_in_the_scope(self, name: str) -> None:
+        [step] = [step for step in steps(name, "scope") if step.get("id") == "scope"]
+        assert cast(Dict[str, str], step["env"])["INTEL"] == self.INTEL
 
     @pytest.mark.parametrize("name", NAMES)
     @pytest.mark.parametrize(("event", "head"), [("push", "develop"), ("push", "master"), ("workflow_dispatch", "x")])

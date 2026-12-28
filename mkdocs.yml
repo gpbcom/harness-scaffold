@@ -56,6 +56,7 @@ nav:
       - technical/layout.md
       - technical/configuration.md
       - technical/coding-rules.md
+      - technical/parity.md
       - Interfaces:
           - technical/interfaces/language-pack.md
           - technical/interfaces/git-host.md

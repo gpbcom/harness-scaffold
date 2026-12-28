@@ -8,6 +8,7 @@ The technical documentation of Harness-Scaffold: how the engine is built, how it
 - [Repository layout](layout.md): the one package `hscaffold`, its code in `src/hscaffold/`, its tests in `tests/` and its documentation in `docs/`.
 - [Configuration](configuration.md): the `harness.yaml` file, its top-level keys, their defaults and the model that validates each one.
 - [Coding rules](coding-rules.md): the rules the engine's code follows, taken from `AGENT.md` and its own section.
+- [Parity checklist](parity.md): every item of the bootstrap harness, the engine feature that replaces it and the test that proves it, with the rows that still fail.
 
 ## Interfaces
 

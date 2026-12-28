@@ -35,6 +35,7 @@ class TestDocumentationSite:
         "technical/layout.md",
         "technical/configuration.md",
         "technical/coding-rules.md",
+        "technical/parity.md",
         "technical/interfaces/language-pack.md",
         "technical/interfaces/git-host.md",
         "technical/interfaces/pm-tool.md",

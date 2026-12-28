@@ -55,16 +55,16 @@ class TestQaDoctorCommand:
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         project = self._project(tmp_path)
-        with socket.socket() as probe:
-            probe.bind(("127.0.0.1", 0))
-            port = int(probe.getsockname()[1])
-        allowlist = self._allowlist(tmp_path, f"127.0.0.1:{port}")
         monkeypatch.chdir(project)
         monkeypatch.setenv("PATH", str(tmp_path))
-        result = CliRunner().invoke(
-            HscaffoldCommand().application(),
-            ["qa", "doctor", "--allowlist", str(allowlist)],
-            prog_name="hscaffold",
-            env=ENVIRONMENT,
-        )
+        # The port stays bound, never listening, until the doctor is done: no other test can take it meanwhile.
+        with socket.socket() as held:
+            held.bind(("127.0.0.1", 0))
+            allowlist = self._allowlist(tmp_path, f"127.0.0.1:{int(held.getsockname()[1])}")
+            result = CliRunner().invoke(
+                HscaffoldCommand().application(),
+                ["qa", "doctor", "--allowlist", str(allowlist)],
+                prog_name="hscaffold",
+                env=ENVIRONMENT,
+            )
         assert result.exit_code == 1

@@ -86,6 +86,21 @@ class TestRunsSectionStates:
         assert "| ⏹️ |" in text
         assert "· ⏹️ 1 stopped" in text
 
+    def test_a_run_resumed_after_a_hand_stop_is_listed_as_running(
+        self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        main = a_repository(tmp_path, monkeypatch)
+        running_ticket(main, ["K01"], [])
+        events = [started("a1", "K01", "Waves"), {"type": "stopped-by-hand"}, started("a1", "K01", "Waves")]
+        self.run(tmp_path, main, events, {"a1": [a_row(self.now - 5, "m1")]})
+        text = self.text(main, tmp_path)
+        assert "### ⏳" in text
+        assert "### ⏹️" not in text
+        assert "stopped by hand" not in text
+        assert "| ⏹️ |" not in text
+        assert "· 🔄 1 working" in text
+        assert text.count("| T9.01 K01 |") == 1
+
     def test_a_run_recorded_as_stopped_shows_its_reason_and_no_agent_working(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:

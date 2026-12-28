@@ -731,12 +731,22 @@
    {
     "kind": "test",
     "path": "tests/harness/progress/report/sections/test_runs_section_states.py",
-    "what": "a run recorded as stopped by hand shows ⏹️ with its reason, the step it cut ⏹️ and not done, its unfinished agents ⏹️ and none 🔄 or inside a pending call (L-191)"
+    "what": "a run recorded as stopped by hand shows ⏹️ with its reason, the step it cut ⏹️ and not done, its unfinished agents ⏹️ and none 🔄 or inside a pending call (L-191), and a run resumed after its hand stop lists ⏳ with its resumed agent 🔄 in one row, never ⏹️ (L-194)"
    },
    {
     "kind": "test",
     "path": "tests/harness/progress/report/sections/test_milestone_section.py",
     "what": "the 📊 line counts an open ticket whose run was stopped by hand ⏹️ stopped, never 🔄 running (L-191)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/progress/live/test_run_reader.py",
+    "what": "a hand stop counts only until the run resumes: a started event after it makes the run live, its agents 🔄, and a stop after the resume gives its own reason (L-194)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/progress/records/test_run_journal.py",
+    "what": "a run resumed after its hand stop is no longer stopped by hand, and its next stop is recorded as a new line (L-194)"
    }
   ],
   "TKT-10": [

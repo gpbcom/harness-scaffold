@@ -193,6 +193,7 @@ happened, so that each problem is closed once and never met twice
 | [L-191](#l-191) | 2026-12-24 | A run stopped by hand still read as running | 🟢 Closed |
 | [L-192](#l-192) | 2026-12-24 | Workers wrote into the coordinator's scratchpad | 🟢 Closed |
 | [L-193](#l-193) | 2026-12-28 | Git's messages were matched in English under any locale | 🟢 Closed |
+| [L-194](#l-194) | 2026-12-28 | A run resumed after a hand stop still read as stopped | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -2915,3 +2916,22 @@ happened, so that each problem is closed once and never met twice
   so a name with non-ASCII characters keeps its UTF-8 bytes.
 - **Test:** `tests/core/git/command/test_command.py`
 - **Rule:** [TKT-16](../../.claude/rules/tickets.md#tkt-16)
+
+### <a id="l-194"></a>L-194: A run resumed after a hand stop still read as stopped
+
+- **Status:** 🟢 Closed
+- **Seen:** T5.31, run wf_878a85fc-760 (2026-12-23), stopped by hand with Paused by the person then resumed under the
+  same run id
+- **What happened:** The person stopped the run and recorded it with progress.py stop, then resumed it: the Workflow
+  kept its run id and journal and appended the verifier's new started and result lines after the stopped-by-hand line,
+  yet the report read the run ⏹️ ended: stopped by hand for good, its resumed verifier ⏹️ stopped by hand and listed
+  twice, and a stop of the resumed run would have printed already recorded and written nothing.
+- **Cause:** RunReader._read_journal took the first stopped-by-hand event as the run's end and never cleared it,
+  whatever the journal held after it, and appended a key to the agents' order each time it started;
+  RunJournal.stopped_by_hand answered True for any stop line, so record_stop refused every later stop.
+- **Fix:** A hand stop counts only until the run resumes: a started or launched event after it (RunJournal.RESUME_TYPES)
+  clears the stop in RunReader, so the run is live again and its agents 🔄, and a stop after the resume gives its own
+  reason; an agent started again under the same key is one row; RunJournal.stopped_by_hand reads only the last stop not
+  followed by a resume, so the next stop is recorded.
+- **Test:** `tests/harness/progress/live/test_run_reader.py`
+- **Rule:** [TKT-9](../../.claude/rules/tickets.md#tkt-9)

@@ -57,7 +57,7 @@ harness-scaffold/
 ├── packaging/                       # cx_Freeze set-up, Homebrew formula, winget and Scoop manifests,
 │                                    #   install.sh and install.ps1 (T10)
 ├── docs/                            # manual/, technical/, specs/ (these pages), tickets/<ID>/; mkdocs.yml at the root (T11)
-├── assets/                          # the logo the owner provides, a placeholder until then (D23)
+├── assets/                          # the owner's logo, kept on 2026-12-28 (D23)
 └── .github/workflows/               # CI on Windows, macOS and Linux, release pipeline (T10)
 ```
 

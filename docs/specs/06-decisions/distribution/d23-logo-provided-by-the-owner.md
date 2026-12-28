@@ -24,7 +24,7 @@ The owner, in the founding interview of 2026-12-03 ([record](../../../INTERVIEW.
 
 - The README and the documentation site use a placeholder until the logo arrives.
 - The owner added on 2026-12-03: "The logo MUST be fancy and flashy to be remembered." Whoever draws it, the logo is bright and memorable: saturated neon colours with a glow, a mark that reads from 48 pixels up, and a wordmark, on light and dark backgrounds alike ([REQ-T11-01](../../03-technical/t11-documentation/requirements/req-t11-01-readme-in-the-shape-of-simpleerp-s.md)).
-- Claude proposed a first design on the same day, kept in `assets/` until the owner keeps, changes or replaces it (Proposed): `logo.svg` (the mark and the wordmark "Harness-Scaffold" with "spec-driven · agent-powered · battle-tested") and `logo-mark.svg` (a neon hexagon around a scaffold whose joints are agent nodes, and a spark).
+- Claude proposed a first design on the same day, and the owner kept it on 2026-12-28: `assets/logo.svg` and `assets/logo-mark.svg` are the owner's logo, so the placeholder of the README and the site gives way to it ([T9.11](../../00-vision/roadmap/phases/10-p9-distribution-and-documentation.md#s25)): `logo.svg` (the mark and the wordmark "Harness-Scaffold" with "spec-driven · agent-powered · battle-tested") and `logo-mark.svg` (a neon hexagon around a scaffold whose joints are agent nodes, and a spark).
 
 ## 🔗 Related
 

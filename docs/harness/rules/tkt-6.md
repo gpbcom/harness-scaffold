@@ -139,7 +139,15 @@ timeout of 7200000 ms (the limit `BASH_MAX_TIMEOUT_MS` sets in `.claude/settings
 loop). A call that times out is one failure flagged `environment` (`check: checks.py`), which stops the run for the
 person. `checks.py` stays the full gate, whatever the worker's light hook ran (TKT-13): its code checks wait for and
 hold one of the machine's heavy-work slots (TKT-16), and every command they run is in a process group of its own,
-killed whole on its 900 s timeout or when `checks.py` is stopped (TKT-27).
+killed whole on its timeout or when `checks.py` is stopped (TKT-27).
+**A run of `checks.py` ends inside that Bash call, and a long command may still use most of it** (L-201): the run has
+one deadline, `CheckCommands.DEADLINE_S` (6600 s from its start, its wait for a heavy-work slot included), and each
+command is capped at `CheckCommands.TIMEOUT_S` (4800 s, at least three times the longest `pytest` run recorded in a
+ticket's evidence) or at the time left before the deadline, whichever is shorter. A command cut by the deadline is
+reported timed out (exit code 124, its whole process group killed), a command the deadline leaves no time for is not
+started and is reported the same way, and a wait for a slot that lasts until the deadline ends the run with one
+failure, `heavy slot`, flagged `environment`. The removal of the clean tree runs past the deadline, each of its git
+commands capped at `CLEANUP_TIMEOUT_S` (120 s): the deadline leaves the Bash call room for it.
 
 **Why:** "done" must mean merged code that works and that someone else can understand. On 2026-12-01 the verifier's
 instruction to run `checks.py` again in the background when its call timed out made two runs overlap: a verifier
@@ -158,6 +166,9 @@ sent to those test files started weakening the tests before the coordinator stop
 On 2026-12-22 T8.05, T9.05 and T5.09 stopped after their last verify round: the scribe redrew their plan views
 with `plan.py render` in the main checkout, whose renderer carried T5.31's uncommitted change, and each next round
 failed again on "the readable view is out of date".
+On 2026-12-29 the engine suite took up to 1256 s (T9.67, T9.35, T9.18), past a third of the 3600 s cap of one
+command, which was also the only bound on a run, held to half of the verifier's Bash call: the cap could neither keep
+its load margin nor rise.
 
 **Check:** `tests/ci/detect_changes/e2e/` (a front end, a shared front-end package, an OpenAPI document or a shared
 path runs Playwright, a back-end change that keeps the API does not), `tests/harness/checks/e2e_selection/` (the
@@ -174,8 +185,11 @@ tree, `tests/harness/checks/runs/test_checks_front_end.py` that a change to
 alone, that a test passing then is no failure, that only a test failing twice reaches the verdict and that timeouts
 the retry did not clear on an overloaded machine are flagged `environment` (`test_checks_e2e_retry.py`) and that
 the step holds the lock of TKT-16 (`test_checks_e2e_lock.py`); those of `tests/harness/checks/load/` that the code
-checks queue for a heavy-work slot (`test_heavy_slots.py`) and that a timed-out command leaves no process behind
-(`test_group_runs.py`); `tests/harness/checks/runs/test_checks_python.py` fails when a changed Markdown page gets no `ruff format --check` and `tests/harness/layout/test_derived_files.py` when its Python blocks are left unformatted; `tests/harness/checks/runs/test_mypy_error_codes.py` fails when the repository's mypy
+checks queue for a heavy-work slot (`test_heavy_slots.py`), that a timed-out command leaves no process behind
+(`test_group_runs.py`), that the cap of one command holds three times the longest recorded suite run and fits in the
+run's deadline, and the deadline with its cleanup in the verifier's Bash call (`test_timeout_room.py`), and that a run
+never outlives its deadline: a second command gets only the time left, a command past it is not started, the cleanup
+still runs and the wait for a slot ends at it with a verdict flagged `environment` (`test_run_deadline.py`, L-201); `tests/harness/checks/runs/test_checks_python.py` fails when a changed Markdown page gets no `ruff format --check` and `tests/harness/layout/test_derived_files.py` when its Python blocks are left unformatted; `tests/harness/checks/runs/test_mypy_error_codes.py` fails when the repository's mypy
 settings pass an unawaited coroutine used as a condition or a dropped awaitable; `tests/harness/wiring/test_agent_definitions.py` that the verifier and its prompt in
 `ticket-run.js` run `checks.py` once, in the foreground, and never relaunch it; that a verdict is reused only on unchanged code
 (`test_checks_reuse.py`), and that the

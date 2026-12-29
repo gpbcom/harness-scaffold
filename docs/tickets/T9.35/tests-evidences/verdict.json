@@ -1,0 +1,87 @@
+{
+ "ticket": "T9.35",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T9.35/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check --force-exclude src/hscaffold/command/hscaffold.py src/hscaffold/command/mcp/__init__.py src/hscaffold/command/mcp/mcp.py src/hscaffold/model/module/mcp/__init__.py src/hscaffold/model/module/mcp/answer/__init__.py src/hscaffold/model/module/mcp/answer/answer.py src/hscaffold/model/module/mcp/answer/exception/__init__.py src/hscaffold/model/module/mcp/answer/exception/mcp_answer_exceptions.py src/hscaffold/model/module/mcp/answer/text/__init__.py src/hscaffold/model/module/mcp/answer/text/exception/__init__.py src/hscaffold/model/module/mcp/answer/text/exception/mcp_untrusted_text_exceptions.py src/hscaffold/model/module/mcp/answer/text/text.py src/hscaffold/model/module/mcp/argument/__init__.py src/hscaffold/model/module/mcp/argument/argument.py src/hscaffold/model/module/mcp/argument/exception/__init__.py src/hscaffold/model/module/mcp/argument/exception/mcp_tool_arguments_exceptions.py src/hscaffold/model/module/mcp/catalog/__init__.py src/hscaffold/model/module/mcp/catalog/catalog.py src/hscaffold/model/module/mcp/catalog/entry/__init__.py src/hscaffold/model/module/mcp/catalog/entry/entry.py src/hscaffold/model/module/mcp/catalog/entry/enums.py src/hscaffold/model/module/mcp/catalog/entry/exception/__init__.py src/hscaffold/model/module/mcp/catalog/entry/exception/mcp_tool_entry_exceptions.py src/hscaffold/model/module/mcp/catalog/exception/__init__.py src/hscaffold/model/module/mcp/catalog/exception/mcp_catalog_exceptions.py src/hscaffold/model/module/mcp/description/__init__.py src/hscaffold/model/module/mcp/description/description.py src/hscaffold/model/module/mcp/description/exception/__init__.py src/hscaffold/model/module/mcp/description/exception/mcp_tool_description_exceptions.py src/hscaffold/model/module/mcp/progress/__init__.py src/hscaffold/model/module/mcp/progress/exception/__init__.py src/hscaffold/model/module/mcp/progress/exception/ticket_progress_exceptions.py src/hscaffold/model/module/mcp/progress/progress.py src/hscaffold/module/lifecycle/doctor/doctor.py src/hscaffold/module/mcp/__init__.py src/hscaffold/module/mcp/answer/__init__.py src/hscaffold/module/mcp/answer/answer.py src/hscaffold/module/mcp/catalog/__init__.py src/hscaffold/module/mcp/catalog/catalog.py src/hscaffold/module/mcp/dispatch/__init__.py src/hscaffold/module/mcp/dispatch/dispatch.py src/hscaffold/module/mcp/exception/__init__.py src/hscaffold/module/mcp/exception/mcp_errors.py src/hscaffold/module/mcp/library/__init__.py src/hscaffold/module/mcp/library/library.py src/hscaffold/module/mcp/server/__init__.py src/hscaffold/module/mcp/server/factory/__init__.py src/hscaffold/module/mcp/server/factory/factory.py src/hscaffold/module/mcp/server/server.py src/hscaffold/module/mcp/tool/__init__.py src/hscaffold/module/mcp/tool/board/__init__.py src/hscaffold/module/mcp/tool/board/board.py src/hscaffold/module/mcp/tool/doctor/__init__.py src/hscaffold/module/mcp/tool/doctor/doctor.py src/hscaffold/module/mcp/tool/progress/__init__.py src/hscaffold/module/mcp/tool/progress/progress.py src/hscaffold/module/mcp/tool/ticket/__init__.py src/hscaffold/module/mcp/tool/ticket/ticket.py src/hscaffold/module/mcp/tool/tool.py tests/command/mcp/test_mcp.py tests/contract/mcp/catalog/contract.py tests/contract/mcp/catalog/test_catalog.py tests/contract/mcp/server/client.py tests/contract/mcp/server/conftest.py tests/contract/mcp/server/fake/host.py tests/contract/mcp/server/fake/lookup.py tests/contract/mcp/server/fake/tool.py tests/contract/mcp/server/test_read_only.py tests/contract/mcp/server/test_stdio.py tests/contract/mcp/server/test_untrusted.py tests/model/module/mcp/answer/test_answer.py tests/model/module/mcp/answer/text/test_text.py tests/model/module/mcp/argument/test_argument.py tests/model/module/mcp/catalog/entry/test_entry.py tests/model/module/mcp/catalog/entry/test_enums.py tests/model/module/mcp/catalog/test_catalog.py tests/model/module/mcp/description/test_description.py tests/model/module/mcp/progress/test_progress.py tests/module/lifecycle/doctor/mcp/test_lack.py tests/module/mcp/answer/item.py tests/module/mcp/answer/listing.py tests/module/mcp/answer/test_answer.py tests/module/mcp/catalog/test_catalog.py tests/module/mcp/dispatch/stand_in_tool.py tests/module/mcp/dispatch/test_dispatch.py tests/module/mcp/library/test_library.py tests/module/mcp/server/factory/test_factory.py tests/module/mcp/server/test_server.py tests/module/mcp/tool/board/test_board.py tests/module/mcp/tool/conftest.py tests/module/mcp/tool/doctor/test_doctor.py tests/module/mcp/tool/progress/test_progress.py tests/module/mcp/tool/ticket/test_ticket.py README.md docs/manual/f03-harness-lifecycle.md docs/tickets/T9.35/EXPLAIN.md docs/tickets/T9.35/IMPLEMENTATION.md docs/tickets/T9.35/PLAN.md docs/tickets/T9.35/PROGRESS.md docs/tickets/T9.35/REVIEW.md docs/tickets/T9.35/TICKET.md docs/tickets/T9.35/tests-evidences/planner-facts.md src/hscaffold/conf/README.md src/hscaffold/model/module/mcp/README.md src/hscaffold/module/lifecycle/README.md src/hscaffold/module/mcp/README.md tests/contract/README.md",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.35/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/command/hscaffold.py src/hscaffold/command/mcp/__init__.py src/hscaffold/command/mcp/mcp.py src/hscaffold/model/module/mcp/__init__.py src/hscaffold/model/module/mcp/answer/__init__.py src/hscaffold/model/module/mcp/answer/answer.py src/hscaffold/model/module/mcp/answer/exception/__init__.py src/hscaffold/model/module/mcp/answer/exception/mcp_answer_exceptions.py src/hscaffold/model/module/mcp/answer/text/__init__.py src/hscaffold/model/module/mcp/answer/text/exception/__init__.py src/hscaffold/model/module/mcp/answer/text/exception/mcp_untrusted_text_exceptions.py src/hscaffold/model/module/mcp/answer/text/text.py src/hscaffold/model/module/mcp/argument/__init__.py src/hscaffold/model/module/mcp/argument/argument.py src/hscaffold/model/module/mcp/argument/exception/__init__.py src/hscaffold/model/module/mcp/argument/exception/mcp_tool_arguments_exceptions.py src/hscaffold/model/module/mcp/catalog/__init__.py src/hscaffold/model/module/mcp/catalog/catalog.py src/hscaffold/model/module/mcp/catalog/entry/__init__.py src/hscaffold/model/module/mcp/catalog/entry/entry.py src/hscaffold/model/module/mcp/catalog/entry/enums.py src/hscaffold/model/module/mcp/catalog/entry/exception/__init__.py src/hscaffold/model/module/mcp/catalog/entry/exception/mcp_tool_entry_exceptions.py src/hscaffold/model/module/mcp/catalog/exception/__init__.py src/hscaffold/model/module/mcp/catalog/exception/mcp_catalog_exceptions.py src/hscaffold/model/module/mcp/description/__init__.py src/hscaffold/model/module/mcp/description/description.py src/hscaffold/model/module/mcp/description/exception/__init__.py src/hscaffold/model/module/mcp/description/exception/mcp_tool_description_exceptions.py src/hscaffold/model/module/mcp/progress/__init__.py src/hscaffold/model/module/mcp/progress/exception/__init__.py src/hscaffold/model/module/mcp/progress/exception/ticket_progress_exceptions.py src/hscaffold/model/module/mcp/progress/progress.py src/hscaffold/module/lifecycle/doctor/doctor.py src/hscaffold/module/mcp/__init__.py src/hscaffold/module/mcp/answer/__init__.py src/hscaffold/module/mcp/answer/answer.py src/hscaffold/module/mcp/catalog/__init__.py src/hscaffold/module/mcp/catalog/catalog.py src/hscaffold/module/mcp/dispatch/__init__.py src/hscaffold/module/mcp/dispatch/dispatch.py src/hscaffold/module/mcp/exception/__init__.py src/hscaffold/module/mcp/exception/mcp_errors.py src/hscaffold/module/mcp/library/__init__.py src/hscaffold/module/mcp/library/library.py src/hscaffold/module/mcp/server/__init__.py src/hscaffold/module/mcp/server/factory/__init__.py src/hscaffold/module/mcp/server/factory/factory.py src/hscaffold/module/mcp/server/server.py src/hscaffold/module/mcp/tool/__init__.py src/hscaffold/module/mcp/tool/board/__init__.py src/hscaffold/module/mcp/tool/board/board.py src/hscaffold/module/mcp/tool/doctor/__init__.py src/hscaffold/module/mcp/tool/doctor/doctor.py src/hscaffold/module/mcp/tool/progress/__init__.py src/hscaffold/module/mcp/tool/progress/progress.py src/hscaffold/module/mcp/tool/ticket/__init__.py src/hscaffold/module/mcp/tool/ticket/ticket.py src/hscaffold/module/mcp/tool/tool.py tests/command/mcp/test_mcp.py tests/contract/mcp/catalog/contract.py tests/contract/mcp/catalog/test_catalog.py tests/contract/mcp/server/client.py tests/contract/mcp/server/conftest.py tests/contract/mcp/server/fake/host.py tests/contract/mcp/server/fake/lookup.py tests/contract/mcp/server/fake/tool.py tests/contract/mcp/server/test_read_only.py tests/contract/mcp/server/test_stdio.py tests/contract/mcp/server/test_untrusted.py tests/model/module/mcp/answer/test_answer.py tests/model/module/mcp/answer/text/test_text.py tests/model/module/mcp/argument/test_argument.py tests/model/module/mcp/catalog/entry/test_entry.py tests/model/module/mcp/catalog/entry/test_enums.py tests/model/module/mcp/catalog/test_catalog.py tests/model/module/mcp/description/test_description.py tests/model/module/mcp/progress/test_progress.py tests/module/lifecycle/doctor/mcp/test_lack.py tests/module/mcp/answer/item.py tests/module/mcp/answer/listing.py tests/module/mcp/answer/test_answer.py tests/module/mcp/catalog/test_catalog.py tests/module/mcp/dispatch/stand_in_tool.py tests/module/mcp/dispatch/test_dispatch.py tests/module/mcp/library/test_library.py tests/module/mcp/server/factory/test_factory.py tests/module/mcp/server/test_server.py tests/module/mcp/tool/board/test_board.py tests/module/mcp/tool/conftest.py tests/module/mcp/tool/doctor/test_doctor.py tests/module/mcp/tool/progress/test_progress.py tests/module/mcp/tool/ticket/test_ticket.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.35/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.35/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-3440736-sszojgrd-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.35/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest harness",
+   "command": "$ uv run pytest tests/harness -q -n 2 -o verbosity_assertions=2 tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-3440736-sszojgrd-pytest/tests-harness",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.35/tests-evidences/pytest-harness.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T9.35/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T9.35",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.35/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T9.35",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.35/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

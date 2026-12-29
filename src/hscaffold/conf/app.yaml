@@ -8363,3 +8363,68 @@ untrusted-briefs:
     ticket/review/full.md: [diff, assumptions, findings]
     ticket/review/confirm.md: [diff, assumptions, findings]
     adoption/screen/brief.md: [states]
+
+mcp:
+  tools:
+    - name: board-show
+      description: >-
+        Reads the board of the project: its phases and tickets, with the column and assignee of each.
+        It changes nothing.
+      operation: board-show
+      input-schema:
+        type: object
+        properties:
+          phase:
+            type: string
+            pattern: "^P[0-9]+$"
+            description: "The phase to show, such as P9. Every phase is shown when it is left out."
+        additionalProperties: false
+      output-model: BoardScreen
+      untrusted: ["project", "phases.*.title", "phases.*.tickets.*.title", "phases.*.tickets.*.assignee"]
+    - name: ticket-status
+      description: >-
+        Reads the board line of one ticket: its title, column, assignee, blockers and links.
+        It changes nothing.
+      operation: ticket-status
+      input-schema:
+        type: object
+        properties:
+          ticket:
+            type: string
+            pattern: "^T[0-9]+\\.[0-9]+$"
+            description: "The id of the ticket, such as T9.35."
+        required: [ticket]
+        additionalProperties: false
+      output-model: BoardTicketLine
+      untrusted: ["title", "assignee"]
+    - name: progress-report
+      description: >-
+        Reads the progress of one ticket: its assumptions, events and follow-ups.
+        It changes nothing.
+      operation: progress-report
+      input-schema:
+        type: object
+        properties:
+          ticket:
+            type: string
+            pattern: "^T[0-9]+\\.[0-9]+$"
+            description: "The id of the ticket, such as T9.35."
+        required: [ticket]
+        additionalProperties: false
+      output-model: TicketProgress
+      untrusted: ["assumptions.*", "events.*", "follow-ups.*"]
+    - name: doctor
+      description: >-
+        Reads the health of the installation and of the project: each check with its status and what was found.
+        It changes nothing.
+      operation: doctor
+      input-schema:
+        type: object
+        properties:
+          scope:
+            type: string
+            enum: [project, global]
+            description: "The scope to check. The default of the doctor applies when it is left out."
+        additionalProperties: false
+      output-model: Diagnostic
+      untrusted: ["checks.*.subject", "checks.*.detail"]

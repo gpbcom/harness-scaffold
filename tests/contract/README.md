@@ -20,7 +20,10 @@
 </p>
 
 > [!NOTE]
-> **Status:** the AI coding tool contract suite exists, built by ticket `T1.05` (`ai/`). The language pack
+> **Status:** the AI coding tool contract suite exists, built by ticket `T1.05` (`ai/`). The MCP server contract
+> suite exists too, built by ticket `T9.35` (`mcp/`): `mcp/catalog/` checks the tool catalogue of `conf/app.yaml`,
+> and `mcp/server/` drives the read-only server over standard input and output, checking that no tool writes, that
+> the text from outside the engine is set apart and that secrets are masked (REQ-T06-24, D60). The language pack
 > contract suite exists too, built by ticket `T2.01` (`language/pack/`). The interview skill contract, built by
 > ticket `T2.11` (`interview/skill/`), checks the `interview` skill that each AI coding tool receives. The Git host
 > contract suite, built by ticket `T4.02` (`git/host/`), checks every Git host adapter. The project-management

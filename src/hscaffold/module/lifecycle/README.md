@@ -303,6 +303,10 @@ adapter awaits its `check_available()`, which reads the tool's version through a
 `doctor()` then prints that diagnostic as the report, in `Doctor.display(diagnostic)`, section by section, with
 the word `ok`, `warn`, `FAIL` or `info` before each line and the fix under every failure.
 
+When the optional MCP library is not installed, the `Project` section gains one `info` line, with the subject `mcp`, the
+detail that `hscaffold mcp serve` cannot run, and the fix `pip install 'harness-scaffold[mcp]'`. An `info` line is neither
+a problem nor a warning, so the exit code of `doctor` does not change ([`mcp` module](../mcp/README.md)).
+
 ### The identity and the whoami flow
 
 [`Identity`](identity/identity.py) tells who the user of the machine is in the team, and never reads `git config`.

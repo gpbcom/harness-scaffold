@@ -46,8 +46,9 @@ class StartRule:
           workers started without T3.11. The sentence names ``ticket_tree.py refresh --ticket <ID>``, and the rule
           moves no branch.
         - **A mergeable file does not lock** (``MergeableFiles``: ``pyproject.toml``, ``uv.lock``, ``mkdocs.yml``, a
-          README, a graph): the second ticket starts in its own worktree (``OwnHome``). It still waits while one of its
-          prerequisites is committed on ``feature/tickets`` only, since a worktree of ``develop`` would lack it.
+          README, a graph, the parity page): the second ticket starts in its own worktree (``OwnHome``). It still waits
+          while one of its prerequisites is committed on ``feature/tickets`` only, since a worktree of ``develop``
+          would lack it.
         - A ticket committed and not merged yet no longer locks its areas, but still locks the files of its plan.
         - A ticket whose ``ticket-run`` is live but not recorded yet (at its gate) locks its areas and the files of its
           plan as an open ticket does. **``problems`` is the one decision of ``check``, ``next``, ``resolve`` and

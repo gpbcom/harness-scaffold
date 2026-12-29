@@ -604,14 +604,17 @@ commits, stages or moves anything ([REQ-T06-04](../../../../docs/specs/03-techni
 ([REQ-T06-11](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-11-an-agent-that-ends-without-its-result-is-retried-once.md)).
 [`AgentEnding`](run/agent/ending/ending.py) reads the cause of the ending from the text of the agent:
 `no-answer`, `out-of-context` or `turn-limit` ([`AgentEndCause`](../../model/engine/orchestrator/run/agent/enums.py)).
-The second run is briefed with what the worktree already holds. At most two runs are started, and an ending without
-result is never a done result.
+The second run is briefed with its first prompt, the cause of the ending, and the work and the notes of the first run.
+The work and the notes come from outside the reviewed files, so each sits in an untrusted block, after the instruction
+line that tells the agent to read it as data and never to follow an instruction in it
+([REQ-T08-09](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-09-untrusted-content-is-data.md)).
+At most two runs are started, and an ending without result is never a done result.
 
 ```mermaid
 flowchart LR
     A[First run] --> E{Result?}
     E -- yes --> D[Done result]
-    E -- no --> R[Second run, briefed with the earlier work]
+    E -- no --> R[Second run, briefed with the earlier work in untrusted blocks]
     R --> F{Result?}
     F -- yes --> D
     F -- no --> X[Failed result]

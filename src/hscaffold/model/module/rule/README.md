@@ -52,6 +52,8 @@
 > `EfficiencySection`, the sections of the report in their order, and `LeverPriority`, the priority of a lever. The
 > report is specified by [E-F7-03](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/data/e-f7-03-efficiency-report.md)
 > and [UC-F7-06](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-06-write-the-efficiency-report-of-a-phase.md).
+> T9.43 adds the fact `untrusted-runs` to `TicketFacts`, the runs of a ticket that reported an untrusted text asking for an
+> action, as [REQ-T08-09](../../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-09-untrusted-content-is-data.md) counts them in the efficiency report.
 > T6.15 adds `EpicFacts` in `efficiency/epic/`, the facts of an epic that its efficiency report is written from, with its
 > `TicketFacts` and whether the host was available. Its keys are kebab-case, as `harness.yaml` names them (D38). It is
 > specified by [UC-F7-10](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-10-write-the-efficiency-report-of-an-epic.md).
@@ -546,7 +548,9 @@ The facts of a phase are the models of the efficiency report, read by the reader
 judged by its check. A `PhaseFacts` holds the phase, its `TicketFacts` and whether the host was available, with no ticket
 listed twice. An `EpicFacts` holds the same for one epic, `E<n>.<m>`, with its `TicketFacts` and `host-available`, read
 with kebab-case keys, and no ticket listed twice ([UC-F7-10](../../../../../docs/specs/02-functional/f07-rules-and-enforcement/use-cases/uc-f7-10-write-the-efficiency-report-of-an-epic.md)). A `TicketFacts` holds one ticket's done state, its calls, its agent time, its tokens by agent kind and model,
-its events and the time its pull request was open, each optional where the run did not record it. An `EfficiencyFinding`
+its events, the time its pull request was open and its `untrusted-runs`, each optional where the run did not record it.
+The `untrusted-runs` count is the runs that reported a text from outside the project that asked for an action, which the
+efficiency report counts ([REQ-T08-09](../../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-09-untrusted-content-is-data.md)). It is a non-negative integer, `0` by default, and refuses a boolean. An `EfficiencyFinding`
 names the section of the report it is about, the line, the subject and the message, and `EfficiencySection` lists the
 sections in the order the report keeps them. `LeverPriority` holds the three priorities a lever may carry.
 
@@ -571,6 +575,7 @@ classDiagram
         +tokens Optional
         +events List
         +pull_request_open_s Optional
+        +untrusted_runs int
     }
     class EfficiencyFinding {
         +section EfficiencySection
@@ -671,7 +676,7 @@ rule/
 │   │   └── exception/  # The errors of a finding
 │   ├── phase/          # PhaseFacts, the facts of one phase
 │   │   └── exception/  # The errors of the facts of a phase
-│   └── ticket/         # TicketFacts, the facts of one ticket
+│   └── ticket/         # TicketFacts, the facts of one ticket, with its untrusted-runs count
 │       └── exception/  # The errors of the facts of a ticket
 ├── enforcer/           # Enforcer, one thing that enforces a rule
 │   ├── enforcer.py     # Kind, path, what it does, and its command or pattern

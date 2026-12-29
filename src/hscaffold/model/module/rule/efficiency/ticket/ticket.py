@@ -16,6 +16,7 @@ from hscaffold.model.module.rule.efficiency.ticket.exception import (
     SETicketFactsInvalidPullRequestOpenS,
     SETicketFactsInvalidTicket,
     SETicketFactsInvalidTokens,
+    SETicketFactsInvalidUntrustedRuns,
 )
 
 
@@ -33,6 +34,7 @@ class TicketFacts(BaseModel):
         tokens (Optional[Dict[str, Dict[str, int]]]): The tokens by agent kind then model, ``None`` meaning not known.
         events (List[str]): The event texts of the ticket's ``PROGRESS.md``.
         pull_request_open_s (Optional[int]): The seconds its pull request was open, ``None`` meaning not known.
+        untrusted_runs (int): The runs that reported an untrusted text that asked for an action.
     """
 
     TICKET_PATTERN: ClassVar[str] = r"^T\d+\.\d{2}$"
@@ -57,6 +59,9 @@ class TicketFacts(BaseModel):
     events: List[str] = Field(default_factory=list, description="The event texts of the ticket's PROGRESS.md.")
     pull_request_open_s: Optional[int] = Field(
         default=None, description="The seconds the ticket's pull request was open."
+    )
+    untrusted_runs: int = Field(
+        default=0, description="The runs that reported an untrusted text that asked for an action."
     )
 
     ############################
@@ -205,5 +210,26 @@ class TicketFacts(BaseModel):
         if isinstance(value, bool) or not isinstance(value, int) or value < 0:
             raise SETicketFactsInvalidPullRequestOpenS(
                 f"Invalid pull-request-open-s: {value!r}.", "Must be an integer of at least 0."
+            )
+        return value
+
+    @field_validator("untrusted_runs", mode="before")
+    def validate_untrusted_runs(cls, value: JsonValue) -> int:
+        """Check that ``untrusted_runs`` is a non-negative integer, ``None`` giving 0.
+
+        Args:
+            value (JsonValue): The raw input.
+
+        Returns:
+            int: The number of runs.
+
+        Raises:
+            SETicketFactsInvalidUntrustedRuns: If the value is a boolean, no integer or negative.
+        """
+        if value is None:
+            return 0
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            raise SETicketFactsInvalidUntrustedRuns(
+                f"Invalid untrusted-runs: {value!r}.", "Must be an integer of at least 0."
             )
         return value

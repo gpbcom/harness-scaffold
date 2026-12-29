@@ -20,7 +20,8 @@ The verify and review rounds the tickets needed, and what caused them.
 
 ## Gaps
 
-The gaps of the harness met during the phase, each with the rule or file concerned.
+The gaps of the harness met during the phase, each with the rule or file concerned. Give the count of the runs that
+reported untrusted content ("untrusted-runs" of the facts), by ticket and in total.
 
 ## Person load
 

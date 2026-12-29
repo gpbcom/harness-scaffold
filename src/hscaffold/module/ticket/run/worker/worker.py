@@ -11,6 +11,7 @@ from pydantic import JsonValue
 
 # First-party imports
 from hscaffold.core.runnable.asynchronous import AsyncRunnable
+from hscaffold.engine.brief.report.report import UntrustedReport
 from hscaffold.engine.orchestrator.fix.router.router import FixRouter
 from hscaffold.engine.orchestrator.run.agent.agent import AgentRun
 from hscaffold.engine.orchestrator.run.agent.exception import SEAgentRunError
@@ -31,6 +32,7 @@ from hscaffold.model.extension.adapter.ai.run.request.request import AgentReques
 from hscaffold.model.extension.adapter.ai.run.result.result import AgentResult
 from hscaffold.model.module.ticket.timing.call.call import AgentCall
 from hscaffold.module.ticket.flow import TicketFlow
+from hscaffold.module.ticket.progress.progress import TicketProgressFile
 from hscaffold.module.ticket.run.load.load import TicketTestLoad
 from hscaffold.module.ticket.run.prompt.prompt import WorkerPrompt
 from hscaffold.module.ticket.timing.step.step import TicketSteps
@@ -65,6 +67,8 @@ class TaskWorker(AsyncRunnable):
     Notes:
         - The hand-off is saved before the tests are loaded, because the loading leaves caches in the worktree.
         - **No prompt, answer or problem text is logged**, only ids, statuses and counts.
+        - A run that reports untrusted texts adds one event to ``PROGRESS.md``, whatever its status, with their
+          count only: **no entry is logged, written, run or used as a path**.
         - An ``SEGitError`` is raised, every other failure of the task becomes ``problem``.
     """
 
@@ -149,6 +153,21 @@ class TaskWorker(AsyncRunnable):
         self.logger.debug("The failed answer of task %s gives no problem.", self.task.id)
         return f"The agent of task {self.task.id} failed."
 
+    def _report(self, folder: Path, outcome: Optional[AgentResult]) -> None:
+        """Record in ``PROGRESS.md`` that the run reported untrusted texts that asked it for an action.
+
+        Args:
+            folder (Path): The folder of the ticket.
+            outcome (Optional[AgentResult]): The result of the run, if any.
+        """
+        report = UntrustedReport()
+        entries = report.entries(outcome)
+        if not entries:
+            self.logger.debug("Task %s has no untrusted text to record.", self.task.id)
+            return
+        TicketProgressFile(folder).add_event(report.event(self.task.id, len(entries)))
+        self.logger.info("Recorded %d untrusted texts reported by the run of task %s.", len(entries), self.task.id)
+
     async def _agent(self, worktree: Worktree) -> Optional[AgentResult]:
         """Run the agent in the worktree.
 
@@ -227,6 +246,7 @@ class TaskWorker(AsyncRunnable):
             steps = TicketSteps(folder)
             steps.record(steps.step(self.call, self.request, self.adapter, None))
             self.logger.debug("Recorded the step of task %s.", self.task.id)
+        self._report(folder, outcome)
         if self.final:
             return
         if failure:

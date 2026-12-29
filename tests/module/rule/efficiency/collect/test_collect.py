@@ -12,6 +12,7 @@ import pytest
 
 # First-party imports
 from hscaffold.core.exception.enums import ExitCode
+from hscaffold.model.module.rule.efficiency.phase.phase import PhaseFacts
 from hscaffold.module.rule.efficiency.collect.collect import EfficiencyCollection
 from hscaffold.module.rule.efficiency.exception import SEEfficiencyPhaseInvalidError, SEEfficiencyPhaseUnknownError
 from tests.module.rule.efficiency.collect.helpers import SampleProject
@@ -31,6 +32,7 @@ class TestEfficiencyCollection:
             else:
                 figures = f"{calls} calls, agent time {time_s} s, tokens {tokens}"
             lines.append(f"{ticket}: {figures}, 2 events, pull request not known s.")
+        lines.append("Runs that reported untrusted content asking for an action: 0.")
         lines.append("Pull-request figures: not known, no Git host adapter.")
         return lines
 
@@ -41,6 +43,9 @@ class TestEfficiencyCollection:
             "{ticket}: {calls} calls, agent time {time} s, tokens {tokens}, {events} events, pull request {pull} s."
         )
         assert EfficiencyCollection.HOST_LINE == "Pull-request figures: not known, no Git host adapter."
+        assert EfficiencyCollection.UNTRUSTED_LINE == (
+            "Runs that reported untrusted content asking for an action: {count}."
+        )
 
     def test_the_lines_are_the_phase_the_tickets_in_order_and_the_pull_request_line(self, tmp_path: Path) -> None:
         project = SampleProject(tmp_path).build()
@@ -56,6 +61,31 @@ class TestEfficiencyCollection:
 
         assert lines == self._expected(project, ["T9.02"])
         assert "T9.02: 0 calls, agent time not known, tokens not known, 2 events, pull request not known s." in lines
+
+    @pytest.mark.parametrize("host_available", [True, False])
+    def test_the_untrusted_runs_of_the_tickets_are_added_up_after_the_ticket_lines(
+        self, tmp_path: Path, host_available: bool
+    ) -> None:
+        collection = SampleProject(tmp_path).build().collection()
+        facts = PhaseFacts.model_validate(
+            {
+                "phase": "P9",
+                "tickets": [
+                    {"ticket": "T9.01", "done": True, "untrusted-runs": 2},
+                    {"ticket": "T9.02", "done": False},
+                    {"ticket": "T9.03", "done": False, "untrusted-runs": 3},
+                ],
+                "host-available": host_available,
+            }
+        )
+
+        lines = collection.lines(facts)
+
+        expected = [collection.ticket_line(ticket) for ticket in facts.tickets]
+        expected.append("Runs that reported untrusted content asking for an action: 5.")
+        if not host_available:
+            expected.append(EfficiencyCollection.HOST_LINE)
+        assert lines[1:] == expected
 
     def test_the_lines_are_the_same_twice(self, tmp_path: Path) -> None:
         project = SampleProject(tmp_path).build()

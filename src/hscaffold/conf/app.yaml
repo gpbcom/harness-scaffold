@@ -8335,3 +8335,10 @@ harness-commands:
     kind: terminal
     confirms: false
     summary: "Install the hscaffold command line on this machine."
+untrusted-briefs:
+  templates:
+    ticket/run/worker.md: [instruction]
+    ticket/planner.md: [problem]
+    ticket/review/full.md: [diff, assumptions, findings]
+    ticket/review/confirm.md: [diff, assumptions, findings]
+    adoption/screen/brief.md: [states]

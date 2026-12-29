@@ -1,0 +1,78 @@
+{
+ "ticket": "T9.43",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T9.43/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/engine/brief/__init__.py src/hscaffold/engine/brief/check/__init__.py src/hscaffold/engine/brief/check/check.py src/hscaffold/engine/brief/render/__init__.py src/hscaffold/engine/brief/render/render.py src/hscaffold/engine/brief/report/__init__.py src/hscaffold/engine/brief/report/report.py src/hscaffold/engine/brief/untrusted/__init__.py src/hscaffold/engine/brief/untrusted/untrusted.py src/hscaffold/engine/orchestrator/run/agent/retry/retry.py src/hscaffold/model/engine/brief/__init__.py src/hscaffold/model/engine/brief/untrusted/__init__.py src/hscaffold/model/engine/brief/untrusted/exception/__init__.py src/hscaffold/model/engine/brief/untrusted/exception/untrusted_briefs_exceptions.py src/hscaffold/model/engine/brief/untrusted/untrusted.py src/hscaffold/model/engine/brief/violation/__init__.py src/hscaffold/model/engine/brief/violation/enums.py src/hscaffold/model/engine/brief/violation/exception/__init__.py src/hscaffold/model/engine/brief/violation/exception/brief_violation_exceptions.py src/hscaffold/model/engine/brief/violation/violation.py src/hscaffold/model/module/rule/efficiency/ticket/exception/__init__.py src/hscaffold/model/module/rule/efficiency/ticket/exception/ticket_facts_exceptions.py src/hscaffold/model/module/rule/efficiency/ticket/ticket.py src/hscaffold/module/adoption/screen/spec/brief/brief.py src/hscaffold/module/rule/efficiency/collect/collect.py src/hscaffold/module/rule/efficiency/fact/fact.py src/hscaffold/module/ticket/agent/agent.py src/hscaffold/module/ticket/run/prompt/prompt.py src/hscaffold/module/ticket/run/worker/worker.py tests/contract/brief/conftest.py tests/contract/brief/planted_tool.py tests/contract/brief/test_delimiter.py tests/contract/brief/test_planted.py tests/contract/brief/test_template.py tests/engine/brief/check/test_check.py tests/engine/brief/render/test_render.py tests/engine/brief/report/test_report.py tests/engine/brief/untrusted/test_untrusted.py tests/engine/orchestrator/run/agent/retry/test_untrusted.py tests/model/engine/brief/untrusted/test_untrusted.py tests/model/engine/brief/violation/test_enums.py tests/model/engine/brief/violation/test_violation.py tests/model/module/rule/efficiency/ticket/test_ticket.py tests/module/adoption/screen/spec/brief/test_untrusted.py tests/module/rule/efficiency/collect/test_collect.py tests/module/rule/efficiency/fact/test_fact.py tests/module/ticket/agent/test_untrusted.py tests/module/ticket/run/prompt/test_untrusted.py tests/module/ticket/run/worker/report/test_report.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.43/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/engine/brief/__init__.py src/hscaffold/engine/brief/check/__init__.py src/hscaffold/engine/brief/check/check.py src/hscaffold/engine/brief/render/__init__.py src/hscaffold/engine/brief/render/render.py src/hscaffold/engine/brief/report/__init__.py src/hscaffold/engine/brief/report/report.py src/hscaffold/engine/brief/untrusted/__init__.py src/hscaffold/engine/brief/untrusted/untrusted.py src/hscaffold/engine/orchestrator/run/agent/retry/retry.py src/hscaffold/model/engine/brief/__init__.py src/hscaffold/model/engine/brief/untrusted/__init__.py src/hscaffold/model/engine/brief/untrusted/exception/__init__.py src/hscaffold/model/engine/brief/untrusted/exception/untrusted_briefs_exceptions.py src/hscaffold/model/engine/brief/untrusted/untrusted.py src/hscaffold/model/engine/brief/violation/__init__.py src/hscaffold/model/engine/brief/violation/enums.py src/hscaffold/model/engine/brief/violation/exception/__init__.py src/hscaffold/model/engine/brief/violation/exception/brief_violation_exceptions.py src/hscaffold/model/engine/brief/violation/violation.py src/hscaffold/model/module/rule/efficiency/ticket/exception/__init__.py src/hscaffold/model/module/rule/efficiency/ticket/exception/ticket_facts_exceptions.py src/hscaffold/model/module/rule/efficiency/ticket/ticket.py src/hscaffold/module/adoption/screen/spec/brief/brief.py src/hscaffold/module/rule/efficiency/collect/collect.py src/hscaffold/module/rule/efficiency/fact/fact.py src/hscaffold/module/ticket/agent/agent.py src/hscaffold/module/ticket/run/prompt/prompt.py src/hscaffold/module/ticket/run/worker/worker.py tests/contract/brief/conftest.py tests/contract/brief/planted_tool.py tests/contract/brief/test_delimiter.py tests/contract/brief/test_planted.py tests/contract/brief/test_template.py tests/engine/brief/check/test_check.py tests/engine/brief/render/test_render.py tests/engine/brief/report/test_report.py tests/engine/brief/untrusted/test_untrusted.py tests/engine/orchestrator/run/agent/retry/test_untrusted.py tests/model/engine/brief/untrusted/test_untrusted.py tests/model/engine/brief/violation/test_enums.py tests/model/engine/brief/violation/test_violation.py tests/model/module/rule/efficiency/ticket/test_ticket.py tests/module/adoption/screen/spec/brief/test_untrusted.py tests/module/rule/efficiency/collect/test_collect.py tests/module/rule/efficiency/fact/test_fact.py tests/module/ticket/agent/test_untrusted.py tests/module/ticket/run/prompt/test_untrusted.py tests/module/ticket/run/worker/report/test_report.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.43/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.43/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-2452916-T9.43-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.43/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T9.43/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T9.43",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.43/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T9.43",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.43/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

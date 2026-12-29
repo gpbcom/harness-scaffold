@@ -679,8 +679,11 @@ A write that the file already holds is not done, so a second run changes nothing
 
 `EfficiencyCollection` prints the facts of a phase, as lines or as JSON. Without JSON it then ends the phase. The facts
 are read by `PhaseFactsReader`, which lists the roadmap tickets of the phase, reads each ticket's `PROGRESS.md` and
-checks the done state of each. `EfficiencyReportWriting` has the efficiency analyst write the report from those facts and
-the report template, and `EfficiencyReportCheck` judges the text before `EfficiencyReportFile` writes it as
+checks the done state of each. Each ticket's `untrusted-runs` counts its runs that reported untrusted content asking for
+an action ([REQ-T08-09](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-09-untrusted-content-is-data.md)),
+and the lines end with one total, `Runs that reported untrusted content asking for an action: <n>.`. The report template
+states that count under Gaps, by ticket and in total.
+`EfficiencyReportWriting` has the efficiency analyst write the report from those facts and the report template, and `EfficiencyReportCheck` judges the text before `EfficiencyReportFile` writes it as
 `<dir>/EFFICIENCY-P<n>.md`, where `<dir>` is `.harness/efficiency` by default. The check reads the sections in their
 order, the status callout, the Mermaid chart, the lever IDs and priorities, the placeholders and the figures, each
 finding a line of the report with its section.

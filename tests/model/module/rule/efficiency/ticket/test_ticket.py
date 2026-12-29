@@ -18,6 +18,7 @@ from hscaffold.model.module.rule.efficiency.ticket.exception import (
     SETicketFactsInvalidPullRequestOpenS,
     SETicketFactsInvalidTicket,
     SETicketFactsInvalidTokens,
+    SETicketFactsInvalidUntrustedRuns,
 )
 from hscaffold.model.module.rule.efficiency.ticket.ticket import TicketFacts
 
@@ -33,6 +34,7 @@ class TestTicketFacts:
         assert facts.tokens is None
         assert facts.events == []
         assert facts.pull_request_open_s is None
+        assert facts.untrusted_runs == 0
 
     def test_full_valid_construction(self) -> None:
         facts = TicketFacts.model_validate(
@@ -44,6 +46,7 @@ class TestTicketFacts:
                 "tokens": {" planner ": {" opus ": 100, "sonnet": 0}},
                 "events": ["started", "reviewed"],
                 "pull-request-open-s": 120,
+                "untrusted-runs": 2,
             }
         )
 
@@ -54,6 +57,7 @@ class TestTicketFacts:
         assert facts.tokens == {"planner": {"opus": 100, "sonnet": 0}}
         assert facts.events == ["started", "reviewed"]
         assert facts.pull_request_open_s == 120
+        assert facts.untrusted_runs == 2
 
     def test_none_becomes_the_default(self) -> None:
         facts = TicketFacts.model_validate(
@@ -65,6 +69,7 @@ class TestTicketFacts:
                 "tokens": None,
                 "events": None,
                 "pull-request-open-s": None,
+                "untrusted-runs": None,
             }
         )
 
@@ -73,6 +78,7 @@ class TestTicketFacts:
         assert facts.tokens is None
         assert facts.events == []
         assert facts.pull_request_open_s is None
+        assert facts.untrusted_runs == 0
 
     @pytest.mark.parametrize(
         ("field", "value", "exception"),
@@ -107,6 +113,10 @@ class TestTicketFacts:
             ("pull-request-open-s", True, SETicketFactsInvalidPullRequestOpenS),
             ("pull-request-open-s", -1, SETicketFactsInvalidPullRequestOpenS),
             ("pull-request-open-s", "3", SETicketFactsInvalidPullRequestOpenS),
+            ("untrusted-runs", True, SETicketFactsInvalidUntrustedRuns),
+            ("untrusted-runs", -1, SETicketFactsInvalidUntrustedRuns),
+            ("untrusted-runs", "3", SETicketFactsInvalidUntrustedRuns),
+            ("untrusted-runs", 1.5, SETicketFactsInvalidUntrustedRuns),
         ],
     )
     def test_rejects_bad_values(self, field: str, value: JsonValue, exception: Type[Exception]) -> None:
@@ -126,6 +136,7 @@ class TestTicketFacts:
             SETicketFactsInvalidPullRequestOpenS,
             SETicketFactsInvalidTicket,
             SETicketFactsInvalidTokens,
+            SETicketFactsInvalidUntrustedRuns,
         ],
     )
     def test_every_field_exception_is_an_invalid_model_exception(self, exception: Type[Exception]) -> None:
@@ -152,9 +163,11 @@ class TestTicketFacts:
                 "tokens": {"worker": {"sonnet": 7}},
                 "events": ["started"],
                 "pull-request-open-s": 5,
+                "untrusted-runs": 1,
             }
         )
 
         assert "agent-time-s" in facts.model_dump()
+        assert facts.model_dump()["untrusted-runs"] == 1
         assert TicketFacts.model_validate(facts.model_dump()) == facts
         assert TicketFacts.model_validate_json(facts.model_dump_json()) == facts

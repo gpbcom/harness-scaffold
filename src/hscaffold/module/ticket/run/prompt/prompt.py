@@ -7,7 +7,7 @@ from typing import ClassVar, Dict, Optional, Tuple
 
 # First-party imports
 from hscaffold.core.config.app.file import AppConfigFile
-from hscaffold.engine.managed.file.template.template import TemplateRenderer
+from hscaffold.engine.brief.render.render import BriefRenderer
 from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
 
 
@@ -23,6 +23,7 @@ class WorkerPrompt:
 
     Notes:
         - **The text of a brief is never logged**, only the ticket and the task ids.
+        - The untrusted values of a brief are neutralised by ``BriefRenderer`` before they fill it.
     """
 
     TEMPLATE_OWNER: ClassVar[Tuple[str, ...]] = ("ticket", "run")
@@ -80,7 +81,7 @@ class WorkerPrompt:
             "instruction": instruction if instruction else self.NONE,
         }
         self.logger.debug("Wrote the prompt of task %s of %s.", task.id, ticket_id)
-        return TemplateRenderer().fill(self._template(self.WORKER_FILE), values)
+        return BriefRenderer().fill(self._template(self.WORKER_FILE), values)
 
     def integrator(self, ticket_id: str, task: PlanTask, patch: str, owners: Dict[str, str]) -> str:
         """Write the prompt of the integrator.
@@ -102,4 +103,4 @@ class WorkerPrompt:
             "owners": "\n".join(f"- `{path}`, owned by {owner}" for path, owner in owners.items()),
         }
         self.logger.debug("Wrote the integrator prompt of task %s of %s.", task.id, ticket_id)
-        return TemplateRenderer().fill(self._template(self.INTEGRATOR_FILE), values)
+        return BriefRenderer().fill(self._template(self.INTEGRATOR_FILE), values)

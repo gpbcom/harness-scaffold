@@ -36,6 +36,10 @@
 > [`module/board/claim/`](../../../module/board/claim/README.md) (the README of that folder is written by the
 > ticket that owns it).
 >
+> T9.65 writes the model `ArtefactFile` of [`release/artefact/file/`](release/artefact/file/file.py), with its
+> exceptions. The steps that build the artefacts and write their checksums are in
+> [`module/board/release/artefact/`](../../../module/board/release/artefact/).
+>
 > T6.07 writes the models of the customer issues: `CustomerIssueKind` in [`issue/enums.py`](issue/enums.py),
 > `IssueLabels` ([`issue/label/`](issue/label/label.py)), `FiledCustomerIssue` ([`issue/filed/`](issue/filed/filed.py))
 > and `IssueFormReport` ([`issue/report/`](issue/report/report.py)), with their exceptions. The forms, the filing and the
@@ -66,6 +70,7 @@ rule asks:
 | [`branch/report/`](branch/report/) | `BranchReport` | The verdicts of one survey, with the base, the remote and the notes |
 | [`branch/`](branch/) | `BranchAction`, `BranchLocation`, `BranchReason`, `BranchVerdictKind` | The enums, in [`branch/enums.py`](branch/enums.py) |
 | [`release/change/`](release/change/) | `ReleaseChange` | One change a release carries: its pull request number, title, branch and kind |
+| [`release/artefact/file/`](release/artefact/file/) | `ArtefactFile` | One built file of a release's artefact, with its SHA-256 checksum |
 | [`release/suite/`](release/suite/) | `SuiteResult` | The result of one test suite: its name, its test count and its time |
 | [`record/`](record/) | `BoardRecord` | One item of the board: its roadmap id, kind, title, tool id, address, parent, prerequisites and milestone |
 | [`register/`](register/) | `BoardRegister` | The tracked file `.hscaffold/board.json`: the board's address and its items, one per roadmap id |
@@ -455,6 +460,21 @@ indented by two spaces. A short document, with one phase and one ticket, looks l
 > The models never log and never read a file: they raise their `SE` exception when a value is not valid. The classes
 > that build them are in [`module/board/view/`](../../../module/board/view/README.md).
 
+### The artefact file
+
+Each built file of a release's artefact is an `ArtefactFile`: the name of its artefact, its relative POSIX path and its
+SHA-256 digest in lower case ([REQ-T02-07](../../../../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-07-a-language-pack-builds-a-release-s-artefacts.md),
+[BR-F6-11](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-11-every-release-produces-its-artefacts-and-its-release-note.md)).
+The model is frozen and forbids unknown keys, as the other models of the folder. Its validators:
+
+- `artefact` is a non-empty string, stripped, or `SEArtefactFileInvalidArtefact` is raised;
+- `path` is a relative POSIX path of a file, never the root, or `SEArtefactFileInvalidPath` is raised;
+- `sha256` is 64 hexadecimal characters, stored in lower case, or `SEArtefactFileInvalidSha256` is raised.
+
+The checksum step, [`ArtefactChecksums`](../../../module/board/release/artefact/checksum/checksum.py), builds one
+`ArtefactFile` per built file and writes it as one line of `sha256sums.txt`. The errors are in
+[`release/artefact/file/exception/`](release/artefact/file/exception/artefact_file_exceptions.py).
+
 ### The activity models
 
 The `activity/` models are what `hscaffold board --team` prints and what its `--json` option writes (UC-F9-07,
@@ -553,6 +573,9 @@ board/
 │   ├── suite/         # SuiteResult: the result of one test suite
 │   │   ├── exception/ # The SESuiteResult errors
 │   │   └── suite.py   # The suite model
+│   ├── artefact/      # The release's artefacts, one entity per folder
+│   │   └── file/      # ArtefactFile: one built file, with its SHA-256 checksum
+│   │       └── exception/ # The SEArtefactFile errors
 │   └── enums.py       # ChangeKind, ReleaseOutcome, ReleaseState
 ├── move/              # The outcome of a card move and the steps that move it
 │   └── enums.py       # BoardMoveOutcome, TicketStep
@@ -594,6 +617,8 @@ uv run pytest tests/model/module/board -n 2
 - [E-F6-02, the branch verdict](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-02-branch-verdict.md)
   and [UC-F6-05, give each branch its verdict and prune](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-05-give-each-branch-its-verdict-and-prune.md).
 - [BR-F6-04, a branch is deleted only after a backup](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-04-a-branch-is-deleted-only-after-a-backup.md).
+- [REQ-T02-07, a language pack builds a release's artefacts](../../../../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-07-a-language-pack-builds-a-release-s-artefacts.md)
+  and [BR-F6-11, every release produces its artefacts and its release note](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-11-every-release-produces-its-artefacts-and-its-release-note.md).
 - [E-F6-03, the release](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-03-release.md) and
   [UC-F6-06, release a version](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-06-release-a-version.md).
 - [The module of the board](../../../module/board/README.md) and [the models of the modules](../../README.md).

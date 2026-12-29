@@ -14,10 +14,12 @@ from hscaffold.extension.pack.typescript.linter.linter import TypeScriptLinter
 from hscaffold.extension.pack.typescript.skeleton.skeleton import TypeScriptSkeleton
 from hscaffold.extension.pack.typescript.toolchain.toolchain import TypeScriptToolchain
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.core.config.release.enums import ArtefactKind
 from hscaffold.model.extension.pack.ci.step.step import CiStep
 from hscaffold.model.extension.pack.code.item.item import CodeItem
 from hscaffold.model.extension.pack.description.description import PackDescription
 from hscaffold.model.extension.pack.recognition.recognition import PackRecognition
+from hscaffold.model.extension.pack.release.artefact.artefact import ReleaseArtefact
 from hscaffold.model.extension.pack.rule.rule import PackRule
 from hscaffold.model.extension.pack.settings.setting import PackSetting
 from hscaffold.model.extension.pack.skeleton.file.file import SkeletonFile
@@ -38,6 +40,11 @@ class TypeScriptPack(LanguagePack):
         CONFIG_PATTERNS (ClassVar[Tuple[str, ...]]): The name patterns of the tools' configuration files.
         INSTRUCTIONS (ClassVar[Dict[str, Tuple[str, ...]]]): The instructions given to each kind of agent.
         TREE_LANGUAGES (ClassVar[Tuple[TreeLanguage, ...]]): The languages whose syntax trees the pack declares.
+        RELEASE_VERSION_COMMAND (ClassVar[Tuple[str, ...]]): The command that writes a release's version.
+        RELEASE_VERSION_FLAGS (ClassVar[Tuple[str, ...]]): The flags given after the version, so that no tag is made.
+        RELEASE_BUILD_COMMAND (ClassVar[Tuple[str, ...]]): The command that packs a package.
+        RELEASE_FILES (ClassVar[Tuple[str, ...]]): The name patterns of the files the pack command makes.
+        RELEASE_PUBLISH_COMMAND (ClassVar[Tuple[str, ...]]): The command that publishes a package, before its registry.
         logger (Logger): Logger instance.
         catalog(PackRuleCatalog): The rules the pack enforces, read from its catalogue.
         toolchain (TypeScriptToolchain): The commands, checks, hooks and CI steps.
@@ -89,6 +96,11 @@ class TypeScriptPack(LanguagePack):
             "Check that every new behaviour has a unit test, and every new screen a Playwright test.",
         ),
     }
+    RELEASE_VERSION_COMMAND: ClassVar[Tuple[str, ...]] = ("pnpm", "version")
+    RELEASE_VERSION_FLAGS: ClassVar[Tuple[str, ...]] = ("--no-git-tag-version",)
+    RELEASE_BUILD_COMMAND: ClassVar[Tuple[str, ...]] = ("pnpm", "pack")
+    RELEASE_FILES: ClassVar[Tuple[str, ...]] = ("*.tgz",)
+    RELEASE_PUBLISH_COMMAND: ClassVar[Tuple[str, ...]] = ("pnpm", "publish", "--registry")
 
     def __init__(self, logger: Optional[Logger] = None) -> None:
         """Create the pack and the helpers it delegates to.
@@ -300,6 +312,56 @@ class TypeScriptPack(LanguagePack):
             List[CiStep]: The steps, in order.
         """
         return self.toolchain.steps_of(config)
+
+    def release_version(self, version: str, folders: Sequence[str]) -> List[CiStep]:
+        """List the commands that write a release's version into each package's ``package.json``.
+
+        Args:
+            version (str): The version of the release.
+            folders (Sequence[str]): The folders whose manifests take the version.
+
+        Returns:
+            List[CiStep]: One step per folder, in order, none for no folder.
+        """
+        steps = [
+            CiStep(
+                name="release-version",
+                arguments=[*self.RELEASE_VERSION_COMMAND, version, *self.RELEASE_VERSION_FLAGS],
+                working_folder=folder,
+            )
+            for folder in folders
+        ]
+        self.logger.debug("Listed %d version steps for the release %s.", len(steps), version)
+        return steps
+
+    def release_artefacts(self, config: HarnessConfig) -> List[ReleaseArtefact]:
+        """List the TypeScript package artefacts of a release, building and publishing nothing.
+
+        Args:
+            config (HarnessConfig): The configuration of the harness.
+
+        Returns:
+            List[ReleaseArtefact]: One per package of the pack in the configuration's order, none without a release.
+        """
+        if config.release is None:
+            self.logger.debug("The configuration has no release, so no artefact is listed.")
+            return []
+        artefacts = [
+            ReleaseArtefact(
+                name=entry.name,
+                kind=ArtefactKind.PACKAGE,
+                build=list(self.RELEASE_BUILD_COMMAND),
+                working_folder=entry.folder,
+                files=list(self.RELEASE_FILES),
+                publish=[*self.RELEASE_PUBLISH_COMMAND, entry.publish_to] if entry.publish_to else [],
+                publish_to=entry.publish_to,
+                credential_key=entry.credential_key,
+            )
+            for entry in config.release.artefacts
+            if entry.kind is ArtefactKind.PACKAGE and entry.pack == self.ID
+        ]
+        self.logger.debug("Listed %d package artefacts of the release.", len(artefacts))
+        return artefacts
 
     def config_files(self) -> List[str]:
         """List the name patterns of the tools' configuration files.

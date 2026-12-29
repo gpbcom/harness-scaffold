@@ -213,6 +213,9 @@ The fields, their values and their defaults:
 | `project-management` | `project` | The name of the project in the tool, one non-empty line, stripped. For `notion`, the database the integration is shared with (Proposed, [REQ-T04-10](../../../../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-10-notion.md)) | none |
 | `project-management` | `columns` | An optional mapping from `backlog`, `ready`, `planned`, `running`, `in-review` and `done` to a non-empty column name of the tool. Two states may share one column, and an unknown key is refused ([REQ-T04-05](../../../../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-05-columns-mapped-in-harness-yaml.md), [BR-F6-06](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-06-columns-map-to-each-tool-s-own-states.md)) | `Backlog`, `Ready`, `Planned`, `Running`, `In review`, `Done` |
 | `board` | `close-done` | A boolean. When true, the items of what is done are closed on the tool ([UC-F6-02](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-02-move-a-card-as-its-ticket-progresses.md)) | `true` |
+| `release` | `artefacts` | A list of artefacts, each with a `name` (unique, starting with a letter or a digit) and a `kind`: `package`, `image`, `binary` or `archive`. Each kind reads its own keys, see [the release section](#the-release-section) | `[]` |
+| `release` | `artefacts-dir` | The folder the built artefacts are written to | `artefacts` |
+| `languages` item | `release` | A mapping with the commands of a pack's release: `version`, `build`, `files` (the patterns of the files the build makes) and `publish`, each `version`, `build` and `publish` a command with an optional `working-folder`. Only a pack that takes commands accepts it, the `generic` pack; the Python and TypeScript packs give their own | none |
 | `languages` item | `id`, `toolchain` | A bare pack id, or a mapping with `id` and an optional `toolchain`, a non-empty name the pack declares ([D39](../../../../../docs/specs/06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md)) | none, `toolchain` defaults to the pack's first |
 | `ai-tools` item | `id` | One of `claude-code`, `codex`, `gemini`, `cursor`, `opencode` (OpenCode, which runs any provider, [REQ-T05-12](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-12-an-adapter-for-an-open-multi-provider-coding-agent.md)), `antigravity` (Antigravity CLI, Proposed until [Q14](../../../../../docs/specs/07-questions/q14-gemini-cli-and-cursor-changed-in-2026.md) is answered, see [REQ-T05-08](../../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-08-antigravity-cli.md)), or `agents-md`, the common layer for any other tool | none, required |
 | `ai-tools` item | `scope` | `project` (in the project) or `global` (in the user's home), as [E-F3-03](../../../../../docs/specs/02-functional/f03-harness-lifecycle/data/e-f3-03-installation-scope.md) sets them | none, required |
@@ -634,6 +637,70 @@ Proposed, and the section is optional: without `start-command` the screen step h
 - **The limit is a whole number.** `max-screens` must be a whole number of at least one, and `start-command` a non-empty
   text, as their exceptions say .
 
+### The release section
+
+`release` describes what a release builds: the artefacts of the project and the folder they are written to. It is read by
+the artefact steps of [`module/board/release/artefact/`](../../../module/board/release/artefact/), which render the build
+steps of each artefact, archive the files and write their checksums. The release flow that calls those steps comes with
+T9.66.
+([REQ-T02-07](../../../../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-07-a-language-pack-builds-a-release-s-artefacts.md),
+[BR-F6-11](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-11-every-release-produces-its-artefacts-and-its-release-note.md)).
+The section is optional: without it a release builds nothing. Its model is [`release/config.py`](release/config.py), and
+each artefact is a [`ReleaseArtefactConfig`](release/artefact/config.py).
+
+```yaml
+release:
+  artefacts-dir: artefacts
+  artefacts:
+    - name: harness-scaffold
+      kind: package
+      pack: python
+      folder: .
+    - name: harness-image
+      kind: image
+      image: harness-scaffold
+      dockerfile: docker/Dockerfile
+      context: .
+    - name: harness-tool
+      kind: binary
+      command: make dist
+      outputs: [dist/harness-tool]
+    - name: docs
+      kind: archive
+      paths: [docs/**/*.md, README.md]
+
+languages:
+  - id: generic
+    release:
+      version:
+        command: uv version --bump patch
+      build:
+        command: uv build
+      files: ["dist/*.whl", "dist/*.tar.gz"]
+```
+
+The keys of each kind of artefact:
+
+| Kind | Keys it reads | What the build step runs |
+| --- | --- | --- |
+| `package` | `pack` (the id of the language pack that builds it), `folder` | The build command of the pack, in `folder`. The pack is required |
+| `image` | `image`, `registry`, `dockerfile`, `context` | `docker buildx build --file <dockerfile> --tag <image>:<version> <context>`, with `Dockerfile` and `.` by default |
+| `binary` | `command`, `outputs`, `folder` | `command` in `folder`, then `outputs` copied under their versioned names |
+| `archive` | `paths` | No step: a `.tar.gz` and a `.zip` of the files the `paths` match |
+
+Every artefact also takes `name` and `kind`, and may take `publish-to` (the index or registry it is published to) and
+`credential-key` (the name of a secret of the host, never the secret itself). Publication is T9.66's: these two keys are
+read there, not by the build.
+
+A `languages` entry takes a `release` mapping, next to its `id` and `toolchain`, and the commands of its pack's release:
+`version` writes the version into the packages of the pack, `build` builds the package and `publish` publishes its
+files. A command is one command line, run in `working-folder`, `.` by default; `files` lists the patterns of the files
+the build makes, which the checksums then cover.
+
+Only a pack that takes commands accepts a `release` mapping: the `generic` pack does, so the example above uses it. The
+Python and TypeScript packs give their own commands, and an entry of theirs with a `release` mapping is refused with
+`SELanguagePackCommandsRefusedError`.
+
 ## 🚨 Exceptions
 
 Every exception of a section is in the `exception/` folder of its entity, in one grouped file whose first class is the base of the section. Each base derives from `SEInvalidHarnessConfigException`, which derives from `SEInvalidModelException`, so a caller catches the whole file, one section or one field. The exit code of each is `2`, a usage error. Each message says what was given and what to do.
@@ -860,6 +927,10 @@ config/
 ├── board/              # BoardConfig, the board section
 │   ├── config.py       # The close-done flag, true by default
 │   └── exception/      # The errors of the board section
+├── release/            # ReleaseConfig, the release section, and ReleaseArtefactConfig, one artefact of it
+│   ├── artefact/       # ReleaseArtefactConfig: the name, kind and keys of one artefact
+│   ├── enums.py        # ArtefactKind: package, image, binary or archive
+│   └── exception/      # The errors of the release section
 ├── language/           # LanguageConfig, one entry of the languages list
 │   ├── config.py       # Pack id, toolchain and commands, their checks and their written form
 │   ├── enums.py        # LanguageCommand, the five commands a generic language sets

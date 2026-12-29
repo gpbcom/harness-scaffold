@@ -1,0 +1,78 @@
+{
+ "ticket": "T9.65",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T9.65/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/extension/pack/generic/generic.py src/hscaffold/extension/pack/pack.py src/hscaffold/extension/pack/python/python.py src/hscaffold/extension/pack/typescript/typescript.py src/hscaffold/model/core/config/harness/config/config.py src/hscaffold/model/core/config/language/config.py src/hscaffold/model/core/config/language/release/__init__.py src/hscaffold/model/core/config/language/release/config.py src/hscaffold/model/core/config/language/release/exception/__init__.py src/hscaffold/model/core/config/language/release/exception/language_release_config_exceptions.py src/hscaffold/model/core/config/release/__init__.py src/hscaffold/model/core/config/release/artefact/__init__.py src/hscaffold/model/core/config/release/artefact/config.py src/hscaffold/model/core/config/release/artefact/exception/__init__.py src/hscaffold/model/core/config/release/artefact/exception/release_artefact_config_exceptions.py src/hscaffold/model/core/config/release/config.py src/hscaffold/model/core/config/release/enums.py src/hscaffold/model/core/config/release/exception/__init__.py src/hscaffold/model/core/config/release/exception/release_config_exceptions.py src/hscaffold/model/extension/pack/release/__init__.py src/hscaffold/model/extension/pack/release/artefact/__init__.py src/hscaffold/model/extension/pack/release/artefact/artefact.py src/hscaffold/model/extension/pack/release/artefact/exception/__init__.py src/hscaffold/model/extension/pack/release/artefact/exception/release_artefact_exceptions.py src/hscaffold/model/module/board/release/artefact/__init__.py src/hscaffold/model/module/board/release/artefact/file/__init__.py src/hscaffold/model/module/board/release/artefact/file/exception/__init__.py src/hscaffold/model/module/board/release/artefact/file/exception/artefact_file_exceptions.py src/hscaffold/model/module/board/release/artefact/file/file.py src/hscaffold/module/board/release/artefact/__init__.py src/hscaffold/module/board/release/artefact/archive/__init__.py src/hscaffold/module/board/release/artefact/archive/archive.py src/hscaffold/module/board/release/artefact/checksum/__init__.py src/hscaffold/module/board/release/artefact/checksum/checksum.py src/hscaffold/module/board/release/artefact/exception/__init__.py src/hscaffold/module/board/release/artefact/exception/artefact_errors.py src/hscaffold/module/board/release/artefact/output/__init__.py src/hscaffold/module/board/release/artefact/output/output.py src/hscaffold/module/board/release/artefact/step/__init__.py src/hscaffold/module/board/release/artefact/step/step.py src/hscaffold/module/board/release/artefact/version/__init__.py src/hscaffold/module/board/release/artefact/version/version.py tests/extension/pack/generic/release/test_release.py tests/extension/pack/python/release/test_release.py tests/extension/pack/test_release.py tests/extension/pack/typescript/release/test_release.py tests/model/core/config/harness/config/test_config.py tests/model/core/config/harness/config/test_release.py tests/model/core/config/language/release/test_config.py tests/model/core/config/language/test_release.py tests/model/core/config/release/artefact/test_config.py tests/model/core/config/release/test_config.py tests/model/core/config/release/test_enums.py tests/model/extension/pack/release/artefact/test_artefact.py tests/model/module/board/release/artefact/file/test_file.py tests/module/board/release/artefact/archive/test_archive.py tests/module/board/release/artefact/checksum/test_checksum.py tests/module/board/release/artefact/exception/test_artefact_errors.py tests/module/board/release/artefact/output/test_output.py tests/module/board/release/artefact/step/stand_in_pack.py tests/module/board/release/artefact/step/test_step.py tests/module/board/release/artefact/version/test_version.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.65/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/extension/pack/generic/generic.py src/hscaffold/extension/pack/pack.py src/hscaffold/extension/pack/python/python.py src/hscaffold/extension/pack/typescript/typescript.py src/hscaffold/model/core/config/harness/config/config.py src/hscaffold/model/core/config/language/config.py src/hscaffold/model/core/config/language/release/__init__.py src/hscaffold/model/core/config/language/release/config.py src/hscaffold/model/core/config/language/release/exception/__init__.py src/hscaffold/model/core/config/language/release/exception/language_release_config_exceptions.py src/hscaffold/model/core/config/release/__init__.py src/hscaffold/model/core/config/release/artefact/__init__.py src/hscaffold/model/core/config/release/artefact/config.py src/hscaffold/model/core/config/release/artefact/exception/__init__.py src/hscaffold/model/core/config/release/artefact/exception/release_artefact_config_exceptions.py src/hscaffold/model/core/config/release/config.py src/hscaffold/model/core/config/release/enums.py src/hscaffold/model/core/config/release/exception/__init__.py src/hscaffold/model/core/config/release/exception/release_config_exceptions.py src/hscaffold/model/extension/pack/release/__init__.py src/hscaffold/model/extension/pack/release/artefact/__init__.py src/hscaffold/model/extension/pack/release/artefact/artefact.py src/hscaffold/model/extension/pack/release/artefact/exception/__init__.py src/hscaffold/model/extension/pack/release/artefact/exception/release_artefact_exceptions.py src/hscaffold/model/module/board/release/artefact/__init__.py src/hscaffold/model/module/board/release/artefact/file/__init__.py src/hscaffold/model/module/board/release/artefact/file/exception/__init__.py src/hscaffold/model/module/board/release/artefact/file/exception/artefact_file_exceptions.py src/hscaffold/model/module/board/release/artefact/file/file.py src/hscaffold/module/board/release/artefact/__init__.py src/hscaffold/module/board/release/artefact/archive/__init__.py src/hscaffold/module/board/release/artefact/archive/archive.py src/hscaffold/module/board/release/artefact/checksum/__init__.py src/hscaffold/module/board/release/artefact/checksum/checksum.py src/hscaffold/module/board/release/artefact/exception/__init__.py src/hscaffold/module/board/release/artefact/exception/artefact_errors.py src/hscaffold/module/board/release/artefact/output/__init__.py src/hscaffold/module/board/release/artefact/output/output.py src/hscaffold/module/board/release/artefact/step/__init__.py src/hscaffold/module/board/release/artefact/step/step.py src/hscaffold/module/board/release/artefact/version/__init__.py src/hscaffold/module/board/release/artefact/version/version.py tests/extension/pack/generic/release/test_release.py tests/extension/pack/python/release/test_release.py tests/extension/pack/test_release.py tests/extension/pack/typescript/release/test_release.py tests/model/core/config/harness/config/test_config.py tests/model/core/config/harness/config/test_release.py tests/model/core/config/language/release/test_config.py tests/model/core/config/language/test_release.py tests/model/core/config/release/artefact/test_config.py tests/model/core/config/release/test_config.py tests/model/core/config/release/test_enums.py tests/model/extension/pack/release/artefact/test_artefact.py tests/model/module/board/release/artefact/file/test_file.py tests/module/board/release/artefact/archive/test_archive.py tests/module/board/release/artefact/checksum/test_checksum.py tests/module/board/release/artefact/exception/test_artefact_errors.py tests/module/board/release/artefact/output/test_output.py tests/module/board/release/artefact/step/stand_in_pack.py tests/module/board/release/artefact/step/test_step.py tests/module/board/release/artefact/version/test_version.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.65/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.65/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-426272-qxr3_4ud-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.65/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T9.65/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T9.65",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.65/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T9.65",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.65/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

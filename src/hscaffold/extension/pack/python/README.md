@@ -39,6 +39,7 @@
 - [🧱 Templates](#-templates)
 - [🧭 Interview fragment](#-interview-fragment)
 - [🪝 Hooks](#-hooks)
+- [📦 Release](#-release)
 - [🕸️ Code graph](#️-code-graph)
 - [📁 Structure](#-structure)
 - [✅ Testing](#-testing)
@@ -545,6 +546,51 @@ How the hooks run:
 
 The `{file}` item of the formatter is replaced by the edited path, and the `{files}` items of the checks by the matched
 paths. The command is a list of arguments run in the project root, never a shell line.
+
+## 📦 Release
+
+A release writes its version into each Python project, builds the project's distributions and, when the artefact names
+an index, publishes them ([BR-F6-11](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-11-every-release-produces-its-artefacts-and-its-release-note.md),
+[REQ-T02-07](../../../../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-07-a-language-pack-builds-a-release-s-artefacts.md)).
+The pack answers the two optional operations of [I-T02-01](../../../../../docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md):
+
+| Operation | What it returns |
+| --- | --- |
+| `release_version(version, folders)` | One `uv version <version>` step per folder, in the order of the folders. |
+| `release_artefacts(config)` | One package artefact per `package` entry of `release.artefacts` that names the `python` pack, built in its folder. |
+
+```mermaid
+flowchart LR
+    Release[Release at version X] --> Version["uv version X, per folder"]
+    Version --> Build["uv build --out-dir dist"]
+    Build --> Files["dist/*.tar.gz and dist/*.whl"]
+    Files --> Choice{"publish-to set?"}
+    Choice -->|yes| Publish["uv publish --publish-url publish-to"]
+    Choice -->|no| Kept["kept in dist, not published"]
+```
+
+The steps run in this order:
+
+1. **Version.** `release_version()` returns `uv version <version>` in each folder that holds a project, so that the
+   manifest of every package carries the release's version.
+2. **Build.** Each artefact runs `uv build --out-dir dist` in its `folder`. The files it makes are `dist/*.tar.gz` and
+   `dist/*.whl`, which the engine collects with the artefact.
+3. **Publish.** An artefact with a `publish-to` index publishes its files with
+   `uv publish --publish-url <publish-to>`. An artefact without one is built and left in `dist/`. Its
+   `credential_key` is the name of the host's secret, never the secret itself.
+
+A Python artefact of `harness.yaml` looks like this:
+
+```yaml
+release:
+  artefacts:
+    - name: harness-scaffold
+      kind: package
+      pack: python
+      folder: .
+      publish-to: https://pypi.example.org/simple/
+      credential-key: PYPI_TOKEN
+```
 
 ## 🕸️ Code graph
 

@@ -11,14 +11,14 @@ from typing import Callable, List
 import pytest
 
 # First-party imports
+from hscaffold.engine.orchestrator.worktree.scratch.digest.digest import FolderDigest
 from hscaffold.model.module.adoption.inference.digest.digest import FileDigest
-from hscaffold.module.adoption.inference.digest.digest import FolderDigest
 
 
 def write(root: Path, relative: str, text: str) -> None:
     path = root / relative
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text, encoding="utf-8")
+    path.write_text(text, encoding="utf-8", newline="\n")
 
 
 @pytest.fixture
@@ -127,3 +127,15 @@ class TestFolderDigest:
         (project / "link.txt").symlink_to(".git/config")
 
         assert digest.changed(before, digest.snapshot()) == ["link.txt"]
+
+    def test_a_path_with_spaces_and_non_ascii_letters_is_digested_and_reported(self, tmp_path: Path) -> None:
+        root = tmp_path / "mon projet été"
+        relative = "notes de réunion/café crème.md"
+        write(root, relative, "first\n")
+        digest = FolderDigest(root)
+        before = digest.snapshot()
+
+        write(root, relative, "second\n")
+
+        assert before == [FileDigest(path=relative, sha256=hashlib.sha256(b"first\n").hexdigest())]
+        assert digest.changed(before, digest.snapshot()) == [relative]

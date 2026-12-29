@@ -1,0 +1,78 @@
+{
+ "ticket": "T9.18",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T9.18/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/engine/orchestrator/worktree/scratch/__init__.py src/hscaffold/engine/orchestrator/worktree/scratch/choice/__init__.py src/hscaffold/engine/orchestrator/worktree/scratch/choice/choice.py src/hscaffold/engine/orchestrator/worktree/scratch/digest/__init__.py src/hscaffold/engine/orchestrator/worktree/scratch/digest/digest.py src/hscaffold/engine/orchestrator/worktree/scratch/empty/__init__.py src/hscaffold/engine/orchestrator/worktree/scratch/empty/empty.py src/hscaffold/engine/orchestrator/worktree/scratch/exception/__init__.py src/hscaffold/engine/orchestrator/worktree/scratch/exception/scratch_errors.py src/hscaffold/engine/orchestrator/worktree/scratch/home/__init__.py src/hscaffold/engine/orchestrator/worktree/scratch/home/home.py src/hscaffold/engine/orchestrator/worktree/scratch/scratch.py src/hscaffold/engine/orchestrator/worktree/scratch/tree/__init__.py src/hscaffold/engine/orchestrator/worktree/scratch/tree/tree.py src/hscaffold/engine/orchestrator/worktree/scratch/unisolated/__init__.py src/hscaffold/engine/orchestrator/worktree/scratch/unisolated/unisolated.py src/hscaffold/model/engine/orchestrator/worktree/scratch/__init__.py src/hscaffold/model/engine/orchestrator/worktree/scratch/enums.py src/hscaffold/model/engine/orchestrator/worktree/scratch/exception/__init__.py src/hscaffold/model/engine/orchestrator/worktree/scratch/exception/scratch_area_exceptions.py src/hscaffold/model/engine/orchestrator/worktree/scratch/scratch.py src/hscaffold/module/adoption/inference/inference/inference.py tests/core/exception/test_catalog.py tests/engine/orchestrator/worktree/scratch/choice/test_choice.py tests/engine/orchestrator/worktree/scratch/digest/test_digest.py tests/engine/orchestrator/worktree/scratch/empty/test_empty.py tests/engine/orchestrator/worktree/scratch/exception/test_scratch_errors.py tests/engine/orchestrator/worktree/scratch/home/test_home.py tests/engine/orchestrator/worktree/scratch/tree/test_tree.py tests/engine/orchestrator/worktree/scratch/unisolated/test_unisolated.py tests/model/engine/orchestrator/worktree/scratch/test_enums.py tests/model/engine/orchestrator/worktree/scratch/test_scratch.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.18/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check src/hscaffold/engine/orchestrator/worktree/scratch/__init__.py src/hscaffold/engine/orchestrator/worktree/scratch/choice/__init__.py src/hscaffold/engine/orchestrator/worktree/scratch/choice/choice.py src/hscaffold/engine/orchestrator/worktree/scratch/digest/__init__.py src/hscaffold/engine/orchestrator/worktree/scratch/digest/digest.py src/hscaffold/engine/orchestrator/worktree/scratch/empty/__init__.py src/hscaffold/engine/orchestrator/worktree/scratch/empty/empty.py src/hscaffold/engine/orchestrator/worktree/scratch/exception/__init__.py src/hscaffold/engine/orchestrator/worktree/scratch/exception/scratch_errors.py src/hscaffold/engine/orchestrator/worktree/scratch/home/__init__.py src/hscaffold/engine/orchestrator/worktree/scratch/home/home.py src/hscaffold/engine/orchestrator/worktree/scratch/scratch.py src/hscaffold/engine/orchestrator/worktree/scratch/tree/__init__.py src/hscaffold/engine/orchestrator/worktree/scratch/tree/tree.py src/hscaffold/engine/orchestrator/worktree/scratch/unisolated/__init__.py src/hscaffold/engine/orchestrator/worktree/scratch/unisolated/unisolated.py src/hscaffold/model/engine/orchestrator/worktree/scratch/__init__.py src/hscaffold/model/engine/orchestrator/worktree/scratch/enums.py src/hscaffold/model/engine/orchestrator/worktree/scratch/exception/__init__.py src/hscaffold/model/engine/orchestrator/worktree/scratch/exception/scratch_area_exceptions.py src/hscaffold/model/engine/orchestrator/worktree/scratch/scratch.py src/hscaffold/module/adoption/inference/inference/inference.py tests/core/exception/test_catalog.py tests/engine/orchestrator/worktree/scratch/choice/test_choice.py tests/engine/orchestrator/worktree/scratch/digest/test_digest.py tests/engine/orchestrator/worktree/scratch/empty/test_empty.py tests/engine/orchestrator/worktree/scratch/exception/test_scratch_errors.py tests/engine/orchestrator/worktree/scratch/home/test_home.py tests/engine/orchestrator/worktree/scratch/tree/test_tree.py tests/engine/orchestrator/worktree/scratch/unisolated/test_unisolated.py tests/model/engine/orchestrator/worktree/scratch/test_enums.py tests/model/engine/orchestrator/worktree/scratch/test_scratch.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.18/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.18/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-2095497-_1nlasex-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.18/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T9.18/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T9.18",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.18/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T9.18",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.18/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

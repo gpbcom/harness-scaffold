@@ -14,6 +14,7 @@ from hscaffold.engine.orchestrator.run.agent.exception import (
     SEAgentUnavailable,
 )
 from hscaffold.engine.orchestrator.run.agent.factory.factory import AgentRunFactory
+from hscaffold.engine.orchestrator.worktree.scratch.digest.digest import FolderDigest
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.model.extension.adapter.ai.run.enums import AgentStatus
 from hscaffold.model.extension.adapter.ai.run.request.request import AgentRequest
@@ -24,7 +25,6 @@ from hscaffold.model.module.adoption.rule.rule import ExtractedRule
 from hscaffold.model.module.adoption.scan.result.result import ScanResult
 from hscaffold.module.adoption.inference.answer.answer import InferenceAnswerReader
 from hscaffold.module.adoption.inference.brief.brief import InferenceBrief
-from hscaffold.module.adoption.inference.digest.digest import FolderDigest
 from hscaffold.module.adoption.inference.evidence.evidence import EvidenceCheck
 from hscaffold.module.adoption.inference.exception import (
     SEInferenceAnswerUnreadableError,

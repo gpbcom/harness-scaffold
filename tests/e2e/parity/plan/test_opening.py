@@ -82,7 +82,6 @@ class TestOpeningParity:
         problems = check.problems(self.SOUND.replace(written, replaced), folder)
         assert any(problem in found for found in problems)
 
-    @pytest.mark.xfail(strict=True, reason="The engine lacks a check of the order of a ticket's sections.")
     def test_the_ticket_check_refuses_sections_out_of_order(self, project: Path) -> None:
         """Proves the parity row of ``.claude/skills/ticket/scripts/check_ticket.py``."""
         folder = project / "docs" / "tickets" / "T1.01"

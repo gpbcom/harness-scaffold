@@ -86,6 +86,7 @@ def task_of() -> TaskFactory:
         depends_on: Optional[List[str]] = None,
         files: Optional[List[str]] = None,
         brief: str = "Do the work.",
+        interface: str = "",
     ) -> PlanTask:
         return PlanTask(
             id=task_id,
@@ -95,6 +96,7 @@ def task_of() -> TaskFactory:
             files=files or [f"src/{task_id.lower()}.py"],
             brief=brief,
             done_when="It is done.",
+            interface=interface,
         )
 
     return build
@@ -122,12 +124,24 @@ def tool_of(tmp_path: Path) -> ToolFactory:
 
     def build(plans: Optional[List[List[PlanTask]]] = None, assumptions: bool = False) -> StandInAiToolAdapter:
         three = [
-            {"id": "K01", "agent": "test-writer", "depends-on": [], "files": ["tests/test_sample.py"]},
-            {"id": "K02", "agent": "implementer", "depends-on": ["K01"], "files": ["src/sample.py"]},
+            {
+                "id": "K01",
+                "agent": "test-writer",
+                "depends-on": [],
+                "files": ["tests/test_sample.py"],
+                "interface": "sample.Sample",
+            },
+            {
+                "id": "K02",
+                "agent": "implementer",
+                "depends-on": ["K01"],
+                "files": ["src/sample.py"],
+                "interface": "sample.Sample",
+            },
             {"id": "K03", "agent": "doc-writer", "depends-on": ["K02"], "files": ["README.md"]},
         ]
         common: Dict[str, JsonValue] = {"brief": "Do the work.", "done-when": "It is done.", "interface": ""}
-        default = [{**task, **common, "title": f"Task {task['id']}", "covers": []} for task in three]
+        default = [{**common, **task, "title": f"Task {task['id']}", "covers": []} for task in three]
         answers = [[task.model_dump(mode="json", by_alias=True) for task in tasks] for tasks in plans or []]
         planner_assumed = ["The sample is written in Python."] if assumptions else []
         writer = {

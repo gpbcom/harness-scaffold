@@ -22,6 +22,7 @@ from hscaffold.model.extension.adapter.ai.run.enums import AgentKind, AgentStatu
 from hscaffold.model.module.ticket.run.refusal.refusal import HandoffRefusal
 from hscaffold.module.ticket.phase.graph.graph import CodeGraphPath
 from hscaffold.module.ticket.progress.progress import TicketProgressFile
+from hscaffold.module.ticket.run.document.document import TicketDocumentGuard
 from hscaffold.module.ticket.run.exception import SETicketRunConflictUnresolved
 from hscaffold.module.ticket.run.prompt.prompt import WorkerPrompt
 
@@ -45,6 +46,7 @@ class TicketIntegration:
         handoffs (HandoffFile): The hand-offs of the ticket.
         git (GitProcess): The Git runner.
         graphs (CodeGraphPath): The reader that tells a code graph path.
+        documents (TicketDocumentGuard): The guard of the ticket's own documents.
         logger (Logger): The logger of the class.
 
     Notes:
@@ -92,6 +94,7 @@ class TicketIntegration:
         self.handoffs = HandoffFile(root, ticket_id)
         self.git = GitProcess()
         self.graphs = CodeGraphPath()
+        self.documents = TicketDocumentGuard(ticket_id)
         self.logger = logger if logger else getLogger(__name__)
 
     ############################
@@ -130,8 +133,13 @@ class TicketIntegration:
 
         Args:
             appended (Dict[str, List[str]]): The new files of each task.
+
+        Raises:
+            SETicketRunConflictUnresolved: When the plan holds no task of an appended file.
+            SETicketRunDocumentClaimed: When a task would be given a document of the ticket.
         """
         for task_id, paths in appended.items():
+            self.documents.check(self._task(task_id), paths)
             for path in paths:
                 self.ownership.setdefault(task_id, []).append(path)
                 journal = self.recorder.journal()
@@ -262,6 +270,10 @@ class TicketIntegration:
         Args:
             result (IntegrationResult): The result of the engine.
             refused (Dict[str, HandoffRefusal]): The refusal of each task so far, completed here.
+
+        Raises:
+            SETicketRunConflictUnresolved: When the plan holds no task of an appended file.
+            SETicketRunDocumentClaimed: When a task would be given a document of the ticket.
         """
         for task_id in result.integrated:
             self._record(task_id)
@@ -314,6 +326,7 @@ class TicketIntegration:
 
         Raises:
             SETicketRunConflictUnresolved: When the integrator does not end done or moves HEAD.
+            SETicketRunDocumentClaimed: When an adoption would give a task a document of the ticket.
         """
         refused: Dict[str, HandoffRefusal] = {}
         pending = await self._refuse_graphs(task_ids, refused)

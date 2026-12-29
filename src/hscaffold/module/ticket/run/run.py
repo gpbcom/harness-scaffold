@@ -3,7 +3,10 @@ from __future__ import annotations
 # Standard library imports
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, List, Optional, Set
+from typing import ClassVar, Dict, List, Optional, Set
+
+# Third-party imports
+from pydantic import JsonValue
 
 # First-party imports
 from hscaffold.core.exception.enums import ExitCode
@@ -21,6 +24,7 @@ from hscaffold.engine.orchestrator.worktree.worktree import WorktreeFolder
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
 from hscaffold.model.engine.orchestrator.run.graph.task.task import PlanTask
 from hscaffold.model.engine.orchestrator.run.journal.enums import JournalTaskState
+from hscaffold.model.engine.orchestrator.run.journal.journal import RunJournal
 from hscaffold.model.extension.adapter.ai.run.enums import AgentKind
 from hscaffold.module.ticket.agent.agent import TicketAgent
 from hscaffold.module.ticket.flow import TicketFlow
@@ -42,6 +46,10 @@ class TicketRun(AsyncRunnable):
     Attributes:
         RESUMED_EVENT (ClassVar[str]): The event of a run that resumes a stopped one.
         WAVE_EVENT (ClassVar[str]): The event of a wave that is done.
+        RERUN_CHANGED_EVENT (ClassVar[str]): The event of an integrated task that runs again, its material fields
+            changed.
+        RERUN_UNDEFINED_EVENT (ClassVar[str]): The event of an integrated task that runs again, no definition of it
+            recorded.
         DONE_LINE (ClassVar[str]): The line printed when every task is integrated.
         START_LINE (ClassVar[str]): The line printed when a wave starts.
         root (Path): The main checkout.
@@ -70,6 +78,8 @@ class TicketRun(AsyncRunnable):
 
     RESUMED_EVENT: ClassVar[str] = "Resumed: {done} of {total} tasks integrated"
     WAVE_EVENT: ClassVar[str] = "Wave {number}: {done} of {total} done"
+    RERUN_CHANGED_EVENT: ClassVar[str] = "{task} runs again: its material fields changed"
+    RERUN_UNDEFINED_EVENT: ClassVar[str] = "{task} runs again: the journal recorded no definition of it"
     DONE_LINE: ClassVar[str] = "Every task of {ticket} is integrated. Its files are in the working tree, uncommitted."
     START_LINE: ClassVar[str] = "Wave {number} of {count}: {tasks}"
 
@@ -148,6 +158,31 @@ class TicketRun(AsyncRunnable):
             return set()
         return {task.id for task in journal.tasks if task.state == JournalTaskState.INTEGRATED}
 
+    def _record_reruns(self, recorder: JournalRecorder, old: RunJournal, payload: List[Dict[str, JsonValue]]) -> None:
+        """Write why each integrated task of an approved, changed plan runs again, before the journal adopts it.
+
+        Args:
+            recorder (JournalRecorder): The journal of the run.
+            old (RunJournal): The journal as it was before the plan is adopted.
+            payload (List[Dict[str, JsonValue]]): The task objects of the plan.
+
+        Raises:
+            SEJournalPlanInvalid: When a task of the plan has no valid id.
+        """
+        changed = recorder.planner.changed_definitions(old, payload)
+        held = {task.id for task in self.plan_tasks}
+        undefined = [task_id for task_id in recorder.planner.undefined_ids(old) if task_id in held]
+        for task_id in changed:
+            self.progress.add_event(self.RERUN_CHANGED_EVENT.format(task=task_id))
+        for task_id in undefined:
+            self.progress.add_event(self.RERUN_UNDEFINED_EVENT.format(task=task_id))
+        self.logger.info(
+            "%d tasks of %s run again: %s.",
+            len(changed) + len(undefined),
+            self.ticket_id,
+            ", ".join([*changed, *undefined]) or "none",
+        )
+
     def _routed(self, kind: AgentKind, adapter: AiToolAdapter) -> AiToolAdapter:
         """Find the adapter an agent of the run starts on.
 
@@ -210,6 +245,8 @@ class TicketRun(AsyncRunnable):
             self.logger.warning("The plan of %s changed and was approved again, so the journal adopts it.", identifier)
             old = self.recorder.journal()
             kept = list(old.own_files) if old is not None else []
+            if old is not None:
+                self._record_reruns(self.recorder, old, payload)
             self.recorder.adopt_plan([*kept, *[name for name in own if name not in kept]], payload)
         await WorktreeFolder(self.root, identifier).remove_all()
         done = len(self._integrated())

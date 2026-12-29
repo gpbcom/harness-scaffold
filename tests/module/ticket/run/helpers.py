@@ -32,9 +32,13 @@ def a_task(
     depends_on: Optional[List[str]] = None,
     files: Optional[List[str]] = None,
     brief: str = "",
-    interface: str = "",
+    interface: Optional[str] = None,
 ) -> PlanTask:
-    """Build one task, its files defaulting to ``src/<id in lower case>.py``."""
+    """Build one task, its files defaulting to ``src/<id in lower case>.py``.
+
+    Notes:
+        With no ``interface``, a ``test-writer`` task pins one and every other agent's task pins none.
+    """
     return PlanTask(
         id=task_id,
         title=f"Task {task_id}",
@@ -43,7 +47,9 @@ def a_task(
         files=list(files) if files is not None else [f"src/{task_id.lower()}.py"],
         brief=brief if brief else f"Do the work of {task_id}.",
         done_when=f"The work of {task_id} is done.",
-        interface=interface,
+        interface=interface
+        if interface is not None
+        else (f"The interface of {task_id}." if agent == "test-writer" else ""),
     )
 
 

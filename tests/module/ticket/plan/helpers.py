@@ -14,8 +14,13 @@ def a_task(
     files: Optional[List[str]] = None,
     brief: Optional[str] = None,
     title: Optional[str] = None,
+    interface: Optional[str] = None,
 ) -> PlanTask:
-    """Build a valid plan task, owning one file named after its id unless told otherwise."""
+    """Build a valid plan task, owning one file named after its id unless told otherwise.
+
+    Notes:
+        With no ``interface``, a ``test-writer`` task pins one and every other agent's task pins none.
+    """
     return PlanTask(
         id=task_id,
         title=title if title is not None else f"Task {task_id}",
@@ -24,6 +29,9 @@ def a_task(
         files=files if files is not None else [f"src/{task_id.lower()}.py"],
         brief=brief if brief is not None else f"Do the work of {task_id}.",
         done_when=f"The work of {task_id} is done.",
+        interface=interface
+        if interface is not None
+        else (f"The interface of {task_id}." if agent == "test-writer" else ""),
     )
 
 

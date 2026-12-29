@@ -63,6 +63,7 @@ def a_task(task_id: str, agent: str, depends_on: List[str]) -> PlanTask:
         files=[f"src/{task_id.lower()}.py"],
         brief=f"Do the work of {task_id}.",
         done_when=f"The work of {task_id} is done.",
+        interface=f"The interface of {task_id}." if agent == "test-writer" else "",
     )
 
 

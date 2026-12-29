@@ -62,7 +62,6 @@ class TestScreenParity:
 
         assert any("s-f6-01-board.md" in problem for problem in problems)
 
-    @pytest.mark.xfail(strict=True, reason="The engine lacks the screens a front-end ticket must list.")
     def test_a_front_end_ticket_with_no_screen_and_no_reason_is_a_problem(self, tmp_path: Path) -> None:
         """Proves the parity row of ``TKT-21``."""
         problems = problems_of(tmp_path, a_ticket("frontend/app"))

@@ -48,6 +48,7 @@ class JournalRecorder:
         - Each transition reads the journal from disk,
           changes it and saves it atomically before it returns.
         - **A killed run loses at most the task being integrated.**
+        - A plan approved again keeps an integrated task whose definition is unchanged (REQ-T06-30).
         - The write goes through a temporary file and a rename, so a reader never sees a half-written journal.
         - **No content of the journal is ever logged**, only paths, ids, states and type names.
     """
@@ -231,6 +232,7 @@ class JournalRecorder:
         ended: Optional[str] = None,
         handoff: Optional[str] = None,
         tool: Optional[str] = None,
+        definition: Optional[str] = None,
     ) -> JournalTask:
         """Build one validated task from kebab-case keys.
 
@@ -242,6 +244,7 @@ class JournalRecorder:
             ended (Optional[str]): The end time, ISO 8601.
             handoff (Optional[str]): The path of the patch.
             tool (Optional[str]): The AI coding tool the task last started on.
+            definition (Optional[str]): The digest of the task's material fields when it was approved.
 
         Returns:
             JournalTask: The validated task.
@@ -258,6 +261,9 @@ class JournalRecorder:
             data["handoff"] = handoff
         if tool is not None:
             data["tool"] = tool
+        if definition is not None:
+            data["definition"] = definition
+        self.logger.debug("Building the task %s as %s.", task_id, state.value)
         try:
             return JournalTask.model_validate(data)
         except (SEInvalidJournalTaskException, ValidationError) as error:
@@ -267,10 +273,45 @@ class JournalRecorder:
                 "Check the state, the times and the hand-off of the transition.",
             ) from error
 
+    def _adopt_task(self, task_id: str, digest: str, definition: str, old: Optional[JournalTask]) -> JournalTask:
+        """Choose the entry of a plan task, from its earlier one when it may be kept.
+
+        Args:
+            task_id (str): The id of the task.
+            digest (str): The digest of the task in the plan.
+            definition (str): The definition of the task in the plan.
+            old (Optional[JournalTask]): The entry of an earlier journal, if there is one.
+
+        Returns:
+            JournalTask: The earlier entry, kept or brought up to the plan, or a new pending one.
+
+        Raises:
+            SEJournalTransitionRefused: If the model refuses the task.
+
+        Notes:
+            - An integrated task is kept when its recorded definition is the plan's, and takes the new digest.
+            - A task not integrated is kept when its digest is unchanged, its definition filled in when missing.
+        """
+        integrated = old is not None and old.state == JournalTaskState.INTEGRATED
+        if old is None or (old.definition != definition if integrated else old.digest != digest):
+            self.logger.debug("The task %s gets a new pending entry.", task_id)
+            return self._build_task(task_id, digest, JournalTaskState.PENDING, definition=definition)
+        self.logger.debug("The task %s keeps its earlier entry.", task_id)
+        return self._build_task(
+            task_id,
+            digest,
+            old.state,
+            started=old.started.isoformat() if old.started else None,
+            ended=old.ended.isoformat() if old.ended else None,
+            handoff=old.handoff,
+            tool=old.tool,
+            definition=old.definition or definition,
+        )
+
     def _build_journal(
         self, own_files: Sequence[str], tasks: Sequence[Dict[str, JsonValue]], kept: Dict[str, JournalTask]
     ) -> RunJournal:
-        """Build a journal for a plan, keeping the given tasks whose digest is unchanged.
+        """Build a journal for a plan, adopting the given tasks that the plan leaves standing.
 
         Args:
             own_files (Sequence[str]): The files the ticket owns.
@@ -282,15 +323,12 @@ class JournalRecorder:
 
         Raises:
             SEJournalPlanInvalid: If the plan or the own files are invalid.
+            SEJournalTransitionRefused: If the model refuses a task.
         """
         digests = self.planner.task_digests(tasks)
         entries: List[JsonValue] = []
-        for entry in digests:
-            old = kept.get(entry.id)
-            if old is not None and old.digest == entry.digest:
-                task = old
-            else:
-                task = self._build_task(entry.id, entry.digest, JournalTaskState.PENDING)
+        for entry, planned in zip(digests, tasks, strict=True):
+            task = self._adopt_task(entry.id, entry.digest, self.planner.definition(planned), kept.get(entry.id))
             entries.append(task.model_dump(mode="json", by_alias=True, exclude_none=True))
         data: Dict[str, JsonValue] = {
             "ticket": self.ticket,
@@ -551,7 +589,12 @@ class JournalRecorder:
         kept = {task.id: task for task in existing.tasks} if existing is not None else {}
         adopted = self._build_journal(own_files, tasks, kept)
         self.save(adopted)
-        self.logger.info("Adopted the plan of %s with %d tasks.", self.ticket, len(adopted.tasks))
+        self.logger.info(
+            "Adopted the plan of %s with %d tasks, %d still integrated.",
+            self.ticket,
+            len(adopted.tasks),
+            len(adopted.integrated_ids()),
+        )
         return adopted
 
     def task_started(self, task_id: str, tool: Optional[str] = None) -> RunJournal:
@@ -577,7 +620,14 @@ class JournalRecorder:
         self._refuse_integrated(task)
         self.logger.debug("Starting the task %s from %s.", task_id, task.state.value)
         self.logger.debug("Starting the task %s on the tool %s.", task_id, tool)
-        started = self._build_task(task.id, task.digest, JournalTaskState.RUNNING, started=self._stamp(), tool=tool)
+        started = self._build_task(
+            task.id,
+            task.digest,
+            JournalTaskState.RUNNING,
+            started=self._stamp(),
+            tool=tool,
+            definition=task.definition,
+        )
         return self._commit(journal, started)
 
     def task_ended(self, task_id: str, state: JournalTaskState, handoff: Optional[str] = None) -> RunJournal:
@@ -620,6 +670,7 @@ class JournalRecorder:
             ended=self._stamp(),
             handoff=handoff,
             tool=task.tool,
+            definition=task.definition,
         )
         return self._commit(journal, ended)
 
@@ -654,6 +705,7 @@ class JournalRecorder:
                     ended=task.ended.isoformat() if task.ended else None,
                     handoff=task.handoff,
                     tool=task.tool,
+                    definition=task.definition,
                 )
                 return self._commit(journal, integrated)
             case _:

@@ -169,7 +169,7 @@ class TestWaveParity:
         """Proves the parity row of ``TKT-11``."""
         root = sample_project(self._chain())
         self._stopped_in_wave_two(root, tmp_path / "first")
-        changed = [a_task("K01", brief="Do the work of K01, differently."), a_task("K02", depends_on=["K01"])]
+        changed = [a_task("K01", files=["src/k01.py", "src/k01_more.py"]), a_task("K02", depends_on=["K01"])]
         self._approve_again(root, changed)
         adapter, run = a_ticket_run(root, tmp_path / "second", changed)
 
@@ -177,7 +177,6 @@ class TestWaveParity:
 
         assert self._started(adapter) == ["K01", "K02"]
 
-    @pytest.mark.xfail(strict=True, reason="The engine lacks telling a prose-only task change from a material one.")
     def test_a_reworded_title_does_not_run_an_integrated_task_again(
         self, sample_project: ProjectMaker, tmp_path: Path
     ) -> None:

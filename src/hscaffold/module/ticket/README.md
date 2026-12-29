@@ -31,7 +31,10 @@
 > person's open tickets, pull requests and records (`StartTeam`, `PullRequestChanges`, `StartPublication`), by
 > T5.18 for the workflow pack a ticket is planned with (`WorkflowPackProposal` and `TicketPackSelection`, in `pack/`),
 > with the `**Workflow:**` line of `PLAN.md`, and by T6.16 for the tool of each agent kind of a run (`AgentRouting`,
-> passed as `routing` to `TicketRun`, `TicketRunFactory`, `TicketWave` and `ReviewFixRound`).
+> passed as `routing` to `TicketRun`, `TicketRunFactory`, `TicketWave` and `ReviewFixRound`), and by T9.55 for the
+> order of the sections and the screens of a front-end ticket in its check (`TicketCheck`), the interface a tests task
+> pins (`PlanArrangement`), the paths and the documents a run is given (`TicketRunGate`, `TicketDocumentGuard`) and the
+> events of a task that runs again (`TicketRun`).
 
 ## 📑 Table of contents
 
@@ -106,8 +109,16 @@ files of one ticket folder, `docs/tickets/<ID>/`.
 - **A ticket states only what the specifications state.** Every ID the row cites must have a page in `docs/specs/`, and
   the page of the ticket links each of them. A row that cites nothing needs a specification section that the draft
   links, or the ticket is refused ([BR-F5-06](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-06-a-ticket-states-nothing-the-specifications-and-the-roadmap-do-not-state.md)).
-- **A page that fails its check is never accepted.** A ticket page without its sections, or with a link that leads
-  nowhere, is kept as a rejected copy, and the command stops.
+- **A page that fails its check is never accepted.** A ticket page without its sections, with its sections out of
+  order, or with a link that leads nowhere, is kept as a rejected copy, and the command stops. A front-end ticket
+  must list its screens under `## Screens touched`, or give a reason for having none.
+- **A tests task pins the interface it tests.** A tests task names the module paths, classes, signatures and exceptions
+  of what it checks, for each module it or a code task depending on it writes. A tests task that pins none is refused,
+  so that the test-writer and the implementer work to one contract
+  ([UC-F5-02](../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-02-plan-a-ticket-as-a-task-graph.md)).
+- **A ticket's own documents never reach a task.** A task whose files would give it `TICKET.md`, `PLAN.md`, `PROGRESS.md`
+  or another of the ticket's documents, which its plan entry does not list, is refused before any agent starts
+  ([REQ-T06-30](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-30-only-a-material-change-of-an-approved-task-runs-it-again.md)).
 - **A plan is a graph the person can read.** Each task names its agent, the files it owns, the tasks it waits for and
   the done check. Two tasks of one wave never own one file: when they share one, the later task waits for the earlier
   one, so the wave is safe to run in parallel
@@ -325,7 +336,8 @@ flowchart TD
    its criteria written as bullets.
 6. **The page.** `TicketOpening.render` fills [`ticket.md`](../../conf/templates/ticket/ticket.md) through
    [`TemplateRenderer.fill`](../../engine/managed/file/template/template.py), which replaces each `{{name}}` in one pass.
-7. **The check.** `TicketCheck` gives the problems of the text: a missing section, a link that leads nowhere. A failing
+7. **The check.** `TicketCheck` gives the problems of the text: a missing section, sections out of order, a front-end
+   ticket that lists no screen and gives no reason, a link that leads nowhere. A failing
    page is written to `TICKET.md.rejected` and the command stops.
 8. **The write.** A sound page replaces `TICKET.md` through a temporary file, so the page is never half written. The
    previous page, if any, is kept as `TICKET.md.rejected`. [`TicketProgressFile`](progress/progress.py) then creates
@@ -384,6 +396,8 @@ judges the group, so that the start rule's assignee condition knows the tickets 
    ([REQ-T08-09](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-09-untrusted-content-is-data.md)).
 5. **The arrangement.** [`PlanArrangement`](plan/arrangement/arrangement.py) splits the tasks into waves, and makes a
    task that shares a file with an earlier task of its wave depend on that task. It records one sentence per move.
+   A tests task that pins no interface for the modules it writes, or that a code task depending on it writes, is refused
+   with `SEGraphInterfaceMissing`.
    Only the agents of its `AGENT_ROLES` are allowed: `doc-writer`, `frontend-implementer`, `implementer` and
    `test-writer`.
 6. **The file.** [`TicketPlanFile`](plan/document/document.py) writes `PLAN.md`, with the status line `**Plan:** 🟡 Awaiting approval`,
@@ -536,16 +550,20 @@ sequenceDiagram
 ([UC-F5-04](../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md)). Its steps
 are:
 
-1. **The gate.** [`TicketRunGate`](run/gate/gate.py) passes the approval, then checks that each path a brief links
-   exists, or is created by a task of the plan, and that the configured tool is installed and has a headless mode. It
-   writes nothing. A failing check stops the run before any agent starts. When a routing is set, each routed tool of
+1. **The gate.** [`TicketRunGate`](run/gate/gate.py) passes the approval, then checks that each path a brief links or
+   cites in a code span exists, or is created by a task of the plan. A path cited without a link is checked too. It
+   then refuses a task whose files would give it a document of the ticket its plan entry does not list, through
+   [`TicketDocumentGuard`](run/document/document.py), and checks that the configured tool is installed and has a
+   headless mode. It writes nothing. A failing check stops the run before any agent starts. When a routing is set, each routed tool of
    the kinds of the plan, and of the integrator and the reviewer, is checked the same way: a tool that is not installed
    is reported with its kind and its tool, before any worktree is made
    ([`AgentRouting`](../../engine/orchestrator/routing/routing.py),
    [REQ-T06-16](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-16-agent-kinds-routed-to-several-ai-coding-tools.md)).
 2. **The journal.** [`TicketRun`](run/run.py) begins the journal of the run, or resumes it when a stopped run left one.
    A plan changed and approved again is adopted by the journal. The worktrees a killed run left are removed. A resumed
-   run writes one event to `PROGRESS.md`, with the number of tasks already integrated.
+   run writes one event to `PROGRESS.md`, with the number of tasks already integrated. Each integrated task that runs
+   again writes its own event too: `runs again: its material fields changed`, or `runs again: the journal recorded no
+   definition of it` when the journal holds none.
 3. **The waves.** Each wave with work left runs its tasks at once, within the limit of agents of the machine
    ([`TicketWave`](run/wave/wave.py)). Tasks already integrated in the journal are skipped. A wave's end is written to
    `PROGRESS.md`.
@@ -579,7 +597,7 @@ are:
 
 ```mermaid
 flowchart LR
-    G[Gate] --> J[Journal] --> W[Waves]
+    G[Gate: approval, paths, documents, tool] --> J[Journal] --> W[Waves]
     W --> K[Workers in their worktrees] --> I[Integration in task order]
     I -- conflict --> X[Integrator in the main checkout] --> I
     I -- blocked by a file --> F[Owner fixes it] --> K
@@ -1348,6 +1366,7 @@ ticket/
 │   ├── factory/factory.py          # TicketRunFactory: builds the run of one ticket
 │   ├── gate/gate.py                # TicketRunGate: the approval, the paths and the tool, before any agent
 │   ├── integration/integration.py  # TicketIntegration: applies the hand-offs and resolves conflicts
+│   ├── document/document.py        # TicketDocumentGuard: keeps a ticket's own documents from a task its plan does not list
 │   ├── load/load.py                # TicketTestLoad: loads the tests a test-writer wrote
 │   ├── prompt/
 │   │   └── prompt.py               # WorkerPrompt: the prompts of the workers and of the integrator, from conf/templates/ticket/run/
@@ -1514,7 +1533,8 @@ on to its waves, its integrator and its review. The routing changes no configura
 | | `run()` | Runs the waves with work left, in order, then prints the closing line |
 | | `close()` | Removes the worktrees of the ticket, once the gate has passed |
 | `TicketRunGate` | `check(id)` | Passes the approval, the paths and the tool, in that order, and returns the adapter that runs the agents |
-| | `missing_paths(id, tasks)` | Lists each path a brief links that is not in the tree and that no task creates |
+| | `missing_paths(id, tasks)` | Lists each path a brief links that is not in the tree and that no task creates. It also leaves out a folder a task builds under, a path relative to a package and the data of a test task's fixtures |
+| | `ignored(paths)` | Gives the paths git ignores, which `check` leaves out before it refuses a plan |
 | `TicketWave` | `complete(wave)` | Runs the tasks of one wave at once, within the limit, until each is integrated, or raises |
 | `TicketIntegration` | `integrate(task_ids)` | Integrates the pending hand-offs in the order given, and returns one `HandoffRefusal` per refused task, with its files |
 | `TaskWorker` | `initialize()`, `run()`, `close()` | Create the worktree, run the agent and save its hand-off, then remove the worktree |

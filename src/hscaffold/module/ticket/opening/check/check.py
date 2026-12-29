@@ -5,7 +5,7 @@ from logging import Logger, getLogger
 from pathlib import Path
 from re import Pattern
 from re import compile as compile_pattern
-from typing import ClassVar, Dict, List, Optional, Tuple
+from typing import ClassVar, Dict, List, Optional, Sequence, Tuple
 
 # First-party imports
 from hscaffold.core.file.text.exception import SETextFileUnreadable
@@ -17,7 +17,9 @@ class TicketCheck:
     """The problems of a ``TICKET.md``: what a ticket states must be in the specifications, whose items it finds.
 
     Attributes:
-        SECTIONS (ClassVar[Tuple[str, ...]]): The headings every ticket has.
+        SECTIONS (ClassVar[Tuple[str, ...]]): The headings every ticket has, in their order.
+        FRONT_ENDS (ClassVar[Tuple[str, ...]]): The texts that make a ticket a front-end one, by default.
+        SCREENS (ClassVar[str]): The heading of the screens a front-end ticket lists.
         ROADMAP_FOLDER (ClassVar[str]): The roadmap folder, below the specifications folder.
         LINK (ClassVar[Pattern[str]]): A Markdown link, its target captured.
         ITEM (ClassVar[Pattern[str]]): A specification item ID, as a whole word.
@@ -27,6 +29,7 @@ class TicketCheck:
         specs (Path): The specifications folder, which may be absent.
         text_file (TextFile): The reader of the pages.
         heading (DocumentHeading): Compares headings by their words.
+        front_ends (List[str]): The texts that make a ticket a front-end one.
         logger (Logger): The logger of the check.
         pages (Optional[Dict[str, Path]]): The page of each item ID, once the specifications are read.
 
@@ -42,6 +45,8 @@ class TicketCheck:
         "## Acceptance criteria",
         "## Out of scope",
     )
+    FRONT_ENDS: ClassVar[Tuple[str, ...]] = ("frontend/",)
+    SCREENS: ClassVar[str] = "## Screens touched"
     ROADMAP_FOLDER: ClassVar[str] = "00-vision/roadmap"
     LINK: ClassVar[Pattern[str]] = compile_pattern(r"\[[^\]]*\]\(([^)\s]+)\)")
     ITEM: ClassVar[Pattern[str]] = compile_pattern(
@@ -53,17 +58,26 @@ class TicketCheck:
     TEMPLATES_FOLDER: ClassVar[str] = "_templates"
     NON_FUNCTIONAL_FOLDER: ClassVar[str] = "05-non-functional"
 
-    def __init__(self, specs: Path, text_file: Optional[TextFile] = None, logger: Optional[Logger] = None) -> None:
+    def __init__(
+        self,
+        specs: Path,
+        text_file: Optional[TextFile] = None,
+        front_ends: Optional[Sequence[str]] = None,
+        logger: Optional[Logger] = None,
+    ) -> None:
         """Create the check.
 
         Args:
             specs (Path): The specifications folder, which may be absent.
             text_file (Optional[TextFile]): The reader to use, a new one when ``None``.
+            front_ends (Optional[Sequence[str]]): The texts that make a ticket a front-end one,
+                ``FRONT_ENDS`` when ``None``.
             logger (Optional[Logger]): The logger to use, a module logger when ``None``.
         """
         self.specs = specs
         self.text_file = text_file if text_file else TextFile()
         self.heading = DocumentHeading()
+        self.front_ends: List[str] = list(self.FRONT_ENDS if front_ends is None else front_ends)
         self.logger = logger if logger else getLogger(__name__)
         self.pages: Optional[Dict[str, Path]] = None
 
@@ -88,6 +102,60 @@ class TicketCheck:
         ]
         self.logger.debug("%d sections are missing.", len(missing))
         return missing
+
+    def _order(self, text: str) -> List[str]:
+        """Give one problem for each pair of sections that are out of order.
+
+        Args:
+            text (str): The ticket text.
+
+        Returns:
+            List[str]: The problems, by the later section of ``SECTIONS`` then by the earlier one.
+
+        Notes:
+            - A missing section takes no part: ``_sections`` reports it.
+        """
+        lines = [line.rstrip() for line in text.splitlines()]
+        held: List[Tuple[str, int]] = []
+        for heading in self.SECTIONS:
+            for number, line in enumerate(lines):
+                if self.heading.same(line, heading):
+                    held.append((heading, number))
+                    break
+        problems = [
+            f"The section {later} comes before the section {earlier}."
+            for index, (later, later_line) in enumerate(held)
+            for earlier, earlier_line in held[:index]
+            if later_line < earlier_line
+        ]
+        self.logger.debug("%d pairs of sections are out of order.", len(problems))
+        return problems
+
+    def _screens(self, text: str) -> List[str]:
+        """Give the problem of a front-end ticket that lists no screen and gives no reason.
+
+        Args:
+            text (str): The ticket text.
+
+        Returns:
+            List[str]: The problem, or nothing when the ticket names no front end or its screens section holds a line.
+        """
+        if not any(front_end in text for front_end in self.front_ends):
+            return []
+        lines = text.splitlines()
+        listed: List[str] = []
+        for number, line in enumerate(lines):
+            if self.heading.same(line, self.SCREENS):
+                for following in lines[number + 1 :]:
+                    if following.startswith("## "):
+                        break
+                    if following.strip():
+                        listed.append(following)
+                break
+        self.logger.debug("A front-end ticket holds %d lines about its screens.", len(listed))
+        if listed:
+            return []
+        return [f"The ticket changes a front end but lists no screen under {self.SCREENS} and gives no reason."]
 
     def _links(self, text: str, folder: Path) -> Tuple[List[str], bool]:
         """Check the relative links and tell whether one leads to a specification page outside the roadmap.
@@ -250,5 +318,7 @@ class TicketCheck:
                 found.append(f"No specification page holds {item}.")
             if not linked:
                 found.append("The ticket links to no specification page outside the roadmap.")
+        found.extend(self._order(text))
+        found.extend(self._screens(text))
         self.logger.debug("The ticket has %d problems.", len(found))
         return found

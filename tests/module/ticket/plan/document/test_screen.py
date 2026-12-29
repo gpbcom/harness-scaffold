@@ -28,6 +28,7 @@ class TestScreen:
             files=files,
             brief=f"Brief of {task_id}.",
             done_when=f"{task_id} is done.",
+            interface=f"Interface of {task_id}." if agent == "test-writer" else "",
         )
 
     def _tasks(self) -> List[PlanTask]:

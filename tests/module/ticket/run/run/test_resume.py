@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -71,6 +72,44 @@ class TestTicketRunResume:
         assert journal is not None
         return {task.id: task.state.value for task in journal.tasks}
 
+    def _four_tasks(self) -> List[PlanTask]:
+        brief = "Write `VALUE = 1` as asked:\n\n```python\nVALUE = 1\n```"
+        return [a_task("K01", brief=brief), a_task("K02", depends_on=["K01"]), a_task("K03"), a_task("K04")]
+
+    def _run_to_the_end(self, tmp_path: Path, tasks: List[PlanTask]) -> Path:
+        root = SampleRepository().create(tmp_path / "checkout")
+        write_approved_plan(root, tasks)
+        first, _ = self._runner(root, tmp_path / "first", tasks)
+        asyncio.run(first.execute())
+        return root
+
+    def _run_again(self, root: Path, tmp_path: Path, tasks: List[PlanTask]) -> List[str]:
+        self._approve_again(root, tasks)
+        second, adapter = self._runner(root, tmp_path / "second", tasks)
+        asyncio.run(second.execute())
+        assert second.exit_code == ExitCode.SUCCESS
+        return self._workers(adapter)
+
+    def _workers(self, adapter: StandInWorkerAdapter) -> List[str]:
+        return sorted(
+            str(line["task"]) for line in adapter.runs() if line["event"] == "start" and line["agent"] == "doc-writer"
+        )
+
+    def _events(self, root: Path) -> List[str]:
+        return TicketProgressFile(root / "docs" / "tickets" / TICKET).events()
+
+    def _materially_changed(self) -> List[PlanTask]:
+        first, *others = self._four_tasks()
+        update = {"files": ["src/k01.py", "src/k01_more.py"], "done_when": "Both files of K01 are written."}
+        return [first.model_copy(update=update), *others]
+
+    def _strip_definitions(self, root: Path) -> None:
+        path = self._journal(root).location()
+        journal = json.loads(path.read_text(encoding="utf-8"))
+        for task in journal["tasks"]:
+            task.pop("definition", None)
+        path.write_text(json.dumps(journal), encoding="utf-8")
+
     def test_a_second_run_of_a_finished_ticket_starts_no_agent_and_changes_nothing(self, tmp_path: Path) -> None:
         root = SampleRepository().create(tmp_path / "checkout")
         tasks = self._plan()
@@ -120,7 +159,7 @@ class TestTicketRunResume:
         asyncio.run(first.execute())
         changed = [
             a_task("K01"),
-            a_task("K02", depends_on=["K01"], brief="Do the work of K02, differently."),
+            a_task("K02", depends_on=["K01"], brief="Write `VALUE = 2`."),
             a_task("K03", depends_on=["K02"]),
             a_task("K04", depends_on=["K03"]),
         ]
@@ -146,3 +185,61 @@ class TestTicketRunResume:
         journal = self._journal(root).journal()
         assert journal is not None
         assert {"src/k01.py", "src/k02.py", "src/k03.py", "src/k04.py"} <= set(journal.own_files)
+
+    @pytest.mark.parametrize(
+        "reworded",
+        [
+            {"title": "Another title for the first task"},
+            {"brief": "As asked, create `VALUE = 1`, as follows:\n\n```python\nVALUE = 1\n```"},
+        ],
+        ids=["title", "brief-prose"],
+    )
+    def test_a_reworded_plan_approved_again_starts_no_task_again(
+        self, tmp_path: Path, reworded: Dict[str, str]
+    ) -> None:
+        root = self._run_to_the_end(tmp_path, self._four_tasks())
+        first, *others = self._four_tasks()
+        started = self._run_again(root, tmp_path, [first.model_copy(update=reworded), *others])
+        assert started == []
+        assert set(self._states(root).values()) == {"integrated"}
+
+    def test_a_task_with_changed_files_and_done_when_runs_again_but_not_its_dependant(self, tmp_path: Path) -> None:
+        root = self._run_to_the_end(tmp_path, self._four_tasks())
+        started = self._run_again(root, tmp_path, self._materially_changed())
+        assert started == ["K01"]
+        assert set(self._states(root).values()) == {"integrated"}
+
+    def test_a_task_run_again_for_a_material_change_is_recorded_in_the_progress_file(self, tmp_path: Path) -> None:
+        root = self._run_to_the_end(tmp_path, self._four_tasks())
+        self._run_again(root, tmp_path, self._materially_changed())
+        events = self._events(root)
+        assert TicketRun.RERUN_CHANGED_EVENT.format(task="K01") in events
+        assert TicketRun.RERUN_CHANGED_EVENT.format(task="K02") not in events
+
+    def test_integrated_tasks_with_no_recorded_definition_run_again_and_the_progress_file_says_why(
+        self, tmp_path: Path
+    ) -> None:
+        root = self._run_to_the_end(tmp_path, self._four_tasks())
+        self._strip_definitions(root)
+        first, *others = self._four_tasks()
+        started = self._run_again(root, tmp_path, [first.model_copy(update={"title": "Another title"}), *others])
+        assert started == ["K01", "K02", "K03", "K04"]
+        events = self._events(root)
+        for task in started:
+            assert TicketRun.RERUN_UNDEFINED_EVENT.format(task=task) in events
+
+    def test_an_unchanged_plan_started_again_skips_integrated_tasks_with_no_recorded_definition(
+        self, tmp_path: Path
+    ) -> None:
+        root = SampleRepository().create(tmp_path / "checkout")
+        tasks = self._four_tasks()
+        write_approved_plan(root, tasks)
+        failure: Dict[str, JsonValue] = {"answer": {"status": "failed", "problem": "It cannot be done."}}
+        first, _ = self._runner(root, tmp_path / "first", tasks, {"K02": [failure, dict(failure)]})
+        with pytest.raises(SETicketRunTaskFailed):
+            asyncio.run(first.execute())
+        self._strip_definitions(root)
+        second, adapter = self._runner(root, tmp_path / "second", tasks)
+        asyncio.run(second.execute())
+        assert self._workers(adapter) == ["K02"]
+        assert not [event for event in self._events(root) if "runs again" in event]

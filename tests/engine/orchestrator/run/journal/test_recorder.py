@@ -289,4 +289,4 @@ class TestJournalRecorder:
         recorder.begin(self.OWN_FILES, edited)
         assert self._task(git_dir, "K01") == kept
         assert self._task(git_dir, "K03")["state"] == "pending"
-        assert set(self._task(git_dir, "K03")) == {"id", "digest", "state"}
+        assert set(self._task(git_dir, "K03")) == {"id", "digest", "state", "definition"}

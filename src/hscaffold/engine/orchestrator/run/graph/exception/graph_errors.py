@@ -32,7 +32,7 @@ class SEGraphError(SEError):
             cause (str): One sentence that names what went wrong, ending with a full stop.
             action (str): One sentence that says what to do next, ending with a full stop.
             task_ids (Optional[List[str]]): The ids of the tasks the refusal is about.
-            field (Optional[str]): The plan field named: ``id``, ``agent``, ``depends-on`` or ``files``.
+            field (Optional[str]): The plan field named: ``id``, ``agent``, ``depends-on``, ``files`` or ``interface``.
         """
         self.task_ids: List[str] = list(task_ids) if task_ids else []
         self.field: Optional[str] = field
@@ -57,6 +57,10 @@ class SEGraphEmpty(SEGraphError):
 
 class SEGraphFileShared(SEGraphError):
     """Raised when two tasks of one wave own the same file."""
+
+
+class SEGraphInterfaceMissing(SEGraphError):
+    """Raised when a tests task pins no interface."""
 
 
 class SEGraphTaskDuplicated(SEGraphError):

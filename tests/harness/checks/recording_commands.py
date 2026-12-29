@@ -29,5 +29,9 @@ class RecordingCommands(CheckCommands):
         self.calls.append((list(command), dict(env or {})))
         return self.code, self.out
 
+    def tidy(self, command: List[str], cwd: Path) -> Tuple[int, str]:
+        self.calls.append((list(command), {}))
+        return 0, ""
+
     def which(self, name: str) -> Optional[str]:
         return self.tools.get(name)

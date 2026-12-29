@@ -31,6 +31,7 @@ class TicketVerifier:
         PLAN_VIEW (str): The check that the readable view of ``PLAN.md`` is up to date.
         PLAN_VIEW_FIX (str): How a failed ``PLAN_VIEW`` is fixed, the ticket's ID to fill in, added to its detail.
         ONTO_DEVELOP (str): The check that the ticket's changes merge onto ``origin/develop``, where the others run.
+        HEAVY_SLOT (str): The wait for a heavy-work slot, a failure when it lasts until the run's deadline.
         runner (CheckCommands): Runs the commands of the checks.
         repository (Path): The repository of the checks, whose ``docs/tickets/<ID>/`` holds the evidence.
         kinds (List[CodeCheck]): The kinds of code checks, in the order they run.
@@ -48,6 +49,7 @@ class TicketVerifier:
     TICKET_REFS: ClassVar[str] = "ticket refs"
     PLAN_VIEW: ClassVar[str] = "plan view"
     ONTO_DEVELOP: ClassVar[str] = "onto develop"
+    HEAVY_SLOT: ClassVar[str] = "heavy slot"
     PLAN_VIEW_FIX: ClassVar[str] = (
         "Draw the view with python3 .claude/scripts/tickets/checks.py --ticket {ticket} --render-plan, "
         "never with plan.py render in the main checkout: it draws the view with the renderer of the tree this check "
@@ -187,6 +189,28 @@ class TicketVerifier:
         checks.record(self.ONTO_DEVELOP, report, problems, whole=True)
         self.document_checks(checks, ticket)
         self.logger.info("%s: %d files conflict with origin/develop.", ticket, len(files))
+        verdict = self.verdict_of(checks)
+        self.write_verdict(checks, verdict)
+        return verdict
+
+    def slot_checks(self, ticket: str, detail: str) -> JsonTypes.Object:
+        """Return the verdict of a run whose wait for a heavy-work slot lasted until its deadline.
+
+        Args:
+            ticket (str): The ticket ID.
+            detail (str): Why the wait ended, with who held the slots.
+
+        Returns:
+            JsonTypes.Object: The verdict, failed on ``heavy slot``, flagged ``environment`` and timed out.
+
+        Notes:
+            - No check runs: the run has no time left for one, and a full machine is no fault of the ticket's code,
+              so the failure goes to the person, as the verifier's own Bash timeout does (TKT-6, L-201).
+        """
+        checks = self.new_checks(ticket, self.repository, [])
+        checks.save(self.HEAVY_SLOT, f"# {self.HEAVY_SLOT}", "waited for by checks.py itself", detail)
+        checks.judge(self.HEAVY_SLOT, CheckCommands.TIMED_OUT_CODE, detail, "", route=False, blame_environment=True)
+        self.logger.warning("%s: no heavy-work slot freed itself before the run's deadline.", ticket)
         verdict = self.verdict_of(checks)
         self.write_verdict(checks, verdict)
         return verdict

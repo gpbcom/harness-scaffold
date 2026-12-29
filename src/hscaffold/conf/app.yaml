@@ -8045,6 +8045,27 @@ board-issue:
   feature-label: USER-FEATURE-REQUEST
   feature-colour: a2eeef
 
+# The settings of the roadmap's parallel plan; calibration-min-tickets is REQ-T04-12's Proposed board.calibration-min-tickets.
+board-gantt:
+  calibration-min-tickets: 3
+  unlocked-lanes: 6
+  calendar-days: 400
+  area-kinds:
+    - {kind: front-end-package, label: "📦 front-end package", pattern: '^frontend/packages'}
+    - {kind: front-end, label: "🖥️ front end", pattern: '^frontend/'}
+    - {kind: shared-models, label: "📐 shared models", pattern: '^backend/models$'}
+    - {kind: shared-library, label: "🧩 shared library", pattern: '^backend/shared'}
+    - {kind: compose, label: "🐙 Compose", pattern: '^infra/compose$'}
+    - {kind: helm, label: "⛵ Helm", pattern: '^infra/helm$'}
+    - {kind: terraform, label: "🏗️ Terraform", pattern: '^infra/terraform$'}
+    - {kind: infrastructure, label: "🧱 infrastructure", pattern: '^infra/'}
+    - {kind: plugin, label: "🔌 plugin", pattern: '^plugins'}
+    - {kind: sdk, label: "🧰 SDK", pattern: '^sdk$'}
+    - {kind: pack, label: "🎒 pack", pattern: '^packs/'}
+    - {kind: repository-tests, label: "🧪 repository tests", pattern: '^tests/'}
+    - {kind: ci, label: "⚙️ CI", pattern: '^\.github(/|$)'}
+    - {kind: harness, label: "🛠️ harness", pattern: '^\.claude(/|$)'}
+
 # The workflow packs shipped with the engine, one entry per pack; default is today's run of a ticket (D43, D47).
 workflow-pack:
   default:

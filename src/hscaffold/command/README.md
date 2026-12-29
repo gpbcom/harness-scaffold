@@ -62,6 +62,9 @@
 > top-level command `release`, built by T6.06, cuts a version with `hscaffold release [<version>] [--dry-run]`, and its
 > hidden `--local` option is the one the host's release job runs. It is registered by `BoardCommand`, in
 > [`board/release.py`](board/release.py).
+> The command `gantt [--check] [--calibrate P<n> [--write]] [--pilots P<n>]`, built by T9.58, draws the parallel plan of
+> the roadmap, checks it, calibrates the hours of a phase or lists its pilots, in
+> [`board/gantt/`](board/gantt/README.md), beside `board/sync/`.
 > Only these four commands of the group are built, and their names are Proposed, so they may change before the roadmap
 > settles them. The sub-group `telemetry`, built by T9.14, turns the anonymous usage telemetry on with
 > `telemetry on` and off with `telemetry off`, in [`telemetry/`](telemetry/telemetry.py). The sub-command `adopt` scans an existing project and stops after the scan, with its `--scan-only` option, and

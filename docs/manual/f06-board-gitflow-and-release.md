@@ -35,6 +35,7 @@ Commands:
   branches  Print the verdict of every branch, local and on the host.
   prune     Delete the branches whose verdict allows it, after a backup...
   create    Create the board of the roadmap on the project-management...
+  gantt     Draw the parallel plan of the roadmap, check it, calibrate...
   publish   Push the current branch and open its pull request with the...
   sync      Recompute the column of every card from the repository and...
 ```
@@ -85,6 +86,37 @@ Options:
 ```
 
 The only option is `--dry-run`. It prints the moves the command would make, and makes none.
+
+## Draw the parallel plan of the roadmap
+
+`hscaffold board gantt` builds the parallel plan of the roadmap from the phase pages, the ticket graph and the merged tickets. It writes the plan page `docs/specs/00-vision/roadmap/phases/parallel-plan.md` and the interactive chart `docs/specs/00-vision/roadmap/phases/gantt/parallel-plan.html`, only those that are missing or differ. The specification is [REQ-T04-12](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-12-the-roadmap-s-parallel-plan-calibrated-from-the-time-measured.md).
+
+```console
+$ hscaffold board gantt --help
+Usage: hscaffold board gantt [OPTIONS]
+
+  Draw the parallel plan of the roadmap, check it, calibrate it, or list the
+  pilots of a phase.
+
+Options:
+  --check            Write nothing, and fail when the plan page or the chart
+                     is out of date.
+  --calibrate <str>  Print the agent hours of each size, calibrated from the
+                     phase P<n>.
+  --pilots <str>     List the pilot tickets of the phase P<n>.
+  --write            With --calibrate, write the calibration into the ticket
+                     graph.
+  --help             Show this message and exit.
+```
+
+The options of `hscaffold board gantt` are:
+
+- `--check` writes nothing. It names each output that is out of date and then fails.
+- `--calibrate <str>` prints the agent hours of each size, calibrated from the time measured on the merged tickets of a phase, such as `P5`.
+- `--write` writes that calibration into the ticket graph. It is accepted only with `--calibrate`.
+- `--pilots <str>` lists the pilot tickets of a phase, such as `P5`: one for each kind of new area in that phase that no merged ticket has rehearsed yet.
+
+Give only one of `--check`, `--calibrate` and `--pilots`. The settings of the plan are the `board-gantt` section of the engine's configuration.
 
 ## Give each branch its verdict and prune
 

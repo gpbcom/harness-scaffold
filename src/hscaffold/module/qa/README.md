@@ -44,6 +44,7 @@
 - [📜 The contracts](#-the-contracts)
 - [🧩 The scenario compiler](#-the-scenario-compiler)
 - [🧪 The test-environment contract](#-the-test-environment-contract)
+- [🚦 The commit run](#-the-commit-run)
 - [🕸️ Code graph](#️-code-graph)
 - [📁 Structure](#-structure)
 - [📖 Related documentation](#-related-documentation)
@@ -721,6 +722,63 @@ The folders the replay reads and writes are the ones of the qa run, given by the
 `qa.scenarios-dir` and `qa.runs-dir`: `qa/ledger/` (one file per fingerprint), `qa/scenarios/` and `qa/runs/`
 (`replay-<fingerprint>-<n>/`, the evidence of each replay).
 
+## 🚦 The commit run
+
+The commit run is the QA part of the review of one fix. For a commit, the module starts the test environment of the
+build, plays the fleet against it in the isolated runner, and judges the run with the verdict rule of [BR-F6-09](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-09-every-fix-goes-through-the-ticket-flow-its-tests-and-the-qa-fleet.md) ([UC-F6-09](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-09-fix-a-pull-request-s-simple-comments.md),
+step 7). The run is [`CommitRun`](runner/commit/commit.py), built by [`CommitRunFactory`](runner/commit/factory/factory.py),
+and it is set up only when `modules.qa` is on and `qa.build-environment` is given in `harness.yaml`
+([`QaConfig`](../../model/core/config/module/qa/config.py)). Otherwise the run is not set up, and its verdict does not
+pass (`not-set-up`).
+
+```mermaid
+flowchart TD
+    config["harness.yaml: modules.qa and qa.build-environment"] --> set{"Set up?"}
+    set -- "no" --> notSetUp["not-set-up: does not pass"]
+    set -- "yes" --> env["BuildEnvironmentProcess: the command, with HSCAFFOLD_COMMIT = commit"]
+    env -- "no accepted line, or it fails" --> aborted["aborted: does not pass"]
+    env -- "one JSON line: address and build, and optionally contract" --> select["CommitScenarios and TicketItems select the scenarios"]
+    select --> isolated["IsolatedRun: the fleet, in the isolated runner"]
+    isolated -- "did not complete" --> aborted
+    isolated -- "completed" --> verdict["VerdictStore.read: the run's verdict file"]
+    verdict -- "missing" --> aborted
+    verdict --> ledger["RunFingerprints: the run's fingerprints, and the baseline run's"]
+    ledger --> rule["CommitVerdictRule.judge: the verdict of BR-F6-09"]
+```
+
+1. **The test environment.** [`BuildEnvironmentProcess`](runner/environment/environment.py) starts the command of
+   `qa.build-environment` in the project folder. The commit is appended last to the arguments, and it is also given as
+   the environment variable `HSCAFFOLD_COMMIT`. The command must print one JSON line with `address` and `build`,
+   and optionally `contract`, which [`BuildEnvironment`](../../model/module/qa/commit/environment/environment.py)
+   validates. The process stays up until the run closes it, and it is stopped at the end whatever happened.
+2. **The scenarios.** [`CommitScenarios`](scenario/commit/commit.py) selects every scenario of the delivered releases,
+   which serve as regression scripts. Of the current release, it adds only the scenarios whose spec refs cite one of the
+   specification IDs that the ticket names, so a release's scenarios about other specifications are left out. [`TicketItems`](scenario/commit/item/item.py) reads
+   the specification IDs that the ticket's `TICKET.md` names, so that the run covers what the ticket changes.
+3. **The isolated run.** The run goes through the isolated runner of [`runner/run/`](runner/run/run.py), which takes
+   the release name `commit-` and the first twelve characters of the commit. It is the same isolated runner as a
+   release run, so no control of the isolation is skipped (UC-F8-03, BR-F8-04). No persona agent starts here.
+4. **The fingerprints.** [`RunFingerprints`](runner/commit/fingerprint/fingerprint.py) lists the fingerprints of the
+   findings that the run saw in the bug ledger. When a baseline run on the head before the fix is given, its
+   fingerprints are read too.
+5. **The verdict.** [`CommitVerdictRule`](runner/commit/rule/rule.py) judges the run. It is pure and deterministic:
+   it starts nothing, and its result is a [`CommitVerdict`](../../model/module/qa/commit/verdict/verdict.py), as [BR-F8-02](../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-02-verdicts-come-from-deterministic-scripts.md) requires.
+
+The verdict rule, from [BR-F6-09](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-09-every-fix-goes-through-the-ticket-flow-its-tests-and-the-qa-fleet.md):
+
+| Run | Reason | Passes |
+| --- | --- | --- |
+| `pass` | `pass` | Yes |
+| `pass-with-findings`, with no fingerprint the baseline run did not have | `known-findings` | Yes |
+| `pass-with-findings`, with a fingerprint the baseline run did not have | `new-finding` | No |
+| `pass-with-findings`, degraded | `degraded` | No |
+| `blocked` | `blocked` | No |
+| `aborted`, or no run, or no verdict file | `aborted` | No |
+| The fleet is not set up | `not-set-up` | No |
+
+A run that did not complete gives no verdict file to read, so it never passes. The models refuse an inconsistent
+verdict, and the rule decides only the reason of a run that has a verdict.
+
 ## 🕸️ Code graph
 
 ![graphify graph of this folder](.graphify/graph.svg)
@@ -849,5 +907,13 @@ qa/
 - [UC-F8-01](../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-01-draw-the-personas-from-the-specifications.md),
   [BR-F8-03](../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-03-every-bug-cites-the-specification-it-contradicts.md):
   the draw of the personas and the citations they carry.
+- [UC-F6-09](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-09-fix-a-pull-request-s-simple-comments.md) and
+  [BR-F6-09](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-09-every-fix-goes-through-the-ticket-flow-its-tests-and-the-qa-fleet.md):
+  the fix that goes through the QA fleet, and the verdict rule of the commit run.
+- [UC-F8-03](../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-03-run-the-fleet-against-a-test-environment.md),
+  [UC-F8-04](../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-04-judge-the-results-deterministically.md),
+  [BR-F8-02](../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-02-verdicts-come-from-deterministic-scripts.md) and
+  [BR-F8-04](../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-04-the-fleet-runs-isolated.md): the run against a test environment, its judging by scripts and its isolation.
+- [The repository layout](../../../../docs/specs/03-technical/repository-layout.md): where the modules sit.
 
 <p align="center"><sub>Part of <a href="../../../../README.md">Harness-Scaffold</a>, the generic engine of the SimpleERP ticket harness · Apache-2.0</sub></p>

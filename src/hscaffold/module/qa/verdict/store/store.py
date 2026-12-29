@@ -6,7 +6,11 @@ from logging import Logger, getLogger
 from pathlib import Path
 from typing import ClassVar, Optional
 
+# Third-party imports
+from pydantic import ValidationError
+
 # First-party imports
+from hscaffold.core.exception.base_exceptions import SEInvalidModelException
 from hscaffold.model.module.qa.verdict.verdict import RunVerdict
 from hscaffold.module.qa.verdict.exception import SEVerdictUnwritable
 
@@ -49,6 +53,26 @@ class VerdictStore:
         text = json.dumps(document, sort_keys=True, indent=2, ensure_ascii=False) + "\n"
         self.logger.debug("Dumped the verdict of the run %s.", verdict.run_id)
         return text.encode("utf-8")
+
+    def read(self, folder: Path) -> Optional[RunVerdict]:
+        """Read the verdict file back.
+
+        Args:
+            folder (Path): The run folder.
+
+        Returns:
+            Optional[RunVerdict]: The verdict, or ``None`` when the file is missing, cannot be read or is refused.
+        """
+        try:
+            verdict = RunVerdict.model_validate_json((folder / self.FILE_NAME).read_text(encoding="utf-8"))
+        except FileNotFoundError:
+            self.logger.debug("There is no verdict file to read.")
+            return None
+        except (OSError, UnicodeDecodeError, ValidationError, SEInvalidModelException) as error:
+            self.logger.warning("The verdict file cannot be read: %s.", type(error).__name__)
+            return None
+        self.logger.info("Read the verdict of the run %s.", verdict.run_id)
+        return verdict
 
     def write(self, folder: Path, verdict: RunVerdict) -> Path:
         """Write the verdict file, leaving a file with the same bytes untouched.

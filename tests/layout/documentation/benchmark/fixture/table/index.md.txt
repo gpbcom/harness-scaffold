@@ -1,0 +1,7 @@
+<!-- benchmark:coming-next -->
+
+| Capability | Roadmap ticket |
+| --- | --- |
+| A row written by hand | none |
+
+<!-- /benchmark:coming-next -->

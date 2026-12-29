@@ -158,7 +158,8 @@ class TestResultPage:
 
     @pytest.mark.parametrize("mode", ResultPage.MODES)
     def test_the_text_claims_to_beat_nobody(self, mode: str) -> None:
-        assert re.search(ClaimCheck.PATTERN, self._text(mode), re.IGNORECASE) is None
+        pattern = ClaimCheck(Path(__file__).resolve().parents[4]).pattern()
+        assert re.search(pattern, self._text(mode), re.IGNORECASE) is None
 
     def test_writing_creates_the_folders_and_keeps_utf_8_and_line_feeds(self, tmp_path: Path) -> None:
         target = tmp_path / "docs" / "head-to-head" / "result.md"

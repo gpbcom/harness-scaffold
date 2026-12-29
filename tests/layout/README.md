@@ -12,7 +12,8 @@
   <b>The layout tests</b> prove that the repository is laid out as its specification says: every folder of the layout
   exists with its <code>README.md</code>, every package is a Python package, the licence and the GitHub topics are the
   ones decided, pytest and Ruff are configured as <code>AGENT.md</code> needs, the <b>root README</b> keeps the shape of
-  SimpleERP's (REQ-T11-01), the <b>documentation site</b> builds without a warning, and the <b>user manual</b> runs its
+  SimpleERP's (REQ-T11-01), the <b>documentation site</b> builds without a warning, the <b>published benchmark</b> keeps
+  its data, its charts and its page in step with the head-to-head (REQ-T11-10), and the <b>user manual</b> runs its
   own commands and documents every command and option of <code>hscaffold --help</code>.
 </p>
 
@@ -48,6 +49,7 @@ request on every system CI runs.
 | READMEs in the shape of SimpleERP's, with a README check (criterion 6) | [REQ-T11-01](../../docs/specs/03-technical/t11-documentation/requirements/req-t11-01-readme-in-the-shape-of-simpleerp-s.md) |
 | The logo is provided by the owner, and the tests check its files | [D23](../../docs/specs/06-decisions/distribution/d23-logo-provided-by-the-owner.md) |
 | The user manual: its pages, its console transcripts and its coverage of the help | [REQ-T11-03](../../docs/specs/03-technical/t11-documentation/requirements/req-t11-03-user-manual.md) |
+| The published benchmark: its data, its charts, its page and its claims, checked against the head-to-head result | [REQ-T11-10](../../docs/specs/03-technical/t11-documentation/requirements/req-t11-10-the-published-benchmark.md) |
 
 ## 💼 Business logic
 
@@ -69,6 +71,10 @@ request on every system CI runs.
 - **The manual shows what the program does.** Each command of a `console` block runs on a sample project, and its output
   is the one the page shows, after the volatile parts are masked. Every command and option of `hscaffold --help` appears
   in the manual.
+- **The published benchmark matches its data.** The page and its charts are written from `docs/benchmark/benchmark.yaml`
+  and the head-to-head result, so a stale page, a cell without its source or date, or a line that claims the engine
+  beats a contender the data names fails the test. Every such line of the README and `docs/` is reported, with no
+  result consulted.
 - **The technical pages match the code.** The interface pages of `docs/technical/interfaces/` list the signatures of
   their abstract class, so a change to the class that its page does not follow fails the test, and every page keeps its
   links and its names true.
@@ -99,6 +105,13 @@ flowchart LR
     manual --> help[CommandTree: commands and options of hscaffold --help]
     help --> coverage[TestManualHelpCoverage: each one is in the manual]
     manual --> chapters[TestManualChapters, TestInstallPage, TestManualCredentials, TestManualNavigation]
+    files --> benchmark[documentation/benchmark: docs/benchmark and the head-to-head result]
+    benchmark --> bcheck[BenchmarkCheck: the rules of REQ-T11-10 in order]
+    bcheck --> rules[rule/: evidence, measure, only, fit, link, prose and order]
+    benchmark --> render[render/: BenchmarkPage, BenchmarkTable, BenchmarkChart and the tool sections]
+    benchmark --> content[TestPublishedBenchmark: the content of the page against its data]
+    render --> charts[ScoreGrid, ScoreBar, ScorePalette and LabelLayout: one SVG per chart on a light background]
+    render --> rendered[TestBenchmarkRender: the page rewritten from the data]
 ```
 
 | File | Class | Tests | What it proves |
@@ -118,6 +131,35 @@ flowchart LR
 | [`documentation/technical/test_link.py`](documentation/technical/test_link.py) | `TestTechnicalLinks` | every page of `docs/technical/` | See below |
 | [`documentation/technical/page/test_page.py`](documentation/technical/page/test_page.py) | `TestTechnicalPage` | the reader of one page | The reader of [`page.py`](documentation/technical/page/page.py) returns the title, the headings outside fences, a section, the blocks of a language, a table, the links and the names in backticks, and it reports a broken relative link or repository URL |
 | [`documentation/technical/signature/test_signature.py`](documentation/technical/signature/test_signature.py) | `TestInterfaceSignature` | the signature comparison | See below |
+| [`documentation/benchmark/check.py`](documentation/benchmark/check.py) | `BenchmarkCheck` | `TestBenchmarkCheck` | Lists every problem of the published benchmark, in the order of the prose below: the data, its charts and its page, the claims, the links and the prose |
+| [`documentation/benchmark/test_benchmark.py`](documentation/benchmark/test_benchmark.py) | `TestBenchmarkCheck` | the check, on the clean benchmark and on each broken fixture | The clean benchmark has no problem, and each broken fixture fails its rule once and names its file |
+| [`documentation/benchmark/test_render.py`](documentation/benchmark/test_render.py) | `TestBenchmarkRender` | the rendering, on the clean benchmark | Rendering the same data twice gives the same bytes, and the page is rewritten only when `HSCAFFOLD_BENCHMARK_RENDER=1` is set |
+| [`documentation/benchmark/test_content.py`](documentation/benchmark/test_content.py) | `TestPublishedBenchmark` | the content of the page and its data | The sections of the page come in order, each source was read from 3 December to the page date, the weak points are framed, and the page and its data hold no private framing and no em dash |
+| [`documentation/benchmark/data/`](documentation/benchmark/data/) | `Benchmark`, `Cell`, `Contender`, `Criterion`, `Source` | none (data holders) | The published benchmark as `docs/benchmark/benchmark.yaml` states it: its contenders, its criteria, and each cell with its score, its words and its sources |
+| [`documentation/benchmark/data/section/`](documentation/benchmark/data/section/) | `Combination`, `Context`, `Figure`, `Need`, `Profile` | none (data holders) | The optional sections of the data file as they are read: the tools used together, the contexts, the measured figures, the needs another tool fits better and the profile of each contender but the engine (REQ-T11-10) |
+| [`documentation/benchmark/schema/`](documentation/benchmark/schema/) | `BenchmarkFile` | `TestBenchmarkFile` | Reads and validates `docs/benchmark/benchmark.yaml` (D38 kebab-case keys) |
+| [`documentation/benchmark/schema/field/`](documentation/benchmark/schema/field/) | `YamlFields` | `TestYamlFields` | The checks of the raw YAML values, written once for every reader of the benchmark data |
+| [`documentation/benchmark/schema/section/`](documentation/benchmark/schema/section/) | `BenchmarkSections` | `TestBenchmarkSections` | Reads the optional sections of `docs/benchmark/benchmark.yaml` (D38) |
+| [`documentation/benchmark/result/`](documentation/benchmark/result/) | `HeadToHeadResult` | `TestHeadToHeadResult` | Reads the head-to-head result page back, for the criteria the page compares with it |
+| [`documentation/benchmark/render/table/`](documentation/benchmark/render/table/) | `BenchmarkTable` | `TestBenchmarkTable` | Renders the tables and lists of the page in Markdown |
+| [`documentation/benchmark/render/chart/`](documentation/benchmark/render/chart/) | `BenchmarkChart` | `TestBenchmarkChart` | Renders every chart of the page (the stacked bars and the score grids) as one SVG each, on its own light background |
+| [`documentation/benchmark/render/page/`](documentation/benchmark/render/page/) | `BenchmarkPage` | `TestBenchmarkPage` | Renders the page from the data, among the prose written by hand |
+| [`documentation/benchmark/render/palette/`](documentation/benchmark/render/palette/) | `ScorePalette` | `TestScorePalette` | The colours of every chart, each one readable on its own light background (NFR-ACC-07) |
+| [`documentation/benchmark/render/label/`](documentation/benchmark/render/label/) | `LabelLayout` | `TestLabelLayout` | The estimated box of each SVG label, so that no two labels overlap |
+| [`documentation/benchmark/render/grid/`](documentation/benchmark/render/grid/) | `ScoreGrid` | `TestScoreGrid` | The score grid of one group of criteria, as SVG, with its horizontal wrapped headers |
+| [`documentation/benchmark/render/bar/`](documentation/benchmark/render/bar/) | `ScoreBar` | `TestScoreBar` | One stacked bar per scored tool, sorted by ✅, with every count written, as SVG |
+| [`documentation/benchmark/render/profile/`](documentation/benchmark/render/profile/) | `ToolProfile` | `TestToolProfile` | The section of one tool, in Markdown: what it is good and bad at |
+| [`documentation/benchmark/render/guide/`](documentation/benchmark/render/guide/) | `ToolGuide` | `TestToolGuide` | The guide by context and the combinations of tools, in Markdown |
+| [`documentation/benchmark/render/fit/`](documentation/benchmark/render/fit/) | `FitLines` | `TestFitLines` | The lines of "Where others are a better fit", rendered from the needs |
+| [`documentation/benchmark/render/evidence/`](documentation/benchmark/render/evidence/) | `EvidenceTable` | `TestEvidenceTable` | The figures behind the design, in Markdown |
+| [`documentation/benchmark/rule/order/`](documentation/benchmark/rule/order/) | `ScoreOrder` | `TestScoreOrder` | The order of the score symbols, and the contenders that top a criterion or rank above the engine |
+| [`documentation/benchmark/rule/evidence/`](documentation/benchmark/rule/evidence/) | `CellEvidence` | `TestCellEvidence` | Each cell has its sources and its date, no source is later than the benchmark, and each claimed proof exists |
+| [`documentation/benchmark/rule/measure/`](documentation/benchmark/rule/measure/) | `MeasuredRow` | `TestMeasuredRow` | The rows the head-to-head measures match its result |
+| [`documentation/benchmark/rule/only/`](documentation/benchmark/rule/only/) | `OnlyClaim` | `TestOnlyClaim` | A claim that the engine alone does something is supported by the data |
+| [`documentation/benchmark/rule/fit/`](documentation/benchmark/rule/fit/) | `BetterFit` | `TestBetterFit` | The section "Where others are a better fit" covers each criterion where a contender is better |
+| [`documentation/benchmark/rule/link/`](documentation/benchmark/rule/link/) | `PrivateLink` | `TestPrivateLink` | The page links no file a reader cannot open (D64) |
+| [`documentation/benchmark/rule/prose/`](documentation/benchmark/rule/prose/) | `HandProse` | `TestHandProse` | The prose written by hand has no em dash and no number |
+| [`documentation/benchmark/fixture/`](documentation/benchmark/fixture/) | none (broken fixtures, `*.txt`) | used by the tests above | One clean benchmark and one broken fixture per rule, copied without their `.txt` suffix before a test uses them |
 | [`documentation/manual/page/page.py`](documentation/manual/page/page.py) | `ManualPage` | `TestManualPage` | Reads one manual page: its title, its sections, its console blocks, its links and the specification paths it names |
 | [`documentation/manual/page/test_page.py`](documentation/manual/page/test_page.py) | `TestManualPage` | the reader, on small pages | The reader keeps the title and the sections, skips the fenced blocks and reports a broken link |
 | [`documentation/manual/test_chapter.py`](documentation/manual/test_chapter.py) | `TestManualChapters` | the thirteen pages | Each page starts with a title, links its specification, shows a command with what it prints, and holds no em dash or escape character |
@@ -228,11 +270,12 @@ blocks, and the line each problem names.
   and its `docs_dir` is `docs`;
 - the theme is `material` with the `search` plugin, and the four validation levels (`nav.omitted_files`,
   `nav.not_found`, `links.not_found`, `links.anchors`) are `warn`;
-- the navigation is exactly Home, User manual, Technical documentation and Head-to-head, with `index.md`, the thirteen
+- the navigation is exactly Home, User manual, Technical documentation, Head-to-head and Benchmark, in that order, so it
+  ends with Benchmark, with `index.md`, the thirteen
   manual pages, `technical/index.md` followed by the new technical pages, the four concept pages (architecture, layout,
   configuration and coding rules), the four interface pages and the two guides (`technical/guides/pack.md` and
   `technical/guides/adapter.md`), then every `technical/adapters/*.md` found on disk, and the Head-to-head section, which
-  holds only `head-to-head/result.md`;
+  holds only `head-to-head/result.md`, and the Benchmark section, which holds only `benchmark/index.md`;
 - each navigation page exists and starts with a `# ` title;
 - the Head-to-head result is not excluded by `exclude_docs` (a gitignore pattern of `mkdocs.yml` must not match it), and
   the build holds `head-to-head/result/index.html` but no `head-to-head/index.html`, so the method README stays out of
@@ -260,6 +303,47 @@ session, and `site/conftest.py` builds one for a release version:
 `test_site.py` was changed for the release pipeline: the build reads its copyright from `HSCAFFOLD_SITE_COPYRIGHT`,
 and the test checks that the default is kept. The link check of the built site is tested with the packaging code, in
 [`tests/packaging/site/`](../packaging/site/) (T9.10).
+
+### The published benchmark
+
+`documentation/benchmark/` checks the published benchmark, the page of `docs/benchmark/` that compares the engine with
+the other tools, from its data file `docs/benchmark/benchmark.yaml` and the head-to-head result
+([REQ-T11-10](../../docs/specs/03-technical/t11-documentation/requirements/req-t11-10-the-published-benchmark.md)). The
+page's tables and charts are rendered from that data, and its prose is written by hand.
+
+1. **The rendered blocks and charts.** [`BenchmarkPage`](documentation/benchmark/render/page/page.py) writes the page
+   from the data, its tables from [`BenchmarkTable`](documentation/benchmark/render/table/table.py) and its charts from
+   [`BenchmarkChart`](documentation/benchmark/render/chart/chart.py). Each chart is one SVG file, drawn on its own light
+   background with the colours of [`ScorePalette`](documentation/benchmark/render/palette/palette.py), and the page links
+   each chart once, with no copy for another theme. The score grid of each group of criteria is drawn by
+   [`ScoreGrid`](documentation/benchmark/render/grid/grid.py), with horizontal headers that wrap. The stacked bars of
+   [`ScoreBar`](documentation/benchmark/render/bar/bar.py) are sorted by ✅ and write every count. The text is 14 px or
+   more, and the labels are placed by [`LabelLayout`](documentation/benchmark/render/label/label.py), so that no two
+   overlap and each one keeps its contrast (NFR-ACC-07). While the head-to-head is pending, the page shows no image of
+   its result. The tool sections, the guide, the fits and the evidence are rendered in Markdown by
+   [`ToolProfile`](documentation/benchmark/render/profile/profile.py),
+   [`ToolGuide`](documentation/benchmark/render/guide/guide.py), [`FitLines`](documentation/benchmark/render/fit/fit.py)
+   and [`EvidenceTable`](documentation/benchmark/render/evidence/evidence.py) from the sections of
+   [`data/section/`](documentation/benchmark/data/section/) and [`schema/section/`](documentation/benchmark/schema/section/).
+   A block that the data no longer matches is stale, and the check reports it. The page's headings must be the expected
+   sections, in order. [`test_content.py`](documentation/benchmark/test_content.py) checks the content of the page
+   against its data.
+2. **The order of the problems.** [`BenchmarkCheck`](documentation/benchmark/check.py) reads the data first, and stops
+   there with the schema problem when the file does not validate. Then it lists, in this order: the sources, dates,
+   late sources and proofs of each cell; the measured rows, the stale blocks and the headings; the claims that only the
+   engine does something and the section of the better fits; the links that a reader cannot open; the hand-written prose;
+   and the claims of the other pages: every line of the README and `docs/` that claims the engine beats a contender the
+   data names is reported, with no result consulted. Each problem is prefixed by its rule, so the failing test names it.
+3. **The broken fixtures.** [`fixture/`](documentation/benchmark/fixture/) holds one clean benchmark and one broken
+   fixture per rule. Each broken fixture (`*.txt`, copied without the suffix before a test uses it) fails its rule
+   exactly once and names its file, and the clean benchmark has no problem.
+
+The page is rewritten only on request, so that a normal test run never changes a tracked file. The rendering command is also
+the one that deletes the leftover charts, the old light and dark copies among them, which the renderer no longer writes:
+
+```bash
+HSCAFFOLD_BENCHMARK_RENDER=1 uv run pytest tests/layout/documentation/benchmark/test_render.py
+```
 
 ### The technical documentation
 
@@ -362,6 +446,39 @@ tests/layout/
 │   │       ├── command.py          # TranscriptCommand: one command of a console block
 │   │       ├── test_transcript.py  # TestManualTranscript: the console blocks, on small pages of their own
 │   │       └── transcript.py       # ManualTranscript: reads the console blocks of one page
+│   ├── benchmark/
+│   │   ├── check.py                # BenchmarkCheck: lists the problems of the published benchmark, in order
+│   │   ├── test_benchmark.py       # TestBenchmarkCheck: the check, on the clean benchmark and the broken fixtures
+│   │   ├── test_content.py         # TestPublishedBenchmark: the content of the page against its data
+│   │   ├── test_render.py          # TestBenchmarkRender: the page rewritten from the data, the same bytes twice
+│   │   ├── data/                   # Benchmark, Cell, Contender, Criterion, Source: the data file's facts
+│   │   │   └── section/            # Combination, Context, Figure, Need, Profile: the optional sections
+│   │   ├── schema/
+│   │   │   ├── field/              # YamlFields: the checks of the raw YAML values
+│   │   │   ├── section/            # BenchmarkSections: reads the optional sections of benchmark.yaml
+│   │   │   └── schema.py           # BenchmarkFile: reads and validates benchmark.yaml
+│   │   ├── result/                 # HeadToHeadResult: reads the head-to-head result page
+│   │   ├── render/
+│   │   │   ├── bar/                # ScoreBar: one stacked bar per scored tool, sorted by ✅, as SVG
+│   │   │   ├── chart/              # BenchmarkChart: the bar charts, one SVG per chart
+│   │   │   ├── evidence/           # EvidenceTable: the figures behind the design, in Markdown
+│   │   │   ├── fit/                # FitLines: the lines of "Where others are a better fit"
+│   │   │   ├── grid/               # ScoreGrid: the score grid of one group of criteria, as SVG
+│   │   │   ├── guide/              # ToolGuide: the guide by context and combinations, in Markdown
+│   │   │   ├── label/              # LabelLayout: the boxes of the SVG labels, so that none overlap
+│   │   │   ├── palette/            # ScorePalette: the colours of the charts, on a light background
+│   │   │   ├── page/               # BenchmarkPage: renders the page among its hand-written prose
+│   │   │   ├── profile/            # ToolProfile: the section of one tool, in Markdown
+│   │   │   └── table/              # BenchmarkTable: the tables and lists of the page
+│   │   ├── rule/
+│   │   │   ├── evidence/           # CellEvidence: sources, dates and proofs of each cell
+│   │   │   ├── fit/                # BetterFit: the section of the better fits
+│   │   │   ├── link/               # PrivateLink: links a reader cannot open
+│   │   │   ├── measure/            # MeasuredRow: the measured rows of the page
+│   │   │   ├── only/               # OnlyClaim: the claims that only the engine does something
+│   │   │   ├── order/              # ScoreOrder: the order of the score symbols
+│   │   │   └── prose/              # HandProse: the prose written by hand
+│   │   └── fixture/                # One clean benchmark and one broken fixture per rule
 │   └── technical/
 │       ├── test_architecture.py    # TestTechnicalPages: the architecture, layout, configuration and coding rules pages
 │       ├── test_interface.py       # TestInterfacePages: the interface pages against their abstract classes
@@ -379,6 +496,7 @@ tests/layout/
 ```bash
 uv run pytest tests/layout -n 2
 uv run pytest tests/layout/documentation/readme -n 2
+uv run pytest tests/layout/documentation/benchmark -n 2
 ```
 
 The README check is `uv run pytest tests/layout/documentation/readme -q`. It is quiet when the README is clean, and

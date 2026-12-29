@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc" width="1134" height="500" viewBox="0 0 1134 500" font-family="sans-serif">
+<title id="title">How many of the 32 criteria counted each scored tool scores ✅, 🔌, 🟡 or ❌, as one stacked bar per tool, the bars sorted by their ✅.</title>
+<desc id="desc">Harness-Scaffold: ✅ 17 · 🔌 0 · 🟡 11 · ❌ 0 · 28 of 32 compared. GSD Core: ✅ 14 · 🔌 0 · 🟡 8 · ❌ 1 · 23 of 32 compared. Kiro: ✅ 13 · 🔌 0 · 🟡 9 · ❌ 0 · 22 of 32 compared. BMAD Method: ✅ 11 · 🔌 2 · 🟡 10 · ❌ 1 · 24 of 32 compared. Claude Code: ✅ 10 · 🔌 1 · 🟡 6 · ❌ 7 · 24 of 32 compared. Spec Kit: ✅ 8 · 🔌 6 · 🟡 10 · ❌ 0 · 24 of 32 compared. Superpowers: ✅ 5 · 🔌 0 · 🟡 13 · ❌ 7 · 25 of 32 compared. OpenSpec: ✅ 5 · 🔌 0 · 🟡 11 · ❌ 9 · 25 of 32 compared. Ruflo: ✅ 3 · 🔌 4 · 🟡 8 · ❌ 6 · 21 of 32 compared. Task Master: ✅ 3 · 🔌 0 · 🟡 16 · ❌ 5 · 24 of 32 compared.</desc>
+<rect x="0.5" y="0.5" width="1133" height="499" rx="6" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+<rect x="12.00" y="12.00" width="24.00" height="24.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="48.00" y="28.40" text-anchor="start" font-size="16" fill="#1f2328">✅ Deterministic or native</text>
+<rect x="321.60" y="12.00" width="24.00" height="24.00" fill="#a9c9f5" stroke="#1f5fa8"/>
+<text x="357.60" y="28.40" text-anchor="start" font-size="16" fill="#1f2328">🔌 Through an extension</text>
+<rect x="602.40" y="12.00" width="24.00" height="24.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="638.40" y="28.40" text-anchor="start" font-size="16" fill="#1f2328">🟡 Prompt-only or partial</text>
+<rect x="902.40" y="12.00" width="24.00" height="24.00" fill="#eea097" stroke="#b3261e"/>
+<text x="938.40" y="28.40" text-anchor="start" font-size="16" fill="#1f2328">❌ None</text>
+<text x="12.00" y="70.40" text-anchor="start" font-size="16" fill="#1f2328">Harness-Scaffold</text>
+<rect x="178.00" y="54.00" width="255.00" height="24.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="305.50" y="70.40" text-anchor="middle" font-size="16" fill="#1f2328">17</text>
+<rect x="433.00" y="54.00" width="165.00" height="24.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="515.50" y="70.40" text-anchor="middle" font-size="16" fill="#1f2328">11</text>
+<text x="670.00" y="70.40" text-anchor="start" font-size="16" fill="#1f2328">✅ 17 · 🔌 0 · 🟡 11 · ❌ 0 · 28 of 32 compared</text>
+<text x="12.00" y="104.40" text-anchor="start" font-size="16" fill="#1f2328">GSD</text>
+<text x="12.00" y="124.40" text-anchor="start" font-size="16" fill="#1f2328">Core</text>
+<rect x="178.00" y="98.00" width="210.00" height="24.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="283.00" y="114.40" text-anchor="middle" font-size="16" fill="#1f2328">14</text>
+<rect x="388.00" y="98.00" width="120.00" height="24.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="448.00" y="114.40" text-anchor="middle" font-size="16" fill="#1f2328">8</text>
+<rect x="508.00" y="98.00" width="15.00" height="24.00" fill="#eea097" stroke="#b3261e"/>
+<text x="670.00" y="114.40" text-anchor="start" font-size="16" fill="#1f2328">✅ 14 · 🔌 0 · 🟡 8 · ❌ 1 · 23 of 32 compared</text>
+<text x="12.00" y="158.40" text-anchor="start" font-size="16" fill="#1f2328">Kiro</text>
+<rect x="178.00" y="142.00" width="195.00" height="24.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="275.50" y="158.40" text-anchor="middle" font-size="16" fill="#1f2328">13</text>
+<rect x="373.00" y="142.00" width="135.00" height="24.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="440.50" y="158.40" text-anchor="middle" font-size="16" fill="#1f2328">9</text>
+<text x="670.00" y="158.40" text-anchor="start" font-size="16" fill="#1f2328">✅ 13 · 🔌 0 · 🟡 9 · ❌ 0 · 22 of 32 compared</text>
+<text x="12.00" y="192.40" text-anchor="start" font-size="16" fill="#1f2328">BMAD</text>
+<text x="12.00" y="212.40" text-anchor="start" font-size="16" fill="#1f2328">Method</text>
+<rect x="178.00" y="186.00" width="165.00" height="24.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="260.50" y="202.40" text-anchor="middle" font-size="16" fill="#1f2328">11</text>
+<rect x="343.00" y="186.00" width="30.00" height="24.00" fill="#a9c9f5" stroke="#1f5fa8"/>
+<text x="358.00" y="202.40" text-anchor="middle" font-size="16" fill="#1f2328">2</text>
+<rect x="373.00" y="186.00" width="150.00" height="24.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="448.00" y="202.40" text-anchor="middle" font-size="16" fill="#1f2328">10</text>
+<rect x="523.00" y="186.00" width="15.00" height="24.00" fill="#eea097" stroke="#b3261e"/>
+<text x="670.00" y="202.40" text-anchor="start" font-size="16" fill="#1f2328">✅ 11 · 🔌 2 · 🟡 10 · ❌ 1 · 24 of 32 compared</text>
+<text x="12.00" y="244.40" text-anchor="start" font-size="16" fill="#1f2328">Claude</text>
+<text x="12.00" y="264.40" text-anchor="start" font-size="16" fill="#1f2328">Code</text>
+<rect x="178.00" y="238.00" width="150.00" height="24.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="253.00" y="254.40" text-anchor="middle" font-size="16" fill="#1f2328">10</text>
+<rect x="328.00" y="238.00" width="15.00" height="24.00" fill="#a9c9f5" stroke="#1f5fa8"/>
+<rect x="343.00" y="238.00" width="90.00" height="24.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="388.00" y="254.40" text-anchor="middle" font-size="16" fill="#1f2328">6</text>
+<rect x="433.00" y="238.00" width="105.00" height="24.00" fill="#eea097" stroke="#b3261e"/>
+<text x="485.50" y="254.40" text-anchor="middle" font-size="16" fill="#1f2328">7</text>
+<text x="670.00" y="254.40" text-anchor="start" font-size="16" fill="#1f2328">✅ 10 · 🔌 1 · 🟡 6 · ❌ 7 · 24 of 32 compared</text>
+<text x="12.00" y="296.40" text-anchor="start" font-size="16" fill="#1f2328">Spec</text>
+<text x="12.00" y="316.40" text-anchor="start" font-size="16" fill="#1f2328">Kit</text>
+<rect x="178.00" y="290.00" width="120.00" height="24.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="238.00" y="306.40" text-anchor="middle" font-size="16" fill="#1f2328">8</text>
+<rect x="298.00" y="290.00" width="90.00" height="24.00" fill="#a9c9f5" stroke="#1f5fa8"/>
+<text x="343.00" y="306.40" text-anchor="middle" font-size="16" fill="#1f2328">6</text>
+<rect x="388.00" y="290.00" width="150.00" height="24.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="463.00" y="306.40" text-anchor="middle" font-size="16" fill="#1f2328">10</text>
+<text x="670.00" y="306.40" text-anchor="start" font-size="16" fill="#1f2328">✅ 8 · 🔌 6 · 🟡 10 · ❌ 0 · 24 of 32 compared</text>
+<text x="12.00" y="350.40" text-anchor="start" font-size="16" fill="#1f2328">Superpowers</text>
+<rect x="178.00" y="334.00" width="75.00" height="24.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="215.50" y="350.40" text-anchor="middle" font-size="16" fill="#1f2328">5</text>
+<rect x="253.00" y="334.00" width="195.00" height="24.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="350.50" y="350.40" text-anchor="middle" font-size="16" fill="#1f2328">13</text>
+<rect x="448.00" y="334.00" width="105.00" height="24.00" fill="#eea097" stroke="#b3261e"/>
+<text x="500.50" y="350.40" text-anchor="middle" font-size="16" fill="#1f2328">7</text>
+<text x="670.00" y="350.40" text-anchor="start" font-size="16" fill="#1f2328">✅ 5 · 🔌 0 · 🟡 13 · ❌ 7 · 25 of 32 compared</text>
+<text x="12.00" y="386.40" text-anchor="start" font-size="16" fill="#1f2328">OpenSpec</text>
+<rect x="178.00" y="370.00" width="75.00" height="24.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="215.50" y="386.40" text-anchor="middle" font-size="16" fill="#1f2328">5</text>
+<rect x="253.00" y="370.00" width="165.00" height="24.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="335.50" y="386.40" text-anchor="middle" font-size="16" fill="#1f2328">11</text>
+<rect x="418.00" y="370.00" width="135.00" height="24.00" fill="#eea097" stroke="#b3261e"/>
+<text x="485.50" y="386.40" text-anchor="middle" font-size="16" fill="#1f2328">9</text>
+<text x="670.00" y="386.40" text-anchor="start" font-size="16" fill="#1f2328">✅ 5 · 🔌 0 · 🟡 11 · ❌ 9 · 25 of 32 compared</text>
+<text x="12.00" y="422.40" text-anchor="start" font-size="16" fill="#1f2328">Ruflo</text>
+<rect x="178.00" y="406.00" width="45.00" height="24.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="200.50" y="422.40" text-anchor="middle" font-size="16" fill="#1f2328">3</text>
+<rect x="223.00" y="406.00" width="60.00" height="24.00" fill="#a9c9f5" stroke="#1f5fa8"/>
+<text x="253.00" y="422.40" text-anchor="middle" font-size="16" fill="#1f2328">4</text>
+<rect x="283.00" y="406.00" width="120.00" height="24.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="343.00" y="422.40" text-anchor="middle" font-size="16" fill="#1f2328">8</text>
+<rect x="403.00" y="406.00" width="90.00" height="24.00" fill="#eea097" stroke="#b3261e"/>
+<text x="448.00" y="422.40" text-anchor="middle" font-size="16" fill="#1f2328">6</text>
+<text x="670.00" y="422.40" text-anchor="start" font-size="16" fill="#1f2328">✅ 3 · 🔌 4 · 🟡 8 · ❌ 6 · 21 of 32 compared</text>
+<text x="12.00" y="456.40" text-anchor="start" font-size="16" fill="#1f2328">Task</text>
+<text x="12.00" y="476.40" text-anchor="start" font-size="16" fill="#1f2328">Master</text>
+<rect x="178.00" y="450.00" width="45.00" height="24.00" fill="#b4e2b4" stroke="#2e7d32"/>
+<text x="200.50" y="466.40" text-anchor="middle" font-size="16" fill="#1f2328">3</text>
+<rect x="223.00" y="450.00" width="240.00" height="24.00" fill="#fee59e" stroke="#8a5a00"/>
+<text x="343.00" y="466.40" text-anchor="middle" font-size="16" fill="#1f2328">16</text>
+<rect x="463.00" y="450.00" width="75.00" height="24.00" fill="#eea097" stroke="#b3261e"/>
+<text x="500.50" y="466.40" text-anchor="middle" font-size="16" fill="#1f2328">5</text>
+<text x="670.00" y="466.40" text-anchor="start" font-size="16" fill="#1f2328">✅ 3 · 🔌 0 · 🟡 16 · ❌ 5 · 24 of 32 compared</text>
+</svg>

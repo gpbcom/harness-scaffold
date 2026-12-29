@@ -24,6 +24,7 @@ One file per decision.
 | 📜 | D56 | [The engine's data and templates in one conf folder](d56-the-engine-s-data-and-templates-in-one-conf-folder.md) | ✅ |
 | 📜 | D59 | [One path for every one-off agent call](d59-one-path-for-every-one-off-agent-call.md) | ✅ |
 | 📜 | D63 | [The bootstrap harness's improvements become the engine's](d63-the-bootstrap-harness-s-improvements-become-the-engine-s.md) | ✅ |
+| 📜 | D66 | [A model's field is never a dictionary](d66-a-model-s-field-is-never-a-dictionary.md) | ✅ |
 
 ---
 

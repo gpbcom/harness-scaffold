@@ -24,6 +24,7 @@ One page per item.
 | 📌 | REQ-T01-12 | [Pack kinds for skills, hooks and MCP servers](req-t01-12-pack-kinds-for-skills-hooks-and-mcp-servers.md) | 🔄 |
 | 📌 | REQ-T01-13 | [A company level, by source](req-t01-13-a-company-level-by-source.md) | 🔄 |
 | 📌 | REQ-T01-14 | [A personal level for the method, on one's own tickets](req-t01-14-a-personal-level-for-the-method-on-one-s-own-tickets.md) | 🔄 |
+| 📌 | REQ-T01-15 | [No field of a Pydantic model is a dictionary](req-t01-15-no-field-of-a-pydantic-model-is-a-dictionary.md) | 🔄 |
 
 ---
 

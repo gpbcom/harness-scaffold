@@ -124,4 +124,4 @@ of the table and the rows built are proposed by Claude from the rules, the lesso
 
 ---
 
-⬅️ [D59 One path for every one-off agent call](d59-one-path-for-every-one-off-agent-call.md) · ⬆️ [Up](README.md)
+⬅️ [D59 One path for every one-off agent call](d59-one-path-for-every-one-off-agent-call.md) · ⬆️ [Up](README.md) · ➡️ [D66 A model's field is never a dictionary](d66-a-model-s-field-is-never-a-dictionary.md)

@@ -51,13 +51,15 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
     holding a `Dockerfile` in the layout of D576, both found while the services move, `backend/shared/<lib>`,
     `backend/models`, `frontend/<app>`, `frontend/portals/<portal>`, `frontend/packages/<pkg>`, `plugins/<plugin>`,
     `sdk`, `infra/<x>`, `packs/<x>`, `tests/<x>`, `.claude`, `.github`, `docs`), or the bare name of a service or front
-    end the graph names (`customers` for `backend/customers`); an area the layout does not know locks
-    everything (`*`). An area the graph writes as a list of paths is locked as written, no wider (D48): a folder
-    overlaps the paths below it, and **a file at the repository root named in an area (`README.md`, `mkdocs.yml`)
-    locks that file only**, so `mkdocs.yml, docs/index.md` and `docs/manual/` share no area. **The area of a file of `erp_models` is the areas of the packages that import it**: a plan
-    file under `backend/models/src/erp_models/` adds to the ticket's areas those of its importers, as
-    `backend/models/importers.yaml` lists them (D576); a module the map does not list yet adds none, the ticket's
-    own areas from the graph covering it;
+    end the graph names (`customers` for `backend/customers`); an area the layout does not know locks everything (`*`).
+    An area the graph writes as a list of paths is locked as written, no wider (D48): a folder overlaps the paths below
+    it, and **a file at the repository root named in an area (`README.md`, `mkdocs.yml`) locks that file only**, so
+    `mkdocs.yml, docs/index.md` and `docs/manual/` share no area. **An area that names a mergeable file makes no area
+    lock** (`app.yaml`, `pyproject.toml`, a README): the file lock alone judges it, so it holds a ticket only when a
+    plan shares it while a prerequisite is not merged. A folder area and `*` still lock. **The area of a file of
+    `erp_models` is the areas of the packages that import it**: a plan file under `backend/models/src/erp_models/` adds
+    to the ticket's areas those of its importers, as `backend/models/importers.yaml` lists them (D576); a module the map
+    does not list yet adds none, the ticket's own areas from the graph covering it;
   - no open ticket, nor a ticket committed on `feature/tickets` and not merged yet, changes a file of this ticket's
     plan (the `files` of the tasks in the json block of `PLAN.md`, or a file under a folder listed there), such as
     `uv.lock`, `pnpm-lock.yaml` or a page of `docs/technical/` that no area covers: **file lock**, named with each
@@ -249,6 +251,8 @@ offered nor waited past), `tests/harness/tickets/file_lock/test_tickets_file_loc
 (a model module locks the areas of its importers, a derived file, a graph and `uv.lock` hold no plan),
 `tests/harness/tickets/start_rule/test_start_rule_precise_areas.py` (a list of paths is locked as written, a root file
 locks that file only, a word or a root folder outside the layout still locks every area),
+`tests/harness/tickets/start_rule/test_start_rule_shared_areas.py` (two areas overlap as written, an area that is a
+mergeable file locks neither `check` nor `next`, a shared folder area still does),
 `tests/harness/tickets/file_lock/test_tickets_file_lock_mergeable.py` (a ticket that shares only mergeable files starts,
 any other shared file or a prerequisite not merged still holds it),
 `tests/harness/ticket_tree/own_home/test_ticket_tree_own_home.py` (the second ticket's own worktree, the link to its

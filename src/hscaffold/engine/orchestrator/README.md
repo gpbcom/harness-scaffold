@@ -419,6 +419,60 @@ as in `sh -c "git push"`, is checked the same way. `check(command)` records a `G
 secret. This is a check of the engine, not a prompt
 ([REQ-T08-04](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)).
 
+### The throwaway areas
+
+A one-off agent call works in a throwaway area, so that a read-only agent cannot change the project. `ScratchChoice`
+([`choice.py`](worktree/scratch/choice/choice.py)) gives each call the area its kind's tools call for:
+
+- **`EmptyFolder`** ([`empty.py`](worktree/scratch/empty/empty.py)) for a kind with no tools: an empty folder, made
+  and locked for the call.
+- **`ThrowawayWorktree`** ([`tree.py`](worktree/scratch/tree/tree.py)) for a read-only call in a Git checkout: a
+  detached worktree at the checkout's `HEAD`, with its uncommitted work copied in.
+- **`UnisolatedFolder`** ([`unisolated.py`](worktree/scratch/unisolated/unisolated.py)) for a read-only call outside
+  Git: the project folder itself, checked by digests. A `WARNING` is logged when Git cannot run at all, so the call is
+  not isolated.
+
+Every area is built by `ScratchChoice`, never prepared by it. The caller then runs three coroutines of the area
+(`ScratchSpace`, [`scratch.py`](worktree/scratch/scratch.py)): `prepare` makes the area, `verify` refuses any change
+made to it, and `dispose` removes it. `dispose` is safe after a failed or partial `prepare`, and safe to call twice.
+
+```mermaid
+flowchart TD
+    choice[ScratchChoice: the area of the kind] --> prep[prepare: make the area and hold its lock]
+    prep --> agent[The agent runs in the area]
+    agent -- fails --> dispose[dispose: remove the area, free the lock]
+    agent -- ends --> verify[verify: compare the area with its base]
+    verify -- changed --> refused[SEAgentWriteRefused: names the first path and the count]
+    verify -- unchanged --> dispose
+    refused --> dispose
+```
+
+[`ScratchHome`](worktree/scratch/home/home.py) places the areas as `scratch-<pid>-<hex>` in `.<checkout name>-hscaffold/`,
+beside the main checkout. It uses [`WorktreeFolder`](worktree/worktree.py) with the reserved ticket name `scratch`, so
+the areas never mix with the worktrees of a ticket. Each area holds one operating system file lock, taken before its
+folder is made. The system drops a lock when its holder dies, even when killed, so `sweep()` removes the areas whose
+lock is free, which are the leftovers of a killed command, and the lock files whose folder is missing, then prunes Git.
+An area whose lock another holder keeps is never touched.
+
+`verify` runs `git add -A` in the worktree, then lists the paths that differ from the base tree, ignored files included
+(`git diff --cached` against the base tree, with `git ls-files --others --ignored --exclude-standard`). Any path listed
+raises `SEAgentWriteRefused`, which names the first path and the count. Nothing is copied back to the project, so the
+person checks the tools of the agent.
+
+[`FolderDigest`](worktree/scratch/digest/digest.py) takes a digest of every file of one folder, before and after a
+run, and lists the paths that changed between them. It moved here from the inference step of the adoption module,
+which still uses it until T9.21 removes that use.
+
+| Member | What it does |
+| --- | --- |
+| `ScratchChoice.for_no_tools(project)` | Returns an `EmptyFolder` for a kind with no tools |
+| `ScratchChoice.for_read_only(project, folder)` | Coroutine. Returns a `ThrowawayWorktree` in a Git checkout, else an `UnisolatedFolder`, which logs a `WARNING` when Git cannot run |
+| `ScratchSpace.prepare()`, `verify()`, `dispose()` | The three coroutines of an area, each described above |
+| `ScratchHome.path`, `new_task()`, `entry_path(task)`, `lock_path(task)` | The folder of the areas, a new name `<pid>-<hex>`, and the paths of an area and of its lock |
+| `ScratchHome.hold(task)`, `free(task, lock)` | Takes the lock of an area before its folder is made, and releases and deletes it, removing the folder of the areas when it is empty |
+| `ScratchHome.sweep()` | Coroutine. Removes the leftover areas whose lock is free, and the orphan lock files, then prunes, returning the number of areas removed |
+| `FolderDigest.snapshot()`, `changed(before, after)` | The digest of each file of the folder, and the sorted paths that differ between two snapshots |
+
 ### The hand-offs
 
 [`HandoffFile`](worktree/handoff/handoff.py) keeps the hand-offs of a ticket in the shared Git directory, at
@@ -580,6 +634,7 @@ exit code is `1`, except the graph's, which is `2`.
 | `SEHandoffError` | Base. `SEHandoffCommittedError`: the worktree's `HEAD` moved from its start commit. `SEHandoffMissingError`: no record exists for the task. `SEHandoffUnreadableError`: the record cannot be read, is not UTF-8, or is not a valid hand-off |
 | `SEWorkflowPackError` | Base of the workflow packs, in `pack/exception/workflow_pack_errors.py`. `SEWorkflowPackMissing`: there is no pack of the name asked for. `SEWorkflowPackUnreadable`: a pack's file or the `app.yaml` section cannot be read, or is not YAML. `SEWorkflowPackStepKindUnknown`: a step names a kind the registry lacks. `SEWorkflowPackInvalid`: the data fails the schema, or names another pack. `SEWorkflowPackEngineExcluded`: the pack's engine range excludes the running engine. `SEWorkflowPackStepUnperformed`: a kind of the pack has no performer when the run starts |
 | `SEWorkflowPackCheckError` | Base of the checks of a workflow pack, in `pack/check/exception/workflow_pack_check_errors.py`. `SEWorkflowPackCheckNotNeutral`: the pack names a provider, an AI coding tool or a model, at the first word found, with its line. `SEWorkflowPackCheckHeadlessMissing`: the pack needs a headless mode that the tool lacks |
+| `SEScratchError` | Base of the throwaway areas, in `worktree/scratch/exception/scratch_errors.py`. `SEAgentWriteRefused`: a read-only agent changed its area, with the changed paths. `SEScratchFolderOutsideError`: the folder named for the agent resolves outside the project. `SEScratchUnavailableError`: the area cannot be made, its lock cannot be taken, Git cannot compare it, or it is verified before it is prepared |
 
 ## 🕸️ Code graph
 
@@ -661,6 +716,15 @@ orchestrator/
     ├── keep/keep.py                   # WorktreeKeep: marks the worktrees kept after a run
     ├── ownership/ownership.py         # FileOwnership: the one reading of the files globs of a plan
     ├── work/work.py                   # WorktreeWork: what a worker changed, for the brief of its retry
+    ├── scratch/
+    │   ├── scratch.py                 # ScratchSpace: the abstract area, prepare, verify and dispose
+    │   ├── choice/choice.py           # ScratchChoice: the area of a one-off call, by its kind's tools
+    │   ├── empty/empty.py             # EmptyFolder: the empty folder of a kind with no tools
+    │   ├── tree/tree.py               # ThrowawayWorktree: a detached worktree in a Git checkout
+    │   ├── unisolated/unisolated.py   # UnisolatedFolder: the project folder itself, checked by digests
+    │   ├── home/home.py               # ScratchHome: the folder of the areas, their locks and the sweep
+    │   ├── digest/digest.py           # FolderDigest: the digest of every file of a folder
+    │   └── exception/scratch_errors.py          # SEScratchError and its three subclasses
     └── handoff/
         ├── handoff.py                 # HandoffFile: save, load, remove and integrate the hand-offs
         └── exception/handoff_errors.py          # SEHandoffError and its three subclasses

@@ -653,8 +653,8 @@ flowchart TD
 2. **Brief.** `InferenceBrief` ([`inference/brief/brief.py`](inference/brief/brief.py)) writes the prompt: the task, the
    languages, the rules already stated so that the agent does not repeat them, the shape of the answer, the patterns of
    the secret files it must not read, and the order to change no file. The prompt holds no file content.
-3. **Digest.** `FolderDigest` ([`inference/digest/digest.py`](inference/digest/digest.py)) takes a digest of every file of
-   the project before the run.
+3. **Digest.** `FolderDigest` ([`digest.py`](../../engine/orchestrator/worktree/scratch/digest/digest.py), of the
+   orchestrator) takes a digest of every file of the project before the run.
 4. **Run.** `ConventionInference` ([`inference/inference/inference.py`](inference/inference/inference.py)) builds the
    request with the `timeout-s` setting (1800 s by default), and `AgentRunFactory` builds the run through the adapter,
    which runs the agent in headless mode.
@@ -813,7 +813,6 @@ adoption/
 ├── inference/            # The inference of the code conventions by a read-only agent (T7.05)
 │   ├── answer/           # InferenceAnswerReader: reads the conventions of the agent's answer
 │   ├── brief/            # InferenceBrief: writes the prompt, which holds no file content
-│   ├── digest/           # FolderDigest: the digest of each file, taken before and after the run
 │   ├── evidence/         # EvidenceCheck: keeps the conventions whose evidence lines exist
 │   ├── exception/        # inference_errors.py: SEInferenceError and its subclasses
 │   ├── inference/        # ConventionInference: runs the agent, retries an unstructured answer once

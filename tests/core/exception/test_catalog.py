@@ -52,6 +52,8 @@ class TestExceptionCatalog:
             return exception_class(["K01"], self.CAUSE, self.ACTION)  # type: ignore[call-arg, arg-type]
         if next(iter(parameters)) == "changed":
             return exception_class(["app.py"], self.CAUSE, self.ACTION)  # type: ignore[call-arg, arg-type]
+        if next(iter(parameters)) == "paths":
+            return exception_class(["app.py"], self.CAUSE, self.ACTION)  # type: ignore[call-arg, arg-type]
         if "pack_id" in parameters:
             return exception_class("fake", self.CAUSE, self.ACTION)  # type: ignore[call-arg]
         return exception_class(self.CAUSE, self.ACTION)

@@ -1,5 +1,3 @@
-"""The digest of a folder, which shows whether a run changed it (BR-F2-06)."""
-
 from __future__ import annotations
 
 # Standard library imports

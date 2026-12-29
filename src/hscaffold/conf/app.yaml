@@ -8456,3 +8456,18 @@ mcp:
         additionalProperties: false
       output-model: Diagnostic
       untrusted: ["checks.*.subject", "checks.*.detail"]
+
+# The retry policies of the calls, by family and name (REQ-T01-09, D59).
+call-retry:
+  agent.default:
+    attempts: 2
+    wait-s: 0.0
+    factor: 1.0
+    wait-s-max: 0.0
+    retried: [SEAdapterOutputUnreadable, SEAgentOutputUnreadable]
+  http.default:
+    attempts: 4
+    wait-s: 1.0
+    factor: 1.0
+    wait-s-max: 60.0
+    retried: [SEGitHostRateLimitedError, SEProjectToolRateLimitedError]

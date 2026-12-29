@@ -1,5 +1,5 @@
 {
-  "about": "Ticket graph of the Harness-Scaffold roadmap, read by the bootstrap harness (D34): tickets.py, board.py and roadmap_gantt.py. deps: the tickets that build what a ticket uses, its real prerequisites (D48, amending the reading of D33); a sprint groups tickets for reading only. The start rule still keeps two tickets apart when they share an area or a file, but a mergeable file (D52), and holds a later phase while an earlier done phase lacks its efficiency report (TKT-30). area: the Where column of the phase pages, the narrowest folders and files a ticket changes. size: S, M or L, an estimate to correct when a ticket is planned; every ticket written before 2026-12-29 is M. Real prerequisites written on 2026-12-11; the P9 epics E9.4 to E9.9 and T9.70 added on 2026-12-29 (D59 to D65).",
+  "about": "Ticket graph of the Harness-Scaffold roadmap, read by the bootstrap harness (D34): tickets.py, board.py and roadmap_gantt.py. deps: the tickets that build what a ticket uses, its real prerequisites (D48, amending the reading of D33); a sprint groups tickets for reading only. The start rule still keeps two tickets apart when they share an area or a file, but a mergeable file (D52), and holds a later phase while an earlier done phase lacks its efficiency report (TKT-30). area: the Where column of the phase pages, the narrowest folders and files a ticket changes. size: S, M or L, an estimate to correct when a ticket is planned; every ticket written before 2026-12-29 is M. Real prerequisites written on 2026-12-11; the P9 epics E9.4 to E9.9 and T9.70 added on 2026-12-29 (D59 to D65), and T9.71 the same day (D66).",
   "hours": {
     "agent": {
       "S": 0.28,
@@ -2490,12 +2490,36 @@
         "T9.66",
         "T9.67",
         "T9.68",
-        "T9.69"
+        "T9.69",
+        "T9.71"
       ],
       "external": [],
       "area": "CHANGELOG.md, docs/releases/, docs/head-to-head/",
       "size": "M",
       "sprint": "S34"
+    },
+    "T9.71": {
+      "deps": [
+        "T9.16",
+        "T9.17",
+        "T9.18",
+        "T9.31",
+        "T9.34",
+        "T9.35",
+        "T9.36",
+        "T9.38",
+        "T9.40",
+        "T9.41",
+        "T9.42",
+        "T9.53",
+        "T9.58",
+        "T9.64",
+        "T9.65"
+      ],
+      "external": [],
+      "area": "src/hscaffold/model/core/config/language/config.py, src/hscaffold/model/core/config/orchestrator/config.py, src/hscaffold/model/core/config/spec/config.py, src/hscaffold/model/core/packaging/marketplace/catalogue/catalogue.py, src/hscaffold/model/engine/managed/override/report.py, src/hscaffold/model/engine/orchestrator/fix/routing/routing.py, src/hscaffold/model/engine/orchestrator/limit/credit/policy/policy.py, src/hscaffold/model/engine/orchestrator/worktree/integration/result/result.py, src/hscaffold/model/extension/adapter/ai/headless/command/command.py, src/hscaffold/model/extension/adapter/ai/run/output/output.py, src/hscaffold/model/extension/adapter/pm/notion/database/database.py, src/hscaffold/model/extension/adapter/pm/notion/page/page.py, src/hscaffold/model/extension/catalog/provider/provider.py, src/hscaffold/model/extension/pack/ci/step/step.py, src/hscaffold/model/extension/pack/description/description.py, src/hscaffold/model/module/adoption/importer/map/map.py, src/hscaffold/model/module/adoption/install/rendering/rendering.py, src/hscaffold/model/module/adoption/report/count/count.py, src/hscaffold/model/module/board/issue/report/report.py, src/hscaffold/model/module/lifecycle/doctor/diagnostic/diagnostic.py, src/hscaffold/model/module/mcp/, src/hscaffold/model/module/qa/release/manifest/manifest.py, src/hscaffold/model/module/qa/scenario/answer/rule/rule.py, src/hscaffold/model/module/qa/verdict/model.py, src/hscaffold/model/module/qa/verdict/verdict.py, src/hscaffold/model/module/rule/efficiency/ticket/ticket.py, src/hscaffold/model/module/rule/registry/registry.py, src/hscaffold/model/module/setup/interview/fragment/topic/topic.py, src/hscaffold/model/module/setup/interview/panel/brief/brief.py, src/hscaffold/model/module/setup/summary/summary.py, src/hscaffold/model/module/spec/change/proposal/proposal.py, src/hscaffold/model/module/spec/contradiction/vocabulary/vocabulary.py, src/hscaffold/model/module/ticket/timing/call/call.py, src/hscaffold/model/module/ticket/timing/total/total.py, tests/model/core/config/language/test_config.py, tests/model/core/config/orchestrator/test_config.py, tests/model/core/config/spec/test_config.py, tests/model/core/packaging/marketplace/catalogue/test_catalogue.py, tests/model/engine/managed/override/test_report.py, tests/model/engine/orchestrator/fix/routing/test_routing.py, tests/model/engine/orchestrator/limit/credit/policy/test_policy.py, tests/model/engine/orchestrator/worktree/integration/result/test_result.py, tests/model/extension/adapter/ai/headless/command/test_command.py, tests/model/extension/adapter/ai/run/output/test_output.py, tests/model/extension/adapter/pm/notion/database/test_database.py, tests/model/extension/adapter/pm/notion/page/test_page.py, tests/model/extension/catalog/provider/test_provider.py, tests/model/extension/pack/ci/step/test_step.py, tests/model/extension/pack/description/test_description.py, tests/model/module/adoption/importer/map/test_map.py, tests/model/module/adoption/install/rendering/test_rendering.py, tests/model/module/adoption/report/count/test_count.py, tests/model/module/board/issue/report/test_report.py, tests/model/module/lifecycle/doctor/diagnostic/test_diagnostic.py, tests/model/module/mcp/, tests/model/module/qa/release/manifest/test_manifest.py, tests/model/module/qa/scenario/answer/rule/test_rule.py, tests/model/module/qa/verdict/test_model.py, tests/model/module/qa/verdict/test_verdict.py, tests/model/module/rule/efficiency/ticket/test_ticket.py, tests/model/module/rule/registry/test_registry.py, tests/model/module/setup/interview/fragment/topic/test_topic.py, tests/model/module/setup/interview/panel/brief/test_brief.py, tests/model/module/setup/summary/test_summary.py, tests/model/module/spec/change/proposal/test_proposal.py, tests/model/module/spec/contradiction/vocabulary/test_vocabulary.py, tests/model/module/ticket/timing/call/test_call.py, tests/model/module/ticket/timing/total/test_total.py, tests/convention/scanner/field/, tests/convention/fixtures/model-dict-field/, tests/convention/README.md, AGENT.md",
+      "size": "L",
+      "sprint": "S27"
     },
     "T10.01": {
       "deps": [

@@ -45,4 +45,4 @@ None.
 
 ---
 
-⬅️ [REQ-T01-13 A company level, by source](req-t01-13-a-company-level-by-source.md) · ⬆️ [Up](README.md)
+⬅️ [REQ-T01-13 A company level, by source](req-t01-13-a-company-level-by-source.md) · ⬆️ [Up](README.md) · ➡️ [REQ-T01-15 No field of a Pydantic model is a dictionary](req-t01-15-no-field-of-a-pydantic-model-is-a-dictionary.md)

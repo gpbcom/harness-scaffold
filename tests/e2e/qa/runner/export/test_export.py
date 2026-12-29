@@ -3,6 +3,7 @@ from __future__ import annotations
 import hashlib
 import os
 import stat
+import sys
 from pathlib import Path
 from typing import Iterator, List
 
@@ -95,7 +96,7 @@ class TestSpecExport:
             assert stat.S_IMODE(path.stat().st_mode) == 0o444
         for path in [target, *(item for item in target.rglob("*") if item.is_dir())]:
             assert stat.S_IMODE(path.stat().st_mode) == 0o555
-        if os.geteuid() != 0:
+        if sys.platform != "win32" and os.geteuid() != 0:
             assert not os.access(files[0], os.W_OK)
 
     @pytest.mark.parametrize("name", ["handler.py", "handler.PY", "handler.Py", "handler.ts", "handler.js"])

@@ -33,6 +33,19 @@ class TestEnums:
         assert AgentKind.DOC_WRITER.value == "doc-writer"
         assert AgentKind.RUNNER.value == "runner"
 
+    def test_the_role_kinds_have_their_values(self) -> None:
+        assert AgentKind.SCREEN_DRAWER.value == "screen-drawer"
+        assert AgentKind.MOCKUP_DRAWER.value == "mockup-drawer"
+        assert AgentKind.SPEC_WRITER.value == "spec-writer"
+        assert AgentKind.SPEC_REVIEWER.value == "spec-reviewer"
+        assert AgentKind.SPEC_JUDGE.value == "spec-judge"
+        assert AgentKind.DATA_MODELLER.value == "data-modeller"
+        assert AgentKind.INTERVIEWER.value == "interviewer"
+        assert AgentKind.PERSONA_WRITER.value == "persona-writer"
+        assert AgentKind.SCENARIO_WRITER.value == "scenario-writer"
+        assert AgentKind.QA_TRIAGER.value == "qa-triager"
+        assert AgentKind.CONVENTION_ANALYST.value == "convention-analyst"
+
     def test_the_statuses_have_their_values(self) -> None:
         assert AgentStatus.DONE.value == "done"
         assert AgentStatus.BLOCKED.value == "blocked"
@@ -53,6 +66,17 @@ class TestEnums:
             "scribe",
             "verifier",
             "runner",
+            "screen-drawer",
+            "mockup-drawer",
+            "spec-writer",
+            "spec-reviewer",
+            "spec-judge",
+            "data-modeller",
+            "interviewer",
+            "persona-writer",
+            "scenario-writer",
+            "qa-triager",
+            "convention-analyst",
         ]
         assert [status.value for status in AgentStatus] == ["done", "blocked", "failed"]
         assert [tier.value for tier in AgentTier] == ["strong", "mid", "light"]

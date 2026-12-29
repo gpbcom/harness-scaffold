@@ -126,6 +126,7 @@ asks, and a word is changed in `app.yaml`, not in Python. A check that finds a f
 or rewrites, as [D47](../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md) requires.
 
 The `head-to-head` section is data for the benchmark only: the engine's behaviour does not change with it, as [D47](../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md) requires. The maintainer may add criteria rows to its `criteria` list, and each row is read as it stands, with no change to the engine.
+| `agent-kinds` | The tier, the tools and the time limit of each agent kind, one entry per kind under `kinds`: `tier`, `tools` and `timeout-s`. The engine reads it, and a kind's run takes them from it (REQ-T06-21, BR-F5-10) | [`engine/orchestrator/run/agent/request.py`](../engine/orchestrator/run/agent/request.py) and [`model/engine/orchestrator/run/agent/kind/catalog/catalog.py`](../model/engine/orchestrator/run/agent/kind/catalog/catalog.py) |
 | `untrusted-briefs` | The brief templates that take text from outside the engine (an issue body, a tracker comment, a captured page, a tool's result), one entry per template path under `templates:`, each with the list of its untrusted fields. A field is a text that the brief wraps in an `<untrusted source="...">` block, and that the agent reads as data and never as an instruction ([REQ-T08-09](../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-09-untrusted-content-is-data.md)) | [`engine/brief/render/render.py`](../engine/brief/render/render.py) and [`engine/brief/check/check.py`](../engine/brief/check/check.py) |
 | `qa-runner` | The settings of the isolated QA runner, one key each (see below) | [`module/qa/runner/settings/settings.py`](../module/qa/runner/settings/settings.py) |
 The `qa-runner` section is read by `RunnerSettingsSection`, which validates it into `RunnerSettings`. Its keys are:
@@ -147,6 +148,32 @@ The isolation controls are not configurable ([BR-F8-04](../../../docs/specs/02-f
 A missing section is refused by name, with the file and the keys asked for: the reader raises `SEAppConfigSectionMissing`,
 and a file that cannot be read or parsed raises `SEAppConfigUnreadable`
 ([`core/config/`](../core/config/README.md)).
+
+### The agent kinds
+
+The `agent-kinds` section of [`app.yaml`](app.yaml) gives the tier, the tools and the time limit of each agent kind of the
+engine, under one key, `kinds`, a mapping from each kind to its entry. Every kind has exactly one entry, and each entry
+has three keys:
+
+| Key | Holds |
+| --- | --- |
+| `tier` | The capability tier of the runs: `strong`, `mid` or `light`. Each adapter maps a tier to its own model |
+| `tools` | The tools of the runs: `none`, `read-only` (read and search only) or `editing` (read, search, edit, write and shell) |
+| `timeout-s` | The time limit of a run, in seconds, at least 1 |
+
+Ten kinds are read-only, so that a reader cannot change a file: the planner, the reviewer, the efficiency analyst, the
+ticket writer, the screen drawer, the mockup drawer, the spec reviewer, the persona writer, the QA triager and the
+convention analyst. The four names of [D59](../../../docs/specs/06-decisions/technical/d59-one-path-for-every-one-off-agent-call.md) are
+among them, and the ticket writer and the efficiency analyst are read-only too ([BR-F5-10](../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md)).
+A new kind is added here, and it is routable through `orchestrator.routing` as
+[REQ-T06-21](../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-21-one-agent-kind-per-role-with-its-tier-tools-and-routing.md)
+asks.
+
+The section is validated by [`AgentKindCatalog`](../model/engine/orchestrator/run/agent/kind/catalog/catalog.py), which
+refuses a value that is not a mapping, a key that is no agent kind and an agent kind with no entry, and by
+[`AgentKindEntry`](../model/engine/orchestrator/run/agent/kind/entry/entry.py) for each entry. The engine reads it once,
+through [`AgentRunRequestBuilder`](../engine/orchestrator/run/agent/request.py), which raises
+`SEAgentKindCatalogUnreadable` when the section cannot be read or is invalid.
 
 ### The workflow packs
 

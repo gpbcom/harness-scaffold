@@ -188,6 +188,38 @@ class TestWorkflowStep:
         assert "'deploy'" in message
         assert all(kind.value in message for kind in StepKind)
 
+    @pytest.mark.parametrize(
+        "value",
+        [
+            "screen-drawer",
+            "mockup-drawer",
+            "spec-writer",
+            "spec-reviewer",
+            "spec-judge",
+            "data-modeller",
+            "interviewer",
+            "persona-writer",
+            "scenario-writer",
+            "qa-triager",
+            "convention-analyst",
+        ],
+    )
+    def test_a_step_names_a_role_kind_like_any_kind(self, value: str) -> None:
+        step = WorkflowStep.model_validate(
+            {
+                "name": "draft",
+                "kind": "run-agent",
+                "agent-kind": value,
+                "tier": "mid",
+                "reasoning": "high",
+                "max-turns": 12,
+            }
+        )
+        assert step.agent_kind is AgentKind(value)
+        assert step.tier is AgentTier.MID
+        assert step.reasoning is ReasoningLevel.HIGH
+        assert step.max_turns == 12
+
     @pytest.mark.parametrize("kind", [kind for kind in StepKind if kind is not StepKind.RUN_AGENT])
     def test_a_step_that_runs_no_agent_needs_only_a_name_and_a_kind(self, kind: StepKind) -> None:
         step = WorkflowStep.model_validate(

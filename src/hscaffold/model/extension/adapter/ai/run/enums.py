@@ -9,16 +9,27 @@ class AgentKind(StrEnum):
     """Kind of agent a run is for, which fixes its tier and its tools.
 
     Attributes:
+        CONVENTION_ANALYST: Infers the code conventions.
+        DATA_MODELLER: Drafts the data model.
         DOC_WRITER: Writes the documents beside the code.
         EFFICIENCY_ANALYST: Analyses the efficiency of a phase.
         EXPLAINER: Writes the explanation of a ticket.
         FRONTEND_IMPLEMENTER: Implements front-end tasks.
         IMPLEMENTER: Implements code tasks.
         INTEGRATOR: Integrates the hand-offs of the tasks.
+        INTERVIEWER: Facilitates the requirements interview.
+        MOCKUP_DRAWER: Draws a mock-up.
+        PERSONA_WRITER: Writes the QA personas.
         PLANNER: Plans a ticket.
+        QA_TRIAGER: Triages a QA verdict.
         REVIEWER: Reviews a ticket.
         RUNNER: Runs fixed commands.
+        SCENARIO_WRITER: Compiles the QA scenarios.
+        SCREEN_DRAWER: Draws the specification of a screen.
         SCRIBE: Writes mechanical records.
+        SPEC_JUDGE: Judges two statements or two pages.
+        SPEC_REVIEWER: Reviews the specification pages of a topic.
+        SPEC_WRITER: Writes the specification pages of a topic.
         TEST_WRITER: Writes the tests first.
         TICKET_WRITER: Writes a ticket.
         VERIFIER: Verifies a result.
@@ -37,6 +48,17 @@ class AgentKind(StrEnum):
     SCRIBE = "scribe"
     VERIFIER = "verifier"
     RUNNER = "runner"
+    SCREEN_DRAWER = "screen-drawer"
+    MOCKUP_DRAWER = "mockup-drawer"
+    SPEC_WRITER = "spec-writer"
+    SPEC_REVIEWER = "spec-reviewer"
+    SPEC_JUDGE = "spec-judge"
+    DATA_MODELLER = "data-modeller"
+    INTERVIEWER = "interviewer"
+    PERSONA_WRITER = "persona-writer"
+    SCENARIO_WRITER = "scenario-writer"
+    QA_TRIAGER = "qa-triager"
+    CONVENTION_ANALYST = "convention-analyst"
 
 
 @unique

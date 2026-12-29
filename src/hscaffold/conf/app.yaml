@@ -7500,6 +7500,34 @@ adapter:
             repository-only: false
             scopes: [project, global]
 
+# The agent kinds: the tier, the tools and the time limit of each kind (REQ-T06-21, BR-F5-10).
+agent-kinds:
+  kinds:
+    planner: {tier: strong, tools: read-only, timeout-s: 1800}
+    reviewer: {tier: strong, tools: read-only, timeout-s: 1800}
+    efficiency-analyst: {tier: strong, tools: read-only, timeout-s: 3600}
+    implementer: {tier: mid, tools: editing, timeout-s: 3600}
+    test-writer: {tier: mid, tools: editing, timeout-s: 3600}
+    frontend-implementer: {tier: mid, tools: editing, timeout-s: 3600}
+    integrator: {tier: mid, tools: editing, timeout-s: 3600}
+    ticket-writer: {tier: mid, tools: read-only, timeout-s: 1800}
+    explainer: {tier: mid, tools: editing, timeout-s: 3600}
+    doc-writer: {tier: light, tools: editing, timeout-s: 3600}
+    scribe: {tier: light, tools: editing, timeout-s: 3600}
+    verifier: {tier: light, tools: editing, timeout-s: 3600}
+    runner: {tier: light, tools: editing, timeout-s: 3600}
+    screen-drawer: {tier: mid, tools: read-only, timeout-s: 1800}
+    mockup-drawer: {tier: mid, tools: read-only, timeout-s: 1800}
+    spec-writer: {tier: light, tools: editing, timeout-s: 1800}
+    spec-reviewer: {tier: strong, tools: read-only, timeout-s: 1800}
+    spec-judge: {tier: light, tools: none, timeout-s: 300}
+    data-modeller: {tier: mid, tools: none, timeout-s: 600}
+    interviewer: {tier: mid, tools: none, timeout-s: 600}
+    persona-writer: {tier: mid, tools: read-only, timeout-s: 1800}
+    scenario-writer: {tier: mid, tools: none, timeout-s: 1800}
+    qa-triager: {tier: mid, tools: read-only, timeout-s: 1800}
+    convention-analyst: {tier: mid, tools: read-only, timeout-s: 1800}
+
 interview-briefs:
   roles:
     analyst: >-

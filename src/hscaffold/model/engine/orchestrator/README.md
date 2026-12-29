@@ -44,6 +44,7 @@ rule asks. It imports only `hscaffold.model` and `hscaffold.core.exception`, and
 
 | Folder | Entity | Holds |
 | --- | --- | --- |
+| [`run/agent/kind/`](run/agent/kind/enums.py) | `AgentKindEntry`, `AgentKindCatalog`, with `AgentToolSet` in [`run/agent/kind/enums.py`](run/agent/kind/enums.py) | The tier, the tools and the time limit of each agent kind, as the `agent-kinds` section of `app.yaml` gives them (REQ-T06-21), with their own exceptions |
 | [`routing/route/`](routing/route/route.py) | `AgentRoute` | The tool one agent kind of a run is routed to: its kind and the name of its tool, with its own exceptions |
 | [`run/graph/task/`](run/graph/task/task.py) | `PlanTask`, with `AgentRole` in [`run/graph/enums.py`](run/graph/enums.py) | One task of a plan's graph: its id, its agent, its dependencies, its files, its brief and how it is accepted. `AgentRole` is `code`, `tests` or `other` |
 | [`run/command/result/`](run/command/result/result.py) | `FixedCommandResult`, with `FixedCommandStatus` in [`run/command/enums.py`](run/command/enums.py) | The evidence of one fixed command: its argument list, its exit code and its output. Its status is `done` for the code 0, else `failed` |
@@ -68,6 +69,7 @@ The enum `GitAction` is in [`worktree/refusal/enums.py`](worktree/refusal/enums.
 | Workers hand off uncommitted patches from their own worktrees | [BR-F5-04](../../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-04-workers-hand-off-uncommitted-patches-from-their-own-worktrees.md) |
 | A file is owned by one task per wave | [BR-F5-03](../../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-03-a-file-is-owned-by-one-task-per-wave.md) |
 | Running a ticket in waves | [UC-F5-04](../../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md) |
+| The tier, the tools and the time limit of each agent kind, and the routing of a kind to a tool | [REQ-T06-21](../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-21-one-agent-kind-per-role-with-its-tier-tools-and-routing.md), [BR-F5-10](../../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md) |
 | The layer rule of the models | [D37](../../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md) |
 | The keys of the files are kebab-case | [D38](../../../../../docs/specs/06-decisions/technical/d38-kebab-case-data-names.md) |
 
@@ -253,6 +255,24 @@ Each model has a base that derives from `SEInvalidModelException` and one subcla
 | `SEAgentRouteInvalidKind` | The rule is broken: Must be one of the agent kind values. |
 | `SEAgentRouteInvalidTool` | The rule is broken: Must be a non-empty string. |
 
+[`run/agent/kind/entry/exception/agent_kind_entry_exceptions.py`](run/agent/kind/entry/exception/agent_kind_entry_exceptions.py):
+
+| Exception | Raised when |
+| --- | --- |
+| `SEInvalidAgentKindEntryException` | An invalid AgentKindEntry is provided. |
+| `SEAgentKindEntryInvalidTier` | The rule is broken: Must be one of the values of AgentTier. |
+| `SEAgentKindEntryInvalidTimeout` | The rule is broken: Must be an integer of at least 1. |
+| `SEAgentKindEntryInvalidTools` | The rule is broken: Must be one of the values of AgentToolSet. |
+
+[`run/agent/kind/catalog/exception/agent_kind_catalog_exceptions.py`](run/agent/kind/catalog/exception/agent_kind_catalog_exceptions.py):
+
+| Exception | Raised when |
+| --- | --- |
+| `SEInvalidAgentKindCatalogException` | An invalid AgentKindCatalog is provided. |
+| `SEAgentKindCatalogInvalidKinds` | The rule is broken: Must be a mapping from each agent kind to its entry. |
+| `SEAgentKindCatalogMissingKind` | The rule is broken: Must be one entry for each agent kind. |
+| `SEAgentKindCatalogUnknownKind` | The rule is broken: Must be one of the agent kind values. |
+
 [`run/command/result/exception/fixed_command_result_exceptions.py`](run/command/result/exception/fixed_command_result_exceptions.py):
 
 | Exception | Raised when |
@@ -350,7 +370,8 @@ orchestrator/
 │   └── routing/                       # FixRouting: the blockers of one fix round per owner, with exception/
 ├── run/
 │   ├── agent/
-│   │   └── enums.py                   # AgentEndCause: no-answer, out-of-context, turn-limit
+│   │   ├── enums.py                   # AgentEndCause: no-answer, out-of-context, turn-limit
+│   │   └── kind/                      # AgentToolSet (enums.py), AgentKindEntry (entry/) and AgentKindCatalog (catalog/), with their exception/ folders (REQ-T06-21)
 │   ├── command/
 │   │   ├── enums.py                   # FixedCommandStatus: done, failed
 │   │   └── result/                    # FixedCommandResult and its exception

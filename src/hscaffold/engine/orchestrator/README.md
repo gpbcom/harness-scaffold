@@ -58,7 +58,7 @@ run of the machine, through files in the user's folder, so that runs of several 
 | Delivers | Specification |
 | --- | --- |
 | A task graph validated and split into waves, one file owned by one task per wave, tests first | [REQ-T06-01](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-01-task-graph-run-in-waves-with-file-ownership.md), [BR-F5-02](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-02-tests-come-first.md), [BR-F5-03](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-03-a-file-is-owned-by-one-task-per-wave.md) |
-| Agents started through the headless mode of an AI coding tool, each kind on its tier | [REQ-T06-02](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-02-agents-started-through-the-ai-coding-tool-adapter.md), [I-T06-01](../../../../docs/specs/03-technical/t06-orchestrator/interfaces/i-t06-01-agent-run-contract.md), [BR-F5-10](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md) |
+| Agents started through the headless mode of an AI coding tool, each kind on its tier, its tools and its time limit | [REQ-T06-21](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-21-one-agent-kind-per-role-with-its-tier-tools-and-routing.md), [REQ-T06-02](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-02-agents-started-through-the-ai-coding-tool-adapter.md), [I-T06-01](../../../../docs/specs/03-technical/t06-orchestrator/interfaces/i-t06-01-agent-run-contract.md), [BR-F5-10](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md) |
 | Fixed commands run by the engine, their exit code deciding | [REQ-T06-03](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-03-fixed-commands-run-by-the-engine-their-exit-code-deciding.md) |
 | A worktree per worker, uncommitted hand-offs, and the Git actions of a person refused | [REQ-T06-04](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-04-worktrees-and-hand-offs.md), [BR-F5-04](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-04-workers-hand-off-uncommitted-patches-from-their-own-worktrees.md), [E-F5-04](../../../../docs/specs/02-functional/f05-tickets/data/e-f5-04-hand-off.md), [REQ-T08-04](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md) |
 | A journal of the run, and a resume that skips what is integrated | [REQ-T06-05](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-05-journal-and-resume.md), [E-F5-03](../../../../docs/specs/02-functional/f05-tickets/data/e-f5-03-run-journal.md), [UC-F5-11](../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-11-resume-a-stopped-run.md) |
@@ -98,7 +98,7 @@ The rest of the engine enforces these rules:
 | A hand-off that changes a file its task does not own is refused, a conflict stops the wave and names the owner | A file has one owner per wave, and the conflict goes to the task that can fix it | [BR-F5-03](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-03-a-file-is-owned-by-one-task-per-wave.md) |
 | A run started again skips the integrated tasks, and a changed plan is not resumed | A killed run does not redo its finished work, and an unapproved plan never runs | [UC-F5-11](../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-11-resume-a-stopped-run.md), [BR-F5-01](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-01-nothing-is-built-before-a-person-approves-the-plan.md) |
 | No agent starts when the CPU or the memory is at its limit, or the agents at once are at their maximum | The machine is never saturated | [BR-F5-09](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-09-the-machine-is-never-saturated.md) |
-| Each agent kind runs on its tier, and a planner or a reviewer only reads | The strongest model is spent where it matters, and a reader cannot change a file | [BR-F5-10](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md) |
+| Each agent kind runs on its tier, and a planner or a reviewer only reads | The strongest model is spent where it matters, and a reader cannot change a file | [REQ-T06-21](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-21-one-agent-kind-per-role-with-its-tier-tools-and-routing.md), [BR-F5-10](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md) |
 | A workflow pack cannot remove the plan's approval, the person's code review, the commit rule, the start rule, the credit check or the project's checks: the schema cannot express it | [BR-F5-12](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-12-no-workflow-pack-removes-the-person-s-controls.md) |
 | Routing changes no configuration, pack or request: a routed kind keeps its tier, its tools and its controls | A tool is chosen per kind without weakening any control | [REQ-T06-16](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-16-agent-kinds-routed-to-several-ai-coding-tools.md), [BR-F5-12](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-12-no-workflow-pack-removes-the-person-s-controls.md) |
 | A kind routed to a tool that is not installed, or has no headless mode, does not start | The run stops before any agent is started on a tool that cannot run it | [REQ-T06-16](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-16-agent-kinds-routed-to-several-ai-coding-tools.md) |
@@ -224,13 +224,22 @@ asks, about what a plan seems to miss ([E-F5-02, plan and task](../../../../docs
 
 ### The request of an agent run
 
-[`AgentRunRequestBuilder`](run/agent/request.py) turns a task into an `AgentRequest`. `tier_for(kind)` returns the tier
-of the agent kind ([BR-F5-10](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md)):
-`strong` for the planner, the reviewer and the efficiency analyst, `mid` for the implementer, the test writer, the
-front-end implementer, the integrator, the ticket writer and the explainer, and `light` for the doc writer, the scribe,
-the verifier and the runner. `tools_for(kind)` returns a new list: read and search for the planner and the reviewer,
-which never change a file, and read, search, edit, write and shell for every other kind. `build(task_id, kind, prompt,
-worktree, timeout_s)` assembles the request, and logs the kind and the tier, never the prompt.
+[`AgentRunRequestBuilder`](run/agent/request.py) turns a task into an `AgentRequest`. It reads the tier, the tools and the
+time limit of each agent kind from the `agent-kinds` section of `app.yaml` ([the agent kinds](../../conf/README.md#the-agent-kinds)),
+once, through `kind_catalog()`, which validates the section as an
+[`AgentKindCatalog`](../../model/engine/orchestrator/run/agent/kind/catalog/catalog.py) and raises
+`SEAgentKindCatalogUnreadable` when it cannot be read or is invalid. `tier_for(kind)` returns the tier of the agent kind
+([BR-F5-10](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md)),
+`tools_for(kind)` returns a new list of the tools of the kind's tool set, `none`, `read-only` or `editing`, and
+`timeout_for(kind)` returns its time limit in seconds. `read_only_kinds()` lists the kinds whose tool set is `read-only`,
+which never change a file: the planner, the reviewer, the efficiency analyst, the ticket writer, the screen drawer, the
+mockup drawer, the spec reviewer, the persona writer, the QA triager and the convention analyst. The four of
+[D59](../../../../docs/specs/06-decisions/technical/d59-one-path-for-every-one-off-agent-call.md)). Every kind is
+routable through `orchestrator.routing`, and a kind that is not routed runs on the first tool of `ai-tools`, as
+[REQ-T06-16](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-16-agent-kinds-routed-to-several-ai-coding-tools.md)
+and [D47](../../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md) keep
+([REQ-T06-21](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-21-one-agent-kind-per-role-with-its-tier-tools-and-routing.md)).
+`build(task_id, kind, prompt, worktree, timeout_s)` assembles the request, and logs the kind and the tier, never the prompt.
 
 ### The routing of the agent kinds
 
@@ -692,7 +701,7 @@ orchestrator/
 ├── run/
 │   ├── agent/
 │   │   ├── agent.py                   # AgentRun: one agent through an AI coding tool, an AsyncRunnable
-│   │   ├── request.py                 # AgentRunRequestBuilder: tier, tools and request of a task
+│   │   ├── request.py                 # AgentRunRequestBuilder: tier, tools, time limit and request of a task, from the agent kinds of app.yaml
 │   │   ├── ending/ending.py           # AgentEnding: the cause of an ending without its result
 │   │   ├── retry/retry.py             # AgentRetry: one more run when an ending has no result (REQ-T06-11)
 │   │   ├── factory/factory.py         # AgentRunFactory
@@ -824,6 +833,8 @@ files rather than mocks.
 
 - [t06-orchestrator](../../../../docs/specs/03-technical/t06-orchestrator/README.md): the capability this folder builds.
 - [REQ-T06-09, one credit check shared by every session](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-09-one-credit-check-shared-by-every-session.md).
+- [REQ-T06-21, one agent kind per role, with its tier, tools and routing](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-21-one-agent-kind-per-role-with-its-tier-tools-and-routing.md).
+- [BR-F5-10, each agent kind runs on its tier](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md).
 - [REQ-T06-16, agent kinds routed to several AI coding tools](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-16-agent-kinds-routed-to-several-ai-coding-tools.md). Its `orchestrator.routing` key is Proposed.
 - [D47, V2 keeps today's behaviour and asks when in doubt](../../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md): with no routing, every kind runs on the first tool, as today.
 - [D41, one credit check shared by every session](../../../../docs/specs/06-decisions/technical/d41-one-credit-check-shared-by-every-session.md).

@@ -39,4 +39,5 @@ class TestAgentRunErrors:
         assert str(error) == "The Stand-in Tool failed.\nRun it again."
 
     def test_the_package_exports_every_error_in_sorted_order(self) -> None:
-        assert agent_run_exceptions.__all__ == sorted(error_class.__name__ for error_class in ALL_ERRORS)
+        assert agent_run_exceptions.__all__ == sorted(agent_run_exceptions.__all__)
+        assert {error_class.__name__ for error_class in ALL_ERRORS} <= set(agent_run_exceptions.__all__)

@@ -134,9 +134,9 @@ The values of the levels are the catalogue's, as the owner confirms them.
 
 | Tier | Codex model | Used by |
 | --- | --- | --- |
-| Strong | `gpt-5-codex` | `planner`, `reviewer`, `efficiency-analyst` |
-| Mid | `gpt-5` | `implementer`, `test-writer`, `frontend-implementer`, `integrator`, `ticket-writer`, `explainer` |
-| Light | `gpt-5-codex-mini` | `doc-writer`, `scribe`, `verifier`, `runner` |
+| Strong | `gpt-5-codex` | `planner`, `reviewer`, `efficiency-analyst`, `spec-reviewer` |
+| Mid | `gpt-5` | `implementer`, `test-writer`, `frontend-implementer`, `integrator`, `ticket-writer`, `explainer`, `screen-drawer`, `mockup-drawer`, `data-modeller`, `interviewer`, `persona-writer`, `scenario-writer`, `qa-triager`, `convention-analyst` |
+| Light | `gpt-5-codex-mini` | `doc-writer`, `scribe`, `verifier`, `runner`, `spec-writer`, `spec-judge` |
 
 | Sandbox | When | Writes |
 | --- | --- | --- |
@@ -221,6 +221,8 @@ The 13 agents, with the `model` each template names (the `openai` catalogue give
 | Strong | `gpt-5-codex` | `planner`, `reviewer`, `efficiency-analyst` |
 | Mid | `gpt-5` | `implementer`, `test-writer`, `frontend-implementer`, `integrator`, `ticket-writer`, `explainer` |
 | Light | `gpt-5-codex-mini` | `doc-writer`, `scribe`, `verifier`, `runner` |
+
+The tiers of the agent kinds come from the `agent-kinds` section of [`app.yaml`](../../../../conf/app.yaml), which names the tier of each kind. A headless run takes its kind's tier from there, but no agent definition is rendered for the other 11 kinds: the engine starts them headless with their brief ([REQ-T06-21](../../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-21-one-agent-kind-per-role-with-its-tier-tools-and-routing.md)).
 
 The model names are written in the templates, and the catalogue is read for a headless run: changing a tier in
 The `openai` entry does not rewrite the agent files.

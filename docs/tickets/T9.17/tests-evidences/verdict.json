@@ -1,0 +1,78 @@
+{
+ "ticket": "T9.17",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T9.17/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check --force-exclude src/hscaffold/engine/orchestrator/run/agent/exception/__init__.py src/hscaffold/engine/orchestrator/run/agent/exception/agent_kind_errors.py src/hscaffold/engine/orchestrator/run/agent/request.py src/hscaffold/model/engine/orchestrator/run/agent/kind/__init__.py src/hscaffold/model/engine/orchestrator/run/agent/kind/catalog/__init__.py src/hscaffold/model/engine/orchestrator/run/agent/kind/catalog/catalog.py src/hscaffold/model/engine/orchestrator/run/agent/kind/catalog/exception/__init__.py src/hscaffold/model/engine/orchestrator/run/agent/kind/catalog/exception/agent_kind_catalog_exceptions.py src/hscaffold/model/engine/orchestrator/run/agent/kind/entry/__init__.py src/hscaffold/model/engine/orchestrator/run/agent/kind/entry/entry.py src/hscaffold/model/engine/orchestrator/run/agent/kind/entry/exception/__init__.py src/hscaffold/model/engine/orchestrator/run/agent/kind/entry/exception/agent_kind_entry_exceptions.py src/hscaffold/model/engine/orchestrator/run/agent/kind/enums.py src/hscaffold/model/extension/adapter/ai/run/enums.py tests/engine/orchestrator/pack/default/test_parity.py tests/engine/orchestrator/routing/test_kind.py tests/engine/orchestrator/run/agent/exception/test_agent_kind_errors.py tests/engine/orchestrator/run/agent/exception/test_agent_run_errors.py tests/engine/orchestrator/run/agent/test_request.py tests/model/engine/orchestrator/pack/step/test_step.py tests/model/engine/orchestrator/run/agent/kind/catalog/test_catalog.py tests/model/engine/orchestrator/run/agent/kind/entry/test_entry.py tests/model/engine/orchestrator/run/agent/kind/test_enums.py tests/model/extension/adapter/ai/run/test_enums.py docs/tickets/T9.17/EXPLAIN.md docs/tickets/T9.17/IMPLEMENTATION.md docs/tickets/T9.17/PLAN.md docs/tickets/T9.17/PROGRESS.md docs/tickets/T9.17/REVIEW.md docs/tickets/T9.17/TICKET.md docs/tickets/T9.17/tests-evidences/planner-facts.md src/hscaffold/conf/README.md src/hscaffold/engine/orchestrator/README.md src/hscaffold/extension/adapter/ai/claude/README.md src/hscaffold/extension/adapter/ai/codex/README.md src/hscaffold/model/README.md src/hscaffold/model/engine/orchestrator/README.md",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.17/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/engine/orchestrator/run/agent/exception/__init__.py src/hscaffold/engine/orchestrator/run/agent/exception/agent_kind_errors.py src/hscaffold/engine/orchestrator/run/agent/request.py src/hscaffold/model/engine/orchestrator/run/agent/kind/__init__.py src/hscaffold/model/engine/orchestrator/run/agent/kind/catalog/__init__.py src/hscaffold/model/engine/orchestrator/run/agent/kind/catalog/catalog.py src/hscaffold/model/engine/orchestrator/run/agent/kind/catalog/exception/__init__.py src/hscaffold/model/engine/orchestrator/run/agent/kind/catalog/exception/agent_kind_catalog_exceptions.py src/hscaffold/model/engine/orchestrator/run/agent/kind/entry/__init__.py src/hscaffold/model/engine/orchestrator/run/agent/kind/entry/entry.py src/hscaffold/model/engine/orchestrator/run/agent/kind/entry/exception/__init__.py src/hscaffold/model/engine/orchestrator/run/agent/kind/entry/exception/agent_kind_entry_exceptions.py src/hscaffold/model/engine/orchestrator/run/agent/kind/enums.py src/hscaffold/model/extension/adapter/ai/run/enums.py tests/engine/orchestrator/pack/default/test_parity.py tests/engine/orchestrator/routing/test_kind.py tests/engine/orchestrator/run/agent/exception/test_agent_kind_errors.py tests/engine/orchestrator/run/agent/exception/test_agent_run_errors.py tests/engine/orchestrator/run/agent/test_request.py tests/model/engine/orchestrator/pack/step/test_step.py tests/model/engine/orchestrator/run/agent/kind/catalog/test_catalog.py tests/model/engine/orchestrator/run/agent/kind/entry/test_entry.py tests/model/engine/orchestrator/run/agent/kind/test_enums.py tests/model/extension/adapter/ai/run/test_enums.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.17/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.17/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-1821672-T9.17-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.17/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T9.17/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T9.17",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.17/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T9.17",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.17/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

@@ -202,7 +202,7 @@ In [`enums.py`](extension/adapter/ai/run/enums.py).
 
 | Enum | Values | What it is |
 | --- | --- | --- |
-| `AgentKind` | `planner`, `reviewer`, `efficiency-analyst`, `implementer`, `test-writer`, `frontend-implementer`, `integrator`, `ticket-writer`, `explainer`, `doc-writer`, `scribe`, `verifier`, `runner` | Kind of agent a run is for, which fixes its tier and its tools. |
+| `AgentKind` | `planner`, `reviewer`, `efficiency-analyst`, `implementer`, `test-writer`, `frontend-implementer`, `integrator`, `ticket-writer`, `explainer`, `doc-writer`, `scribe`, `verifier`, `runner`, `screen-drawer`, `mockup-drawer`, `spec-writer`, `spec-reviewer`, `spec-judge`, `data-modeller`, `interviewer`, `persona-writer`, `scenario-writer`, `qa-triager`, `convention-analyst` | Kind of agent a run is for, which fixes its tier, its tools and its time limit ([REQ-T06-21](../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-21-one-agent-kind-per-role-with-its-tier-tools-and-routing.md)). |
 | `AgentStatus` | `done`, `blocked`, `failed` | Status an agent run ends with. |
 | `AgentTier` | `strong`, `mid`, `light` | Capability tier an agent run is asked for, mapped to a model by each adapter. |
 | `AgentTool` | `read`, `search`, `edit`, `write`, `shell` | Generic tool an agent run may be allowed to use, mapped to each AI tool's own names by its adapter. |
@@ -349,6 +349,36 @@ Constants: `REPOSITORY_ONLY_KINDS` = `frozenset({FileKind.RULE, FileKind.HOOK, F
 Checked across fields: A kind that belongs to one repository never goes to the global scope.
 
 Exceptions, in [`scope_spec_exceptions.py`](extension/adapter/ai/scope/spec/exception/scope_spec_exceptions.py): base `SEInvalidScopeSpecException`; one per invalid field: `SEScopeSpecInvalidKinds` (`kinds`), `SEScopeSpecInvalidName` (`name`), `SEScopeSpecInvalidRoot` (`root`). Also: `SEScopeSpecRepositoryOnlyKind`, raised when a global scope holds a kind that belongs to one repository.
+
+### Agent kinds
+
+`engine/orchestrator/run/agent/kind/`
+
+The tools and the entry of each agent kind, which the [`AgentRunRequestBuilder`](../engine/orchestrator/run/agent/request.py)
+reads from the `agent-kinds` section of [`app.yaml`](../conf/README.md#the-agent-kinds)
+([REQ-T06-21](../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-21-one-agent-kind-per-role-with-its-tier-tools-and-routing.md),
+[BR-F5-10](../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md)).
+
+#### Enums
+
+In [`enums.py`](engine/orchestrator/run/agent/kind/enums.py).
+
+| Enum | Values | What it is |
+| --- | --- | --- |
+| `AgentToolSet` | `none`, `read-only`, `editing` | The set of tools an agent kind is given: no tool, the tools that read and search, or the tools that also edit, write and run a shell. |
+
+#### Models
+
+| Model | Field | Type | Default | Rule |
+| --- | --- | --- | --- | --- |
+| `AgentKindEntry` | `tier` | `AgentTier` | required | Must be one of the values of AgentTier. |
+| `AgentKindEntry` | `tools` | `AgentToolSet` | required | Must be one of the values of AgentToolSet. |
+| `AgentKindEntry` | `timeout-s` | `int` | required | Must be an integer of at least 1 second. |
+| `AgentKindCatalog` | `kinds` | `Dict[AgentKind, AgentKindEntry]` | required | A mapping from each agent kind to its entry. No other key is allowed, and every agent kind needs one entry. |
+
+Exceptions, in [`agent_kind_entry_exceptions.py`](engine/orchestrator/run/agent/kind/entry/exception/agent_kind_entry_exceptions.py): base `SEInvalidAgentKindEntryException`; one per invalid field: `SEAgentKindEntryInvalidTier` (`tier`), `SEAgentKindEntryInvalidTools` (`tools`) and `SEAgentKindEntryInvalidTimeout` (`timeout_s`).
+
+Exceptions, in [`agent_kind_catalog_exceptions.py`](engine/orchestrator/run/agent/kind/catalog/exception/agent_kind_catalog_exceptions.py): base `SEInvalidAgentKindCatalogException`; `SEAgentKindCatalogInvalidKinds` when `kinds` is not a mapping, `SEAgentKindCatalogUnknownKind` when a key is no agent kind, and `SEAgentKindCatalogMissingKind` when an agent kind has no entry.
 
 ### Git host adapters
 

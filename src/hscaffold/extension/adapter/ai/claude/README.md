@@ -232,6 +232,8 @@ The 13 agents, with the `model` each one names in its front matter. The same tie
 | Mid | `sonnet` | `implementer`, `test-writer`, `frontend-implementer`, `integrator`, `ticket-writer`, `explainer` |
 | Light | `haiku` | `doc-writer`, `scribe`, `verifier`, `runner` |
 
+The tiers of the agent kinds come from the `agent-kinds` section of [`app.yaml`](../../../../conf/app.yaml), which names the tier of each kind. A headless run takes its kind's tier from there, but no agent definition is rendered for the other 11 kinds: the engine starts them headless with their brief ([REQ-T06-21](../../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-21-one-agent-kind-per-role-with-its-tier-tools-and-routing.md)).
+
 
 The `board` and `release` skills and the agents are placeholders: they name what they do, and their real instructions
 come with P5. The adapter lists no file of the `command` kind: each person command is a skill of the table, as

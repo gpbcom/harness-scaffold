@@ -18,7 +18,7 @@ from tests.engine.orchestrator.pack.default.stand_in_recorder import StandInReco
 
 class TestDefaultParity:
     def test_the_default_pack_runs_the_steps_order_and_limits_of_a_run_without_packs(self) -> None:
-        tiers = AgentRunRequestBuilder.KIND_TIERS
+        tiers = {kind: AgentRunRequestBuilder().tier_for(kind) for kind in AgentKind}
         max_agents = OrchestratorConfig().max_agents
         review_rounds = TicketReview.FIX_ROUNDS_MAX
         # No constant of today's ticket code holds these three: FL-F5-02 and REQ-T06-14 state them.

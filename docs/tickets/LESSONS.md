@@ -197,6 +197,7 @@ happened, so that each problem is closed once and never met twice
 | [L-195](#l-195) | 2026-12-28 | A blocker claim was checked without the change that made its test fail | 🟢 Closed |
 | [L-196](#l-196) | 2026-12-28 | A root file in a ticket's area widened the lock to whole folders | 🟢 Closed |
 | [L-197](#l-197) | 2026-12-28 | The watch stopped a healthy run inside a long tool call | 🟢 Closed |
+| [L-198](#l-198) | 2026-12-29 | The README check wanted a drawn graph shown that no ticket may show | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -2995,3 +2996,17 @@ happened, so that each problem is closed once and never met twice
   command takes its clock and its sleep as constructor arguments, so a test drives the 20 minutes. TKT-9 says so.
 - **Test:** `tests/harness/progress/watch/test_progress_watch.py`
 - **Rule:** [TKT-9](../../.claude/rules/tickets.md#tkt-9)
+
+### <a id="l-198"></a>L-198: The README check wanted a drawn graph shown that no ticket may show
+
+- **Status:** 🟢 Closed
+- **Seen:** T9.36, run wf_935300b2-af5, 2026-12-29
+- **What happened:** K16 could not pass readmes.py check on packaging/marketplaces: a graph drawn when an earlier phase
+  ended is tracked, the README says '> No code graph: drawn when its phase ends', and the check wanted the image, while
+  TKT-29 forbids a ticket to touch the Code graph paragraph. The run stopped in Wave 5.
+- **Cause:** ReadmeShape.problems wanted the image whenever a graph with nodes is drawn, and took the no-graph line only
+  when none is.
+- **Fix:** A README that says '> No code graph:' passes even when a graph is drawn; readmes.py graph --all writes the
+  paragraph again when the phase ends.
+- **Test:** `tests/harness/docs/test_readmes.py`
+- **Rule:** [TKT-29](../../.claude/rules/tickets.md#tkt-29)

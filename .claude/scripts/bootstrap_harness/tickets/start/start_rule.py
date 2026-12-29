@@ -49,6 +49,8 @@ class StartRule:
           README, a graph, the parity page): the second ticket starts in its own worktree (``OwnHome``). It still waits
           while one of its prerequisites is committed on ``feature/tickets`` only, since a worktree of ``develop``
           would lack it.
+        - **An area that names a mergeable file makes no area lock** (``locking_areas``): T9.16, T9.17, T9.39 and T9.51
+          waited for each other on ``src/hscaffold/conf/app.yaml``. Its file is still judged by the file lock.
         - A ticket committed and not merged yet no longer locks its areas, but still locks the files of its plan.
         - A ticket whose ``ticket-run`` is live but not recorded yet (at its gate) locks its areas and the files of its
           plan as an open ticket does. **``problems`` is the one decision of ``check``, ``next``, ``resolve`` and
@@ -132,6 +134,21 @@ class StartRule:
             if one == other or one.startswith(other + "/") or other.startswith(one + "/")
         }
         return sorted(shared)
+
+    def locking_areas(self, mine: Set[str], theirs: Set[str]) -> List[str]:
+        """Return the shared areas that keep a ticket waiting: those that are not a mergeable file (TKT-16), sorted.
+
+        Args:
+            mine (Set[str]): The areas of one ticket.
+            theirs (Set[str]): The areas of the other.
+
+        Returns:
+            List[str]: The areas of the area lock. ``*`` and a folder stay.
+        """
+        shared = self.shared_areas(mine, theirs)
+        found = self.mergeable.locking(shared)
+        self.logger.debug("Area lock on %d of %d shared areas.", len(found), len(shared))
+        return found
 
     def covers(self, path: str, name: str) -> bool:
         """Tell whether ``path`` is the file ``name``, or a folder that holds it.
@@ -297,7 +314,7 @@ class StartRule:
         for other, home in running.items():
             if other in done:
                 continue
-            shared = self.shared_areas(mine, self.areas_of(main, tickets, other))
+            shared = self.locking_areas(mine, self.areas_of(main, tickets, other))
             if shared:
                 found.append(f"{other} is open in {home} and changes {', '.join(shared)}: wait for it (area lock).")
         holders = {other: f"open in {home}" for other, home in running.items() if other not in merged}
@@ -346,7 +363,7 @@ class StartRule:
         """
         self.logger.debug("Overlap: main %s, ticket %s.", main, ticket)
         tickets = self.graph_file.graph(main)
-        if self.shared_areas(self.areas_of(main, tickets, ticket), self.areas_of(main, tickets, other)):
+        if self.locking_areas(self.areas_of(main, tickets, ticket), self.areas_of(main, tickets, other)):
             return self.SAME_AREA
         shared = self.shared_files(self.plans.plan_files(main, ticket), self.plans.plan_files(main, other))
         shared = self.locking_files(main, ticket, shared)

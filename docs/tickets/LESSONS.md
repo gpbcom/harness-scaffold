@@ -201,6 +201,7 @@ happened, so that each problem is closed once and never met twice
 | [L-199](#l-199) | 2026-12-29 | The README check judged the root README by the folder shape | 🟢 Closed |
 | [L-200](#l-200) | 2026-12-29 | A Markdown page's Python blocks passed the checks and failed CI's ruff format | 🟢 Closed |
 | [L-201](#l-201) | 2026-12-29 | The suite outgrew a third of the checks' time cap, which could not rise | 🟢 Closed |
+| [L-202](#l-202) | 2026-12-29 | An area that is a mergeable file locked tickets the file lock let run | 🟢 Closed |
 | [L-203](#l-203) | 2026-12-29 | Tickets that each change their own rows of the parity table ran one after another | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
@@ -3057,6 +3058,21 @@ happened, so that each problem is closed once and never met twice
   verdict flagged environment; and the cleanup commands run past it, capped at CLEANUP_TIMEOUT_S.
 - **Test:** `tests/harness/checks/load/test_run_deadline.py`
 - **Rule:** [TKT-6](../../.claude/rules/tickets.md#tkt-6)
+
+### <a id="l-202"></a>L-202: An area that is a mergeable file locked tickets the file lock let run
+
+- **Status:** 🟢 Closed
+- **Seen:** T9.16, T9.17, T9.39, T9.40 and T9.51 (2026-12-29)
+- **What happened:** T9.16, T9.17, T9.39 and T9.51 each list src/hscaffold/conf/app.yaml as an area, so they waited on
+  each other and on T9.35 with 'area lock on src/hscaffold/conf/app.yaml'; T9.40 waited on T9.35 the same way for
+  pyproject.toml, though both files are mergeable and each ticket would have had its own worktree.
+- **Cause:** Only the file lock (StartRule.locking_files) skipped mergeable files (MergeableFiles); the area lock
+  compared the areas of the ticket graph as written, a mergeable file named as an area included.
+- **Fix:** StartRule.locking_areas, used by problems and overlap, so by check, next, resolve and watch, leaves a
+  mergeable file out of the area lock; a folder area and * still lock, and the file lock judges the files as before.
+  TKT-16 says so.
+- **Test:** `tests/harness/tickets/start_rule/test_start_rule_shared_areas.py`
+- **Rule:** [TKT-16](../../.claude/rules/tickets.md#tkt-16)
 
 ### <a id="l-203"></a>L-203: Tickets that each change their own rows of the parity table ran one after another
 

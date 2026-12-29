@@ -1230,7 +1230,7 @@
    {
     "kind": "test",
     "path": "tests/harness/tickets/start_rule/test_start_rule_shared_areas.py",
-    "what": "one adapter's tests folder is an area of its own, and a folder overlaps the folders below it (L-75)"
+    "what": "one adapter's tests folder is an area of its own, and a folder overlaps the folders below it (L-75); an area that is a mergeable file locks neither check nor next, a shared folder area still does (L-202)"
    },
    {
     "kind": "test",

@@ -1,4 +1,4 @@
 {
-  "claude-code": {"catalogue": ".claude-plugin/marketplace.json", "manifest": ".claude-plugin/plugin.json", "skills": "skills", "validator": "claude plugin validate"},
-  "codex": {"catalogue": "", "manifest": ".codex-plugin/plugin.json", "skills": "skills", "validator": ""}
+  "claude-code": {"catalogue": ".claude-plugin/marketplace.json", "manifest": ".claude-plugin/plugin.json", "mcp": ".mcp.json", "onboarding": "", "skills": "skills", "validator": "claude plugin validate"},
+  "codex": {"catalogue": "", "manifest": "plugin.json", "mcp": "mcp.json", "onboarding": "skills/hscaffold-setup/SKILL.md", "skills": "skills", "validator": ""}
 }

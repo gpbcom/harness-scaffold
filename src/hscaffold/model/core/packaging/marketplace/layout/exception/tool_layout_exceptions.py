@@ -16,6 +16,14 @@ class SEToolLayoutInvalidManifest(SEInvalidToolLayoutException):
     """Raised when ``manifest`` is invalid."""
 
 
+class SEToolLayoutInvalidMcp(SEInvalidToolLayoutException):
+    """Raised when ``mcp`` is invalid."""
+
+
+class SEToolLayoutInvalidOnboarding(SEInvalidToolLayoutException):
+    """Raised when ``onboarding`` is invalid."""
+
+
 class SEToolLayoutInvalidSkills(SEInvalidToolLayoutException):
     """Raised when ``skills`` is invalid."""
 

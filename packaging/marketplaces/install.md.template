@@ -3,7 +3,8 @@ name: hscaffold-install
 description: Install the Harness-Scaffold engine, version $version, after asking the person to confirm.
 ---
 
-The other skills of this plugin run the `hscaffold` command. This skill installs it, and only after the person says yes.
+The other skills of this plugin run the `hscaffold` command. This skill installs it from the wheel of version $version,
+whose checksum this plugin carries, and only after the person says yes.
 
 1. Run this command first:
 
@@ -11,29 +12,57 @@ The other skills of this plugin run the `hscaffold` command. This skill installs
    hscaffold --version
    ```
 
-   If it prints a version, the engine is already installed. Tell the person which version it is, that this plugin is
-   at version $version, and stop. Change nothing.
+   If it prints version $version, the engine is already installed. Tell the person so and stop. Change nothing. If it
+   prints a newer version, tell the person which one, that this plugin is at version $version, and stop. Change nothing.
+   Go on only when the command is not found, or when the version it prints is older than $version.
 
-2. Otherwise, look for `uv` and then for `pipx` on the path (`command -v uv`, `command -v pipx`, or `Get-Command` in
-   PowerShell). Take the first one found.
+2. Look for `uv` and then for `pipx` on the path (`command -v uv`, `command -v pipx`, or `Get-Command` in PowerShell).
+   Take the first one found. With neither, go to the last section of this skill.
 
-3. Show the person the exact command for the tool found. With `uv`:
+3. Read where the tool found installs. With `uv`:
 
    ```shell
-   uv tool install $distribution==$version
+   uv tool dir
    ```
 
    With `pipx`, when `uv` is not on the path:
 
    ```shell
-   pipx install $distribution==$version
+   pipx environment --value PIPX_HOME
    ```
 
-4. In the chat, ask the person whether to run that command, then wait for their answer. Never answer for them, and
-   never take silence or an earlier message as a yes. Run the command only after a yes.
+4. In one message, tell the person all of this:
 
-5. After the installation, run `hscaffold --version` and show its output as it is. Report a failure when the exit code
-   is not 0.
+   - what is downloaded: the wheel `$wheel` of the distribution `$distribution`, version $version;
+   - from where: $url
+   - The SHA-256 checksum of the wheel is `$sha256`.
+   - where it installs it: the folder that step 3 printed, with `uv tool install` or with `pipx install`.
+
+   End the message and ask the person whether to go on, then wait for their answer. Ask only once. Never answer for
+   them, and never take silence or an earlier message as a yes.
+
+5. Only after a yes, run the script that sits in the folder of this skill. It downloads the wheel, compares its SHA-256
+   with the one above, and only then installs it. Write the path of the folder of this skill in place of
+   `<skill folder>`. When `uv` is on the path:
+
+   ```shell
+   uv run --no-project python <skill folder>/scripts/wheel.py
+   ```
+
+   When only `pipx` is on the path (on Windows, write `py -3` in place of `python3`):
+
+   ```shell
+   python3 <skill folder>/scripts/wheel.py
+   ```
+
+6. Run the script once, and show its output as it is. When it refuses a wheel whose checksum differs, name both values
+   to the person, the one of the downloaded wheel and the one the plugin carries, and say that nothing was installed.
+   Do not install the engine any other way after such a refusal. Report every other failure when the exit code is not 0.
+
+7. After an installation, run `hscaffold --version` again and show its output as it is. Report a failure when the exit
+   code is not 0 or the version is not $version.
+
+## Without uv or pipx
 
 When neither `uv` nor `pipx` is on the path, install nothing, neither the engine nor a package manager. Tell the person
 about the other install channels of the engine: the binaries of each GitHub release, the Homebrew tap, winget, Scoop,

@@ -10,6 +10,8 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
 from hscaffold.model.core.packaging.marketplace.layout.exception import (
     SEToolLayoutInvalidCatalogue,
     SEToolLayoutInvalidManifest,
+    SEToolLayoutInvalidMcp,
+    SEToolLayoutInvalidOnboarding,
     SEToolLayoutInvalidSkills,
     SEToolLayoutInvalidValidator,
 )
@@ -23,6 +25,8 @@ class ToolLayout(BaseModel):
         model_config (ClassVar[ConfigDict]): Unknown keys are refused and the model cannot be changed.
         catalogue (str): Path of the marketplace catalogue, empty when the tool has none.
         manifest (str): Path of the plugin manifest.
+        mcp (str): Path of the MCP servers file in the plugin.
+        onboarding (str): Path of the onboarding skill the manifest names, empty when the tool has none.
         skills (str): Path of the skills folder.
         validator (str): Command line of the tool's own plugin check, empty when it has none.
     """
@@ -32,6 +36,8 @@ class ToolLayout(BaseModel):
 
     catalogue: str = Field(description="Path of the marketplace catalogue, empty when the tool has none.")
     manifest: str = Field(description="Path of the plugin manifest.")
+    mcp: str = Field(description="Path of the MCP servers file in the plugin.")
+    onboarding: str = Field(description="Path of the onboarding skill the manifest names, empty when there is none.")
     skills: str = Field(description="Path of the skills folder.")
     validator: str = Field(description="Command line of the plugin check of the tool, empty when it has none.")
 
@@ -77,6 +83,48 @@ class ToolLayout(BaseModel):
         raise SEToolLayoutInvalidManifest(
             f"Invalid manifest: {value!r}.",
             "Must be a non-blank relative path without a '..' part.",
+        )
+
+    @field_validator("mcp", mode="before")
+    def validate_mcp(cls, value: JsonValue) -> str:
+        """Check that the MCP servers file stays inside the plugin.
+
+        Args:
+            value (JsonValue): The raw MCP servers path.
+
+        Returns:
+            str: The MCP servers path, stripped.
+
+        Raises:
+            SEToolLayoutInvalidMcp: If the value is not a non-blank relative path without ``..``.
+        """
+        if isinstance(value, str):
+            text = value.strip()
+            if text and not text.startswith("/") and ".." not in text.split("/"):
+                return text
+        raise SEToolLayoutInvalidMcp(
+            f"Invalid mcp: {value!r}.", "Must be a non-blank relative path without a '..' part."
+        )
+
+    @field_validator("onboarding", mode="before")
+    def validate_onboarding(cls, value: JsonValue) -> str:
+        """Check that the onboarding skill is empty or a path inside the plugin.
+
+        Args:
+            value (JsonValue): The raw onboarding skill path.
+
+        Returns:
+            str: The onboarding skill path, stripped.
+
+        Raises:
+            SEToolLayoutInvalidOnboarding: If the value is not empty or a relative path without ``..``.
+        """
+        if isinstance(value, str):
+            text = value.strip()
+            if not text.startswith("/") and ".." not in text.split("/"):
+                return text
+        raise SEToolLayoutInvalidOnboarding(
+            f"Invalid onboarding: {value!r}.", "Must be empty, or a relative path without a '..' part."
         )
 
     @field_validator("skills", mode="before")

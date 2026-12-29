@@ -1,0 +1,116 @@
+---
+name: hscaffold-setup
+description: Install the Harness-Scaffold engine and set the project of this folder up, asking before anything is written.
+---
+
+This skill takes the person from nothing to a project set up with Harness-Scaffold, from the chat. It writes nothing
+in the project without the person's approval, given in the chat. In every step, never answer for the person, and never
+take silence or an earlier message as a yes.
+
+## 1. Install the engine
+
+Run this command first:
+
+```shell
+hscaffold --version
+```
+
+When the command is not found, or the version it prints is older than $version, install the engine as the
+`hscaffold-install` skill of this plugin does: follow all of its steps. In one message, say what is downloaded, from
+where and where it is installed. Ask for one confirmation and wait for their answer: it is the only one of the
+installation, and you never take silence or an earlier message as a yes. The script of that skill verifies the checksum
+of the wheel before it installs anything. If the person says no, or the installation fails, stop here.
+
+## 2. Verify the installation
+
+Run these two commands, and show both outputs as they are:
+
+```shell
+hscaffold --version
+```
+
+```shell
+hscaffold doctor
+```
+
+After an installation, tell the person to reload the app's MCP servers if the app needs it.
+
+## 3. Look at the project
+
+Look for `harness.yaml` in the project's folder. When it is there, the project is already set up: go to step 7.
+
+Otherwise, read the folder, and tell a new project from an existing one. A new project holds no source file. For an
+existing project, run the scan first, which writes nothing:
+
+```shell
+hscaffold adopt --scan-only
+```
+
+## 4. Ask only what is missing
+
+Take every answer that the scan and the project's files give: the name, the languages and toolchains, the Git host of
+the remote, the AI coding tools from their folders, and the project-management tool where the project names it.
+Propose all of them in one summary, and ask the person only to confirm or correct it.
+
+Then ask only what you did not find, one question at a time. Give its options, with the recommended answer first, and
+wait for their answer before the next question.
+
+## 5. Write the answers
+
+Write the confirmed answers, in the form of `harness.yaml`, to a file outside the project's folder, such as a folder of
+the operating system for temporary files. In the commands below, `<answers>` is the path of that file. Never write a
+credential in it.
+
+## 6. Show the preview and ask
+
+Show the preview in the chat: what the command will write in the project and from which answers, with everything the
+scan and the commands printed about it. Ask the person to approve it, and wait for their answer. Change nothing unless
+they say yes.
+
+Only after a yes, for a new project:
+
+```shell
+hscaffold init --config <answers>
+```
+
+`hscaffold init` replays only the `harness.yaml` of the project's folder. So, after the yes and not before, copy the
+approved answers, unchanged, to `harness.yaml` in the project's folder, and give that path as `<answers>`.
+
+Only after a yes, for an existing project:
+
+```shell
+hscaffold adopt
+```
+
+Show the output of the command as it is. Never add an option that answers a confirmation for the person. When a command
+asks a confirmation, show the person its preview and its question, ask them in the chat, wait for their answer, and
+give the command that answer alone. When the command cannot ask, because it has no terminal, say that nothing was
+written and ask the person to run that same command in a terminal, from the project's folder.
+
+Delete the file of answers outside the project's folder when the setup ends.
+
+## 7. A project already set up
+
+Run this command and show its output as it is:
+
+```shell
+hscaffold doctor
+```
+
+When the engine is newer than the one that set the project up, offer to upgrade it. Run this command only after the
+person says yes:
+
+```shell
+hscaffold upgrade
+```
+
+Change nothing without the person's approval. When the upgrade shows its changes and asks a confirmation, ask the
+person in the chat, as in step 6.
+
+## Credentials
+
+Never ask for a token, a password or any other credential in the chat, and never read, print or store one. When the
+setup needs a token of the Git host or of the project-management tool and none is stored, name the keyring entry, the
+service `hscaffold` with the name of the credential (such as `github`, `gitlab` or `jira`), and ask the person to type
+`hscaffold credentials set <name>` in a terminal, which asks for the token there. Where the adapter of the host reads
+the sign-in of the host's own tool, the person can use that sign-in instead, by signing in to that tool in a terminal.

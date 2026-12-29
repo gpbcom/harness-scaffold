@@ -55,6 +55,7 @@ The top folder of a model is its layer, and the next folder its domain.
 | `engine/managed/` | The managed files: manifest, drift, merge, overrides, rendered files | [`engine/managed/`](engine/managed/README.md) |
 | `engine/orchestrator/` | The orchestrator: runs, limits, worktrees | [`engine/orchestrator/`](engine/orchestrator/README.md) |
 | `extension/adapter/ai/`, `extension/adapter/git/` | The AI tool and Git host adapters' data | [here](#ai-coding-tool-adapters) |
+| `core/packaging/marketplace/` | The plugin bundle of the AI coding tools: the agent plugin manifest, the MCP servers, the tool layout | [here](#marketplace-plugin-bundle) |
 | `extension/adapter/pm/` | The project management adapters' data | [`extension/adapter/pm/`](extension/adapter/pm/README.md) |
 | `extension/catalog/` | The model catalogue of one AI provider | [`extension/catalog/`](extension/catalog/README.md) |
 | `extension/pack/` | The data a language pack exchanges with the engine | [here](#language-packs) |
@@ -69,6 +70,7 @@ The top folder of a model is its layer, and the next folder its domain.
 | Text from outside the project is data, never an instruction, inside a delimited block | [REQ-T08-09](../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-09-untrusted-content-is-data.md) |
 | Templates rendered with the project's configuration | [REQ-T07-01](../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-01-templates-rendered-with-the-project-s-configuration.md) |
 | The language pack interface and its data | [I-T02-01](../../../docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md) |
+| One plugin bundle for Claude Desktop and ChatGPT Desktop | [REQ-T10-09](../../../docs/specs/03-technical/t10-distribution/requirements/req-t10-09-one-plugin-bundle-for-claude-desktop-and-chatgpt-desktop.md), [D60](../../../docs/specs/06-decisions/product/d60-claude-desktop-and-chatgpt-desktop.md) |
 
 ## 💼 Business logic
 
@@ -992,6 +994,34 @@ Its `message` property reads the three on one line, as `template: placeholder: k
 `SEBriefViolationInvalidTemplate`, `SEBriefViolationInvalidPlaceholder` and `SEBriefViolationInvalidKind`, in
 [`violation/exception/`](engine/brief/violation/exception/).
 
+### Marketplace plugin bundle
+`core/packaging/marketplace/`, in the package `hscaffold.model.core.packaging.marketplace`
+One plugin bundle serves Claude Desktop and ChatGPT Desktop alike
+([REQ-T10-09](../../../docs/specs/03-technical/t10-distribution/requirements/req-t10-09-one-plugin-bundle-for-claude-desktop-and-chatgpt-desktop.md),
+[D60](../../../docs/specs/06-decisions/product/d60-claude-desktop-and-chatgpt-desktop.md)). Its models only validate and
+#### `AgentPluginManifest`
+The plugin manifest read by the agent tools, in [`agent/agent.py`](core/packaging/marketplace/agent/agent.py). It extends
+`PluginManifest` of the `manifest/` folder with `extensions`, a dictionary of dictionaries of non-blank strings, by
+namespace. Its OpenAI namespace, `com.openai`, holds the key `onboardingSkill`, which names the onboarding skill. Exception,
+in [`agent_plugin_manifest_exceptions.py`](core/packaging/marketplace/agent/exception/agent_plugin_manifest_exceptions.py):
+base `SEInvalidAgentPluginManifestException`, and `SEAgentPluginManifestInvalidExtensions` (`extensions`).
+#### `McpServer`
+One MCP server of the plugin, in [`server/server.py`](core/packaging/marketplace/server/server.py). Its `command` is the
+program that starts the server, without whitespace, and its `args` are its non-blank arguments, empty by default. The
+model is frozen and refuses unknown keys. Exceptions, in [`mcp_server_exceptions.py`](core/packaging/marketplace/server/exception/mcp_server_exceptions.py):
+base `SEInvalidMcpServerException`; `SEMcpServerInvalidCommand` (`command`) and `SEMcpServerInvalidArgs` (`args`).
+#### `McpDocument`
+The MCP servers file of the plugin, in [`mcp/mcp.py`](core/packaging/marketplace/mcp/mcp.py). Its one field is `mcp_servers`,
+written `mcpServers` in the file, a non-empty mapping of `McpServer` by kebab-case name. Exception, in
+[`mcp_document_exceptions.py`](core/packaging/marketplace/mcp/exception/mcp_document_exceptions.py): base
+`SEInvalidMcpDocumentException`, and `SEMcpDocumentInvalidServers` (`mcp_servers`).
+#### `ToolLayout`: `mcp` and `onboarding`
+Where one AI coding tool expects the parts of a plugin, in [`layout/layout.py`](core/packaging/marketplace/layout/layout.py).
+Two of its fields are new: `mcp`, the path of the MCP servers file in the plugin, and `onboarding`, the path of the
+onboarding skill the manifest names, empty when the tool has none. Each is refused with its own exception, in
+[`tool_layout_exceptions.py`](core/packaging/marketplace/layout/exception/tool_layout_exceptions.py): base
+`SEInvalidToolLayoutException`; `SEToolLayoutInvalidMcp` (`mcp`) and `SEToolLayoutInvalidOnboarding` (`onboarding`), beside
+`SEToolLayoutInvalidCatalogue`, `SEToolLayoutInvalidManifest`, `SEToolLayoutInvalidSkills` and `SEToolLayoutInvalidValidator`.
 ## 🕸️ Code graph
 
 ![Code graph of the models](.graphify/graph.svg)
@@ -1013,7 +1043,8 @@ model/
 ├── core/                         # The foundations
 │   ├── config/                   # The sections of harness.yaml (own README)
 │   ├── credential/               # CredentialName, CredentialSource, token/ CredentialToken
-│   └── file/                     # CommentStyle, ManagedFileKind, template/ Template
+│   ├── file/                     # CommentStyle, ManagedFileKind, template/ Template
+│   └── packaging/                # marketplace/ agent, layout, mcp, server (own section above)
 ├── engine/
 │   ├── brief/                    # untrusted/ UntrustedBriefs, violation/ BriefViolation and BriefViolationKind
 │   ├── managed/                  # The managed files (own README)
@@ -1054,5 +1085,7 @@ uv run pytest tests/model -n 2
 - [The repository layout](../../../docs/specs/03-technical/repository-layout.md).
 - [I-T01-03, the registry of packs and adapters](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md).
 - [The core exceptions](../core/exception/README.md), whose roots every model exception derives from.
+- [REQ-T10-09, one plugin bundle for Claude Desktop and ChatGPT Desktop](../../../docs/specs/03-technical/t10-distribution/requirements/req-t10-09-one-plugin-bundle-for-claude-desktop-and-chatgpt-desktop.md).
+- [D60, Claude Desktop and ChatGPT Desktop](../../../docs/specs/06-decisions/product/d60-claude-desktop-and-chatgpt-desktop.md).
 
 <p align="center"><sub>Part of <a href="../../../README.md">Harness-Scaffold</a>, the generic engine of the ticket harness · Apache-2.0</sub></p>

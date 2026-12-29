@@ -202,6 +202,7 @@ happened, so that each problem is closed once and never met twice
 | [L-200](#l-200) | 2026-12-29 | A Markdown page's Python blocks passed the checks and failed CI's ruff format | 🟢 Closed |
 | [L-201](#l-201) | 2026-12-29 | The suite outgrew a third of the checks' time cap, which could not rise | 🟢 Closed |
 | [L-202](#l-202) | 2026-12-29 | An area that is a mergeable file locked tickets the file lock let run | 🟢 Closed |
+| [L-203](#l-203) | 2026-12-29 | Tickets that each change their own rows of the parity table ran one after another | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -3071,4 +3072,17 @@ happened, so that each problem is closed once and never met twice
   mergeable file out of the area lock; a folder area and * still lock, and the file lock judges the files as before.
   TKT-16 says so.
 - **Test:** `tests/harness/tickets/start_rule/test_start_rule_shared_areas.py`
+- **Rule:** [TKT-16](../../.claude/rules/tickets.md#tkt-16)
+
+### <a id="l-203"></a>L-203: Tickets that each change their own rows of the parity table ran one after another
+
+- **Status:** 🟢 Closed
+- **Seen:** T9.53, T9.54, T9.55, T9.57, T9.59, T9.60 and T9.63, approved together.
+- **What happened:** Each ticket turns its own rows of docs/technical/parity.md to carried and removes its own items of
+  the list of what the engine lacks. The file lock ran the seven of them as a chain.
+- **Cause:** parity.md was not a mergeable file, and the two merge kinds there were leave a conflict on any changed
+  line.
+- **Fix:** MergeableFiles merges the pages of ROWS row by row, keyed by the first two cells of a table row and by the
+  code name of a list item.
+- **Test:** `tests/harness/layout/test_mergeable_files.py`
 - **Rule:** [TKT-16](../../.claude/rules/tickets.md#tkt-16)

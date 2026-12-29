@@ -1,11 +1,14 @@
 from __future__ import annotations
 
 # Standard library imports
+import re
 import subprocess
 import tempfile
+from collections import Counter
+from functools import partial
 from logging import Logger, getLogger
 from pathlib import Path, PurePosixPath
-from typing import ClassVar, Iterable, List, Optional, Tuple
+from typing import Callable, ClassVar, Dict, Iterable, List, Optional, Tuple
 
 # Third-party imports
 import yaml
@@ -20,6 +23,9 @@ class MergeableFiles:
     Attributes:
         LISTS (Tuple[str, ...]): The names of the files each ticket adds its own lines to.
         SECTIONS (Tuple[str, ...]): The configuration files each ticket adds its own top-level sections to.
+        ROWS (Tuple[str, ...]): The pages of keyed rows, which each ticket changes its own rows of.
+        ROW (re.Pattern[bytes]): The start of a table row, capturing its first two cells, the row's key.
+        ITEM (re.Pattern[bytes]): The start of a list item that opens with a code name, capturing that name, its key.
         LOCKS (Tuple[str, ...]): The lock files, rebuilt from their manifest.
         OURS (bytes): The start of the line that opens a conflict.
         BASE (bytes): The start of the line that opens the base version in a conflict.
@@ -35,6 +41,12 @@ class MergeableFiles:
           keeps each side's added lines whole, never dropping a line the other side also wrote: two sections often
           share lines such as ``enabled: true``. The merge must still read as YAML with each top-level key once, or it
           stays a conflict, for a person.
+        - A page of **rows** (``docs/technical/parity.md``) merges row by row wherever the two versions conflict. A
+          table row is keyed by its first two cells, since the first one names only the kind of the item, and a list
+          item such as ``- `TKT-9`: ...`` by its code name. A row only one side changed, added or removed takes that
+          side's version, one both changed the same way is kept once, and rows both added at one place keep those of
+          ``develop`` first. A row both changed differently, any other line both changed, or a row the merge would
+          write twice stays a conflict, for a person.
         - A **generated** file (``uv.lock``, the files of a ``.graphify/`` folder) takes ``develop``'s version, and is
           generated again afterwards.
         - Any other file two tickets share keeps the second one waiting (the file lock).
@@ -42,6 +54,9 @@ class MergeableFiles:
 
     LISTS: ClassVar[Tuple[str, ...]] = ("pyproject.toml", "mkdocs.yml", "README.md")
     SECTIONS: ClassVar[Tuple[str, ...]] = ("src/hscaffold/conf/app.yaml",)
+    ROWS: ClassVar[Tuple[str, ...]] = ("docs/technical/parity.md",)
+    ROW: ClassVar[re.Pattern[bytes]] = re.compile(rb"^\|((?:\\.|[^|\\])*)\|((?:\\.|[^|\\])*)\|")
+    ITEM: ClassVar[re.Pattern[bytes]] = re.compile(rb"^- (`[^`]+`):")
     LOCKS: ClassVar[Tuple[str, ...]] = ("uv.lock",)
     OURS: ClassVar[bytes] = b"<<<<<<< "
     BASE: ClassVar[bytes] = b"||||||| "
@@ -60,41 +75,143 @@ class MergeableFiles:
     # Internal Helpers Methods #
     ############################
 
-    def _keep_both(self, merged: bytes, whole: bool = False) -> Optional[bytes]:
-        """Resolve the conflicts where both versions only added lines, by keeping the lines of both.
+    def _resolve(
+        self, merged: bytes, resolver: Callable[[List[bytes], List[bytes], List[bytes]], Optional[List[bytes]]]
+    ) -> Optional[bytes]:
+        """Resolve each conflict of a merge.
 
         Args:
             merged (bytes): The merge, its conflicts written with their base version.
-            whole (bool): Keep the ticket's added lines as one block, unless it is the same as ``develop``'s, rather
-                than leaving out each line ``develop`` also added.
+            resolver (Callable[[List[bytes], List[bytes], List[bytes]], Optional[List[bytes]]]): Given the lines of
+                the ticket, of the base and of ``develop`` in a conflict, returns those to keep, or ``None``.
 
         Returns:
-            Optional[bytes]: The resolved content, or ``None`` when a conflict changes or removes a line of the base.
+            Optional[bytes]: The resolved content, or ``None`` when a conflict is left to a person.
         """
         kept: List[bytes] = []
         ours: List[bytes] = []
+        base: List[bytes] = []
         theirs: List[bytes] = []
         target = kept
         for line in merged.splitlines(keepends=True):
             if target is kept and line.startswith(self.OURS):
-                ours, theirs = [], []
+                ours, base, theirs = [], [], []
                 target = ours
             elif target is ours and line.startswith(self.BASE):
-                target = []
+                target = base
             elif target is not kept and target is not theirs and line.rstrip(b"\r\n") == self.THEIRS:
-                if target:
-                    self.logger.debug("Both versions changed the same lines: the conflict stays.")
-                    return None
                 target = theirs
             elif target is theirs and line.startswith(self.END):
-                if whole:
-                    kept += theirs + ([] if ours == theirs else ours)
-                else:
-                    kept += theirs + [added for added in ours if added not in theirs]
+                resolved = resolver(ours, base, theirs)
+                if resolved is None:
+                    self.logger.debug("A conflict has no resolution: it stays.")
+                    return None
+                kept += resolved
                 target = kept
             else:
                 target.append(line)
         return b"".join(kept)
+
+    def _keep_both(
+        self, ours: List[bytes], base: List[bytes], theirs: List[bytes], whole: bool = False
+    ) -> Optional[List[bytes]]:
+        """Resolve a conflict where both versions only added lines, by keeping the lines of both.
+
+        Args:
+            ours (List[bytes]): The lines of the ticket.
+            base (List[bytes]): The lines of the base.
+            theirs (List[bytes]): The lines of ``develop``.
+            whole (bool): Keep the ticket's added lines as one block, unless it is the same as ``develop``'s, rather
+                than leaving out each line ``develop`` also added.
+
+        Returns:
+            Optional[List[bytes]]: The lines of both, or ``None`` when the conflict changes or removes a line of the
+            base.
+        """
+        if base:
+            self.logger.debug("Both versions changed the same lines: the conflict stays.")
+            return None
+        if whole:
+            return theirs + ([] if ours == theirs else ours)
+        return theirs + [added for added in ours if added not in theirs]
+
+    def _row_key(self, line: bytes) -> Optional[Tuple[bytes, ...]]:
+        """Return the key of a row.
+
+        Args:
+            line (bytes): A line of a page of rows.
+
+        Returns:
+            Optional[Tuple[bytes, ...]]: The first two cells of a table row or the code name of a list item, or
+            ``None`` for any other line.
+
+        Notes:
+            - Runs for every event: the outcome of the merge is logged by ``_merge_rows``.
+        """
+        row = self.ROW.match(line)
+        if row:
+            return (b"row", row.group(1).strip(), row.group(2).strip())
+        item = self.ITEM.match(line)
+        return (b"item", item.group(1)) if item else None
+
+    def _merge_rows(self, ours: List[bytes], base: List[bytes], theirs: List[bytes]) -> Optional[List[bytes]]:
+        """Resolve a conflict of rows, row by row.
+
+        Args:
+            ours (List[bytes]): The lines of the ticket.
+            base (List[bytes]): The lines of the base.
+            theirs (List[bytes]): The lines of ``develop``.
+
+        Returns:
+            Optional[List[bytes]]: The merged rows, or ``None`` when a line is no row, a side holds a row twice, or
+            both changed a row differently.
+        """
+        sides: List[Dict[Tuple[bytes, ...], bytes]] = []
+        for lines in (ours, base, theirs):
+            rows = {key: line for line in lines if (key := self._row_key(line)) is not None}
+            if len(rows) != len(lines):
+                self.logger.warning("A conflict holds a line that is no row, or a row twice: it stays.")
+                return None
+            sides.append(rows)
+        mine, start, develop = sides
+        chosen: Dict[Tuple[bytes, ...], Optional[bytes]] = {}
+        for key in {**start, **mine, **develop}:
+            before, left, right = start.get(key), mine.get(key), develop.get(key)
+            if left != right and left != before and right != before:
+                self.logger.warning("Both versions changed one row differently: the conflict stays.")
+                return None
+            chosen[key] = right if left == before else left
+        order = list(develop)
+        position = 0
+        for key in mine:
+            if key in develop:
+                position = order.index(key) + 1
+                continue
+            while position < len(order) and order[position] not in mine and order[position] not in start:
+                position += 1
+            if key not in start:
+                order.insert(position, key)
+                position += 1
+        self.logger.debug("Merged a conflict of %d rows.", len(chosen))
+        return [line for key in order if (line := chosen[key]) is not None]
+
+    def _repeats_a_row(self, base: bytes, merged: bytes) -> bool:
+        """Tell whether a merged page of rows writes a row more often than once and than its base did.
+
+        Args:
+            base (bytes): The version both started from.
+            merged (bytes): The merged page.
+
+        Returns:
+            bool: True when a row is repeated by the merge.
+        """
+        before, after = (
+            Counter(key for line in content.splitlines() if (key := self._row_key(line)) is not None)
+            for content in (base, merged)
+        )
+        repeated = any(count > max(1, before[key]) for key, count in after.items())
+        self.logger.debug("The merged page repeats a row: %s.", repeated)
+        return repeated
 
     def _reads_as_sections(self, content: bytes) -> bool:
         """Tell whether a merged file of sections reads as YAML with each top-level key once.
@@ -143,10 +260,11 @@ class MergeableFiles:
             name (str): The file, relative to the repository.
 
         Returns:
-            bool: True for a generated file, a list each ticket adds its lines to, or a file of sections.
+            bool: True for a generated file, a list each ticket adds its lines to, a file of sections or a page of
+            rows.
         """
         path = PurePosixPath(name)
-        return self.is_generated(name) or path.name in self.LISTS or str(path) in self.SECTIONS
+        return self.is_generated(name) or path.name in self.LISTS or str(path) in self.SECTIONS + self.ROWS
 
     def locking(self, names: Iterable[str]) -> List[str]:
         """Return the files that still keep a ticket waiting.
@@ -183,9 +301,16 @@ class MergeableFiles:
         found = self.three_way(base or b"", ours, theirs)
         if found is None:
             return None
+        if str(PurePosixPath(name)) in self.ROWS:
+            merged = self._resolve(found[1], self._merge_rows)
+            if merged is None or self._repeats_a_row(base or b"", merged):
+                self.logger.warning("%s does not merge row by row: the conflict stays.", name)
+                return None
+            self.logger.debug("%s is merged as a page of rows.", name)
+            return merged
         if str(PurePosixPath(name)) not in self.SECTIONS:
-            return self._keep_both(found[1])
-        merged = self._keep_both(found[1], whole=True)
+            return self._resolve(found[1], self._keep_both)
+        merged = self._resolve(found[1], partial(self._keep_both, whole=True))
         self.logger.debug("%s is merged as a file of sections.", name)
         return merged if merged is not None and self._reads_as_sections(merged) else None
 

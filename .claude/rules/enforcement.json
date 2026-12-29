@@ -1170,7 +1170,7 @@
    {
     "kind": "test",
     "path": "tests/harness/layout/test_mergeable_files.py",
-    "what": "which files merge by themselves, the sections two tickets add to src/hscaffold/conf/app.yaml kept whole, and that a line both sides changed, a top-level key written twice or a merge that is no YAML is left to a person"
+    "what": "which files merge by themselves, the sections two tickets add to src/hscaffold/conf/app.yaml kept whole, the rows of docs/technical/parity.md merged one by one (different, adjacent, added and removed rows), and that a row or a line both sides changed, a top-level key written twice or a merge that is no YAML is left to a person"
    },
    {
     "kind": "test",

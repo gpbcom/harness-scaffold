@@ -12,12 +12,16 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   `<repository>-tickets/<ID>/` beside the main checkout, on `feature/<ID>`, with its own commit and its own pull
   request, and does not wait. The mergeable files (`MergeableFiles`) are `pyproject.toml`, `mkdocs.yml` and every
   `README.md`, where each ticket adds its own lines, `src/hscaffold/conf/app.yaml`, where each ticket adds its own
-  sections, kept whole, the merge still reading as YAML with each top-level key once, and the files written again from
-  others: `uv.lock` and the graphs (`.graphify/`). `ticket_tree.py prepare` decides (`OwnHome`), one ticket at a time: it creates the worktree from
+  sections, kept whole, the merge still reading as YAML with each top-level key once,
+  `docs/technical/parity.md`, where each ticket changes its own rows of the parity table and removes its own items of
+  the list of what the engine lacks, and the files written again from others: `uv.lock` and the graphs (`.graphify/`). `ticket_tree.py prepare` decides (`OwnHome`), one ticket at a time: it creates the worktree from
   `origin/develop`, moves `docs/tickets/<ID>/` there and leaves a link to it in the main checkout until `finish`, so
   the person still opens and approves `PLAN.md` there. `prepare`, the checks and `finish` merge such a file with
   `develop`: lines both sides only added are all kept, those of `develop` first, a generated file takes `develop`'s
-  version and is written again, and a line both changed is left to a person. When another merge leaves the pull request
+  version and is written again, and a line both changed is left to a person. `docs/technical/parity.md` merges row by
+  row instead, a table row keyed by its first two cells and a list item by its code name: a row only one side changed
+  takes that side's version, one both changed the same way is kept once, rows both added are all kept, and a row or
+  any other line both changed differently is left to a person. When another merge leaves the pull request
   in conflict, `finish` run again rebuilds its commit on `develop` and pushes it.
 - **A ticket in its own home never waits for the other homes.** `ticket_tree.py finish`, `refresh` and `fixup` hold
   the lock of the home they run in (`HomeLock`): `<git common dir>/erp/finish.lock` in the main checkout, which every
@@ -263,7 +267,7 @@ refresh in the main checkout still waits for `finish.lock` and never for an own 
 an own home, never taken twice by a run of the main checkout),
 `tests/harness/ticket_tree/graph/test_no_graph_in_a_ticket.py` (a finish, on its head or behind `develop`, and a
 refresh draw no graph and commit none), `tests/harness/layout/test_mergeable_files.py` (what merges, the
-sections of `app.yaml` kept whole, and what is left to a person), `tests/harness/ticket_tree/derived/test_ticket_tree_derived.py` (`integrate`, `finish` and
+sections of `app.yaml` kept whole, the rows of `parity.md` merged one by one, and what is left to a person), `tests/harness/ticket_tree/derived/test_ticket_tree_derived.py` (`integrate`, `finish` and
 `follow-develop` on a derived file), `tests/harness/layout/` (both layouts, the importers' areas, the container
 folders) and `tests/ci/models/test_model_importers.py` (`importers.yaml` matches the imports). No ticket is
 started twice: `tickets.py check` refuses a ticket with a live run, open or not, even with `--force`, the gate of a

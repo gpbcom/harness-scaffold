@@ -46,8 +46,9 @@ class StartRule:
           workers started without T3.11. The sentence names ``ticket_tree.py refresh --ticket <ID>``, and the rule
           moves no branch.
         - **A mergeable file does not lock** (``MergeableFiles``: ``pyproject.toml``, ``uv.lock``, ``mkdocs.yml``, a
-          README, a graph): the second ticket starts in its own worktree (``OwnHome``). It still waits while one of its
-          prerequisites is committed on ``feature/tickets`` only, since a worktree of ``develop`` would lack it.
+          README, a graph, the parity page): the second ticket starts in its own worktree (``OwnHome``). It still waits
+          while one of its prerequisites is committed on ``feature/tickets`` only, since a worktree of ``develop``
+          would lack it.
         - **An area that names a mergeable file makes no area lock** (``locking_areas``): T9.16, T9.17, T9.39 and T9.51
           waited for each other on ``src/hscaffold/conf/app.yaml``. Its file is still judged by the file lock.
         - A ticket committed and not merged yet no longer locks its areas, but still locks the files of its plan.

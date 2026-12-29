@@ -399,12 +399,16 @@ class CleanTrees:
         Args:
             tree (Path): The clean tree.
             root (Optional[Path]): The checkout it was made from, ``ROOT`` by default.
+
+        Notes:
+            - Its git commands are the runner's cleanup (``tidy``), so that a run cut by its deadline still removes
+              its tree (TKT-27, L-200).
         """
         where = self._root(root)
-        self.runner.run(["git", "worktree", "remove", "--force", str(tree)], cwd=where)
+        self.runner.tidy(["git", "worktree", "remove", "--force", str(tree)], cwd=where)
         shutil.rmtree(tree, ignore_errors=True)
         shutil.rmtree(self.pytest_temp(tree), ignore_errors=True)
-        self.runner.run(["git", "worktree", "prune"], cwd=where)
+        self.runner.tidy(["git", "worktree", "prune"], cwd=where)
         self.logger.debug("Removed the clean worktree %s.", tree.name)
 
     def process_alive(self, pid: int) -> bool:

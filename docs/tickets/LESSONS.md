@@ -199,6 +199,7 @@ happened, so that each problem is closed once and never met twice
 | [L-197](#l-197) | 2026-12-28 | The watch stopped a healthy run inside a long tool call | 🟢 Closed |
 | [L-198](#l-198) | 2026-12-29 | The README check wanted a drawn graph shown that no ticket may show | 🟢 Closed |
 | [L-199](#l-199) | 2026-12-29 | The README check judged the root README by the folder shape | 🟢 Closed |
+| [L-200](#l-200) | 2026-12-29 | The suite outgrew a third of the checks' time cap, which could not rise | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -3024,3 +3025,20 @@ happened, so that each problem is closed once and never met twice
 - **Fix:** check leaves the root (. or an empty name) to its own layout test, so check --folder . prints nothing.
 - **Test:** `tests/harness/docs/test_readmes.py`
 - **Rule:** [TKT-29](../../.claude/rules/tickets.md#tkt-29)
+
+### <a id="l-200"></a>L-200: The suite outgrew a third of the checks' time cap, which could not rise
+
+- **Status:** 🟢 Closed
+- **Seen:** T9.35
+- **What happened:** tests/harness/checks/load/test_timeout_room.py failed for every ticket whose checks run the harness
+  tests: the engine suite took up to 1256 s (T9.67, T9.35 1249 s, T9.18 1189 s), and three times that is past the 3600 s
+  cap of CheckCommands.
+- **Cause:** The cap of one command was also the only bound on a whole run of checks.py, so it was held to half of the
+  verifier's one Bash call of 7200 s, and the 3x load margin over the longest recorded suite run could no longer fit
+  under it.
+- **Fix:** A run of checks.py has one deadline, DEADLINE_S of 6600 s from the start of the run, its wait for a
+  heavy-work slot included: each command is capped at TIMEOUT_S, now 4800 s, or at the time left before the deadline,
+  whichever is shorter; a command past it is not started and reports 124; the slot wait ends at the deadline with a
+  verdict flagged environment; and the cleanup commands run past it, capped at CLEANUP_TIMEOUT_S.
+- **Test:** `tests/harness/checks/load/test_run_deadline.py`
+- **Rule:** [TKT-6](../../.claude/rules/tickets.md#tkt-6)

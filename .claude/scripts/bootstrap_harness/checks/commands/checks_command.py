@@ -12,7 +12,7 @@ from bootstrap_harness.checks.check_commands import CheckCommands
 from bootstrap_harness.checks.check_repository import CheckRepository
 from bootstrap_harness.checks.load.heavy_slots import HeavySlots
 from bootstrap_harness.checks.models.check_base import CheckBase
-from bootstrap_harness.checks.models.exceptions import SEDevelopConflictError, SEVerdictFileError
+from bootstrap_harness.checks.models.exceptions import SEDevelopConflictError, SESlotWaitError, SEVerdictFileError
 from bootstrap_harness.checks.ticket_verifier import TicketVerifier
 from bootstrap_harness.checks.trees.clean_trees import CleanTrees
 from bootstrap_harness.checks.trees.develop_base import DevelopBase
@@ -22,6 +22,7 @@ from bootstrap_harness.checks.verdicts.verdict_key import VerdictKey
 from bootstrap_harness.checks.verdicts.verdict_store import VerdictStore
 from bootstrap_harness.commands.harness_command import HarnessCommand
 from bootstrap_harness.layout.derived_files import DerivedFiles
+from bootstrap_harness.models.json_types import JsonTypes
 
 
 class ChecksCommand(HarnessCommand):
@@ -314,6 +315,49 @@ the tree the ``plan view`` check runs in, and writes back only that file, its js
     # Publicly Exposed Methods #
     ############################
 
+    def code_verdict(self, ticket: str, base: str, changed: List[str], onto: CheckBase) -> JsonTypes.Object:
+        """Run the code checks of a ticket in a heavy-work slot and its clean tree, and return their verdict.
+
+        Args:
+            ticket (str): The ticket ID.
+            base (str): The branch the ticket's branch left.
+            changed (List[str]): The files the ticket changed.
+            onto (CheckBase): The commits the changes are checked on.
+
+        Returns:
+            JsonTypes.Object: The verdict: the checks', failed on the files that conflict when the changes do not
+            merge onto ``origin/develop``, or failed on ``heavy slot`` when no slot freed itself before the deadline.
+
+        Raises:
+            Exception: Any error that stops a check, after it is reported on stderr and the clean tree is removed.
+
+        Notes:
+            - **The run ends before its deadline** (TKT-6, L-201): the wait for a slot lasts at most the time the
+              runner has left, and every command is capped by it, so ``checks.py`` ends inside the verifier's one
+              Bash call. The clean tree is removed whatever happens (TKT-27).
+        """
+        root = self.repository.ROOT
+        try:
+            with self.slots.held(root, f"checks.py {ticket}", self.runner.left_s()):
+                try:
+                    tree = self._tree(ticket, changed, onto)
+                except SEDevelopConflictError as error:
+                    return self.verifier.conflict_checks(ticket, onto, error.files)
+                try:
+                    if tree != root:
+                        self._refresh_derived(tree, changed)
+                    return self.verifier.run_checks(ticket, base, changed, tree, onto)
+                except Exception as error:
+                    self.logger.error("The checks of %s stopped on %s.", ticket, type(error).__name__)
+                    print(f"The checks stopped: {type(error).__name__}: {error}", file=sys.stderr)
+                    raise
+                finally:
+                    if tree != root:
+                        self.trees.remove_tree(tree)
+        except SESlotWaitError as error:
+            self.logger.warning("The checks of %s waited for a heavy-work slot until their deadline.", ticket)
+            return self.verifier.slot_checks(ticket, f"{error} The slots were held by: {error.holders}")
+
     def handle(self, argv: List[str]) -> int:
         """Run the checks of the ticket named on the command line and print the JSON verdict.
 
@@ -360,24 +404,7 @@ the tree the ``plan view`` check runs in, and writes back only that file, its js
                     self.trees.remove_tree(documents)
             print(json.dumps(verdict))
             return 0 if verdict["passed"] else 1
-        with self.slots.held(root, f"checks.py {ticket}"):
-            try:
-                tree = self._tree(ticket, changed, onto)
-            except SEDevelopConflictError as error:
-                verdict = self.verifier.conflict_checks(ticket, onto, error.files)
-                print(json.dumps(verdict))
-                return 1
-            try:
-                if tree != root:
-                    self._refresh_derived(tree, changed)
-                verdict = self.verifier.run_checks(ticket, base, changed, tree, onto)
-            except Exception as error:
-                self.logger.error("The checks of %s stopped on %s.", ticket, type(error).__name__)
-                print(f"The checks stopped: {type(error).__name__}: {error}", file=sys.stderr)
-                raise
-            finally:
-                if tree != root:
-                    self.trees.remove_tree(tree)
+        verdict = self.code_verdict(ticket, base, changed, onto)
         if verdict["passed"]:
             self.store.record_verdict(ticket, key, verdict, self.store.code_check_names(verdict))
         print(json.dumps(verdict))

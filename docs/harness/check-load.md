@@ -105,8 +105,9 @@ worktree (`ticket_tree.py start` copies them), so the worktree is the tree the c
 
 1. Each command starts a session of its own (`start_new_session=True`), so its process group holds every process it
    starts: pytest and its xdist workers, uv, node, docker.
-2. When the command runs past its timeout (900 s in `checks.py`, 600 s in the hook), the whole group gets `SIGTERM`,
-   then `SIGKILL` after 5 s, and the output read so far is returned with exit code 124.
+2. When the command runs past its timeout (600 s in the hook; in `checks.py`, 4800 s or the time left before the
+   run's deadline, whichever is shorter), the whole group gets `SIGTERM`, then `SIGKILL` after 5 s, and the output
+   read so far is returned with exit code 124.
 3. When the command ends with processes of its group still running, they are killed the same way.
 4. While a command runs, `SIGTERM` and `SIGHUP` raise `SystemExit` in the harness process, and `SIGINT` raises
    `KeyboardInterrupt`, so its `finally` blocks kill the group, release the slot and remove the clean tree.
@@ -123,6 +124,28 @@ flagged `environment`, and the workflow stops the run for the person. The Bash t
 with `"env": {"BASH_MAX_TIMEOUT_MS": "7200000"}`, and the verifier's timeout matches it, so only a gate that runs
 past 2 hours, its wait for a slot included, stops the run. The same `env` sets `BASH_DEFAULT_TIMEOUT_MS` to 600000 ms,
 for the calls that set no timeout (TKT-7).
+
+## The deadline of a run
+
+`checks.py` ends inside that Bash call by itself (L-201), with these bounds of `CheckCommands`
+([`check_commands.py`](../../.claude/scripts/bootstrap_harness/checks/check_commands.py)):
+
+| Bound | Value | Holds |
+| --- | --- | --- |
+| `DEADLINE_S` | 6600 s | The whole run, counted from its start: the wait for a heavy-work slot, the clean tree and every command |
+| `TIMEOUT_S` | 4800 s | One command, at most: at least three times the longest `pytest` run recorded in a ticket's evidence, the load margin of the full suite on a loaded machine |
+| `CLEANUP_TIMEOUT_S` | 120 s | Each git command that removes the clean tree, which runs even past the deadline |
+
+- Each command gets `TIMEOUT_S` or the time left before the deadline, whichever is shorter, so one long command may
+  use more than half of the run, and the run never outlives its deadline. A command the deadline cuts is timed out as
+  any other (exit code 124, its whole group killed); a command the deadline leaves no time for is not started, and is
+  reported timed out.
+- The wait for a slot ends at the deadline: the run then has one failure, `heavy slot`, flagged `environment`, and
+  runs no check.
+- The 600 s between the deadline and the Bash call's 7200 s hold the kill of the command the deadline cut (5 s of
+  grace, 5 s to read its output), the two cleanup commands and the removal of the tree's files.
+- Before, the cap of one command was the only bound on a run, so it was held to half of the Bash call, 3600 s; the
+  suite took up to 1256 s (T9.67, T9.35), and the cap could neither keep three times that nor rise.
 
 ## Settings
 
@@ -162,6 +185,13 @@ of the search only, since they are small enough to watch. Nothing is hidden from
 - [`tests/harness/checks/load/test_group_runs.py`](../../tests/harness/checks/load/test_group_runs.py): a timed-out
   command's grandchild is dead afterwards, a command that ends leaves no child, a harness process stopped by
   `SIGTERM` or killed by `SIGKILL` takes its command's whole group with it.
+- [`tests/harness/checks/load/test_timeout_room.py`](../../tests/harness/checks/load/test_timeout_room.py): the cap
+  of one command holds three times the longest recorded suite run and fits in the run's deadline, and the deadline
+  with its cleanup fits in the verifier's Bash call.
+- [`tests/harness/checks/load/test_run_deadline.py`](../../tests/harness/checks/load/test_run_deadline.py): a second
+  command gets only the time left, a run never outlives its deadline, a command past it is not started, a command it
+  cuts leaves no process, the cleanup still runs past it, and the wait for a slot ends at it with a verdict flagged
+  `environment`.
 - [`tests/harness/check_touched/runs/test_check_touched_scope.py`](../../tests/harness/check_touched/runs/test_check_touched_scope.py)
   and [`test_check_touched_worktree.py`](../../tests/harness/check_touched/runs/test_check_touched_worktree.py): the
   hook runs nothing for documentation, never the whole `tests/`, runs in the worktree with no clean tree, and holds a

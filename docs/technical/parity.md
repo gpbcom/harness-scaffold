@@ -70,7 +70,7 @@ passing test, and `failing` means the engine does not yet do it, as the failing 
 | rule | `TKT-15` | `hscaffold.module.rule.hook.guard.git.git.GuardGitHook` | `tests/e2e/parity/git/test_flow.py` | `TestGitFlowParity.test_an_agent_cannot_push_to_a_long_lived_branch` | carried |  |  |
 | rule | `TKT-16` | an area lock between the tickets of one checkout | `tests/e2e/parity/start/test_rule.py` | `TestStartRuleParity.test_two_tickets_of_one_area_do_not_run_in_the_same_checkout` | failing |  |  |
 | rule | `TKT-17` | `hscaffold.module.board.move.move.BoardMove` | `tests/e2e/parity/git/test_board.py` | `TestBoardParity.test_a_ticket_card_moves_with_its_epic_and_phase` | carried |  |  |
-| rule | `TKT-18` | a done check of the approved code before commit | `tests/e2e/parity/review/test_push.py` | `TestPushParity.test_the_approved_code_is_checked_again_before_it_is_committed` | failing |  |  |
+| rule | `TKT-18` | `hscaffold.module.ticket.finish.finish.TicketFinish` | `tests/e2e/parity/review/test_push.py` | `TestPushParity.test_the_approved_code_is_checked_again_before_it_is_committed` | carried |  |  |
 | rule | `TKT-19` | sending another task's file to its owner from a hand-off | `tests/e2e/parity/run/test_fix.py` | `TestFixParity.test_the_rest_of_a_hand_off_is_applied_without_running_its_task_again` | failing |  |  |
 | rule | `TKT-20` | issue references in a group | `tests/e2e/parity/start/test_group.py` | `TestGroupParity.test_an_issue_number_names_its_ticket` | failing |  |  |
 | rule | `TKT-21` | the screens a front-end ticket must list | `tests/e2e/parity/team/test_screen.py` | `TestScreenParity.test_a_front_end_ticket_with_no_screen_and_no_reason_is_a_problem` | failing |  |  |
@@ -97,7 +97,7 @@ passing test, and `failing` means the engine does not yet do it, as the failing 
 | command | `tickets-prune` | `hscaffold.module.board.branch.prune.prune.BranchPrune` | `tests/e2e/parity/git/test_branch.py` | `TestBranchParity.test_the_finished_branches_are_deleted_after_a_backup_that_restores_them` | carried |  |  |
 | command | `tickets-sync` | a fast-forward of the checked-out branch to the development branch | `tests/e2e/parity/git/test_branch.py` | `TestBranchParity.test_the_checkout_with_no_commit_of_its_own_follows_the_development_branch` | failing |  |  |
 | command | `tickets-setup` | a command that sets up git hooks | `tests/e2e/parity/start/test_group.py` | `TestGroupParity.test_the_git_hooks_of_a_clone_are_turned_on` | failing |  |  |
-| command | `ticket-tree-diff` | a command that shows the changes of one ticket | `tests/e2e/parity/run/test_worktree.py` | `TestWorktreeParity.test_the_person_can_ask_for_the_changes_of_one_ticket` | failing |  |  |
+| command | `ticket-tree-diff` | `hscaffold.module.ticket.push.diff.diff.TicketDiff` | `tests/e2e/parity/run/test_worktree.py` | `TestWorktreeParity.test_the_person_can_ask_for_the_changes_of_one_ticket` | carried |  |  |
 | command | `progress-review` | a command that times the person's code review | `tests/e2e/parity/progress/test_report.py` | `TestProgressParity.test_the_code_review_of_the_person_can_be_timed` | failing |  |  |
 | command | `progress-stop` | a command that records a run stopped by hand | `tests/e2e/parity/progress/test_report.py` | `TestProgressParity.test_a_run_stopped_by_hand_can_be_recorded` | failing |  |  |
 | command | `board-bootstrap` | `hscaffold.module.board.board.creation.creation.BoardCreation` | `tests/e2e/parity/git/test_board.py` | `TestBoardParity.test_the_board_holds_every_phase_epic_and_ticket_once` | carried |  |  |
@@ -154,7 +154,6 @@ Each row below is in the state `failing`: its test is marked `xfail`, and the en
 - `TKT-12`: The engine lacks a confirm review over the diff of the fixes.
 - `TKT-14`: The engine lacks the explanation documents of a ticket.
 - `TKT-16`: The engine lacks an area lock between the tickets of one checkout.
-- `TKT-18`: The engine lacks a done check of the approved code before commit.
 - `TKT-19`: The engine lacks sending another task's file to its owner from a hand-off.
 - `TKT-20`: The engine lacks issue references in a group.
 - `TKT-21`: The engine lacks the screens a front-end ticket must list.
@@ -168,7 +167,6 @@ Each row below is in the state `failing`: its test is marked `xfail`, and the en
 - `tickets-check`: The engine lacks --force on ticket run.
 - `tickets-sync`: The engine lacks a fast-forward of the checked-out branch to the development branch.
 - `tickets-setup`: The engine lacks a command that sets up git hooks.
-- `ticket-tree-diff`: The engine lacks a command that shows the changes of one ticket.
 - `progress-review`: The engine lacks a command that times the person's code review.
 - `progress-stop`: The engine lacks a command that records a run stopped by hand.
 - `board-refresh`: The engine lacks a board refresh that updates the items whose roadmap pages changed.

@@ -93,9 +93,6 @@ class TestPushParity:
         assert git(root, "rev-list", "--count", "origin/develop.." + BRANCH) == "1"
         assert git(origin_of(root), "rev-parse", BRANCH) == git(root, "rev-parse", BRANCH)
 
-    @pytest.mark.xfail(
-        strict=True, raises=AssertionError, reason="The engine lacks a done check of the approved code before commit."
-    )
     def test_the_approved_code_is_checked_again_before_it_is_committed(
         self, finish_project: Callable[[], Tuple[Path, HarnessConfig]]
     ) -> None:
@@ -103,4 +100,5 @@ class TestPushParity:
         root, config = finish_project()
         (root / "src" / "new.py").write_text("NEW = 2\n", encoding="utf-8")
         asyncio.run(a_finish(root, a_stand_in(root, config)).execute())
+        assert git(root, "rev-list", "--count", "origin/develop.." + BRANCH) == "1"
         assert VerdictFile(root / ".git", TICKET).exists()

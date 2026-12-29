@@ -28,6 +28,16 @@ class SETicketFinishBranchRefused(SETicketFinishError):
     EXIT_CODE: ClassVar[ExitCode] = ExitCode.FAILURE
 
 
+class SETicketFinishCheckFailed(SETicketFinishError):
+    """Raised when the done check of the approved code fails, so nothing is committed, pushed or opened.
+
+    Attributes:
+        EXIT_CODE (ClassVar[ExitCode]): The exit code of the error, ``ExitCode.FAILURE``.
+    """
+
+    EXIT_CODE: ClassVar[ExitCode] = ExitCode.FAILURE
+
+
 class SETicketFinishConflict(SETicketFinishError):
     """Raised when the rebuild on the development branch meets a conflict no mergeable rule resolves.
 

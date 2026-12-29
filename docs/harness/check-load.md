@@ -127,7 +127,7 @@ for the calls that set no timeout (TKT-7).
 
 ## The deadline of a run
 
-`checks.py` ends inside that Bash call by itself (L-200), with these bounds of `CheckCommands`
+`checks.py` ends inside that Bash call by itself (L-201), with these bounds of `CheckCommands`
 ([`check_commands.py`](../../.claude/scripts/bootstrap_harness/checks/check_commands.py)):
 
 | Bound | Value | Holds |

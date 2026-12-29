@@ -199,7 +199,7 @@ happened, so that each problem is closed once and never met twice
 | [L-197](#l-197) | 2026-12-28 | The watch stopped a healthy run inside a long tool call | 🟢 Closed |
 | [L-198](#l-198) | 2026-12-29 | The README check wanted a drawn graph shown that no ticket may show | 🟢 Closed |
 | [L-199](#l-199) | 2026-12-29 | The README check judged the root README by the folder shape | 🟢 Closed |
-| [L-200](#l-200) | 2026-12-29 | The suite outgrew a third of the checks' time cap, which could not rise | 🟢 Closed |
+| [L-201](#l-201) | 2026-12-29 | The suite outgrew a third of the checks' time cap, which could not rise | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -3026,7 +3026,7 @@ happened, so that each problem is closed once and never met twice
 - **Test:** `tests/harness/docs/test_readmes.py`
 - **Rule:** [TKT-29](../../.claude/rules/tickets.md#tkt-29)
 
-### <a id="l-200"></a>L-200: The suite outgrew a third of the checks' time cap, which could not rise
+### <a id="l-201"></a>L-201: The suite outgrew a third of the checks' time cap, which could not rise
 
 - **Status:** 🟢 Closed
 - **Seen:** T9.35

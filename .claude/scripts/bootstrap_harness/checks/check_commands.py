@@ -33,8 +33,8 @@ class CheckCommands:
         - **The cap leaves room for the full suite on a loaded machine** (TKT-6): ``TIMEOUT_S`` is at least three
           times the longest run of ``pytest tests`` recorded in a ticket's evidence. The suite took up to 787 s on a
           quiet machine and ran past the old 900 s cap with ten tickets running, then 937 s (T5.29), then 1256 s
-          (T9.67), past a third of the 3600 s cap, so the cap is now 4800 s (L-200).
-        - **A run of ``checks.py`` ends inside the verifier's one Bash call of 7200 s** (TKT-6, L-200): every command
+          (T9.67), past a third of the 3600 s cap, so the cap is now 4800 s (L-201).
+        - **A run of ``checks.py`` ends inside the verifier's one Bash call of 7200 s** (TKT-6, L-201): every command
           is capped at ``TIMEOUT_S`` or at the time left before ``DEADLINE_S``, whichever is shorter, and a command
           the deadline leaves no time for is not started and reports ``TIMED_OUT_CODE``. The cap alone could not do
           both: two commands of 3600 s already filled the Bash call, and the suite outgrew a third of it. The
@@ -122,7 +122,7 @@ class CheckCommands:
 
         Notes:
             The command is capped at ``TIMEOUT_S`` or at the time left before the deadline, whichever is shorter, so
-            that the run never outlives its deadline (L-200).
+            that the run never outlives its deadline (L-201).
         """
         left = self.left_s()
         if left <= 0:

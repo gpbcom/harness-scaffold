@@ -1,4 +1,4 @@
-"""A run of ``checks.py`` never outlives its deadline, and still removes what it made (TKT-6, TKT-27, L-200).
+"""A run of ``checks.py`` never outlives its deadline, and still removes what it made (TKT-6, TKT-27, L-201).
 
 On 2026-12-29 the engine suite took up to 1256 s, and the cap of one command, the only bound on a run, could not hold
 three times that and still let two commands fit in the verifier's one Bash call of 7200 s. Each command now gets the

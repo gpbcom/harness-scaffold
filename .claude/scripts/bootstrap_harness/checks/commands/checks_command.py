@@ -332,7 +332,7 @@ the tree the ``plan view`` check runs in, and writes back only that file, its js
             Exception: Any error that stops a check, after it is reported on stderr and the clean tree is removed.
 
         Notes:
-            - **The run ends before its deadline** (TKT-6, L-200): the wait for a slot lasts at most the time the
+            - **The run ends before its deadline** (TKT-6, L-201): the wait for a slot lasts at most the time the
               runner has left, and every command is capped by it, so ``checks.py`` ends inside the verifier's one
               Bash call. The clean tree is removed whatever happens (TKT-27).
         """

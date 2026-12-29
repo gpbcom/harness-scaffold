@@ -402,7 +402,7 @@ class CleanTrees:
 
         Notes:
             - Its git commands are the runner's cleanup (``tidy``), so that a run cut by its deadline still removes
-              its tree (TKT-27, L-200).
+              its tree (TKT-27, L-201).
         """
         where = self._root(root)
         self.runner.tidy(["git", "worktree", "remove", "--force", str(tree)], cwd=where)

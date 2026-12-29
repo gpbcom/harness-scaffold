@@ -4,7 +4,7 @@ On 2026-12-22 T3.11 stopped at Verify with ``pytest tests: timed out after 900 s
 and took up to 787 s on a quiet machine, and with ten tickets running at a load of 17 it ran past the 900 s cap of
 ``CheckCommands``, though no test hung. On 2026-12-29 the suite took up to 1256 s (T9.67, T9.35), past a third of the
 3600 s cap, which could not rise while it was also the only bound on a run: two commands of it filled the verifier's
-one Bash call of 7200 s. A run now has its own deadline, and the cap of one command may be more than half of it (L-200).
+one Bash call of 7200 s. A run now has its own deadline, and the cap of one command may be more than half of it (L-201).
 """
 
 from __future__ import annotations

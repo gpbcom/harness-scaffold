@@ -205,7 +205,7 @@ class TicketVerifier:
 
         Notes:
             - No check runs: the run has no time left for one, and a full machine is no fault of the ticket's code,
-              so the failure goes to the person, as the verifier's own Bash timeout does (TKT-6, L-200).
+              so the failure goes to the person, as the verifier's own Bash timeout does (TKT-6, L-201).
         """
         checks = self.new_checks(ticket, self.repository, [])
         checks.save(self.HEAVY_SLOT, f"# {self.HEAVY_SLOT}", "waited for by checks.py itself", detail)

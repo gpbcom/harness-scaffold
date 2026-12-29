@@ -137,7 +137,7 @@ loop). A call that times out is one failure flagged `environment` (`check: check
 person. `checks.py` stays the full gate, whatever the worker's light hook ran (TKT-13): its code checks wait for and
 hold one of the machine's heavy-work slots (TKT-16), and every command they run is in a process group of its own,
 killed whole on its timeout or when `checks.py` is stopped (TKT-27).
-**A run of `checks.py` ends inside that Bash call, and a long command may still use most of it** (L-200): the run has
+**A run of `checks.py` ends inside that Bash call, and a long command may still use most of it** (L-201): the run has
 one deadline, `CheckCommands.DEADLINE_S` (6600 s from its start, its wait for a heavy-work slot included), and each
 command is capped at `CheckCommands.TIMEOUT_S` (4800 s, at least three times the longest `pytest` run recorded in a
 ticket's evidence) or at the time left before the deadline, whichever is shorter. A command cut by the deadline is
@@ -186,7 +186,7 @@ checks queue for a heavy-work slot (`test_heavy_slots.py`), that a timed-out com
 (`test_group_runs.py`), that the cap of one command holds three times the longest recorded suite run and fits in the
 run's deadline, and the deadline with its cleanup in the verifier's Bash call (`test_timeout_room.py`), and that a run
 never outlives its deadline: a second command gets only the time left, a command past it is not started, the cleanup
-still runs and the wait for a slot ends at it with a verdict flagged `environment` (`test_run_deadline.py`, L-200); `tests/harness/checks/runs/test_mypy_error_codes.py` fails when the repository's mypy
+still runs and the wait for a slot ends at it with a verdict flagged `environment` (`test_run_deadline.py`, L-201); `tests/harness/checks/runs/test_mypy_error_codes.py` fails when the repository's mypy
 settings pass an unawaited coroutine used as a condition or a dropped awaitable; `tests/harness/wiring/test_agent_definitions.py` that the verifier and its prompt in
 `ticket-run.js` run `checks.py` once, in the foreground, and never relaunch it; that a verdict is reused only on unchanged code
 (`test_checks_reuse.py`), and that the

@@ -58,6 +58,13 @@ class TestReadmes:
         root = repository(tmp_path, {**CODE, f"{FOLDER}/README.md": GOOD_README.replace(image, reason)})
         assert checker(root).check([FOLDER]) == []
 
+    def test_a_drawn_graph_a_readme_still_says_is_not_drawn_is_no_problem_during_a_phase(self, tmp_path: Path) -> None:
+        image = "![graphify graph of backend/shared/outbox](.graphify/graph.svg)\n"
+        reason = "> No code graph: drawn when its phase ends (TKT-29).\n"
+        root = repository(tmp_path, {**CODE, f"{FOLDER}/README.md": GOOD_README.replace(image, reason)})
+        stamp_graph(root, FOLDER, nodes=3)
+        assert checker(root).check([FOLDER]) == []
+
     def test_a_readme_showing_a_graph_not_drawn_yet_is_refused(self, tmp_path: Path) -> None:
         root = repository(tmp_path, {**CODE, f"{FOLDER}/README.md": GOOD_README})
         assert any("not drawn yet" in line and "does not say why" in line for line in checker(root).check([FOLDER]))

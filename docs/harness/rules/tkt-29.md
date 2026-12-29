@@ -18,7 +18,9 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
   connected nodes. **It is the only file drawn**: graphify's own report, `GRAPH_REPORT.md`, is never kept, since no
   Markdown file but `README.md` sits beside the code, and the command prints the most connected nodes for the README
   instead. When the graph is empty (no code, or only Terraform) or not drawn yet, the line `> No code graph: <why>`
-  replaces the image.
+  replaces the image. That line passes even beside a graph already drawn: no ticket touches the Code graph
+  paragraph, so a README a ticket rewrote keeps it until the phase ends and `graph --all` writes the paragraph again
+  (L-198).
 - **The graphs are drawn only when a milestone ends** (a phase `P<n>`: every ticket of it merged, its milestone
   closed, TKT-30), once, for the whole repository: `python3 .claude/scripts/docs/readmes.py graph --all`
   (`MilestoneGraphs`) draws every missing or stale graph of a README folder, or of a folder that already shows one

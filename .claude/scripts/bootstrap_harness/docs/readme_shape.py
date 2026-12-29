@@ -22,6 +22,9 @@ class ReadmeShape:
           ``Structure`` holds a fenced tree.
         - A folder whose graph is empty, or not drawn yet since the graphs are drawn only when a phase ends (TKT-29),
           says why on a line that starts with ``NO_GRAPH``.
+        - **A README that says ``NO_GRAPH`` passes even when a graph is drawn**: no ticket touches the Code graph
+          paragraph, so a graph drawn when an earlier phase ended, beside a README that a ticket rewrote, stays
+          unshown until ``readmes.py graph --all`` writes that paragraph again when the phase ends (L-198).
     """
 
     SECTIONS: ClassVar[Tuple[str, ...]] = (
@@ -99,7 +102,7 @@ class ReadmeShape:
         if "```mermaid" not in bodies.get("How it works", ""):
             problems.append(f"{folder}/README.md: no Mermaid diagram in 'How it works'")
         graph = bodies.get("Code graph", "")
-        if has_graph and f"]({ReadmeSources.GRAPH_SVG})" not in graph:
+        if has_graph and f"]({ReadmeSources.GRAPH_SVG})" not in graph and self.NO_GRAPH not in graph:
             problems.append(f"{folder}/README.md: 'Code graph' does not show {ReadmeSources.GRAPH_SVG}")
         if not has_graph and self.NO_GRAPH not in graph:
             problems.append(

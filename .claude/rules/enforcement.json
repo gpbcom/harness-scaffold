@@ -2031,12 +2031,12 @@
    {
     "kind": "script",
     "path": ".claude/scripts/docs/readmes.py",
-    "what": "check prints every README that lacks a section in order, its Mermaid diagram, or a graph or the reason it has none (the reason passes even beside a drawn graph, L-198), never a stale graph; graph --all, run when a phase ends, draws every missing or stale graph with the pinned graphify and removes those of folders with no README or no code"
+    "what": "check prints every README that lacks a section in order, its Mermaid diagram, or a graph or the reason it has none (the reason passes even beside a drawn graph, L-198), never a stale graph, and never the root README, which has its own shape (L-199); graph --all, run when a phase ends, draws every missing or stale graph with the pinned graphify and removes those of folders with no README or no code"
    },
    {
     "kind": "test",
     "path": "tests/harness/docs/test_readmes.py",
-    "what": "the shape, the diagram, and a graph not drawn yet or empty without its reason are refused, a stale graph is no problem of check though graph_problems still finds it, tests and documents never make a graph stale, and every README of the repository passes"
+    "what": "the shape, the diagram, and a graph not drawn yet or empty without its reason are refused, a stale graph is no problem of check though graph_problems still finds it, tests and documents never make a graph stale, and every README of the repository passes, the root one left to its own shape, never judged by the folder shape (check --folder . checks nothing, L-199)"
    },
    {
     "kind": "test",

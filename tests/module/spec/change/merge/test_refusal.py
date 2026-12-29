@@ -3,6 +3,7 @@ from __future__ import annotations
 # Standard library imports
 import os
 import re
+import sys
 from pathlib import Path
 
 # Third-party imports
@@ -120,7 +121,9 @@ class TestRefusal:
         assert code == ExitCode.SUCCESS
         assert project.archive_path().is_file()
 
-    @pytest.mark.skipif(os.geteuid() == 0, reason="File modes do not bind the superuser.")
+    @pytest.mark.skipif(
+        sys.platform == "win32" or os.geteuid() == 0, reason="File modes do not bind on Windows or for the superuser."
+    )
     def test_a_page_that_cannot_be_written_leaves_every_page_as_it_was_and_the_proposal_open(
         self, tmp_path: Path
     ) -> None:

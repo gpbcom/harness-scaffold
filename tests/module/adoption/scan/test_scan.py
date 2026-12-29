@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import os
 import subprocess
+import sys
 from pathlib import Path
 from typing import Callable, Dict, Iterator, List, Optional, Tuple
 
@@ -67,7 +68,7 @@ def project(tmp_path: Path) -> Path:
 
 @pytest.fixture
 def unreadable(project: Path) -> Iterator[Path]:
-    if os.name == "nt" or os.geteuid() == 0:
+    if sys.platform == "win32" or os.geteuid() == 0:
         pytest.skip("Permissions are not enforced for this user, so a folder cannot be made unreadable.")
     folder = project / "locked"
     folder.mkdir()

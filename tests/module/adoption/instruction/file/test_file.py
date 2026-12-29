@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import logging
 import os
+import sys
 from pathlib import Path
 from typing import Union
 
@@ -68,7 +69,7 @@ class TestInstructionFile:
         assert gap.path == "bad.md"
         assert gap.read_by == "claude"
 
-    @pytest.mark.skipif(os.geteuid() == 0, reason="root reads any file")
+    @pytest.mark.skipif(sys.platform == "win32" or os.geteuid() == 0, reason="Windows or root reads any file")
     def test_an_unreadable_file_is_an_unreadable_gap(self, tmp_path: Path) -> None:
         path = tmp_path / "secret.md"
         path.write_bytes(b"- Use tabs.\n")

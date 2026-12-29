@@ -119,7 +119,7 @@ class TestToolFinder:
             (GapKind.NOT_SCANNED, ScanPart.AI_TOOL, "broken")
         ]
 
-    @pytest.mark.skipif(os.geteuid() == 0, reason="root reads every file")
+    @pytest.mark.skipif(sys.platform == "win32" or os.geteuid() == 0, reason="Windows or root reads every file")
     def test_an_unreadable_instruction_file_is_a_gap_of_the_tree(self, project: Path) -> None:
         file = project / "CLAUDE.md"
         file.write_text("# Rules\n", encoding="utf-8")

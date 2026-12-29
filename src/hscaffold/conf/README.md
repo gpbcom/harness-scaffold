@@ -119,6 +119,7 @@ its own section. The sections, and the code that reads each one:
 | `document-icons` | The icon list of every specification page, index, written template and the home page's legend: one entry per icon, with its `name`, its `group` (`state`, `kind`, `section` or `navigation`), its `icon` and the `words` its legend gives. The `{{icon:<name>}}`, `{{badge:<name>}}` and `{{legend:icon}}` placeholders are filled from it, as [REQ-T07-09](../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-09-every-generated-document-takes-its-icons-from-one-list.md) and [D53](../../../docs/specs/06-decisions/product/d53-one-rich-icon-list-for-every-specification-and-ticket-document.md) require | [`module/document/icon/icon.py`](../module/document/icon/icon.py) and [`module/document/legend/legend.py`](../module/document/legend/legend.py) |
 | `harness-commands` | The list of the harness commands: one entry each, with its `name`, `words`, `arguments`, `kind` (`person` or `terminal`), `confirms` and `summary`. Each `person` command is a skill of each AI coding tool | [`core/skill/catalog/catalog.py`](../core/skill/catalog/catalog.py) |
 | `head-to-head` | The samples, steps, measures, model measures, checks, tracked facts and criteria of the head-to-head against BMAD and OpenSpec, with the minutes of one intervention (`samples`, `steps`, `measures`, `model-measures`, `checks`, `tracked`, `minutes-per-intervention`, `criteria`). Each criterion has an `id`, a `title`, a `measure`, a `better` direction, a `next-step` and a `nobody-wins` flag ([REQ-T11-06](../../../docs/specs/03-technical/t11-documentation/requirements/req-t11-06-the-head-to-head-against-bmad-and-openspec.md), [D46](../../../docs/specs/06-decisions/vision/d46-scope-of-v2-and-the-head-to-head.md)) | [`tests/e2e/benchmark/catalog/catalog.py`](../../../tests/e2e/benchmark/catalog/catalog.py), a test-side reader and not an engine module ([D47](../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)) |
+| `call-retry` | The retry policies of the call guards: one entry per key, `agent.<name>` or `http.<name>`, with its `attempts`, `wait-s`, `factor`, `wait-s-max` and `retried` (the errors that are retried). Both `agent.default` and `http.default` are required ([REQ-T01-09](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-09-errors-and-retries-through-paramspec-decorators-of-core.md), [D56](../../../docs/specs/06-decisions/technical/d56-the-engine-s-data-and-templates-in-one-conf-folder.md)) | [`core/call/policy/file.py`](../core/call/policy/file.py), `RetryPolicyFile`, validated by [`model/core/call/`](../model/core/call/README.md) |
 
 The `spec-wording` section holds data, never code: the quality words that need a measure are listed there, as the
 [quality requirement rule](../../../docs/specs/02-functional/f04-specifications/business-rules/br-f4-09-a-quality-requirement-gives-its-measure-and-its-target.md)
@@ -175,6 +176,19 @@ refuses a value that is not a mapping, a key that is no agent kind and an agent 
 through [`AgentRunRequestBuilder`](../engine/orchestrator/run/agent/request.py), which raises
 `SEAgentKindCatalogUnreadable` when the section cannot be read or is invalid.
 
+### The call-retry section
+The `call-retry` section of [`app.yaml`](app.yaml) holds the retry policies that the call guards of
+[`core/call/`](../core/call/README.md) apply to a call that may fail. `RetryPolicyFile`, in
+[`core/call/policy/`](../core/call/policy/file.py), reads it at each call that names a key, and
+[`RetryPolicyCatalog`](../model/core/call/catalog/catalog.py) validates it. The two entries every catalogue holds are:
+| Entry | Used by | `attempts` | `wait-s` | `factor` | `wait-s-max` | `retried` |
+| --- | --- | --- | --- | --- | --- | --- |
+| `agent.default` | The one-off agent calls, which keep today's behaviour ([D59](../../../docs/specs/06-decisions/technical/d59-one-path-for-every-one-off-agent-call.md)) | 2 | 0.0 | 1.0 | 0.0 | `SEAdapterOutputUnreadable`, `SEAgentOutputUnreadable` |
+| `http.default` | The web requests, retried on a rate limit | 4 | 1.0 | 1.0 | 60.0 | `SEGitHostRateLimitedError`, `SEProjectToolRateLimitedError` |
+The defaults keep today's behaviour ([D47](../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
+Today `agent.default` retries an unreadable answer only. The error types for an agent that ends without its result and for a refused answer are added by T9.19, which then names them in the entry.
+A key that names no entry of its own takes the default of its family. The guards and their fields are described in
+[`core/call/`](../core/call/README.md) and [`model/core/call/`](../model/core/call/README.md).
 ### The workflow packs
 
 The `workflow-pack` section of [`app.yaml`](app.yaml) holds the workflow packs that ship with the engine, one entry per

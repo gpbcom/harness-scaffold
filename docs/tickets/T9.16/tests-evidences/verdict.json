@@ -1,0 +1,78 @@
+{
+ "ticket": "T9.16",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T9.16/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check --force-exclude src/hscaffold/core/call/__init__.py src/hscaffold/core/call/exception/__init__.py src/hscaffold/core/call/exception/call_errors.py src/hscaffold/core/call/guard/__init__.py src/hscaffold/core/call/guard/blocking/__init__.py src/hscaffold/core/call/guard/blocking/guard.py src/hscaffold/core/call/guard/coroutine/__init__.py src/hscaffold/core/call/guard/coroutine/guard.py src/hscaffold/core/call/guard/guard.py src/hscaffold/core/call/policy/__init__.py src/hscaffold/core/call/policy/file.py src/hscaffold/model/core/call/__init__.py src/hscaffold/model/core/call/catalog/__init__.py src/hscaffold/model/core/call/catalog/catalog.py src/hscaffold/model/core/call/catalog/exception/__init__.py src/hscaffold/model/core/call/catalog/exception/retry_policy_catalog_exceptions.py src/hscaffold/model/core/call/policy/__init__.py src/hscaffold/model/core/call/policy/exception/__init__.py src/hscaffold/model/core/call/policy/exception/retry_policy_exceptions.py src/hscaffold/model/core/call/policy/policy.py tests/core/call/exception/test_call_errors.py tests/core/call/guard/blocking/test_guard.py tests/core/call/guard/coroutine/test_guard.py tests/core/call/guard/test_guard.py tests/core/call/policy/test_file.py tests/model/core/call/catalog/test_catalog.py tests/model/core/call/policy/test_policy.py docs/tickets/T9.16/EXPLAIN.md docs/tickets/T9.16/IMPLEMENTATION.md docs/tickets/T9.16/PLAN.md docs/tickets/T9.16/PROGRESS.md docs/tickets/T9.16/REVIEW.md docs/tickets/T9.16/TICKET.md docs/tickets/T9.16/tests-evidences/planner-facts.md src/hscaffold/conf/README.md src/hscaffold/core/call/README.md src/hscaffold/model/core/call/README.md",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.16/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check src/hscaffold/core/call/__init__.py src/hscaffold/core/call/exception/__init__.py src/hscaffold/core/call/exception/call_errors.py src/hscaffold/core/call/guard/__init__.py src/hscaffold/core/call/guard/blocking/__init__.py src/hscaffold/core/call/guard/blocking/guard.py src/hscaffold/core/call/guard/coroutine/__init__.py src/hscaffold/core/call/guard/coroutine/guard.py src/hscaffold/core/call/guard/guard.py src/hscaffold/core/call/policy/__init__.py src/hscaffold/core/call/policy/file.py src/hscaffold/model/core/call/__init__.py src/hscaffold/model/core/call/catalog/__init__.py src/hscaffold/model/core/call/catalog/catalog.py src/hscaffold/model/core/call/catalog/exception/__init__.py src/hscaffold/model/core/call/catalog/exception/retry_policy_catalog_exceptions.py src/hscaffold/model/core/call/policy/__init__.py src/hscaffold/model/core/call/policy/exception/__init__.py src/hscaffold/model/core/call/policy/exception/retry_policy_exceptions.py src/hscaffold/model/core/call/policy/policy.py tests/core/call/exception/test_call_errors.py tests/core/call/guard/blocking/test_guard.py tests/core/call/guard/coroutine/test_guard.py tests/core/call/guard/test_guard.py tests/core/call/policy/test_file.py tests/model/core/call/catalog/test_catalog.py tests/model/core/call/policy/test_policy.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.16/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.16/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-206581-T9.16-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.16/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "",
+   "exit_code": null,
+   "status": "skipped",
+   "output": "",
+   "reason": "no other ticket is open",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T9.16",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.16/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T9.16",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.16/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

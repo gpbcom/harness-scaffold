@@ -1,14 +1,14 @@
 from __future__ import annotations
 
 # Standard library imports
-from typing import ClassVar, List
+from typing import ClassVar, List, Optional
 
 # Third-party imports
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
 
 # First-party imports
 from hscaffold.model.extension.adapter.git.approval.approval import Approval
-from hscaffold.model.extension.adapter.git.enums import PullRequestState
+from hscaffold.model.extension.adapter.git.enums import PullRequestState, ReviewState
 from hscaffold.model.extension.adapter.git.pull.request.exception import (
     SEPullRequestInvalidAddress,
     SEPullRequestInvalidApprovals,
@@ -16,8 +16,11 @@ from hscaffold.model.extension.adapter.git.pull.request.exception import (
     SEPullRequestInvalidChecks,
     SEPullRequestInvalidDraft,
     SEPullRequestInvalidHead,
+    SEPullRequestInvalidHeadCommit,
     SEPullRequestInvalidLabels,
+    SEPullRequestInvalidMergeable,
     SEPullRequestInvalidNumber,
+    SEPullRequestInvalidReviewState,
     SEPullRequestInvalidState,
 )
 from hscaffold.model.extension.adapter.git.run.check.run import CheckRun
@@ -37,6 +40,9 @@ class PullRequest(BaseModel):
         labels (List[str]): The labels of the pull request.
         checks (List[CheckRun]): The checks of the pull request.
         approvals (List[Approval]): The approvals of the pull request.
+        head_commit (Optional[str]): The last commit of the head branch.
+        review_state (ReviewState): The review decision of the pull request.
+        mergeable (Optional[bool]): Whether the host says it can merge, ``None`` when the host has not said.
     """
 
     NUMBER_MIN: ClassVar[int] = 1
@@ -52,6 +58,9 @@ class PullRequest(BaseModel):
     labels: List[str] = Field(default_factory=list, description="The labels of the pull request.")
     checks: List[CheckRun] = Field(default_factory=list, description="The checks of the pull request.")
     approvals: List[Approval] = Field(default_factory=list, description="The approvals of the pull request.")
+    head_commit: Optional[str] = Field(default=None, description="The last commit of the head branch.")
+    review_state: ReviewState = Field(default=ReviewState.NONE, description="The review decision of the pull request.")
+    mergeable: Optional[bool] = Field(default=None, description="Whether the host says it can merge.")
 
     @field_validator("number", mode="before")
     def validate_number(cls, value: JsonValue) -> int:
@@ -244,3 +253,71 @@ class PullRequest(BaseModel):
                 "Must be a list of Approval objects or dicts that make them.",
             )
         return [item if isinstance(item, Approval) else Approval.model_validate(item) for item in value]
+
+    @field_validator("head_commit", mode="before")
+    def validate_head_commit(cls, value: JsonValue) -> Optional[str]:
+        """Check that the head commit is a non-empty string.
+
+        Args:
+            value (JsonValue): The raw head commit.
+
+        Returns:
+            Optional[str]: The stripped head commit, or ``None``.
+
+        Raises:
+            SEPullRequestInvalidHeadCommit: If the value is neither ``None`` nor a non-empty string.
+        """
+        if value is None:
+            return None
+        if not isinstance(value, str) or not value.strip():
+            raise SEPullRequestInvalidHeadCommit(
+                f"Invalid head_commit: {value!r}.",
+                "Must be a non-empty string.",
+            )
+        return value.strip()
+
+    @field_validator("review_state", mode="before")
+    def validate_review_state(cls, value: JsonValue) -> ReviewState:
+        """Check that the review state is a ``ReviewState`` or its string value.
+
+        Args:
+            value (JsonValue): The raw review state.
+
+        Returns:
+            ReviewState: The review state, or ``NONE`` for ``None``.
+
+        Raises:
+            SEPullRequestInvalidReviewState: If the value is not a review state.
+        """
+        if value is None:
+            return ReviewState.NONE
+        if isinstance(value, ReviewState):
+            return value
+        if isinstance(value, str) and value in {state.value for state in ReviewState}:
+            return ReviewState(value)
+        raise SEPullRequestInvalidReviewState(
+            f"Invalid review_state: {value!r}.",
+            f"Must be one of {', '.join(state.value for state in ReviewState)}.",
+        )
+
+    @field_validator("mergeable", mode="before")
+    def validate_mergeable(cls, value: JsonValue) -> Optional[bool]:
+        """Check that the mergeable flag is a boolean or unknown.
+
+        Args:
+            value (JsonValue): The raw mergeable flag.
+
+        Returns:
+            Optional[bool]: The flag, or ``None``.
+
+        Raises:
+            SEPullRequestInvalidMergeable: If the value is neither ``None`` nor a boolean.
+        """
+        if value is None:
+            return None
+        if not isinstance(value, bool):
+            raise SEPullRequestInvalidMergeable(
+                f"Invalid mergeable: {value!r}.",
+                "Must be True, False or None.",
+            )
+        return value

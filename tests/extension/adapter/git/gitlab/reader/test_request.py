@@ -2,7 +2,7 @@ from __future__ import annotations
 
 # Standard library imports
 from datetime import UTC, datetime
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 # Third-party imports
 import pytest
@@ -10,7 +10,8 @@ from pydantic import JsonValue
 
 # First-party imports
 from hscaffold.extension.adapter.git.gitlab.reader.reader import GitLabReader
-from hscaffold.model.extension.adapter.git.enums import GitAccountKind, PullRequestState
+from hscaffold.model.extension.adapter.git.enums import GitAccountKind, PullRequestState, ReviewState
+from hscaffold.model.extension.adapter.git.review.comment.comment import ReviewComment
 
 
 def a_merge_request(**changes: JsonValue) -> Dict[str, JsonValue]:
@@ -37,6 +38,20 @@ def a_note(author: str, body: str, created_at: str, system: JsonValue = True) ->
         "created_at": created_at,
         "author": {"id": 1, "username": author, "name": author.title()},
     }
+
+
+def a_comment_note(**changes: JsonValue) -> Dict[str, JsonValue]:
+    data: Dict[str, JsonValue] = {
+        "id": 301,
+        "body": "Rename this variable.",
+        "system": False,
+        "created_at": "2026-01-02T09:00:00.000Z",
+        "updated_at": "2026-01-02T09:00:00.000Z",
+        "author": {"id": 1, "username": "alice", "name": "Alice Ng"},
+        "position": {"new_path": "src/app.py", "new_line": 12, "old_path": "src/app.py", "old_line": None},
+    }
+    data.update(changes)
+    return data
 
 
 class TestGitLabReaderMergeRequests:
@@ -241,3 +256,82 @@ class TestGitLabReaderMergeRequests:
 
     def test_no_notes_give_no_approvals(self) -> None:
         assert GitLabReader().to_approvals([]) == []
+
+    def test_the_head_commit_is_the_sha_of_the_merge_request(self) -> None:
+        sha = "0123456789abcdef0123456789abcdef01234567"
+        assert GitLabReader().to_pull_request(a_merge_request(sha=sha), [], []).head_commit == sha
+
+    @pytest.mark.parametrize("value", ["", None, 5])
+    def test_a_sha_that_is_no_text_gives_no_head_commit(self, value: JsonValue) -> None:
+        assert GitLabReader().to_pull_request(a_merge_request(sha=value), [], []).head_commit is None
+
+    def test_a_merge_request_without_a_sha_has_no_head_commit(self) -> None:
+        assert GitLabReader().to_pull_request(a_merge_request(), [], []).head_commit is None
+
+    @pytest.mark.parametrize(
+        ("status", "expected"),
+        [
+            ("mergeable", True),
+            ("checking", None),
+            ("unchecked", None),
+            ("preparing", None),
+            ("conflict", False),
+            ("draft_status", False),
+            ("not_approved", False),
+            ("ci_still_running", False),
+            ("something_new", False),
+        ],
+    )
+    def test_each_detailed_merge_status_says_whether_it_is_mergeable(
+        self, status: str, expected: Optional[bool]
+    ) -> None:
+        data = a_merge_request(detailed_merge_status=status)
+        assert GitLabReader().to_pull_request(data, [], []).mergeable is expected
+
+    def test_a_merge_request_without_a_detailed_merge_status_has_an_unknown_mergeable(self) -> None:
+        assert GitLabReader().to_pull_request(a_merge_request(), [], []).mergeable is None
+
+    def test_a_merge_request_with_approvals_is_approved(self) -> None:
+        reader = GitLabReader()
+        approvals = reader.to_approvals([a_note("ada", reader.APPROVED_NOTE, "2026-01-02T03:04:05Z")])
+        assert reader.to_pull_request(a_merge_request(), [], approvals).review_state == ReviewState.APPROVED
+
+    def test_a_merge_request_with_no_approval_has_no_review_state(self) -> None:
+        assert GitLabReader().to_pull_request(a_merge_request(), [], []).review_state == ReviewState.NONE
+
+    def test_an_inline_note_is_a_review_comment_on_its_file_and_line(self) -> None:
+        comment = GitLabReader().to_review_comment("d1", a_comment_note())
+        assert comment == ReviewComment(
+            id="301",
+            author="alice",
+            body="Rename this variable.",
+            path="src/app.py",
+            line=12,
+            thread="d1",
+            posted_at=datetime(2026, 1, 2, 9, 0, 0, tzinfo=UTC),
+            edited=False,
+            changed_at=None,
+        )
+
+    def test_an_updated_note_is_edited_and_changed_when_it_was_updated(self) -> None:
+        comment = GitLabReader().to_review_comment("d1", a_comment_note(updated_at="2026-01-03T12:00:00.000Z"))
+        assert comment.edited is True
+        assert comment.changed_at == datetime(2026, 1, 3, 12, 0, 0, tzinfo=UTC)
+        assert comment.posted_at == datetime(2026, 1, 2, 9, 0, 0, tzinfo=UTC)
+
+    @pytest.mark.parametrize("position", [None, "src/app.py"])
+    def test_a_note_without_a_position_object_has_no_file_and_no_line(self, position: JsonValue) -> None:
+        comment = GitLabReader().to_review_comment("d1", a_comment_note(position=position))
+        assert (comment.path, comment.line) == (None, None)
+
+    def test_a_note_with_no_position_key_has_no_file_and_no_line(self) -> None:
+        note = a_comment_note()
+        del note["position"]
+        comment = GitLabReader().to_review_comment("d1", note)
+        assert (comment.path, comment.line) == (None, None)
+
+    @pytest.mark.parametrize("line", [None, "12"])
+    def test_a_position_whose_new_line_is_no_number_keeps_only_the_file(self, line: JsonValue) -> None:
+        note = a_comment_note(position={"new_path": "src/app.py", "new_line": line})
+        comment = GitLabReader().to_review_comment("d1", note)
+        assert (comment.path, comment.line) == ("src/app.py", None)

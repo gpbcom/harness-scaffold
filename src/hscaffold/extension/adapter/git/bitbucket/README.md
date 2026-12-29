@@ -118,7 +118,7 @@ Each of these operations returns a degradation. The reason and the alternative a
 
 | Operation | Why Bitbucket cannot do it | Degradation: what is done instead |
 | --- | --- | --- |
-| `push_branch` | The API takes no push | Run `git push --set-upstream origin <branch>` |
+| `push_branch` | The API takes no push, with a lease or without one | Run `git push --set-upstream origin <branch>`. A push with a lease is not done by the adapter |
 | `ensure_label` | Bitbucket pull requests have no labels | The pull request will not merge by itself |
 | `label_pull_request` | Bitbucket pull requests have no labels | The pull request will not merge by itself |
 | `enable_automerge` | No automerge of a pull request through the API | The pipeline of the project or a person merges once the checks pass |
@@ -160,8 +160,8 @@ It is in [`protection/protection.py`](protection/protection.py), and `hscaffold 
 
 ## 🧾 Operations
 
-`BitbucketAdapter` implements the 27 operations of [`GitHostAdapter.OPERATIONS`](../host.py). It declares four
-capabilities (`ACCOUNTS`, `BRANCH_PROTECTION`, `CHECK_STATUS`, `PULL_REQUESTS`). A Bitbucket pull request has no label, so
+`BitbucketAdapter` implements the 29 operations of [`GitHostAdapter.OPERATIONS`](../host.py). It declares six
+capabilities (`ACCOUNTS`, `BRANCH_PROTECTION`, `CHECK_STATUS`, `PIPELINE`, `PULL_REQUESTS`, `REVIEW_COMMENTS`). A Bitbucket pull request has no label, so
 `PullRequest.labels` is always empty. Every path below is under `/repositories/<workspace>/<slug>` (written `{repo}`),
 taken from `git.repository`, and an address that is not `<workspace>/<slug>` raises `SEGitHostNotFoundError` before any
 call. The answering work is in [`BitbucketReader`](reader/reader.py), which the adapter wraps.
@@ -170,7 +170,7 @@ The operations Bitbucket does, in the order of the interface:
 
 | Operation | What it does | Real call | Returns | Raises or degrades |
 | --- | --- | --- | --- | --- |
-| `describe` | Names the adapter and its four capabilities | none | `GitHostDescription` | nothing |
+| `describe` | Names the adapter and its six capabilities | none | `GitHostDescription` | nothing |
 | `check_access` | Reads the account behind the token and its scopes | `GET /user`, scopes from the `X-OAuth-Scopes` header | `GitAccess`, needed scopes `account`, `pullrequest:write`, `repository:admin`, `repository:write` | `SEGitHostUnauthorizedError` on a `401` or a `403`, or with no token |
 | `current_account` | Reads the account behind the token | `GET /user` | `GitAccount` (login is the `nickname`, kind `person` for a `user`, else `automation`) | as above |
 | `find_account` | Looks a user up | `GET /users/<handle>` | `GitAccount`, or `None` on a `404` | nothing special |
@@ -185,6 +185,8 @@ The operations Bitbucket does, in the order of the interface:
 | `read_branch_protection` | Reads the restrictions of a branch | `GET {repo}/branch-restrictions?pattern=<branch>`, paged | `BranchProtection`: the highest `require_approvals_to_merge` value, force push refused when a `force` restriction exists, every other kind listed in the notes | A `Degradation` ("a person reads the restrictions in the repository settings") when the token may not read them |
 | `set_branch_protection` | Writes the restrictions of a branch | `GET {repo}/branch-restrictions?pattern=<branch>`, then `PUT .../<id>` when a restriction of that kind exists, else `POST`, with `branch_match_kind` `glob`. Kinds: `require_approvals_to_merge` when approvals are asked, `require_passing_builds_to_merge` (its value is the number of required checks) when checks are asked, and `force` when force push is refused | `None` | `SEGitHostReservedError` to an agent. A `Degradation` when signed commits are asked, after the other restrictions are written |
 | `approvals` | Lists the approvals of a pull request | `GET {repo}/pullrequests/{id}` | `List[Approval]` from the participants who approved | nothing special |
+| `review_comments` | Lists the comments of a pull request, with the root of each parent chain as its thread | `GET {repo}/pullrequests/{id}/comments`, paged | `List[ReviewComment]`; the thread is the root of the parent chain, or the comment itself | `SEGitHostRefusedError` when Bitbucket refuses |
+| `reply_to_comment` | Answers one comment as a child of it, and never resolves the thread | `POST {repo}/pullrequests/{id}/comments` with the text and the comment as `parent` | `ReviewComment` of the answer | `SEGitHostRefusedError` when Bitbucket refuses |
 | `pipeline_files` | Names the pipeline file the engine renders | none | `List[PipelineFile]` with `bitbucket-pipelines.yml` and its template `pipeline/ci.yml` | nothing special |
 
 The 11 operations of the table "Operations Bitbucket cannot do", above, make no call and always return a `Degradation`:

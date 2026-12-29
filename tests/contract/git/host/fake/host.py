@@ -20,6 +20,7 @@ from hscaffold.model.extension.adapter.git.issue.issue import GitIssue
 from hscaffold.model.extension.adapter.git.pipeline.file.file import PipelineFile
 from hscaffold.model.extension.adapter.git.protection.protection import BranchProtection
 from hscaffold.model.extension.adapter.git.pull.request.request import PullRequest
+from hscaffold.model.extension.adapter.git.review.comment.comment import ReviewComment
 from hscaffold.model.extension.adapter.git.run.check.run import CheckRun
 from hscaffold.model.extension.adapter.git.run.workflow.run import WorkflowRun
 
@@ -38,6 +39,7 @@ class FakeGitHost(GitHostAdapter):
         runs (Dict[str, WorkflowRun]): The workflow runs by id.
         releases (List[str]): The tags released.
         issue_count (int): The number of issues created.
+        comments (Dict[int, List[ReviewComment]]): The review comments by pull request number.
     """
 
     ID: ClassVar[str] = "fake"
@@ -53,10 +55,22 @@ class FakeGitHost(GitHostAdapter):
         self.runs: Dict[str, WorkflowRun] = {}
         self.releases: List[str] = []
         self.issue_count = 0
+        self.comments: Dict[int, List[ReviewComment]] = {}
 
     def _push_branch(self, branch: str) -> Union[GitBranch, Degradation]:
         self.branches[branch] = GitBranch(name=branch, commit="c0ffee")
         return self.branches[branch]
+
+    def _push_branch_with_lease(self, branch: str, lease: str) -> Union[GitBranch, Degradation]:
+        stored = self.branches.get(branch)
+        if stored is None or stored.commit != lease:
+            raise SEGitHostRefusedError(
+                self.ID,
+                "push_branch",
+                f"The branch {branch} moved on the remote since it was read: nothing is overwritten.",
+                "Read the branch again.",
+            )
+        return self._push_branch(branch)
 
     def _delete_branch(self, name: str) -> Optional[Degradation]:
         self.branches.pop(name, None)
@@ -153,6 +167,28 @@ class FakeGitHost(GitHostAdapter):
     def approvals(self, number: int) -> Union[List[Approval], Degradation]:
         moment = datetime(2026, 1, 1, tzinfo=UTC)
         return [Approval(account=GitAccount(login="fake-person"), approved_at=moment)]
+
+    def review_comments(self, number: int, since: Optional[datetime] = None) -> Union[List[ReviewComment], Degradation]:
+        return self._comments_since(self.comments.get(number, []), since)
+
+    def reply_to_comment(self, number: int, comment: ReviewComment, body: str) -> Union[ReviewComment, Degradation]:
+        known = self.comments.get(number, [])
+        if all(other.thread != comment.thread for other in known):
+            raise SEGitHostRefusedError(
+                self.ID,
+                "reply_to_comment",
+                f"No thread {comment.thread!r} on pull request {number}.",
+                "Answer a comment of this pull request.",
+            )
+        answer = ReviewComment(
+            id=f"reply-{len(known) + 1}",
+            author="fake-person",
+            body=body,
+            thread=comment.thread,
+            posted_at=datetime.now(UTC),
+        )
+        self.comments[number] = [*known, answer]
+        return answer
 
     def milestones(self) -> Union[List[str], Degradation]:
         return ["v1"]

@@ -40,7 +40,7 @@ interfaces and registers its class in the same entry-point groups ([D54](../../.
 
 | Folder | Talks to | Interface | Entry-point group | Registered | Specification |
 | --- | --- | --- | --- | --- | --- |
-| [`git/`](git/README.md) | A Git host | `GitHostAdapter` in [`git/host.py`](git/host.py), 27 operations | `hscaffold.git_hosts` | `github`, `gitlab`, `bitbucket`, `plain` | [T3](../../../../docs/specs/03-technical/t03-git-host-adapters/README.md) |
+| [`git/`](git/README.md) | A Git host | `GitHostAdapter` in [`git/host.py`](git/host.py), 29 operations | `hscaffold.git_hosts` | `github`, `gitlab`, `bitbucket`, `plain` | [T3](../../../../docs/specs/03-technical/t03-git-host-adapters/README.md) |
 | [`pm/`](pm/README.md) | A project-management tool | `ProjectToolAdapter` in [`pm/tool.py`](pm/tool.py), 21 operations | `hscaffold.pm_tools` | `none`, `jira`, `linear`, `shortcut`, `notion`, `github-projects`, `trello`, `gitlab` | [T4](../../../../docs/specs/03-technical/t04-project-management-adapters/README.md) |
 | [`ai/`](ai/README.md) | An AI coding tool, through its command line | `AiToolAdapter` in [`ai/tool.py`](ai/tool.py) | `hscaffold.ai_tools` | `claude-code`, `codex`, `gemini`, `cursor`, `antigravity` | [T5](../../../../docs/specs/03-technical/t05-ai-coding-tool-adapters/README.md) |
 | `http/` | The HTTP services of the first two | `HttpClient`, `GitHostClient`, `ProjectToolClient` | none | none | [T3](../../../../docs/specs/03-technical/t03-git-host-adapters/README.md), [T4](../../../../docs/specs/03-technical/t04-project-management-adapters/README.md) |

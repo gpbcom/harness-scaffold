@@ -109,7 +109,7 @@ flowchart LR
 
 ## 🧾 Operations
 
-`PlainGitAdapter` implements the 27 operations of [`GitHostAdapter.OPERATIONS`](../host.py) with `CAPABILITIES` empty:
+`PlainGitAdapter` implements the 29 operations of [`GitHostAdapter.OPERATIONS`](../host.py) with `CAPABILITIES` empty:
 `describe` therefore lists no capability. Its only real calls are Git commands, run by
 [`PlainRepository`](repository/repository.py) in the working folder (`root`, the current folder by default), each
 limited to 120 seconds. It opens no network connection of its own, and has no credential, no paging and no retry: a
@@ -128,7 +128,7 @@ reported it is remembered in `reported_features`, and the next answers for it ar
 | `check_access` | Would check a token | none | off (`accounts`) | always off |
 | `current_account` | Would read an account | none | off (`accounts`) | always off |
 | `find_account` | Would look an account up | none | off (`accounts`) | always off |
-| `push_branch` | Pushes a branch to the remote | `git remote`, `git check-ref-format refs/heads/<branch>`, `git push --set-upstream <remote> refs/heads/<branch>:refs/heads/<branch>`, `git rev-parse --verify --quiet refs/heads/<branch>^{commit}` | `GitBranch` with the commit | `SEGitHostReservedError` on a long-lived branch. A `Degradation` ("add a remote with `git remote add origin <address>`") when there is no remote. `SEGitHostRefusedError` with Git's first line when the name is invalid or Git refuses |
+| `push_branch` | Pushes a branch to the remote. With a lease, the push goes through the repository: `git merge-base --is-ancestor <lease> <branch>`, then `git push --force-with-lease=refs/heads/<branch>:<lease>`, so a remote branch that moved is refused and never rewritten | `git remote`, `git check-ref-format refs/heads/<branch>`, `git push --set-upstream <remote> refs/heads/<branch>:refs/heads/<branch>`, `git rev-parse --verify --quiet refs/heads/<branch>^{commit}` | `GitBranch` with the commit | `SEGitHostReservedError` on a long-lived branch. A `Degradation` ("add a remote with `git remote add origin <address>`") when there is no remote. `SEGitHostRefusedError` with Git's first line when the name is invalid or Git refuses |
 | `list_branches` | Lists the branches | `git ls-remote --heads <remote>`, or `git for-each-ref refs/heads/` with no remote | `List[GitBranch]` sorted by name | When the remote cannot be listed, the local branches are given instead |
 | `delete_branch` | Deletes a remote branch | `git check-ref-format`, `git ls-remote --heads <remote>`, `git push <remote> --delete refs/heads/<branch>` | `None` | `SEGitHostReservedError` on a long-lived branch. A `Degradation` ("delete the local branch with `git branch -d <name>`") with no remote. `SEGitHostRefusedError` when the remote has no such branch or Git refuses |
 | `find_pull_request` | Would find a pull request | none | off (`pull-requests`) with the hand merge instructions | always off |
@@ -143,6 +143,8 @@ reported it is remembered in `reported_features`, and the next answers for it ar
 | `read_branch_protection` | Would read the protection | none | off (`branch-protection`) | always off |
 | `set_branch_protection` | Would write the protection | none | off (`branch-protection`) | always off, after the reserved check |
 | `approvals` | Would list approvals | none | off (`accounts`) | always off |
+| `review_comments` | Would read the review comments of a pull request | none | off (`review-comments`) | always off |
+| `reply_to_comment` | Would answer a review comment | none | off (`review-comments`) | always off |
 | `milestones` | Would list milestones | none | off (`milestones`) | always off |
 | `close_milestone` | Would close a milestone | none | off (`milestones`) | always off |
 | `create_issue` | Would create an issue | none | off (`issue-forms`) | always off |

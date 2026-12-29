@@ -189,7 +189,7 @@ It runs once per merge into the development branch, and not once per open merge 
 
 ## 🧾 Operations
 
-`GitLabAdapter` implements the 27 operations of [`GitHostAdapter.OPERATIONS`](../host.py) on GitLab's REST API v4. GitLab
+`GitLabAdapter` implements the 29 operations of [`GitHostAdapter.OPERATIONS`](../host.py) on GitLab's REST API v4. GitLab
 calls a pull request a merge request, and the adapter maps the one to the other: `PullRequest.number` is the `iid` of the
 merge request. Every path is under `/projects/<url-encoded group/project>` (written `{project}`), taken from
 `git.repository`. A missing `git.repository` raises `SEGitHostRefusedError` before any call. Six operations are public
@@ -224,8 +224,11 @@ wrappers of `host.py` that check the caller or the branch before the private met
 | `start_workflow` | Starts a pipeline | `POST {project}/pipeline` with `ref` and the inputs as `variables`, sorted by key | `WorkflowRun` | `SEGitHostReservedError` to an agent |
 | `follow_run` | Reads a pipeline again | `GET {project}/pipelines/{id}` | `WorkflowRun` | nothing special |
 | `create_release` | Creates a release | `POST {project}/releases` with `tag_name` and `description` | `None` | `SEGitHostReservedError` to an agent |
+| `review_comments` | Lists the review comments of a merge request, with their thread | `GET {project}/merge_requests/{iid}/discussions`, paged, one `ReviewComment` per note | `List[ReviewComment]`, the thread being the discussion id | nothing special; a host refusal is raised |
+| `reply_to_comment` | Answers one comment in its discussion, and never resolves the discussion | `POST {project}/merge_requests/{iid}/discussions/{thread}/notes` with the text | `ReviewComment` of the answer | `SEGitHostRefusedError` when GitLab refuses |
+| `push_branch` with a lease | Pushes only when the remote branch is still at the commit the lease names | `git push --force-with-lease=refs/heads/<branch>:<lease>` through `_push_with_git` in the folder the process was started in, after the ancestor check of the base class | `GitBranch` | `SEGitHostRefusedError` when the remote branch moved or the push would rewrite it |
 
-Two things differ from the GitHub adapter. `push_branch` runs `git push` and `git rev-parse` in the folder the process was started in (`Path.cwd()`), with the remote `origin`: the adapter takes no folder argument and does not use the shared `_push_with_git`. And `GitLabAdapter` takes no credential store: its `GitLabApi` is built with the default `CredentialStore`.
+Two things differ from the GitHub adapter. The adapter takes no folder argument: its plain `push_branch` calls Git itself in the folder the process was started in (`Path.cwd()`), with the remote `origin`, then reads the commit with `rev-parse`; only its lease push goes through the shared `_push_with_git`, also in `Path.cwd()`. And `GitLabAdapter` takes no credential store: its `GitLabApi` is built with the default `CredentialStore`.
 
 The adapter's own public method `degradations` lists the two standing ones (`issue_form_files` and
 `read_branch_protection`). `GitLabApi` adds `project_path`, the verbs `get`, `post`, `put`, `patch` and `delete`, and

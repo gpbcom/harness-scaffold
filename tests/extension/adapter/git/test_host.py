@@ -23,7 +23,7 @@ from tests.contract.git.host.fake.limited_git_host import LimitedGitHost
 class TestGitHostAdapter:
     RESERVED: ClassVar[List[str]] = ["merge_pull_request", "set_branch_protection", "start_workflow", "create_release"]
 
-    def test_the_operations_are_the_27_pinned_names_in_order(self) -> None:
+    def test_the_operations_are_the_29_pinned_names_in_order(self) -> None:
         assert GitHostAdapter.OPERATIONS == (
             "describe",
             "check_access",
@@ -44,6 +44,8 @@ class TestGitHostAdapter:
             "read_branch_protection",
             "set_branch_protection",
             "approvals",
+            "review_comments",
+            "reply_to_comment",
             "milestones",
             "close_milestone",
             "create_issue",
@@ -53,7 +55,7 @@ class TestGitHostAdapter:
             "follow_run",
             "create_release",
         )
-        assert len(set(GitHostAdapter.OPERATIONS)) == 27
+        assert len(set(GitHostAdapter.OPERATIONS)) == 29
 
     @pytest.mark.parametrize(
         "operation",
@@ -72,6 +74,23 @@ class TestGitHostAdapter:
         self, operation: str
     ) -> None:
         assert operation in GitHostAdapter.OPERATIONS
+
+    def test_a_new_optional_operation_keeps_the_interface_version(self) -> None:
+        assert GitHostAdapter.INTERFACE_VERSION == "1"
+        assert GitHostAdapter.CONTRACT.interface_versions == ["1"]
+
+    def test_the_review_comments_capability_stands_for_reading_and_answering(self) -> None:
+        operations = GitHostAdapter.CAPABILITY_OPERATIONS[GitHostCapability.REVIEW_COMMENTS]
+
+        assert operations == ("review_comments", "reply_to_comment")
+
+    @pytest.mark.parametrize("operation", ["review_comments", "reply_to_comment"])
+    def test_an_agent_may_read_and_answer_review_comments(self, operation: str, git_config: GitConfig) -> None:
+        adapter = FakeGitHost(git_config, GitCaller.AGENT)
+
+        assert operation not in GitHostAdapter.RESERVED_OPERATIONS
+        assert operation in adapter.agent_operations()
+        adapter.check_caller(operation)
 
     def test_the_reserved_and_long_lived_operations_are_the_pinned_ones(self) -> None:
         assert tuple(self.RESERVED) == GitHostAdapter.RESERVED_OPERATIONS

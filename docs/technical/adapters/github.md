@@ -33,6 +33,7 @@ The adapter declares every capability of the interface, `pipeline` included: its
 | `labels` | `ensure_label`, `label_pull_request` |
 | `pipeline` | `pipeline_files`, which gives `.github/workflows/ci.yml` |
 | `pull-requests` | `find_pull_request`, `open_pull_request`, `get_pull_request`, `list_pull_requests` |
+| `review-comments` | `review_comments`, `reply_to_comment` |
 | `workflows` | `start_workflow`, `follow_run` |
 
 Branch pushes and branch deletions go through Git and the REST references API. Milestones and releases are also
@@ -85,6 +86,36 @@ The adapter reads the token `github` of the credential store, which holds it in 
   ([REQ-T08-03](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
 - A missing or refused token raises an unauthorised error that names the credential and the two ways to set it, and
   never the value.
+
+## Pull request fields, comments and leases
+
+The adapter reads three fields of a pull request beside its checks and approvals:
+
+| Field | Read from | How it is read |
+| --- | --- | --- |
+| `head_commit` | `GET /repos/{repo}/pulls/{number}` | The `sha` of its `head`, so a lease can name the commit read. |
+| `mergeable` | `GET /repos/{repo}/pulls/{number}` | The `mergeable` flag, or `None` while GitHub has not computed it. |
+| `review_state` | `GET /repos/{repo}/pulls/{number}/reviews` | `CHANGES_REQUESTED` when a reviewer's latest review asks for changes, else `APPROVED` when one approves, else `NONE`. |
+
+`review_comments(number, since)` returns a list of `ReviewComment` models, read from the inline comments with `GET /repos/{repo}/pulls/{number}/comments` and the
+conversation comments with `GET /repos/{repo}/issues/{number}/comments`, both paged. When `since` is given, each request
+carries it as a `since` query in UTC, and the comments are then kept by their posting or change time. They are sorted by
+posting date, then by id.
+
+`reply_to_comment(number, comment, body)` answers in the thread of the comment. An inline comment is answered with
+`POST /repos/{repo}/pulls/{number}/comments/{thread}/replies`, where `thread` is the id of the comment the thread starts
+from. A conversation comment has no thread on GitHub, so its answer is a new conversation comment, posted with
+`POST /repos/{repo}/issues/{number}/comments`. The adapter never resolves a thread: it makes no call that resolves one.
+The answer returns with the thread of the comment it answers.
+
+`push_branch(branch, lease)` pushes through Git, as a branch push does, from the repository folder of the adapter. The
+lease is checked first: the commit it names must be an ancestor of the branch, else nothing is pushed. The push then uses
+`--force-with-lease` on that one reference, so a remote branch that has moved is refused and nothing is overwritten, and
+a rewrite of its history is refused too. The refusal messages are those of
+[the Git host interface](../interfaces/git-host.md#leases).
+
+The scopes are unchanged: the comment calls need the `repo` scope that branches and pull requests already need, and the
+lease push uses the credential that a branch push already uses.
 
 ## Least-privilege scopes
 

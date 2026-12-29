@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import os
 from abc import ABC, abstractmethod
+from datetime import UTC, datetime
 from logging import Logger, getLogger
 from pathlib import Path
 from typing import Callable, ClassVar, Dict, FrozenSet, List, Optional, Tuple, Union
@@ -31,6 +32,7 @@ from hscaffold.model.extension.adapter.git.issue.issue import GitIssue
 from hscaffold.model.extension.adapter.git.pipeline.file.file import PipelineFile
 from hscaffold.model.extension.adapter.git.protection.protection import BranchProtection
 from hscaffold.model.extension.adapter.git.pull.request.request import PullRequest
+from hscaffold.model.extension.adapter.git.review.comment.comment import ReviewComment
 from hscaffold.model.extension.adapter.git.run.check.run import CheckRun
 from hscaffold.model.extension.adapter.git.run.workflow.run import WorkflowRun
 from hscaffold.model.extension.registry.contract.contract import RegistryContract
@@ -67,6 +69,9 @@ class GitHostAdapter(ABC):
     Notes:
         - **An agent is refused a reserved operation, and nobody may push to or delete a long-lived branch.**
         - An operation the host cannot do returns a ``Degradation`` and never raises for that.
+        - **A push with a lease never rewrites the history of the remote branch, nor opens a long-lived one.**
+        - ``review_comments``, ``reply_to_comment`` and the push with a lease are optional: each degrades until an
+          adapter overrides it, so the interface version does not change.
         - An adapter imports the engine's interfaces, never another adapter.
     """
 
@@ -93,6 +98,8 @@ class GitHostAdapter(ABC):
         "read_branch_protection",
         "set_branch_protection",
         "approvals",
+        "review_comments",
+        "reply_to_comment",
         "milestones",
         "close_milestone",
         "create_issue",
@@ -123,6 +130,7 @@ class GitHostAdapter(ABC):
             "get_pull_request",
             "list_pull_requests",
         ),
+        GitHostCapability.REVIEW_COMMENTS: ("review_comments", "reply_to_comment"),
         GitHostCapability.WORKFLOWS: ("start_workflow", "follow_run"),
     }
     CONTRACT: ClassVar[RegistryContract] = RegistryContract(
@@ -256,30 +264,130 @@ class GitHostAdapter(ABC):
             "Fix what Git reports, then push again.",
         )
 
-    def _push_with_git(self, folder: Path, branch: str) -> GitBranch:
+    def _check_lease(self, folder: Path, branch: str, lease: str) -> None:
+        """Refuse a push that would not build on the commit the lease names.
+
+        Args:
+            folder (Path): The repository folder.
+            branch (str): The local branch to push.
+            lease (str): The commit the remote branch was at when it was read.
+
+        Raises:
+            SEGitHostRefusedError: If the lease is not an ancestor of the branch, or Git cannot tell.
+            SEGitHostUnreachableError: If Git cannot start or times out.
+        """
+        ancestor = self._run_git(folder, ["merge-base", "--is-ancestor", lease, branch])
+        if ancestor.exit_code != 0:
+            self.logger.error("Git %s exited with %s for branch %s.", "merge-base", ancestor.exit_code, branch)
+            raise SEGitHostRefusedError(
+                self.ID,
+                "push_branch",
+                f"The push would rewrite the history of the remote branch {branch}: nothing is pushed.",
+                "Build on the commit read from the remote, then push again.",
+            )
+        self.logger.debug("Branch %s builds on the commit of the lease.", branch)
+
+    def _push_leased(self, folder: Path, branch: str, lease: str) -> None:
+        """Push one branch only if the remote one is still at the commit the lease names.
+
+        Args:
+            folder (Path): The repository folder.
+            branch (str): The local branch to push.
+            lease (str): The commit the remote branch was at when it was read.
+
+        Raises:
+            SEGitHostRefusedError: If the push would rewrite the history, or Git refuses it.
+            SEGitHostUnreachableError: If Git cannot start or times out.
+        """
+        self._check_lease(folder, branch, lease)
+        option = f"--force-with-lease=refs/heads/{branch}:{lease}"
+        pushed = self._run_git(folder, ["push", option, "--set-upstream", self.GIT_REMOTE, branch])
+        if pushed.exit_code != 0:
+            self.logger.error("Git %s exited with %s for branch %s.", "push", pushed.exit_code, branch)
+            raise SEGitHostRefusedError(
+                self.ID,
+                "push_branch",
+                f"The branch {branch} moved on the remote since it was read: nothing is overwritten.",
+                "Read the branch again, then push again.",
+            )
+
+    def _push_with_git(self, folder: Path, branch: str, lease: Optional[str] = None) -> GitBranch:
         """Push one branch of a folder to the remote with its upstream through Git, and read its commit.
 
         Args:
             folder (Path): The repository folder.
             branch (str): The local branch to push.
+            lease (Optional[str]): The commit the remote branch must still be at, no condition when ``None``.
 
         Returns:
             GitBranch: The branch with the commit it points to.
 
         Raises:
-            SEGitHostRefusedError: If the push or the read of the commit exits non-zero.
+            SEGitHostRefusedError: If the push or the read of the commit exits non-zero, or the push with a lease
+                would rewrite the history.
             SEGitHostUnreachableError: If Git cannot start or times out.
 
         Notes:
             - **It never judges whether a branch is long-lived**: ``push_branch`` refuses that before it.
         """
-        pushed = self._run_git(folder, ["push", "--set-upstream", self.GIT_REMOTE, branch])
-        self._check_git(pushed, branch)
+        if lease is None:
+            pushed = self._run_git(folder, ["push", "--set-upstream", self.GIT_REMOTE, branch])
+            self._check_git(pushed, branch)
+        else:
+            self._push_leased(folder, branch, lease)
         read = self._run_git(folder, ["rev-parse", branch])
         self._check_git(read, branch)
         commit = read.stdout.decode("utf-8", errors="replace").strip()
         self.logger.info("Pushed %s at %s to %s.", branch, commit, self.GIT_REMOTE)
         return GitBranch(name=branch, commit=commit)
+
+    def _push_branch_with_lease(self, branch: str, lease: str) -> Union[GitBranch, Degradation]:
+        """Push one branch with a lease. Called once the guard passes, and overridden by the adapters that can.
+
+        Args:
+            branch (str): The branch to push.
+            lease (str): The commit the remote branch must still be at.
+
+        Returns:
+            Union[GitBranch, Degradation]: The pushed branch, or the degradation, which by default pushes nothing.
+        """
+        return self.degrade(
+            "push_branch",
+            f"The adapter {self.ID} cannot push with a lease.",
+            "Nothing is pushed: push once the remote branch is checked.",
+        )
+
+    def _in_utc(self, moment: datetime) -> datetime:
+        """Read a naive date as UTC.
+
+        Args:
+            moment (datetime): The date, with or without a time zone.
+
+        Returns:
+            datetime: The date with a time zone.
+        """
+        return moment if moment.utcoffset() is not None else moment.replace(tzinfo=UTC)
+
+    def _comments_since(self, comments: List[ReviewComment], since: Optional[datetime]) -> List[ReviewComment]:
+        """Keep the comments posted or changed at or after a date.
+
+        Args:
+            comments (List[ReviewComment]): The comments of a pull request.
+            since (Optional[datetime]): The date, every comment being kept when ``None``.
+
+        Returns:
+            List[ReviewComment]: The kept comments, sorted by posting date then id.
+
+        Notes:
+            - A naive date on either side is read as UTC.
+        """
+        kept = [
+            comment
+            for comment in comments
+            if since is None or self._in_utc(comment.changed_at or comment.posted_at) >= self._in_utc(since)
+        ]
+        self.logger.debug("Kept %d of %d review comments.", len(kept), len(comments))
+        return sorted(kept, key=lambda comment: (self._in_utc(comment.posted_at), comment.id))
 
     @abstractmethod
     def _push_branch(self, branch: str) -> Union[GitBranch, Degradation]:
@@ -485,21 +593,62 @@ class GitHostAdapter(ABC):
         self.logger.warning("Adapter %s degrades %s: %s", self.ID, operation, reason)
         return Degradation(operation=operation, reason=reason, instead=instead, off=off)
 
-    def push_branch(self, branch: str) -> Union[GitBranch, Degradation]:
+    def push_branch(self, branch: str, lease: Optional[str] = None) -> Union[GitBranch, Degradation]:
         """Push one branch.
 
         Args:
             branch (str): The branch to push.
+            lease (Optional[str]): The commit the remote branch must still be at, no condition when ``None``.
 
         Returns:
             Union[GitBranch, Degradation]: The pushed branch, or the degradation.
 
         Raises:
-            SEGitHostReservedError: When the branch is a long-lived one.
+            SEGitHostReservedError: When the branch is a long-lived one, with or without a lease.
         """
         self.check_branch("push_branch", branch)
-        self.logger.debug("Adapter %s runs %s.", self.ID, "push_branch")
-        return self._push_branch(branch)
+        if lease is None:
+            self.logger.debug("Adapter %s runs %s.", self.ID, "push_branch")
+            return self._push_branch(branch)
+        self.logger.debug("Adapter %s runs %s with a lease.", self.ID, "push_branch")
+        return self._push_branch_with_lease(branch, lease.strip())
+
+    def review_comments(self, number: int, since: Optional[datetime] = None) -> Union[List[ReviewComment], Degradation]:
+        """List the comments of a pull request.
+
+        Args:
+            number (int): The number of the pull request.
+            since (Optional[datetime]): Only the comments posted or changed at or after it, every one when ``None``.
+
+        Returns:
+            Union[List[ReviewComment], Degradation]: The comments, or the degradation, which is the default.
+        """
+        return self.degrade(
+            "review_comments",
+            f"The adapter {self.ID} cannot read the comments of a pull request.",
+            "A person reads the comments on the host.",
+        )
+
+    def reply_to_comment(self, number: int, comment: ReviewComment, body: str) -> Union[ReviewComment, Degradation]:
+        """Answer one comment of a pull request.
+
+        Args:
+            number (int): The number of the pull request.
+            comment (ReviewComment): The comment answered.
+            body (str): The text of the answer.
+
+        Returns:
+            Union[ReviewComment, Degradation]: The posted answer, or the degradation, which is the default.
+
+        Notes:
+            - An override posts the answer in ``comment.thread``, never resolves the thread, returns the answer with
+              that thread, and raises ``SEGitHostRefusedError`` when the host refuses.
+        """
+        return self.degrade(
+            "reply_to_comment",
+            f"The adapter {self.ID} cannot answer a comment of a pull request.",
+            "A person answers on the host.",
+        )
 
     def delete_branch(self, name: str) -> Optional[Degradation]:
         """Delete one branch.

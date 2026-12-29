@@ -59,6 +59,7 @@ interactions:
             labels: []
             sha: 0123456789abcdef0123456789abcdef01234567
             merge_status: can_be_merged
+            detailed_merge_status: mergeable
             has_conflicts: false
             head_pipeline: null
             web_url: http://gitlab.example/hscaffold/demo/-/merge_requests/1

@@ -10,8 +10,8 @@
 </p>
 
 <p align="center">
-  <b>The Git host adapters</b> give the engine <b>one set of 27 operations</b> over four hosts: pull requests, labels,
-  automerge, checks, branch protection, workflows and releases. <b>An agent is refused four of them</b>, nobody may touch
+  <b>The Git host adapters</b> give the engine <b>one set of 29 operations</b> over four hosts: pull requests, labels,
+  automerge, checks, branch protection, workflows, releases and review comments. <b>An agent is refused four of them</b>, nobody may touch
   a <b>long-lived branch</b>, and what a host lacks comes back as a <b>degradation</b>, never as a silent success.
 </p>
 
@@ -62,25 +62,27 @@ a logger, and builds nothing else: an adapter makes no call and reads no credent
 
 | Member | What it does |
 | --- | --- |
-| `INTERFACE_VERSION`, `ID`, `CAPABILITIES`, `CONTRACT` | The version `"1"`, the `git.host` value an adapter sets, the `GitHostCapability` set it implements, and the `RegistryContract` (kind `git-host`, the 27 `OPERATIONS`) the registry checks it against |
-| `OPERATIONS`, `CAPABILITY_OPERATIONS` | The 27 operations, and the operations each capability stands for (accounts, automerge, branch protection, check status, issue forms, labels, pipeline, pull requests, workflows) |
+| `INTERFACE_VERSION`, `ID`, `CAPABILITIES`, `CONTRACT` | The version `"1"`, the `git.host` value an adapter sets, the `GitHostCapability` set it implements, and the `RegistryContract` (kind `git-host`, the 29 `OPERATIONS`) the registry checks it against |
+| `OPERATIONS`, `CAPABILITY_OPERATIONS` | The 29 operations, and the operations each capability stands for (accounts, automerge, branch protection, check status, issue forms, labels, pipeline, pull requests, review comments, workflows) |
 | `RESERVED_OPERATIONS` | `merge_pull_request`, `set_branch_protection`, `start_workflow`, `create_release` |
 | `LONG_LIVED_OPERATIONS` | `push_branch`, `delete_branch` |
 | `describe()` | Returns a `GitHostDescription`: the id, the interface version and the capabilities sorted by value |
-| `reserved_operations()`, `agent_operations()` | The four reserved operations, and the 23 others in the order of `OPERATIONS` |
+| `reserved_operations()`, `agent_operations()` | The four reserved operations, and the 25 others in the order of `OPERATIONS` |
 | `long_lived_branches()` | `git.main-branch` and `git.development-branch` of the configuration |
 | `check_caller(operation)` | Raises `SEGitHostReservedError` when the operation is reserved and the caller is an agent |
 | `check_branch(operation, branch)` | Raises `SEGitHostReservedError` when the branch, trimmed, is a long-lived one, for any caller |
 | `degrade(operation, reason, instead, off)` | Logs at `WARNING` and returns a `Degradation` |
-| `push_branch`, `delete_branch` | Call `check_branch`, then the adapter's `_push_branch` or `_delete_branch` |
+| `push_branch(branch, lease)`, `delete_branch` | Call `check_branch`, then the adapter's `_push_branch` or `_push_branch_with_lease` (when a lease is given), or `_delete_branch` |
+| `review_comments`, `reply_to_comment` | Return a `Degradation` by default. An adapter that can read and answer comments overrides them, without a change to the interface version |
 | `merge_pull_request`, `set_branch_protection`, `start_workflow`, `create_release` | Call `check_caller`, then the adapter's `_merge_pull_request`, `_set_branch_protection`, `_start_workflow` or `_create_release` |
-| `_push_with_git(folder, branch)` | `git push --set-upstream origin <branch>`, then `git rev-parse <branch>`, through `GitCommandFactory` with a timeout of 120 seconds. A non-zero exit raises `SEGitHostRefusedError` quoting Git's last non-empty error line, and a Git that cannot start raises `SEGitHostUnreachableError` |
-| The 20 other operations | Abstract: each adapter writes them |
+| `_push_leased(folder, branch, lease)` | Checks that the lease is an ancestor of the branch (`git merge-base --is-ancestor`), then pushes with `--force-with-lease=refs/heads/<branch>:<lease>`, so the remote branch is never rewritten |
+| `_push_with_git(folder, branch, lease)` | `git push --set-upstream origin <branch>`, then `git rev-parse <branch>`, through `GitCommandFactory` with a timeout of 120 seconds. A non-zero exit raises `SEGitHostRefusedError` quoting Git's last non-empty error line, and a Git that cannot start raises `SEGitHostUnreachableError` |
+| The other operations | Abstract: each adapter writes them |
 
 The guard sits in the base class, so no adapter can forget it: the public `push_branch` checks the branch before the
 adapter's private `_push_branch` runs.
 
-### The 27 operations on each host
+### The 29 operations on each host
 
 `Q` is the host's own request, as the adapter's code sends it. A degradation names the operation and says what a person
 does instead. Calls of an agent and of a person differ only for the four reserved operations, marked **R**.
@@ -114,16 +116,23 @@ does instead. Calls of an agent and of a person differ only for the four reserve
 | `start_workflow` **R** | `workflows` | `POST .../dispatches`, then `GET .../runs` to find the run | `POST .../pipeline` with the ref and the variables | a degradation | off |
 | `follow_run` | `workflows` | `GET .../actions/runs/<id>` | `GET .../pipelines/<id>` | a degradation | off |
 | `create_release` **R** | none | `POST .../releases` | `POST .../releases` | a degradation: no releases | off |
+| `review_comments` | `review-comments` | `GET {repo}/pulls/{n}/comments` and `GET {repo}/issues/{n}/comments`, paged | `GET {project}/merge_requests/{iid}/discussions`, paged, one comment per note | `GET .../pullrequests/{id}/comments`, paged | off |
+| `reply_to_comment` | `review-comments` | `POST {repo}/pulls/{n}/comments/{thread}/replies` for an inline comment, `POST {repo}/issues/{n}/comments` for a conversation one | `POST {project}/merge_requests/{iid}/discussions/{thread}/notes` | `POST .../pullrequests/{id}/comments` with the comment as `parent` | off |
 
 "Off" is a `Degradation` with `off=True` that says the hosting feature is off because the host is plain Git. It is logged at
 `INFO` the first time a feature is met on an instance, and at `DEBUG` after. On plain Git `find_pull_request` and
 `open_pull_request` carry the steps to merge by hand: `git switch <development>`, `git merge --no-ff <branch>`, `git push`.
+The lease of `push_branch` (a push that only goes through when the remote branch is still at the commit the caller read) runs through
+Git on plain Git, GitHub and GitLab, with `--force-with-lease`. Bitbucket has no push through its API, so its leased push degrades
+like its plain one. An answer to a review comment is posted in the comment's thread, and no adapter resolves a thread.
+
 The plain adapter adds three methods beyond the interface: `is_merged(branch, base)` (`git merge-base --is-ancestor`, local
 ref first, then the remote's), `base_branch()` (the development branch when the repository has it, else the main branch)
 and `merge_instructions(branch)`.
 
 The capabilities each adapter declares are: GitHub and GitLab, every one; Bitbucket, `accounts`, `branch-protection`,
-`check-status`, `pipeline` and `pull-requests`; plain Git, none.
+`check-status`, `pipeline`, `pull-requests` and `review-comments`; plain Git, none. The `review-comments` capability is
+`GitHostCapability.REVIEW_COMMENTS`, the reading and the answering of a pull request's review comments.
 
 ## 💼 Business logic
 

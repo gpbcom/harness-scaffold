@@ -3,6 +3,7 @@ from __future__ import annotations
 # Standard library imports
 import asyncio
 import re
+from datetime import datetime
 from logging import Logger, getLogger
 from pathlib import Path
 from typing import ClassVar, Dict, FrozenSet, List, Optional, Tuple, Union
@@ -34,6 +35,7 @@ from hscaffold.model.extension.adapter.git.issue.issue import GitIssue
 from hscaffold.model.extension.adapter.git.pipeline.file.file import PipelineFile
 from hscaffold.model.extension.adapter.git.protection.protection import BranchProtection
 from hscaffold.model.extension.adapter.git.pull.request.request import PullRequest
+from hscaffold.model.extension.adapter.git.review.comment.comment import ReviewComment
 from hscaffold.model.extension.adapter.git.run.check.run import CheckRun
 from hscaffold.model.extension.adapter.git.run.workflow.run import WorkflowRun
 
@@ -252,6 +254,23 @@ class GitLabAdapter(GitHostAdapter):
             ) from error
         self.logger.info("Pushed the branch %s.", branch)
         return GitBranch(name=branch, commit=commit.strip())
+
+    def _push_branch_with_lease(self, branch: str, lease: str) -> Union[GitBranch, Degradation]:
+        """Push one branch through Git, only while the remote branch is still at the lease.
+
+        Args:
+            branch (str): The branch to push.
+            lease (str): The commit the remote branch must still be at.
+
+        Returns:
+            Union[GitBranch, Degradation]: The pushed branch.
+
+        Raises:
+            SEGitHostRefusedError: If the remote branch moved, the push would rewrite it, or Git refuses.
+            SEGitHostUnreachableError: If Git cannot start or times out.
+        """
+        self.logger.debug("Pushing the branch %s with a lease.", branch)
+        return self._push_with_git(Path.cwd(), branch, lease)
 
     def _delete_branch(self, name: str) -> Optional[Degradation]:
         """Delete one branch.
@@ -650,6 +669,51 @@ class GitLabAdapter(GitHostAdapter):
             Union[List[Approval], Degradation]: The approvals.
         """
         return self._notes_of(number)
+
+    def review_comments(self, number: int, since: Optional[datetime] = None) -> Union[List[ReviewComment], Degradation]:
+        """List the comments of the discussions of a merge request, but the system notes.
+
+        Args:
+            number (int): The number of the merge request.
+            since (Optional[datetime]): Only the comments posted or changed at or after it, every one when ``None``.
+
+        Returns:
+            Union[List[ReviewComment], Degradation]: The comments, sorted by posting date then id.
+        """
+        operation = "review_comments"
+        discussions = self.api.get_all(operation, self._path(operation, f"/merge_requests/{number}/discussions"))
+        comments: List[ReviewComment] = []
+        for item in discussions:
+            discussion = self._object(operation, item)
+            thread = self._text(discussion["id"])
+            notes = discussion["notes"]
+            for entry in notes if isinstance(notes, list) else []:
+                note = self._object(operation, entry)
+                if note.get("system") is not True:
+                    comments.append(self.reader.to_review_comment(thread, note))
+        self.logger.debug("Read %d comments of the merge request %d.", len(comments), number)
+        return self._comments_since(comments, since)
+
+    def reply_to_comment(self, number: int, comment: ReviewComment, body: str) -> Union[ReviewComment, Degradation]:
+        """Answer a comment in its discussion, which is never resolved.
+
+        Args:
+            number (int): The number of the merge request.
+            comment (ReviewComment): The comment answered.
+            body (str): The text of the answer.
+
+        Returns:
+            Union[ReviewComment, Degradation]: The posted answer.
+
+        Raises:
+            SEGitHostRefusedError: If GitLab refuses the answer.
+        """
+        operation = "reply_to_comment"
+        thread = quote(comment.thread, safe="")
+        path = self._path(operation, f"/merge_requests/{number}/discussions/{thread}/notes")
+        data = self.api.post(operation, path, {"body": body})
+        self.logger.info("Answered a comment of the merge request %d.", number)
+        return self.reader.to_review_comment(comment.thread, self._object(operation, data))
 
     def milestones(self) -> Union[List[str], Degradation]:
         """List the titles of the active milestones.

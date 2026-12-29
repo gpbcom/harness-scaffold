@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+from datetime import datetime
 from logging import Logger, getLogger
 from typing import ClassVar, Dict, FrozenSet, List, Optional, Tuple, Union
 
@@ -21,6 +22,7 @@ from hscaffold.model.extension.adapter.git.issue.issue import GitIssue
 from hscaffold.model.extension.adapter.git.pipeline.file.file import PipelineFile
 from hscaffold.model.extension.adapter.git.protection.protection import BranchProtection
 from hscaffold.model.extension.adapter.git.pull.request.request import PullRequest
+from hscaffold.model.extension.adapter.git.review.comment.comment import ReviewComment
 from hscaffold.model.extension.adapter.git.run.check.run import CheckRun
 from hscaffold.model.extension.adapter.git.run.workflow.run import WorkflowRun
 
@@ -36,7 +38,7 @@ class BitbucketAdapter(GitHostAdapter):
         CI_FLAG (ClassVar[str]): The environment variable the host's CI sets in a run.
         CI_ACTOR (ClassVar[str]): The variable that holds the actor of the run.
         CAPABILITIES (ClassVar[FrozenSet[GitHostCapability]]): Accounts, branch protection, check status, the
-            pipeline file and pull requests.
+            pipeline file, pull requests and review comments.
         PIPELINE_PATH (ClassVar[str]): The path of the pipeline file in the repository.
         PIPELINE_TEMPLATE (ClassVar[str]): The template the pipeline file is rendered from.
         REASONS (ClassVar[Dict[str, str]]): Why Bitbucket cannot do each degraded operation.
@@ -65,6 +67,7 @@ class BitbucketAdapter(GitHostAdapter):
             GitHostCapability.CHECK_STATUS,
             GitHostCapability.PIPELINE,
             GitHostCapability.PULL_REQUESTS,
+            GitHostCapability.REVIEW_COMMENTS,
         }
     )
     REASONS: ClassVar[Dict[str, str]] = {
@@ -142,6 +145,18 @@ class BitbucketAdapter(GitHostAdapter):
 
         Returns:
             Union[GitBranch, Degradation]: The degradation.
+        """
+        return self._degraded("push_branch", branch)
+
+    def _push_branch_with_lease(self, branch: str, lease: str) -> Union[GitBranch, Degradation]:
+        """Report that the API takes no push, with a lease as without one.
+
+        Args:
+            branch (str): The branch to push.
+            lease (str): The commit the remote branch must still be at.
+
+        Returns:
+            Union[GitBranch, Degradation]: The degradation of the plain push, with no call made.
         """
         return self._degraded("push_branch", branch)
 
@@ -372,6 +387,35 @@ class BitbucketAdapter(GitHostAdapter):
             Union[List[Approval], Degradation]: The approvals.
         """
         return self.reader.approvals_of(number)
+
+    def review_comments(self, number: int, since: Optional[datetime] = None) -> Union[List[ReviewComment], Degradation]:
+        """List the comments of a pull request.
+
+        Args:
+            number (int): The number of the pull request.
+            since (Optional[datetime]): Only the comments posted or changed at or after it, every one when ``None``.
+
+        Returns:
+            Union[List[ReviewComment], Degradation]: The comments, sorted by posting date then id.
+        """
+        comments = self._comments_since(self.reader.comments_of(number), since)
+        self.logger.info("Listed %d comments of the pull request %d.", len(comments), number)
+        return comments
+
+    def reply_to_comment(self, number: int, comment: ReviewComment, body: str) -> Union[ReviewComment, Degradation]:
+        """Answer one comment in its thread, which is never resolved.
+
+        Args:
+            number (int): The number of the pull request.
+            comment (ReviewComment): The comment answered.
+            body (str): The text of the answer.
+
+        Returns:
+            Union[ReviewComment, Degradation]: The posted answer, in the thread of the comment.
+        """
+        posted = self.reader.reply(number, comment, body)
+        self.logger.info("Answered a comment of the pull request %d.", number)
+        return posted
 
     def milestones(self) -> Union[List[str], Degradation]:
         """Report that Bitbucket has no milestones.

@@ -17,7 +17,9 @@ class PythonFormatter:
     Attributes:
         TOOL (str): The formatter.
         VENV_TOOL (str): Where the locked formatter sits in a tree, once ``uv sync`` installed it.
-        SUFFIX (str): The extension of the files it formats.
+        SUFFIX (str): The extension of the Python files.
+        SUFFIXES (Tuple[str, ...]): The extensions of the files it formats: Python, and Markdown, whose Python blocks
+            ruff formats.
         FORMAT_TIMEOUT_S (int): How long one run of the formatter may take.
         CHECK_EXIT (int): The exit code of ``ruff format --check`` for content it would reformat.
         repository (Path): The repository whose locked formatter is used when the tree has none.
@@ -31,11 +33,14 @@ class PythonFormatter:
           in the tree (TKT-27).
         - A missing ruff or a failed run is a note, never a failure: CI's ``ruff format --check`` still refuses an
           unformatted file.
+        - **Markdown pages are formatted too**: CI's ``ruff format --check .`` formats their Python blocks, so a page
+          left as written failed CI after its ticket's checks passed (L-200).
     """
 
     TOOL: ClassVar[str] = "ruff"
     VENV_TOOL: ClassVar[str] = ".venv/bin/ruff"
     SUFFIX: ClassVar[str] = ".py"
+    SUFFIXES: ClassVar[Tuple[str, ...]] = (".py", ".md")
     FORMAT_TIMEOUT_S: ClassVar[int] = 300
     CHECK_EXIT: ClassVar[int] = 1
 
@@ -82,6 +87,18 @@ class PythonFormatter:
         """
         return sorted({name for name in names if name.endswith(self.SUFFIX) and (tree / name).is_file()})
 
+    def formatted_files(self, tree: Path, names: Iterable[str]) -> List[str]:
+        """Return the files ruff formats among some names that exist in a tree: Python files and Markdown pages.
+
+        Args:
+            tree (Path): The tree.
+            names (Iterable[str]): Files, relative to the tree.
+
+        Returns:
+            List[str]: The ``.py`` and ``.md`` files that are regular files of the tree, sorted and without duplicates.
+        """
+        return sorted({name for name in names if name.endswith(self.SUFFIXES) and (tree / name).is_file()})
+
     def tool(self, tree: Path) -> Optional[str]:
         """Return the ruff to run in a tree.
 
@@ -98,16 +115,17 @@ class PythonFormatter:
         return shutil.which(self.TOOL)
 
     def format_files(self, tree: Path, names: Iterable[str]) -> Tuple[List[str], List[str]]:
-        """Format the Python files among some names, in a tree.
+        """Format the Python files and the Markdown pages among some names, in a tree.
 
         Args:
             tree (Path): The tree.
-            names (Iterable[str]): Files, relative to the tree: only the ``.py`` ones that exist are formatted.
+            names (Iterable[str]): Files, relative to the tree: only the ``.py`` and ``.md`` ones that exist are
+                formatted.
 
         Returns:
             Tuple[List[str], List[str]]: The files whose bytes changed, and a note when ruff is missing or failed.
         """
-        files = self.python_files(tree, names)
+        files = self.formatted_files(tree, names)
         if not files:
             self.logger.debug("No Python file to format in %s.", tree)
             return [], []

@@ -117,6 +117,14 @@ class TestDerivedFiles:
         assert (root / "pkg/c.py").read_text(encoding="utf-8") == "z=3\n"
         assert not (root / ".ruff_cache").exists()
 
+    def test_a_markdown_page_s_python_blocks_are_formatted_as_ci_formats_them(self, tmp_path: Path) -> None:
+        page = "docs/page.md"
+        root = a_tree(tmp_path, {page: "# Page\n\n```python\nx=1\n```\n", "docs/other.md": "# Other\n"})
+        written, notes = DerivedFiles().refresh(root, [page, "docs/other.md"])
+        assert written == [page]
+        assert notes == []
+        assert (root / page).read_text(encoding="utf-8") == "# Page\n\n```python\nx = 1\n```\n"
+
     def test_a_missing_ruff_is_a_note_never_a_failure(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         root = a_tree(tmp_path, {"pkg/a.py": "x=1\n"})
         monkeypatch.setenv("PATH", only_git(tmp_path))

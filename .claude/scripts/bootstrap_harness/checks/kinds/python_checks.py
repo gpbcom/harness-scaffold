@@ -19,6 +19,7 @@ class PythonChecks(CodeCheck):
         HARNESS_PREFIXES (Tuple[str, ...]): The folders of the harness and CI Python, which CI's harness job checks and
             tests.
         WORKSPACE_FILES (Tuple[str, ...]): The files every job of CI depends on.
+        MARKDOWN_SUFFIX (str): The extension of the Markdown files, whose Python blocks ruff formats too.
         ENGINE_MYPY (Tuple[str, ...]): The mypy arguments of CI's engine job.
         ENGINE_IGNORES (Tuple[str, ...]): What CI's engine job leaves out of pytest: the harness's own tests.
         CI_ENVIRONMENT (Dict[str, str]): The variables GitHub Actions sets on every job, given to each pytest.
@@ -38,12 +39,16 @@ class PythonChecks(CodeCheck):
         - **Every pytest runs with ``CI_ENVIRONMENT``, as on GitHub's runners**: Typer and Rich force a terminal's
           styles under ``GITHUB_ACTIONS``, so a test of piped output passed here and failed in CI, and the ticket's pull
           request went red after its checks passed (T0.09, L-67).
+        - **A changed Markdown file gets ``ruff format --check`` too, wherever it is**: ruff formats the Python blocks
+          of Markdown pages, and CI runs ``ruff format --check .``. Left out, T9.31's interface page passed its checks
+          with a signature past 120 characters, and its pull request failed CI's format step (L-200).
     """
 
     PROJECT_PREFIXES: ClassVar[Tuple[str, ...]] = ("src/", "packaging/", "tests/", ".claude/", ".github/")
     ENGINE_PREFIXES: ClassVar[Tuple[str, ...]] = ("src/", "packaging/", "tests/")
     HARNESS_PREFIXES: ClassVar[Tuple[str, ...]] = (".claude/", ".github/", "tests/harness/", "tests/ci/")
     WORKSPACE_FILES: ClassVar[Tuple[str, ...]] = ("pyproject.toml", "uv.lock")
+    MARKDOWN_SUFFIX: ClassVar[str] = ".md"
     ENGINE_MYPY: ClassVar[Tuple[str, ...]] = ("src", "tests", "--exclude", "^tests/(harness|ci)/")
     ENGINE_IGNORES: ClassVar[Tuple[str, ...]] = ("--ignore=tests/harness", "--ignore=tests/ci")
     CI_ENVIRONMENT: ClassVar[Dict[str, str]] = {"CI": "true", "GITHUB_ACTIONS": "true"}
@@ -63,7 +68,7 @@ class PythonChecks(CodeCheck):
     ############################
 
     def _apply(self, checks: TicketChecks, changed: List[str]) -> None:
-        """Run ruff, mypy and pytest on the Python files the ticket changed.
+        """Run ruff, mypy and pytest on the Python files the ticket changed, and ruff format on its Markdown pages.
 
         Args:
             checks (TicketChecks): The checks of the ticket.
@@ -73,13 +78,18 @@ class PythonChecks(CodeCheck):
         files = [
             f for f in changed if f.endswith(".py") and f.startswith(self.PROJECT_PREFIXES) and (root / f).exists()
         ]
+        pages = [f for f in changed if f.endswith(self.MARKDOWN_SUFFIX) and (root / f).exists()]
         workspace = any(f in self.WORKSPACE_FILES for f in changed)
+        if files or pages:
+            formatted = [*files, *pages]
+            checks.check(
+                "ruff format", ["uv", "run", "ruff", "format", "--check", "--force-exclude", *formatted], formatted[0]
+            )
         if not files and not workspace:
             checks.skip("python", "no Python project file changed")
             return
         if files:
             checks.check("ruff check", ["uv", "run", "ruff", "check", *files], files[0])
-            checks.check("ruff format", ["uv", "run", "ruff", "format", "--check", *files], files[0])
         harness = workspace or any(f.startswith(self.HARNESS_PREFIXES) for f in files)
         engine = workspace or any(
             f.startswith(self.ENGINE_PREFIXES) and not f.startswith(self.HARNESS_PREFIXES) for f in files

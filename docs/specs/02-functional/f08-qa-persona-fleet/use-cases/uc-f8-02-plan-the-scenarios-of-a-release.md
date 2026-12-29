@@ -2,7 +2,7 @@
 
 # 📝 UC-F8-02 Plan the scenarios of a release
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -19,7 +19,7 @@ A set of scenarios that covers exactly the delta between this release and the pr
 
 ## ⚡ Trigger
 
-`hscaffold qa scenarios --release <id>` (Proposed command name), or the first step of `hscaffold qa run` ([UC-F8-03](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-03-run-the-fleet-against-a-test-environment.md)).
+`hscaffold qa scenarios --release <id>`, or the first step of `hscaffold qa run` ([UC-F8-03](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-03-run-the-fleet-against-a-test-environment.md)).
 
 ## ⏰ Frequency
 
@@ -74,18 +74,18 @@ Once per release, and again when the specification text of a delivered item chan
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold qa scenarios --release <id> [--dry-run]` (Proposed).
+- `hscaffold qa scenarios --release <id> [--dry-run]`.
 - `harness.yaml`: `qa.manifests-dir` (Proposed, where release manifests are kept), `qa.scenarios-dir` (Proposed), `qa.compile-failure-max-pct` (Proposed).
 
 ## 📁 Files written
 
-- `<qa.scenarios-dir>/<release>/<scenario-id>.yaml`, and the script beside it under `<qa.scripts-dir>/<release>/` (Proposed paths).
-- Permission matrices as `permissions-<area>.yaml` in the same folder (Proposed).
+- `<qa.scenarios-dir>/<release>/<scenario-id>.yaml`, and the script beside it under `<qa.scripts-dir>/<release>/`.
+- Permission matrices as `permissions-<area>.yaml` in the same folder.
 
 ## 🪛 Adapters involved
 
 - The AI coding tool adapter, headless, with a compiler agent and a writer agent.
-- The language pack of the script's language, for the lint of generated scripts (Proposed).
+- The language pack of the script's language, for the lint of generated scripts.
 
 ## 🤖 AI involvement
 

@@ -2,7 +2,7 @@
 
 # 📏 BR-F3-08 Nothing is written without the person's approval
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

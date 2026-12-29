@@ -2,7 +2,7 @@
 
 # 📏 BR-F11-06 The interview record is the only input of the generated specifications
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -19,7 +19,7 @@ A specification that depends on a chat that nobody can read again cannot be chec
 | A page states a fact that is in the record | Yes | Generated, with the topic it comes from |
 | A page states a fact that was said in the chat and not recorded | No | Not generated: it is not in the record |
 | An open topic | Yes | Generated as an open question ([UC-F4-04](../../../02-functional/f04-specifications/use-cases/uc-f4-04-generate-the-specifications-from-the-interview-record.md)) |
-| A proposal not yet confirmed | No | Not generated as a decision: listed as "(Proposed)" or left out (Proposed) |
+| A proposal not yet confirmed | No | Not generated as a decision: listed as "(Proposed)" or left out |
 | A `draft` record given to the generation | No | Refused: confirm it first ([UC-F11-05](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md)) |
 | The same confirmed record generated twice | Yes | The same pages |
 
@@ -33,7 +33,7 @@ None. The adoption scan feeds the interview only as proposals in the record ([UC
 
 ## 🎛️ Configurable
 
-No. The path of the record is configurable (`specs.interview.record`, Proposed), the rule is not.
+No. The path of the record is configurable (`specs.interview.record`), the rule is not.
 
 ## ❓ Open questions
 

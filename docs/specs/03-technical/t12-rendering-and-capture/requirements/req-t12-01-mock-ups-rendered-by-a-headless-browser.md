@@ -2,7 +2,7 @@
 
 # 📌 REQ-T12-01 Mock-ups rendered by a headless browser
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -14,14 +14,14 @@ Harness-Scaffold must render the HTML mock-ups of a project with a headless brow
 
 ## ☑️ Acceptance criteria
 
-1. Given a mock-up file, when it is rendered, then a headless Chromium-family browser loads it from the local file system or from a local static server started by the tool (Proposed: Playwright is the driver, as for SimpleERP's front-end tests), and no request leaves the machine.
+1. Given a mock-up file, when it is rendered, then a headless Chromium-family browser loads it from the local file system or from a local static server started by the tool (Playwright is the driver, as for SimpleERP's front-end tests), and no request leaves the machine.
 2. Given a mock-up that asks for a remote resource (a web font, a script, an image), when it is rendered, then the request is blocked, the render goes on, and the report names the resource ([REQ-T12-06](../../../03-technical/t12-rendering-and-capture/requirements/req-t12-06-stable-screenshots.md)).
-3. Given a machine with no browser installed, when a capture command runs, then it stops with the message "No browser found for the capture. Run `hscaffold doctor` to see how to install it." and exit code 2, and `hscaffold doctor` offers the install command for the pinned browser version (Proposed), per [REQ-T09-06](../../../03-technical/t09-terminal-experience/requirements/req-t09-06-errors-that-say-what-to-do.md).
+3. Given a machine with no browser installed, when a capture command runs, then it stops with the message "No browser found for the capture. Run `hscaffold doctor` to see how to install it." and exit code 2, and `hscaffold doctor` offers the install command for the pinned browser version, per [REQ-T09-06](../../../03-technical/t09-terminal-experience/requirements/req-t09-06-errors-that-say-what-to-do.md).
 4. Given a project with no graphical interface, when any command runs, then no browser is looked for, downloaded or started ([BR-F10-01](../../../02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-01-only-a-project-with-a-graphical-interface-has-mock-ups-and-screenshots.md)).
-5. Given the frozen binary of [REQ-T10-01](../../../03-technical/t10-distribution/requirements/req-t10-01-frozen-binaries-for-every-platform.md), when a capture runs, then it uses the browser installed beside the tool or in the user's cache, and the binary does not bundle one (Proposed).
+5. Given the frozen binary of [REQ-T10-01](../../../03-technical/t10-distribution/requirements/req-t10-01-frozen-binaries-for-every-platform.md), when a capture runs, then it uses the browser installed beside the tool or in the user's cache, and the binary does not bundle one.
 6. Given a render, when it ends or fails, then the browser process and its temporary profile are removed.
 7. Given the same mock-up on Windows, macOS and Linux, when it is rendered, then the page loads and the state is reached on each; pixel identity across systems is not required ([REQ-T12-06](../../../03-technical/t12-rendering-and-capture/requirements/req-t12-06-stable-screenshots.md)).
-8. Given a render that exceeds its time (Proposed: `gui.capture.timeout-s`, default 30), when it times out, then the command reports the screen and the state, and goes on to the next.
+8. Given a render that exceeds its time (`gui.capture.timeout-s`, default 30), when it times out, then the command reports the screen and the state, and goes on to the next.
 
 ## 📊 Measure
 

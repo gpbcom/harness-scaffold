@@ -2,7 +2,7 @@
 
 # 📌 REQ-T01-02 `harness.yaml` validated with clear errors
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -14,12 +14,12 @@ The engine must load, validate and write `harness.yaml` through typed models, an
 
 ## ☑️ Acceptance criteria
 
-1. Given a valid `harness.yaml`, when it is loaded and written back, then the bytes are the same: keys in the model's stable order, UTF-8, `\n` line ends (Proposed).
+1. Given a valid `harness.yaml`, when it is loaded and written back, then the bytes are the same: keys in the model's stable order, UTF-8, `\n` line ends.
 2. Given a key no model knows, when the file is loaded, then it is refused and the message names the key and the keys that are allowed there.
 3. Given a value outside its list, such as `git.host: svn`, when the file is loaded, then the message names `git.host`, the value `svn` and the values `github`, `gitlab`, `bitbucket`, `plain`.
 4. Given a wrong type, such as a string where a list is expected, when the file is loaded, then the field and the expected type are named.
 5. Given a field that would hold a credential, when the file is loaded or written, then it is refused ([BR-F1-06](../../../02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md), [REQ-T08-03](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)) and the value is never printed or logged.
-6. Given YAML that does not parse, when the file is loaded, then the message holds the file, the line and the column, and what to fix (Proposed).
+6. Given YAML that does not parse, when the file is loaded, then the message holds the file, the line and the column, and what to fix.
 7. Given a section added by a later phase (`board`, `release`, `team`, `qa`), when the file is loaded, then that section is validated by its own model and the others are untouched.
 8. Given any of these refusals, when the command ends, then the exit code is 2 and nothing was written to the project.
 

@@ -2,7 +2,7 @@
 
 # 📏 BR-F3-03 A hand-edited managed file fails the drift check and is never overwritten silently
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -20,7 +20,7 @@ A managed file whose hash differs from the manifest's fails the drift check, and
 | Only a file of the overrides folder changed | No drift |
 | A file differs only by CRLF against LF | No drift ([REQ-T07-05](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-05-line-endings-and-encodings-right-on-every-platform.md)) |
 | `upgrade --yes` meets a drifted file | The file is skipped, named, and the exit code is `1` |
-| `upgrade` meets a drifted file, the person confirms it | A backup copy is saved (Proposed), then the file is rewritten |
+| `upgrade` meets a drifted file, the person confirms it | A backup copy is saved, then the file is rewritten |
 | A managed file is missing | Reported as missing, restored by `upgrade` |
 
 ## 📍 Applies to

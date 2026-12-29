@@ -2,7 +2,7 @@
 
 # 📝 UC-F4-07 Collect the findings of a retro-spec run
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -18,7 +18,7 @@ Nothing an agent noticed while reading the code is lost: the person has one date
 
 ## ⚡ Trigger
 
-The end of an agent run of [UC-F4-05](../../../02-functional/f04-specifications/use-cases/uc-f4-05-specify-existing-code-from-the-code.md) (one writer agent then one reviewer agent per owner), or the command `hscaffold spec retro findings <journal>...` (Proposed name).
+The end of an agent run of [UC-F4-05](../../../02-functional/f04-specifications/use-cases/uc-f4-05-specify-existing-code-from-the-code.md) (one writer agent then one reviewer agent per owner), or the command `hscaffold spec retro findings <journal>...`.
 
 ## ⏰ Frequency
 
@@ -47,7 +47,7 @@ Once per run of the retro-spec agents.
 ## 🛤️ Alternative flows
 
 - **1a. Several runs of the day.** The runs are merged into the page of the day, and each line keeps its journal.
-- **5a. `--out <page>` is given.** The page is written there instead (Proposed).
+- **5a. `--out <page>` is given.** The page is written there instead.
 - **7a. A finding is not accepted.** The person deletes its line: the page is not a source of truth, the pages and coverage file are.
 
 ## 🚨 Error flows
@@ -66,8 +66,8 @@ Once per run of the retro-spec agents.
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold spec retro findings <journal>... [--date YYYY-MM-DD] [--out <page>]` (Proposed).
-- `harness.yaml`: `specs.retro.folder` (Proposed).
+- `hscaffold spec retro findings <journal>... [--date YYYY-MM-DD] [--out <page>]`.
+- `harness.yaml`: `specs.retro.folder`.
 
 ## 📁 Files written
 
@@ -133,7 +133,7 @@ sequenceDiagram
 2. Given two journals of the same day, when the command runs, then one page holds both and a repeated line appears once.
 3. Given a report with no `probable-bugs` field, when the command runs, then the section reads "not reported".
 4. Given a journal that is not a retro-spec run, when the command runs, then it is skipped and named.
-5. Given the page is written, when `hscaffold spec check` runs, then the page does not fail it (the findings folder is not a specification page, Proposed).
+5. Given the page is written, when `hscaffold spec check` runs, then the page does not fail it (the findings folder is not a specification page).
 6. Given the same journals on Windows, macOS and Linux, when the command runs, then the page text is the same.
 
 ## 🎚️ Non-functional notes

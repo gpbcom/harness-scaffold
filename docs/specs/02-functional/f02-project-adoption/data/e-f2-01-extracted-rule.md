@@ -2,7 +2,7 @@
 
 # 🗃️ E-F2-01 Extracted rule
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🧭 Purpose
 
@@ -12,7 +12,7 @@ One rule proposed by adoption, before and after the maintainer's decision. The r
 
 | Field | Type | Required | Rule | Example |
 | --- | --- | --- | --- | --- |
-| `id` | string | yes | Stable within a run: `AR-<nn>`, never reused (Proposed) | `AR-07` |
+| `id` | string | yes | Stable within a run: `AR-<nn>`, never reused | `AR-07` |
 | `statement` | string | yes | One sentence, stripped, not empty, no secret value | `Lines are at most 120 characters.` |
 | `original-statement` | string | no | Set when the maintainer edits `statement` | `Keep lines short.` |
 | `origin` | enum | yes | `instruction`, `linter`, `ci`, `hook`, `codeowners`, `branch-protection`, `inferred` | `linter` |
@@ -22,7 +22,7 @@ One rule proposed by adoption, before and after the maintainer's decision. The r
 | `enforced` | boolean | yes | False when no enforcer other than an agent's reading ([BR-F2-04](../../../02-functional/f02-project-adoption/business-rules/br-f2-04-a-rule-with-no-enforcer-is-listed-as-unenforced.md)) | `true` |
 | `language` | string | no | The pack that read it | `python` |
 | `conflicts-with` | list of ids | no | Rules with another value, never merged | `AR-09` |
-| `decided-by` | string | no | The person's name from Git configuration (Proposed) | `A. Maintainer` |
+| `decided-by` | string | no | The person's name from Git configuration | `A. Maintainer` |
 
 ## 🧬 Relations
 
@@ -34,7 +34,7 @@ Has one or more [E-F2-02](../../../02-functional/f02-project-adoption/data/e-f2-
 
 ## 📍 Where it is stored
 
-In memory during the run and, with the decisions, in `.hscaffold/adoption/review.yaml` (Proposed). Installed rules are in the rule index, pages and registry of [F7](../../../02-functional/f07-rules-and-enforcement/README.md); the report keeps every rule, rejected ones included.
+In memory during the run and, with the decisions, in `.hscaffold/adoption/review.yaml`. Installed rules are in the rule index, pages and registry of [F7](../../../02-functional/f07-rules-and-enforcement/README.md); the report keeps every rule, rejected ones included.
 
 ## 🛂 Format and validation
 

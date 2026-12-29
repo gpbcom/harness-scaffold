@@ -2,7 +2,7 @@
 
 # 🎤 Technical coverage of SimpleERP
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -14,7 +14,7 @@ Each row names one topic SimpleERP covers, the file of SimpleERP where it is sta
 questions cover it. SimpleERP is another repository, so its paths are written as text, relative to its root, and not
 linked. Functional topics met in the same sources map to `FT` topics.
 
-How the mapping is kept (Proposed):
+How the mapping is kept:
 
 - **Data shipped with the tool.** The mapping is the section `interview-coverage.simpleerp` of the engine's
   `src/hscaffold/conf/app.yaml`, one entry per row of this page; this page is rendered from it

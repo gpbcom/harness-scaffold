@@ -2,7 +2,7 @@
 
 # 📌 REQ-T05-12 An adapter for an open, multi-provider coding agent
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -43,4 +43,4 @@ None: [Q17](../../../07-questions/q17-open-multi-provider-coding-agent-of-the-si
 
 ---
 
-⬅️ [REQ-T05-11 A common layer for any AI coding tool](req-t05-11-a-common-layer-for-any-ai-coding-tool.md) · ⬆️ [Up](README.md)
+⬅️ [REQ-T05-11 A common layer for any AI coding tool](req-t05-11-a-common-layer-for-any-ai-coding-tool.md) · ⬆️ [Up](README.md) · ➡️ [REQ-T05-13 The desktop capabilities of the adapters, each lack reported](req-t05-13-the-desktop-capabilities-of-the-adapters-each-lack-reported.md)

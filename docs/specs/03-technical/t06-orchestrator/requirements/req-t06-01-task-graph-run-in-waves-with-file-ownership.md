@@ -2,7 +2,7 @@
 
 # 📌 REQ-T06-01 Task graph run in waves with file ownership
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

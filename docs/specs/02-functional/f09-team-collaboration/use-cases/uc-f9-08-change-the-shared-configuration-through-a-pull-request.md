@@ -2,7 +2,7 @@
 
 # 📝 UC-F9-08 Change the shared configuration through a pull request
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -41,7 +41,7 @@ A few times a month per project.
 3. The engine validates `harness.yaml` ([REQ-T01-02](../../../03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md)).
 4. It checks that no credential and no personal key is in the change ([BR-F9-06](../../../02-functional/f09-team-collaboration/business-rules/br-f9-06-each-person-keeps-their-own-credentials-and-personal-settings.md)).
 5. It pushes the branch and opens the pull request through the Git host adapter.
-6. It leaves the pull request without the `automerge` label, because the change touches `team` or `rules` (Proposed).
+6. It leaves the pull request without the `automerge` label, because the change touches `team` or `rules`.
 7. It prints the pull request address and who may review it.
 8. A named reviewer reads and merges the pull request. CI runs the configuration check first.
 
@@ -57,7 +57,7 @@ A few times a month per project.
 - **4a. A credential or a personal key is found.** The command refuses and names the line ([REQ-T08-03](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
 - **1a. The change is on the development branch.** Refused by the hook ([BR-F6-01](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-01-long-lived-branches-change-only-through-pull-requests.md)).
 - **5a. The host refuses.** The reason is printed and the branch stays local.
-- **8b. The author is the only approver.** The pull request is not merged by its author (Proposed), and `hscaffold doctor` reports the project.
+- **8b. The author is the only approver.** The pull request is not merged by its author, and `hscaffold doctor` reports the project.
 
 ## 📏 Business rules
 

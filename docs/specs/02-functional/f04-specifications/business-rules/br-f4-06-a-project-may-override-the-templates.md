@@ -2,7 +2,7 @@
 
 # 📏 BR-F4-06 A project may override the templates
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -32,7 +32,7 @@ Harness-Scaffold's templates are adapted to a developer tool ([D25](../../../06-
 
 ## 🎛️ Configurable
 
-Yes: `specs.templates` names the overrides folder (Proposed key), laid out as in [I-T07-01](../../../03-technical/t07-templates-and-managed-files/interfaces/i-t07-01-template-and-override-layout.md). A project's own kind needs an ID prefix, declared in the same place (Proposed).
+Yes: `specs.templates` names the overrides folder, laid out as in [I-T07-01](../../../03-technical/t07-templates-and-managed-files/interfaces/i-t07-01-template-and-override-layout.md). A project's own kind needs an ID prefix, declared in the same place.
 
 ## ❓ Open questions
 

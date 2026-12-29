@@ -2,7 +2,7 @@
 
 # 📝 UC-F2-08 Import a BMAD or OpenSpec project
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -18,7 +18,7 @@ The project's existing planning documents are pages of the specifications, each 
 
 ## ⚡ Trigger
 
-The command `hscaffold import --from bmad|openspec <folder>` (Proposed name), run after `hscaffold adopt` ([UC-F2-07](uc-f2-07-install-the-harness-on-the-adopted-project.md)) or on its own in a project that has a specifications folder ([UC-F4-01](../../f04-specifications/use-cases/uc-f4-01-create-the-specifications-folder.md)). Phase P7 (T7.11).
+The command `hscaffold import --from bmad|openspec <folder>`, run after `hscaffold adopt` ([UC-F2-07](uc-f2-07-install-the-harness-on-the-adopted-project.md)) or on its own in a project that has a specifications folder ([UC-F4-01](../../f04-specifications/use-cases/uc-f4-01-create-the-specifications-folder.md)). Phase P7 (T7.11).
 
 ## ⏰ Frequency
 
@@ -32,7 +32,7 @@ Once per project moved, and again when the source changed and the team wants the
 
 ## 🛬 Postconditions
 
-- **Succeeded:** each imported item is a page with its own next free ID ([UC-F4-02](../../f04-specifications/use-cases/uc-f4-02-create-a-page-with-its-next-free-id.md)) marked "(Proposed)" until the person confirms it ([BR-F4-04](../../f04-specifications/business-rules/br-f4-04-nothing-is-invented.md)). The import map (Proposed: `.hscaffold/imports/<source>.json`) lists each source ID with the ID of the page that took it, and `spec check` and `spec impact` resolve a source ID through it ([UC-F4-10](../../f04-specifications/use-cases/uc-f4-10-list-what-a-change-touches.md)). A report lists what was imported, what was not and why.
+- **Succeeded:** each imported item is a page with its own next free ID ([UC-F4-02](../../f04-specifications/use-cases/uc-f4-02-create-a-page-with-its-next-free-id.md)) marked "(Proposed)" until the person confirms it ([BR-F4-04](../../f04-specifications/business-rules/br-f4-04-nothing-is-invented.md)). The import map (`.hscaffold/imports/<source>.json`) lists each source ID with the ID of the page that took it, and `spec check` and `spec impact` resolve a source ID through it ([UC-F4-10](../../f04-specifications/use-cases/uc-f4-10-list-what-a-change-touches.md)). A report lists what was imported, what was not and why.
 - **Failed or refused:** no page and no file changed. A page written before a failure stays whole and is listed in the report.
 
 ## 👣 Main flow
@@ -72,12 +72,12 @@ Once per project moved, and again when the source changed and the team wants the
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold import --from bmad|openspec <folder> [--dry-run] [--yes]` (Proposed).
+- `hscaffold import --from bmad|openspec <folder> [--dry-run] [--yes]`.
 - `harness.yaml`: `specs.folder`, `ai-tools` ([E-F1-01](../../f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md)). No new key is required.
 
 ## 📁 Files written
 
-The pages and the Contents rows in the specifications folder, the import map, the backups of every replaced file (Proposed: `.hscaffold/backups/<timestamp>/`) and the report. Never the source folder.
+The pages and the Contents rows in the specifications folder, the import map, the backups of every replaced file (`.hscaffold/backups/<timestamp>/`) and the report. Never the source folder.
 
 ## 🪛 Adapters involved
 
@@ -155,7 +155,7 @@ sequenceDiagram
 ## 🎚️ Non-functional notes
 
 - The source is only read, so a failed import never damages it.
-- A source of a few hundred items previews in under 30 seconds (Proposed target).
+- A source of a few hundred items previews in under 30 seconds.
 - Paths use forward slashes on every system.
 
 ## 📝 Related use cases

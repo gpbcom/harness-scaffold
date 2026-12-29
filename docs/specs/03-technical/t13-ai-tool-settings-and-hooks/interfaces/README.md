@@ -2,7 +2,7 @@
 
 # 🔌 Interfaces
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 One page per item.
 
@@ -10,7 +10,7 @@ One page per item.
 
 | | ID | Page | Status |
 |---|---|---|---|
-| 🔌 | I-T13-01 | [Hook contract](i-t13-01-hook-contract.md) | 🔄 |
+| 🔌 | I-T13-01 | [Hook contract](i-t13-01-hook-contract.md) | ✅ |
 
 ---
 

@@ -2,7 +2,7 @@
 
 # 🔀 FL-F1-02 Replay a setup in CI
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -73,7 +73,7 @@ The rules that hold: [BR-F1-03](../../../02-functional/f01-project-setup/busines
 ## <a id="errors"></a>🚨 Errors
 
 - **The file is invalid.** Exit code 2, with the field, the value and what is expected. The job fails without a prompt that would hang it.
-- **The folder holds a project.** Exit code 1. A job that regenerates a project starts from an empty folder (Proposed).
+- **The folder holds a project.** Exit code 1. A job that regenerates a project starts from an empty folder.
 - **A step fails.** Exit code 1 with the step and its cause. A retry of the job resumes.
 - **A credential is missing.** `init` does not need one. A later command that needs it says which variable to set ([REQ-T08-02](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-02-environment-variables-override-the-keyring-in-ci.md)).
 - **A job asked a question by mistake.** It cannot: with `--config` the tool never prompts, so a missing key is an exit with code 2 ([BR-F1-03](../../../02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md)).

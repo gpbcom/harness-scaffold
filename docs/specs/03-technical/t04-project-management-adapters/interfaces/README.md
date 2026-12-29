@@ -2,7 +2,7 @@
 
 # 🔌 Interfaces
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 One page per item.
 
@@ -10,7 +10,7 @@ One page per item.
 
 | | ID | Page | Status |
 |---|---|---|---|
-| 🔌 | I-T04-01 | [Project-management adapter interface](i-t04-01-project-management-adapter-interface.md) | 🔄 |
+| 🔌 | I-T04-01 | [Project-management adapter interface](i-t04-01-project-management-adapter-interface.md) | ✅ |
 
 ---
 

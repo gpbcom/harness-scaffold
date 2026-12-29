@@ -71,4 +71,4 @@ folder, and the exception for third-party packs and adapters.
 
 ---
 
-⬅️ [D54 The engine's code in layers, and one class per entity or action](d54-the-engine-s-code-in-layers-and-one-class-per-entity-or-action.md) · ⬆️ [Up](README.md)
+⬅️ [D54 The engine's code in layers, and one class per entity or action](d54-the-engine-s-code-in-layers-and-one-class-per-entity-or-action.md) · ⬆️ [Up](README.md) · ➡️ [D59 One path for every one-off agent call](d59-one-path-for-every-one-off-agent-call.md)

@@ -2,11 +2,11 @@
 
 # 📌 REQ-T13-06 The status line
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
-Where the tool has a status line, the adapter must set it to `hscaffold status-line` (Proposed name), which shows the branch, the tickets running and the board's counts, read from the engine's local state, never from the network.
+Where the tool has a status line, the adapter must set it to `hscaffold status-line`, which shows the branch, the tickets running and the board's counts, read from the engine's local state, never from the network.
 
 ## 💭 Why
 
@@ -21,7 +21,7 @@ The person watches several tickets at once ([UC-F5-10](../../../02-functional/f0
 
 ## 📊 Measure
 
-Time to draw the status line (Proposed): under 200 ms in 95 % of the runs.
+Time to draw the status line: under 200 ms in 95 % of the runs.
 
 ## 🚦 Priority
 

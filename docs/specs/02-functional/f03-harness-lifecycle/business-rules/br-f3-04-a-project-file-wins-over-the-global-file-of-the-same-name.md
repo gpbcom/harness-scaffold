@@ -2,7 +2,7 @@
 
 # 📏 BR-F3-04 A project file wins over the global file of the same name
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

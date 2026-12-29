@@ -2,7 +2,7 @@
 
 # 🖥️ S-F3-02 Doctor report
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 👤 Personas
 
@@ -15,7 +15,7 @@ Lets the person see what is installed in each scope and what is unhealthy, with 
 ## 📍 Entry points
 
 - `hscaffold doctor`, optionally `--scope project|global`.
-- `hscaffold doctor --drift-only` prints only the drift block (Proposed spelling).
+- `hscaffold doctor --drift-only` prints only the drift block.
 
 ## 🖼️ Mock-up
 
@@ -44,8 +44,6 @@ Lets the person see what is installed in each scope and what is unhealthy, with 
   ❌ Result: 2 problems, 2 warnings                                              exit code 1
 ```
 
-The wording, the version numbers and the manifest paths are Proposed.
-
 ## 🏷️ Prompts and fields
 
 | Prompt or field | Kind | Default | Rule |
@@ -60,13 +58,13 @@ The wording, the version numbers and the manifest paths are Proposed.
 
 ## 🕹️ Actions
 
-None interactive. `--scope` narrows the screen, `--drift-only` keeps the drift block, `--json` prints the same facts as JSON on stdout (Proposed).
+None interactive. `--scope` narrows the screen, `--drift-only` keeps the drift block, `--json` prints the same facts as JSON on stdout.
 
 ## ♻️ States
 
 - **Loading:** a progress bar "Checking managed files".
 - **Healthy:** every line `ok`, `Result: healthy`, exit code `0`.
-- **Partial:** warnings only (a tool not installed), exit code `0` (Proposed).
+- **Partial:** warnings only (a tool not installed), exit code `0`.
 - **Error:** problems listed as in the mock-up, exit code `1`.
 - **Nothing installed:** `Nothing is installed in the project scope. Run: hscaffold upgrade` and exit code `2`.
 - **Invalid configuration:** the field and the expected values, the manifests still listed, exit code `2`.

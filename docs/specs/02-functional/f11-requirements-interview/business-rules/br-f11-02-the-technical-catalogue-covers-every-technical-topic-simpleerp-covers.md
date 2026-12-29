@@ -2,7 +2,7 @@
 
 # 📏 BR-F11-02 The technical catalogue covers every technical topic SimpleERP covers
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -41,12 +41,12 @@ the [question catalogue](../question-catalogue.md) and the [technical coverage](
 ## 🚧 Exceptions
 
 A SimpleERP topic judged out of a generic tool's scope is a gap, kept as a row with its reason instead of a catalogue
-topic; only the owner confirms a gap (Proposed). The current list has none.
+topic; only the owner confirms a gap. The current list has none.
 
 ## 🎛️ Configurable
 
 No. A project cannot change the catalogue's coverage: it may skip topics in its own interview
-(`specs.interview.topics`, Proposed), each then left open or not applicable with its reason
+(`specs.interview.topics`), each then left open or not applicable with its reason
 ([BR-F11-01](../../../02-functional/f11-requirements-interview/business-rules/br-f11-01-every-topic-is-answered-left-open-or-not-applicable-with-its-reason.md)),
 but the catalogue it is asked from still covers every topic.
 

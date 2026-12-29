@@ -2,7 +2,7 @@
 
 # 🗃️ E-F7-01 Rule
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🧭 Purpose
 
@@ -12,13 +12,13 @@ A rule of the harness: its statement, its reason and its check, in an index entr
 
 | Field | Type | Required | Rule | Example |
 | --- | --- | --- | --- | --- |
-| `id` | string | yes | The project's prefix and the next free number, never reused (`rules.id-prefix`, default `RULE`, Proposed) | `RULE-14` |
+| `id` | string | yes | The project's prefix and the next free number, never reused (`rules.id-prefix`, default `RULE`) | `RULE-14` |
 | `title` | string | yes | One line, the heading of the page | `Tests come first` |
 | `statement` | string | yes | At most `rules.statement-lines-max` lines (default 3) | `Tasks write their tests before their code.` |
 | `rule` | Markdown | yes | The page's **Rule** part: what must hold | A list of obligations |
 | `why` | Markdown | yes | The page's **Why** part: the past failure or the choice behind it | `In phase P0, 17 runs stopped on ...` |
 | `check` | Markdown | yes | The page's **Check** part: the tests and commands that prove it | `uv run pytest tests/rules` |
-| `scope` | object | no | The `paths` (globs) and `languages` the rule applies to, default the whole project (Proposed) | `{"paths": ["src/**/controllers/**"], "languages": ["java"]}` |
+| `scope` | object | no | The `paths` (globs) and `languages` the rule applies to, default the whole project | `{"paths": ["src/**/controllers/**"], "languages": ["java"]}` |
 | `severity` | enum | no | `error` or `warning`, default `error`. A rule added to existing code starts as `warning` with its backlog ([BR-F7-08](../../../02-functional/f07-rules-and-enforcement/business-rules/br-f7-08-a-new-rule-on-existing-code-starts-as-a-warning.md)) | `warning` |
 | `examples` | object | for a rule file of the new format | `broken` and `clean`, each a path to a file the enforcer is run on ([BR-F7-06](../../../02-functional/f07-rules-and-enforcement/business-rules/br-f7-06-every-rule-proves-itself-on-its-examples.md)) | `rules/examples/RULE-12/broken/OrderController.java` |
 | `anchor` | string | yes | The lower-case ID, the same in the index and the page heading | `rule-14` |
@@ -39,13 +39,13 @@ A rule has one or more enforcers ([E-F7-02](../../../02-functional/f07-rules-and
 - The index: `rules.index-path`, one entry for each rule, in the project scope.
 - The page: `<rules.pages-dir>/<id>.md`, one for each rule, in the project scope.
 - The enforcers: the registry, `rules.registry-path`.
-- The rendered copy: the instruction file of each chosen tool, at the scope the adapter supports ([D24](../../../06-decisions/product/d24-project-or-global-scope.md)). Paths are Proposed.
+- The rendered copy: the instruction file of each chosen tool, at the scope the adapter supports ([D24](../../../06-decisions/product/d24-project-or-global-scope.md)).
 
 ## 🛂 Format and validation
 
 - The index and the pages are Markdown. The page's first line is `# <a id="<anchor>"></a><ID>: <title>`, then **Rule**, **Why** and **Check** in this order.
 - The index entry holds the ID linked to its page, the title and the statement, with the same anchor.
-- A rule may also be one file of data, for example `rules/<name>.yaml` (the format is Proposed), beside its page ([BR-F7-07](../../../02-functional/f07-rules-and-enforcement/business-rules/br-f7-07-a-project-s-own-rules-come-in-any-language.md)).
+- A rule may also be one file of data, for example `rules/<name>.yaml`, beside its page ([BR-F7-07](../../../02-functional/f07-rules-and-enforcement/business-rules/br-f7-07-a-project-s-own-rules-come-in-any-language.md)).
 - `hscaffold rule check` reports a missing part, a statement longer than its limit, an entry with no page, a page with no entry, and two rules with one ID, each with the file and the line ([S-F7-01](../../../02-functional/f07-rules-and-enforcement/screens/s-f7-01-rules-check-report.md)).
 
 ## 🔗 Used by

@@ -2,7 +2,7 @@
 
 # 📝 UC-F3-01 Upgrade the engine and the managed files
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -20,7 +20,7 @@ The managed files of the chosen scope match the installed engine's templates, th
 
 ## ⚡ Trigger
 
-The person runs `hscaffold upgrade` after installing a newer `hscaffold`, or changes `harness.yaml` and wants the files to follow. The same command writes the files for the first time when no manifest exists yet (Proposed: `init` takes over this step in P2).
+The person runs `hscaffold upgrade` after installing a newer `hscaffold`, or changes `harness.yaml` and wants the files to follow. The same command writes the files for the first time when no manifest exists yet (`init` takes over this step in P2).
 
 ## ⏰ Frequency
 
@@ -54,11 +54,11 @@ Per project, after each engine release, or after each change to `harness.yaml`: 
 - **A1, from step 1: dry run.** With `--dry-run`, `hscaffold` stops after the preview and exits with `0`, whether or not there is a change.
 - **A2, from step 5: nothing to change.** `hscaffold` prints "Already up to date." and exits with `0` ([REQ-T01-03](../../../03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)).
 - **A3, from step 7: the person declines.** Nothing is written and `hscaffold` exits with `0`.
-- **A4, from step 1: non-interactive.** With `--yes`, the preview is printed and the writing follows with no question. With no terminal and no `--yes`, the preview is printed, it names `--yes` or the CI way to confirm, nothing is written and the exit code is `1` (Proposed) ([REQ-T09-02](../../../03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md)).
-- **A5, from step 5: a managed file was edited by hand.** The preview marks it as drifted ([BR-F3-03](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-03-a-hand-edited-managed-file-fails-the-drift-check-and-is-never-overwritten-silently.md)). The upgrade does not overwrite it unless the person confirms that file, and a copy of the edited file is saved first (Proposed: `.hscaffold/backups/<timestamp>/`). In non-interactive mode the drifted file is skipped and the exit code is `1`.
+- **A4, from step 1: non-interactive.** With `--yes`, the preview is printed and the writing follows with no question. With no terminal and no `--yes`, the preview is printed, it names `--yes` or the CI way to confirm, nothing is written and the exit code is `1` ([REQ-T09-02](../../../03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md)).
+- **A5, from step 5: a managed file was edited by hand.** The preview marks it as drifted ([BR-F3-03](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-03-a-hand-edited-managed-file-fails-the-drift-check-and-is-never-overwritten-silently.md)). The upgrade does not overwrite it unless the person confirms that file, and a copy of the edited file is saved first (`.hscaffold/backups/<timestamp>/`). In non-interactive mode the drifted file is skipped and the exit code is `1`.
 - **A7, from step 1: packs and catalogues.** The workflow packs, agent packs, rule packs and model catalogues update apart from the engine, with their own preview and confirmation, by `hscaffold workflow update` ([UC-F3-08](uc-f3-08-update-the-workflow-packs-and-model-catalogues.md)). A pack from a Git repository is installed by [UC-F3-09](uc-f3-09-install-a-pack-from-a-git-repository.md).
 - **A8, from step 5: an overridden file whose template changed.** The preview offers a three-way merge, and the file stays as it is today until the person confirms it ([BR-F3-10](../business-rules/br-f3-10-an-overridden-managed-file-is-merged-three-ways.md)).
-- **A6, from step 1: both scopes.** `--scope all` (Proposed) runs the flow once for each scope the configuration lists, each with its own preview and manifest.
+- **A6, from step 1: both scopes.** `--scope all` runs the flow once for each scope the configuration lists, each with its own preview and manifest.
 
 ## 🚨 Error flows
 
@@ -87,14 +87,14 @@ Per project, after each engine release, or after each change to `harness.yaml`: 
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold upgrade [--scope project|global] [--dry-run] [--yes]`. `--scope`, `--dry-run` and `--yes` follow the words of the phase pages and T9 (Proposed as option names).
+- `hscaffold upgrade [--scope project|global] [--dry-run] [--yes]`. `--scope`, `--dry-run` and `--yes` follow the words of the phase pages and T9.
 - `harness.yaml`: `ai-tools` (each tool with its scope), `languages`, `modules` and `project` decide which templates are rendered ([E-F1-01](../../../02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md)).
-- Exit codes (Proposed): `0` done or nothing to do, `1` a file could not be written or a drifted file was skipped, `2` a configuration or usage error.
+- Exit codes: `0` done or nothing to do, `1` a file could not be written or a drifted file was skipped, `2` a configuration or usage error.
 
 ## 📁 Files written
 
-- **Project scope:** the managed files of each configured adapter, for example `.claude/` and `CLAUDE.md` for Claude Code, `.gemini/` and `GEMINI.md` for Gemini CLI, and the manifest (Proposed: `.hscaffold/manifest.json`).
-- **Global scope:** the managed files in the user's folder, for example `~/.claude/` and `~/.gemini/`, with their own manifest (Proposed: `~/.hscaffold/manifest.json`).
+- **Project scope:** the managed files of each configured adapter, for example `.claude/` and `CLAUDE.md` for Claude Code, `.gemini/` and `GEMINI.md` for Gemini CLI, and the manifest (`.hscaffold/manifest.json`).
+- **Global scope:** the managed files in the user's folder, for example `~/.claude/` and `~/.gemini/`, with their own manifest (`~/.hscaffold/manifest.json`).
 - Never: a file of the overrides folder, or a file that is not in the manifest.
 
 ## 🪛 Adapters involved
@@ -171,8 +171,8 @@ sequenceDiagram
 
 ## 🎚️ Non-functional notes
 
-- The preview of a project of a few hundred files appears in under a few seconds (Proposed target).
-- A file is written whole or not at all: it is written to a temporary name and renamed (Proposed), so an interrupted run never leaves a half-written managed file.
+- The preview of a project of a few hundred files appears in under a few seconds.
+- A file is written whole or not at all: it is written to a temporary name and renamed, so an interrupted run never leaves a half-written managed file.
 - Line endings and encodings follow [REQ-T07-05](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-05-line-endings-and-encodings-right-on-every-platform.md), so the same input gives the same hashes on the three systems.
 - The command writes no credential and logs none ([REQ-T08-03](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
 

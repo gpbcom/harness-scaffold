@@ -2,7 +2,7 @@
 
 # 📝 UC-F4-02 Create a page with its next free ID
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -18,7 +18,7 @@ A new page exists in the right folder, with the next free ID of its kind and own
 
 ## ⚡ Trigger
 
-The command `hscaffold spec new <kind> --owner <owner> --title "<title>"`, run by a person or by an agent (Proposed name, as in the phase P3).
+The command `hscaffold spec new <kind> --owner <owner> --title "<title>"`, run by a person or by an agent.
 
 ## ⏰ Frequency
 
@@ -27,7 +27,7 @@ Many times a day while a project is specified. Agents also run it, one page at a
 ## 🛫 Preconditions
 
 - The specifications folder exists ([UC-F4-01](../../../02-functional/f04-specifications/use-cases/uc-f4-01-create-the-specifications-folder.md)).
-- The kind is one of `uc`, `fl`, `br`, `e`, `s`, `req`, `i`, `nfr`, `d`, `q` (Proposed list, one per template of [D25](../../../06-decisions/product/d25-spec-templates-adapted-to-a-developer-tool.md)) and the owner is a capability `F<n>` or `T<nn>` whose folder exists.
+- The kind is one of `uc`, `fl`, `br`, `e`, `s`, `req`, `i`, `nfr`, `d`, `q` (one per template of [D25](../../../06-decisions/product/d25-spec-templates-adapted-to-a-developer-tool.md)) and the owner is a capability `F<n>` or `T<nn>` whose folder exists.
 - For `uc`, `fl`, `br`, `e` and `s` the owner is a functional capability; for `req` and `i` a technical one.
 
 ## 🛬 Postconditions
@@ -49,7 +49,7 @@ Many times a day while a project is specified. Agents also run it, one page at a
 ## 🛤️ Alternative flows
 
 - **1a. Several pages at once.** The persona gives `--batch <file.json>` with one object per page (kind, owner, title); the pages are created in order under one lock, and the command prints one line each.
-- **2a. No title given in a non-interactive run.** The command stops with its usage and exit code 2 (Proposed).
+- **2a. No title given in a non-interactive run.** The command stops with its usage and exit code 2.
 - **4a. A page was deleted.** Its number stays a gap and the next page takes the number after the highest one still on disk or in the recorded IDs (see the open question).
 - **6a. A page drawn from the code.** With `--from-code` (Proposed) the status is `🔄 drawn from the code` ([UC-F4-05](../../../02-functional/f04-specifications/use-cases/uc-f4-05-specify-existing-code-from-the-code.md)).
 
@@ -71,7 +71,7 @@ Many times a day while a project is specified. Agents also run it, one page at a
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold spec new <kind> --owner <owner> --title "<title>" [--flow <folder>] [--batch <file.json>]` (Proposed).
+- `hscaffold spec new <kind> --owner <owner> --title "<title>" [--flow <folder>] [--batch <file.json>]`.
 - `harness.yaml`: `specs.folder`, `specs.templates`, `specs.lock-timeout-s` (Proposed).
 
 ## 📁 Files written
@@ -153,7 +153,7 @@ sequenceDiagram
 ## 🎚️ Non-functional notes
 
 - Allocation is under a lock and is safe when several agents create pages at once.
-- File names use forward-slash paths in the output and are valid on every system (no reserved Windows names, at most 100 characters, Proposed).
+- File names use forward-slash paths in the output and are valid on every system (no reserved Windows names, at most 100 characters).
 
 ## 📝 Related use cases
 
@@ -161,7 +161,7 @@ sequenceDiagram
 
 ## ❓ Open questions
 
-None for the flow. The rule that an ID of a deleted page is not reused is [BR-F4-02](../../../02-functional/f04-specifications/business-rules/br-f4-02-ids-never-change-and-are-never-reused.md); how a deleted ID is remembered (the file system alone, or a record of retired IDs) is a choice of the ticket T3.06 (Proposed: a record kept beside the folder README).
+None for the flow. The rule that an ID of a deleted page is not reused is [BR-F4-02](../../../02-functional/f04-specifications/business-rules/br-f4-02-ids-never-change-and-are-never-reused.md); how a deleted ID is remembered (the file system alone, or a record of retired IDs) is a choice of the ticket T3.06 (a record kept beside the folder README).
 
 ---
 

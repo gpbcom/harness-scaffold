@@ -2,7 +2,7 @@
 
 # 📝 UC-F5-07 Review the code and approve the push
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -37,7 +37,7 @@ Once per ticket, after its review.
 ## 👣 Main flow
 
 1. The run ends with `**Push:** 🟡 Awaiting code review` under the plan line of `PLAN.md`, and prints the three commands that help the person.
-2. The person starts the review timer: `hscaffold ticket review <ID> --start` (Proposed).
+2. The person starts the review timer: `hscaffold ticket review <ID> --start`.
 3. The person reads the diff of this ticket's files only: `hscaffold ticket diff <ID>`, with `EXPLAIN.md` as the guide. They may change the code.
 4. The person stops the timer: `hscaffold ticket review <ID> --end`. The time is kept for the efficiency report ([UC-F5-10](../../../02-functional/f05-tickets/use-cases/uc-f5-10-follow-the-progress-of-the-runs.md)).
 5. The person sets the line to `**Push:** 🟢 Approved` and runs `hscaffold ticket run <ID>` again.
@@ -68,8 +68,8 @@ Once per ticket, after its review.
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold ticket diff <ID>`, `hscaffold ticket review <ID> --start|--end` (Proposed), `hscaffold ticket run <ID>`.
-- `harness.yaml`: `team.approvers` (Proposed).
+- `hscaffold ticket diff <ID>`, `hscaffold ticket review <ID> --start|--end`, `hscaffold ticket run <ID>`.
+- `harness.yaml`: `team.approvers`.
 
 ## 📁 Files written
 

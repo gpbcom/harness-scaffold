@@ -2,7 +2,7 @@
 
 # 📏 BR-F8-03 Every bug cites the specification it contradicts
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

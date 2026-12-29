@@ -2,7 +2,7 @@
 
 # 📏 BR-F2-06 The inference agent only reads the code
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -20,7 +20,7 @@ Adoption runs on a project the team cares about, before any backup exists, and i
 | The agent is given a write or shell tool | The run is refused before it starts |
 | The agent tries to write a file | The run fails; its output is discarded; the folder hash is checked unchanged |
 | The folder hash differs after the run | The adoption stops; the inferred rules are discarded; the changed files are listed |
-| The agent reads `.env` | Such files are excluded from its reading (Proposed) |
+| The agent reads `.env` | Such files are excluded from its reading |
 | The agent proposes a convention | It is returned as data only; the engine, not the agent, creates the rule |
 
 ## 📍 Applies to
@@ -33,7 +33,7 @@ None.
 
 ## 🎛️ Configurable
 
-The run's tools cannot be changed. The agent's tool, time and cost limits can, under `rules.adoption.inference` (Proposed, [Q11](../../../07-questions/q11-cost-limits-of-agent-runs.md)).
+The run's tools cannot be changed. The agent's tool, time and cost limits can, under `rules.adoption.inference` ([Q11](../../../07-questions/q11-cost-limits-of-agent-runs.md)).
 
 ## ❓ Open questions
 
@@ -41,4 +41,4 @@ The run's tools cannot be changed. The agent's tool, time and cost limits can, u
 
 ---
 
-⬅️ [BR-F2-05 The same rule from several sources is one rule with all its sources](br-f2-05-the-same-rule-from-several-sources-is-one-rule-with-all-its-sources.md) · ⬆️ [Up](README.md)
+⬅️ [BR-F2-05 The same rule from several sources is one rule with all its sources](br-f2-05-the-same-rule-from-several-sources-is-one-rule-with-all-its-sources.md) · ⬆️ [Up](README.md) · ➡️ [BR-F2-07 A name clash at adoption asks the person](br-f2-07-a-name-clash-at-adoption-asks-the-person.md)

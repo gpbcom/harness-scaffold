@@ -2,13 +2,13 @@
 
 # 📌 REQ-T13-09 Every chosen AI coding tool is configured fully
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
 For every AI coding tool chosen in `ai-tools`, the engine must set up, and keep up to date, every configuration surface the tool offers that the harness needs, at each scope the tool supports: instructions, agents, skills and commands, settings with permissions or approval policy, hooks, MCP servers, the settings of its agents in CI, and the status line. A guarantee of the harness for which a tool offers no surface is kept outside the tool, by the Git hooks, the orchestrator's checks at hand-back, the command that starts the agent, or CI, and is reported: it is never lost.
 
-The surfaces, as each tool's documentation gave them on 2026-12-03 (paths Proposed, checked again when each adapter's ticket starts):
+The surfaces, as each tool's documentation gave them on 2026-12-03:
 
 | Surface | Claude Code | Codex | Gemini CLI | Antigravity CLI | Cursor / Grok Build |
 |---|---|---|---|---|---|
@@ -30,7 +30,7 @@ The owner requires that Harness-Scaffold configure each AI coding tool it suppor
 1. Given each of the five tools chosen at project scope, when `hscaffold upgrade` runs, then every surface of the table that the tool has is written and listed in the manifest, and, where the tool lists its own configuration (`grok inspect --json`, `agy plugin validate`, `codex execpolicy check`), that listing shows the harness's agents, skills, hooks, rules and MCP servers.
 2. Given a surface a tool lacks, when `hscaffold doctor` runs, then it lists the lack and where its guarantee is kept instead ([REQ-T05-07](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)), and the guarantee still holds: for each tool, an agent's push to a long-lived branch is refused by the Git hook ([BR-F6-01](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-01-long-lived-branches-change-only-through-pull-requests.md)), an action reserved to a person is refused ([REQ-T08-04](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)), and an unformatted or failing file is caught by the checks at hand-back.
 3. Given a tool that reads project hooks or settings only in a trusted folder, when the harness is installed, then the engine says so and names the one command the person runs to trust the folder; it never trusts a folder on the person's behalf on their machine, and in CI the command that starts the agent uses the tool's documented trust option.
-4. Given a tool whose hooks let an action through when the hook fails, when the guards are written, then they are written to refuse on failure where the tool allows it (`failClosed` for Grok Build).
+4. Given a tool whose hooks let an action through when the hook fails, when the guards are written, then they are written to refuse on failure where the tool allows it (`"onFailure": "block"` for Claude Code, `failClosed` for Grok Build, [REQ-T13-13](req-t13-13-the-generated-files-follow-the-vendors-published-practice.md)).
 5. Given a tool that also reads another tool's folder (Grok Build reads `.claude/` and `.cursor/`), when both are chosen, then no guard decides differently for being run twice, and `format-edited` run twice changes nothing more.
 6. Given a new version of a tool that moves one of its paths, when the adapter's contract test runs against the installed tool, then it fails and names the surface.
 7. Given Antigravity CLI, which has no documented sign-in for CI, when the CI pipeline is generated, then the lack is reported and no agent of that tool is started in CI.

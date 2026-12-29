@@ -2,7 +2,7 @@
 
 # 🖥️ Terminal screens
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 One page per item.
 
@@ -10,8 +10,8 @@ One page per item.
 
 | | ID | Page | Status |
 |---|---|---|---|
-| 🖥️ | S-F5-01 | [Progress report](s-f5-01-progress-report.md) | 🔄 |
-| 🖥️ | S-F5-02 | [Plan view](s-f5-02-plan-view.md) | 🔄 |
+| 🖥️ | S-F5-01 | [Progress report](s-f5-01-progress-report.md) | ✅ |
+| 🖥️ | S-F5-02 | [Plan view](s-f5-02-plan-view.md) | ✅ |
 
 ---
 

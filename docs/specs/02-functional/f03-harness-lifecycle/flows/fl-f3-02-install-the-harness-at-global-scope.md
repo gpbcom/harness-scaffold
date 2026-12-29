@@ -2,7 +2,7 @@
 
 # 🔀 FL-F3-02 Install the harness at global scope
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 

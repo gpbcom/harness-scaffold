@@ -2,7 +2,7 @@
 
 # 📌 REQ-T06-07 Timings, tokens and costs of each run
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -19,7 +19,7 @@ The efficiency report of a phase ([UC-F7-06](../../../02-functional/f07-rules-an
 3. Given a tool that reports no tokens or no cost, when the figures are recorded, then they are `not known` and are never replaced by an estimate.
 4. Given the run is resumed, when the figures are summed, then the tokens of the run before the stop are kept.
 5. Given the timings, when `PROGRESS.md` is written, then it holds each run's timings and tokens as a table, and `hscaffold rule efficiency` reads them.
-6. Given a limit on tokens or cost is set, when it is reached, then the run pauses (Proposed, [Q11](../../../07-questions/q11-cost-limits-of-agent-runs.md)); with no limit set, nothing stops it.
+6. Given a limit on tokens or cost is set, when it is reached, then the run pauses ([Q11](../../../07-questions/q11-cost-limits-of-agent-runs.md)); with no limit set, nothing stops it.
 
 ## 📊 Measure
 

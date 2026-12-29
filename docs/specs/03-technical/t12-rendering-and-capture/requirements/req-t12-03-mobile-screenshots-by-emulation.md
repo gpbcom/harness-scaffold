@@ -2,7 +2,7 @@
 
 # 📌 REQ-T12-03 Mobile screenshots by emulation
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -14,11 +14,11 @@ Harness-Scaffold must take the screenshots of a mobile interface by device emula
 
 ## ☑️ Acceptance criteria
 
-1. Given a mobile interface in `gui` (Proposed value `kind: mobile`), when its screens are captured, then the browser is set up with the device's width, height, device scale factor, `is_mobile` and touch support, and a mobile user agent.
-2. Given a named device profile (Proposed: the profiles of the driver, for example a phone and a tablet), when it is declared, then its values are used and are written in the report ([S-F10-01](../../../02-functional/f10-ui-mock-ups-and-screenshots/screens/s-f10-01-mock-up-and-screenshot-report.md)).
+1. Given a mobile interface in `gui` (value `kind: mobile`), when its screens are captured, then the browser is set up with the device's width, height, device scale factor, `is_mobile` and touch support, and a mobile user agent.
+2. Given a named device profile (the profiles of the driver, for example a phone and a tablet), when it is declared, then its values are used and are written in the report ([S-F10-01](../../../02-functional/f10-ui-mock-ups-and-screenshots/screens/s-f10-01-mock-up-and-screenshot-report.md)).
 3. Given a device with a scale factor above 1, when a screenshot is taken, then its pixel size is the viewport times the factor, and the report says so.
 4. Given a mobile interface, when a screen has a state that needs a gesture (a swipe, a long press), then the state is reached by the steps of its screen specification, or is reported as not reached ([REQ-T12-07](../../../03-technical/t12-rendering-and-capture/requirements/req-t12-07-a-running-application-driven-to-each-screen-and-state.md)).
-5. Given a native mobile application that has no web view and no web build (Proposed: not covered), when it is declared, then the capture reports that it cannot be captured by emulation, and nothing is invented.
+5. Given a native mobile application that has no web view and no web build (not covered), when it is declared, then the capture reports that it cannot be captured by emulation, and nothing is invented.
 6. Given a mobile capture, when it runs on Windows, macOS and Linux, then it needs no operating-system component beyond the browser.
 7. Given the same inputs, when it runs twice, then the files are identical on the same system ([REQ-T12-06](../../../03-technical/t12-rendering-and-capture/requirements/req-t12-06-stable-screenshots.md)).
 

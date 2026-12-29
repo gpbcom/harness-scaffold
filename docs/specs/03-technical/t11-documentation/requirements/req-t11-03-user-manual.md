@@ -2,7 +2,7 @@
 
 # 📌 REQ-T11-03 User manual
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -14,7 +14,7 @@ A tool with this many commands is unusable without a manual that is true. [U01](
 
 ## ☑️ Acceptance criteria
 
-1. Given the manual, when it is read, then it has one chapter for each of [F1 Project setup](../../../02-functional/f01-project-setup/README.md) to [F8 QA persona fleet](../../../02-functional/f08-qa-persona-fleet/README.md) (the P9 phase page), and one each for [F9 Team collaboration](../../../02-functional/f09-team-collaboration/README.md), [F10 UI mock-ups and screenshots](../../../02-functional/f10-ui-mock-ups-and-screenshots/README.md) and [F11 Requirements interview](../../../02-functional/f11-requirements-interview/README.md) (Proposed: the T11 page lists them as users), each with the commands to type and what they print.
+1. Given the manual, when it is read, then it has one chapter for each of [F1 Project setup](../../../02-functional/f01-project-setup/README.md) to [F8 QA persona fleet](../../../02-functional/f08-qa-persona-fleet/README.md) (the P9 phase page), and one each for [F9 Team collaboration](../../../02-functional/f09-team-collaboration/README.md), [F10 UI mock-ups and screenshots](../../../02-functional/f10-ui-mock-ups-and-screenshots/README.md) and [F11 Requirements interview](../../../02-functional/f11-requirements-interview/README.md) (the T11 page lists them as users), each with the commands to type and what they print.
 2. Given the install page, when it is read, then it covers each channel of [D17](../../../06-decisions/distribution/d17-install-channels.md) (binary, PyPI, Homebrew, winget and Scoop, install scripts) with its command and the way to check the install, and the note on signing of [REQ-T10-06](../../../03-technical/t10-distribution/requirements/req-t10-06-checksums-and-signatures.md).
 3. Given a command written in a chapter, when the test of the manual runs, then it runs on the sample project and its output matches the page, with the volatile parts (times, paths) masked.
 4. Given `hscaffold --help` and the help of each command, when the manual is checked, then every command and every option of the help appears in the manual.
@@ -43,7 +43,7 @@ Must for the first version (phase P9 builds it).
 
 ## ❓ Open questions
 
-None. Whether [F11 Requirements interview](../../../02-functional/f11-requirements-interview/README.md) gets a chapter is not stated by the T11 page; the criterion leaves it to the ticket (Proposed).
+None. Whether [F11 Requirements interview](../../../02-functional/f11-requirements-interview/README.md) gets a chapter is not stated by the T11 page; the criterion leaves it to the ticket.
 
 ---
 

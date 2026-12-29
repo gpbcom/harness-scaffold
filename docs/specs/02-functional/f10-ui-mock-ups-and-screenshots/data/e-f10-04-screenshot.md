@@ -2,7 +2,7 @@
 
 # 🗃️ E-F10-04 Screenshot
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🧭 Purpose
 
@@ -12,12 +12,12 @@ A screenshot is the image of a mock-up, or of a running application's screen, at
 
 | Field | Type | Required | Rule | Example |
 | --- | --- | --- | --- | --- |
-| `path` | Path | Yes | `<gui.screenshots.folder>/<owner>/[<persona>/]<screen-stem>-<state>-<device>-<theme>.png` (Proposed) | `.../f06/s-f6-01-pipeline-empty-desktop-dark.png` |
+| `path` | Path | Yes | `<gui.screenshots.folder>/<owner>/[<persona>/]<screen-stem>-<state>-<device>-<theme>.png` | `.../f06/s-f6-01-pipeline-empty-desktop-dark.png` |
 | `origin` | `mock-up` or `application` | Yes | `application` for [UC-F10-07](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-07-take-the-screenshots-of-an-existing-application.md) | `mock-up` |
 | `screen`, `state` | ID, name | Yes | As [E-F10-02](../../../02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-02-screen-state.md) | `S-F6-01`, `empty` |
 | `device`, `theme` | Names | Yes | Keys of the interface | `desktop`, `dark` |
 | `size-px` | Width and height | Yes | The device's size, as captured | `1440x900` |
-| `sources` | Fingerprint | Yes | The mock-up's fingerprint and the capture settings (fonts, clock, locale, engine version), kept in the manifest `gui-manifest.json` beside the folder (Proposed) | `sha256:41ab...` |
+| `sources` | Fingerprint | Yes | The mock-up's fingerprint and the capture settings (fonts, clock, locale, engine version), kept in the manifest `gui-manifest.json` beside the folder | `sha256:41ab...` |
 | `account` | Test account name | Only if `origin` is `application` | Declared `kind: test` ([BR-F10-06](../../../02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-06-screenshots-never-show-real-personal-data.md)) | `clerk-test` |
 
 ## 🧬 Relations
@@ -36,7 +36,7 @@ A screenshot is the image of a mock-up, or of a running application's screen, at
 
 ## 📍 Where it is stored
 
-In the project, under `gui.screenshots.folder`, with the manifest `gui-manifest.json`. Images are committed unless the project's `.gitignore` excludes the folder, in which case the freshness check runs on the files it can read (Proposed).
+In the project, under `gui.screenshots.folder`, with the manifest `gui-manifest.json`. Images are committed unless the project's `.gitignore` excludes the folder, in which case the freshness check runs on the files it can read.
 
 ## 🛂 Format and validation
 
@@ -48,7 +48,7 @@ PNG, one file per device and theme, the same bytes when taken twice on the same 
 
 ## ❓ Open questions
 
-None: images are committed by default (Proposed), and a project may exclude the folder.
+None: images are committed by default, and a project may exclude the folder.
 
 ---
 

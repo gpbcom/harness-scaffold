@@ -2,7 +2,7 @@
 
 # 🔀 Flows
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 One page per item.
 
@@ -10,7 +10,7 @@ One page per item.
 
 | | ID | Page | Status |
 |---|---|---|---|
-| 🔀 | FL-F2-01 | [Adopt an existing project](fl-f2-01-adopt-an-existing-project.md) | 🔄 |
+| 🔀 | FL-F2-01 | [Adopt an existing project](fl-f2-01-adopt-an-existing-project.md) | ✅ |
 
 ---
 

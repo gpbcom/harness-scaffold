@@ -44,11 +44,11 @@ A maintainer brings an existing project under the harness with `hscaffold adopt`
 
 | | ID | Page | Status |
 |---|---|---|---|
-| 📝 |  | [Use cases](use-cases/README.md) | 🔄 |
-| 🔀 |  | [Flows](flows/README.md) | 🔄 |
+| 📝 |  | [Use cases](use-cases/README.md) | ✅ |
+| 🔀 |  | [Flows](flows/README.md) | ✅ |
 | 📏 |  | [Business rules](business-rules/README.md) | 🔄 |
-| 🗃️ |  | [Data](data/README.md) | 🔄 |
-| 🖥️ |  | [Terminal screens](screens/README.md) | 🔄 |
+| 🗃️ |  | [Data](data/README.md) | ✅ |
+| 🖥️ |  | [Terminal screens](screens/README.md) | ✅ |
 
 ---
 

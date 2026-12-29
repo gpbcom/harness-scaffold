@@ -2,7 +2,7 @@
 
 # 📌 REQ-T03-03 GitLab
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -19,8 +19,8 @@ The GitLab adapter must implement [I-T03-01](../../../03-technical/t03-git-host-
 3. Given automerge, when it is asked, then the merge request is set to merge when the pipeline succeeds.
 4. Given the checks of a merge request, when they are read, then the latest pipeline's jobs are the checks.
 5. Given protected branches, when branch protection is read, then it returns the same fields as GitHub's (required checks, required approvals, force push, signed commits), and a field GitLab lacks is a reported degradation.
-6. Given an issue form, when forms are written, then GitLab's issue templates in Markdown stand in, and the loss of the form's fields is reported as a degradation (Proposed).
-7. Given `git.site` and `git.repository` (Proposed keys), when a call is made, then it goes to that instance and project; the credential is the GitLab token of the store, shared with the GitLab project-management adapter ([REQ-T04-04](../../../03-technical/t04-project-management-adapters/requirements/req-t04-04-gitlab-issues-and-boards.md)).
+6. Given an issue form, when forms are written, then GitLab's issue templates in Markdown stand in, and the loss of the form's fields is reported as a degradation.
+7. Given `git.site` and `git.repository`, when a call is made, then it goes to that instance and project; the credential is the GitLab token of the store, shared with the GitLab project-management adapter ([REQ-T04-04](../../../03-technical/t04-project-management-adapters/requirements/req-t04-04-gitlab-issues-and-boards.md)).
 8. Given the adapter, when `doctor` runs, then it reports the token scopes it needs, documented in `docs/technical/` ([REQ-T08-05](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md)).
 
 ## 📊 Measure
@@ -37,7 +37,7 @@ Must.
 
 ## 🧪 Tests
 
-`tests/contract/` against a recorded GitLab API ([P4](../../../00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md), ticket T4.04). A live smoke test on a throw-away project is run by hand (Proposed).
+`tests/contract/` against a recorded GitLab API ([P4](../../../00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md), ticket T4.04). A live smoke test on a throw-away project is run by hand.
 
 ## ❓ Open questions
 

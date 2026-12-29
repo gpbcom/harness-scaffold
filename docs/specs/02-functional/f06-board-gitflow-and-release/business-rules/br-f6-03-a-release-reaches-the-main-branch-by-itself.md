@@ -2,7 +2,7 @@
 
 # 📏 BR-F6-03 A release reaches the main branch by itself
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -31,12 +31,12 @@ When a release needs a person to branch, write the notes, merge, tag and merge b
 ## 🚧 Exceptions
 
 - **Plain Git and hosts with no release feature.** The tool writes the files and lists the steps a person does. It never merges, tags or publishes for a person.
-- **A hotfix** reaches the main branch the same way and is brought back to the development branch (Proposed).
+- **A hotfix** reaches the main branch the same way and is brought back to the development branch.
 - **A person releasing by hand** after a failure of the automation uses their own bypass for one command ([BR-F6-01](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-01-long-lived-branches-change-only-through-pull-requests.md)).
 
 ## 🎛️ Configurable
 
-The version scheme, the first version, the notes folder and the changelog's groups: `release.first-version`, `release.notes-dir`, `release.groups` (Proposed). The rule itself, with its test reports, is not configurable. Who may start a release is a role ([BR-F9-02](../../../02-functional/f09-team-collaboration/business-rules/br-f9-02-only-the-people-named-for-an-approval-may-give-it.md)).
+The version scheme, the first version, the notes folder and the changelog's groups: `release.first-version`, `release.notes-dir`, `release.groups`. The rule itself, with its test reports, is not configurable. Who may start a release is a role ([BR-F9-02](../../../02-functional/f09-team-collaboration/business-rules/br-f9-02-only-the-people-named-for-an-approval-may-give-it.md)).
 
 ## ❓ Open questions
 

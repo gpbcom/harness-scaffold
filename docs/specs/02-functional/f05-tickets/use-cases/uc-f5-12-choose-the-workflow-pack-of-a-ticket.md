@@ -2,7 +2,7 @@
 
 # 📝 UC-F5-12 Choose the workflow pack of a ticket
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -19,7 +19,7 @@ A small ticket does not pay for the full flow, and a risky one gets more review,
 
 ## ⚡ Trigger
 
-`hscaffold ticket plan <ID> --workflow <pack>` (Proposed), or the pack proposed when the ticket is planned.
+`hscaffold ticket plan <ID> --workflow <pack>`, or the pack proposed when the ticket is planned.
 
 ## ⏰ Frequency
 
@@ -38,7 +38,7 @@ Once per ticket, at its first plan, and again when the person changes their mind
 ## 👣 Main flow
 
 1. The developer types `hscaffold ticket plan T2.07`, with no pack named.
-2. The engine reads the ticket's size from the roadmap row and proposes a pack: `quick` for a small ticket, `thorough` for a risky one, `default` otherwise (Proposed thresholds).
+2. The engine reads the ticket's size from the roadmap row and proposes a pack: `quick` for a small ticket, `thorough` for a risky one, `default` otherwise.
 3. The engine asks, with the options and the recommended one first: "T2.07 is small. Plan it with `quick`? (recommended) / `default`".
 4. The developer confirms `quick`.
 5. The engine plans the ticket with the steps of the pack ([UC-F5-02](../../../02-functional/f05-tickets/use-cases/uc-f5-02-plan-a-ticket-as-a-task-graph.md)) and writes the pack's name and version in `PLAN.md`.
@@ -47,7 +47,7 @@ Once per ticket, at its first plan, and again when the person changes their mind
 
 1. At step 1, the developer names the pack: the engine asks nothing and uses it.
 2. At step 3, there is no terminal: the engine uses the pack already set for the ticket, or `default`, and prints the proposal as a warning. The behaviour is today's.
-3. At step 3, the project sets `orchestrator.workflow` (Proposed): that pin is the default instead of `default`.
+3. At step 3, the project sets `orchestrator.workflow`: that pin is the default instead of `default`.
 4. The developer changes the pack of a plan awaiting approval with `--workflow` and `--replace`. The plan is written again and awaits approval.
 
 ## 🚨 Error flows
@@ -69,8 +69,8 @@ Once per ticket, at its first plan, and again when the person changes their mind
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold ticket plan <ID> [--workflow <pack>]` (Proposed option).
-- `harness.yaml`: `orchestrator.workflow` (the pinned pack, default `default`, Proposed).
+- `hscaffold ticket plan <ID> [--workflow <pack>]`.
+- `harness.yaml`: `orchestrator.workflow` (the pinned pack, default `default`).
 
 ## 📁 Files written
 
@@ -147,4 +147,4 @@ None.
 
 ---
 
-⬅️ [UC-F5-11 Resume a stopped run](uc-f5-11-resume-a-stopped-run.md) · ⬆️ [Up](README.md)
+⬅️ [UC-F5-11 Resume a stopped run](uc-f5-11-resume-a-stopped-run.md) · ⬆️ [Up](README.md) · ➡️ [UC-F5-13 Fix a finished ticket on its open pull request](uc-f5-13-fix-a-finished-ticket-on-its-open-pull-request.md)

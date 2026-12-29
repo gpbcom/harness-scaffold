@@ -2,7 +2,7 @@
 
 # 🗃️ E-F4-05 Change proposal
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🧭 Purpose
 
@@ -19,7 +19,7 @@ A change proposal states a change of the specifications as items added, modified
 | `state` | `open`, `merged` or `archived` | Yes | See the lifecycle | `open` |
 | `merged-at` | Date | When merged | Written by the merge | `2026-12-11` |
 
-The field names are Proposed. At least one of `added`, `modified` and `removed` is not empty.
+At least one of `added`, `modified` and `removed` is not empty.
 
 ## 🧬 Relations
 
@@ -36,7 +36,7 @@ The field names are Proposed. At least one of `added`, `modified` and `removed` 
 
 ## 📍 Where it is stored
 
-`docs/harness/changes/<ticket>.md` while open, and `docs/harness/changes/archive/<ticket>.md` afterwards (Proposed), in the project.
+`docs/harness/changes/<ticket>.md` while open, and `docs/harness/changes/archive/<ticket>.md` afterwards, in the project.
 
 ## 🛂 Format and validation
 

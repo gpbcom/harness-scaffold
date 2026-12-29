@@ -2,7 +2,7 @@
 
 # 📝 UC-F11-08 Facilitate the interview
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -18,7 +18,7 @@ Fewer gaps in the record: the questions nobody asked, the edge cases nobody thou
 
 ## ⚡ Trigger
 
-`hscaffold interview --facilitate` (Proposed option), or the choice "Facilitate this topic" offered at the end of a topic. `interview.facilitation` (Proposed) sets it on for a project, and its default is off.
+`hscaffold interview --facilitate`, or the choice "Facilitate this topic" offered at the end of a topic. `interview.facilitation` sets it on for a project, and its default is off.
 
 ## ⏰ Frequency
 
@@ -70,8 +70,8 @@ Once for a topic, on the topics the person chooses, in one sitting or several.
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold interview --facilitate` (Proposed).
-- `harness.yaml`: `interview.facilitation` (default off) and `interview.panel` (the roles, Proposed).
+- `hscaffold interview --facilitate`.
+- `harness.yaml`: `interview.facilitation` (default off) and `interview.panel` (the roles).
 
 ## 📁 Files written
 

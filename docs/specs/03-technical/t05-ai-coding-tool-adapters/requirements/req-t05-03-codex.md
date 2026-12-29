@@ -2,7 +2,7 @@
 
 # 📌 REQ-T05-03 Codex
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -15,7 +15,7 @@ Codex is the second tool of the first release ([D7](../../../06-decisions/produc
 ## ☑️ Acceptance criteria
 
 1. Given `ai-tools` holds `codex` at project scope, when `hscaffold upgrade` runs, then its instruction file (`AGENTS.md`), its agents, skills, settings and rules, hooks and MCP servers are written in the repository and listed in the project's manifest: every surface of [REQ-T13-09](../../t13-ai-tool-settings-and-hooks/requirements/req-t13-09-every-chosen-ai-coding-tool-is-configured-fully.md) that Codex has.
-2. Given `codex` at global scope, when the adapter declares its scopes, then it lists `~/.codex/` only if Codex's configuration supports it (Proposed in [E-F3-03](../../../02-functional/f03-harness-lifecycle/data/e-f3-03-installation-scope.md)), and a scope it does not list is refused with the scope and the supported ones named.
+2. Given `codex` at global scope, when the adapter declares its scopes, then it lists `~/.codex/` only if Codex's configuration supports it (as in [E-F3-03](../../../02-functional/f03-harness-lifecycle/data/e-f3-03-installation-scope.md)), and a scope it does not list is refused with the scope and the supported ones named.
 3. Given a run request, when the adapter builds the headless command, then the command is `codex exec` with the model mapped to the requested tier, the tool limits Codex offers and the output the orchestrator reads back.
 4. Given Codex lacks one capability of the interface, when the adapter is asked what it lacks, then the capability and what replaces it are listed ([REQ-T05-07](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-07-what-a-tool-lacks-is-degraded-and-reported-never-silently-dropped.md)).
 5. Given the `codex` executable is not on the path, when a run is requested, then the adapter reports it and nothing crashes.
@@ -34,7 +34,7 @@ Must.
 
 ## 🧪 Tests
 
-The contract suite and the adapter's own tests, with a stand-in `codex` executable, on Windows, macOS and Linux. The list of what Codex lacks is written from Codex's own documentation when the adapter is built, and the tests keep it true (Proposed).
+The contract suite and the adapter's own tests, with a stand-in `codex` executable, on Windows, macOS and Linux. The list of what Codex lacks is written from Codex's own documentation when the adapter is built, and the tests keep it true.
 
 ## ❓ Open questions
 

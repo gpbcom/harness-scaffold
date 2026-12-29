@@ -2,7 +2,7 @@
 
 # 📏 BR-F5-06 A ticket states nothing the specifications and the roadmap do not state
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

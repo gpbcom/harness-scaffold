@@ -2,7 +2,7 @@
 
 # 📌 REQ-T05-04 Gemini CLI
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

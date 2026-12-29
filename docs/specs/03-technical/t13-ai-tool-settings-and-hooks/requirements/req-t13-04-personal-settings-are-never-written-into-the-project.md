@@ -2,7 +2,7 @@
 
 # 📌 REQ-T13-04 Personal settings are never written into the project
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

@@ -2,7 +2,7 @@
 
 # 📝 UC-F4-10 List what a change touches
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -18,7 +18,7 @@ Before changing an item, the person knows everything that depends on it.
 
 ## ⚡ Trigger
 
-The command `hscaffold spec impact <ID>` (Proposed name). Phase P3 (T3.35).
+The command `hscaffold spec impact <ID>`. Phase P3 (T3.35).
 
 ## ⏰ Frequency
 
@@ -63,8 +63,8 @@ Before each change of an existing item, and by the contradiction search ([UC-F4-
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold spec impact <ID>... [--format text|json]` (Proposed).
-- `harness.yaml`: `specs.folder`, `specs.owners` (Proposed).
+- `hscaffold spec impact <ID>... [--format text|json]`.
+- `harness.yaml`: `specs.folder`, `specs.owners`.
 
 ## 📁 Files written
 
@@ -80,7 +80,7 @@ None.
 
 ## 🖥️ Terminal screens
 
-The list prints as plain lines, page then line then kind, with the layout of [S-F4-01](../screens/s-f4-01-specification-check-report.md) (Proposed).
+The list prints as plain lines, page then line then kind, with the layout of [S-F4-01](../screens/s-f4-01-specification-check-report.md).
 
 ## 🔀 Flowchart
 
@@ -123,7 +123,7 @@ sequenceDiagram
 
 ## 🎚️ Non-functional notes
 
-- About 1 000 pages and 500 tickets in under 10 seconds (Proposed).
+- About 1 000 pages and 500 tickets in under 10 seconds.
 - Items are sorted by kind, path and line, so two runs print the same text.
 
 ## 📝 Related use cases

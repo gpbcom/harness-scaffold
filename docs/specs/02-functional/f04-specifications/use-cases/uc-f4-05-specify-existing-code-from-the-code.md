@@ -2,7 +2,7 @@
 
 # 📝 UC-F4-05 Specify existing code from the code
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -18,7 +18,7 @@ For one owner (a capability `F<n>` or `T<nn>`), every route, job, event, state a
 
 ## ⚡ Trigger
 
-The command `hscaffold spec retro inventory --owner <owner>` then `skeleton`, `new` and `check` (Proposed names), or the workflow that runs them for one or several owners; the gate of [UC-F4-06](../../../02-functional/f04-specifications/use-cases/uc-f4-06-gate-the-code-a-change-adds.md) also points to it when it refuses an item.
+The command `hscaffold spec retro inventory --owner <owner>` then `skeleton`, `new` and `check`, or the workflow that runs them for one or several owners; the gate of [UC-F4-06](../../../02-functional/f04-specifications/use-cases/uc-f4-06-gate-the-code-a-change-adds.md) also points to it when it refuses an item.
 
 ## ⏰ Frequency
 
@@ -28,7 +28,7 @@ Once per owner when code predates its specification, then rarely: the gate keeps
 
 - The specifications folder exists ([UC-F4-01](../../../02-functional/f04-specifications/use-cases/uc-f4-01-create-the-specifications-folder.md)) and holds the owner's folder, with its README.
 - The project lists at least one language pack, and each pack declares its retro-spec scanners ([I-T02-01](../../../03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md)).
-- Every code folder has an owner: by the IDs its items cite, or by `specs.owners` (Proposed key, a map from a folder to an owner), decided by a person. An item with no owner is `unowned`.
+- Every code folder has an owner: by the IDs its items cite, or by `specs.owners` (a map from a folder to an owner), decided by a person. An item with no owner is `unowned`.
 
 ## 🛬 Postconditions
 
@@ -57,7 +57,7 @@ Once per owner when code predates its specification, then rarely: the gate keeps
 
 ## 🚨 Error flows
 
-- **1a. The owner names no folder of the specifications.** The command refuses, names the folders it knows, and creates none (exit code 2, Proposed).
+- **1a. The owner names no folder of the specifications.** The command refuses, names the folders it knows, and creates none (exit code 2).
 - **2c. A source file cannot be parsed.** The item is reported as "unreadable" with its file, the other files are scanned, and the coverage file keeps a row for the file.
 - **5b. The page cannot be created.** See [UC-F4-02](../../../02-functional/f04-specifications/use-cases/uc-f4-02-create-a-page-with-its-next-free-id.md); the row stays empty and `check` prints it.
 - **8a. A cell names an ID that does not exist, or a row is stale.** `check` prints the file, the row and the reason.
@@ -72,8 +72,8 @@ Once per owner when code predates its specification, then rarely: the gate keeps
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold spec retro inventory [--owner <owner>] [--json]`, `skeleton --owner <owner>`, `check [--owner <owner>] [--summary]`, and `hscaffold spec new` for the pages (all Proposed names).
-- `harness.yaml`: `specs.owners` (a map from a code folder to an owner), `specs.retro.folder` (default `docs/harness/retro-specs`), `languages` (each pack's scanners come from it), all Proposed keys.
+- `hscaffold spec retro inventory [--owner <owner>] [--json]`, `skeleton --owner <owner>`, `check [--owner <owner>] [--summary]`, and `hscaffold spec new` for the pages.
+- `harness.yaml`: `specs.owners` (a map from a code folder to an owner), `specs.retro.folder` (default `docs/harness/retro-specs`), `languages` (each pack's scanners come from it).
 
 ## 📁 Files written
 
@@ -81,7 +81,7 @@ Once per owner when code predates its specification, then rarely: the gate keeps
 
 ## 🪛 Adapters involved
 
-- **Language packs:** each pack supplies the scanners of its frameworks and the folders it scans ([REQ-T02-01](../../../03-technical/t02-language-packs/requirements/req-t02-01-a-language-is-added-by-a-pack-never-by-changing-the-engine.md), [I-T02-01](../../../03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md)). The Python pack's scanners read Python routes (Proposed: FastAPI), jobs, events and state enumerations; the TypeScript pack's read routes and screens (Proposed: the router files of its framework). Which pack scans which kind is set in the ticket T3.08 (Proposed).
+- **Language packs:** each pack supplies the scanners of its frameworks and the folders it scans ([REQ-T02-01](../../../03-technical/t02-language-packs/requirements/req-t02-01-a-language-is-added-by-a-pack-never-by-changing-the-engine.md), [I-T02-01](../../../03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md)). The Python pack's scanners read Python routes (FastAPI), jobs, events and state enumerations; the TypeScript pack's read routes and screens (the router files of its framework). Which pack scans which kind is set in the ticket T3.08.
 - No Git host or project-management adapter. Git is read only for the gate.
 
 ## 🤖 AI involvement
@@ -163,7 +163,7 @@ sequenceDiagram
 ## 🎚️ Non-functional notes
 
 - The scanners only read: they run no project code and make no network call.
-- 10 000 source files are scanned in under 60 seconds (Proposed).
+- 10 000 source files are scanned in under 60 seconds.
 - The coverage file keeps the code's evidence, so the pages cite IDs, never code lines.
 
 ## 📝 Related use cases

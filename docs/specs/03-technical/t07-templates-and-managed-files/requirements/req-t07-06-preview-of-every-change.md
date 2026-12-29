@@ -2,7 +2,7 @@
 
 # 📌 REQ-T07-06 Preview of every change
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -20,7 +20,7 @@ Nothing is written without the person's approval ([D49](../../../06-decisions/pr
 4. Given `--yes`, when the command runs, then the preview is printed and the files are written without a question, and a drifted file is skipped, named, and the exit code is `1` ([BR-F3-03](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-03-a-hand-edited-managed-file-fails-the-drift-check-and-is-never-overwritten-silently.md)). Given no terminal and no `--yes`, when the command runs, then the preview is printed naming `--yes`, nothing is written and the exit code is `1` ([BR-F3-07](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-07-an-upgrade-shows-its-changes-before-it-writes.md), [D49](../../../06-decisions/product/d49-nothing-written-without-the-person-s-approval.md)).
 5. Given nothing changed, when the command runs, then it prints "Already up to date." and writes nothing.
 6. Given the preview and the write, when they are compared in a test, then the files written are the files listed, with the same content: both come from one change set ([I-T07-01](../../../03-technical/t07-templates-and-managed-files/interfaces/i-t07-01-template-and-override-layout.md)).
-7. Given a person confirms a drifted file, when it is replaced, then a backup copy is saved first (Proposed: `.hscaffold/backups/<timestamp>/`).
+7. Given a person confirms a drifted file, when it is replaced, then a backup copy is saved first (`.hscaffold/backups/<timestamp>/`).
 
 ## 📊 Measure
 

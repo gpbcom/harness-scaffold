@@ -2,7 +2,7 @@
 
 # 📏 BR-F5-05 One commit per ticket, with only its own files
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -19,7 +19,7 @@ Several tickets share the main checkout, so a broader commit would carry another
 | A ticket with 12 files and its folder | One commit of exactly those files |
 | Another running ticket's file modified in the checkout | Not committed |
 | A push that failed | The commit stays and the next run publishes it, with no second commit |
-| A fix of the coordinator to unblock the ticket | Recorded as a file of the ticket first, then committed with it (Proposed: `hscaffold ticket track <ID> --path <file>`) |
+| A fix of the coordinator to unblock the ticket | Recorded as a file of the ticket first, then committed with it (`hscaffold ticket track <ID> --path <file>`) |
 
 ## 📍 Applies to
 
@@ -30,11 +30,11 @@ Several tickets share the main checkout, so a broader commit would carry another
 
 ## 🚧 Exceptions
 
-None.
+A finished ticket whose pull request is still open may get one fix-up commit of its own files on the same pull request, after its checks pass ([UC-F5-13](../use-cases/uc-f5-13-fix-a-finished-ticket-on-its-open-pull-request.md)). It is never squashed into the first, and a merged ticket is fixed by a new ticket.
 
 ## 🎛️ Configurable
 
-The commit message form and the pull request labels, under `git` (Proposed). Never the one-commit rule.
+The commit message form and the pull request labels, under `git`. Never the one-commit rule.
 
 ## ❓ Open questions
 

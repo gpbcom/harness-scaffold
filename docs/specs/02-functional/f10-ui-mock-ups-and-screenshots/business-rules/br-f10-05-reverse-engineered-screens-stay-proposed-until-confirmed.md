@@ -2,7 +2,7 @@
 
 # 📏 BR-F10-05 Reverse-engineered screens stay "(Proposed)" until confirmed
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -16,7 +16,7 @@ The code shows what the application does, not what it was meant to do. A drawn p
 
 | Case | Result |
 | --- | --- |
-| A drawn page says "The list has a status filter (Proposed). Source: `src/views/Customers.vue` line 41" | Passes |
+| A drawn page says "The list has a status filter. Source: `src/views/Customers.vue` line 41" | Passes |
 | A drawn statement cites no file or screenshot | Fails the check, and the page is not written |
 | A drawn page's status line | `🔄 drawn from the code`, never `✅ specified` |
 | A person removes the mark of a statement after reading it | The statement is confirmed, and the check no longer lists it |

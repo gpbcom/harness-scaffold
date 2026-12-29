@@ -2,7 +2,7 @@
 
 # 📏 BR-F8-04 The fleet runs isolated
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -32,11 +32,11 @@ Isolation is what makes [BR-F8-01](../../../02-functional/f08-qa-persona-fleet/b
 
 ## 🚧 Exceptions
 
-A replay may run outside the runner with `--local` (Proposed), with a warning, because it runs one stored script and starts no agent.
+A replay may run outside the runner with `--local`, with a warning, because it runs one stored script and starts no agent.
 
 ## 🎛️ Configurable
 
-The egress allowlist (`qa.egress-allowlist`, Proposed), the runner image (`qa.runner.image`, Proposed) and the cap on new items are configurable. The isolation controls are not: a run cannot be started with fewer of them.
+The egress allowlist (`qa.egress-allowlist`), the runner image (`qa.runner.image`) and the cap on new items are configurable. The isolation controls are not: a run cannot be started with fewer of them.
 
 ## ❓ Open questions
 

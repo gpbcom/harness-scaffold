@@ -2,7 +2,7 @@
 
 # 🔀 FL-F9-02 A newcomer joins the project
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 

@@ -2,7 +2,7 @@
 
 # ⚙️ T9 Terminal experience
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 Phase: P0 of the [roadmap](../../00-vision/roadmap/README.md).
 
@@ -22,7 +22,7 @@ Every command speaks through a guided, rich terminal experience, colourised with
 
 | | ID | Page | Status |
 |---|---|---|---|
-| 📌 |  | [Requirements](requirements/README.md) | 🔄 |
+| 📌 |  | [Requirements](requirements/README.md) | ✅ |
 
 ---
 

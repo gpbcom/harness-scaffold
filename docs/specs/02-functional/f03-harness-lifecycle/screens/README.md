@@ -2,7 +2,7 @@
 
 # 🖥️ Terminal screens
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 One page per item.
 
@@ -10,8 +10,8 @@ One page per item.
 
 | | ID | Page | Status |
 |---|---|---|---|
-| 🖥️ | S-F3-01 | [Upgrade preview](s-f3-01-upgrade-preview.md) | 🔄 |
-| 🖥️ | S-F3-02 | [Doctor report](s-f3-02-doctor-report.md) | 🔄 |
+| 🖥️ | S-F3-01 | [Upgrade preview](s-f3-01-upgrade-preview.md) | ✅ |
+| 🖥️ | S-F3-02 | [Doctor report](s-f3-02-doctor-report.md) | ✅ |
 
 ---
 

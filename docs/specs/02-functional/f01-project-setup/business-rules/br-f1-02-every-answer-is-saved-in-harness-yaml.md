@@ -2,7 +2,7 @@
 
 # 📏 BR-F1-02 Every answer is saved in `harness.yaml`
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

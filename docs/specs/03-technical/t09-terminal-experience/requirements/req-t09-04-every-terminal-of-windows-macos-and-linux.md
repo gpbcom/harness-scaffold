@@ -2,7 +2,7 @@
 
 # 📌 REQ-T09-04 Every terminal of Windows, macOS and Linux
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -15,7 +15,7 @@ Harness-Scaffold must work in the usual terminal of Windows, macOS and Linux, an
 ## ☑️ Acceptance criteria
 
 1. Given Windows Terminal, PowerShell and `cmd.exe`, when `hscaffold --version` and a wizard screen run, then they show correctly, and a terminal with a legacy console is handled by the kit (no raw escape code shown).
-2. Given macOS Terminal and iTerm2 (Proposed list), when the same commands run, then they show correctly.
+2. Given macOS Terminal and iTerm2, when the same commands run, then they show correctly.
 3. Given a Linux terminal (GNOME Terminal, xterm), a `tmux` or `screen` session and an SSH session, when the same commands run, then they show correctly.
 4. Given the terminal of Visual Studio Code and a CI log, when the same commands run, then they show correctly in rich mode where the terminal is interactive and in plain mode where it is not.
 5. Given an output encoding that is not UTF-8 (for example a Windows code page), when a command prints, then it prints no character the encoding cannot hold: it falls back to ASCII and does not raise an encoding error.
@@ -25,7 +25,7 @@ Harness-Scaffold must work in the usual terminal of Windows, macOS and Linux, an
 
 ## 📊 Measure
 
-Number of systems where the terminal tests pass: 3 of 3 on every pull request. A short manual check of the list in criteria 1 to 4 once before each release (Proposed).
+Number of systems where the terminal tests pass: 3 of 3 on every pull request. A short manual check of the list in criteria 1 to 4 once before each release.
 
 ## 🚦 Priority
 

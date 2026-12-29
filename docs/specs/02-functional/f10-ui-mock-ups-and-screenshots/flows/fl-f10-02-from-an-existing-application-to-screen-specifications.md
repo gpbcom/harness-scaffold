@@ -2,7 +2,7 @@
 
 # 🔀 FL-F10-02 From an existing application to screen specifications
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 

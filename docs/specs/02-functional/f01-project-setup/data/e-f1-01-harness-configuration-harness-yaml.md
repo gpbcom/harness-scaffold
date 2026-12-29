@@ -2,11 +2,11 @@
 
 # 🗃️ E-F1-01 Harness configuration (`harness.yaml`)
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🧭 Purpose
 
-The project's configuration: every answer of the wizard, in the one file that replays the setup ([D12](../../../06-decisions/product/d12-wizard-and-configuration-file.md)). Every other command of the tool (`upgrade`, `doctor`, `adopt`, the modules) reads it, and its model is the one of [I-T01-02](../../../03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md) and [REQ-T01-02](../../../03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md). The keys below are Proposed except where a roadmap page already names them.
+The project's configuration: every answer of the wizard, in the one file that replays the setup ([D12](../../../06-decisions/product/d12-wizard-and-configuration-file.md)). Every other command of the tool (`upgrade`, `doctor`, `adopt`, the modules) reads it, and its model is the one of [I-T01-02](../../../03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md) and [REQ-T01-02](../../../03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md).
 
 ## 🏷️ Fields
 
@@ -46,7 +46,7 @@ Other top-level keys (`team`, `gui`, `specs`, `rules`, `tickets`, `orchestrator`
 
 ## 🛂 Format and validation
 
-- YAML, UTF-8, with a line ending of the platform's choice on read and `\n` on write ([REQ-T07-05](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-05-line-endings-and-encodings-right-on-every-platform.md)), written with sorted, stable key order so that two writes give the same bytes (Proposed).
+- YAML, UTF-8, with a line ending of the platform's choice on read and `\n` on write ([REQ-T07-05](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-05-line-endings-and-encodings-right-on-every-platform.md)), written with sorted, stable key order so that two writes give the same bytes.
 - Validated by the engine's model ([REQ-T01-02](../../../03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md), [Q8](../../../07-questions/q8-pydantic-in-the-engine.md)): an unknown key, a wrong type, a value outside its list and a field that would hold a secret ([BR-F1-06](../../../02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md)) are refused.
 - An error names the field, the value and the expected values, and says what to do ([REQ-T09-06](../../../03-technical/t09-terminal-experience/requirements/req-t09-06-errors-that-say-what-to-do.md)). Exit code 2.
 

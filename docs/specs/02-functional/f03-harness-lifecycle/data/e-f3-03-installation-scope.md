@@ -2,7 +2,7 @@
 
 # 🗃️ E-F3-03 Installation scope
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🧭 Purpose
 
@@ -23,8 +23,8 @@ An installation scope says where an AI coding tool's files are installed: the pr
 | --- | --- | --- |
 | Claude Code | `.claude/`, `CLAUDE.md` | `~/.claude/` |
 | Gemini CLI | `.gemini/`, `GEMINI.md` | `~/.gemini/` |
-| Codex | its files in the repository | `~/.codex/` (Proposed) |
-| Cursor | its rules in the repository | none declared (Proposed) |
+| Codex | its files in the repository | `~/.codex/` |
+| Cursor | its rules in the repository | none declared |
 
 ## 🧬 Relations
 
@@ -38,7 +38,7 @@ Chosen in the wizard or `harness.yaml`; installed by `upgrade`; changed by editi
 
 ## 📍 Where it is stored
 
-In `harness.yaml`, under `ai-tools`, as the entry's `scope` (default `project`, Proposed). The roots are declared by the adapters, not stored.
+In `harness.yaml`, under `ai-tools`, as the entry's `scope` (default `project`). The roots are declared by the adapters, not stored.
 
 ## 🛂 Format and validation
 

@@ -2,7 +2,7 @@
 
 # 🖥️ S-F1-02 Wizard step
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 👤 Personas
 
@@ -36,7 +36,7 @@ The languages step, a multiple choice:
  Space select   Enter confirm   b back   ? help   Ctrl+C cancel
 ```
 
-The toolchain of each chosen pack, a single choice asked right after the languages, once per pack that declares more than one toolchain ([D39](../../../06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md), tools Proposed):
+The toolchain of each chosen pack, a single choice asked right after the languages, once per pack that declares more than one toolchain ([D39](../../../06-decisions/product/d39-toolchain-chosen-per-pack-in-the-wizard.md)):
 
 ```text
  🧰 Step 2 of 5   Languages · TypeScript toolchain
@@ -71,7 +71,7 @@ The AI coding tools step, with a scope question:
  Space select   Enter confirm   b back   ? help   Ctrl+C cancel
 ```
 
-The same step with an answer from the interview (Proposed):
+The same step with an answer from the interview:
 
 ```text
  🧰 Step 2 of 5   Languages                                     [from the interview]
@@ -99,7 +99,7 @@ The same step with an answer from the interview (Proposed):
 
 - **Pre-filled step:** a step whose answer is already in `harness.yaml` shows the mark `[from the interview]`, and Enter keeps it. The interview may come before `init` (see [UC-F11-03](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-03-define-the-technical-requirements.md)).
 
-- **Up, Down:** move. **Space:** select or clear. **Enter:** confirm and go on. **b:** go back one step (Proposed). **?:** show the longer help. **Ctrl+C:** cancel, with nothing written.
+- **Up, Down:** move. **Space:** select or clear. **Enter:** confirm and go on. **b:** go back one step. **?:** show the longer help. **Ctrl+C:** cancel, with nothing written.
 - A typed answer is checked when Enter is pressed. A refusal prints the rule and keeps the cursor on the field.
 - Every choice that has a key has the same name in `harness.yaml` ([BR-F1-02](../../../02-functional/f01-project-setup/business-rules/br-f1-02-every-answer-is-saved-in-harness-yaml.md)).
 

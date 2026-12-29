@@ -23,7 +23,7 @@ Everything the harness knows of one language lives in its pack (D3): the skeleto
 | | ID | Page | Status |
 |---|---|---|---|
 | 📌 |  | [Requirements](requirements/README.md) | 🔄 |
-| 🔌 |  | [Interfaces](interfaces/README.md) | 🔄 |
+| 🔌 |  | [Interfaces](interfaces/README.md) | ✅ |
 
 ---
 

@@ -2,7 +2,7 @@
 
 # 🗃️ Data
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 One page per item.
 
@@ -10,10 +10,10 @@ One page per item.
 
 | | ID | Page | Status |
 |---|---|---|---|
-| 🗃️ | E-F5-01 | [Ticket](e-f5-01-ticket.md) | 🔄 |
-| 🗃️ | E-F5-02 | [Plan and task](e-f5-02-plan-and-task.md) | 🔄 |
-| 🗃️ | E-F5-03 | [Run journal](e-f5-03-run-journal.md) | 🔄 |
-| 🗃️ | E-F5-04 | [Hand-off](e-f5-04-hand-off.md) | 🔄 |
+| 🗃️ | E-F5-01 | [Ticket](e-f5-01-ticket.md) | ✅ |
+| 🗃️ | E-F5-02 | [Plan and task](e-f5-02-plan-and-task.md) | ✅ |
+| 🗃️ | E-F5-03 | [Run journal](e-f5-03-run-journal.md) | ✅ |
+| 🗃️ | E-F5-04 | [Hand-off](e-f5-04-hand-off.md) | ✅ |
 
 ---
 

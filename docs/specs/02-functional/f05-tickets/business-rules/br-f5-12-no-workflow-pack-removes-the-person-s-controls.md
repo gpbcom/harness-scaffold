@@ -2,7 +2,7 @@
 
 # 📏 BR-F5-12 No workflow pack removes the person's controls
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

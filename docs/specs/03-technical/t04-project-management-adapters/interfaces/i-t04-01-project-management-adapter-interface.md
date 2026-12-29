@@ -2,7 +2,7 @@
 
 # 🔌 I-T04-01 Project-management adapter interface
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🧭 Purpose
 
@@ -33,7 +33,7 @@ What a project-management tool gives the engine: a board with columns, and items
 | `file_issue(title, body, labels, fingerprint)` | A bug or a customer issue and its fingerprint | The issue; one with the same fingerprint is returned, not created again ([UC-F8-05](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-05-report-bugs-and-usability-issues.md), [UC-F6-07](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-07-report-a-customer-issue.md)) | The tool refuses; rate limit |
 | `board_url()` | None | The address of the board, printed by `board create` | None |
 
-The no-tool adapter answers every operation as a no-op that says so once per run, and returns the files' own state for `list_items` (Proposed). An operation a tool cannot do returns a `Degradation` value (Proposed), as in [I-T03-01](../../../03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md). The calls that read and write a pull request or a branch are the Git host's, not this one's.
+The no-tool adapter answers every operation as a no-op that says so once per run, and returns the files' own state for `list_items`. An operation a tool cannot do returns a `Degradation` value, as in [I-T03-01](../../../03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md). The calls that read and write a pull request or a branch are the Git host's, not this one's.
 
 ## 🏷️ Data exchanged
 
@@ -49,7 +49,7 @@ The ticket states are Backlog, Ready, Planned, Running, In review and Done ([BR-
 
 ## <a id="errors"></a>🚨 Errors
 
-| Error (Proposed names) | Raised when | The engine reports |
+| Error | Raised when | The engine reports |
 | --- | --- | --- |
 | `SEProjectToolUnreachableError` | No network, DNS or timeout | The call is named; a run goes on and the move is kept pending; `sync` repairs it ([FL-F6-01](../../../02-functional/f06-board-gitflow-and-release/flows/fl-f6-01-a-ticket-from-backlog-to-done.md)) |
 | `SEProjectToolUnauthorizedError` | Credential missing, expired or without the permission | The adapter, the credential's name and `hscaffold credentials set`; never the value ([REQ-T08-03](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)) |
@@ -67,7 +67,7 @@ First release: `github-projects` ([REQ-T04-02](../../../03-technical/t04-project
 
 ## 🔖 Versioning
 
-The interface has a version that an adapter declares in `describe()`. A new optional operation with a default (a degradation) keeps the version. Removing or changing an operation raises it, and the engine supports the current version and the one before ([I-T01-03](../../../03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md)). The capability list lets the engine ask what a tool has instead of testing its name.
+The interface has a version that an adapter declares in `describe()`. A new optional operation with a default (a degradation) keeps the version. Removing or changing an operation raises it, and the engine supports the current version and the one before ([I-T01-03](../../../03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md)). The capability list lets the engine ask what a tool has instead of testing its name. Version 2 makes every operation that calls the tool a coroutine ([D59](../../../06-decisions/technical/d59-one-path-for-every-one-off-agent-call.md), [REQ-T01-10](../../../03-technical/t01-engine-core/requirements/req-t01-10-every-class-that-does-network-input-and-output-or-starts-a-thread-or-a-process-is-a-runnable-in-src-and-packaging.md)).
 
 ## <a id="tests"></a>🧪 Tests
 

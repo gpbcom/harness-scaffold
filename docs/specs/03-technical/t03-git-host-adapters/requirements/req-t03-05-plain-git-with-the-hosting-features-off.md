@@ -2,7 +2,7 @@
 
 # 📌 REQ-T03-05 Plain Git, with the hosting features off
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

@@ -2,7 +2,7 @@
 
 # 🔌 Interfaces
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 One page per item.
 
@@ -10,7 +10,7 @@ One page per item.
 
 | | ID | Page | Status |
 |---|---|---|---|
-| 🔌 | I-T03-01 | [Git host adapter interface](i-t03-01-git-host-adapter-interface.md) | 🔄 |
+| 🔌 | I-T03-01 | [Git host adapter interface](i-t03-01-git-host-adapter-interface.md) | ✅ |
 
 ---
 

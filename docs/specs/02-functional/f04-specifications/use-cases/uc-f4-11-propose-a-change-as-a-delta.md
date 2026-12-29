@@ -2,7 +2,7 @@
 
 # 📝 UC-F4-11 Propose a change as a delta
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -18,7 +18,7 @@ A change is read and reviewed apart from the living specifications, and merged i
 
 ## ⚡ Trigger
 
-`hscaffold spec change new <ticket>`, `check`, `merge` and `archive` (Proposed names), when `specs.change-format: delta` (Proposed) is set. Phase P3 (T3.37).
+`hscaffold spec change new <ticket>`, `check`, `merge` and `archive`, when `specs.change-format: delta` is set. Phase P3 (T3.37).
 
 ## ⏰ Frequency
 
@@ -66,12 +66,12 @@ Once per ticket that changes the specifications, in a project that chose deltas.
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold spec change new|check|merge|archive <ticket>` (Proposed).
-- `harness.yaml`: `specs.change-format: in-place|delta` (Proposed), default `in-place`.
+- `hscaffold spec change new|check|merge|archive <ticket>`.
+- `harness.yaml`: `specs.change-format: in-place|delta`, default `in-place`.
 
 ## 📁 Files written
 
-The proposal (Proposed: `docs/harness/changes/<ticket>.md`), its archive copy (Proposed: `docs/harness/changes/archive/`) and, at merge, the pages it changes.
+The proposal (`docs/harness/changes/<ticket>.md`), its archive copy (`docs/harness/changes/archive/`) and, at merge, the pages it changes.
 
 ## 🪛 Adapters involved
 
@@ -83,7 +83,7 @@ An agent may draft the proposal from the ticket. It never merges and never confi
 
 ## 🖥️ Terminal screens
 
-The merge preview has the layout of [S-F3-01](../../f03-harness-lifecycle/screens/s-f3-01-upgrade-preview.md) (Proposed).
+The merge preview has the layout of [S-F3-01](../../f03-harness-lifecycle/screens/s-f3-01-upgrade-preview.md).
 
 ## 🔀 Flowchart
 

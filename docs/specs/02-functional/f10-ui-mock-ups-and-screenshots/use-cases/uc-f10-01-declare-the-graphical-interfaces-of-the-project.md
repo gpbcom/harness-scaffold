@@ -2,7 +2,7 @@
 
 # 📝 UC-F10-01 Declare the graphical interfaces of the project
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -18,7 +18,7 @@ A [U05](../../../01-users/personas/u05-product-owner.md) or a [U08](../../../01-
 
 ## ⚡ Trigger
 
-The wizard of `hscaffold init` or `hscaffold adopt` asking "Does the project have a graphical interface?" ([D12](../../../06-decisions/product/d12-wizard-and-configuration-file.md)), or the person editing the `gui` key of `harness.yaml` and running `hscaffold spec gui check` (Proposed name).
+The wizard of `hscaffold init` or `hscaffold adopt` asking "Does the project have a graphical interface?" ([D12](../../../06-decisions/product/d12-wizard-and-configuration-file.md)), or the person editing the `gui` key of `harness.yaml` and running `hscaffold spec gui check`.
 
 ## ⏰ Frequency
 
@@ -46,7 +46,7 @@ Once per project, then when an interface or a device is added or removed.
 ## 🛤️ Alternative flows
 
 - **1a. Replay.** `hscaffold init --config harness.yaml` replays the `gui` key with no question, in CI too ([D12](../../../06-decisions/product/d12-wizard-and-configuration-file.md)).
-- **2a. The language packs suggest an interface.** A pack that finds a web framework in the project proposes `kind: web` and a start command as the default answer (Proposed).
+- **2a. The language packs suggest an interface.** A pack that finds a web framework in the project proposes `kind: web` and a start command as the default answer.
 - **2b. No design tokens.** The persona leaves the path empty: the mock-ups use a neutral style and the check says so.
 - **4a. Several interfaces.** A project with a web back office and a mobile app declares two entries.
 - **5a. The project overrides the templates.** The override of the project is kept ([BR-F4-06](../../../02-functional/f04-specifications/business-rules/br-f4-06-a-project-may-override-the-templates.md)).
@@ -55,7 +55,7 @@ Once per project, then when an interface or a device is added or removed.
 
 - **2c. Unknown kind.** The wizard and the validation list the three kinds and ask again, or exit 2 in non-interactive mode.
 - **2d. A device with no size or an unknown device name.** The key and line are named, and `harness.yaml` is not written.
-- **2e. The design-token path does not exist.** A warning names the path; the key is still written (Proposed).
+- **2e. The design-token path does not exist.** A warning names the path; the key is still written.
 - **4b. `harness.yaml` cannot be written.** The reason is printed and no file is changed.
 - **5b. The templates folder is read-only or has a hand-edited managed file.** The drift is named and the templates are not replaced ([D15](../../../06-decisions/product/d15-managed-files-plus-overrides.md)).
 
@@ -70,8 +70,8 @@ Once per project, then when an interface or a device is added or removed.
 ## 🎛️ Commands and configuration
 
 - `hscaffold init` and `hscaffold adopt`: the wizard step; `hscaffold init --config harness.yaml` replays it.
-- `hscaffold spec gui check` to validate the key without drawing anything (Proposed).
-- `harness.yaml`: `gui.interfaces`, `gui.states`, `gui.default-language`, `gui.mockups.folder`, `gui.screenshots.folder` (Proposed).
+- `hscaffold spec gui check` to validate the key without drawing anything.
+- `harness.yaml`: `gui.interfaces`, `gui.states`, `gui.default-language`, `gui.mockups.folder`, `gui.screenshots.folder`.
 
 ## 📁 Files written
 
@@ -79,7 +79,7 @@ Once per project, then when an interface or a device is added or removed.
 
 ## 🪛 Adapters involved
 
-- The language packs, to suggest the kind and the start command from the project's framework (Proposed). No Git host, project-management or AI tool adapter.
+- The language packs, to suggest the kind and the start command from the project's framework. No Git host, project-management or AI tool adapter.
 
 ## 🤖 AI involvement
 

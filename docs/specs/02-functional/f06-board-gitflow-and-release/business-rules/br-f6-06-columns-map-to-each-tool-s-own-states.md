@@ -2,7 +2,7 @@
 
 # 📏 BR-F6-06 Columns map to each tool's own states
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -14,7 +14,7 @@ GitHub Projects has status options, Jira has workflow statuses with transitions,
 
 ## 🔎 Examples
 
-| Ticket state | GitHub Projects | Jira (Proposed example) | GitLab board (Proposed example) |
+| Ticket state | GitHub Projects | Jira | GitLab board |
 | --- | --- | --- | --- |
 | Backlog | Backlog | Backlog | Open, no label |
 | Ready | Ready | Selected for development | `status::ready` |
@@ -27,7 +27,7 @@ GitHub Projects has status options, Jira has workflow statuses with transitions,
 | --- | --- |
 | A state with no mapped column | `hscaffold doctor` fails and no move is made |
 | A mapped column that the tool lacks | The move is refused with its name |
-| Two states mapped to one column | Allowed, and reported by `doctor` as a merge of states (Proposed) |
+| Two states mapped to one column | Allowed, and reported by `doctor` as a merge of states |
 | A Jira transition that is not allowed from the current status | The adapter walks the permitted transitions or reports it |
 
 ## 📍 Applies to

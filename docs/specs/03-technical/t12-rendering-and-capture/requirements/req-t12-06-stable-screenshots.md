@@ -2,7 +2,7 @@
 
 # 📌 REQ-T12-06 Stable screenshots
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -14,13 +14,13 @@ Harness-Scaffold must take stable screenshots: with the fonts, the animations, t
 
 ## ☑️ Acceptance criteria
 
-1. Given a capture, when it runs, then web fonts are not fetched, the fonts are the ones of the pinned set the project declares or the tool's fallback (Proposed: a bundled open font), and font smoothing and the hinting setting are fixed.
+1. Given a capture, when it runs, then web fonts are not fetched, the fonts are the ones of the pinned set the project declares or the tool's fallback (a bundled open font), and font smoothing and the hinting setting are fixed.
 2. Given a capture, when it runs, then CSS animations and transitions are turned off, the browser is set to `prefers-reduced-motion: reduce`, the text caret is hidden and videos and carousels are paused at their first frame.
-3. Given a capture, when it runs, then the clock of the page is fixed at a date and time the project sets (Proposed key `gui.capture.clock`, default `2026-01-15T09:00:00Z`), the time zone is UTC, and `Math.random` is seeded (Proposed).
+3. Given a capture, when it runs, then the clock of the page is fixed at a date and time the project sets (key `gui.capture.clock`, default `2026-01-15T09:00:00Z`), the time zone is UTC, and `Math.random` is seeded.
 4. Given a mock-up, when it is rendered, then its data is the fictional data of the entities ([BR-F10-03](../../../02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-03-mock-ups-show-fictional-data-from-the-entities-as-each-persona-sees-it.md)); given a running application, when it is captured, then it is started with a fixed data set (a seed or a snapshot), and a screen whose data changes between two runs is reported ([REQ-T12-07](../../../03-technical/t12-rendering-and-capture/requirements/req-t12-07-a-running-application-driven-to-each-screen-and-state.md)).
 5. Given a capture, when it runs, then the device scale factor, the scrollbars (hidden or overlaid), the locale and the viewport are fixed by the device and theme.
 6. Given a screen state, when it is captured twice in a row on the same system, then the two files are byte-identical.
-7. Given the report, when it is written, then it records the browser name and version and the operating system for each screenshot, and the freshness check of [UC-F10-05](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-05-check-that-every-screen-state-has-a-fresh-mock-up-and-screenshot.md) compares the digests of the specifications and the mock-up it came from, not the pixels, so that another machine does not turn every screenshot stale (Proposed).
+7. Given the report, when it is written, then it records the browser name and version and the operating system for each screenshot, and the freshness check of [UC-F10-05](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-05-check-that-every-screen-state-has-a-fresh-mock-up-and-screenshot.md) compares the digests of the specifications and the mock-up it came from, not the pixels, so that another machine does not turn every screenshot stale.
 8. Given an image, when it is written, then it holds no metadata that changes between runs (no date, no host name).
 9. Given real-looking personal data in a source, when a capture runs, then it is refused as [BR-F10-06](../../../02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-06-screenshots-never-show-real-personal-data.md) says.
 

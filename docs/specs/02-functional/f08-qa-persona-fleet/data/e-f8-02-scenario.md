@@ -2,7 +2,7 @@
 
 # 🗃️ E-F8-02 Scenario
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🧭 Purpose
 
@@ -14,7 +14,7 @@ A scenario is one test design tied to one rule of the specifications, for one pe
 | --- | --- | --- | --- | --- |
 | `id` | string | yes | Unique, stable | `SC-1.4-TECH-0042` |
 | `title` | string | yes | A sentence | `A closed order refuses new lines` |
-| `kind` | `rule`, `journey`, `ux` or `upgrade` | yes | `upgrade` is for products with persistent data (Proposed) | `rule` |
+| `kind` | `rule`, `journey`, `ux` or `upgrade` | yes | `upgrade` is for products with persistent data | `rule` |
 | `persona` | persona id | yes | An existing [E-F8-01](../../../02-functional/f08-qa-persona-fleet/data/e-f8-01-qa-persona.md) | `field-technician` |
 | `release` | string | yes | The release that delivered the main item | `1.4` |
 | `spec-refs` | list of specification IDs | yes | At least one, every ID in the release manifest | `[UC-A1-04]` |
@@ -42,7 +42,7 @@ A scenario is one test design tied to one rule of the specifications, for one pe
 
 ## 📍 Where it is stored
 
-In the project: `<qa.scenarios-dir>/<release>/<id>.yaml` and the script under `<qa.scripts-dir>/<release>/` (Proposed paths).
+In the project: `<qa.scenarios-dir>/<release>/<id>.yaml` and the script under `<qa.scripts-dir>/<release>/`.
 
 ## 🛂 Format and validation
 

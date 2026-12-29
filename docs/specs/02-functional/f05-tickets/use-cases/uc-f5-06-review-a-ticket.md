@@ -2,7 +2,7 @@
 
 # 📝 UC-F5-06 Review a ticket
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -28,7 +28,7 @@ One full review per ticket, and one confirming round per fix round.
 ## 🛫 Preconditions
 
 - The done check passes.
-- `tests-evidences/review-findings.json` is absent, or lists the blocking findings of a previous run (Proposed, from TKT-12).
+- `tests-evidences/review-findings.json` is absent, or lists the blocking findings of a previous run (from TKT-12).
 
 ## 🛬 Postconditions
 
@@ -72,12 +72,12 @@ One full review per ticket, and one confirming round per fix round.
 ## 🎛️ Commands and configuration
 
 - `hscaffold ticket run <ID>` (the step is part of the run).
-- `harness.yaml`: `tickets.fix-rounds-max` (default 2, Proposed), `ai-tools` (the strongest tier of the reviewer), `orchestrator.workflow` (the pack that sets the lenses, Proposed).
+- `harness.yaml`: `tickets.fix-rounds-max` (default 2), `ai-tools` (the strongest tier of the reviewer), `orchestrator.workflow` (the pack that sets the lenses).
 
 ## 📁 Files written
 
 - `docs/tickets/<ID>/REVIEW.md`, `EXPLAIN.md`, `IMPLEMENTATION.md`.
-- `docs/tickets/<ID>/tests-evidences/review-findings.json` (Proposed name).
+- `docs/tickets/<ID>/tests-evidences/review-findings.json`.
 - `docs/tickets/<ID>/PROGRESS.md`: the review events and the follow-ups.
 
 ## 🪛 Adapters involved

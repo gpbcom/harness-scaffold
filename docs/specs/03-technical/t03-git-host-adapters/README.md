@@ -23,7 +23,7 @@ One interface for what the harness asks of a Git host: branches, pull requests, 
 | | ID | Page | Status |
 |---|---|---|---|
 | 📌 |  | [Requirements](requirements/README.md) | 🔄 |
-| 🔌 |  | [Interfaces](interfaces/README.md) | 🔄 |
+| 🔌 |  | [Interfaces](interfaces/README.md) | ✅ |
 
 ---
 

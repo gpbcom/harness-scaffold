@@ -2,7 +2,7 @@
 
 # 📏 BR-F4-05 Every item the code adds is specified
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -31,11 +31,11 @@ Specifications are written first and a ticket states nothing they do not state, 
 ## 🚧 Exceptions
 
 - Items of a kind no installed pack scans are not judged, and the coverage file lists them as not scanned.
-- A project may turn the gate off (`specs.retro.gate`, Proposed); the done check of a project that does so does not run it.
+- A project may turn the gate off (`specs.retro.gate`); the done check of a project that does so does not run it.
 
 ## 🎛️ Configurable
 
-Yes, in part: `specs.retro.gate` switches the gate on or off (on by default, Proposed), and the language packs choose the scanners. The meaning of "specified" is not configurable.
+Yes, in part: `specs.retro.gate` switches the gate on or off (on by default), and the language packs choose the scanners. The meaning of "specified" is not configurable.
 
 ## ❓ Open questions
 

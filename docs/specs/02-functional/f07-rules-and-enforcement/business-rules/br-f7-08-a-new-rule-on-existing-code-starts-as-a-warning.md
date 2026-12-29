@@ -2,7 +2,7 @@
 
 # 📏 BR-F7-08 A new rule on existing code starts as a warning
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -37,7 +37,7 @@ A project with no code yet: its first rules start as errors.
 
 ## 🎛️ Configurable
 
-Yes. The severity of each rule is the team's, and `rules.start-severity` (Proposed, default `warning` for a rule added to existing code) sets the starting one.
+Yes. The severity of each rule is the team's, and `rules.start-severity` (default `warning` for a rule added to existing code) sets the starting one.
 
 ## ❓ Open questions
 

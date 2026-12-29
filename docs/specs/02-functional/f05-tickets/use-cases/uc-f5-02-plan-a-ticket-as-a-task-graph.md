@@ -2,7 +2,7 @@
 
 # 📝 UC-F5-02 Plan a ticket as a task graph
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -81,8 +81,8 @@ Once per ticket, and again when the person asks for a new plan.
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold ticket plan <ID>|<refs>`, and `hscaffold whoami --set <handle>` (Proposed) for plain Git, asked once.
-- `harness.yaml`: `ai-tools` (tool and tiers), `orchestrator.max-agents` (the plan is sized for it, Proposed), `tickets.folder`.
+- `hscaffold ticket plan <ID>|<refs>`, and `hscaffold whoami --set <handle>` for plain Git, asked once.
+- `harness.yaml`: `ai-tools` (tool and tiers), `orchestrator.max-agents` (the plan is sized for it), `tickets.folder`.
 
 ## 📁 Files written
 

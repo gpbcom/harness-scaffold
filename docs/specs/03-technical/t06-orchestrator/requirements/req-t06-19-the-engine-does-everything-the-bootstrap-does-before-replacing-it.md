@@ -2,7 +2,7 @@
 
 # 📌 REQ-T06-19 The engine does everything the bootstrap does before replacing it
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -19,6 +19,7 @@ The bootstrap harness is removed once P5 is done ([D34](../../../06-decisions/te
 3. Given each row, when its test runs, then it proves the engine's feature on a sample project and not only that it exists.
 4. Given a row that the engine deliberately does not carry over, when it is listed, then it states why and the owner's decision, never silently.
 5. Given any row that fails, when the removal of the bootstrap is asked for, then it is held and the failing rows are named.
+6. Given the improvements the bootstrap gained while the engine was built, when the checklist is read, then each has its row and the engine page that requires it ([D63](../../../06-decisions/technical/d63-the-bootstrap-harness-s-improvements-become-the-engine-s.md)).
 
 ## 📊 Measure
 
@@ -42,4 +43,4 @@ None.
 
 ---
 
-⬅️ [REQ-T06-18 Each step records its provider, model, reasoning level and turns](req-t06-18-each-step-records-its-provider-model-reasoning-and-turns.md) · ⬆️ [Up](README.md)
+⬅️ [REQ-T06-18 Each step records its provider, model, reasoning level and turns](req-t06-18-each-step-records-its-provider-model-reasoning-and-turns.md) · ⬆️ [Up](README.md) · ➡️ [REQ-T06-20 One-off agent calls go through one engine path with a typed answer](req-t06-20-one-off-agent-calls-go-through-one-engine-path-with-a-typed-answer.md)

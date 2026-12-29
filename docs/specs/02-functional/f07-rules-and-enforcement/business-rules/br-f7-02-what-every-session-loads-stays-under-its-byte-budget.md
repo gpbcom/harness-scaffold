@@ -2,7 +2,7 @@
 
 # 📏 BR-F7-02 What every session loads stays under its byte budget
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -22,7 +22,7 @@ Every session, the main one and each step of a run, reads those files whether or
 | All loaded files 49,000 bytes, with a limit of 48,500 | Fails, names the largest files |
 | The same files with CRLF line ends on Windows | The same count as on Linux: line ends are counted as LF |
 
-The limits 48,500 and 12,000 are SimpleERP's. Those of a new project are set by ticket T3.04 as an assumption, for the owner to confirm (Proposed).
+The limits 48,500 and 12,000 are SimpleERP's. Those of a new project are set by ticket T3.04 as an assumption, for the owner to confirm.
 
 ## 📍 Applies to
 
@@ -30,11 +30,11 @@ The limits 48,500 and 12,000 are SimpleERP's. Those of a new project are set by 
 
 ## 🚧 Exceptions
 
-A person may raise a limit and must write the reason in `rules.budget.reason` (Proposed). No agent raises it alone.
+A person may raise a limit and must write the reason in `rules.budget.reason`. No agent raises it alone.
 
 ## 🎛️ Configurable
 
-Yes: `rules.budget.session-bytes` and `rules.budget.index-bytes` (Proposed keys). The check itself cannot be switched off.
+Yes: `rules.budget.session-bytes` and `rules.budget.index-bytes`. The check itself cannot be switched off.
 
 ## ❓ Open questions
 

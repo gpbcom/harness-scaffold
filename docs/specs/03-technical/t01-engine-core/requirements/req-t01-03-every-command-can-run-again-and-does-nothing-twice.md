@@ -2,7 +2,7 @@
 
 # 📌 REQ-T01-03 Every command can run again and does nothing twice
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

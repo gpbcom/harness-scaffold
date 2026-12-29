@@ -2,7 +2,7 @@
 
 # 📌 REQ-T06-17 Review lenses run in parallel
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

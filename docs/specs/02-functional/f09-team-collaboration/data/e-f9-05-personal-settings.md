@@ -2,7 +2,7 @@
 
 # 🗃️ E-F9-05 Personal settings
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🧭 Purpose
 
@@ -19,8 +19,11 @@ Key names are Proposed.
 | `orchestrator.max-cpu-percent` | integer | no | The machine's own limit, at most the project's | `70` |
 | `orchestrator.max-memory-percent` | integer | no | The machine's own limit, at most the project's | `70` |
 | `gui.theme` | `auto`, `light`, `dark` | no | Terminal colours, if the project has a gui | `auto` |
-| `colour` | `auto`, `always`, `never` | no | Personal only, not a `harness.yaml` key (Proposed); same as `NO_COLOR` when `never` | `auto` |
+| `colour` | `auto`, `always`, `never` | no | Personal only, not a `harness.yaml` key; same as `NO_COLOR` when `never` | `auto` |
 | `ai-tools.<tool>.scope` | `project` or `global` | no | Where this person installs the AI coding tool files ([D24](../../../06-decisions/product/d24-project-or-global-scope.md)) | `global` |
+| `method.workflow` | pack name | no | A personal workflow pack or pin, applied only to the tickets this person claimed ([REQ-T01-14](../../../03-technical/t01-engine-core/requirements/req-t01-14-a-personal-level-for-the-method-on-one-s-own-tickets.md)) | `default-ana` |
+| `method.overrides-dir` | path | no | Personal overrides of the neutral agent pack and the agents' briefs, outside the repository, same limit | `~/.hscaffold/method/` |
+| `method.rules` | list of paths | no | Personal rules that only add checks, same limit | `[~/.hscaffold/method/rules/]` |
 
 Any other key is refused. Credentials are not fields: they are `hscaffold credentials` entries in the keyring, or environment variables in CI ([D19](../../../06-decisions/technical/d19-os-keyring-and-environment-variables.md)).
 
@@ -36,7 +39,7 @@ Created by the first `hscaffold doctor` or `hscaffold credentials set`, changed 
 
 ## 📍 Where it is stored
 
-Personal scope only, outside the repository (Proposed paths): `~/.config/hscaffold/settings.yaml` on Linux, `~/Library/Application Support/hscaffold/settings.yaml` on macOS, `%APPDATA%\hscaffold\settings.yaml` on Windows. Credentials: the operating system's keyring.
+Personal scope only, outside the repository: `~/.config/hscaffold/settings.yaml` on Linux, `~/Library/Application Support/hscaffold/settings.yaml` on macOS, `%APPDATA%\hscaffold\settings.yaml` on Windows. Credentials: the operating system's keyring.
 
 ## 🛂 Format and validation
 

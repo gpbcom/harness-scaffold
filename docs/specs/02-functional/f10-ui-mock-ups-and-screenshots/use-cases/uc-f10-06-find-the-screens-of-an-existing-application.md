@@ -2,7 +2,7 @@
 
 # 📝 UC-F10-06 Find the screens of an existing application
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -18,7 +18,7 @@ The persona has the inventory of the application's screens, each with its route,
 
 ## ⚡ Trigger
 
-`hscaffold adopt` on a project whose wizard answer says it has a graphical interface, or `hscaffold spec gui discover` (Proposed name) to run this step alone.
+`hscaffold adopt` on a project whose wizard answer says it has a graphical interface, or `hscaffold spec gui discover` to run this step alone.
 
 ## ⏰ Frequency
 
@@ -27,7 +27,7 @@ Once when the project adopts the harness, then again after large changes to its 
 ## 🛫 Preconditions
 
 - The project declares a graphical interface ([UC-F10-01](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-01-declare-the-graphical-interfaces-of-the-project.md), [BR-F10-01](../../../02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-01-only-a-project-with-a-graphical-interface-has-mock-ups-and-screenshots.md)).
-- The language pack of the project can scan its routes (Proposed: web frameworks of the Python and TypeScript packs).
+- The language pack of the project can scan its routes (web frameworks of the Python and TypeScript packs).
 - `gui.adopt.start-command` and `gui.adopt.base-url` are given, and test accounts are declared ([BR-F10-06](../../../02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-06-screenshots-never-show-real-personal-data.md)).
 
 ## 🛬 Postconditions
@@ -42,14 +42,14 @@ Once when the project adopts the harness, then again after large changes to its 
 3. The language pack scans the code for routes and screens and returns them with their files and lines ([REQ-T02-01](../../../03-technical/t02-language-packs/requirements/req-t02-01-a-language-is-added-by-a-pack-never-by-changing-the-engine.md)).
 4. The engine starts the application with `gui.adopt.start-command` and waits until `gui.adopt.base-url` answers.
 5. It signs in with each declared test account ([BR-F10-06](../../../02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-06-screenshots-never-show-real-personal-data.md)) and drives the application to each route found, then to the states it can reach (empty list, error after a bad input, offline) through the capture interface ([REQ-T12-07](../../../03-technical/t12-rendering-and-capture/requirements/req-t12-07-a-running-application-driven-to-each-screen-and-state.md)).
-6. It adds the screens it reaches that the scan did not find (links followed from the pages), within the limit `gui.adopt.max-screens` (Proposed).
+6. It adds the screens it reaches that the scan did not find (links followed from the pages), within the limit `gui.adopt.max-screens`.
 7. It stops the application and writes the inventory and the coverage rows.
 8. It prints the screens found, the states reached and the ones it could not reach.
 
 ## 🛤️ Alternative flows
 
 - **1a. The application is already running.** `--base-url <url>` skips the start command (Proposed).
-- **3a. No route scanner for the language.** The engine drives the running application from its first page by following links only (Proposed).
+- **3a. No route scanner for the language.** The engine drives the running application from its first page by following links only.
 - **5a. A state needs data the test account has not.** The state is listed "not reached", with the reason, for the person to add test data.
 - **5b. Several test accounts.** Each account sees its own screens; the roles are recorded so the specification can say what each persona sees.
 
@@ -73,11 +73,11 @@ Once when the project adopts the harness, then again after large changes to its 
 ## 🎛️ Commands and configuration
 
 - `hscaffold adopt` (the wizard step) and `hscaffold spec gui discover [--base-url <url>] [--format text|json]` (Proposed).
-- `harness.yaml`: `gui.adopt.start-command`, `gui.adopt.base-url`, `gui.adopt.accounts[]` (`name`, `role`, `kind`, `credential-key`), `gui.adopt.max-screens`, `gui.adopt.start-timeout-s` (Proposed). A `credential-key` names an entry of the keyring or an environment variable, never a secret ([REQ-T08-03](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
+- `harness.yaml`: `gui.adopt.start-command`, `gui.adopt.base-url`, `gui.adopt.accounts[]` (`name`, `role`, `kind`, `credential-key`), `gui.adopt.max-screens`, `gui.adopt.start-timeout-s`. A `credential-key` names an entry of the keyring or an environment variable, never a secret ([REQ-T08-03](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
 
 ## 📁 Files written
 
-- The screens inventory and the coverage rows under `specs.retro.folder` (Proposed). Nothing is written to the application's own folders, and the application's test database is the project's, not the tool's.
+- The screens inventory and the coverage rows under `specs.retro.folder`. Nothing is written to the application's own folders, and the application's test database is the project's, not the tool's.
 
 ## 🪛 Adapters involved
 
@@ -85,7 +85,7 @@ Once when the project adopts the harness, then again after large changes to its 
 
 ## 🤖 AI involvement
 
-None in the scan and the driving, which are deterministic. An agent may be asked to suggest the next link to follow when the engine cannot find one (Proposed), with no write tool and no real credential.
+None in the scan and the driving, which are deterministic. An agent may be asked to suggest the next link to follow when the engine cannot find one, with no write tool and no real credential.
 
 ## 🖥️ Terminal screens
 
@@ -160,7 +160,7 @@ sequenceDiagram
 
 ## 🎚️ Non-functional notes
 
-- The application is started and stopped by the tool and nothing is left running, including on Ctrl-C (Proposed).
+- The application is started and stopped by the tool and nothing is left running, including on Ctrl-C.
 - A secret never appears in the output or the logs ([REQ-T08-03](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
 
 ## 📝 Related use cases

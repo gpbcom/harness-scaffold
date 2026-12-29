@@ -2,7 +2,7 @@
 
 # 📏 BR-F6-04 A branch is deleted only after a backup
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -31,7 +31,7 @@ After weeks of parallel tickets, a repository holds many branches and worktrees,
 
 ## 🚧 Exceptions
 
-None for the protected branches. A person may restore any deleted branch from the bundle. A branch a person marks as to keep (Proposed: a list `git.keep-branches`) is never deleted.
+None for the protected branches. A person may restore any deleted branch from the bundle. A branch a person marks as to keep (a list `git.keep-branches`) is never deleted.
 
 ## 🎛️ Configurable
 

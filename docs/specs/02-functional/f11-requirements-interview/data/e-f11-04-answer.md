@@ -2,7 +2,7 @@
 
 # 🗃️ E-F11-04 Answer
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🧭 Purpose
 
@@ -17,10 +17,10 @@ An answer: what the person said to one question of a topic, with the date, who s
 | `answer` | string | when `answered` or `proposed` | Not empty, stripped, never a secret ([BR-F1-06](../../../02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md)) | `gitlab` |
 | `option` | string | no | The id of the option chosen, or `free` for a free answer | `gitlab` |
 | `state` | `answered`, `proposed`, `open`, `not-applicable` | yes | `proposed` becomes `answered` only when the person chooses it ([BR-F11-03](../../../02-functional/f11-requirements-interview/business-rules/br-f11-03-only-the-person-answers-a-proposal-stays-a-proposal-until-chosen.md)) | `answered` |
-| `given-by` | string | yes | The person's name (Proposed: Git user name, or the name given), never the agent | `Ana` |
+| `given-by` | string | yes | The person's name (Git user name, or the name given), never the agent | `Ana` |
 | `proposed-by` | string | when `proposed` | The source: `agent`, `scan` or a pack | `scan` |
 | `source` | string | when from a scan or a document | A file and line | `pyproject.toml:1` |
-| `on` | date | yes | ISO 8601 date of the answer (Proposed: UTC) | `2026-12-03` |
+| `on` | date | yes | ISO 8601 date of the answer (UTC) | `2026-12-03` |
 | `harness-key` | string | no | The `harness.yaml` key the answer set | `git.host` |
 | `reason` | string | when `open` or `not-applicable` | One line | `waiting for the budget` |
 | `history` | list | no | The earlier answers of this question with their date and author ([UC-F11-06](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-06-revisit-a-topic-after-a-change.md)) | |

@@ -2,7 +2,7 @@
 
 # 📌 REQ-T10-08 A plugin in the AI coding tools' marketplaces
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -14,8 +14,8 @@ The benchmark of BMAD and OpenSpec (2026-12-03) found the harness reached throug
 
 ## ☑️ Acceptance criteria
 
-1. Given a release, when the pipeline runs, then it builds one plugin for each marketplace (Proposed: the format each marketplace documents, to be confirmed before the build) from the engine's own skills ([REQ-T13-10](../../../03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-10-every-harness-command-is-a-skill-of-each-ai-coding-tool.md)).
-2. Given a person who installs the plugin, when it runs, then it installs the skills and the engine through a package manager the person already has, after asking for their confirmation (Proposed).
+1. Given a release, when the pipeline runs, then it builds one plugin for each marketplace (in the one bundle of [REQ-T10-09](req-t10-09-one-plugin-bundle-for-claude-desktop-and-chatgpt-desktop.md), whose formats are documented) from the engine's own skills ([REQ-T13-10](../../../03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-10-every-harness-command-is-a-skill-of-each-ai-coding-tool.md)).
+2. Given a person who installs the plugin, when it runs, then it installs the skills and the engine through a package manager the person already has, after asking for their confirmation.
 3. Given a plugin, when it is built, then its version is the engine's, and it passes each tool's own plugin check where the tool has one.
 4. Given the release pipeline, when the plugin is published, then it is published with the other channels, signed or checksummed as they are ([REQ-T10-07](../../../03-technical/t10-distribution/requirements/req-t10-07-one-release-pipeline-for-every-channel.md)).
 5. Given a person who installs the engine by another channel, when it runs, then it is unchanged by the plugin ([D47](../../../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
@@ -42,4 +42,4 @@ None.
 
 ---
 
-⬅️ [REQ-T10-07 One release pipeline for every channel](req-t10-07-one-release-pipeline-for-every-channel.md) · ⬆️ [Up](README.md)
+⬅️ [REQ-T10-07 One release pipeline for every channel](req-t10-07-one-release-pipeline-for-every-channel.md) · ⬆️ [Up](README.md) · ➡️ [REQ-T10-09 One plugin bundle for Claude Desktop and ChatGPT Desktop](req-t10-09-one-plugin-bundle-for-claude-desktop-and-chatgpt-desktop.md)

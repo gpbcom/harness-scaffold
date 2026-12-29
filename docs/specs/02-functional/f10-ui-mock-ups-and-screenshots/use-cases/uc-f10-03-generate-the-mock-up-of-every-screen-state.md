@@ -2,7 +2,7 @@
 
 # 📝 UC-F10-03 Generate the mock-up of every screen state
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -18,7 +18,7 @@ Every state listed in a screen page has its mock-up file, one per persona who se
 
 ## ⚡ Trigger
 
-The command `hscaffold spec gui mockups [--screen <ID>] [--state <state>] [--persona <ID>] [--interface <name>] [--force]` (Proposed name; the phase P3 sets the folder in the ticket), run by a person, by an agent or by the flow [FL-F10-01](../../../02-functional/f10-ui-mock-ups-and-screenshots/flows/fl-f10-01-from-specifications-to-screenshots.md).
+The command `hscaffold spec gui mockups [--screen <ID>] [--state <state>] [--persona <ID>] [--interface <name>] [--force]` (the phase P3 sets the folder in the ticket), run by a person, by an agent or by the flow [FL-F10-01](../../../02-functional/f10-ui-mock-ups-and-screenshots/flows/fl-f10-01-from-specifications-to-screenshots.md).
 
 ## ⏰ Frequency
 
@@ -49,9 +49,9 @@ After a screen page, an entity, a persona or the design tokens change; at least 
 ## 🛤️ Alternative flows
 
 - **1a. One screen or one state.** `--screen S-F6-01 --state empty` draws that one.
-- **1b. Redraw.** `--force` redraws a fresh mock-up (Proposed).
+- **1b. Redraw.** `--force` redraws a fresh mock-up.
 - **4a. No change.** Every mock-up is fresh: nothing is generated and the command exits 0.
-- **5a. No AI coding tool configured.** The command writes a skeleton mock-up per state (title, states, fields, tokens) with the placeholders marked, and says an agent is needed to fill them (Proposed).
+- **5a. No AI coding tool configured.** The command writes a skeleton mock-up per state (title, states, fields, tokens) with the placeholders marked, and says an agent is needed to fill them.
 - **6a. A screen shown to every persona the same way.** One mock-up per state and device.
 
 ## 🚨 Error flows
@@ -59,7 +59,7 @@ After a screen page, an entity, a persona or the design tokens change; at least 
 - **2a. No interface declared.** The command says the capability is off and exits 0 with nothing written ([BR-F10-01](../../../02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-01-only-a-project-with-a-graphical-interface-has-mock-ups-and-screenshots.md)).
 - **3a. A screen page has no States section or an unknown state.** The page and line are named and that screen is skipped.
 - **5b. The agent fails or times out.** The state is reported as failed, its old mock-up (if any) is kept, and the others continue.
-- **7a. The mock-up does not open cleanly.** The file is not kept, the console message is printed, and the task is retried once (Proposed) before it is reported as failed.
+- **7a. The mock-up does not open cleanly.** The file is not kept, the console message is printed, and the task is retried once before it is reported as failed.
 - **7b. Real-looking personal data in the text.** The file is not kept, the text and the state are named, and the run exits 1 ([BR-F10-06](../../../02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-06-screenshots-never-show-real-personal-data.md)).
 - **7c. No headless browser installed.** The command names the browser it needs, offers to install it, and exits 2 ([REQ-T12-01](../../../03-technical/t12-rendering-and-capture/requirements/req-t12-01-mock-ups-rendered-by-a-headless-browser.md)).
 
@@ -73,8 +73,8 @@ After a screen page, an entity, a persona or the design tokens change; at least 
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold spec gui mockups [--screen <ID>] [--state <state>] [--persona <ID>] [--interface <name>] [--force] [--format text|json]` (Proposed).
-- `harness.yaml`: `gui.mockups.folder`, `gui.interfaces[].design-tokens`, `gui.default-language`, `gui.fictional-data`, `gui.privacy` (Proposed).
+- `hscaffold spec gui mockups [--screen <ID>] [--state <state>] [--persona <ID>] [--interface <name>] [--force] [--format text|json]`.
+- `harness.yaml`: `gui.mockups.folder`, `gui.interfaces[].design-tokens`, `gui.default-language`, `gui.fictional-data`, `gui.privacy`.
 
 ## 📁 Files written
 
@@ -87,7 +87,7 @@ After a screen page, an entity, a persona or the design tokens change; at least 
 
 ## 🤖 AI involvement
 
-- The agent writes each mock-up from the specifications only. It may not invent a field, a state or a persona the specifications do not hold ([BR-F4-04](../../../02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md)), may not use real data, and has no write tool outside the mock-ups folder (Proposed).
+- The agent writes each mock-up from the specifications only. It may not invent a field, a state or a persona the specifications do not hold ([BR-F4-04](../../../02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md)), may not use real data, and has no write tool outside the mock-ups folder.
 - The engine, not the agent, checks the file opens and holds no real-looking data.
 
 ## 🖥️ Terminal screens

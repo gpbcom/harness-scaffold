@@ -2,7 +2,7 @@
 
 # 📏 BR-F1-04 `init` refuses a folder that holds a project
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## <a id="statement"></a>🗣️ Statement
 
@@ -17,14 +17,14 @@
 | Folder holds | Result |
 | --- | --- |
 | Nothing | Accepted |
-| Only `.git/` | Accepted (Proposed) |
-| `.DS_Store` or `Thumbs.db` and nothing else | Accepted: operating system files are ignored (Proposed) |
+| Only `.git/` | Accepted |
+| `.DS_Store` or `Thumbs.db` and nothing else | Accepted: operating system files are ignored |
 | Only the file given to `--config` | Accepted |
-| Only `INTERVIEW.md` and a `harness.yaml` written by the interview, no manifest | Accepted: the interview may come before `init` (Proposed) |
+| Only `INTERVIEW.md` and a `harness.yaml` written by the interview, no manifest | Accepted: the interview may come before `init` |
 | `harness.yaml` and an unfinished setup state | Accepted: resumed ([UC-F1-09](../../../02-functional/f01-project-setup/use-cases/uc-f1-09-resume-an-interrupted-setup.md)) |
 | A manifest of a finished setup | Refused: "already set up, use `hscaffold upgrade`", exit code 1 |
 | `pyproject.toml`, `package.json` or any source file | Refused: "holds a project, use `hscaffold adopt`", exit code 1 |
-| A `README.md` alone | Refused: any file other than the ones above counts (Proposed, conservative) |
+| A `README.md` alone | Refused: any file other than the ones above counts (conservative) |
 
 ## 📍 Applies to
 
@@ -36,7 +36,7 @@ None: no option overrides it. A person who wants the harness on a populated fold
 
 ## 🎛️ Configurable
 
-No. The ignored operating system file names are fixed in the engine (Proposed).
+No. The ignored operating system file names are fixed in the engine.
 
 ## ❓ Open questions
 

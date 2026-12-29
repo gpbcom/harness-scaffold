@@ -2,7 +2,7 @@
 
 # 📏 BR-F5-13 A workflow pack names no provider, tool or model
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

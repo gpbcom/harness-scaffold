@@ -2,7 +2,7 @@
 
 # 📝 UC-F3-08 Update the workflow packs and model catalogues
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -18,7 +18,7 @@ The project runs the newer packs or catalogues the person chose, pinned in the l
 
 ## ⚡ Trigger
 
-The command `hscaffold workflow update` (Proposed name), or `hscaffold workflow new`, `check` or `explain` for the team's own pack. Phase P5 (T5.19). It follows [D43](../../../06-decisions/technical/d43-workflows-as-provider-neutral-data.md).
+The command `hscaffold workflow update`, or `hscaffold workflow new`, `check` or `explain` for the team's own pack. Phase P5 (T5.19). It follows [D43](../../../06-decisions/technical/d43-workflows-as-provider-neutral-data.md).
 
 ## ⏰ Frequency
 
@@ -26,7 +26,7 @@ When a provider changes its models or prices, or a pack is released: a few times
 
 ## 🛫 Preconditions
 
-- A valid `harness.yaml`, with the pins `orchestrator.workflow` and `catalogues` if the project has set them (Proposed keys). A project that says nothing runs the `default` pack and the first catalogue, which is today's behaviour ([D47](../../../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
+- A valid `harness.yaml`, with the pins `orchestrator.workflow` and `catalogues` if the project has set them. A project that says nothing runs the `default` pack and the first catalogue, which is today's behaviour ([D47](../../../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
 - The source of the packs is reachable: the engine's release channel by default, or the Git repository the team names ([UC-F3-09](uc-f3-09-install-a-pack-from-a-git-repository.md)).
 
 ## 🛬 Postconditions
@@ -49,8 +49,8 @@ When a provider changes its models or prices, or a pack is released: a few times
 
 - **A1, from step 1: dry run.** `--dry-run` stops after the preview and exits with `0`.
 - **A2, from step 4: nothing newer.** `hscaffold` prints "Already up to date." and exits with `0`.
-- **A3, from step 1: rollback.** `hscaffold workflow update --rollback <pack>` (Proposed) returns to the previous pin, after the same preview and confirmation. A rollback is the previous pin, nothing else.
-- **A4, from step 1: the team's own pack.** `hscaffold workflow new --from default` copies the `default` pack into the project's overrides, `hscaffold workflow check` validates it, and `hscaffold workflow explain` draws its steps as a diagram ([REQ-T06-14](../../../03-technical/t06-orchestrator/requirements/req-t06-14-the-engine-runs-versioned-workflow-packs.md)).
+- **A3, from step 1: rollback.** `hscaffold workflow update --rollback <pack>` returns to the previous pin, after the same preview and confirmation. A rollback is the previous pin, nothing else.
+- **A4, from step 1: the team's own pack.** `hscaffold workflow new --from default` writes an extension of the `default` pack into the project's own packs folder, `.hscaffold/workflows/` ([REQ-T06-26](../../../03-technical/t06-orchestrator/requirements/req-t06-26-layered-packs-that-extend-another-with-a-three-way-merge.md)), `hscaffold workflow check` validates it, and `hscaffold workflow explain` draws its steps as a diagram ([REQ-T06-14](../../../03-technical/t06-orchestrator/requirements/req-t06-14-the-engine-runs-versioned-workflow-packs.md)).
 - **A5, from step 6: non-interactive.** With `--yes`, the writing follows the preview. With no terminal and no `--yes`, the preview is printed, nothing is written and the exit code is `1`.
 - **A6, from step 4: a pack names a provider, a tool or a model.** `workflow check` refuses it: a pack is provider-neutral ([BR-F5-13](../../f05-tickets/business-rules/br-f5-13-a-workflow-pack-names-no-provider-tool-or-model.md)).
 
@@ -72,8 +72,8 @@ When a provider changes its models or prices, or a pack is released: a few times
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold workflow update [--dry-run] [--yes] [--rollback <pack>]`, `hscaffold workflow new --from default`, `hscaffold workflow check`, `hscaffold workflow explain` (Proposed names).
-- `harness.yaml`: `orchestrator.workflow`, `catalogues`, `packs` (Proposed keys, all optional, with today's behaviour as the default).
+- `hscaffold workflow update [--dry-run] [--yes] [--rollback <pack>]`, `hscaffold workflow new --from default`, `hscaffold workflow check`, `hscaffold workflow explain`.
+- `harness.yaml`: `orchestrator.workflow`, `catalogues`, `packs` (all optional, with today's behaviour as the default).
 
 ## 📁 Files written
 
@@ -151,7 +151,7 @@ sequenceDiagram
 
 ## 🎚️ Non-functional notes
 
-- The signature check needs no account: the public keys ship with the engine (Proposed).
+- The signature check needs no account: the public keys ship with the engine.
 - The lock is written whole or not at all, as the manifest is ([UC-F3-01](uc-f3-01-upgrade-the-engine-and-the-managed-files.md)).
 - The command logs no credential ([REQ-T08-03](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
 

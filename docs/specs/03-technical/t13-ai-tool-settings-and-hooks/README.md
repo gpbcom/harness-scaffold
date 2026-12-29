@@ -23,7 +23,7 @@ What the harness writes into each AI coding tool's own settings, and the hooks t
 | | ID | Page | Status |
 |---|---|---|---|
 | 📌 |  | [Requirements](requirements/README.md) | 🔄 |
-| 🔌 |  | [Interfaces](interfaces/README.md) | 🔄 |
+| 🔌 |  | [Interfaces](interfaces/README.md) | ✅ |
 
 ---
 

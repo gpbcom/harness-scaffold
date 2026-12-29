@@ -2,7 +2,7 @@
 
 # 📜 D35 AI tool settings and hooks are managed files, specified as T13
 
-**Status:** ✅ decided by the owner on 2026-12-03, its details "(Proposed)"
+**Status:** ✅ decided by the owner on 2026-12-03
 
 ## 🗺️ Context
 
@@ -27,7 +27,7 @@ The owner, on 2026-12-03, asking for the settings and hooks to be specified. The
 - Two tickets: T1.11 (the settings file of each tool, managed key by key, and the check that every file of the tool's folder is accounted for) in P1, and T3.13 (the hook catalogue beyond formatting and checks) in P3. P10 proves that SimpleERP's `.claude/` is entirely set up by the engine.
 - [📌 REQ-T05-02](../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-02-claude-code.md) points to T13 for its permissions and hooks.
 - The requirements interview asks which commands the tool may run without asking ([TT-16](../../02-functional/f11-requirements-interview/question-catalogue.md#tt-16)).
-- A new key under `orchestrator`, `ci_roles` (Proposed), holds each agent role's tools in CI ([I-T01-02](../../03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md)).
+- A new key under `orchestrator`, `ci-roles`, holds each agent role's tools in CI ([I-T01-02](../../03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md)).
 
 ## 🔗 Related
 

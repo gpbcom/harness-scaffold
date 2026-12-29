@@ -2,7 +2,7 @@
 
 # ♿ Accessibility
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -12,8 +12,8 @@
 4. **NFR-ACC-04.** Every interaction must work from the keyboard alone, on every terminal of the three systems, with a printed help line; a choice has a numbered form when there is no rich terminal.
 5. **NFR-ACC-05.** Screens must fit narrow terminals: forms and tables reflow under 80 columns and the tool stays readable down to 40 columns; no screen is wider than 100 columns.
 6. **NFR-ACC-06.** An error must say what happened and what to do, in a full sentence, and a question must have a default and a help text; non-interactive mode asks nothing.
-7. **NFR-ACC-07.** The colours used must keep a contrast of at least 4.5 to 1 on dark and light terminal backgrounds (Proposed), and the documentation site and the screenshots must meet WCAG 2.2 level AA, with a text alternative for every image (Proposed).
-8. **NFR-ACC-08.** The icons of the colourised terminal ([D32](../06-decisions/product/d32-colourised-terminal-with-icons.md)) must never carry a meaning alone: each goes with its word, so that a screen reader reads the word, and each becomes an ASCII marker where emoji cannot be shown ([REQ-T09-07](../03-technical/t09-terminal-experience/requirements/req-t09-07-colours-and-icons-in-every-output.md), Proposed). The icons of the documents the engine writes ([D53](../06-decisions/product/d53-one-rich-icon-list-for-every-specification-and-ticket-document.md)) go with their words too ([REQ-T07-09](../03-technical/t07-templates-and-managed-files/requirements/req-t07-09-every-generated-document-takes-its-icons-from-one-list.md)).
+7. **NFR-ACC-07.** The colours used must keep a contrast of at least 4.5 to 1 on dark and light terminal backgrounds, and the documentation site and the screenshots must meet WCAG 2.2 level AA, with a text alternative for every image.
+8. **NFR-ACC-08.** The icons of the colourised terminal ([D32](../06-decisions/product/d32-colourised-terminal-with-icons.md)) must never carry a meaning alone: each goes with its word, so that a screen reader reads the word, and each becomes an ASCII marker where emoji cannot be shown ([REQ-T09-07](../03-technical/t09-terminal-experience/requirements/req-t09-07-colours-and-icons-in-every-output.md)). The icons of the documents the engine writes ([D53](../06-decisions/product/d53-one-rich-icon-list-for-every-specification-and-ticket-document.md)) go with their words too ([REQ-T07-09](../03-technical/t07-templates-and-managed-files/requirements/req-t07-09-every-generated-document-takes-its-icons-from-one-list.md)).
 
 ## 💭 Why
 
@@ -33,16 +33,16 @@ The tool's users are developers, and some of them are colour-blind, use a screen
 10. (NFR-ACC-05) Given a terminal of 40 columns, when the kit prints a prompt, a summary and a progress line, then each wraps without losing a word or a path ([P0](../00-vision/roadmap/phases/01-p0-foundations.md) acceptance of the terminal kit).
 11. (NFR-ACC-06) Given a refused input, when the message is read, then it names the problem and the action to take ([REQ-T09-06](../03-technical/t09-terminal-experience/requirements/req-t09-06-errors-that-say-what-to-do.md), [REQ-T01-02](../03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md)).
 12. (NFR-ACC-06) Given a CI job with no terminal, when a command that has a question runs, then it asks nothing and uses its default or fails with the option to pass ([REQ-T09-02](../03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md), [UC-F1-08](../02-functional/f01-project-setup/use-cases/uc-f1-08-replay-a-setup-from-harness-yaml.md)).
-13. (NFR-ACC-07) Given the built documentation site, when an automated accessibility check runs, then it reports no WCAG 2.2 AA failure, and every image has a text alternative (Proposed, [REQ-T11-02](../03-technical/t11-documentation/requirements/req-t11-02-documentation-site-published-at-each-release.md)).
-14. (NFR-ACC-08) Given any screen with icons, when it is read by a screen reader or printed with `--plain`, then each icon is followed by its word or replaced by its ASCII marker and its word, and the line loses no meaning ([REQ-T09-07](../03-technical/t09-terminal-experience/requirements/req-t09-07-colours-and-icons-in-every-output.md), Proposed).
+13. (NFR-ACC-07) Given the built documentation site, when an automated accessibility check runs, then it reports no WCAG 2.2 AA failure, and every image has a text alternative ([REQ-T11-02](../03-technical/t11-documentation/requirements/req-t11-02-documentation-site-published-at-each-release.md)).
+14. (NFR-ACC-08) Given any screen with icons, when it is read by a screen reader or printed with `--plain`, then each icon is followed by its word or replaced by its ASCII marker and its word, and the line loses no meaning ([REQ-T09-07](../03-technical/t09-terminal-experience/requirements/req-t09-07-colours-and-icons-in-every-output.md)).
 
 ## <a id="measure"></a>📊 Measure
 
-Screens whose meaning depends on colour alone: 0. Escape codes in a piped output or a `NO_COLOR` run: 0. Screens with a narrow form, checked at 79 and 40 columns: all of them. Errors without an action: 0. Automated accessibility violations on the documentation site (Proposed): 0.
+Screens whose meaning depends on colour alone: 0. Escape codes in a piped output or a `NO_COLOR` run: 0. Screens with a narrow form, checked at 79 and 40 columns: all of them. Errors without an action: 0. Automated accessibility violations on the documentation site: 0.
 
 ## 🚦 Priority
 
-Must for NFR-ACC-01 to NFR-ACC-06 and NFR-ACC-08 (Proposed). Should for NFR-ACC-07 (Proposed).
+Must for NFR-ACC-01 to NFR-ACC-06 and NFR-ACC-08. Should for NFR-ACC-07.
 
 ## 🔗 Capabilities served
 
@@ -50,7 +50,7 @@ Must for NFR-ACC-01 to NFR-ACC-06 and NFR-ACC-08 (Proposed). Should for NFR-ACC-
 
 ## 🧪 Tests
 
-Terminal-kit tests render every screen to a captured stream with a TTY, without a TTY, with `NO_COLOR` and at 79 and 40 columns, and fail on an escape code or a lost word, on the three systems ([REQ-T09-04](../03-technical/t09-terminal-experience/requirements/req-t09-04-every-terminal-of-windows-macos-and-linux.md)). A screen-reader pass is done by hand once per release on Windows (Narrator), macOS (VoiceOver) and Linux (Orca) with the wizard (Proposed). The site check is an automated accessibility tool in the documentation job ([P9](../00-vision/roadmap/phases/10-p9-distribution-and-documentation.md)).
+Terminal-kit tests render every screen to a captured stream with a TTY, without a TTY, with `NO_COLOR` and at 79 and 40 columns, and fail on an escape code or a lost word, on the three systems ([REQ-T09-04](../03-technical/t09-terminal-experience/requirements/req-t09-04-every-terminal-of-windows-macos-and-linux.md)). A screen-reader pass is done by hand once per release on Windows (Narrator), macOS (VoiceOver) and Linux (Orca) with the wizard. The site check is an automated accessibility tool in the documentation job ([P9](../00-vision/roadmap/phases/10-p9-distribution-and-documentation.md)).
 
 ## ❓ Open questions
 

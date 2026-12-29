@@ -2,7 +2,7 @@
 
 # 🗃️ E-F10-03 Mock-up
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🧭 Purpose
 
@@ -12,11 +12,11 @@ A mock-up is one self-contained HTML file that shows one state of one screen, fo
 
 | Field | Type | Required | Rule | Example |
 | --- | --- | --- | --- | --- |
-| `path` | Path | Yes | `<gui.mockups.folder>/<owner>/states/[<persona>/]<screen-stem>-<state>-<device>.html` (Proposed) | `.../f06/states/s-f6-01-pipeline-empty-desktop.html` |
+| `path` | Path | Yes | `<gui.mockups.folder>/<owner>/states/[<persona>/]<screen-stem>-<state>-<device>.html` | `.../f06/states/s-f6-01-pipeline-empty-desktop.html` |
 | `screen`, `state` | ID, name | Yes | Match a row of [E-F10-02](../../../02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-02-screen-state.md) | `S-F6-01`, `empty` |
 | `device` | Device name | Yes | A device name of the interface | `desktop` |
 | `persona` | Persona ID | No | Set when the persona sees the state differently | `U05` |
-| `sources` | Fingerprint | Yes | Hash of the screen page, entity pages, persona page and design tokens it was drawn from, in a `<meta name="hscaffold-sources">` tag (Proposed) | `sha256:9f2c...` |
+| `sources` | Fingerprint | Yes | Hash of the screen page, entity pages, persona page and design tokens it was drawn from, in a `<meta name="hscaffold-sources">` tag | `sha256:9f2c...` |
 | `generated-by` | Text | Yes | The command and engine version, in a `<meta>` tag | `hscaffold 0.1.0` |
 | `data` | Fictional values | Yes | Drawn from the entities, no real personal data ([BR-F10-03](../../../02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-03-mock-ups-show-fictional-data-from-the-entities-as-each-persona-sees-it.md), [BR-F10-06](../../../02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-06-screenshots-never-show-real-personal-data.md)) | `Alex Example` |
 
@@ -36,7 +36,7 @@ A mock-up is one self-contained HTML file that shows one state of one screen, fo
 
 ## 📍 Where it is stored
 
-In the project, under `gui.mockups.folder`, versioned with the code. Nothing is stored in the user's scope. A mock-up is a generated file but not a managed file of the manifest ([D15](../../../06-decisions/product/d15-managed-files-plus-overrides.md)): it is written by the generation, and a hand edit is lost at the next redraw (Proposed).
+In the project, under `gui.mockups.folder`, versioned with the code. Nothing is stored in the user's scope. A mock-up is a generated file but not a managed file of the manifest ([D15](../../../06-decisions/product/d15-managed-files-plus-overrides.md)): it is written by the generation, and a hand edit is lost at the next redraw.
 
 ## 🛂 Format and validation
 

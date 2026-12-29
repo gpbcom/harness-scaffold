@@ -2,7 +2,7 @@
 
 # 📝 UC-F2-07 Install the harness on the adopted project
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -27,7 +27,7 @@ Once per adoption. Run again on an adopted project, it changes nothing ([REQ-T01
 ## 🛫 Preconditions
 
 - The review of [UC-F2-06](../../../02-functional/f02-project-adoption/use-cases/uc-f2-06-review-and-confirm-the-proposed-rules.md) ended with at least one decision, or no rule exists.
-- The working tree is committed or the maintainer accepts uncommitted changes (a warning, not a refusal, Proposed).
+- The working tree is committed or the maintainer accepts uncommitted changes (a warning, not a refusal).
 - Enough disk space for the backups.
 
 ## 🛬 Postconditions
@@ -41,7 +41,7 @@ Once per adoption. Run again on an adopted project, it changes nothing ([REQ-T01
 2. The engine renders the files to install through the managed files engine ([REQ-T07-01](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-01-templates-rendered-with-the-project-s-configuration.md)): the rule index, rule pages and enforcement registry for the confirmed rules, the agent and skill files, hooks and CI of the chosen modules.
 3. The engine compares each file to install with the project. A file that does not exist is new; a file that exists is a replacement.
 4. `hscaffold` shows the preview: new files, files to replace and their backup path ([REQ-T07-06](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-06-preview-of-every-change.md)), and asks for a confirmation ([BR-F2-01](../../../02-functional/f02-project-adoption/business-rules/br-f2-01-adoption-changes-no-existing-file-without-a-backup-and-a-confirmation.md)).
-5. On confirmation, the engine copies each file to replace to `.hscaffold/adoption/backups/<timestamp>/<original path>` (Proposed), and checks the copy has the same bytes (hash).
+5. On confirmation, the engine copies each file to replace to `.hscaffold/adoption/backups/<timestamp>/<original path>`, and checks the copy has the same bytes (hash).
 6. The engine writes the new and replacement files, lists them in the manifest with their hash ([REQ-T07-02](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-02-manifest-of-managed-files.md)), and keeps what the team still wants of a replaced file as an override ([D15](../../../06-decisions/product/d15-managed-files-plus-overrides.md), [UC-F3-02](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-02-customise-a-managed-file-through-an-override.md)).
 7. The engine runs the doctor ([UC-F3-05](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-05-diagnose-an-installation.md)) on the result.
 8. The engine writes the adoption report ([E-F2-03](../../../02-functional/f02-project-adoption/data/e-f2-03-adoption-report.md)) and shows [S-F2-03](../../../02-functional/f02-project-adoption/screens/s-f2-03-adoption-report.md), with the next steps: commit, `hscaffold doctor`, and, for a project with a GUI, [UC-F10-06](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-06-find-the-screens-of-an-existing-application.md).
@@ -49,11 +49,12 @@ Once per adoption. Run again on an adopted project, it changes nothing ([REQ-T01
 ## 🛤️ Alternative flows
 
 1. **No confirmed rule (step 2).** The harness is installed with the language packs' own rules; the report says no project rule was adopted.
-2. **Non-interactive (step 4).** Confirmation is given by `--yes` (Proposed); without it, the run writes nothing and prints the preview as its output. Backups are never skipped.
+2. **Non-interactive (step 4).** Confirmation is given by `--yes`; without it, the run writes nothing and prints the preview as its output. Backups are never skipped.
 3. **Run again (step 3).** Every file already matches its manifest entry. Nothing is written, no backup is made, and the report says "unchanged".
 4. **Global scope (step 1).** AI tool files chosen at global scope go to the user's configuration; replaced files there are backed up the same way ([BR-F3-05](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-05-what-belongs-to-one-repository-never-goes-to-the-global-scope.md)).
-5. **A file is also an override (step 6).** A file the team had that matches a managed file only in name is moved to the overrides folder and merged in, not discarded ([BR-F3-02](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-02-an-override-is-never-overwritten.md)).
-6. **Dry run (step 4).** `--dry-run` (Proposed) prints the preview and stops.
+5. **A name clash (step 3).** A file the team had that carries the name of a managed file but not its content is a clash: the preview asks to rename it and keep it team-owned (recommended), to keep it as an override merged in and never discarded ([BR-F3-02](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-02-an-override-is-never-overwritten.md)), or to replace it after its backup ([BR-F2-07](../../../02-functional/f02-project-adoption/business-rules/br-f2-07-a-name-clash-at-adoption-asks-the-person.md)).
+6. **Dry run (step 4).** `--dry-run` prints the preview and stops.
+7. **The team's own files (step 3).** Every other file already in a chosen tool's folder that the harness does not generate is kept, scanned, shown as "kept, team-owned" in the preview, and listed team-owned in the manifest once confirmed ([BR-F2-08](../../../02-functional/f02-project-adoption/business-rules/br-f2-08-adoption-marks-the-team-s-own-files-team-owned.md)).
 
 ## 🚨 Error flows
 
@@ -65,7 +66,7 @@ Once per adoption. Run again on an adopted project, it changes nothing ([REQ-T01
 
 ## 📏 Business rules
 
-[BR-F2-01](../../../02-functional/f02-project-adoption/business-rules/br-f2-01-adoption-changes-no-existing-file-without-a-backup-and-a-confirmation.md), [BR-F2-04](../../../02-functional/f02-project-adoption/business-rules/br-f2-04-a-rule-with-no-enforcer-is-listed-as-unenforced.md), [BR-F2-02](../../../02-functional/f02-project-adoption/business-rules/br-f2-02-every-extracted-rule-cites-its-source-file-and-line.md), [BR-F3-01](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-01-a-managed-file-belongs-to-the-tool.md).
+[BR-F2-01](../../../02-functional/f02-project-adoption/business-rules/br-f2-01-adoption-changes-no-existing-file-without-a-backup-and-a-confirmation.md), [BR-F2-04](../../../02-functional/f02-project-adoption/business-rules/br-f2-04-a-rule-with-no-enforcer-is-listed-as-unenforced.md), [BR-F2-02](../../../02-functional/f02-project-adoption/business-rules/br-f2-02-every-extracted-rule-cites-its-source-file-and-line.md), [BR-F3-01](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-01-a-managed-file-belongs-to-the-tool.md), [BR-F2-07](../../../02-functional/f02-project-adoption/business-rules/br-f2-07-a-name-clash-at-adoption-asks-the-person.md), [BR-F2-08](../../../02-functional/f02-project-adoption/business-rules/br-f2-08-adoption-marks-the-team-s-own-files-team-owned.md).
 
 ## 🗃️ Entities
 
@@ -73,12 +74,12 @@ Reads [E-F2-01](../../../02-functional/f02-project-adoption/data/e-f2-01-extract
 
 ## 🎛️ Commands and configuration
 
-`hscaffold adopt`, `--yes` and `--dry-run` (Proposed). `harness.yaml` keys written: `project`, `languages`, `git`, `project-management`, `ai-tools`, `modules`, `rules` ([I-T01-02](../../../03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md)).
+`hscaffold adopt`, `--yes` and `--dry-run`. `harness.yaml` keys written: `project`, `languages`, `git`, `project-management`, `ai-tools`, `modules`, `rules` ([I-T01-02](../../../03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md)).
 
 ## 📁 Files written
 
 - `harness.yaml`, the manifest, the rule index, rule pages and enforcement registry, the files of each chosen AI coding tool, at project or global scope.
-- `.hscaffold/adoption/backups/<timestamp>/...`, `.hscaffold/adoption/review.yaml` and `.hscaffold/adoption/report.md` (Proposed).
+- `.hscaffold/adoption/backups/<timestamp>/...`, `.hscaffold/adoption/review.yaml` and `.hscaffold/adoption/report.md`.
 - Existing files of the project are replaced only after a backup and a confirmation.
 
 ## 🪛 Adapters involved

@@ -2,7 +2,7 @@
 
 # 🖥️ S-F9-01 Who works on what
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 👤 Personas
 
@@ -48,7 +48,7 @@ Unclaimed, may start
 | Idle claim | Text | Time left before the release | Shown from half of `team.claim-idle-days` ([BR-F9-07](../../../02-functional/f09-team-collaboration/business-rules/br-f9-07-a-claim-left-idle-is-released-after-a-set-time.md)) |
 | Waiting for an approval | Group | Kind, ticket, author, who may approve | From [E-F9-04](../../../02-functional/f09-team-collaboration/data/e-f9-04-approval.md) and `team.approvers` |
 | Unclaimed, may start | Text | Tickets the start rule allows | At most one line |
-| `--person <id>` | Option | All | Proposed |
+| `--person <id>` | Option | All | |
 | `--sync`, `--plain`, `--json` | Options | Off | `--sync` and `--plain` as in [S-F6-01](../../../02-functional/f06-board-gitflow-and-release/screens/s-f6-01-board-in-the-terminal.md) |
 
 ## 🕹️ Actions

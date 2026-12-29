@@ -2,7 +2,7 @@
 
 # 📏 BR-F8-05 Bugs are filed through the project-management adapter
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -22,7 +22,7 @@ One path to the team's tool keeps the credentials in one place, makes the filing
 | An agent calls a tool's web API directly to file a bug | Fails: refused, only the adapter writes |
 | A token in a trace file | Redacted before upload, or the file is left out |
 | Five failures and a cap of two | Two filed, the report says the cap was reached |
-| A test defect | Never filed on the product's board (Proposed) |
+| A test defect | Never filed on the product's board |
 
 ## 📍 Applies to
 

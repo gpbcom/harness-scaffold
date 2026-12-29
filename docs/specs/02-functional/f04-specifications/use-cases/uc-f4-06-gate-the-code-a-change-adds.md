@@ -2,7 +2,7 @@
 
 # 📝 UC-F4-06 Gate the code a change adds
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -18,7 +18,7 @@ No change adds an unspecified item. The legacy code, specified or not, never blo
 
 ## ⚡ Trigger
 
-The command `hscaffold spec retro gate --base <ref> [<file>...]` (Proposed name), run by the done check of a ticket ([UC-F5-05](../../../02-functional/f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md), wired in the phase P5 by T5.08), by a hook, by CI, or by hand.
+The command `hscaffold spec retro gate --base <ref> [<file>...]`, run by the done check of a ticket ([UC-F5-05](../../../02-functional/f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md), wired in the phase P5 by T5.08), by a hook, by CI, or by hand.
 
 ## ⏰ Frequency
 
@@ -27,7 +27,7 @@ On every ticket and every pull request that changes source files.
 ## 🛫 Preconditions
 
 - The specifications folder exists, and the coverage files of the owners already specified are present.
-- The base, the development branch of the project, is readable by Git (`git.development-branch`, Proposed key; for a project on plain Git, the local branch).
+- The base, the development branch of the project, is readable by Git (`git.development-branch`; for a project on plain Git, the local branch).
 - The language packs of the changed files declare their scanners.
 
 ## 🛬 Postconditions
@@ -68,8 +68,8 @@ On every ticket and every pull request that changes source files.
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold spec retro gate [--base <ref>] [<file>...]` (Proposed).
-- `harness.yaml`: `specs.retro.gate` (on or off, on by default, Proposed), `git` (the development branch used as the base).
+- `hscaffold spec retro gate [--base <ref>] [<file>...]`.
+- `harness.yaml`: `specs.retro.gate` (on or off, on by default), `git` (the development branch used as the base).
 
 ## 📁 Files written
 

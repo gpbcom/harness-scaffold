@@ -2,7 +2,7 @@
 
 # 🔀 FL-F1-01 Set up an empty project
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 

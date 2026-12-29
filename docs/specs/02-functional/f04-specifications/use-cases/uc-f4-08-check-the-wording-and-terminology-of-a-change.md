@@ -2,7 +2,7 @@
 
 # 📝 UC-F4-08 Check the wording and terminology of a change
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -27,7 +27,7 @@ After every page edit and in every pull request that touches `docs/specs/`.
 ## 🛫 Preconditions
 
 - The specifications folder exists and its pages follow their templates ([UC-F4-01](uc-f4-01-create-the-specifications-folder.md)).
-- Optional: a glossary page (`specs.glossary`, Proposed) and a list of vague words (`specs.wording`, Proposed). Without them, the glossary check has no term to compare and the wording check uses the default list (Proposed).
+- Optional: a glossary page (`specs.glossary`) and a list of vague words (`specs.wording`). Without them, the glossary check has no term to compare and the wording check uses the default list.
 
 ## 🛬 Postconditions
 
@@ -38,7 +38,7 @@ After every page edit and in every pull request that touches `docs/specs/`.
 
 1. The person runs `hscaffold spec check`, or a hook or CI does.
 2. The structural checks run as before ([UC-F4-03](uc-f4-03-check-the-specifications.md)).
-3. The wording check reads each changed page. A requirement must use SHALL or MUST and have a scenario, no `TBD` may be left, a statement must stay under a length limit (Proposed: 60 words), and the words of the vague list are flagged ("quickly", "user-friendly", "etc.", "as appropriate").
+3. The wording check reads each changed page. A requirement must use SHALL or MUST and have a scenario, no `TBD` may be left, a statement must stay under a length limit (60 words), and the words of the vague list are flagged ("quickly", "user-friendly", "etc.", "as appropriate").
 4. The measure check reads each non-functional requirement and each quality word: a requirement with no measure and no target is flagged ([BR-F4-09](../business-rules/br-f4-09-a-quality-requirement-gives-its-measure-and-its-target.md)).
 5. The glossary check reads each term the changed pages use: a term absent from the glossary, or a second word for a term the glossary defines, is flagged ([BR-F4-10](../business-rules/br-f4-10-one-term-one-word.md), [E-F4-04](../data/e-f4-04-glossary-term.md)).
 6. The drift check compares the words of the changed pages with the whole corpus: a word the corpus uses in another sense, or another spelling of a term, is flagged.
@@ -71,12 +71,12 @@ After every page edit and in every pull request that touches `docs/specs/`.
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold spec check [--format text|json]` (Proposed, as in [UC-F4-03](uc-f4-03-check-the-specifications.md)).
-- `harness.yaml`: `specs.wording` (the vague words, the length limit), `specs.glossary` (the glossary page), `specs.checks` (the checks switched on, all by default). All optional (Proposed names).
+- `hscaffold spec check [--format text|json]` (as in [UC-F4-03](uc-f4-03-check-the-specifications.md)).
+- `harness.yaml`: `specs.wording` (the vague words, the length limit), `specs.glossary` (the glossary page), `specs.checks` (the checks switched on, all by default). All optional.
 
 ## 📁 Files written
 
-None by the check. An approved edit of a page is written by the person's confirmation, as a proposed change shown first. The record of the questions: `.hscaffold/clarifications/` (Proposed).
+None by the check. An approved edit of a page is written by the person's confirmation, as a proposed change shown first. The record of the questions: `.hscaffold/clarifications/`.
 
 ## 🪛 Adapters involved
 
@@ -155,7 +155,7 @@ sequenceDiagram
 
 ## 🎚️ Non-functional notes
 
-- The checks read only: about 1 000 pages in under 20 seconds (Proposed).
+- The checks read only: about 1 000 pages in under 20 seconds.
 - The vague-word list and the length limit are data, never code ([D47](../../../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
 - Questions are sorted by page then line, so two runs print the same text.
 

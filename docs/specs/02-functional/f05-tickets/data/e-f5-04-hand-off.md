@@ -2,7 +2,7 @@
 
 # 🗃️ E-F5-04 Hand-off
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🧭 Purpose
 
@@ -33,7 +33,7 @@ A hand-off is the uncommitted patch a worker produces in its worktree for its ta
 
 ## 📍 Where it is stored
 
-`.git/hscaffold/<ID>/pending/<task>.patch` in the shared Git directory (Proposed), outside every worktree.
+`.git/hscaffold/<ID>/pending/<task>.patch` in the shared Git directory, outside every worktree.
 
 ## 🛂 Format and validation
 

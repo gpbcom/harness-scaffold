@@ -2,7 +2,7 @@
 
 # 📝 UC-F6-04 Publish a branch with its automerge pull request
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -18,7 +18,7 @@ The committed work reaches the development branch through a pull request that th
 
 ## ⚡ Trigger
 
-The developer types `hscaffold board publish --title "<title>" --body-file <file>` (Proposed name; SimpleERP's `publish.py`), from the branch's checkout. The ticket commands call the same code at their finish ([UC-F5-08](../../../02-functional/f05-tickets/use-cases/uc-f5-08-finish-a-ticket-with-one-commit-and-its-pull-request.md)).
+The developer types `hscaffold board publish --title "<title>" --body-file <file>` (SimpleERP's `publish.py`), from the branch's checkout. The ticket commands call the same code at their finish ([UC-F5-08](../../../02-functional/f05-tickets/use-cases/uc-f5-08-finish-a-ticket-with-one-commit-and-its-pull-request.md)).
 
 ## ⏰ Frequency
 
@@ -75,10 +75,10 @@ Once per branch of work, and again after each new commit pushed to it.
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold board publish --title <title> --body-file <file>` (Proposed name).
-- `git.host`: `github`, `gitlab`, `bitbucket` or `plain` (Proposed).
-- `git.main-branch`, `git.development-branch`: `main` and `develop` by default (Proposed).
-- `git.automerge-label`: `automerge` by default (Proposed).
+- `hscaffold board publish --title <title> --body-file <file>`.
+- `git.host`: `github`, `gitlab`, `bitbucket` or `plain`.
+- `git.main-branch`, `git.development-branch`: `main` and `develop` by default.
+- `git.automerge-label`: `automerge` by default.
 
 ## 📁 Files written
 

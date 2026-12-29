@@ -2,7 +2,7 @@
 
 # 📌 REQ-T06-12 The done check writes one verdict file
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -14,7 +14,7 @@ A verdict printed on the screen is cut when it is long, and a failure the person
 
 ## ☑️ Acceptance criteria
 
-1. Given a done check, when it ends, then one verdict file (Proposed: `verdict.json` in the ticket's run folder) holds each check's name, command, exit code, status and the path of its full output.
+1. Given a done check, when it ends, then one verdict file (`verdict.json` in the ticket's run folder) holds each check's name, command, exit code, status and the path of its full output.
 2. Given a long verdict, when it is read, then it is read in pages (an offset and a size), and a page never cuts a check in two.
 3. Given a failure, when it is routed, then it is routed from the file ([REQ-T06-10](../../../03-technical/t06-orchestrator/requirements/req-t06-10-blocking-findings-reach-the-owners-of-their-files.md)), and the same file gives the same routes when read again ([REQ-T01-03](../../../03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)).
 4. Given a check that is skipped or that times out, when the verdict is written, then it appears with that status and never as a pass.

@@ -2,7 +2,7 @@
 
 # 📌 REQ-T08-01 Credentials in the operating system's keyring
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -14,7 +14,7 @@ The tool must store and read the token of each Git host and project-management t
 
 ## ☑️ Acceptance criteria
 
-1. Given a credential name (`github`, `gitlab`, `bitbucket`, `jira`, Proposed), when `hscaffold credentials set <name>` runs, then it asks for the token with no echo and stores it in the keyring under the service `hscaffold` (Proposed).
+1. Given a credential name (`github`, `gitlab`, `bitbucket`, `jira`), when `hscaffold credentials set <name>` runs, then it asks for the token with no echo and stores it in the keyring under the service `hscaffold`.
 2. Given a stored token, when an adapter asks the store for it, then it reads back the same value on Windows, macOS and Linux.
 3. Given `hscaffold credentials show <name>`, when it runs, then it prints the token masked and the source it comes from, never in full.
 4. Given `hscaffold credentials remove <name>`, when it runs, then the entry is removed from the keyring and a second run does nothing ([REQ-T01-03](../../../03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)).

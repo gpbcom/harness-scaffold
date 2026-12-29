@@ -2,7 +2,7 @@
 
 # 📏 BR-F9-06 Each person keeps their own credentials and personal settings
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -20,7 +20,7 @@ A token in `harness.yaml` would give its owner's rights to everyone who clones. 
 | In CI, `HSCAFFOLD_GITHUB_TOKEN` is set | The variable wins over the keyring |
 | `harness.yaml` holds a field that looks like a token | Refused at load ([REQ-T08-03](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)) |
 | Ben sets `orchestrator.max-agents` to 2 in his personal settings | Applies on his machine only |
-| Ben sets `team.approvers.plan` in his personal settings | Refused: a shared key cannot be set personally (Proposed) |
+| Ben sets `team.approvers.plan` in his personal settings | Refused: a shared key cannot be set personally |
 | Two people use the same machine | Each has their own user account, keyring and personal file |
 
 ## 📍 Applies to
@@ -37,7 +37,7 @@ None. The global scope of an AI coding tool ([D24](../../../06-decisions/product
 
 ## 🎛️ Configurable
 
-No. Which keys a person may set in their personal file is a closed list, in [E-F9-05](../../../02-functional/f09-team-collaboration/data/e-f9-05-personal-settings.md) (Proposed).
+No. Which keys a person may set in their personal file is a closed list, in [E-F9-05](../../../02-functional/f09-team-collaboration/data/e-f9-05-personal-settings.md).
 
 ## ❓ Open questions
 

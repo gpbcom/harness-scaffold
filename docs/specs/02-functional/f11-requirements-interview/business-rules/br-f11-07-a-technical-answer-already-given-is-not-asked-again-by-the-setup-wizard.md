@@ -2,7 +2,7 @@
 
 # 📏 BR-F11-07 A technical answer already given is not asked again by the setup wizard
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## <a id="statement"></a>🗣️ Statement
 

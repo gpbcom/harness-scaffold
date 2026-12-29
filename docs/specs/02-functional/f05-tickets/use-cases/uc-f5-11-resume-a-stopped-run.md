@@ -2,7 +2,7 @@
 
 # 📝 UC-F5-11 Resume a stopped run
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -47,7 +47,7 @@ After every stop, kill, reboot or approved plan change.
 
 1. A hand-off patch was saved but not integrated: it is integrated first, if its base still applies, and otherwise its task is run again.
 2. The ticket is complete and committed: the run says the ticket is finished and does nothing ([UC-F5-08](../../../02-functional/f05-tickets/use-cases/uc-f5-08-finish-a-ticket-with-one-commit-and-its-pull-request.md)).
-3. The person changed a task's brief: the plan returns to awaiting approval and the person approves first ([UC-F5-03](../../../02-functional/f05-tickets/use-cases/uc-f5-03-approve-a-plan.md)).
+3. The person changed a task's brief: the plan returns to awaiting approval and the person approves first ([UC-F5-03](../../../02-functional/f05-tickets/use-cases/uc-f5-03-approve-a-plan.md)), then only the tasks whose material fields changed run again ([REQ-T06-30](../../../03-technical/t06-orchestrator/requirements/req-t06-30-only-a-material-change-of-an-approved-task-runs-it-again.md)).
 
 ## 🚨 Error flows
 

@@ -2,7 +2,7 @@
 
 # 🖥️ S-F2-01 Scan results
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 👤 Personas
 
@@ -14,7 +14,7 @@ Show what the scan found and what `hscaffold adopt` will read for rules, before 
 
 ## 📍 Entry points
 
-`hscaffold adopt` (the first screen) and `hscaffold adopt --scan-only` (Proposed flag, the only screen). Shown by [UC-F2-01](../../../02-functional/f02-project-adoption/use-cases/uc-f2-01-scan-an-existing-project.md).
+`hscaffold adopt` (the first screen) and `hscaffold adopt --scan-only` (the only screen). Shown by [UC-F2-01](../../../02-functional/f02-project-adoption/use-cases/uc-f2-01-scan-an-existing-project.md).
 
 ## 🖼️ Mock-up
 
@@ -50,13 +50,13 @@ Not read
 | Prompt or field | Kind | Default | Rule |
 | --- | --- | --- | --- |
 | Continue to the extraction | Yes or no | Yes | Only in interactive mode; `--scan-only` never asks |
-| Inference by an agent | Notice, with the tool named | On | Switched off by `rules.adoption.inference.enabled: false` (Proposed) |
+| Inference by an agent | Notice, with the tool named | On | Switched off by `rules.adoption.inference.enabled: false` |
 
 ## 🕹️ Actions
 
 - `Enter` or `y` continues to [UC-F2-02](../../../02-functional/f02-project-adoption/use-cases/uc-f2-02-extract-the-rules-of-the-ai-coding-tool-instructions.md).
 - `n` or `Esc` ends the run with exit code 0 and writes nothing.
-- `i` toggles the inference for this run (Proposed).
+- `i` toggles the inference for this run.
 - `q` quits.
 
 ## ♻️ States

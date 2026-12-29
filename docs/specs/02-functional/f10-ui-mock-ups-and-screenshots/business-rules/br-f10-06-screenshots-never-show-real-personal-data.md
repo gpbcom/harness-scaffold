@@ -2,7 +2,7 @@
 
 # 📏 BR-F10-06 Screenshots never show real personal data
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -17,7 +17,7 @@ Screenshots are committed, shared and published with the documentation. Real nam
 | Case | Result |
 | --- | --- |
 | A mock-up shows `alex@example.test` | Passes: a reserved domain |
-| A mock-up shows `jane.doe@acme-corp.com` | Fails: an address on a real domain (Proposed rule: only reserved domains `example.com`, `example.org`, `example.net`, `.test`, `.invalid`) |
+| A mock-up shows `jane.doe@acme-corp.com` | Fails: an address on a real domain (only reserved domains `example.com`, `example.org`, `example.net`, `.test`, `.invalid`) |
 | A capture account is declared `kind: test` | Accepted |
 | A capture account is declared `kind: real`, or has no kind | The run refuses to start and names the account |
 | A captured page holds an e-mail address on a real domain | The capture stops before saving, names the page and the text, and keeps no image of it |
@@ -29,11 +29,11 @@ Screenshots are committed, shared and published with the documentation. Real nam
 
 ## 🚧 Exceptions
 
-None. The scan of the visible text is a safety net, not a proof: it finds the patterns it knows (e-mail addresses, phone numbers, card numbers), and the accounts and data the project declares as test ones remain the project's responsibility (Proposed).
+None. The scan of the visible text is a safety net, not a proof: it finds the patterns it knows (e-mail addresses, phone numbers, card numbers), and the accounts and data the project declares as test ones remain the project's responsibility.
 
 ## 🎛️ Configurable
 
-A project may add patterns the scan refuses, and may list its own reserved test domains, in `gui.privacy` (Proposed). It cannot allow real data.
+A project may add patterns the scan refuses, and may list its own reserved test domains, in `gui.privacy`. It cannot allow real data.
 
 ## ❓ Open questions
 

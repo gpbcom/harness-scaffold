@@ -2,7 +2,7 @@
 
 # 📝 UC-F11-07 Interview the team of an existing project
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -37,16 +37,16 @@ Once at adoption, by one or several people ([D27](../../../06-decisions/product/
 ## 👣 Main flow
 
 1. The tool runs the adoption scan of [UC-F2-01](../../../02-functional/f02-project-adoption/use-cases/uc-f2-01-scan-an-existing-project.md), or reads its result if it is in the adoption report ([E-F2-03](../../../02-functional/f02-project-adoption/data/e-f2-03-adoption-report.md)). It changes no file.
-2. The tool maps each finding to a topic of the catalogue, with the topic's `harness.yaml` key where it has one: languages found to `languages`, the Git host to `git.host`, the AI tool files to `ai-tools`, the CI to its topic, the specifications folder to the specifications topic (Proposed mapping).
+2. The tool maps each finding to a topic of the catalogue, with the topic's `harness.yaml` key where it has one: languages found to `languages`, the Git host to `git.host`, the AI tool files to `ai-tools`, the CI to its topic, the specifications folder to the specifications topic.
 3. The tool writes each as a proposal with its source and marks it "(Proposed)" in the record ([BR-F11-03](../../../02-functional/f11-requirements-interview/business-rules/br-f11-03-only-the-person-answers-a-proposal-stays-a-proposal-until-chosen.md)).
 4. The tool shows the proposals topic by topic, and asks for each: confirm, change or reject. A proposal is shown first as the "(Proposed)" option of the question, then the other options, then a free answer ([BR-F11-04](../../../02-functional/f11-requirements-interview/business-rules/br-f11-04-one-question-at-a-time-with-its-options-and-the-recommended-one-first.md), [S-F11-01](../../../02-functional/f11-requirements-interview/screens/s-f11-01-interview-question.md)).
 5. A confirmed proposal becomes `answered`, given by the person who confirmed. A harness answer is then written to `harness.yaml` ([UC-F11-03](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-03-define-the-technical-requirements.md)).
-6. For the topics the scan did not answer, the tool asks the question as usual. For the functional topics it may propose from the README and the documents of the project, each with its source (Proposed).
+6. For the topics the scan did not answer, the tool asks the question as usual. For the functional topics it may propose from the README and the documents of the project, each with its source.
 7. The tool goes to the review ([UC-F11-05](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md)).
 
 ## 🛤️ Alternative flows
 
-- **4a. Several people.** Each answer records who gave it. A proposal confirmed by one person is not re-asked of the others, and a different answer from another person is shown for the team to settle (Proposed, [D27](../../../06-decisions/product/d27-several-people-work-with-the-tool.md)).
+- **4a. Several people.** Each answer records who gave it. A proposal confirmed by one person is not re-asked of the others, and a different answer from another person is shown for the team to settle ([D27](../../../06-decisions/product/d27-several-people-work-with-the-tool.md)).
 - **4b. The person rejects a proposal.** The topic becomes a normal question, and the rejected text is kept in its history.
 - **6a. The project has specifications already.** The tool proposes the functional answers from them, each with the page it comes from, and says the generation will not overwrite pages that exist ([UC-F4-04](../../../02-functional/f04-specifications/use-cases/uc-f4-04-generate-the-specifications-from-the-interview-record.md)).
 - **6b. The project is in no Git repository.** The Git host is proposed as `plain`.
@@ -69,8 +69,8 @@ Once at adoption, by one or several people ([D27](../../../06-decisions/product/
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold interview` and the skill, with the scan run first (Proposed). `hscaffold adopt --scan-only` is the command of [UC-F2-01](../../../02-functional/f02-project-adoption/use-cases/uc-f2-01-scan-an-existing-project.md).
-- `harness.yaml`: the keys confirmed, and `specs.interview.record` (Proposed).
+- `hscaffold interview` and the skill, with the scan run first. `hscaffold adopt --scan-only` is the command of [UC-F2-01](../../../02-functional/f02-project-adoption/use-cases/uc-f2-01-scan-an-existing-project.md).
+- `harness.yaml`: the keys confirmed, and `specs.interview.record`.
 
 ## 📁 Files written
 
@@ -152,7 +152,7 @@ sequenceDiagram
 ## 🎚️ Non-functional notes
 
 - The scan reads files only and makes no network call.
-- The scan of a repository of 100,000 files ends in under 30 seconds (Proposed).
+- The scan of a repository of 100,000 files ends in under 30 seconds.
 - No secret found by the scan is shown, proposed or written ([BR-F1-06](../../../02-functional/f01-project-setup/business-rules/br-f1-06-no-credential-is-ever-written-to-harness-yaml.md)).
 
 ## 📝 Related use cases

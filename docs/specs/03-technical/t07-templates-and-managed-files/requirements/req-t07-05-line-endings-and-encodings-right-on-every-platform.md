@@ -2,7 +2,7 @@
 
 # 📌 REQ-T07-05 Line endings and encodings right on every platform
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -20,7 +20,7 @@ A project is shared by people on three systems. Git may convert line endings on 
 4. Given a path in the manifest, when it is written, then it uses `/` on every system and is relative to the scope's root, and two paths that differ only in case are refused.
 5. Given a file mode, when a file is written on macOS or Linux, then its executable bit follows the template, and on Windows it is ignored without error.
 6. Given a text that is not valid UTF-8 in a template or an override, when it is read, then the error names the file ([REQ-T07-03](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-03-overrides-merged-at-every-generation.md)).
-7. Given a managed file is not text, when a template declares it, then the declaration is refused: managed files are text (Proposed).
+7. Given a managed file is not text, when a template declares it, then the declaration is refused: managed files are text.
 
 ## 📊 Measure
 

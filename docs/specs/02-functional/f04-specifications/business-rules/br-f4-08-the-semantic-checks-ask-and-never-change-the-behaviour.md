@@ -2,7 +2,7 @@
 
 # 📏 BR-F4-08 The semantic checks ask, and never change the behaviour
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -36,7 +36,7 @@ None. The structural checks of [UC-F4-03](../use-cases/uc-f4-03-check-the-specif
 
 ## 🎛️ Configurable
 
-A project may switch a semantic check off, or set its vague words, its length limit and its glossary (`specs.checks`, `specs.wording`, `specs.glossary`, Proposed). No setting makes a semantic check refuse, rewrite or change the exit code.
+A project may switch a semantic check off, or set its vague words, its length limit and its glossary (`specs.checks`, `specs.wording`, `specs.glossary`). No setting makes a semantic check refuse, rewrite or change the exit code.
 
 ## ❓ Open questions
 

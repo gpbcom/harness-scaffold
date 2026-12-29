@@ -2,7 +2,7 @@
 
 # 🔀 FL-F8-01 QA run of a release
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -79,7 +79,7 @@ sequenceDiagram
 
 1. The QA lead draws the personas from the specifications: [UC-F8-01](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-01-draw-the-personas-from-the-specifications.md).
 2. The engine compiles the scenarios of the release's delta from its manifest and the previous one: [UC-F8-02](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-02-plan-the-scenarios-of-a-release.md).
-3. The QA lead runs `hscaffold qa doctor` (Proposed) to prove the allowlist, the canary and the specification export ([BR-F8-04](../../../02-functional/f08-qa-persona-fleet/business-rules/br-f8-04-the-fleet-runs-isolated.md)).
+3. The QA lead runs `hscaffold qa doctor` to prove the allowlist, the canary and the specification export ([BR-F8-04](../../../02-functional/f08-qa-persona-fleet/business-rules/br-f8-04-the-fleet-runs-isolated.md)).
 4. The engine runs the fleet against the running product in its isolated runner: [UC-F8-03](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-03-run-the-fleet-against-a-test-environment.md).
 5. The engine judges the results with scripts and a separate triage: [UC-F8-04](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-04-judge-the-results-deterministically.md).
 6. The engine renders the run report ([S-F8-01](../../../02-functional/f08-qa-persona-fleet/screens/s-f8-01-qa-run-report.md)) and files each finding through the project-management adapter: [UC-F8-05](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-05-report-bugs-and-usability-issues.md).

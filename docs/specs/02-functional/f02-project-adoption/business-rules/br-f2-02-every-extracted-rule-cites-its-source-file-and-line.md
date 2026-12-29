@@ -2,7 +2,7 @@
 
 # 📏 BR-F2-02 Every extracted rule cites its source file and line
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -20,7 +20,7 @@ A maintainer must be able to check any proposed rule against the text it comes f
 | `pyproject.toml`, `line-length = 120` | `pyproject.toml:38` and the section `tool.ruff` |
 | A CI job | `.github/workflows/ci.yml:17-24` |
 | A CODEOWNERS entry | `CODEOWNERS:3` |
-| Branch protection read from the host | `github:branch-protection/main`, with the setting's name (no line exists) (Proposed form) |
+| Branch protection read from the host | `github:branch-protection/main`, with the setting's name (no line exists) |
 | An inferred convention | The files and lines that show it, at least one |
 | A file with a token in a value | Cites the file and line; the rule's statement and excerpt hold the key name, not the token |
 | A rule with no file | Refused: a test fails on it |

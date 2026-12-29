@@ -2,7 +2,7 @@
 
 # 📏 BR-F7-01 Every rule has an enforcer that is not only an agent's reading
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

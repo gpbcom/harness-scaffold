@@ -2,7 +2,7 @@
 
 # 🖥️ Terminal screens
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 One page per item.
 
@@ -10,8 +10,8 @@ One page per item.
 
 | | ID | Page | Status |
 |---|---|---|---|
-| 🖥️ | S-F9-01 | [Who works on what](s-f9-01-who-works-on-what.md) | 🔄 |
-| 🖥️ | S-F9-02 | [Claim conflict](s-f9-02-claim-conflict.md) | 🔄 |
+| 🖥️ | S-F9-01 | [Who works on what](s-f9-01-who-works-on-what.md) | ✅ |
+| 🖥️ | S-F9-02 | [Claim conflict](s-f9-02-claim-conflict.md) | ✅ |
 
 ---
 

@@ -2,7 +2,7 @@
 
 # 📝 UC-F11-09 Draft the data model from the personas and entities
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -18,7 +18,7 @@ A data model the person has read and approved, drafted from what they said, and 
 
 ## ⚡ Trigger
 
-The person confirms that the personas and the entities are complete ([BR-F11-09](../business-rules/br-f11-09-storage-is-asked-once-personas-and-entities-are-confirmed.md)), and chooses "Draft the data model" at the storage topics, or runs `hscaffold interview --topic TT-35` (Proposed option).
+The person confirms that the personas and the entities are complete ([BR-F11-09](../business-rules/br-f11-09-storage-is-asked-once-personas-and-entities-are-confirmed.md)), and chooses "Draft the data model" at the storage topics, or runs `hscaffold interview --topic TT-35`.
 
 ## ⏰ Frequency
 
@@ -69,7 +69,7 @@ Once per project, and again when the entities change ([UC-F11-06](uc-f11-06-revi
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold interview --topic TT-35` (Proposed option).
+- `hscaffold interview --topic TT-35`.
 
 ## 📁 Files written
 

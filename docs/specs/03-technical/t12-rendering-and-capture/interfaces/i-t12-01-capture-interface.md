@@ -2,7 +2,7 @@
 
 # 🔌 I-T12-01 Capture interface
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🧭 Purpose
 
@@ -10,7 +10,7 @@ The capture interface lets the engine turn a screen state into a screenshot with
 
 ## 🕹️ Operations
 
-Each implementation follows the lifecycle of AGENT.md (`initialize`, `run`, `close`, safe after a partial initialise). The operations below are the ones the engine calls (names Proposed).
+Each implementation follows the lifecycle of AGENT.md (`initialize`, `run`, `close`, safe after a partial initialise). The operations below are the ones the engine calls.
 
 | Operation | Inputs | Output | Errors |
 | --- | --- | --- | --- |
@@ -21,14 +21,14 @@ Each implementation follows the lifecycle of AGENT.md (`initialize`, `run`, `clo
 
 ## 🏷️ Data exchanged
 
-- **`CaptureRequest` (Proposed):** the interface (an [E-F10-01](../../../02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-01-graphical-interface.md)) with its kind and engine; the target (a file path, a base address, or a start command); the screen state ([E-F10-02](../../../02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-02-screen-state.md)) with the steps that reach it; the device (name, width, height, scale factor, mobile, touch); the theme; the locale; the clock; the output path; the time-out in seconds.
-- **`CaptureResult` (Proposed):** the output path; the size in pixels; the SHA-256 of the file; the name and version of the browser or engine; the operating system; the duration in milliseconds; the list of blocked network requests; the warnings (for example "no visible theme difference").
+- **`CaptureRequest`:** the interface (an [E-F10-01](../../../02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-01-graphical-interface.md)) with its kind and engine; the target (a file path, a base address, or a start command); the screen state ([E-F10-02](../../../02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-02-screen-state.md)) with the steps that reach it; the device (name, width, height, scale factor, mobile, touch); the theme; the locale; the clock; the output path; the time-out in seconds.
+- **`CaptureResult`:** the output path; the size in pixels; the SHA-256 of the file; the name and version of the browser or engine; the operating system; the duration in milliseconds; the list of blocked network requests; the warnings (for example "no visible theme difference").
 - The data in the image is fictional or test data only ([BR-F10-06](../../../02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-06-screenshots-never-show-real-personal-data.md)). The result is the content of a [E-F10-04](../../../02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-04-screenshot.md) screenshot record, with the digest of its sources added by the module, not by the implementation.
 - The settings come from the `gui` section of `harness.yaml` ([I-T01-02](../../../03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md)).
 
 ## 🚨 Errors
 
-Each error is a subclass of `SECaptureError` of the engine's `SE` family (names Proposed) and is reported with its cause and its action ([REQ-T09-06](../../../03-technical/t09-terminal-experience/requirements/req-t09-06-errors-that-say-what-to-do.md)).
+Each error is a subclass of `SECaptureError` of the engine's `SE` family and is reported with its cause and its action ([REQ-T09-06](../../../03-technical/t09-terminal-experience/requirements/req-t09-06-errors-that-say-what-to-do.md)).
 
 | Error | Raised when | The engine reports |
 | --- | --- | --- |
@@ -41,22 +41,22 @@ Each error is a subclass of `SECaptureError` of the engine's `SE` family (names 
 
 ## 🪛 Implementations
 
-- **`BrowserCapture` (first version):** a headless Chromium-family browser driven by Playwright (Proposed). It captures mock-up files, web interfaces and mobile interfaces by emulation ([REQ-T12-01](../../../03-technical/t12-rendering-and-capture/requirements/req-t12-01-mock-ups-rendered-by-a-headless-browser.md), [REQ-T12-02](../../../03-technical/t12-rendering-and-capture/requirements/req-t12-02-web-screenshots-at-each-device-size.md), [REQ-T12-03](../../../03-technical/t12-rendering-and-capture/requirements/req-t12-03-mobile-screenshots-by-emulation.md)), in each theme ([REQ-T12-05](../../../03-technical/t12-rendering-and-capture/requirements/req-t12-05-light-and-dark-themes.md)), with the stability rules ([REQ-T12-06](../../../03-technical/t12-rendering-and-capture/requirements/req-t12-06-stable-screenshots.md)), and drives a running application ([REQ-T12-07](../../../03-technical/t12-rendering-and-capture/requirements/req-t12-07-a-running-application-driven-to-each-screen-and-state.md)).
+- **`BrowserCapture` (first version):** a headless Chromium-family browser driven by Playwright. It captures mock-up files, web interfaces and mobile interfaces by emulation ([REQ-T12-01](../../../03-technical/t12-rendering-and-capture/requirements/req-t12-01-mock-ups-rendered-by-a-headless-browser.md), [REQ-T12-02](../../../03-technical/t12-rendering-and-capture/requirements/req-t12-02-web-screenshots-at-each-device-size.md), [REQ-T12-03](../../../03-technical/t12-rendering-and-capture/requirements/req-t12-03-mobile-screenshots-by-emulation.md)), in each theme ([REQ-T12-05](../../../03-technical/t12-rendering-and-capture/requirements/req-t12-05-light-and-dark-themes.md)), with the stability rules ([REQ-T12-06](../../../03-technical/t12-rendering-and-capture/requirements/req-t12-06-stable-screenshots.md)), and drives a running application ([REQ-T12-07](../../../03-technical/t12-rendering-and-capture/requirements/req-t12-07-a-running-application-driven-to-each-screen-and-state.md)).
 - **`ElectronCapture` and `TauriCapture` (first version):** desktop applications through their web engine ([REQ-T12-04](../../../03-technical/t12-rendering-and-capture/requirements/req-t12-04-desktop-screenshots.md)).
 - **Native capture adapters (later):** one per platform, once [Q13](../../../07-questions/q13-capture-of-native-desktop-applications.md) is answered.
-- **Registration:** a package declares an entry point in the group `hscaffold.capture` (Proposed) that names its class, and the registry finds it with no change to the engine ([I-T01-03](../../../03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md)). The engine picks the implementation whose `capabilities()` fit the interface, and reports an interface that none fits.
-- **Layout:** the capture classes sit in one folder of the specs module (Proposed: `src/hscaffold/module/spec/capture/`), one class per file, as the coding rules say ([REQ-T01-06](../../../03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md)).
+- **Registration:** a package declares an entry point in the group `hscaffold.captures` (Proposed, the registry kind `capture` of [REQ-T12-08](../requirements/req-t12-08-capture-is-pluggable.md)) that names its class, the project chooses it by `gui.capture.driver` (default `playwright`), and the registry finds it with no change to the engine ([I-T01-03](../../../03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md)). The engine picks the implementation whose `capabilities()` fit the interface, and reports an interface that none fits.
+- **Layout:** the capture interface and each first-party driver sit in the extension layer, as every registered kind does (Proposed: `src/hscaffold/extension/adapter/capture/` and `src/hscaffold/extension/adapter/capture/playwright/`, [REQ-T12-08](../requirements/req-t12-08-capture-is-pluggable.md)), one class per file, as the coding rules say ([REQ-T01-06](../../../03-technical/t01-engine-core/requirements/req-t01-06-the-engine-s-code-follows-simpleerp-s-agent-md.md)).
 
 ## 🔖 Versioning
 
 - The interface has a version number (Proposed: `CAPTURE_INTERFACE_VERSION`, an integer major and minor), which an implementation declares in its `capabilities()`.
 - Adding an optional field to `CaptureRequest` or `CaptureResult`, or an optional operation, is a minor change: an older implementation keeps working, and the engine does not send a field it does not declare.
 - Removing or renaming a field or an operation, or changing the meaning of one, is a major change: the engine refuses an implementation of another major version and names the version it needs, so that it does not load a broken one.
-- A change is announced in the changelog and in the technical documentation ([REQ-T11-04](../../../03-technical/t11-documentation/requirements/req-t11-04-technical-documentation.md)), and the contract tests of the old and the new version both run for one minor release (Proposed).
+- A change is announced in the changelog and in the technical documentation ([REQ-T11-04](../../../03-technical/t11-documentation/requirements/req-t11-04-technical-documentation.md)), and the contract tests of the old and the new version both run for one minor release.
 
 ## 🧪 Tests
 
-Every implementation passes the same contract tests, in `tests/contract/` (Proposed), on Windows, macOS and Linux where it applies:
+Every implementation passes the same contract tests, in `tests/contract/`, on Windows, macOS and Linux where it applies:
 
 1. `capabilities()` returns only values the engine knows, and an interface it does not list is refused with `SECaptureUnsupportedInterfaceError`.
 2. A capture of the sample page returns an image whose size equals the device's viewport times its scale factor.

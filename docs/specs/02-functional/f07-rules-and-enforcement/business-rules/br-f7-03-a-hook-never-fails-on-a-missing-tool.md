@@ -2,7 +2,7 @@
 
 # 📏 BR-F7-03 A hook never fails on a missing tool
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -35,7 +35,7 @@ None for the hooks. The done check, which is not a hook, does fail on a missing 
 
 ## 🎛️ Configurable
 
-No for the rule. The hooks themselves are switched on or off with `rules.hooks.format` and `rules.hooks.check` (Proposed).
+No for the rule. The hooks themselves are switched on or off with `rules.hooks.format` and `rules.hooks.check`.
 
 ## ❓ Open questions
 

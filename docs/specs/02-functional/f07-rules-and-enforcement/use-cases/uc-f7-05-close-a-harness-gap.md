@@ -2,7 +2,7 @@
 
 # 📝 UC-F7-05 Close a harness gap
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -41,7 +41,7 @@ A few times for each phase on a young harness, less as it matures.
 3. The fix is written until the test passes.
 4. The rule is written or changed: `hscaffold rule new` ([UC-F7-01](../../../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-01-write-a-rule-with-its-page-and-index-entry.md)) or an edit of its page and, when the change is one the statement says, of its statement.
 5. The enforcers are registered, the new test among them ([UC-F7-02](../../../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-02-name-the-enforcers-of-a-rule.md)).
-6. The person or the done check removes the fix in a scratch copy of the change and runs the test, to show it fails without it (Proposed).
+6. The person or the done check removes the fix in a scratch copy of the change and runs the test, to show it fails without it.
 7. `hscaffold rule check` and the pack's tests pass, and the byte budget holds ([UC-F7-07](../../../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-07-keep-what-every-session-loads-under-its-byte-budget.md)).
 8. The change is committed as one unit, and the rendered instruction files are written again ([BR-F7-04](../../../02-functional/f07-rules-and-enforcement/business-rules/br-f7-04-rules-are-rendered-for-each-ai-coding-tool.md)).
 
@@ -68,7 +68,7 @@ A few times for each phase on a young harness, less as it matures.
 
 ## 🎛️ Commands and configuration
 
-`hscaffold rule new`, `hscaffold rule enforce`, `hscaffold rule check` (Proposed), and the pack's test command. `harness.yaml`: `rules.budget` (see [UC-F7-07](../../../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-07-keep-what-every-session-loads-under-its-byte-budget.md)).
+`hscaffold rule new`, `hscaffold rule enforce`, `hscaffold rule check`, and the pack's test command. `harness.yaml`: `rules.budget` (see [UC-F7-07](../../../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-07-keep-what-every-session-loads-under-its-byte-budget.md)).
 
 ## 📁 Files written
 
@@ -80,7 +80,7 @@ The language pack (the test command and its formatter), the AI coding tool adapt
 
 ## 🤖 AI involvement
 
-An agent may find the gap's cause, write the failing test, the fix and the rule's draft. It never closes the gap without the failing test, never marks the rule enforced by reading, and leaves the rule for a person to confirm (Proposed).
+An agent may find the gap's cause, write the failing test, the fix and the rule's draft. It never closes the gap without the failing test, never marks the rule enforced by reading, and leaves the rule for a person to confirm.
 
 ## 🖥️ Terminal screens
 
@@ -149,7 +149,7 @@ sequenceDiagram
 
 ## ❓ Open questions
 
-None: the three things of a closed gap come from SimpleERP's TKT-22; the check that the test fails without the fix is Proposed.
+None: the three things of a closed gap come from SimpleERP's TKT-22.
 
 ---
 

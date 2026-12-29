@@ -2,7 +2,7 @@
 
 # 📏 BR-F7-06 Every rule proves itself on its examples
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

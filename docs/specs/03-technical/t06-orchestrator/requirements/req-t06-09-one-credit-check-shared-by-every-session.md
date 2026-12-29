@@ -2,7 +2,7 @@
 
 # 📌 REQ-T06-09 One credit check shared by every session
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -14,12 +14,12 @@ The orchestrator must keep, for each provider of the AI coding tools, one credit
 
 ## ☑️ Acceptance criteria
 
-1. Given `orchestrator.credit` in `harness.yaml`, per provider, with a budget of requests and of tokens per minute (Proposed keys and defaults), when an agent is ready, then it starts only when its share of the budget is free, and waits otherwise.
-2. Given two sessions of the AI coding tool, each running a ticket on the same machine, when both start agents, then both draw on the same budget, held in lock files that the system releases when a process dies (Proposed: under the user's folder, so that runs of several repositories share it).
-3. Given an agent meets a rate-limit answer (HTTP 429, or the tool's own message for it), when the orchestrator reads it, then no session starts a new agent for that provider until the delay the provider gives has passed, or a back-off that doubles from 30 seconds up to 10 minutes when it gives none (Proposed).
+1. Given `orchestrator.credit` in `harness.yaml`, per provider, with a budget of requests and of tokens per minute, when an agent is ready, then it starts only when its share of the budget is free, and waits otherwise.
+2. Given two sessions of the AI coding tool, each running a ticket on the same machine, when both start agents, then both draw on the same budget, held in lock files that the system releases when a process dies (under the user's folder, so that runs of several repositories share it).
+3. Given an agent meets a rate-limit answer (HTTP 429, or the tool's own message for it), when the orchestrator reads it, then no session starts a new agent for that provider until the delay the provider gives has passed, or a back-off that doubles from 30 seconds up to 10 minutes when it gives none.
 4. Given an agent that runs, when the budget is spent or a rate-limit answer is met by another agent, then the running agent is never stopped for it.
 5. Given an agent waits for credit, when the report is printed, then it shows it as waiting, the provider and why ([S-F5-01](../../../02-functional/f05-tickets/screens/s-f5-01-progress-report.md)).
-6. Given no `orchestrator.credit` key, when a run starts, then the check still holds the new agents after a rate-limit answer, and takes no budget before it (Proposed).
+6. Given no `orchestrator.credit` key, when a run starts, then the check still holds the new agents after a rate-limit answer, and takes no budget before it.
 
 ## 📊 Measure
 

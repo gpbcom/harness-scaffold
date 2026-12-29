@@ -2,7 +2,7 @@
 
 # 📌 REQ-T10-02 PyPI package
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -19,7 +19,7 @@ Teams that already have Python prefer a package they can pin and upgrade with th
 3. Given a Python version outside the supported ones, when the installer runs, then it refuses with the supported versions, and does not install a broken tool.
 4. Given the built files, when `twine check` runs, then it reports no problem.
 5. Given a third-party pack installed in the same tool environment (`uv tool install --with` or `pipx inject`), when the registry lists packs, then it finds it.
-6. Given the release pipeline, when it runs before a real release, then it publishes to the test index first (Proposed) and installs from there before it publishes to PyPI.
+6. Given the release pipeline, when it runs before a real release, then it publishes to the test index first and installs from there before it publishes to PyPI.
 7. Given a published version, when the pipeline runs again for the same tag, then it publishes nothing twice and reports that the version exists ([REQ-T01-03](../../../03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)).
 
 ## 📊 Measure

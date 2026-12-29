@@ -2,7 +2,7 @@
 
 # 📏 BR-F4-09 A quality requirement gives its measure and its target
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -32,7 +32,7 @@ A requirement that a test proves true or false (a count, an identity, a refusal)
 
 ## 🎛️ Configurable
 
-The quality words are the list `specs.wording` (Proposed). The check can be switched off in `specs.checks`.
+The quality words are the list `specs.wording`. The check can be switched off in `specs.checks`.
 
 ## ❓ Open questions
 

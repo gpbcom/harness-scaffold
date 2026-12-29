@@ -2,7 +2,7 @@
 
 # 📌 REQ-T06-06 Progress report every two minutes
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

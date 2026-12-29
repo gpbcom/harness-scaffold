@@ -2,7 +2,7 @@
 
 # 📜 D25 Specification templates adapted to a developer tool
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ decided by the owner on 2026-12-29
 
 ## 🗺️ Context
 
@@ -13,15 +13,15 @@ SimpleERP's templates are made for an ERP: notifications, audit events, permissi
 | Option | Trade-off |
 |---|---|
 | SimpleERP's templates unchanged | Identical format, but many sections empty or forced |
-| **SimpleERP's templates adapted (Proposed)** | Same kinds, IDs and rules; the use case gains commands, files written and adapters, the screen becomes a terminal screen, an interface template is added, the ERP-only kinds (list view, journey, component, country rule) are left out |
+| **SimpleERP's templates adapted** | Same kinds, IDs and rules; the use case gains commands, files written and adapters, the screen becomes a terminal screen, an interface template is added, the ERP-only kinds (list view, journey, component, country rule) are left out |
 
 ## 🔑 Choice
 
-Harness-Scaffold's specifications use SimpleERP's templates adapted to a developer tool (Proposed).
+Harness-Scaffold's specifications use SimpleERP's templates adapted to a developer tool.
 
 ## 🖋️ Decided by
 
-Proposed by Claude on 2026-12-03, waiting for the owner's confirmation.
+Proposed by Claude on 2026-12-03, confirmed by the owner on 2026-12-29.
 
 ## 🌱 Consequences
 

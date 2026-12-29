@@ -2,7 +2,7 @@
 
 # 📏 BR-F4-14 Two pages never describe one persona or one entity
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -18,8 +18,8 @@ The owner's request of 2026-12-22. The glossary check compares words ([BR-F4-10]
 | --- | --- |
 | Two persona pages whose names are the same once case, plural and punctuation are set aside | One question naming both pages |
 | An entity page whose name is a glossary alias of another entity ([E-F4-04](../data/e-f4-04-glossary-term.md)) | One question naming both pages |
-| Two entity pages that share most of their field names (Proposed: 80 %) | One question naming both pages and the shared fields |
-| Two persona pages cited by exactly the same use cases (Proposed) | One question naming both pages and the use cases |
+| Two entity pages that share most of their field names (80 %) | One question naming both pages and the shared fields |
+| Two persona pages cited by exactly the same use cases | One question naming both pages and the use cases |
 | An agent, when one is set up, reads the two pages and clears the pair | The pair is not asked about |
 | The answer "merge" | The edit is shown first and written only with the person's approval ([BR-F3-08](../../f03-harness-lifecycle/business-rules/br-f3-08-nothing-is-written-without-the-person-s-approval.md)); the ID of the page merged away is never reused ([BR-F4-02](br-f4-02-ids-never-change-and-are-never-reused.md)) |
 | The answer "they differ" | Recorded, and the pair is not asked about again until one of the two pages changes |
@@ -36,7 +36,7 @@ A persona and an entity may share a name (a "Customer" persona and a "Customer" 
 
 ## 🎛️ Configurable
 
-The share of fields that marks two entities (Proposed: 80 %) is data, set in `specs.duplicates` (Proposed). The check can be switched off in `specs.checks` (Proposed). Switched on, it asks first and refuses the change while the answer is not clear, an exception to [BR-F4-08](br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md) decided by the owner ([D58](../../../06-decisions/product/d58-an-unclear-persona-or-entity-refuses-the-change.md)). An agent may clear a candidate pair, but never picks an option.
+The share of fields that marks two entities (80 %) is data, set in `specs.duplicates`. The check can be switched off in `specs.checks`. Switched on, it asks first and refuses the change while the answer is not clear, an exception to [BR-F4-08](br-f4-08-the-semantic-checks-ask-and-never-change-the-behaviour.md) decided by the owner ([D58](../../../06-decisions/product/d58-an-unclear-persona-or-entity-refuses-the-change.md)). An agent may clear a candidate pair, but never picks an option.
 
 ## ❓ Open questions
 

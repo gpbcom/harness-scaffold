@@ -2,7 +2,7 @@
 
 # 🎚️ Non-functional requirements
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 The qualities every capability must have. One page per topic, each with its numbered requirements.
 
@@ -10,14 +10,14 @@ The qualities every capability must have. One page per topic, each with its numb
 
 | | ID | Page | Status |
 |---|---|---|---|
-| 💻 |  | [Platforms](platforms.md) | 🔄 |
-| 🔁 |  | [Reliability and repeatability](reliability-and-repeatability.md) | 🔄 |
-| 🔐 |  | [Security](security.md) | 🔄 |
-| 🕶️ |  | [Privacy](privacy.md) | 🔄 |
-| ♿ |  | [Accessibility](accessibility.md) | 🔄 |
-| ⏱️ |  | [Performance](performance.md) | 🔄 |
-| 🧹 |  | [Maintainability](maintainability.md) | 🔄 |
-| 📜 |  | [Licences of dependencies](licences-of-dependencies.md) | 🔄 |
+| 💻 |  | [Platforms](platforms.md) | ✅ |
+| 🔁 |  | [Reliability and repeatability](reliability-and-repeatability.md) | ✅ |
+| 🔐 |  | [Security](security.md) | ✅ |
+| 🕶️ |  | [Privacy](privacy.md) | ✅ |
+| ♿ |  | [Accessibility](accessibility.md) | ✅ |
+| ⏱️ |  | [Performance](performance.md) | ✅ |
+| 🧹 |  | [Maintainability](maintainability.md) | ✅ |
+| 📜 |  | [Licences of dependencies](licences-of-dependencies.md) | ✅ |
 
 ---
 

@@ -2,7 +2,7 @@
 
 # 📝 UC-F7-04 Format and check edited files through hooks
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -27,7 +27,7 @@ The format hook runs after every edit, so tens of times for each ticket task. Th
 ## 🛫 Preconditions
 
 - The hooks are installed for the chosen AI coding tool, at the scope the adapter supports ([UC-F3-03](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-03-install-the-ai-coding-tool-files-at-project-or-global-scope.md)), by `hscaffold init` or `upgrade`.
-- `rules.hooks.format` and `rules.hooks.check` are `true` (Proposed keys; default `true`).
+- `rules.hooks.format` and `rules.hooks.check` are `true` (default `true`).
 
 ## 🛬 Postconditions
 
@@ -72,8 +72,8 @@ None: a hook reads the pack's formatter and check lists and writes no entity of 
 ## 🎛️ Commands and configuration
 
 - `hscaffold hook format` and `hscaffold hook check` (Proposed names, [Q10](../../../07-questions/q10-hooks-on-windows.md)).
-- `harness.yaml`: `rules.hooks.format`, `rules.hooks.check`, `rules.hooks.max-fix-rounds` (Proposed).
-- Each pack's formatter list and layer-check list, as pack data (Proposed): name, a pattern on the path, the command with `{file}` or `{files}`, the files it needs.
+- `harness.yaml`: `rules.hooks.format`, `rules.hooks.check`, `rules.hooks.max-fix-rounds`.
+- Each pack's formatter list and layer-check list, as pack data: name, a pattern on the path, the command with `{file}` or `{files}`, the files it needs.
 
 ## 📁 Files written
 
@@ -85,7 +85,7 @@ The AI coding tool adapters write the hook entries and decode each tool's event.
 
 ## 🤖 AI involvement
 
-Agents trigger the hooks by editing, and read the failures the check hook returns. They never edit the hook settings, never disable a hook and never bypass one: the guard of the engine refuses it (Proposed).
+Agents trigger the hooks by editing, and read the failures the check hook returns. They never edit the hook settings, never disable a hook and never bypass one: the guard of the engine refuses it.
 
 ## 🖥️ Terminal screens
 
@@ -149,10 +149,11 @@ sequenceDiagram
 5. Given a worker whose change fails the lint check, when it stops, then the failures go back to the agent, and after two rounds the worker is let go.
 6. Given the hooks run through the frozen binary, when an agent edits a file on Windows, macOS and Linux, then the same hook behaves the same, without a shell script.
 7. Given a tool whose adapter has no stop event, when the harness is installed, then the install reports that the check hook is not installed for that tool.
+8. Given a worker whose own changed files pass the check, with a failure only in another task's or another open ticket's files, when it stops, then it is let go and the failure is left to the done check ([D63](../../../06-decisions/technical/d63-the-bootstrap-harness-s-improvements-become-the-engine-s.md)).
 
 ## 🎚️ Non-functional notes
 
-- The format hook adds under 2 seconds for a typical file (Proposed); its timeout is 120 seconds and the check hook's 1,800 seconds, as in SimpleERP's settings (Proposed as defaults).
+- The format hook adds under 2 seconds for a typical file; its timeout is 120 seconds and the check hook's 1,800 seconds, as in SimpleERP's settings.
 - Hooks never print secrets, and make no network call.
 - Windows: the hook runs through the `hscaffold` binary, never a shell script ([Q10](../../../07-questions/q10-hooks-on-windows.md)).
 

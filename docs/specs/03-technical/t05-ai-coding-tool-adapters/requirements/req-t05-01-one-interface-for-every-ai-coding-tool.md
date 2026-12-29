@@ -2,7 +2,7 @@
 
 # 📌 REQ-T05-01 One interface for every AI coding tool
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

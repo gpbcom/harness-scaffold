@@ -2,7 +2,7 @@
 
 # 📏 BR-F11-04 One question at a time, with its options and the recommended one first
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -17,11 +17,11 @@ This is how the founding interview of Harness-Scaffold was run: with the AskUser
 | Case | Passes | Result |
 | --- | --- | --- |
 | One question, three options, the first "(Recommended)", plus a free answer | Yes | Shown as is |
-| One question, one option | No | At least two options, or an open question with a free answer only (Proposed) |
+| One question, one option | No | At least two options, or an open question with a free answer only |
 | One question, six options | No | Cut to four, or split into two questions |
-| Two independent questions (the Git host and the licence) in one screen | Yes | Grouped, at most four (Proposed) |
+| Two independent questions (the Git host and the licence) in one screen | Yes | Grouped, at most four |
 | A question whose options depend on the answer to another, in one screen | No | Asked one after the other |
-| A tool with no structured questions | Yes | The same options, numbered in plain text, "0" or typing for a free answer (Proposed) |
+| A tool with no structured questions | Yes | The same options, numbered in plain text, "0" or typing for a free answer |
 | The recommended option is not first | No | Reordered |
 
 ## 📍 Applies to

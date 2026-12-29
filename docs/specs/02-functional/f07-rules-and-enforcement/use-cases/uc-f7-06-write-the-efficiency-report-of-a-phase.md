@@ -2,7 +2,7 @@
 
 # 📝 UC-F7-06 Write the efficiency report of a phase
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -18,7 +18,7 @@ The team knows what the harness cost during the phase and what to change before 
 
 ## ⚡ Trigger
 
-A phase is done: every ticket of the phase in the ticket graph is done ([UC-F5-09](../../../02-functional/f05-tickets/use-cases/uc-f5-09-plan-and-run-a-group-of-tickets.md)). The group run starts the analysis, or the person runs `hscaffold rule efficiency collect --phase <P>` (Proposed name). The start rule refuses the tickets of the next phase until the report is valid ([BR-F5-08](../../../02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md)). At the same moment, and apart from this report, the engine draws every code graph of the project once and publishes them as a change of their own ([D57](../../../06-decisions/product/d57-code-graphs-are-drawn-only-when-a-phase-ends.md)).
+A phase is done: every ticket of the phase in the ticket graph is done ([UC-F5-09](../../../02-functional/f05-tickets/use-cases/uc-f5-09-plan-and-run-a-group-of-tickets.md)). The group run starts the analysis, or the person runs `hscaffold rule efficiency collect --phase <P>`. The start rule refuses the tickets of the next phase until the report is valid ([BR-F5-08](../../../02-functional/f05-tickets/business-rules/br-f5-08-the-start-rule.md)). At the same moment, and apart from this report, the engine draws every code graph of the project once and publishes them as a change of their own ([D57](../../../06-decisions/product/d57-code-graphs-are-drawn-only-when-a-phase-ends.md)).
 
 ## ⏰ Frequency
 
@@ -32,7 +32,7 @@ Once for each finished phase.
 
 ## 🛬 Postconditions
 
-- **Succeeded:** `<rules.efficiency.dir>/EFFICIENCY-P<n>.md` (Proposed path) exists, passes `hscaffold rule efficiency check`, and is published like any harness change.
+- **Succeeded:** `<rules.efficiency.dir>/EFFICIENCY-P<n>.md` exists, passes `hscaffold rule efficiency check`, and is published like any harness change.
 - **Failed:** no report is written, and the start rule keeps holding the next phase.
 
 ## 👣 Main flow
@@ -68,12 +68,12 @@ Once for each finished phase.
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold rule efficiency collect --phase <P> [--json]`, `hscaffold rule efficiency check --phase <P>` (Proposed).
-- `harness.yaml`: `rules.efficiency.dir`, `rules.efficiency.required-before-next-phase` (Proposed, default `true`).
+- `hscaffold rule efficiency collect --phase <P> [--json]`, `hscaffold rule efficiency check --phase <P>`.
+- `harness.yaml`: `rules.efficiency.dir`, `rules.efficiency.required-before-next-phase` (default `true`).
 
 ## 📁 Files written
 
-The report, and the coordinator's work file of the phase, when the AI tool's transcripts are available on the machine (Proposed). Nothing else.
+The report, and the coordinator's work file of the phase, when the AI tool's transcripts are available on the machine. Nothing else.
 
 ## 🪛 Adapters involved
 
@@ -139,7 +139,7 @@ sequenceDiagram
 
 ## 🎚️ Non-functional notes
 
-- The collection reads files and the host's API, never writes to the host, and finishes in under 5 minutes for a phase of 30 tickets (Proposed).
+- The collection reads files and the host's API, never writes to the host, and finishes in under 5 minutes for a phase of 30 tickets.
 - Credentials for the host come from the keyring or the environment ([D19](../../../06-decisions/technical/d19-os-keyring-and-environment-variables.md)).
 - The report holds no secret and no prompt text.
 

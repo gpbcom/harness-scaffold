@@ -2,7 +2,7 @@
 
 # 📝 UC-F7-02 Name the enforcers of a rule
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -18,7 +18,7 @@ Every rule has a registry entry whose enforcers exist, so that a rule is never a
 
 ## ⚡ Trigger
 
-The person runs `hscaffold rule enforce <id> --kind <kind> --path <path> --what "<text>"` (Proposed name), edits the registry file, or an agent adds the enforcer while closing a gap ([UC-F7-05](../../../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-05-close-a-harness-gap.md)).
+The person runs `hscaffold rule enforce <id> --kind <kind> --path <path> --what "<text>"`, edits the registry file, or an agent adds the enforcer while closing a gap ([UC-F7-05](../../../02-functional/f07-rules-and-enforcement/use-cases/uc-f7-05-close-a-harness-gap.md)).
 
 ## ⏰ Frequency
 
@@ -31,7 +31,7 @@ Once for each rule, and again each time an enforcer is added, moved or removed. 
 
 ## 🛬 Postconditions
 
-- **Succeeded:** the registry (`rules.registry-path`, Proposed key, default a JSON file beside the index as SimpleERP's `enforcement.json`) lists the enforcer under the rule's ID, and `hscaffold rule check` passes for the rule.
+- **Succeeded:** the registry (`rules.registry-path`, default a JSON file beside the index as SimpleERP's `enforcement.json`) lists the enforcer under the rule's ID, and `hscaffold rule check` passes for the rule.
 - **Failed:** the registry is unchanged, and the check names the rule and the reason.
 
 ## 👣 Main flow
@@ -67,9 +67,9 @@ Once for each rule, and again each time an enforcer is added, moved or removed. 
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold rule enforce <id> --kind <kind> --path <path> --what "<text>" [--remove <path>]` (Proposed).
+- `hscaffold rule enforce <id> --kind <kind> --path <path> --what "<text>" [--remove <path>]`.
 - `hscaffold rule check` ([S-F7-01](../../../02-functional/f07-rules-and-enforcement/screens/s-f7-01-rules-check-report.md)).
-- `harness.yaml`: `rules.registry-path` (Proposed).
+- `harness.yaml`: `rules.registry-path`.
 
 ## 📁 Files written
 
@@ -136,7 +136,7 @@ sequenceDiagram
 
 - The registry is a plain file in the repository, so a review sees every change to it.
 - The check reads files only and runs no enforcer; a path is not run, only found.
-- It stays fast: a project of 200 rules is checked in under 2 seconds (Proposed).
+- It stays fast: a project of 200 rules is checked in under 2 seconds.
 
 ## 📝 Related use cases
 
@@ -144,7 +144,7 @@ Before: [UC-F7-01](../../../02-functional/f07-rules-and-enforcement/use-cases/uc
 
 ## ❓ Open questions
 
-None: the six kinds and the "not only an agent's reading" rule come from SimpleERP's TKT-22; the subcommand and the registry file names are Proposed in T3.01.
+None: the six kinds and the "not only an agent's reading" rule come from SimpleERP's TKT-22.
 
 ---
 

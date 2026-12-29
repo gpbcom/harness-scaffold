@@ -2,11 +2,11 @@
 
 # 📏 BR-F4-11 In-place editing stays the default
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
-A project edits its specification pages in place unless it sets `specs.change-format: delta` (Proposed). The delta commands do nothing, and ask nothing, in a project that did not choose them.
+A project edits its specification pages in place unless it sets `specs.change-format: delta`. The delta commands do nothing, and ask nothing, in a project that did not choose them.
 
 ## 💭 Why
 
@@ -31,7 +31,7 @@ None.
 
 ## 🎛️ Configurable
 
-Yes: `specs.change-format` (Proposed), default `in-place`.
+Yes: `specs.change-format`, default `in-place`.
 
 ## ❓ Open questions
 

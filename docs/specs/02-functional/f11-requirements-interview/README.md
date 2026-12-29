@@ -2,7 +2,7 @@
 
 # 🧩 F11 Requirements interview
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 Phase: P2 and P5 of the [roadmap](../../00-vision/roadmap/README.md).
 
@@ -12,7 +12,7 @@ A skill the tool ships for each AI coding tool interviews the person, one questi
 
 ## 🧺 Scope
 
-- **The skill:** `interview`, rendered for each AI coding tool of the project at its scope, started from the tool (`/interview` in Claude Code) or by `hscaffold interview` (Proposed names), on an empty project or an existing one.
+- **The skill:** `interview`, rendered for each AI coding tool of the project at its scope, started from the tool (`/interview` in Claude Code) or by `hscaffold interview`, on an empty project or an existing one.
 - **The question catalogue:** the functional part and the technical part, one topic per section, each topic with its questions, its proposed options and the `harness.yaml` key its answer sets, if any ([question catalogue](question-catalogue.md)). A language pack adds the options of its language.
 - **The technical coverage:** every technical topic of SimpleERP's specifications, design pages, coding rules and harness maps to a topic of the catalogue, a mapping the tool's tests keep ([technical coverage](technical-coverage.md)).
 - **The interview record:** `INTERVIEW.md`, one section per topic with the person's answers, the decisions, the proposals still to confirm and the topics left open; paused and resumed; reviewed and confirmed before anything is generated from it.
@@ -44,13 +44,13 @@ A skill the tool ships for each AI coding tool interviews the person, one questi
 
 | | ID | Page | Status |
 |---|---|---|---|
-| 📝 |  | [Use cases](use-cases/README.md) | 🔄 |
-| 🔀 |  | [Flows](flows/README.md) | 🔄 |
-| 📏 |  | [Business rules](business-rules/README.md) | 🔄 |
-| 🗃️ |  | [Data](data/README.md) | 🔄 |
-| 🖥️ |  | [Terminal screens](screens/README.md) | 🔄 |
-| 📋 |  | [Question catalogue](question-catalogue.md) | 🔄 |
-| 🧭 |  | [Technical coverage of SimpleERP](technical-coverage.md) | 🔄 |
+| 📝 |  | [Use cases](use-cases/README.md) | ✅ |
+| 🔀 |  | [Flows](flows/README.md) | ✅ |
+| 📏 |  | [Business rules](business-rules/README.md) | ✅ |
+| 🗃️ |  | [Data](data/README.md) | ✅ |
+| 🖥️ |  | [Terminal screens](screens/README.md) | ✅ |
+| 📋 |  | [Question catalogue](question-catalogue.md) | ✅ |
+| 🧭 |  | [Technical coverage of SimpleERP](technical-coverage.md) | ✅ |
 
 ---
 

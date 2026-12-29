@@ -2,7 +2,7 @@
 
 # 📌 REQ-T06-05 Journal and resume
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -14,7 +14,7 @@ A run lasts minutes to hours and may be stopped by the person, a crash or a limi
 
 ## ☑️ Acceptance criteria
 
-1. Given a run, when each task starts, hands off and is integrated, then its state, its timestamps in UTC and its hand-off are written to `.git/hscaffold/<ID>/state.json` (Proposed, [E-F5-03](../../../02-functional/f05-tickets/data/e-f5-03-run-journal.md)), atomically.
+1. Given a run, when each task starts, hands off and is integrated, then its state, its timestamps in UTC and its hand-off are written to `.git/hscaffold/<ID>/state.json` ([E-F5-03](../../../02-functional/f05-tickets/data/e-f5-03-run-journal.md)), atomically.
 2. Given a run killed in wave 2, when the same command runs again, then wave 1 is not redone and the result equals that of an uninterrupted run.
 3. Given a run that is finished, when the same command runs again, then nothing is done twice ([REQ-T01-03](../../../03-technical/t01-engine-core/requirements/req-t01-03-every-command-can-run-again-and-does-nothing-twice.md)).
 4. Given the approved plan changed since the journal was written, when a run starts, then it is refused until the person approves the plan again.

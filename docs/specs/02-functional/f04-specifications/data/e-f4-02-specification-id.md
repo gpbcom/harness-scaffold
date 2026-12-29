@@ -2,7 +2,7 @@
 
 # 🗃️ E-F4-02 Specification ID
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🧭 Purpose
 
@@ -28,7 +28,7 @@ Allocated at page creation under a lock ([UC-F4-02](../../../02-functional/f04-s
 
 ## 📍 Where it is stored
 
-In the file name and the title of its page, and in the Contents of its folder. A record of retired IDs, if the ticket T3.06 adds one, sits beside the folder README (Proposed).
+In the file name and the title of its page, and in the Contents of its folder. A record of retired IDs, if the ticket T3.06 adds one, sits beside the folder README.
 
 ## 🛂 Format and validation
 

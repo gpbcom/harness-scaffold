@@ -2,7 +2,7 @@
 
 # 📏 BR-F2-01 Adoption changes no existing file without a backup and a confirmation
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -21,8 +21,8 @@ An existing project holds the team's work: its own `CLAUDE.md`, CI and hooks. Lo
 | The maintainer refuses the preview | Nothing is written, no backup is made |
 | The backup copy differs from the original (hash) | No file is replaced; the error names the file |
 | `hscaffold adopt` runs a second time on an adopted project | Every file matches its manifest entry, so no file is replaced and no backup is made |
-| No TTY and no `--yes` (Proposed flag) | The preview is printed and nothing is written |
-| A scan, an extraction or a review | They write only under `.hscaffold/adoption/` (Proposed), never an existing project file |
+| No TTY and no `--yes` | The preview is printed and nothing is written |
+| A scan, an extraction or a review | They write only under `.hscaffold/adoption/`, never an existing project file |
 
 ## 📍 Applies to
 
@@ -30,11 +30,11 @@ An existing project holds the team's work: its own `CLAUDE.md`, CI and hooks. Lo
 
 ## 🚧 Exceptions
 
-None for the backup. The confirmation may be given non-interactively with `--yes` (Proposed) by a person who wrote the command, never by an agent ([REQ-T08-04](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)).
+None for the backup. The confirmation may be given non-interactively with `--yes` by a person who wrote the command, never by an agent ([REQ-T08-04](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md)).
 
 ## 🎛️ Configurable
 
-The backup folder may be moved with a key under `rules.adoption` (Proposed). The backup and the confirmation cannot be switched off.
+The backup folder may be moved with a key under `rules.adoption`. The backup and the confirmation cannot be switched off.
 
 ## ❓ Open questions
 

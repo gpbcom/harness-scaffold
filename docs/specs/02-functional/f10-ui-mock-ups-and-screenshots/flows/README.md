@@ -2,7 +2,7 @@
 
 # 🔀 Flows
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 One page per item.
 
@@ -10,8 +10,8 @@ One page per item.
 
 | | ID | Page | Status |
 |---|---|---|---|
-| 🔀 | FL-F10-01 | [From specifications to screenshots](fl-f10-01-from-specifications-to-screenshots.md) | 🔄 |
-| 🔀 | FL-F10-02 | [From an existing application to screen specifications](fl-f10-02-from-an-existing-application-to-screen-specifications.md) | 🔄 |
+| 🔀 | FL-F10-01 | [From specifications to screenshots](fl-f10-01-from-specifications-to-screenshots.md) | ✅ |
+| 🔀 | FL-F10-02 | [From an existing application to screen specifications](fl-f10-02-from-an-existing-application-to-screen-specifications.md) | ✅ |
 
 ---
 

@@ -2,7 +2,7 @@
 
 # 🛣️ P8: QA persona fleet
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 > [!NOTE]
 > P8 builds the QA persona fleet of [F8](../../../02-functional/f08-qa-persona-fleet/README.md) as a generic module of Harness-Scaffold, designed from SimpleERP's `qa/docs/SIMPLEERP-QA-FLEET.md` and made product-neutral: the contracts, the personas and scenarios drawn from any project's specifications, an isolated black-box runner, deterministic verdicts, and bugs filed through the project-management adapter.
@@ -60,22 +60,22 @@ A sprint groups tickets for reading, with no fixed length or dates. A ticket sta
 
 | Ticket | Delivers | Where | Done when |
 | --- | --- | --- | --- |
-| T8.01 Fleet contracts | The contracts of the fleet as JSON Schema files, examples and models, generalised from the seven of SimpleERP's design (finding, scenario, persona dossier, release manifest, release event, release verdict, feature request): E-F8-01 to E-F8-04 plus the release manifest, the event and the verdict. The release manifest lists the specification IDs a build delivers. Every example validates against its schema and loads into its model. The test-environment contract the product may expose (reset, snapshots, clock, manifest, job control) is a documented interface, optional per project (Proposed). | `src/hscaffold/module/qa/contract/`, `src/hscaffold/model/qa/`, `tests/contract/qa/` | `pytest tests/contract` validates every example against its schema and loads it into its model, on the three systems. A file that breaks a schema fails the test. The models follow the six model tests of `AGENT.md` ([D21](../../../06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md)). |
-| T8.02 Personas from the specifications | A persona inventory drawn from the specifications by a read-only agent started through the AI coding tool adapter: each persona with the specification items it uses, as E-F8-01 ([UC-F8-01](../../../02-functional/f08-qa-persona-fleet/README.md), [U06](../../../01-users/personas/u06-qa-lead.md)). A persona with no specification reference is refused. Web research on how such people work is left out of P8 (Proposed). | `src/hscaffold/module/qa/persona/`, `src/hscaffold/command/qa/personas.py`, `tests/module/qa/persona/` | On a sample project's `docs/specs/`, `hscaffold qa personas` (a command name proposed here) writes personas that each cite existing specification IDs. A persona citing an ID that does not exist is refused by the model. |
+| T8.01 Fleet contracts | The contracts of the fleet as JSON Schema files, examples and models, generalised from the seven of SimpleERP's design (finding, scenario, persona dossier, release manifest, release event, release verdict, feature request): E-F8-01 to E-F8-04 plus the release manifest, the event and the verdict. The release manifest lists the specification IDs a build delivers. Every example validates against its schema and loads into its model. The test-environment contract the product may expose (reset, snapshots, clock, manifest, job control) is a documented interface, optional per project. | `src/hscaffold/module/qa/contract/`, `src/hscaffold/model/qa/`, `tests/contract/qa/` | `pytest tests/contract` validates every example against its schema and loads it into its model, on the three systems. A file that breaks a schema fails the test. The models follow the six model tests of `AGENT.md` ([D21](../../../06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md)). |
+| T8.02 Personas from the specifications | A persona inventory drawn from the specifications by a read-only agent started through the AI coding tool adapter: each persona with the specification items it uses, as E-F8-01 ([UC-F8-01](../../../02-functional/f08-qa-persona-fleet/README.md), [U06](../../../01-users/personas/u06-qa-lead.md)). A persona with no specification reference is refused. Web research on how such people work is left out of P8. | `src/hscaffold/module/qa/persona/`, `src/hscaffold/command/qa/personas.py`, `tests/module/qa/persona/` | On a sample project's `docs/specs/`, `hscaffold qa personas` (a command name proposed here) writes personas that each cite existing specification IDs. A persona citing an ID that does not exist is refused by the model. |
 | T8.03 Scenarios of a release | The scenario compiler: from a release manifest and the previous one, the delta of delivered items, then one scenario per rule the specifications state, positive and negative where a rule forbids, each citing its specification ([UC-F8-02](../../../02-functional/f08-qa-persona-fleet/README.md), [BR-F8-03](../../../02-functional/f08-qa-persona-fleet/README.md)). An item the manifest does not list is "not yet delivered". An ambiguous specification is recorded as a finding of kind ambiguity, never guessed ([BR-F4-04](../../../02-functional/f04-specifications/README.md)). | `src/hscaffold/module/qa/scenario/`, `tests/module/qa/scenario/` | For two sample manifests, the scenarios cover exactly the delta. A scenario without a specification reference is refused. Running the compiler twice on the same inputs gives byte-identical scenarios. |
-| T8.04 Isolated runner | The runner that executes a release's scenarios in isolation ([UC-F8-03](../../../02-functional/f08-qa-persona-fleet/README.md), [BR-F8-01](../../../02-functional/f08-qa-persona-fleet/README.md), [BR-F8-04](../../../02-functional/f08-qa-persona-fleet/README.md)): an ephemeral, non-root container, the specifications handed in as a read-only export checked by checksum, the product known only by its image digest and its public address, an egress allowlist, a canary file in the code that no output may contain, and deny rules for the AI coding tool. A run is identified by the hash of its inputs, so the same inputs make the same run and a second delivery of one event does nothing. The runner image and the allowlist file live beside the module (Proposed). When the product has no test-environment contract, the run is labelled degraded and cannot pass. | `src/hscaffold/module/qa/runner/`, `src/hscaffold/command/qa/doctor.py`, `tests/e2e/qa/runner/` | `hscaffold qa doctor` (command name proposed here) proves one allowed host reachable and one other host refused, and a planted canary in a sample code folder is found in no output. A sample specification bundle that holds a source-code file is refused. The same event delivered twice produces one run. |
+| T8.04 Isolated runner | The runner that executes a release's scenarios in isolation ([UC-F8-03](../../../02-functional/f08-qa-persona-fleet/README.md), [BR-F8-01](../../../02-functional/f08-qa-persona-fleet/README.md), [BR-F8-04](../../../02-functional/f08-qa-persona-fleet/README.md)): an ephemeral, non-root container, the specifications handed in as a read-only export checked by checksum, the product known only by its image digest and its public address, an egress allowlist, a canary file in the code that no output may contain, and deny rules for the AI coding tool. A run is identified by the hash of its inputs, so the same inputs make the same run and a second delivery of one event does nothing. The runner image and the allowlist file live beside the module. When the product has no test-environment contract, the run is labelled degraded and cannot pass. | `src/hscaffold/module/qa/runner/`, `src/hscaffold/command/qa/doctor.py`, `tests/e2e/qa/runner/` | `hscaffold qa doctor` (command name proposed here) proves one allowed host reachable and one other host refused, and a planted canary in a sample code folder is found in no output. A sample specification bundle that holds a source-code file is refused. The same event delivered twice produces one run. |
 
 ### <a id="s22"></a>S22: verdicts, reports and replay
 
 | Ticket | Delivers | Where | Done when |
 | --- | --- | --- | --- |
 | T8.05 Deterministic verdicts | The script runner and the triage rules: pass or fail comes from scripts run on a fresh restore of the test environment, a failure is re-run before it counts, and a finding an agent made becomes a bug only once a script reproduces it ([UC-F8-04](../../../02-functional/f08-qa-persona-fleet/README.md), [BR-F8-02](../../../02-functional/f08-qa-persona-fleet/README.md)). A separate triage step, never the agent that ran the test, classifies each failure as bug, usability issue, ambiguity, test defect or not yet delivered, and a bug without a specification citation is refused. The per-persona and release verdicts follow the design's rules: usable, usable with workarounds, not usable, not applicable, and pass, pass with findings, blocked, aborted (E-F8-03). | `src/hscaffold/module/qa/verdict/`, `tests/module/qa/verdict/` | Labelled sample failures are classified as the design's decision tree says. The same inputs give the same verdicts on two runs. A finding from an agent with no reproducing script is a usability candidate, never a bug. A bug with no specification line is refused. |
-| T8.06 Reports and bugs filed through the project-management adapter | The run report (S-F8-01) with its counts, coverage, findings and cost by stage and model, and the filing of each bug and usability issue through the project-management adapter, or the file sink when there is none ([UC-F8-05](../../../02-functional/f08-qa-persona-fleet/README.md), [BR-F8-05](../../../02-functional/f08-qa-persona-fleet/README.md), [T4](../../../03-technical/t04-project-management-adapters/README.md)). A finding has a stable fingerprint, so the same failure seen again adds an occurrence and files nothing new. Tokens, cookies and authorisation headers are redacted before upload. A run files at most 50 new items by default, then flags that the cap was reached. The cap value is the design's default and is configurable (Proposed). | `src/hscaffold/module/qa/report/`, `src/hscaffold/module/qa/bug/`, `tests/module/qa/report/`, `tests/module/qa/bug/` | Two runs on the same inputs file the same items once, with the same fingerprints. A token planted in a sample evidence file is absent from the filed text. With the cap set to 2 and 5 failing scenarios, 2 items are filed and the report says the cap was reached. |
+| T8.06 Reports and bugs filed through the project-management adapter | The run report (S-F8-01) with its counts, coverage, findings and cost by stage and model, and the filing of each bug and usability issue through the project-management adapter, or the file sink when there is none ([UC-F8-05](../../../02-functional/f08-qa-persona-fleet/README.md), [BR-F8-05](../../../02-functional/f08-qa-persona-fleet/README.md), [T4](../../../03-technical/t04-project-management-adapters/README.md)). A finding has a stable fingerprint, so the same failure seen again adds an occurrence and files nothing new. Tokens, cookies and authorisation headers are redacted before upload. A run files at most 50 new items by default, then flags that the cap was reached. The cap value is the design's default and is configurable. | `src/hscaffold/module/qa/report/`, `src/hscaffold/module/qa/bug/`, `tests/module/qa/report/`, `tests/module/qa/bug/` | Two runs on the same inputs file the same items once, with the same fingerprints. A token planted in a sample evidence file is absent from the filed text. With the cap set to 2 and 5 failing scenarios, 2 items are filed and the report says the cap was reached. |
 | T8.07 Replay of a reported bug | The replay of a bug from its fingerprint or its filed item: the stored script is run again against a restored environment and prints its result ([UC-F8-06](../../../02-functional/f08-qa-persona-fleet/README.md)). The report of a bug names the command that replays it. | `src/hscaffold/module/qa/replay/`, `src/hscaffold/command/qa/replay.py`, `tests/e2e/qa/replay/` | `hscaffold qa replay <fingerprint>` (command name proposed here) on a sample bug fails the same way twice, and passes on a build where the sample bug is fixed. |
 
 ## <a id="demo"></a>📽️ Demo
 
-A [QA lead](../../../01-users/personas/u06-qa-lead.md) shows, on a sample project with specifications and a small running web application that has one planted bug. `qa` is a command of the [layout](../../../03-technical/repository-layout.md), and the sub-command names below are Proposed:
+A [QA lead](../../../01-users/personas/u06-qa-lead.md) shows, on a sample project with specifications and a small running web application that has one planted bug. `qa` is a command of the [layout](../../../03-technical/repository-layout.md), and its sub-command names are below:
 
 1. **Personas and scenarios.** `hscaffold qa personas` then the scenario command for the release list the personas and the scenarios of the release's delta, each citing its specification IDs.
 2. **The isolation check.** `hscaffold qa doctor` shows the allowed host reachable, a non-allowed host refused, and the canary absent.
@@ -88,27 +88,27 @@ A [QA lead](../../../01-users/personas/u06-qa-lead.md) shows, on a sample projec
 
 **Contracts and inputs**
 
-- [ ] Every contract has a schema, an example and a model, and every example validates, on Windows, macOS and Linux.
-- [ ] Every persona and scenario cites existing specification items, and a scenario compiled twice is byte-identical.
-- [ ] A release's scenarios cover exactly the delta of its manifest, and what the manifest does not list is never a bug.
+- [ ] Every contract has a schema, an example and a model, and every example validates, on Windows, macOS and Linux. _(not met: the examples validate on Linux, but no nightly CI run has passed on Windows and macOS since P8 merged, the last one failing on 28 Dec 2026)_
+- [x] Every persona and scenario cites existing specification items, and a scenario compiled twice is byte-identical.
+- [x] A release's scenarios cover exactly the delta of its manifest, and what the manifest does not list is never a bug.
 
 **Isolation**
 
-- [ ] The runner is ephemeral and non-root, reaches only its allowlist, and a planted canary appears in no output (BR-F8-01, BR-F8-04).
-- [ ] The same event delivered twice produces one run.
-- [ ] A run with no test-environment contract is labelled degraded and cannot pass.
+- [x] The runner is ephemeral and non-root, reaches only its allowlist, and a planted canary appears in no output (BR-F8-01, BR-F8-04).
+- [x] The same event delivered twice produces one run.
+- [x] A run with no test-environment contract is labelled degraded and cannot pass.
 
 **Verdicts and reports**
 
-- [ ] The same inputs give the same verdicts, and no verdict comes from an agent alone (BR-F8-02).
-- [ ] Every filed bug cites a specification line and carries a stable fingerprint (BR-F8-03).
-- [ ] Bugs are filed only through the project-management adapter or the file sink (BR-F8-05), with credentials redacted.
-- [ ] The replay command reproduces a reported bug.
+- [x] The same inputs give the same verdicts, and no verdict comes from an agent alone (BR-F8-02).
+- [x] Every filed bug cites a specification line and carries a stable fingerprint (BR-F8-03).
+- [x] Bugs are filed only through the project-management adapter or the file sink (BR-F8-05), with credentials redacted.
+- [x] The replay command reproduces a reported bug.
 
 **Quality**
 
-- [ ] The module follows [D21](../../../06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md): `tests/convention/` passes on `src/hscaffold/module/qa/`.
-- [ ] CI is green on Windows, macOS and Linux.
+- [x] The module follows [D21](../../../06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md): `tests/convention/` passes on `src/hscaffold/module/qa/`.
+- [ ] CI is green on Windows, macOS and Linux. _(not met: no nightly CI run has passed on Windows and macOS since P8 merged, the last one failing on 28 Dec 2026)_
 
 ## <a id="dependencies"></a>⛓️ Dependencies
 
@@ -122,7 +122,7 @@ A [QA lead](../../../01-users/personas/u06-qa-lead.md) shows, on a sample projec
 
 | Phase | Takes from P8 |
 | --- | --- |
-| P9 Distribution, documentation and 1.0 | The `qa` commands to document in the user manual, and the runner image to build and ship if the release pipeline carries it (Proposed) |
+| P9 Distribution, documentation and 1.0 | The `qa` commands to document in the user manual, and the runner image to build and ship if the release pipeline carries it |
 | P10 SimpleERP on Harness-Scaffold | The module that SimpleERP's `qa/` moves onto ([T10.04](11-p10-simpleerp-on-harness-scaffold.md)), so that its phases Q1 to Q11 are built on it |
 
 ## <a id="risks"></a>🎲 Risks

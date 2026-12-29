@@ -16,14 +16,14 @@ The installable Python package of Harness-Scaffold (D2): the `hscaffold` command
 
 ## 📜 Decisions
 
-[D1](../../06-decisions/vision/d1-engine-plus-generated-configuration.md), [D2](../../06-decisions/vision/d2-python-with-rich-and-typer.md), [D21](../../06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md), [D47](../../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md), [D50](../../06-decisions/product/d50-telemetry-opt-in-and-off-by-default.md)
+[D1](../../06-decisions/vision/d1-engine-plus-generated-configuration.md), [D2](../../06-decisions/vision/d2-python-with-rich-and-typer.md), [D21](../../06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md), [D47](../../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md), [D50](../../06-decisions/product/d50-telemetry-opt-in-and-off-by-default.md), [D59](../../06-decisions/technical/d59-one-path-for-every-one-off-agent-call.md)
 
 ## 🗂️ Contents
 
 | | ID | Page | Status |
 |---|---|---|---|
 | 📌 |  | [Requirements](requirements/README.md) | 🔄 |
-| 🔌 |  | [Interfaces](interfaces/README.md) | 🔄 |
+| 🔌 |  | [Interfaces](interfaces/README.md) | ✅ |
 
 ---
 

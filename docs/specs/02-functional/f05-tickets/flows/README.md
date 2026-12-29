@@ -2,7 +2,7 @@
 
 # 🔀 Flows
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 One page per item.
 
@@ -10,9 +10,9 @@ One page per item.
 
 | | ID | Page | Status |
 |---|---|---|---|
-| 🔀 | FL-F5-01 | [Plan a ticket](fl-f5-01-plan-a-ticket.md) | 🔄 |
-| 🔀 | FL-F5-02 | [Run a ticket](fl-f5-02-run-a-ticket.md) | 🔄 |
-| 🔀 | FL-F5-03 | [Run a group of tickets](fl-f5-03-run-a-group-of-tickets.md) | 🔄 |
+| 🔀 | FL-F5-01 | [Plan a ticket](fl-f5-01-plan-a-ticket.md) | ✅ |
+| 🔀 | FL-F5-02 | [Run a ticket](fl-f5-02-run-a-ticket.md) | ✅ |
+| 🔀 | FL-F5-03 | [Run a group of tickets](fl-f5-03-run-a-group-of-tickets.md) | ✅ |
 
 ---
 

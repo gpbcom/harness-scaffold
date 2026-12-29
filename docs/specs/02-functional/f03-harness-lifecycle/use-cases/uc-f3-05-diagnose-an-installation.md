@@ -2,7 +2,7 @@
 
 # 📝 UC-F3-05 Diagnose an installation
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -51,14 +51,14 @@ On demand, and in CI with the drift check.
 ## 🛤️ Alternative flows
 
 - **A1, step 1: one scope.** With `--scope global`, only the global manifest is checked.
-- **A2, step 1: machine-readable.** With `--json` (Proposed), the report is a JSON document on stdout ([REQ-T01-04](../../../03-technical/t01-engine-core/requirements/req-t01-04-logs-on-stderr-a-stable-stdout-for-scripts.md)).
+- **A2, step 1: machine-readable.** With `--json`, the report is a JSON document on stdout ([REQ-T01-04](../../../03-technical/t01-engine-core/requirements/req-t01-04-logs-on-stderr-a-stable-stdout-for-scripts.md)).
 - **A3, step 4: the tool is not installed.** The report says so as a warning, not as a failure, when the tool is only used by teammates.
 - **A4, step 6: `--drift-only`.** Only step 6 runs.
 
 ## 🚨 Error flows
 
 - **E1, step 2: `harness.yaml` is invalid.** The report names the field, still lists the manifests, and exits with `2`.
-- **E2, step 2: no harness installed.** The report says nothing is installed in that scope, and suggests `hscaffold upgrade` (Proposed: or `init`); exit `2`.
+- **E2, step 2: no harness installed.** The report says nothing is installed in that scope, and suggests `hscaffold upgrade` (or `init`); exit `2`.
 - **E3, step 4: the tool's command cannot be run to read its version.** The version is shown as unknown; the check does not fail for it.
 - **E4, step 5: a managed file is missing or an override is orphaned.** Each is listed as a problem with its fix.
 
@@ -78,7 +78,7 @@ On demand, and in CI with the drift check.
 ## 🎛️ Commands and configuration
 
 - `hscaffold doctor [--scope project|global] [--drift-only] [--json]`. `--json` is Proposed.
-- Exit codes (Proposed): `0` healthy, `1` problems, `2` nothing installed or a configuration error.
+- Exit codes: `0` healthy, `1` problems, `2` nothing installed or a configuration error.
 
 ## 📁 Files written
 
@@ -86,7 +86,7 @@ None: `doctor` only reads.
 
 ## 🪛 Adapters involved
 
-The AI coding tool adapters report their tool's version, installation, scopes and lacks. The Git host and project-management adapters add their own checks as their phases land (P4, Proposed).
+The AI coding tool adapters report their tool's version, installation, scopes and lacks. The Git host and project-management adapters add their own checks as their phases land (P4).
 
 ## 🤖 AI involvement
 
@@ -148,8 +148,8 @@ sequenceDiagram
 
 ## 🎚️ Non-functional notes
 
-- `doctor` runs in a few seconds, and the check of a tool's version has a short time limit (Proposed: 5 seconds).
-- It names the version of each tool the adapter was written for (P1 risk table, Proposed).
+- `doctor` runs in a few seconds, and the check of a tool's version has a short time limit (5 seconds).
+- It names the version of each tool the adapter was written for (P1 risk table).
 - It reads no credential, and prints none ([REQ-T08-03](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
 - The report is the same on Windows, macOS and Linux apart from path separators.
 

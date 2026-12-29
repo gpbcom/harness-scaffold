@@ -22,6 +22,8 @@ One file per decision.
 | 📜 | D43 | [Workflows as provider-neutral data](d43-workflows-as-provider-neutral-data.md) | ✅ |
 | 📜 | D54 | [The engine's code in layers, and one class per entity or action](d54-the-engine-s-code-in-layers-and-one-class-per-entity-or-action.md) | ✅ |
 | 📜 | D56 | [The engine's data and templates in one conf folder](d56-the-engine-s-data-and-templates-in-one-conf-folder.md) | ✅ |
+| 📜 | D59 | [One path for every one-off agent call](d59-one-path-for-every-one-off-agent-call.md) | ✅ |
+| 📜 | D63 | [The bootstrap harness's improvements become the engine's](d63-the-bootstrap-harness-s-improvements-become-the-engine-s.md) | ✅ |
 
 ---
 

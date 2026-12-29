@@ -2,7 +2,7 @@
 
 # 🗃️ E-F9-04 Approval
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🧭 Purpose
 
@@ -18,7 +18,7 @@ An approval is the record that one person gave one approval, of a plan, of a pus
 | `role` | role `name` | yes | The role that made it valid | `lead` |
 | `at` | UTC time | yes | When it was given | `2026-12-03T10:42:00Z` |
 | `account` | string | yes | The host account the identity was found by, or `git config` | `ana-martin` |
-| `subject-hash` | string | yes | The hash of what was approved: the plan's json block, the tree of the push, the release notes (Proposed) | `sha256:9f2c...` |
+| `subject-hash` | string | yes | The hash of what was approved: the plan's json block, the tree of the push, the release notes | `sha256:9f2c...` |
 
 ## 🧬 Relations
 
@@ -32,7 +32,7 @@ Written once, never changed. A later approval is a new record. A plan changed af
 
 ## 📍 Where it is stored
 
-Project scope, tracked with the ticket: an event line in `docs/tickets/<ID>/PROGRESS.md` and the record in `docs/tickets/<ID>/approvals.json` (Proposed path). A release's approvals are in the release notes folder (`release.notes-dir`). Nothing is stored in the personal scope.
+Project scope, tracked with the ticket: an event line in `docs/tickets/<ID>/PROGRESS.md` and the record in `docs/tickets/<ID>/approvals.json`. A release's approvals are in the release notes folder (`release.notes-dir`). Nothing is stored in the personal scope.
 
 ## 🛂 Format and validation
 

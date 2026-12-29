@@ -2,7 +2,7 @@
 
 # 🧩 Product
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 One file per decision.
 
@@ -22,7 +22,7 @@ One file per decision.
 | 📜 | D15 | [Managed files plus overrides](d15-managed-files-plus-overrides.md) | ✅ |
 | 📜 | D22 | [One default toolchain per pack](d22-one-default-toolchain-per-pack.md), superseded by D39 | ✅ |
 | 📜 | D24 | [Project or global scope for the AI coding tool](d24-project-or-global-scope.md) | ✅ |
-| 📜 | D25 | [Specification templates adapted to a developer tool](d25-spec-templates-adapted-to-a-developer-tool.md) | 🔄 |
+| 📜 | D25 | [Specification templates adapted to a developer tool](d25-spec-templates-adapted-to-a-developer-tool.md) | ✅ |
 | 📜 | D27 | [Several people work on one project with the tool](d27-several-people-work-with-the-tool.md) | ✅ |
 | 📜 | D28 | [Mock-ups and screenshots of graphical interfaces, and their reverse engineering](d28-gui-mock-ups-and-screenshots.md) | ✅ |
 | 📜 | D29 | [Flowcharts are mandatory](d29-flowcharts-are-mandatory.md) | ✅ |
@@ -40,6 +40,9 @@ One file per decision.
 | 📜 | D53 | [One rich icon list for every specification and ticket document](d53-one-rich-icon-list-for-every-specification-and-ticket-document.md) | ✅ |
 | 📜 | D57 | [Code graphs are drawn only when a phase ends](d57-code-graphs-are-drawn-only-when-a-phase-ends.md) | ✅ |
 | 📜 | D58 | [An unclear persona or entity refuses the change](d58-an-unclear-persona-or-entity-refuses-the-change.md) | ✅ |
+| 📜 | D60 | [Claude Desktop and ChatGPT Desktop](d60-claude-desktop-and-chatgpt-desktop.md) | ✅ |
+| 📜 | D61 | [Extensible at every level: team-owned files, layered packs, company and personal levels](d61-extensible-at-every-level-team-owned-files-layered-packs-company-and-personal-levels.md) | ✅ |
+| 📜 | D62 | [Optional releases defined in the roadmap](d62-optional-releases-defined-in-the-roadmap.md) | ✅ |
 
 ---
 

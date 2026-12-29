@@ -2,7 +2,7 @@
 
 # 🗃️ E-F11-05 Technical coverage
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🧭 Purpose
 
@@ -15,7 +15,7 @@ the interview covers everything SimpleERP covers, as the owner decided
 
 ## 🏷️ Fields
 
-One row per SimpleERP topic (Proposed):
+One row per SimpleERP topic:
 
 | Field | Type | Required | Rule | Example |
 | --- | --- | --- | --- | --- |
@@ -44,17 +44,17 @@ One row per SimpleERP topic (Proposed):
 | Missing | A topic SimpleERP covers has no row | A new topic in SimpleERP; found when the list is re-checked |
 
 The list is written with the catalogue and re-checked in phase P10, against SimpleERP's specifications, design pages,
-rules and harness of that day, before SimpleERP moves onto the tool (Proposed).
+rules and harness of that day, before SimpleERP moves onto the tool.
 
 ## 📍 Where it is stored
 
-the section `interview-coverage.simpleerp` of `src/hscaffold/conf/app.yaml`, data shipped with the tool, beside the catalogue's section (Proposed, [D56](../../../06-decisions/technical/d56-the-engine-s-data-and-templates-in-one-conf-folder.md)).
+the section `interview-coverage.simpleerp` of `src/hscaffold/conf/app.yaml`, data shipped with the tool, beside the catalogue's section ([D56](../../../06-decisions/technical/d56-the-engine-s-data-and-templates-in-one-conf-folder.md)).
 It is never copied into a project: a project's interview uses the catalogue, and the coverage only constrains how the
 catalogue changes.
 
 ## 🛂 Format and validation
 
-YAML, rendered to the Markdown tables of [technical coverage](../technical-coverage.md). A test of the tool (Proposed):
+YAML, rendered to the Markdown tables of [technical coverage](../technical-coverage.md). A test of the tool:
 
 - fails on a row whose `covered-by` is empty and whose `gap` is not set;
 - fails on a `covered-by` ID the catalogue does not hold, or holds as deprecated;

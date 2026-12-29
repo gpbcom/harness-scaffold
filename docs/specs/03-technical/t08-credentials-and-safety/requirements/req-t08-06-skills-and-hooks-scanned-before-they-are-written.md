@@ -2,7 +2,7 @@
 
 # 📌 REQ-T08-06 Skills and hooks scanned before they are written
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

@@ -2,7 +2,7 @@
 
 # 🗃️ E-F5-01 Ticket
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🧭 Purpose
 
@@ -41,7 +41,7 @@ A ticket is a roadmap item `T<phase>.<nn>` with one folder of documents. The ent
 
 ## 📍 Where it is stored
 
-The folder `docs/tickets/<ID>/` in the project, holding `TICKET.md`, `PLAN.md`, `PROGRESS.md`, `EXPLAIN.md`, `IMPLEMENTATION.md`, `REVIEW.md` and `tests-evidences/`. The state is read from them and from the journal, not kept in a second place. The folder's parent is `tickets.folder` (default `docs/tickets`, Proposed).
+The folder `docs/tickets/<ID>/` in the project, holding `TICKET.md`, `PLAN.md`, `PROGRESS.md`, `EXPLAIN.md`, `IMPLEMENTATION.md`, `REVIEW.md` and `tests-evidences/`. The state is read from them and from the journal, not kept in a second place. The folder's parent is `tickets.folder` (default `docs/tickets`).
 
 ## 🛂 Format and validation
 

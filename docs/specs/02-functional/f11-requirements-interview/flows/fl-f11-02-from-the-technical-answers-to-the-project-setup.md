@@ -2,7 +2,7 @@
 
 # 🔀 FL-F11-02 From the technical answers to the project setup
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -65,8 +65,8 @@ sequenceDiagram
 
 1. **Answer.** The person answers a technical topic that has a `harness.yaml` key ([UC-F11-03](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-03-define-the-technical-requirements.md)).
 2. **Write the key.** The value is validated, then written to the record and to `harness.yaml` ([BR-F11-07](../../../02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md), [E-F1-01](../../../02-functional/f01-project-setup/data/e-f1-01-harness-configuration-harness-yaml.md)).
-3. **Init.** The person runs `hscaffold init` ([UC-F1-01](../../../02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md)). A folder that holds only `harness.yaml`, `INTERVIEW.md` and Git data counts as empty (Proposed, [BR-F1-04](../../../02-functional/f01-project-setup/business-rules/br-f1-04-init-refuses-a-folder-that-holds-a-project.md)).
-4. **Skip the answered steps.** Each wizard step whose key is in `harness.yaml` is not asked and is shown as "from the interview" (Proposed). The wizard asks the others ([UC-F1-02](../../../02-functional/f01-project-setup/use-cases/uc-f1-02-choose-the-languages.md) to [UC-F1-05](../../../02-functional/f01-project-setup/use-cases/uc-f1-05-choose-the-modules.md)).
+3. **Init.** The person runs `hscaffold init` ([UC-F1-01](../../../02-functional/f01-project-setup/use-cases/uc-f1-01-start-the-setup-wizard.md)). A folder that holds only `harness.yaml`, `INTERVIEW.md` and Git data counts as empty ([BR-F1-04](../../../02-functional/f01-project-setup/business-rules/br-f1-04-init-refuses-a-folder-that-holds-a-project.md)).
+4. **Skip the answered steps.** Each wizard step whose key is in `harness.yaml` is not asked and is shown as "from the interview". The wizard asks the others ([UC-F1-02](../../../02-functional/f01-project-setup/use-cases/uc-f1-02-choose-the-languages.md) to [UC-F1-05](../../../02-functional/f01-project-setup/use-cases/uc-f1-05-choose-the-modules.md)).
 5. **Confirm the summary.** Nothing is written before the person confirms, answered steps included ([UC-F1-06](../../../02-functional/f01-project-setup/use-cases/uc-f1-06-confirm-the-summary-and-save-harness-yaml.md), [BR-F1-01](../../../02-functional/f01-project-setup/business-rules/br-f1-01-nothing-is-written-before-the-summary-is-confirmed.md)).
 6. **Generate.** The skeleton and the harness are written ([UC-F1-07](../../../02-functional/f01-project-setup/use-cases/uc-f1-07-generate-the-skeleton-and-the-harness.md)).
 7. **Existing project.** `hscaffold adopt` reads the same keys and proposes the rest from its scan ([UC-F2-01](../../../02-functional/f02-project-adoption/use-cases/uc-f2-01-scan-an-existing-project.md), [UC-F11-07](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-07-interview-the-team-of-an-existing-project.md)).

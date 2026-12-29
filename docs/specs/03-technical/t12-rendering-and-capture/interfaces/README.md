@@ -2,7 +2,7 @@
 
 # 🔌 Interfaces
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 One page per item.
 
@@ -10,7 +10,7 @@ One page per item.
 
 | | ID | Page | Status |
 |---|---|---|---|
-| 🔌 | I-T12-01 | [Capture interface](i-t12-01-capture-interface.md) | 🔄 |
+| 🔌 | I-T12-01 | [Capture interface](i-t12-01-capture-interface.md) | ✅ |
 
 ---
 

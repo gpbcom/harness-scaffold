@@ -2,7 +2,7 @@
 
 # 📌 REQ-T13-02 One hook contract for every AI coding tool
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -16,14 +16,14 @@ A guard that refuses without saying why leaves the agent to guess, and often to 
 
 1. Given a guard that refuses, when it answers, then it exits with the tool's blocking code, and its message names the rule broken and the allowed way, for example the command that opens a pull request ([REQ-T09-06](../../../03-technical/t09-terminal-experience/requirements/req-t09-06-errors-that-say-what-to-do.md)).
 2. Given `format-edited` with the formatter not installed, when it runs, then it exits 0 and says which tool is missing ([BR-F7-03](../../../02-functional/f07-rules-and-enforcement/business-rules/br-f7-03-a-hook-never-fails-on-a-missing-tool.md)).
-3. Given an event the hook cannot read, when a guard receives it, then it refuses and says so; when `format-edited`, `check-touched` or `sync-branches` receives it, then it allows and logs a warning (Proposed: guards fail closed, the others fail open).
-4. Given a hook that runs past its time limit, when the tool stops it, then the same rule applies; the time limits are written in the settings (Proposed: 10 seconds for a guard, 300 seconds for `check-touched`).
+3. Given an event the hook cannot read, when a guard receives it, then it refuses and says so; when `format-edited`, `check-touched` or `sync-branches` receives it, then it allows and logs a warning (guards fail closed, the others fail open).
+4. Given a hook that runs past its time limit, when the tool stops it, then the same rule applies; the time limits are written in the settings (10 seconds for a guard, 300 seconds for `check-touched`).
 5. Given any hook, when it prints, then nothing it prints holds a credential ([REQ-T08-03](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
 6. Given the frozen binary, when the hooks run on Windows, macOS and Linux, then the decisions are the same ([Q10](../../../07-questions/q10-hooks-on-windows.md)).
 
 ## 📊 Measure
 
-Contract tests passed by every adapter: all of I-T13-01. A guard's answer time (Proposed): under 500 ms in 95 % of the runs of the contract suite.
+Contract tests passed by every adapter: all of I-T13-01. A guard's answer time: under 500 ms in 95 % of the runs of the contract suite.
 
 ## 🚦 Priority
 

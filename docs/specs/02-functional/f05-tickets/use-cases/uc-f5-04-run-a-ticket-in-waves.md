@@ -2,7 +2,7 @@
 
 # 📝 UC-F5-04 Run a ticket in waves
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -85,13 +85,13 @@ Once per ticket, plus once per stop or fix. A ticket's re-run continues where it
 ## 🎛️ Commands and configuration
 
 - `hscaffold ticket run <ID>`, option `--force` to start despite the start rule on the person's word (logged in `PROGRESS.md`).
-- `harness.yaml`: `orchestrator.max-agents` (default 8, Proposed), `orchestrator.max-cpu-percent`, `orchestrator.max-memory-percent` (Proposed), `ai-tools`, `git.development-branch`.
+- `harness.yaml`: `orchestrator.max-agents` (default 8), `orchestrator.max-cpu-percent`, `orchestrator.max-memory-percent`, `ai-tools`, `git.development-branch`.
 
 ## 📁 Files written
 
 - The ticket's own files in the main checkout, uncommitted.
 - `docs/tickets/<ID>/PROGRESS.md`: events and timings.
-- The run's state and pending hand-offs in the Git directory (`.git/hscaffold/<ID>/`, Proposed).
+- The run's state and pending hand-offs in the Git directory (`.git/hscaffold/<ID>/`).
 - Worktrees beside the main checkout, never in a temporary folder of the system, removed at the end of the run.
 
 ## 🪛 Adapters involved

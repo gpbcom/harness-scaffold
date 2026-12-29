@@ -2,7 +2,7 @@
 
 # 🔀 FL-F2-01 Adopt an existing project
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 

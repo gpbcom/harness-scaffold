@@ -2,7 +2,7 @@
 
 # 🖥️ Terminal screens
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 One page per item.
 
@@ -10,7 +10,7 @@ One page per item.
 
 | | ID | Page | Status |
 |---|---|---|---|
-| 🖥️ | S-F6-01 | [Board in the terminal](s-f6-01-board-in-the-terminal.md) | 🔄 |
+| 🖥️ | S-F6-01 | [Board in the terminal](s-f6-01-board-in-the-terminal.md) | ✅ |
 
 ---
 

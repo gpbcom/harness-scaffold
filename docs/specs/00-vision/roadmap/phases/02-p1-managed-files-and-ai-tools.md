@@ -2,7 +2,7 @@
 
 # 🛣️ P1: Managed files and AI coding tools
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 > [!NOTE]
 > P1 builds the managed files (templates, manifest, overrides, drift check), the adapters of Claude Code, Codex, Gemini CLI and Cursor with their project and global scopes, and `upgrade`, `uninstall` and `doctor`.
@@ -89,7 +89,7 @@ Sprints are ordering groups with no fixed length or dates: a ticket starts as so
 A [U04 Platform engineer](../../../01-users/personas/u04-platform-engineer.md) shows, on a temporary folder, on Windows, macOS and Linux:
 
 1. **A configuration.** A `harness.yaml` that lists Claude Code and Gemini CLI at project scope and Codex and Cursor at project scope.
-2. **First generation.** `hscaffold upgrade` on a folder that holds a `harness.yaml` and no manifest writes the files for the first time (Proposed: `init` takes over this step in P2). The manifest lists each file with its hash.
+2. **First generation.** `hscaffold upgrade` on a folder that holds a `harness.yaml` and no manifest writes the files for the first time (`init` takes over this step in P2). The manifest lists each file with its hash.
 3. **An override.** A file added to the overrides folder changes a generated one. `hscaffold upgrade` again keeps it and changes nothing else.
 4. **Drift.** A managed file is edited by hand: `hscaffold doctor` exits non-zero and names the file.
 5. **Upgrade with a preview.** A newer template is installed: `hscaffold upgrade` lists its changes, then writes them once confirmed.
@@ -101,23 +101,23 @@ A [U04 Platform engineer](../../../01-users/personas/u04-platform-engineer.md) s
 
 **Managed files**
 
-- [ ] Templates render to the same bytes on the three systems, and a missing variable is an error that names it.
-- [ ] The manifest lists every managed file with its hash, and a second generation changes nothing.
-- [ ] An override is never overwritten by a generation or an upgrade.
-- [ ] A hand-edited managed file fails the drift check, a line-ending difference does not.
+- [x] Templates render to the same bytes on the three systems, and a missing variable is an error that names it.
+- [x] The manifest lists every managed file with its hash, and a second generation changes nothing.
+- [x] An override is never overwritten by a generation or an upgrade.
+- [x] A hand-edited managed file fails the drift check, a line-ending difference does not.
 
 **Adapters**
 
-- [ ] The four adapters pass the same contract tests, and no adapter imports another.
-- [ ] Claude Code and Gemini CLI install at project and at global scope, and a project file wins over the global one of the same name.
-- [ ] What only makes sense in one repository is never written to the global scope.
-- [ ] What a tool lacks is reported and never dropped silently.
-- [ ] Every chosen tool is configured fully, what it lacks kept by Git hooks, the checks at hand-back or CI; each tool's settings are merged key by key with the team's, its local settings are never written, and every file of its folder is managed or a listed exception.
+- [x] The four adapters pass the same contract tests, and no adapter imports another.
+- [x] Claude Code and Gemini CLI install at project and at global scope, and a project file wins over the global one of the same name.
+- [x] What only makes sense in one repository is never written to the global scope.
+- [x] What a tool lacks is reported and never dropped silently.
+- [x] Every chosen tool is configured fully, what it lacks kept by Git hooks, the checks at hand-back or CI; each tool's settings are merged key by key with the team's, its local settings are never written, and every file of its folder is managed or a listed exception.
 
 **Lifecycle**
 
-- [ ] `hscaffold upgrade` previews before it writes, `hscaffold uninstall` removes only the files of the manifest of the scope it is given, `hscaffold doctor` reports drift and exits non-zero.
-- [ ] Each command runs again and does nothing twice, and asks nothing in non-interactive mode.
+- [x] `hscaffold upgrade` previews before it writes, `hscaffold uninstall` removes only the files of the manifest of the scope it is given, `hscaffold doctor` reports drift and exits non-zero.
+- [x] Each command runs again and does nothing twice, and asks nothing in non-interactive mode.
 
 ## <a id="dependencies"></a>⛓️ Dependencies
 
@@ -138,9 +138,9 @@ A [U04 Platform engineer](../../../01-users/personas/u04-platform-engineer.md) s
 
 | Risk | Effect | Mitigation |
 | --- | --- | --- |
-| The tools change their file layouts or headless flags | An adapter writes files the tool no longer reads | Each adapter owns its templates and its contract tests, and the doctor report names the tool version it was written for (Proposed) |
+| The tools change their file layouts or headless flags | An adapter writes files the tool no longer reads | Each adapter owns its templates and its contract tests, and the doctor report names the tool version it was written for |
 | Cursor has no usable headless agent ([Q9](../../../07-questions/q9-cursor-headless-runs.md)) | P5 cannot run agents through Cursor | The tool is still configured fully (REQ-T13-09); only its agent runs are reported as not available (REQ-T05-07), and its `grok -p` is tried first |
-| Hooks cannot run in PowerShell or cmd ([Q10](../../../07-questions/q10-hooks-on-windows.md)) | The hooks of the generated harness fail on Windows | Hooks call `hscaffold hook <name>`, so the frozen binary runs them (Proposed) |
+| Hooks cannot run in PowerShell or cmd ([Q10](../../../07-questions/q10-hooks-on-windows.md)) | The hooks of the generated harness fail on Windows | Hooks call `hscaffold hook <name>`, so the frozen binary runs them |
 | A hash differs between systems | The drift check reports false drift | Line endings are normalised before hashing (REQ-T07-05), and the tests run on the three systems |
 | A global-scope file overrides a project file by mistake | A user's configuration changes a team's behaviour | The project wins over the global by rule (BR-F3-04), and the contract tests check it for each adapter |
 | An upgrade rewrites a file the team changed | A team loses its customisation | Customisation lives in the overrides folder only, and the preview lists every change before the write (BR-F3-07) |

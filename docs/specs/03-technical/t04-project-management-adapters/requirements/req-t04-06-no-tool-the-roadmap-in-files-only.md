@@ -2,7 +2,7 @@
 
 # 📌 REQ-T04-06 No tool: the roadmap in files only
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

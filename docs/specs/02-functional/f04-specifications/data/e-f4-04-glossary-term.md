@@ -2,7 +2,7 @@
 
 # 🗃️ E-F4-04 Glossary term
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🧭 Purpose
 
@@ -17,11 +17,9 @@ A glossary term is one word the specifications use for one thing, with its defin
 | `aliases` | List of text | No | Other words that mean it, recorded by an answer of the person | `install scope` |
 | `pages` | List of IDs | No | The pages that use it, computed by the check | `E-F3-03, UC-F3-03` |
 
-The field names are Proposed.
-
 ## 🧬 Relations
 
-- Listed on the glossary page of the specifications (`specs.glossary`, Proposed).
+- Listed on the glossary page of the specifications (`specs.glossary`).
 - Cited by [E-F4-06](e-f4-06-clarification-question.md) when a question is about a term.
 
 ## ♻️ Lifecycle

@@ -2,7 +2,7 @@
 
 # 📝 UC-F10-05 Check that every screen state has a fresh mock-up and screenshot
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -18,7 +18,7 @@ The person knows in one command, with the screen and state of each gap, whether 
 
 ## ⚡ Trigger
 
-The command `hscaffold spec gui check [--screen <ID>] [--changed --base <ref>] [--format text|json]` (Proposed name), run by hand, by a hook, by CI or by the done check of a ticket ([UC-F5-05](../../../02-functional/f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md)).
+The command `hscaffold spec gui check [--screen <ID>] [--changed --base <ref>] [--format text|json]`, run by hand, by a hook, by CI or by the done check of a ticket ([UC-F5-05](../../../02-functional/f05-tickets/use-cases/uc-f5-05-verify-a-ticket.md)).
 
 ## ⏰ Frequency
 
@@ -49,7 +49,7 @@ After every change to a screen, entity or persona page or to the design tokens, 
 - **1a. Changed screens only.** `--changed --base <ref>` checks the screens whose sources the change touches, resolving everything else against the whole tree.
 - **1b. Machine-readable output.** `--format json` prints the findings for CI and hooks.
 - **2a. Capability off.** The check prints "no graphical interface declared, nothing to check" and exits 0.
-- **4a. Refresh.** With `--fix` (Proposed) the check runs [UC-F10-03](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-03-generate-the-mock-up-of-every-screen-state.md) and [UC-F10-04](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-04-take-the-screenshots-of-the-mock-ups.md) for the gaps it found, then checks again.
+- **4a. Refresh.** With `--fix` the check runs [UC-F10-03](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-03-generate-the-mock-up-of-every-screen-state.md) and [UC-F10-04](../../../02-functional/f10-ui-mock-ups-and-screenshots/use-cases/uc-f10-04-take-the-screenshots-of-the-mock-ups.md) for the gaps it found, then checks again.
 
 ## 🚨 Error flows
 
@@ -69,8 +69,8 @@ After every change to a screen, entity or persona page or to the design tokens, 
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold spec gui check [--screen <ID>] [--changed --base <ref>] [--format text|json] [--fix]` (Proposed).
-- `harness.yaml`: `gui.interfaces`, `gui.mockups.folder`, `gui.screenshots.folder`, `specs.checks` (the check may be listed with the others, Proposed).
+- `hscaffold spec gui check [--screen <ID>] [--changed --base <ref>] [--format text|json] [--fix]`.
+- `harness.yaml`: `gui.interfaces`, `gui.mockups.folder`, `gui.screenshots.folder`, `specs.checks` (the check may be listed with the others).
 
 ## 📁 Files written
 

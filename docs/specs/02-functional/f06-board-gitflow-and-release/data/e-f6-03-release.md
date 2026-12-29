@@ -2,7 +2,7 @@
 
 # 🗃️ E-F6-03 Release
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🧭 Purpose
 
@@ -25,6 +25,8 @@ A release is the record of one version's passage from the development branch to 
 | `report-path` | path | yes | `docs/releases/v<version>/TEST_REPORT.md` | |
 | `raw-reports-dir` | path | yes | `docs/releases/v<version>/tests/` | |
 | `pull-requests` | list | yes | The release pull request and the way back, with state | `#230 merged, #231 merged` |
+| `definition` | version | no | The release definition it makes, none for a release by hand ([E-F6-05](e-f6-05-release-definition.md)) | `1.2.0` |
+| `artefacts` | list | no | Per artefact: name, kind, file, SHA-256, where it is published, state (`built`, `attached`, `published`, `failed`) ([BR-F6-11](../business-rules/br-f6-11-every-release-produces-its-artefacts-and-its-release-note.md), Proposed) | `wheel, package, hscaffold-1.2.0-py3-none-any.whl, 3a7b..., pypi, published` |
 | `state` | see Lifecycle | yes | | `published` |
 
 ## 🧬 Relations
@@ -64,4 +66,4 @@ None.
 
 ---
 
-⬅️ [E-F6-02 Branch verdict](e-f6-02-branch-verdict.md) · ⬆️ [Up](README.md)
+⬅️ [E-F6-02 Branch verdict](e-f6-02-branch-verdict.md) · ⬆️ [Up](README.md) · ➡️ [E-F6-04 Pull request watch](e-f6-04-pull-request-watch.md)

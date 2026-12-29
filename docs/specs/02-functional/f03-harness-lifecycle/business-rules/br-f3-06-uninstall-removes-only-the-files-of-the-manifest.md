@@ -2,7 +2,7 @@
 
 # 📏 BR-F3-06 Uninstall removes only the files of the manifest
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -19,7 +19,7 @@ A removal must never take a file the team or the tool's user wrote, and [D24](..
 | `uninstall --scope project`, a file of the manifest | Removed |
 | A file in `.claude/` that is not in the manifest | Kept, and its folder is kept |
 | `uninstall --scope global` | The project's files are untouched |
-| A manifest entry outside the scope's root | Refused and the command stops (Proposed) |
+| A manifest entry outside the scope's root | Refused and the command stops |
 | `uninstall` with no scope | Refused: the scope is required |
 | Run twice | The second run does nothing |
 
@@ -33,7 +33,7 @@ None.
 
 ## 🎛️ Configurable
 
-No. Only the overrides folder has an option to be removed too (Proposed `--purge-overrides`).
+No. Only the overrides folder has an option to be removed too (`--purge-overrides`).
 
 ## ❓ Open questions
 

@@ -2,7 +2,7 @@
 
 # 📏 BR-F4-10 One term, one word
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -28,11 +28,11 @@ The owner's request of 2026-12-11, from the benchmark of BMAD and OpenSpec (2026
 
 ## 🚧 Exceptions
 
-Words of ordinary English are not terms. The glossary page lists the exceptions (Proposed).
+Words of ordinary English are not terms. The glossary page lists the exceptions.
 
 ## 🎛️ Configurable
 
-The glossary page is `specs.glossary` (Proposed). The check can be switched off in `specs.checks`.
+The glossary page is `specs.glossary`. The check can be switched off in `specs.checks`.
 
 ## ❓ Open questions
 

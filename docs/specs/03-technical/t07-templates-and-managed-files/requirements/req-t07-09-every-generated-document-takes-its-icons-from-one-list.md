@@ -129,4 +129,4 @@ None: the owner confirmed the icons, criterion 13 and the second half of criteri
 
 ---
 
-⬅️ [REQ-T07-08 Changes a project needs come as one previewed change set](req-t07-08-changes-a-project-needs-come-as-one-previewed-change-set.md) · ⬆️ [Up](README.md)
+⬅️ [REQ-T07-08 Changes a project needs come as one previewed change set](req-t07-08-changes-a-project-needs-come-as-one-previewed-change-set.md) · ⬆️ [Up](README.md) · ➡️ [REQ-T07-10 Team-owned files are never rewritten and never drift](req-t07-10-team-owned-files-are-never-rewritten-and-never-drift.md)

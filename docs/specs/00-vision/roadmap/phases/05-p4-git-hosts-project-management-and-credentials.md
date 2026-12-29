@@ -2,7 +2,7 @@
 
 # 🛣️ P4: Git hosts, project management and credentials
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 > [!NOTE]
 > P4 builds the adapters that let the harness talk to a team's Git host (GitHub, GitLab, Bitbucket, plain Git) and project-management tool (GitHub Projects, Jira, GitLab issues and boards), and the keyring that holds their credentials.
@@ -30,8 +30,7 @@ tool without changing the engine.
   files ([T4](../../../03-technical/t04-project-management-adapters/README.md), [D6](../../../06-decisions/product/d6-project-management-tools-of-the-first-release.md)).
 - **Seven project-management tools.** Linear, Trello, Notion and Shortcut answer the same calls as GitHub Projects, Jira and GitLab ([REQ-T04-08](../../../03-technical/t04-project-management-adapters/requirements/req-t04-08-linear.md), [REQ-T04-09](../../../03-technical/t04-project-management-adapters/requirements/req-t04-09-trello.md), [REQ-T04-10](../../../03-technical/t04-project-management-adapters/requirements/req-t04-10-notion.md), [REQ-T04-11](../../../03-technical/t04-project-management-adapters/requirements/req-t04-11-shortcut.md)), and every item carries its assignee ([REQ-T04-07](../../../03-technical/t04-project-management-adapters/requirements/req-t04-07-assignees-of-the-board-items.md), [D44](../../../06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md)).
 - **Skills and hooks scanned before they are written.** The commands they run, their network access and their secrets are reported as questions to the person before the write ([REQ-T08-06](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-06-skills-and-hooks-scanned-before-they-are-written.md)).
-- **Every adapter is proven by one contract test suite** that each implementation must pass, in `tests/contract/`
-  (Proposed).
+- **Every adapter is proven by one contract test suite** that each implementation must pass, in `tests/contract/`.
 
 ## <a id="scope"></a>🧺 Scope
 
@@ -92,10 +91,10 @@ are numbered across the whole roadmap, so P4 holds S11 to S13.
 
 | Ticket | Delivers | Where | Done when |
 | --- | --- | --- | --- |
-| T4.01 Credentials in the OS keyring, overridden by environment variables | A credential store that reads and writes a token by name in the operating system's keyring ([REQ-T08-01](../../../03-technical/t08-credentials-and-safety/README.md)), reads an environment variable first when it is set ([REQ-T08-02](../../../03-technical/t08-credentials-and-safety/README.md)), and keeps every token out of the configuration, the logs and the error messages ([REQ-T08-03](../../../03-technical/t08-credentials-and-safety/README.md), [D19](../../../06-decisions/technical/d19-os-keyring-and-environment-variables.md)). A `hscaffold credentials` command (Proposed, the layout lists no such command yet) stores, shows (masked) and removes a token | `src/hscaffold/core/credential/`, `src/hscaffold/model/core/credential/`, `src/hscaffold/command/credentials.py`, `tests/core/credential/` | A token stored with the command is read back through the store on Windows, macOS and Linux in CI. With the environment variable set, the variable wins. A test that logs at DEBUG and fails on any line holding the token passes. `harness.yaml` refuses a field that holds a token ([T1](../../../03-technical/t01-engine-core/README.md)) |
+| T4.01 Credentials in the OS keyring, overridden by environment variables | A credential store that reads and writes a token by name in the operating system's keyring ([REQ-T08-01](../../../03-technical/t08-credentials-and-safety/README.md)), reads an environment variable first when it is set ([REQ-T08-02](../../../03-technical/t08-credentials-and-safety/README.md)), and keeps every token out of the configuration, the logs and the error messages ([REQ-T08-03](../../../03-technical/t08-credentials-and-safety/README.md), [D19](../../../06-decisions/technical/d19-os-keyring-and-environment-variables.md)). A `hscaffold credentials` command (the layout lists no such command yet) stores, shows (masked) and removes a token | `src/hscaffold/core/credential/`, `src/hscaffold/model/core/credential/`, `src/hscaffold/command/credentials.py`, `tests/core/credential/` | A token stored with the command is read back through the store on Windows, macOS and Linux in CI. With the environment variable set, the variable wins. A test that logs at DEBUG and fails on any line holding the token passes. `harness.yaml` refuses a field that holds a token ([T1](../../../03-technical/t01-engine-core/README.md)) |
 | T4.02 Git host adapter interface | The adapter interface ([I-T03-01](../../../03-technical/t03-git-host-adapters/README.md), [REQ-T03-01](../../../03-technical/t03-git-host-adapters/README.md)): branches, pull requests, labels, automerge, CI status, branch protection and issue forms, registered through the entry points of the registry. A reusable contract test suite that every adapter runs. The calls reserved to a person are marked apart from the ones an agent may make ([REQ-T08-04](../../../03-technical/t08-credentials-and-safety/README.md)) | `src/hscaffold/extension/adapter/git/`, `src/hscaffold/model/extension/adapter/git/`, `tests/contract/git/host/` | A stand-in adapter registered by entry point is found by the registry and passes the contract suite. An adapter that lacks a call fails the suite by name. The type check and the convention tests pass on three systems |
 | T4.03 GitHub adapter | [REQ-T03-02](../../../03-technical/t03-git-host-adapters/README.md): the interface implemented on the GitHub API with the token of the store, labels, automerge, CI status and branch protection read and set, issue forms written | `src/hscaffold/extension/adapter/git/github/`, `tests/contract/git/host/github/`, `docs/technical/adapters/github.md` | The contract suite passes against a recorded GitHub API on three systems. With the token missing, the adapter raises an error that names the credential and not its value. The token scopes it needs are listed in `docs/technical/` ([REQ-T08-05](../../../03-technical/t08-credentials-and-safety/README.md)) |
-| T4.08 Project-management adapter interface | The adapter interface ([I-T04-01](../../../03-technical/t04-project-management-adapters/README.md), [REQ-T04-01](../../../03-technical/t04-project-management-adapters/README.md)): create the items of phases, epics and tickets, link them, move them between columns, read their state, and read and set the assignee of an item as a Must ([REQ-T04-07](../../../03-technical/t04-project-management-adapters/requirements/req-t04-07-assignees-of-the-board-items.md), [D44](../../../06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md)). A contract suite. The "no tool" adapter that leaves the roadmap in files ([REQ-T04-06](../../../03-technical/t04-project-management-adapters/README.md)), placed in this ticket (Proposed) | `src/hscaffold/extension/adapter/pm/`, `src/hscaffold/model/extension/adapter/pm/`, `tests/contract/pm/` | A stand-in adapter is found by the registry and passes the suite. The "no tool" adapter passes it with every call a no-op that says so. An adapter that lacks a call fails the suite by name. An adapter that cannot read and set the assignee of an item fails the suite by name. Today's behaviour is unchanged: the existing tests pass as they are. |
+| T4.08 Project-management adapter interface | The adapter interface ([I-T04-01](../../../03-technical/t04-project-management-adapters/README.md), [REQ-T04-01](../../../03-technical/t04-project-management-adapters/README.md)): create the items of phases, epics and tickets, link them, move them between columns, read their state, and read and set the assignee of an item as a Must ([REQ-T04-07](../../../03-technical/t04-project-management-adapters/requirements/req-t04-07-assignees-of-the-board-items.md), [D44](../../../06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md)). A contract suite. The "no tool" adapter that leaves the roadmap in files ([REQ-T04-06](../../../03-technical/t04-project-management-adapters/README.md)), placed in this ticket | `src/hscaffold/extension/adapter/pm/`, `src/hscaffold/model/extension/adapter/pm/`, `tests/contract/pm/` | A stand-in adapter is found by the registry and passes the suite. The "no tool" adapter passes it with every call a no-op that says so. An adapter that lacks a call fails the suite by name. An adapter that cannot read and set the assignee of an item fails the suite by name. Today's behaviour is unchanged: the existing tests pass as they are. |
 | T4.16 Skills and hooks scanned before they are written | [REQ-T08-06](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-06-skills-and-hooks-scanned-before-they-are-written.md): every generated or imported skill and hook is scanned for the commands it runs, its network access and its secrets before it is written, and each finding is asked about before the write | `src/hscaffold/engine/managed/generation/scan/`, `src/hscaffold/engine/managed/generation/`, `tests/engine/managed/generation/scan/` | A fixture skill that runs `curl` to a host, one that reads a secret and a clean one: the first two are each shown as a question naming the file and the line, the clean one is written. With no terminal the findings print as warnings. A finding never refuses a write nor changes an exit code, and the person's answer is applied only with their approval. Today's behaviour is unchanged: the existing tests pass as they are. |
 
 ### <a id="s12"></a>S12: two more hosts and two tools
@@ -103,7 +102,7 @@ are numbered across the whole roadmap, so P4 holds S11 to S13.
 | Ticket | Delivers | Where | Done when |
 | --- | --- | --- | --- |
 | T4.04 GitLab adapter | [REQ-T03-03](../../../03-technical/t03-git-host-adapters/README.md): merge requests as pull requests, labels, merge when the pipeline succeeds as automerge, pipeline status, protected branches | `src/hscaffold/extension/adapter/git/gitlab/`, `tests/contract/git/host/gitlab/`, `docs/technical/adapters/gitlab.md` | The contract suite passes against a recorded GitLab API on three systems. Its token scopes are documented |
-| T4.05 Bitbucket adapter | [REQ-T03-04](../../../03-technical/t03-git-host-adapters/README.md): pull requests, automerge as the host allows it, build status, branch restrictions. What Bitbucket lacks is reported as a degradation, never dropped silently, as [REQ-T05-07](../../../03-technical/t05-ai-coding-tool-adapters/README.md) does for AI coding tools (Proposed) | `src/hscaffold/extension/adapter/git/bitbucket/`, `tests/contract/git/host/bitbucket/` | The contract suite passes against a recorded Bitbucket API on three systems. A call Bitbucket cannot do returns a reported degradation that a test reads |
+| T4.05 Bitbucket adapter | [REQ-T03-04](../../../03-technical/t03-git-host-adapters/README.md): pull requests, automerge as the host allows it, build status, branch restrictions. What Bitbucket lacks is reported as a degradation, never dropped silently, as [REQ-T05-07](../../../03-technical/t05-ai-coding-tool-adapters/README.md) does for AI coding tools | `src/hscaffold/extension/adapter/git/bitbucket/`, `tests/contract/git/host/bitbucket/` | The contract suite passes against a recorded Bitbucket API on three systems. A call Bitbucket cannot do returns a reported degradation that a test reads |
 | T4.09 GitHub Projects adapter | [REQ-T04-02](../../../03-technical/t04-project-management-adapters/README.md): a project with one item per phase, epic and ticket, moved between its columns, read back | `src/hscaffold/extension/adapter/pm/github/`, `tests/contract/pm/github/` | The contract suite passes against a recorded GitHub GraphQL API on three systems. It reads its token through the store of T4.01 |
 | T4.10 Jira adapter | [REQ-T04-03](../../../03-technical/t04-project-management-adapters/README.md): issues for phases, epics and tickets with their links, moved by transition between the workflow's states | `src/hscaffold/extension/adapter/pm/jira/`, `tests/contract/pm/jira/` | The contract suite passes against a recorded Jira API on three systems. A transition the workflow does not allow is reported and does not crash |
 | T4.12 Linear adapter | [REQ-T04-08](../../../03-technical/t04-project-management-adapters/requirements/req-t04-08-linear.md): the interface of T4.08 implemented on Linear, one item per phase, epic and ticket, moved between its states and read back, with the token of the store of T4.01 and the item assignees of [REQ-T04-07](../../../03-technical/t04-project-management-adapters/requirements/req-t04-07-assignees-of-the-board-items.md) | `src/hscaffold/extension/adapter/pm/linear/`, `tests/contract/pm/linear/` | The contract suite passes against a recorded Linear API on three systems. A state the workspace does not have is reported and does not crash. With the token missing, the error names the credential and never its value. A project that does not choose Linear sees no change. Today's behaviour is unchanged: the existing tests pass as they are. |
@@ -125,7 +124,7 @@ are numbered across the whole roadmap, so P4 holds S11 to S13.
 At the end of S13, a [platform engineer](../../../01-users/personas/u04-platform-engineer.md) shows:
 
 1. **A token that stays secret.** `hscaffold credentials set github` asks for the token with no echo. `hscaffold credentials show github` prints it masked. The operating system's keyring tool shows the entry. A grep of the log folder for the token finds nothing.
-2. **CI overrides the keyring.** With the environment variable of the credential set, `hscaffold doctor` reports that the variable is used and not the keyring (the variable names are fixed in T4.01, Proposed).
+2. **CI overrides the keyring.** With the environment variable of the credential set, `hscaffold doctor` reports that the variable is used and not the keyring (the variable names are fixed in T4.01).
 3. **Four hosts, one contract.** `uv run pytest tests/contract -k git-host` passes for GitHub, GitLab, Bitbucket and plain Git.
 4. **Seven tools, one contract.** `uv run pytest tests/contract -k project-management` passes for GitHub Projects, Jira, GitLab, Linear, Trello, Notion, Shortcut and the "no tool" adapter.
 5. **Plain Git says what it lacks.** With `git: plain` in `harness.yaml`, `hscaffold doctor` lists the hosting features that are off.
@@ -136,36 +135,36 @@ At the end of S13, a [platform engineer](../../../01-users/personas/u04-platform
 
 **Credentials**
 
-- [ ] A token is stored, read and removed through the keyring on Windows, macOS and Linux in CI.
-- [ ] An environment variable overrides the keyring, and the override is reported by `doctor`.
-- [ ] No test finds a token in `harness.yaml`, a log file or an error message ([REQ-T08-03](../../../03-technical/t08-credentials-and-safety/README.md)).
-- [ ] The least-privilege token scopes of every adapter are documented ([REQ-T08-05](../../../03-technical/t08-credentials-and-safety/README.md)).
+- [x] A token is stored, read and removed through the keyring on Windows, macOS and Linux in CI.
+- [ ] An environment variable overrides the keyring, and the override is reported by `doctor`. _(not met: `hscaffold credentials show` reports the source of a token, but `doctor` does not report the override)_
+- [x] No test finds a token in `harness.yaml`, a log file or an error message ([REQ-T08-03](../../../03-technical/t08-credentials-and-safety/README.md)).
+- [x] The least-privilege token scopes of every adapter are documented ([REQ-T08-05](../../../03-technical/t08-credentials-and-safety/README.md)).
 
 **Git hosts**
 
-- [ ] GitHub, GitLab, Bitbucket and plain Git pass the Git host contract suite on three systems.
-- [ ] Every call reserved to a person is marked in the interface ([REQ-T08-04](../../../03-technical/t08-credentials-and-safety/README.md)).
-- [ ] The pipeline of each host is generated, managed and checked for drift, and a project with images, an API or front ends gets the extra pipeline behaviour of T4.17 only then.
+- [x] GitHub, GitLab, Bitbucket and plain Git pass the Git host contract suite on three systems.
+- [x] Every call reserved to a person is marked in the interface ([REQ-T08-04](../../../03-technical/t08-credentials-and-safety/README.md)).
+- [x] The pipeline of each host is generated, managed and checked for drift, and a project with images, an API or front ends gets the extra pipeline behaviour of T4.17 only then.
 
 **Project management**
 
-- [ ] GitHub Projects, Jira, GitLab, Linear, Trello, Notion, Shortcut and the "no tool" adapter pass the project-management contract suite on three systems, and each reads and sets the assignee of an item.
-- [ ] A new adapter registered by entry point is found with no change to the engine.
+- [x] GitHub Projects, Jira, GitLab, Linear, Trello, Notion, Shortcut and the "no tool" adapter pass the project-management contract suite on three systems, and each reads and sets the assignee of an item.
+- [x] A new adapter registered by entry point is found with no change to the engine.
 
 **Safety**
 
-- [ ] Every generated skill and hook is scanned before it is written, and a finding is a question that never refuses the write nor changes an exit code ([REQ-T08-06](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-06-skills-and-hooks-scanned-before-they-are-written.md)).
+- [x] Every generated skill and hook is scanned before it is written, and a finding is a question that never refuses the write nor changes an exit code ([REQ-T08-06](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-06-skills-and-hooks-scanned-before-they-are-written.md)).
 
 **Quality**
 
-- [ ] The convention tests, type check and tests pass on Windows, macOS and Linux, and every test of P0 to P2 passes unchanged ([D47](../../../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
-- [ ] Every adapter has its page in `docs/technical/`.
+- [ ] The convention tests, type check and tests pass on Windows, macOS and Linux, and every test of P0 to P2 passes unchanged ([D47](../../../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)). _(not met: no nightly CI run has passed on Windows since 2026-12-18: the tests failed there on 2026-12-19 and the type check has failed there since 2026-12-20)_
+- [ ] Every adapter has its page in `docs/technical/`. _(not met: `docs/technical/adapters/` holds pages for GitHub, GitHub Projects, GitLab and GitLab issues only)_
 
 ## <a id="dependencies"></a>⛓️ Dependencies
 
 **Previous phases:** [P0](01-p0-foundations.md) only: the `harness.yaml` model (T0.06), the registry (T0.07), logging
 and error messages (T0.08), the terminal kit (T0.09) and the CI on three systems (T0.03). P4 does not wait for P1 to P3
-and can run beside them (Proposed). T4.07 and T4.16 need the managed files of [P1](02-p1-managed-files-and-ai-tools.md), and T4.07 the packs of [P2](03-p2-language-packs-and-init.md). Each ticket waits only for the tickets it uses ([D48](../../../06-decisions/product/d48-each-ticket-names-its-real-prerequisites.md)), so P4 tickets start with no P3 ticket merged.
+and can run beside them. T4.07 and T4.16 need the managed files of [P1](02-p1-managed-files-and-ai-tools.md), and T4.07 the packs of [P2](03-p2-language-packs-and-init.md). Each ticket waits only for the tickets it uses ([D48](../../../06-decisions/product/d48-each-ticket-names-its-real-prerequisites.md)), so P4 tickets start with no P3 ticket merged.
 
 **Decisions:** [D5](../../../06-decisions/product/d5-git-hosts-of-the-first-release.md), [D6](../../../06-decisions/product/d6-project-management-tools-of-the-first-release.md), [D19](../../../06-decisions/technical/d19-os-keyring-and-environment-variables.md), [D44](../../../06-decisions/product/d44-a-verified-assignee-before-a-ticket-is-planned-or-run.md), [D47](../../../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md), [D48](../../../06-decisions/product/d48-each-ticket-names-its-real-prerequisites.md), [D21](../../../06-decisions/vision/d21-own-rules-are-simpleerp-s-agent-md.md).
 
@@ -183,12 +182,12 @@ and can run beside them (Proposed). T4.07 and T4.16 need the managed files of [P
 | Risk | Effect | Mitigation |
 | --- | --- | --- |
 | The keyring is missing on a headless Linux machine | `credentials set` fails where no Secret Service runs | The environment variable is always read first, and the error names it as the way out |
-| A host's API changes | An adapter breaks silently | Contract tests run on recorded responses in CI, and the adapter names the API version it was written for (Proposed) |
+| A host's API changes | An adapter breaks silently | Contract tests run on recorded responses in CI, and the adapter names the API version it was written for |
 | Bitbucket and plain Git lack features | The harness behaves differently per host | The lack is reported, never dropped, and each call says whether it is on or off |
 | Linear, Trello, Notion and Shortcut model states differently | Columns do not map to every tool's states | Columns are mapped in `harness.yaml` and a state the tool lacks is reported, as for Jira |
 | A scan reads a harmless skill as fishy | The person is asked too often | A finding is only a question, the recommended answer comes first, and no write is refused ([D47](../../../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)) |
 | Jira workflows differ per team | Columns do not map to transitions | Columns are mapped in `harness.yaml` ([REQ-T04-05](../../../03-technical/t04-project-management-adapters/README.md)), and a transition that is not allowed is reported |
-| Live accounts for tests | Real tokens in CI would risk leaks | Contract tests use recorded responses. Live runs are opt-in and use CI secrets through the environment override (Proposed) |
+| Live accounts for tests | Real tokens in CI would risk leaks | Contract tests use recorded responses. Live runs are opt-in and use CI secrets through the environment override |
 
 ---
 

@@ -2,7 +2,7 @@
 
 # 📏 BR-F4-02 IDs never change and are never reused
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -36,7 +36,7 @@ No.
 
 ## ❓ Open questions
 
-None for the rule. How a withdrawn ID is remembered when its file is deleted from the tree is a choice of the ticket T3.06 (Proposed: a record of retired IDs beside the folder README).
+None for the rule. How a withdrawn ID is remembered when its file is deleted from the tree is a choice of the ticket T3.06 (a record of retired IDs beside the folder README).
 
 ---
 

@@ -2,7 +2,7 @@
 
 # 🗃️ E-F7-04 Rule pack
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🧭 Purpose
 
@@ -31,7 +31,7 @@ Added, updated with the person's confirmation, and removed. A rule turned off ke
 
 ## 📍 Where it is stored
 
-The pack's files under `rules.dir` (Proposed), and its pin in `harness.yaml` and the lock.
+The pack's files under `rules.dir`, and its pin in `harness.yaml` and the lock.
 
 ## 🛂 Format and validation
 

@@ -2,7 +2,7 @@
 
 # 🔀 FL-F4-01 Specify a project
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 

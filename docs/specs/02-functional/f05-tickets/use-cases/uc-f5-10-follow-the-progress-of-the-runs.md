@@ -2,7 +2,7 @@
 
 # 📝 UC-F5-10 Follow the progress of the runs
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -65,8 +65,8 @@ Every two minutes of a run. The efficiency report once per phase.
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold ticket status [<refs>]`, `hscaffold ticket efficiency P<n>` (Proposed).
-- `harness.yaml`: `orchestrator.report-interval-s` (default 120, Proposed), `tickets.cost-limits.per-run` and `per-ticket` (off by default, waiting for [Q11](../../../07-questions/q11-cost-limits-of-agent-runs.md), Proposed).
+- `hscaffold ticket status [<refs>]`, `hscaffold ticket efficiency P<n>`.
+- `harness.yaml`: `orchestrator.report-interval-s` (default 120), `tickets.cost-limits.per-run` and `per-ticket` (off by default, waiting for [Q11](../../../07-questions/q11-cost-limits-of-agent-runs.md)).
 
 ## 📁 Files written
 

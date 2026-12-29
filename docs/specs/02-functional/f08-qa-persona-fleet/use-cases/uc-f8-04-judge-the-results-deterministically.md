@@ -2,7 +2,7 @@
 
 # 📝 UC-F8-04 Judge the results deterministically
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -19,7 +19,7 @@ Per-persona verdicts and a release verdict that are the same for the same inputs
 
 ## ⚡ Trigger
 
-The end of `hscaffold qa run` ([UC-F8-03](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-03-run-the-fleet-against-a-test-environment.md)), or `hscaffold qa judge --run <run-id>` (Proposed) to judge a recorded run again.
+The end of `hscaffold qa run` ([UC-F8-03](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-03-run-the-fleet-against-a-test-environment.md)), or `hscaffold qa judge --run <run-id>` to judge a recorded run again.
 
 ## ⏰ Frequency
 
@@ -78,17 +78,17 @@ The classification follows these questions in order:
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold qa judge --run <run-id>` (Proposed); the same step runs inside `hscaffold qa run`.
-- `harness.yaml`: `qa.retries` (Proposed, default 2), `qa.quarantine-after` (Proposed, default flaky twice in five runs), `qa.step-budget-ratio` (Proposed, default 1.5, the share of steps over a persona's expectation that records extra steps).
+- `hscaffold qa judge --run <run-id>`; the same step runs inside `hscaffold qa run`.
+- `harness.yaml`: `qa.retries` (default 2), `qa.quarantine-after` (default flaky twice in five runs), `qa.step-budget-ratio` (Proposed, default 1.5, the share of steps over a persona's expectation that records extra steps).
 
 ## 📁 Files written
 
-- `<qa.runs-dir>/<run-id>/verdicts.json` and `<qa.runs-dir>/<run-id>/findings/<fingerprint>.json` (Proposed paths).
-- The findings ledger `<qa.ledger-dir>/<fingerprint>.json`, written only by the engine (Proposed).
+- `<qa.runs-dir>/<run-id>/verdicts.json` and `<qa.runs-dir>/<run-id>/findings/<fingerprint>.json`.
+- The findings ledger `<qa.ledger-dir>/<fingerprint>.json`, written only by the engine.
 
 ## 🪛 Adapters involved
 
-- The AI coding tool adapter for the triage agent and, for graphical products, a judge of the usability rubric (Proposed).
+- The AI coding tool adapter for the triage agent and, for graphical products, a judge of the usability rubric.
 - No project-management call yet: filing is [UC-F8-05](../../../02-functional/f08-qa-persona-fleet/use-cases/uc-f8-05-report-bugs-and-usability-issues.md).
 
 ## 🤖 AI involvement

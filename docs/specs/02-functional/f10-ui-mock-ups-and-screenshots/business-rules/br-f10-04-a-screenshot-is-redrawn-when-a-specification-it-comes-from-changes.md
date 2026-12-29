@@ -2,7 +2,7 @@
 
 # 📏 BR-F10-04 A screenshot is redrawn when a specification it comes from changes
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -20,7 +20,7 @@ A picture that no longer matches its specification is worse than none, because p
 | An entity page changes | The mock-ups and screenshots of the screens that show it are stale, and no other |
 | A persona page changes | Only the mock-ups drawn for that persona are stale |
 | The design tokens file changes | Every screenshot of the interface is stale |
-| Only a footer or a link of a source page changes | Not stale: the fingerprint covers the sections the mock-up is drawn from (Proposed) |
+| Only a footer or a link of a source page changes | Not stale: the fingerprint covers the sections the mock-up is drawn from |
 | Nothing changes and the screenshots are taken again | The files are identical ([REQ-T12-06](../../../03-technical/t12-rendering-and-capture/requirements/req-t12-06-stable-screenshots.md)) |
 
 ## 📍 Applies to
@@ -29,7 +29,7 @@ A picture that no longer matches its specification is worse than none, because p
 
 ## 🚧 Exceptions
 
-None. A person may pass `--force` to redraw a picture that is not stale (Proposed).
+None. A person may pass `--force` to redraw a picture that is not stale.
 
 ## 🎛️ Configurable
 

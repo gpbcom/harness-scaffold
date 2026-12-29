@@ -2,7 +2,7 @@
 
 # 📏 BR-F5-03 A file is owned by one task per wave
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

@@ -2,7 +2,7 @@
 
 # 📌 REQ-T09-02 Non-interactive mode asks nothing
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -15,9 +15,9 @@ Harness-Scaffold must never ask a question when nobody can answer: in non-intera
 ## ☑️ Acceptance criteria
 
 1. Given no terminal on standard input (a pipe, a CI job, a closed stdin), when a command reaches a prompt, then no prompt is drawn, no key is awaited, and the command stops with exit code 2 and a message that names the option or the `harness.yaml` key that would have answered (for example "No terminal found. Give `--config harness.yaml`.", as in [S-F1-01](../../../02-functional/f01-project-setup/screens/s-f1-01-welcome-and-machine-check.md)).
-2. Given the option `--non-interactive` (Proposed), when a command runs in a terminal, then it behaves as with no terminal.
-3. Given the environment variable `CI` set to a non-empty value (Proposed), when a command runs, then it behaves as with no terminal.
-4. Given a command that has a default for the question and the person gave `--yes` (Proposed), when it runs, then it takes the default and prints the answer it took.
+2. Given the option `--non-interactive`, when a command runs in a terminal, then it behaves as with no terminal.
+3. Given the environment variable `CI` set to a non-empty value, when a command runs, then it behaves as with no terminal.
+4. Given a command that has a default for the question and the person gave `--yes`, when it runs, then it takes the default and prints the answer it took.
 5. Given `--config harness.yaml` with a complete file, when `hscaffold init` runs in any mode, then it asks nothing ([BR-F1-03](../../../02-functional/f01-project-setup/business-rules/br-f1-03-a-replay-asks-no-question.md)).
 6. Given a command that asks for a confirmation before writing, when it runs with no terminal and without `--yes`, then the kit refuses to answer for the person: the command receives the "unattended" outcome and applies its own rule, which its page states ([UC-F3-01](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-01-upgrade-the-engine-and-the-managed-files.md) writes after the preview, [UC-F2-07](../../../02-functional/f02-project-adoption/use-cases/uc-f2-07-install-the-harness-on-the-adopted-project.md) writes nothing).
 7. Given a non-interactive run, when it ends, then its standard output is the same plain lines whatever the terminal ([REQ-T09-03](../../../03-technical/t09-terminal-experience/requirements/req-t09-03-plain-output-without-a-tty-or-with-no-color.md)) and no prompt text is in it.

@@ -2,7 +2,7 @@
 
 # 🗃️ E-F7-02 Enforcer
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🧭 Purpose
 
@@ -15,8 +15,8 @@ What makes a rule hold: one test, script, hook, workflow, CI job, agent, command
 | `rule` | string | yes | The ID of a rule of the index | `RULE-3` |
 | `kind` | enum | yes | `test`, `script`, `hook`, `workflow`, `ci` or `agent`, and the kinds that work for any language: `command`, `pattern`, `structure` and `review` ([BR-F7-07](../../../02-functional/f07-rules-and-enforcement/business-rules/br-f7-07-a-project-s-own-rules-come-in-any-language.md)). `test` is common to both lists | `test` |
 | `path` | string | yes, but for `command` and `pattern` | A path in the project, with forward slashes, that exists. For `structure`, the query file | `tests/rules/test_index.py` |
-| `command` | string | for `command` | The tool to run and how to read its findings (SARIF, JSON or a line pattern), Proposed | `eslint --format sarif` |
-| `pattern` | string | for `pattern` | The text or path pattern that must, or must not, appear in the scope, Proposed | `console\.log` |
+| `command` | string | for `command` | The tool to run and how to read its findings (SARIF, JSON or a line pattern) | `eslint --format sarif` |
+| `pattern` | string | for `pattern` | The text or path pattern that must, or must not, appear in the scope | `console\.log` |
 | `what` | string | yes | What it checks, in one sentence | `the index lists every page` |
 
 ## 🧬 Relations
@@ -29,7 +29,7 @@ Created by [UC-F7-02](../../../02-functional/f07-rules-and-enforcement/use-cases
 
 ## 📍 Where it is stored
 
-In the registry, `rules.registry-path` (Proposed, a JSON file beside the index): `{"rules": {"<id>": [{"kind": ..., "path": ..., "what": ...}]}}`, as SimpleERP's `enforcement.json`.
+In the registry, `rules.registry-path` (a JSON file beside the index): `{"rules": {"<id>": [{"kind": ..., "path": ..., "what": ...}]}}`, as SimpleERP's `enforcement.json`.
 
 ## 🛂 Format and validation
 

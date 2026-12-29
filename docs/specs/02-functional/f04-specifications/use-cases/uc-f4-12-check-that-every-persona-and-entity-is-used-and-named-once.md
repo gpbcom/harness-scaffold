@@ -2,7 +2,7 @@
 
 # 📝 UC-F4-12 Check that every persona and entity is used and named once
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -42,7 +42,7 @@ After every page edit and in every pull request that touches `docs/specs/`.
 2. The structural checks run as before ([UC-F4-03](uc-f4-03-check-the-specifications.md)).
 3. The engine builds the ID graph: each page and the IDs it cites.
 4. The usage check lists each persona page and each entity page that no use case and no business rule cites ([BR-F4-13](../business-rules/br-f4-13-every-persona-and-every-entity-is-used.md)).
-5. The duplicate check compares the persona pages two by two, then the entity pages two by two: names equal once case, plural and punctuation are set aside, a name that is a glossary alias of the other, entities sharing most of their field names (Proposed: 80 %), and personas cited by exactly the same use cases (Proposed). It keeps each pair that matches one of these ([BR-F4-14](../business-rules/br-f4-14-two-pages-never-describe-one-persona-or-one-entity.md)).
+5. The duplicate check compares the persona pages two by two, then the entity pages two by two: names equal once case, plural and punctuation are set aside, a name that is a glossary alias of the other, entities sharing most of their field names (80 %), and personas cited by exactly the same use cases. It keeps each pair that matches one of these ([BR-F4-14](../business-rules/br-f4-14-two-pages-never-describe-one-persona-or-one-entity.md)).
 6. When an AI coding tool is set up, an agent reads the two pages of each pair and says whether they describe the same thing. A pair it clears is dropped. Without a tool, the pair is kept as "possible".
 7. Each finding becomes one clarification question with its options, the recommended one first: for an unused page, cite it where it is used, remove it, or keep it as it is; for a pair, merge the two pages, keep both and say how they differ, or record one name as an alias ([E-F4-06](../data/e-f4-06-clarification-question.md)).
 8. A finding already answered with one of its options, by an earlier run, is not asked again. In a terminal the others are asked one at a time after the report ([S-F4-02](../screens/s-f4-02-clarification-questions.md)). With no terminal nothing is asked.
@@ -52,7 +52,7 @@ After every page edit and in every pull request that touches `docs/specs/`.
 ## 🛤️ Alternative flows
 
 - **A1, from step 1: JSON.** `--format json` asks nothing: it lists the questions apart from the findings, each with its recorded answer if any, and the exit code follows step 10.
-- **A2, from step 1: switched off.** A check not listed in `specs.checks` (Proposed) does not run and asks nothing.
+- **A2, from step 1: switched off.** A check not listed in `specs.checks` does not run and asks nothing.
 - **A3, from step 4: no use case page yet.** The usage check does not run, and the duplicate check runs alone.
 - **A4, from step 6: the agent cannot be reached.** The pairs are kept as "possible" and a warning says so.
 - **A5, from step 8: the person answers "keep as it is" or "they differ".** These are clear answers: the answer is recorded, the finding passes, and the same page or pair is not asked about again until a page concerned changes.
@@ -76,12 +76,12 @@ After every page edit and in every pull request that touches `docs/specs/`.
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold spec check [--format text|json]` (Proposed, as in [UC-F4-03](uc-f4-03-check-the-specifications.md)).
-- `harness.yaml`: `specs.checks` (the checks switched on, all by default), `specs.duplicates` (the share of fields that marks two entities), `ai-tools`, to confirm a pair. All optional (Proposed names).
+- `hscaffold spec check [--format text|json]` (as in [UC-F4-03](uc-f4-03-check-the-specifications.md)).
+- `harness.yaml`: `specs.checks` (the checks switched on, all by default), `specs.duplicates` (the share of fields that marks two entities), `ai-tools`, to confirm a pair. All optional.
 
 ## 📁 Files written
 
-None by the check. An approved edit of a page is written by the person's confirmation, as a proposed change shown first. The record of the questions: `.hscaffold/clarifications/` (Proposed).
+None by the check. An approved edit of a page is written by the person's confirmation, as a proposed change shown first. The record of the questions: `.hscaffold/clarifications/`.
 
 ## 🪛 Adapters involved
 
@@ -176,7 +176,7 @@ sequenceDiagram
 ## 🎚️ Non-functional notes
 
 - The pairs are compared within one kind only, personas with personas and entities with entities, so the cost grows with the square of each kind, not of the corpus (Proposed target: under 10 seconds for 200 personas and 500 entities without an agent).
-- The agent receives only the two pages of a pair (Proposed).
+- The agent receives only the two pages of a pair.
 - Questions are sorted by page, so two runs print the same text.
 
 ## 📝 Related use cases

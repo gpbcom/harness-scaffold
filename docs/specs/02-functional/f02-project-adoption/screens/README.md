@@ -2,7 +2,7 @@
 
 # 🖥️ Terminal screens
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 One page per item.
 
@@ -10,9 +10,9 @@ One page per item.
 
 | | ID | Page | Status |
 |---|---|---|---|
-| 🖥️ | S-F2-01 | [Scan results](s-f2-01-scan-results.md) | 🔄 |
-| 🖥️ | S-F2-02 | [Rule review](s-f2-02-rule-review.md) | 🔄 |
-| 🖥️ | S-F2-03 | [Adoption report](s-f2-03-adoption-report.md) | 🔄 |
+| 🖥️ | S-F2-01 | [Scan results](s-f2-01-scan-results.md) | ✅ |
+| 🖥️ | S-F2-02 | [Rule review](s-f2-02-rule-review.md) | ✅ |
+| 🖥️ | S-F2-03 | [Adoption report](s-f2-03-adoption-report.md) | ✅ |
 
 ---
 

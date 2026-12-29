@@ -2,7 +2,7 @@
 
 # 📝 UC-F9-06 Hand a ticket over to another person
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -18,7 +18,7 @@ The item names the new person, the ticket's files and branch are theirs to conti
 
 ## ⚡ Trigger
 
-`hscaffold ticket handover <ID> --to <person>` (Proposed), or `hscaffold ticket claim <ID> --take-over` by a person whose role has `take-over` ([E-F9-02](../../../02-functional/f09-team-collaboration/data/e-f9-02-role.md)).
+`hscaffold ticket handover <ID> --to <person>`, or `hscaffold ticket claim <ID> --take-over` by a person whose role has `take-over` ([E-F9-02](../../../02-functional/f09-team-collaboration/data/e-f9-02-role.md)).
 
 ## ⏰ Frequency
 
@@ -29,7 +29,7 @@ A few times per project phase.
 - The ticket is claimed, and not Done.
 - The receiver is an active person of the team.
 - For a hand-over: the caller is the claimant. For a take-over: the caller holds a role with `take-over`.
-- The ticket's work is committed on its branch and pushed (Proposed): another clone can only continue from what the host holds.
+- The ticket's work is committed on its branch and pushed: another clone can only continue from what the host holds.
 
 ## 🛬 Postconditions
 
@@ -69,7 +69,7 @@ A few times per project phase.
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold ticket handover <ID> --to <person>`, `hscaffold ticket release <ID>`, `hscaffold ticket claim <ID> --take-over` (Proposed).
+- `hscaffold ticket handover <ID> --to <person>`, `hscaffold ticket release <ID>`, `hscaffold ticket claim <ID> --take-over`.
 - `harness.yaml`: `team.people`, `team.roles` (the `take-over` flag).
 
 ## 📁 Files written

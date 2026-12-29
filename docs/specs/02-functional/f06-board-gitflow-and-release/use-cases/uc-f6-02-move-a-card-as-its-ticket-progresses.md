@@ -2,7 +2,7 @@
 
 # 📝 UC-F6-02 Move a card as its ticket progresses
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -18,7 +18,7 @@ The board always tells the truth about each ticket, with no one moving a card by
 
 ## ⚡ Trigger
 
-A step of a ticket command of F5 (plan, run, finish, merge), or the person typing `hscaffold board sync` (Proposed). The moves are not started by a person's drag and drop.
+A step of a ticket command of F5 (plan, run, finish, merge), or the person typing `hscaffold board sync`. The moves are not started by a person's drag and drop.
 
 ## ⏰ Frequency
 
@@ -50,7 +50,7 @@ About six moves per ticket, and one `sync` when a person wants it or when the bo
 - **A2. `--dry-run`.** `sync` prints the moves it would make and makes none.
 - **A3. The ticket is claimed by a person.** The move leaves the assignee on the item as it is ([UC-F9-03](../../../02-functional/f09-team-collaboration/use-cases/uc-f9-03-claim-a-ticket.md), [E-F9-03](../../../02-functional/f09-team-collaboration/data/e-f9-03-claim.md)).
 - **A4. No project-management tool.** No move is made, nothing is reported as an error, and `hscaffold board` shows the states from the files ([UC-F6-03](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-03-show-the-board-in-the-terminal.md)).
-- **A5. The Git host closes issues itself.** On a host whose merge closes the issues a pull request names only when a person merges, the engine closes them as step 7 says. Where the host closes them, the engine finds them closed and moves on (Proposed).
+- **A5. The Git host closes issues itself.** On a host whose merge closes the issues a pull request names only when a person merges, the engine closes them as step 7 says. Where the host closes them, the engine finds them closed and moves on.
 
 ## 🚨 Error flows
 
@@ -70,13 +70,13 @@ About six moves per ticket, and one `sync` when a person wants it or when the bo
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold board sync [--dry-run]` (Proposed). The moves made by the ticket commands have no command of their own.
+- `hscaffold board sync [--dry-run]`. The moves made by the ticket commands have no command of their own.
 - `project-management.columns`: one tool column per state ([REQ-T04-05](../../../03-technical/t04-project-management-adapters/requirements/req-t04-05-columns-mapped-in-harness-yaml.md)).
-- `board.close-done` (Proposed): `true` by default, closes the items of what is done.
+- `board.close-done`: `true` by default, closes the items of what is done.
 
 ## 📁 Files written
 
-The local cache of the columns only, untracked (Proposed path `.git/hscaffold/board-items.json`). The tracked board file and every other tracked file are left as they are.
+The local cache of the columns only, untracked (path `.git/hscaffold/board-items.json`). The tracked board file and every other tracked file are left as they are.
 
 ## 🪛 Adapters involved
 
@@ -84,7 +84,7 @@ The project-management adapter ([I-T04-01](../../../03-technical/t04-project-man
 
 ## 🤖 AI involvement
 
-No agent moves a card. The engine moves it from the state of the ticket, so that a worker cannot claim a ticket is done ([UC-F5-06](../../../02-functional/f05-tickets/use-cases/uc-f5-06-review-a-ticket.md)). Done is defined once, by the merge of the ticket's pull request (Proposed, as SimpleERP's TKT-23).
+No agent moves a card. The engine moves it from the state of the ticket, so that a worker cannot claim a ticket is done ([UC-F5-06](../../../02-functional/f05-tickets/use-cases/uc-f5-06-review-a-ticket.md)). Done is defined once, by the merge of the ticket's pull request (as SimpleERP's TKT-23).
 
 ## 🖥️ Terminal screens
 
@@ -151,7 +151,7 @@ sequenceDiagram
 
 ## 🎚️ Non-functional notes
 
-- A move is one call, and it never blocks a run for more than the adapter's timeout (Proposed: 10 seconds).
+- A move is one call, and it never blocks a run for more than the adapter's timeout (10 seconds).
 - The board is eventually consistent: `sync` makes it exact, and is safe to run again at any time ([REQ-T03-01](../../../03-technical/t03-git-host-adapters/requirements/req-t03-01-one-interface-for-every-git-host.md)).
 - No credential is logged.
 

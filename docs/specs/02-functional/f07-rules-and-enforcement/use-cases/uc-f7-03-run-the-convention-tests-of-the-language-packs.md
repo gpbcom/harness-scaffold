@@ -2,7 +2,7 @@
 
 # 📝 UC-F7-03 Run the convention tests of the language packs
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -67,7 +67,7 @@ On every change to the source for the hook and the done check, and on every push
 
 - The pack's own test command: `uv run pytest tests/convention` for Python, the pack's Vitest or ESLint command for TypeScript (a pack's choice, [REQ-T02-02](../../../03-technical/t02-language-packs/requirements/req-t02-02-python-pack-uv-ruff-mypy-pytest.md), [REQ-T02-03](../../../03-technical/t02-language-packs/requirements/req-t02-03-typescript-pack-pnpm-vite-eslint-prettier-vitest-playwright.md)).
 - `hscaffold rule check`, which verifies that each pack rule still has its test.
-- `harness.yaml`: `languages` and `rules.packs` (the pack rules switched on or off, Proposed).
+- `harness.yaml`: `languages` and `rules.packs` (the pack rules switched on or off).
 
 ## 📁 Files written
 
@@ -135,7 +135,7 @@ sequenceDiagram
 ## 🎚️ Non-functional notes
 
 - The scanners read each file once, and the suite runs in parallel where the pack's runner allows it.
-- A folder of 5,000 Python files is scanned in under 2 minutes (Proposed).
+- A folder of 5,000 Python files is scanned in under 2 minutes.
 - The tests read the project's files only, and need no network.
 
 ## 📝 Related use cases

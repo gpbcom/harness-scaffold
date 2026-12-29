@@ -2,7 +2,7 @@
 
 # 🗃️ E-F10-01 Graphical interface
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🧭 Purpose
 
@@ -10,7 +10,7 @@ A graphical interface is one way a person reaches the project's product: a web a
 
 ## 🏷️ Fields
 
-All are keys of `harness.yaml`, under `gui` (Proposed).
+All are keys of `harness.yaml`, under `gui`.
 
 | Field | Type | Required | Rule | Example |
 | --- | --- | --- | --- | --- |

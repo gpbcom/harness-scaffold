@@ -2,7 +2,7 @@
 
 # 🔀 FL-F3-01 Upgrade a project
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -62,7 +62,7 @@ sequenceDiagram
 2. The lead runs `hscaffold doctor` to see the starting state ([UC-F3-05](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-05-diagnose-an-installation.md)).
 3. If a managed file was edited by hand, the edit moves to an override ([UC-F3-02](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-02-customise-a-managed-file-through-an-override.md)).
 4. The lead runs `hscaffold upgrade`, reads the preview, and confirms ([UC-F3-01](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-01-upgrade-the-engine-and-the-managed-files.md), [S-F3-01](../../../02-functional/f03-harness-lifecycle/screens/s-f3-01-upgrade-preview.md)).
-5. The lead commits the project-scope files and the manifest (Proposed: the manifest is committed, so that CI can check it).
+5. The lead commits the project-scope files and the manifest (the manifest is committed, so that CI can check it).
 6. CI runs `hscaffold doctor --drift-only` on the pull request ([UC-F3-04](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-04-check-for-hand-edited-managed-files.md)).
 7. Teammates pull, and run `hscaffold upgrade` for their global scope if they use one ([FL-F3-02](../../../02-functional/f03-harness-lifecycle/flows/fl-f3-02-install-the-harness-at-global-scope.md)).
 
@@ -71,7 +71,7 @@ sequenceDiagram
 - **The configuration is invalid** at step 4: nothing is written, the message names the field.
 - **A write fails** at step 4: the manifest keeps the real hashes and a second run finishes the work.
 - **A hand edit reaches CI** at step 6: the check fails and names the file, and the author moves the edit to an override and pushes again.
-- **A drifted file at upgrade:** it is not overwritten without the person's confirmation for that file, and a backup copy is saved (Proposed).
+- **A drifted file at upgrade:** it is not overwritten without the person's confirmation for that file, and a backup copy is saved.
 
 ## ❓ Open questions
 

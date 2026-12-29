@@ -2,7 +2,7 @@
 
 # 🗃️ Data
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 One page per item.
 
@@ -10,10 +10,10 @@ One page per item.
 
 | | ID | Page | Status |
 |---|---|---|---|
-| 🗃️ | E-F10-01 | [Graphical interface](e-f10-01-graphical-interface.md) | 🔄 |
-| 🗃️ | E-F10-02 | [Screen state](e-f10-02-screen-state.md) | 🔄 |
-| 🗃️ | E-F10-03 | [Mock-up](e-f10-03-mock-up.md) | 🔄 |
-| 🗃️ | E-F10-04 | [Screenshot](e-f10-04-screenshot.md) | 🔄 |
+| 🗃️ | E-F10-01 | [Graphical interface](e-f10-01-graphical-interface.md) | ✅ |
+| 🗃️ | E-F10-02 | [Screen state](e-f10-02-screen-state.md) | ✅ |
+| 🗃️ | E-F10-03 | [Mock-up](e-f10-03-mock-up.md) | ✅ |
+| 🗃️ | E-F10-04 | [Screenshot](e-f10-04-screenshot.md) | ✅ |
 
 ---
 

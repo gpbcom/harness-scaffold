@@ -2,7 +2,7 @@
 
 # 🔌 Interfaces
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 One page per item.
 
@@ -10,7 +10,7 @@ One page per item.
 
 | | ID | Page | Status |
 |---|---|---|---|
-| 🔌 | I-T07-01 | [Template and override layout](i-t07-01-template-and-override-layout.md) | 🔄 |
+| 🔌 | I-T07-01 | [Template and override layout](i-t07-01-template-and-override-layout.md) | ✅ |
 
 ---
 

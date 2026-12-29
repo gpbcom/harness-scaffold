@@ -2,7 +2,7 @@
 
 # 📝 UC-F10-08 Draw the screen specifications from the code and the screenshots
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -18,7 +18,7 @@ Each screen of the existing application has a screen page in the format of [UC-F
 
 ## ⚡ Trigger
 
-`hscaffold adopt` after the screenshots, or `hscaffold spec gui draw [--screen <route>]` (Proposed name).
+`hscaffold adopt` after the screenshots, or `hscaffold spec gui draw [--screen <route>]`.
 
 ## ⏰ Frequency
 
@@ -49,16 +49,16 @@ Once per screen when the project adopts the harness, then when a screen changes.
 ## 🛤️ Alternative flows
 
 - **1a. One screen.** `--screen /customers` draws only that page.
-- **3a. A page already drawn.** The new draft is written as a proposal beside it (Proposed) and a confirmed statement is never overwritten.
+- **3a. A page already drawn.** The new draft is written as a proposal beside it and a confirmed statement is never overwritten.
 - **4a. A state seen only in the screenshots.** It is listed with `Source: <screenshot>`.
-- **8a. The persona rejects a statement.** They delete it, and the next draw does not bring it back if it is in the page's rejected list (Proposed).
+- **8a. The persona rejects a statement.** They delete it, and the next draw does not bring it back if it is in the page's rejected list.
 
 ## 🚨 Error flows
 
 - **2a. No inventory or no screenshots.** The command says which step to run first, and exits 2.
 - **3b. No AI coding tool.** The command writes a skeleton page per screen from the inventory only, with its routes, files and states, and says an agent is needed for the rest.
 - **4b. The agent tries to write outside the specifications folder.** The write is refused and the run fails ([REQ-T06-02](../../../03-technical/t06-orchestrator/requirements/req-t06-02-agents-started-through-the-ai-coding-tool-adapter.md)).
-- **5a. A statement cites no source, or a source that does not exist.** The page is not written and the statement is named. The agent retries once (Proposed).
+- **5a. A statement cites no source, or a source that does not exist.** The page is not written and the statement is named. The agent retries once.
 - **5b. The page breaks the template's sections.** [UC-F4-03](../../../02-functional/f04-specifications/use-cases/uc-f4-03-check-the-specifications.md) reports the page and line.
 - **8b. A "(Proposed)" mark left after the review.** Listed as waiting in the report; no error.
 
@@ -72,8 +72,8 @@ Once per screen when the project adopts the harness, then when a screen changes.
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold spec gui draw [--screen <route>] [--format text|json]` (Proposed).
-- `harness.yaml`: `specs.folder`, `specs.retro.folder`, `gui.interfaces[].screens-owner` (Proposed).
+- `hscaffold spec gui draw [--screen <route>] [--format text|json]`.
+- `harness.yaml`: `specs.folder`, `specs.retro.folder`, `gui.interfaces[].screens-owner`.
 
 ## 📁 Files written
 
@@ -85,7 +85,7 @@ Once per screen when the project adopts the harness, then when a screen changes.
 
 ## 🤖 AI involvement
 
-- The agent drafts the page from the code and the screenshots only, never from what it thinks the application should do ([BR-F4-04](../../../02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md)). It may not remove a mark, confirm a page, or write outside the specifications folder (Proposed).
+- The agent drafts the page from the code and the screenshots only, never from what it thinks the application should do ([BR-F4-04](../../../02-functional/f04-specifications/business-rules/br-f4-04-nothing-is-invented.md)). It may not remove a mark, confirm a page, or write outside the specifications folder.
 - It reads screenshots taken with test data only ([BR-F10-06](../../../02-functional/f10-ui-mock-ups-and-screenshots/business-rules/br-f10-06-screenshots-never-show-real-personal-data.md)).
 - The engine, not the agent, checks the sources and the sections.
 

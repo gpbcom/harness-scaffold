@@ -2,7 +2,7 @@
 
 # 📏 BR-F7-05 Language rules come from the language packs
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -32,11 +32,11 @@ A Python rule in a TypeScript-only project is noise that costs bytes of every se
 
 ## 🚧 Exceptions
 
-A project may turn off a single pack rule in the overrides, with its reason. Its page, entry and enforcer are removed together, and the choice and its reason are recorded in the configuration (Proposed).
+A project may turn off a single pack rule in the overrides, with its reason. Its page, entry and enforcer are removed together, and the choice and its reason are recorded in the configuration.
 
 ## 🎛️ Configurable
 
-Yes: the `languages` key decides which packs apply, and `rules.packs` turns pack rules on or off, a rule off with its reason (Proposed). A team may also add rule packs of its own ([UC-F7-09](../use-cases/uc-f7-09-choose-the-rule-packs-of-a-project.md)). A project that sets none keeps today's behaviour.
+Yes: the `languages` key decides which packs apply, and `rules.packs` turns pack rules on or off, a rule off with its reason. A team may also add rule packs of its own ([UC-F7-09](../use-cases/uc-f7-09-choose-the-rule-packs-of-a-project.md)). A project that sets none keeps today's behaviour.
 
 ## ❓ Open questions
 

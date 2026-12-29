@@ -53,6 +53,7 @@ The owner, on 2026-12-11, accepting the recommended option.
 ## 🌱 Consequences
 
 - No claim of "beats" is made before the head-to-head runs. Until then it means "rated at least as well on paper".
+- The published benchmark ([REQ-T11-10](../../03-technical/t11-documentation/requirements/req-t11-10-the-published-benchmark.md), [D64](../distribution/d64-promotion.md)) takes the engine's measured figures from the head-to-head and scores the engine as its released version only.
 - The pages of [P3](../../00-vision/roadmap/phases/04-p3-rules-and-specifications.md) to [P9](../../00-vision/roadmap/phases/10-p9-distribution-and-documentation.md) gain the tickets of the additions, and T9.15 builds the head-to-head and is a prerequisite of the 1.0 release.
 - Judgement stays judgement: panels and review lenses are agents, and what V2 adds is the scripts around them and the person's approval.
 - It rules out a claim without a measure, and a 1.0 held back by the number of stars.

@@ -2,7 +2,7 @@
 
 # 🖥️ S-F11-01 Interview question
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 👤 Personas
 
@@ -14,11 +14,11 @@ One screen, one question: it shows a topic's question with its two to four optio
 
 ## 📍 Entry points
 
-Every question of [UC-F11-02](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-02-define-the-functional-requirements.md), [UC-F11-03](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-03-define-the-technical-requirements.md) and [UC-F11-07](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-07-interview-the-team-of-an-existing-project.md), and the questions of [UC-F11-05](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md) and [UC-F11-06](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-06-revisit-a-topic-after-a-change.md). In Claude Code it is the structured question of the AskUserQuestion tool. In a tool with no structured questions it is printed as numbered options in plain text (Proposed).
+Every question of [UC-F11-02](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-02-define-the-functional-requirements.md), [UC-F11-03](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-03-define-the-technical-requirements.md) and [UC-F11-07](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-07-interview-the-team-of-an-existing-project.md), and the questions of [UC-F11-05](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-05-review-and-confirm-the-interview-record.md) and [UC-F11-06](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-06-revisit-a-topic-after-a-change.md). In Claude Code it is the structured question of the AskUserQuestion tool. In a tool with no structured questions it is printed as numbered options in plain text.
 
 ## 🖼️ Mock-up
 
-A structured question in a tool that supports it (the way Claude Code shows it, Proposed):
+A structured question in a tool that supports it (the way Claude Code shows it):
 
 ```text
  🎤 Technical 3 of 14   TT-02 Git host                                     INTERVIEW.md: draft
@@ -40,7 +40,7 @@ The same question in plain text, with a proposal from the adoption scan:
 ```text
 Technical 3 of 14. TT-02 Git host.
 Which Git host will the project use?
-  1. GitLab (Proposed, from .git/config)
+  1. GitLab (from .git/config)
   2. GitHub
   3. Bitbucket
   0. Other: type your own answer
@@ -64,14 +64,14 @@ Type a number, or "later", "not applicable" or "back".
 - **Up, Down:** move. **Enter:** choose the option, or accept the typed text and write it to the record.
 - **l:** later. The tool asks a reason in one line, and the topic becomes `open`. **n:** not applicable, with a reason.
 - **b:** back to the previous answer, which is shown for change ([UC-F11-02](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-02-define-the-functional-requirements.md), alternative 5a).
-- **?:** a longer help with an example. **p:** propose, the tool offers an answer marked "(Proposed)" (Proposed key).
+- **?:** a longer help with an example. **p:** propose, the tool offers an answer marked "(Proposed)".
 - **Ctrl+C:** pause. The record keeps every answer and the interview resumes later ([UC-F11-04](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-04-pause-and-resume-an-interview.md)).
 - A typed answer is checked when it is accepted. A refusal prints the rule under the field and keeps the cursor on it.
 
 ## ♻️ States
 
 - **Asking:** as in the mock-ups.
-- **Proposed:** the first option reads `(Proposed, from <source>)` and a line says it counts as an answer only when chosen.
+- **Proposed:** the first option reads `(from <source>)` and a line says it counts as an answer only when chosen.
 - **Error:** the line under the field, for example `Invalid git.main-branch: "my branch". Use no spaces.`
 - **Not available:** an option whose adapter or pack is not built is dimmed with `(not available yet)` and cannot be chosen.
 - **Saved:** a line `Saved: TT-02.1 = GitLab` stays above the next question, so that each answer is visible once written.

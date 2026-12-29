@@ -2,7 +2,7 @@
 
 # 📝 UC-F2-02 Extract the rules of the AI coding tool instructions
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -49,13 +49,13 @@ Once per adoption. Run again by `hscaffold adopt` whenever the maintainer wants 
 1. **Rule index already structured (step 2).** A file such as `.claude/rules/*.md` already has one entry per rule with its page and its enforcers file (as SimpleERP's `enforcement.json` does). The adapter keeps that structure: one rule per entry, the enforcers it names become enforcers.
 2. **Same instruction for several tools (step 2).** `CLAUDE.md` and `AGENTS.md` repeat a paragraph. Both are sources of one rule ([BR-F2-05](../../../02-functional/f02-project-adoption/business-rules/br-f2-05-the-same-rule-from-several-sources-is-one-rule-with-all-its-sources.md)).
 3. **A file the tool does not know (step 1).** A Markdown file in a folder no adapter claims is listed as "found, not read", never parsed with a guess.
-4. **Instruction that is not a rule (step 2).** A line that describes the project ("This is an ERP") and states no behaviour is kept out of the rules and listed under "context" in the report (Proposed).
+4. **Instruction that is not a rule (step 2).** A line that describes the project ("This is an ERP") and states no behaviour is kept out of the rules and listed under "context" in the report.
 
 ## 🚨 Error flows
 
 1. **Unreadable file (step 2).** Permission, bad encoding or a binary file. The file is listed as not read with its reason and the run goes on.
 2. **Include to a missing file (step 3).** The include is listed as unresolved, with the file and line that holds it.
-3. **Very large file (step 2).** A file over the size limit (Proposed: 1 MiB) is listed as not read, with its size.
+3. **Very large file (step 2).** A file over the size limit (1 MiB) is listed as not read, with its size.
 4. **Secret in an instruction file.** The instruction text holds what looks like a secret. The rule keeps its citation and a statement with the value removed ([REQ-T08-03](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
 
 ## 📏 Business rules
@@ -68,7 +68,7 @@ Creates [E-F2-01](../../../02-functional/f02-project-adoption/data/e-f2-01-extra
 
 ## 🎛️ Commands and configuration
 
-`hscaffold adopt`. Which adapters read the files follows the `ai-tools` key of `harness.yaml` once written; before that, the scan decides (Proposed).
+`hscaffold adopt`. Which adapters read the files follows the `ai-tools` key of `harness.yaml` once written; before that, the scan decides.
 
 ## 📁 Files written
 

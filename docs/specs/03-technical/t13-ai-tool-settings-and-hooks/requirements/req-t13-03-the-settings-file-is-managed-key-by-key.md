@@ -2,7 +2,7 @@
 
 # 📌 REQ-T13-03 The settings file is managed key by key
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

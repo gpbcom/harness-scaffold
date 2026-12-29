@@ -2,7 +2,7 @@
 
 # 📌 REQ-T05-08 Antigravity CLI
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

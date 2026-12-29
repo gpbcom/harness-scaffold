@@ -2,7 +2,7 @@
 
 # 🗃️ E-F4-06 Clarification question
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🧭 Purpose
 
@@ -23,8 +23,6 @@ A clarification question is what a semantic check produces when it finds somethi
 | `answer` | Number or `skip` or `keep` | No | The person's choice | `1` |
 | `answered-at` | Date and time | When answered | Written with the answer | `2026-12-11T10:04:00Z` |
 | `applied` | Boolean | Yes | True only when the person approved the edit and it was written | `false` |
-
-The field names are Proposed.
 
 ## 🧬 Relations
 
@@ -47,7 +45,7 @@ A skipped or warned question is raised again at the next run. A closed one is no
 
 ## 📍 Where it is stored
 
-In the project, beside the check cache (Proposed: `.hscaffold/clarifications/<run>.json`). It holds no secret and no code.
+In the project, beside the check cache (`.hscaffold/clarifications/<run>.json`). It holds no secret and no code.
 
 ## 🛂 Format and validation
 

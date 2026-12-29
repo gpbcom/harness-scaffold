@@ -2,7 +2,7 @@
 
 # 📏 BR-F8-02 Verdicts come from deterministic scripts
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -35,7 +35,7 @@ A usability scenario with a written rubric may be judged by an agent, and its on
 
 ## 🎛️ Configurable
 
-The number of re-runs and the quarantine threshold are configurable: `qa.retries` (Proposed, default 2) and `qa.quarantine-after` (Proposed, default twice in five runs). The rule that no verdict comes from an agent alone is not.
+The number of re-runs and the quarantine threshold are configurable: `qa.retries` (default 2) and `qa.quarantine-after` (default twice in five runs). The rule that no verdict comes from an agent alone is not.
 
 ## ❓ Open questions
 

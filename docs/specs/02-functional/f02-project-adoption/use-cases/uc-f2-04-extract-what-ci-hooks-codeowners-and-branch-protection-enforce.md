@@ -2,7 +2,7 @@
 
 # 📝 UC-F2-04 Extract what CI, hooks, CODEOWNERS and branch protection enforce
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -68,7 +68,7 @@ Creates [E-F2-01](../../../02-functional/f02-project-adoption/data/e-f2-01-extra
 
 ## 🎛️ Commands and configuration
 
-`hscaffold adopt`. The host and its credential come from `git` of `harness.yaml` (Proposed) and from the keyring ([D19](../../../06-decisions/technical/d19-os-keyring-and-environment-variables.md)); no credential is written to a file.
+`hscaffold adopt`. The host and its credential come from `git` of `harness.yaml` and from the keyring ([D19](../../../06-decisions/technical/d19-os-keyring-and-environment-variables.md)); no credential is written to a file.
 
 ## 📁 Files written
 
@@ -146,7 +146,7 @@ sequenceDiagram
 
 ## 🎚️ Non-functional notes
 
-- Network calls are limited to the Git host, are read-only and time out (Proposed: 10 seconds each) with a clear message.
+- Network calls are limited to the Git host, are read-only and time out (10 seconds each) with a clear message.
 - The token needs only read rights on repository settings.
 - Works on every system; hook files are read as text, never executed.
 

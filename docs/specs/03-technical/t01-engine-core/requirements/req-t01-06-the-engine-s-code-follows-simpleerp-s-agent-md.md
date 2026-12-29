@@ -2,7 +2,7 @@
 
 # 📌 REQ-T01-06 The engine's code follows SimpleERP's AGENT.md
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -18,7 +18,7 @@ The engine's own code must follow SimpleERP's `AGENT.md`, enforced by convention
 2. Given a folder with six Python files, a method outside its banner, an async method before a sync one, a missing docstring section or a union written with `|`, when the conventions run, then each fails once, shown by a broken fixture.
 3. Given a new package under `src/hscaffold/`, when the conventions run, then they cover it with no change to the tests.
 4. Given a pull request, when CI runs, then `ruff check`, `ruff format --check`, `mypy` and `pytest` pass on Windows, macOS and Linux, and a red job blocks the merge ([T9](../../../03-technical/t09-terminal-experience/README.md): REQ-T09-04).
-5. Given the engine's commands, when they are read, then none reads `sys.argv` outside Typer's entry, and the layers keep the rule that a pack or an adapter imports the engine's interfaces and never another pack or adapter (Proposed, the repository layout page).
+5. Given the engine's commands, when they are read, then none reads `sys.argv` outside Typer's entry, and the layers keep the rule that a pack or an adapter imports the engine's interfaces and never another pack or adapter (the repository layout page).
 6. Given the engine's `AGENT.md`, when it is read, then it names every rule a test enforces and each test that enforces it.
 
 ## 📊 Measure

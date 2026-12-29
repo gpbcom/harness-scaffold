@@ -2,7 +2,7 @@
 
 # 📏 BR-F11-08 Objectives are stated in three bands
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

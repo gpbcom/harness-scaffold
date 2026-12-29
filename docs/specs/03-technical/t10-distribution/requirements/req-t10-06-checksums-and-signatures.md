@@ -2,7 +2,7 @@
 
 # 📌 REQ-T10-06 Checksums and signatures
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -36,7 +36,7 @@ Must for the checksums. Should for the provenance signature. Could for platform 
 ## 🧪 Tests
 
 - A job that runs the verification command of each system on the artefacts of a test release, and a test that changes a byte and expects the failure.
-- A scan of every artefact for secrets (Proposed tool: the one of [REQ-T08-03](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
+- A scan of every artefact for secrets (the tool of [REQ-T08-03](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).
 - A job that verifies the provenance signature with the published command, once it exists.
 
 ## ❓ Open questions

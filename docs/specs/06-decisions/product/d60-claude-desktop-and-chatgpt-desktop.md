@@ -1,0 +1,63 @@
+🏠 [Harness-Scaffold specifications](../../README.md) › 📜 [Decisions](../README.md) › 🧩 [Product](README.md) › 📜 D60 Claude Desktop and ChatGPT Desktop
+
+# 📜 D60 Claude Desktop and ChatGPT Desktop
+
+**Status:** ✅ decided by the owner on 2026-12-29, its details "(Proposed)"
+
+## 🗺️ Context
+
+People work more and more from the desktop apps of their AI coding tools: the Code tab of the Claude desktop app, and the ChatGPT desktop app, where Codex runs since 2026-07-09 ([what's new](https://learn.chatgpt.com/docs/whats-new)). A local session of either app reads the files the engine writes in the project, so the harness already works there. What it lacks is the rest: a way in that needs no terminal, a view of the pull requests that wait, and someone to look after them between two sessions.
+
+The owner asked, on 2026-12-29: "You will work on the harness-scaffold integration in Claude Desktop and ChatGPT Desktop. It MUST be smooth and include by design a scheduled task to baby-sit the PRs and see their status. It MUST auto update them automatically if there are few/simple comments. It MUST at each modification respect the dev workflow and re-run the tests (QA fleet is needed) each time."
+
+Asked whose comments the babysitter may act on, since a comment is outside input, the owner answered: the people of the team only. Setup from the chat had already been allowed by the owner on 2026-12-24, which changes the criterion of [REQ-T13-10](../../03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-10-every-harness-command-is-a-skill-of-each-ai-coding-tool.md) that kept `init`, `adopt` and the install in the terminal.
+
+Three facts of the vendors' pages bound the design, read on 2026-12-29:
+
+- **No tool can create a scheduled task by file or by API.** The Claude desktop app keeps a local task's prompt in `~/.claude/scheduled-tasks/<name>/SKILL.md`, but "Schedule, folder, and enabled state are not in this file", and a task is made in the app's form or by asking Claude in a local session ([desktop scheduled tasks](https://code.claude.com/docs/en/desktop-scheduled-tasks.md)). In the ChatGPT desktop app, "You can create and update scheduled tasks from a ChatGPT or Codex chat", and "Codex CLI doesn't provide the Scheduled management interface" ([automations](https://learn.chatgpt.com/docs/automations)).
+- **One marketplace serves both apps.** Codex reads its own `.agents/plugins/marketplace.json` and also "a legacy-compatible marketplace at `$REPO_ROOT/.claude-plugin/marketplace.json`" ([plugins](https://developers.openai.com/plugins/build/plugins.md)). A plugin with hooks is not eligible for OpenAI's public directory, and claude.ai and Cowork do not install a plugin with a top-level `bin/` folder ([plugin reference](https://code.claude.com/docs/en/plugins-reference.md)).
+- **A pull request is merged by the host as soon as CI passes** ([BR-F5-07](../../02-functional/f05-tickets/business-rules/br-f5-07-a-person-reviews-the-code-before-the-push.md)): a fix pushed to it is merged without a second chance to stop it.
+
+## ⚖️ Options
+
+| Option | Trade-off |
+|---|---|
+| **One plugin bundle for both apps, a setup skill, a read-only MCP server, and a babysitting skill the person schedules once; simple comments of the team fixed through the ticket flow, with the person's code review before the push kept** | Smooth from either app, and nothing new can act without the person. Each fix still waits for the person's code review, and, in the most conservative reading, for their plan approval: the rounds batch every pull request, so a round costs at most two answers, not two per comment |
+| The same, but a fix of a simple comment pushed without the person's code review, its approval given by the comment's author (not taken: the owner kept the code review on 2026-12-29) | Fully automatic. It removes the person's code review before the push, which no pack, setting or skill may remove ([BR-F5-12](../../02-functional/f05-tickets/business-rules/br-f5-12-no-workflow-pack-removes-the-person-s-controls.md)), and the host merges the fix as soon as CI passes. It would need a decision that changes [BR-F5-07](../../02-functional/f05-tickets/business-rules/br-f5-07-a-person-reviews-the-code-before-the-push.md) |
+| Status only: the watch shows the pull requests and their comments, and fixes nothing | Safe and cheap, but the owner asked for the pull requests to be updated |
+| Pages (artifacts) for the status, MCP Apps, and cloud runs of the scheduled task | Richer, but a published page cannot read the engine's local state, a cloud run starts from a fresh clone with none of the person's credentials, and the chat and the existing reports already show the status |
+
+## 🔑 Choice
+
+**Harness-Scaffold reaches Claude Desktop and ChatGPT Desktop through one plugin bundle, a setup skill, a read-only MCP server and a babysitting skill the person schedules once in the app; the simple comments of the team's people on a pull request are fixed through the ticket flow, with every test and the QA fleet, as one fix-up commit of the ticket's own files, and the person's code review before the push stays.**
+
+1. **One bundle** ([REQ-T10-09](../../03-technical/t10-distribution/requirements/req-t10-09-one-plugin-bundle-for-claude-desktop-and-chatgpt-desktop.md)): one marketplace that both apps read, with the setup skill, the install skill and the MCP server entry. No hooks and no `bin/` in it: the hooks stay in the project's files, which the engine writes.
+2. **Setup from the chat** ([REQ-T13-11](../../03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-11-a-setup-skill-installs-and-sets-up-the-engine-from-the-app.md)): the setup skill installs the engine, checksum verified, after one confirmation, then sets the project up from what it detects. `init`, `adopt` and the install stay terminal commands too.
+3. **A read-only MCP server** ([REQ-T06-24](../../03-technical/t06-orchestrator/requirements/req-t06-24-the-read-only-hscaffold-mcp-server.md)): no tool writes, and no person-only action is ever a tool.
+4. **The babysitting** ([UC-F6-08](../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-08-babysit-the-open-pull-requests-on-a-schedule.md)): the engine ships the skill and its prompt ([REQ-T13-12](../../03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-12-skills-for-the-apps-scheduled-tasks.md)), and the person schedules it once in the app, by its form or by asking the app's own chat. Each round shows every open pull request with its CI, review and merge status.
+5. **Whose comments** ([BR-F6-08](../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-08-only-the-comments-of-the-team-s-people-are-acted-on.md)): only the active people of `team.people` and the code-review bots the project lists. An agent classifies each comment as simple or not. Anything else, and every other author, is reported to the person.
+6. **How a fix is made** ([UC-F6-09](../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-09-fix-a-pull-request-s-simple-comments.md), [BR-F6-09](../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-09-every-fix-goes-through-the-ticket-flow-its-tests-and-the-qa-fleet.md)): the babysitter prepares and tests each fix through the ticket flow, every test and the QA fleet included, then waits for the person's code review before the push ([BR-F5-07](../../02-functional/f05-tickets/business-rules/br-f5-07-a-person-reviews-the-code-before-the-push.md)), asked once per round in the chat for every pull request of the round together (decided by the owner on 2026-12-29). The fix then reaches the same pull request as one fix-up commit of the ticket's own files, never squashed into the ticket's first commit and never a rewrite of its history (decided by the owner on 2026-12-29, as [UC-F5-13](../../02-functional/f05-tickets/use-cases/uc-f5-13-fix-a-finished-ticket-on-its-open-pull-request.md) does for any finished ticket), and the comment is answered. The person's plan approval of the round ([BR-F5-01](../../02-functional/f05-tickets/business-rules/br-f5-01-nothing-is-built-before-a-person-approves-the-plan.md)) is also asked once per round (Proposed).
+7. **Scheduled runs are no person** ([REQ-T08-08](../../03-technical/t08-credentials-and-safety/requirements/req-t08-08-scheduled-runs-take-no-person-only-action-and-comments-are-untrusted-data.md)): they never merge, approve or take a person-only action, never count as the person's confirmation, and read comments and fire text as untrusted data.
+8. **What each app lacks is reported** ([REQ-T05-13](../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-13-the-desktop-capabilities-of-the-adapters-each-lack-reported.md)), with what replaces it, and the person is told when a moment needs them ([REQ-T06-25](../../03-technical/t06-orchestrator/requirements/req-t06-25-the-notification-sink.md)). A conversation per ticket is made only as far as the apps document it ([REQ-T05-14](../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-14-a-conversation-per-ticket-in-the-desktop-apps.md)).
+
+**Out of scope:** pages published as artifacts or sites, MCP Apps, cloud runs of a scheduled task, and every other provider's desktop app. Each would need a decision of its own.
+
+## 🖋️ Decided by
+
+The owner, on 2026-12-29: the request quoted above; the answer "Team people only" to the question of whose comments the babysitter may act on; the answer "Keep my review" to the question of whether a fix may be pushed without the person's code review; the answer "One fix-up commit" to the question of how a fix reaches the pull request, which is never rewritten nor force-pushed, a conflict with the development branch being solved by merging it in. Setup from the chat was allowed by the owner on 2026-12-24. The other details, among them the plan approval of each round, are Proposed by Claude as the most conservative reading of "respect the dev workflow" ([BR-F5-12](../../02-functional/f05-tickets/business-rules/br-f5-12-no-workflow-pack-removes-the-person-s-controls.md)).
+
+## 🌱 Consequences
+
+- The fifth criterion of [REQ-T13-10](../../03-technical/t13-ai-tool-settings-and-hooks/requirements/req-t13-10-every-harness-command-is-a-skill-of-each-ai-coding-tool.md) and the last paragraph of the choice of [D40](d40-every-harness-command-is-a-skill.md) change: `init`, `adopt` and the install are reached from the chat through the setup skill, and stay in the terminal for CI, scripts and closed networks.
+- The plugin of [REQ-T10-08](../../03-technical/t10-distribution/requirements/req-t10-08-a-plugin-in-the-ai-coding-tools-marketplaces.md) becomes the bundle of [REQ-T10-09](../../03-technical/t10-distribution/requirements/req-t10-09-one-plugin-bundle-for-claude-desktop-and-chatgpt-desktop.md), its format no longer to be confirmed.
+- The Git host interface gains two operations, to read a pull request's comments and to answer one ([I-T03-01](../../03-technical/t03-git-host-adapters/interfaces/i-t03-01-git-host-adapter-interface.md)), and the adapters of AI coding tools five capabilities ([REQ-T05-13](../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-13-the-desktop-capabilities-of-the-adapters-each-lack-reported.md)).
+- `harness.yaml` gains `board.watch` and `orchestrator.notify`, both optional: a project without them behaves as today ([D47](../vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)). With no QA fleet set up, a fix is prepared and never pushed.
+- The engine still runs no network server: the MCP server speaks over the standard input and output of the process the AI coding tool starts.
+
+## 🔗 Related
+
+[D40](d40-every-harness-command-is-a-skill.md), [D47](../vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md), [D49](d49-nothing-written-without-the-person-s-approval.md), [D17](../distribution/d17-install-channels.md), [BR-F5-12](../../02-functional/f05-tickets/business-rules/br-f5-12-no-workflow-pack-removes-the-person-s-controls.md), [REQ-T08-04](../../03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md), [F6 Board, GitFlow and release](../../02-functional/f06-board-gitflow-and-release/README.md), [F8 QA persona fleet](../../02-functional/f08-qa-persona-fleet/README.md).
+
+---
+
+⬅️ [D58 An unclear persona or entity refuses the change](d58-an-unclear-persona-or-entity-refuses-the-change.md) · ⬆️ [Up](README.md) · ➡️ [D61 Extensible at every level: team-owned files, layered packs, company and personal levels](d61-extensible-at-every-level-team-owned-files-layered-packs-company-and-personal-levels.md)

@@ -2,7 +2,7 @@
 
 # 📏 BR-F11-05 Graphical-interface topics are asked only of a project that has one
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -33,7 +33,7 @@ None. A person may still answer a screens topic by choosing to declare an interf
 
 ## 🎛️ Configurable
 
-The answer is the project's: the kinds of `gui.interfaces[]` (Proposed key, defined by [E-F10-01](../../../02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-01-graphical-interface.md)) in `harness.yaml`. The rule itself is not configurable.
+The answer is the project's: the kinds of `gui.interfaces[]` (defined by [E-F10-01](../../../02-functional/f10-ui-mock-ups-and-screenshots/data/e-f10-01-graphical-interface.md)) in `harness.yaml`. The rule itself is not configurable.
 
 ## ❓ Open questions
 

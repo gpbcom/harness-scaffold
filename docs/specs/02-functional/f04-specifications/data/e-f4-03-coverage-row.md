@@ -2,7 +2,7 @@
 
 # 🗃️ E-F4-03 Coverage row
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🧭 Purpose
 
@@ -12,7 +12,7 @@ A coverage row maps one item of the code (a route, job, event, state or screen) 
 
 | Field | Type | Required | Rule | Example |
 | --- | --- | --- | --- | --- |
-| `kind` | `route`, `job`, `event`, `state`, `screen` | Yes | A kind some language pack scans; the pack may declare more kinds (Proposed) | `route` |
+| `kind` | `route`, `job`, `event`, `state`, `screen` | Yes | A kind some language pack scans; the pack may declare more kinds | `route` |
 | `item` | Text | Yes | Name of the item as the scanner reads it | `POST /v1/imports` |
 | `evidence` | Link | Yes | A link to the item's file and line, written by the tool | `src/api/imports.py#L42` |
 | `covered-by` | IDs, a technical link or a decision | Yes, filled by a person or an agent | Spec IDs that exist; or `🛠️ technical: [page](link#anchor)` with an existing page and anchor; or `🚫 not specified: D<n>` with an existing decision | `UC-F3-04, BR-F3-02` |
@@ -22,7 +22,7 @@ A coverage row maps one item of the code (a route, job, event, state or screen) 
 ## 🧬 Relations
 
 - Cites [E-F4-02](../../../02-functional/f04-specifications/data/e-f4-02-specification-id.md) IDs and the pages ([E-F4-01](../../../02-functional/f04-specifications/data/e-f4-01-specification-page.md)) they name.
-- Its file lists the kinds that were scanned and the kinds that were not (Proposed).
+- Its file lists the kinds that were scanned and the kinds that were not.
 
 ## ♻️ Lifecycle
 
@@ -38,7 +38,7 @@ A coverage row maps one item of the code (a route, job, event, state or screen) 
 
 ## 📍 Where it is stored
 
-`<specs.retro.folder>/coverage/<owner>.md` (default `docs/harness/retro-specs/coverage/<owner>.md`, Proposed), one file per owner, in the project. The skeleton is written once and never overwritten: filled rows stay.
+`<specs.retro.folder>/coverage/<owner>.md` (default `docs/harness/retro-specs/coverage/<owner>.md`), one file per owner, in the project. The skeleton is written once and never overwritten: filled rows stay.
 
 ## 🛂 Format and validation
 

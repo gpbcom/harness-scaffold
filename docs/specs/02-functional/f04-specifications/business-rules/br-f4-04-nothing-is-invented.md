@@ -2,7 +2,7 @@
 
 # 📏 BR-F4-04 Nothing is invented
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -33,7 +33,7 @@ None. The owner may confirm a "(Proposed)" item, and the mark is then removed wi
 
 ## 🎛️ Configurable
 
-No. The check can only find the marks and the statuses, so a reviewer agent or a person judges whether a statement has a source (Proposed: the reviewer's brief lists the statements without a source).
+No. The check can only find the marks and the statuses, so a reviewer agent or a person judges whether a statement has a source (the reviewer's brief lists the statements without a source).
 
 ## ❓ Open questions
 

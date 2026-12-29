@@ -2,7 +2,7 @@
 
 # 🖥️ S-F1-01 Welcome and machine check
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 👤 Personas
 
@@ -47,7 +47,7 @@ Welcome the person, show the version, and tell at once whether the machine and t
 ## 🕹️ Actions
 
 - **Enter** starts the wizard.
-- **Ctrl+C** cancels with "Setup cancelled. Nothing was written." and exit code 130 (Proposed).
+- **Ctrl+C** cancels with "Setup cancelled. Nothing was written." and exit code 130.
 - The tool shows no other key on this screen.
 
 ## ♻️ States

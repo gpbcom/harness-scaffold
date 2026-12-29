@@ -42,4 +42,4 @@ The owner, on 2026-12-22, answering "Do both, if the answer is not clear, refuse
 
 ---
 
-⬅️ [D57 Code graphs are drawn only when a phase ends](d57-code-graphs-are-drawn-only-when-a-phase-ends.md) · ⬆️ [Up](README.md)
+⬅️ [D57 Code graphs are drawn only when a phase ends](d57-code-graphs-are-drawn-only-when-a-phase-ends.md) · ⬆️ [Up](README.md) · ➡️ [D60 Claude Desktop and ChatGPT Desktop](d60-claude-desktop-and-chatgpt-desktop.md)

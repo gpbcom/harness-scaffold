@@ -2,7 +2,7 @@
 
 # 📌 REQ-T09-06 Errors that say what to do
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -16,7 +16,7 @@ A person who reads "permission denied" with no file name cannot act on it. The s
 
 1. Given a failure the tool foresaw, when it is reported, then the message holds a cause that names the file, the key, the tool or the value involved, and an action sentence that says what to do next.
 2. Given a message of several sentences, when it is printed, then it is one sentence per line and ends with a full stop.
-3. Given a failure, when it is reported, then the exit code is `1` for a failed run or check, `2` for a usage or configuration error (a bad option, an invalid `harness.yaml`, no terminal where one is needed), and `130` for Ctrl+C (Proposed numbers, from the screens of F1).
+3. Given a failure, when it is reported, then the exit code is `1` for a failed run or check, `2` for a usage or configuration error (a bad option, an invalid `harness.yaml`, no terminal where one is needed), and `130` for Ctrl+C (from the screens of F1).
 4. Given an error, when it is printed, then it goes to standard error, standard output keeps its stable lines ([REQ-T01-04](../../../03-technical/t01-engine-core/requirements/req-t01-04-logs-on-stderr-a-stable-stdout-for-scripts.md)), and in rich mode it is shown in the colour and layout of the theme, in plain mode as text only ([REQ-T09-03](../../../03-technical/t09-terminal-experience/requirements/req-t09-03-plain-output-without-a-tty-or-with-no-color.md)).
 5. Given an unexpected exception, when it ends the command, then the person sees one line that says the tool failed unexpectedly, the log file or the option that shows the details, and where to report it; the stack trace is printed only at the log level `DEBUG` or with `--debug` (Proposed).
 6. Given an error that quotes a value the person typed, when it is printed, then it quotes the value of a field, never a secret, and for an exception whose text could hold one it prints the type of the exception only ([REQ-T08-03](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).

@@ -2,7 +2,7 @@
 
 # 📌 REQ-T06-16 Agent kinds routed to several AI coding tools
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -14,7 +14,7 @@ A team may want its reviewer on another provider than its implementers, which br
 
 ## ☑️ Acceptance criteria
 
-1. Given `orchestrator.routing` (Proposed), when it maps an agent kind to a tool of `ai-tools`, then that kind runs through that tool's adapter, with the tier and level of its provider's catalogue ([REQ-T05-10](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-10-one-model-catalogue-per-provider.md)).
+1. Given `orchestrator.routing`, when it maps an agent kind to a tool of `ai-tools`, then that kind runs through that tool's adapter, with the tier and level of its provider's catalogue ([REQ-T05-10](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-10-one-model-catalogue-per-provider.md)).
 2. Given a routing that names a tool not in `ai-tools`, when `harness.yaml` is loaded, then it is refused with the names that are, as for any key ([REQ-T01-02](../../../03-technical/t01-engine-core/requirements/req-t01-02-harness-yaml-validated-with-clear-errors.md)).
 3. Given no `orchestrator.routing`, when a ticket runs, then every kind runs on the first tool of `ai-tools`, as today.
 4. Given a run routed across two stand-in adapters, when it runs the `default` pack, then each kind goes to its tool and the journal records the tool of each step ([REQ-T06-18](../../../03-technical/t06-orchestrator/requirements/req-t06-18-each-step-records-its-provider-model-reasoning-and-turns.md)).

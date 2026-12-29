@@ -2,7 +2,7 @@
 
 # 🗃️ E-F6-01 Board item
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🧭 Purpose
 
@@ -51,12 +51,12 @@ States of a ticket: Backlog, Ready, Planned, Running, In review, Done ([FL-F6-01
 ## 📍 Where it is stored
 
 - **On the tool:** the item itself.
-- **Tracked, shared by the team:** the board file, with the `roadmap-id`, `tool-id`, `url`, `parent`, `blocked-by` and `milestone` of each item (Proposed path `.hscaffold/board.json`).
-- **Untracked, per clone:** the cache, with `column`, `closed` and the pending moves (Proposed path `.git/hscaffold/board-items.json`). No scope outside the project.
+- **Tracked, shared by the team:** the board file, with the `roadmap-id`, `tool-id`, `url`, `parent`, `blocked-by` and `milestone` of each item (path `.hscaffold/board.json`).
+- **Untracked, per clone:** the cache, with `column`, `closed` and the pending moves (path `.git/hscaffold/board-items.json`). No scope outside the project.
 
 ## 🛂 Format and validation
 
-JSON, validated by a model of the engine when read. An unknown key, a `roadmap-id` that is in no roadmap page, a `kind` that does not match the ID, or a parent of the wrong kind is reported with the file and the item, and the command stops before it writes. A damaged cache is rebuilt, and a damaged board file is rebuilt from the tool by `hscaffold board refresh` (Proposed).
+JSON, validated by a model of the engine when read. An unknown key, a `roadmap-id` that is in no roadmap page, a `kind` that does not match the ID, or a parent of the wrong kind is reported with the file and the item, and the command stops before it writes. A damaged cache is rebuilt, and a damaged board file is rebuilt from the tool by `hscaffold board refresh`.
 
 ## 🔗 Used by
 

@@ -2,7 +2,7 @@
 
 # 📌 REQ-T03-02 GitHub
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -19,13 +19,13 @@ GitHub is the host of SimpleERP's harness and of the engine's own repository. Th
 3. Given a repository with native auto-merge, when automerge is asked, then it is enabled on the pull request; given one without, then the label is applied and the project's own workflow merges once the checks pass (the pipeline of [REQ-T03-06](../../../03-technical/t03-git-host-adapters/requirements/req-t03-06-the-ci-pipeline-of-each-host.md)).
 4. Given a pull request, when its checks are read, then each check is judged by its latest run only.
 5. Given a pull request that changes the CI files and a token that cannot merge it, when the label is applied, then the adapter leaves it to a person with a label and a comment that says why (as SimpleERP's `needs-person`).
-6. Given a missing or refused token, when a call is made, then the error names the credential (`github`, Proposed) and the way to set it, and never the value.
+6. Given a missing or refused token, when a call is made, then the error names the credential (`github`) and the way to set it, and never the value.
 7. Given the adapter, when `hscaffold doctor` runs, then it reports the scopes the token has against the scopes the adapter needs, which are listed in `docs/technical/` ([REQ-T08-05](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-05-least-privilege-tokens-documented-per-adapter.md)).
-8. Given `harness.yaml` names a GitHub Enterprise address in `git.site` (Proposed), when a call is made, then it goes to that address.
+8. Given `harness.yaml` names a GitHub Enterprise address in `git.site`, when a call is made, then it goes to that address.
 
 ## 📊 Measure
 
-Contract tests passed: all. Calls of the adapter that read the token anywhere but the store: 0. Time of `open_pull_request` against the recorded API: under 1 second (Proposed).
+Contract tests passed: all. Calls of the adapter that read the token anywhere but the store: 0. Time of `open_pull_request` against the recorded API: under 1 second.
 
 ## 🚦 Priority
 
@@ -37,7 +37,7 @@ Must.
 
 ## 🧪 Tests
 
-`tests/contract/` and `tests/extension/adapter/git/github/` against a recorded GitHub API ([P4](../../../00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md), ticket T4.03). A live smoke test against a throw-away repository is run by hand before a release (Proposed).
+`tests/contract/` and `tests/extension/adapter/git/github/` against a recorded GitHub API ([P4](../../../00-vision/roadmap/phases/05-p4-git-hosts-project-management-and-credentials.md), ticket T4.03). A live smoke test against a throw-away repository is run by hand before a release.
 
 ## ❓ Open questions
 

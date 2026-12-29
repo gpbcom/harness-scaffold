@@ -2,7 +2,7 @@
 
 # 🗃️ E-F3-02 Override
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🧭 Purpose
 
@@ -13,11 +13,11 @@ An override is a team's change to one managed file, kept in the overrides folder
 | Field | Type | Required | Rule | Example |
 | --- | --- | --- | --- | --- |
 | `path` | string | yes | The path of the managed file it targets, relative to the scope's root, mirrored under the overrides folder | `.claude/agents/planner.md` |
-| `mode` | enum | no | `replace` (default) or `extend`; Proposed | `extend` |
+| `mode` | enum | no | `replace` (default) or `extend` | `extend` |
 | `content` | text | yes | The text that replaces or extends the generated file | |
 | `scope` | enum | yes | The scope of the target, from the folder it sits in | `project` |
 
-The mode and its header are Proposed. How an override is merged, and its layout, are in [I-T07-01](../../../03-technical/t07-templates-and-managed-files/interfaces/i-t07-01-template-and-override-layout.md).
+How an override is merged, and its layout, are in [I-T07-01](../../../03-technical/t07-templates-and-managed-files/interfaces/i-t07-01-template-and-override-layout.md).
 
 ## 🧬 Relations
 
@@ -28,22 +28,22 @@ The mode and its header are Proposed. How an override is merged, and its layout,
 
 | State | Meaning | Moved by |
 | --- | --- | --- |
-| Created | The person adds the file | The person, or `hscaffold override add` (Proposed) |
+| Created | The person adds the file | The person, or `hscaffold override add` |
 | Applied | Merged at the last generation | `hscaffold upgrade` |
 | Orphan | Its target is no longer generated | A template or configuration change |
-| Needs review | Its `extend` anchor is gone from a newer template (Proposed) | `hscaffold upgrade` |
-| Deleted | The person removes the file | The person; `uninstall --purge-overrides` (Proposed) |
+| Needs review | Its `extend` anchor is gone from a newer template | `hscaffold upgrade` |
+| Deleted | The person removes the file | The person; `uninstall --purge-overrides` |
 
 No generation changes an override file ([BR-F3-02](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-02-an-override-is-never-overwritten.md)).
 
 ## 📍 Where it is stored
 
 - Project scope: the overrides folder in the repository, versioned with the code (Proposed: `.hscaffold/overrides/`, the folder is `project.overrides-dir` in `harness.yaml`).
-- Global scope: the user's own overrides folder (Proposed: `~/.hscaffold/overrides/`).
+- Global scope: the user's own overrides folder (`~/.hscaffold/overrides/`).
 
 ## 🛂 Format and validation
 
-A plain file of the same type as its target (Markdown, JSON, YAML), UTF-8. The engine checks that the path stays inside the overrides folder, that the target exists in the manifest or the templates, that the encoding is valid and that, for a structured target, the merged result is still valid. An error names the file and the problem, and that file's render is skipped ([UC-F3-02](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-02-customise-a-managed-file-through-an-override.md) E2).
+A plain file of the same type as its target (Markdown, JSON, YAML, TOML), UTF-8. The engine checks that the path stays inside the overrides folder, that the target exists in the manifest or the templates and is not a team-owned file, which the team edits directly ([REQ-T07-10](../../../03-technical/t07-templates-and-managed-files/requirements/req-t07-10-team-owned-files-are-never-rewritten-and-never-drift.md)), that the encoding is valid and that, for a structured target, the merged result is still valid. An error names the file and the problem, and that file's render is skipped ([UC-F3-02](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-02-customise-a-managed-file-through-an-override.md) E2).
 
 ## 🔗 Used by
 

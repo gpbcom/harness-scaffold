@@ -2,7 +2,7 @@
 
 # 📝 UC-F1-09 Resume an interrupted setup
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -51,8 +51,8 @@ Rare: after a Ctrl+C, a crash, a power cut, a failed step or a full disk.
 
 ## 🚨 Error flows
 
-- **2. `harness.yaml` changed since the stop.** The tool names the file and says to restore it or to remove the setup state. It does not resume (Proposed).
-- **2. The setup state is damaged.** The tool names the file and the line, and refuses. No step is redone (Proposed).
+- **2. `harness.yaml` changed since the stop.** The tool names the file and says to restore it or to remove the setup state. It does not resume.
+- **2. The setup state is damaged.** The tool names the file and the line, and refuses. No step is redone.
 - **5. A file of a `done` step was deleted by hand.** The step is not redone: `hscaffold doctor` reports the missing file ([UC-F3-05](../../../02-functional/f03-harness-lifecycle/use-cases/uc-f3-05-diagnose-an-installation.md)).
 - **5. The failing step fails again.** The same cause is shown, and the exit code is 1.
 
@@ -66,7 +66,7 @@ Rare: after a Ctrl+C, a crash, a power cut, a failed step or a full disk.
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold init`, with or without `--config`. No dedicated option: a resume is found from the setup state (Proposed).
+- `hscaffold init`, with or without `--config`. No dedicated option: a resume is found from the setup state.
 
 ## 📁 Files written
 
@@ -142,7 +142,7 @@ sequenceDiagram
 
 ## 🎚️ Non-functional notes
 
-- The state is written after each step, by a temporary file and a rename, so a power cut leaves a readable file (Proposed).
+- The state is written after each step, by a temporary file and a rename, so a power cut leaves a readable file.
 - A resume costs only the steps that remain.
 
 ## 📝 Related use cases

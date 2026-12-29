@@ -2,7 +2,7 @@
 
 # 🖥️ S-F2-03 Adoption report
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 👤 Personas
 
@@ -14,7 +14,7 @@ Show what the adoption did: rules by status and source, backups, installed files
 
 ## 📍 Entry points
 
-The end of `hscaffold adopt`, and `hscaffold adopt --report` to show the last report again (Proposed flag). Shown by [UC-F2-07](../../../02-functional/f02-project-adoption/use-cases/uc-f2-07-install-the-harness-on-the-adopted-project.md). The same data is written to `.hscaffold/adoption/report.md` ([E-F2-03](../../../02-functional/f02-project-adoption/data/e-f2-03-adoption-report.md)).
+The end of `hscaffold adopt`, and `hscaffold adopt --report` to show the last report again. Shown by [UC-F2-07](../../../02-functional/f02-project-adoption/use-cases/uc-f2-07-install-the-harness-on-the-adopted-project.md). The same data is written to `.hscaffold/adoption/report.md` ([E-F2-03](../../../02-functional/f02-project-adoption/data/e-f2-03-adoption-report.md)).
 
 ## 🖼️ Mock-up
 
@@ -24,10 +24,10 @@ The end of `hscaffold adopt`, and `hscaffold adopt --report` to show the last re
 ✅ Adoption finished in 2 min 41 s.   Doctor: passed.
 
 Rules            42 found: 33 installed (30 confirmed, 3 edited), 9 rejected, 0 waiting
-By source        AI tool files 14, linter 12, CI and hooks 7, inferred 9 (Proposed, 5 confirmed)
+By source        AI tool files 14, linter 12, CI and hooks 7, inferred 9 (5 confirmed)
 Unenforced       6 rules installed without an enforcer
                    AR-01 Every class has a docstring (CLAUDE.md:42)
-                   AR-35 Services have one class per file (Proposed)   ... 4 more in the report
+                   AR-35 Services have one class per file   ... 4 more in the report
 
 Backups          3 files replaced, copies in .hscaffold/adoption/backups/2026-12-03T10-15-02Z/
                    CLAUDE.md, .github/workflows/ci.yml, .pre-commit-config.yaml

@@ -2,7 +2,7 @@
 
 # 📝 UC-F5-03 Approve a plan
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -20,7 +20,7 @@ The person's single gate: once the plan is approved, the graph runs to the end w
 
 ## ⚡ Trigger
 
-The person edits `PLAN.md` to `**Plan:** 🟢 Approved`, or runs `hscaffold ticket approve <refs>` (Proposed) for a group.
+The person edits `PLAN.md` to `**Plan:** 🟢 Approved`, or runs `hscaffold ticket approve <refs>` for a group.
 
 ## ⏰ Frequency
 
@@ -28,7 +28,7 @@ Once per plan, and again for each change to an approved plan.
 
 ## 🛫 Preconditions
 
-- `PLAN.md` exists, awaiting approval, and passes `hscaffold ticket plan --check <ID>` (its view matches its json block, Proposed).
+- `PLAN.md` exists, awaiting approval, and passes `hscaffold ticket plan --check <ID>` (its view matches its json block).
 
 ## 🛬 Postconditions
 
@@ -69,8 +69,8 @@ Once per plan, and again for each change to an approved plan.
 
 ## 🎛️ Commands and configuration
 
-- `hscaffold ticket show <ID>`, `hscaffold ticket approve <refs>` (Proposed).
-- `harness.yaml`: `team.approvers` (who may approve, Proposed, see [F9](../../../02-functional/f09-team-collaboration/README.md)).
+- `hscaffold ticket show <ID>`, `hscaffold ticket approve <refs>`.
+- `harness.yaml`: `team.approvers` (who may approve, see [F9](../../../02-functional/f09-team-collaboration/README.md)).
 
 ## 📁 Files written
 

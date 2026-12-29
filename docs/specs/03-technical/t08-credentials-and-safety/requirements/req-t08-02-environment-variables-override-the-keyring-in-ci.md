@@ -2,7 +2,7 @@
 
 # 📌 REQ-T08-02 Environment variables override the keyring in CI
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -14,9 +14,9 @@ An environment variable must override the keyring for a credential when it is se
 
 ## ☑️ Acceptance criteria
 
-1. Given a credential name, when the store reads it, then it reads the variable `HSCAFFOLD_<NAME>_TOKEN` first (Proposed, for example `HSCAFFOLD_GITHUB_TOKEN`) and the keyring only when the variable is not set.
+1. Given a credential name, when the store reads it, then it reads the variable `HSCAFFOLD_<NAME>_TOKEN` first (for example `HSCAFFOLD_GITHUB_TOKEN`) and the keyring only when the variable is not set.
 2. Given the variable is set, when the store reads the token, then it does not call the keyring, so a CI job with no keyring works.
-3. Given the variable is set and empty, when the store reads the token, then it is treated as not set and a warning names the variable (Proposed).
+3. Given the variable is set and empty, when the store reads the token, then it is treated as not set and a warning names the variable.
 4. Given both a variable and a keyring entry, when `hscaffold doctor` runs, then it reports that the variable is used and not the keyring, and prints no value.
 5. Given the variable names, when a person reads `docs/` or runs `hscaffold credentials show <name>`, then the variable of each credential is listed.
 6. Given a credential comes from the environment, when a log or an error mentions it, then only the variable name is written ([REQ-T08-03](../../../03-technical/t08-credentials-and-safety/requirements/req-t08-03-no-credential-in-a-configuration-file-or-a-log.md)).

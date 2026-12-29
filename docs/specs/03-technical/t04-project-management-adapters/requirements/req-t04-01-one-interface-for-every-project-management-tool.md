@@ -2,7 +2,7 @@
 
 # 📌 REQ-T04-01 One interface for every project-management tool
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

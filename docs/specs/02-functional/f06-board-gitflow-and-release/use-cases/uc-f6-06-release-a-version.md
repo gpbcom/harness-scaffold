@@ -2,7 +2,7 @@
 
 # 📝 UC-F6-06 Release a version
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 📑 Summary
 
@@ -39,8 +39,8 @@ Per release: once per sprint or per milestone, as the team decides.
 
 1. The person types `hscaffold release 1.2.0`, or no version.
 2. The engine checks that the release credential exists on the host and that the development branch is pushed.
-3. It says what will be released: the last tag, the version (the next minor after the last `v*` tag by default, `0.1.0` first), and the number of pull requests merged since.
-4. It asks the person to confirm. With `--yes`, it does not ask, for a person's own scripted use only (Proposed).
+3. It says what will be released: the last tag, the version (when none is given, the first reached release of the roadmap if releases are defined ([BR-F6-10](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-10-a-release-is-optional-and-reached-when-its-step-is-reached.md)), otherwise the next minor after the last `v*` tag, `0.1.0` first), the number of pull requests merged since, and the artefacts it will build ([UC-F6-11](../../../02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-11-make-a-release-when-its-step-is-reached.md)).
+4. It asks the person to confirm. With `--yes`, it does not ask, for a person's own scripted use only.
 5. The Git host adapter starts the release workflow on the development branch with the version.
 6. The workflow runs every suite of CI on that commit, with every package and front end selected, and keeps each suite's reports.
 7. When every suite has passed, the workflow writes on `release/<version>` the changelog section (one line per pull request merged since the last release, grouped by kind), the release notes (the tickets delivered, with the features, use cases and rules they deliver, the test summary and the changes), the test report (one row per suite with passed, failed, skipped and time, and the verdict) and the raw reports ([BR-F6-03](../../../02-functional/f06-board-gitflow-and-release/business-rules/br-f6-03-a-release-reaches-the-main-branch-by-itself.md)).
@@ -54,7 +54,7 @@ Per release: once per sprint or per milestone, as the team decides.
 - **A1. `--dry-run`.** Steps 2 and 3 are printed, nothing is started.
 - **A2. No host** (`git.host: plain`). The command cannot start a workflow. It writes the changelog, the release notes and a test report from a local run of the suites to `release/<version>`, says that the pull request, the merge, the tag and the publication are not done, and prints the Git commands a person types ([REQ-T03-05](../../../03-technical/t03-git-host-adapters/requirements/req-t03-05-plain-git-with-the-hosting-features-off.md)). Nothing is merged or tagged by the tool.
 - **A3. Each host.** GitHub starts a workflow dispatch, GitLab a pipeline with the version as a variable, Bitbucket a custom pipeline ([REQ-T03-06](../../../03-technical/t03-git-host-adapters/requirements/req-t03-06-the-ci-pipeline-of-each-host.md)). The merge, tag and publication are the host's own steps.
-- **A4. A hotfix.** A `hotfix/` branch goes to the main branch the same way, and back to the development branch (Proposed: the same workflow, started on the hotfix branch).
+- **A4. A hotfix.** A `hotfix/` branch goes to the main branch the same way, and back to the development branch (the same workflow, started on the hotfix branch).
 - **A5. The person gives a version below the last tag or an existing tag.** The command refuses it at step 3.
 - **A6. A release is already running.** The command says so and does not start a second one.
 
@@ -81,9 +81,9 @@ Per release: once per sprint or per milestone, as the team decides.
 ## 🎛️ Commands and configuration
 
 - `hscaffold release [<version>] [--dry-run] [--yes] [--follow <version>]` (the options after `--dry-run` Proposed).
-- `release.first-version`: `0.1.0` by default (Proposed).
-- `release.notes-dir`: `docs/releases` by default (Proposed).
-- `release.groups`: the kinds that group the changelog lines (Proposed).
+- `release.first-version`: `0.1.0` by default.
+- `release.notes-dir`: `docs/releases` by default.
+- `release.groups`: the kinds that group the changelog lines.
 - `git.host`, `git.main-branch`, `git.development-branch`.
 
 ## 📁 Files written

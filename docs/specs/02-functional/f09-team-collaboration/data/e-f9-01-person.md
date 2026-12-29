@@ -2,7 +2,7 @@
 
 # 🗃️ E-F9-01 Person
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🧭 Purpose
 
@@ -10,7 +10,7 @@ A person is one member of the project's team: an identifier, a name, the account
 
 ## 🏷️ Fields
 
-The key names are Proposed. They sit under `team.people` in `harness.yaml`.
+They sit under `team.people` in `harness.yaml`.
 
 | Field | Type | Required | Rule | Example |
 | --- | --- | --- | --- | --- |

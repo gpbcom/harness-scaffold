@@ -2,7 +2,7 @@
 
 # 📌 REQ-T06-18 Each step records its provider, model, reasoning level and turns
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -17,7 +17,7 @@ A new model or a new pack is tried, not assumed: it is run on the next tickets a
 1. Given a step, when it ends, then the journal holds its provider, model, reasoning level, turns used and tokens, each `not known` when it cannot be read.
 2. Given an agent's instructions, when they are rendered, then they end with the turn limit of its setting, and a test fails when the two differ.
 3. Given an efficiency report, when it is written, then it compares each role at each level with the current pin on time, tokens, rework and review findings, and computes the cost from the prices of the provider's catalogue ([REQ-T05-10](../../../03-technical/t05-ai-coding-tool-adapters/requirements/req-t05-10-one-model-catalogue-per-provider.md)).
-4. Given the protocol, when a candidate is tried, then one role changes at a time and the report keeps the change only if it wins (Proposed).
+4. Given the protocol, when a candidate is tried, then one role changes at a time and the report keeps the change only if it wins.
 5. Given a run recorded before this requirement, when it is read, then it is shown as before ([D47](../../../06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
 
 ## 📊 Measure

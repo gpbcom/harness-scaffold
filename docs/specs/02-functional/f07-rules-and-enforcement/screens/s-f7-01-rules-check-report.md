@@ -2,7 +2,7 @@
 
 # 🖥️ S-F7-01 Rules check report
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 👤 Personas
 
@@ -70,7 +70,7 @@ None: it prints and exits. The exit code is 0 when everything passes and non-zer
 - **Loading:** a one-line progress bar "Reading the rules" on a terminal, nothing without one.
 - **Empty:** no rule in the index: `No rules in the index. Add one with hscaffold rule new.`
 - **Partial:** a rule whose page is missing is listed with its other findings; the check goes on.
-- **Error:** the registry is unreadable: `Registry rules.registry-path is not valid JSON at line 14.` Exit code 2 (Proposed).
+- **Error:** the registry is unreadable: `Registry rules.registry-path is not valid JSON at line 14.` Exit code 2.
 - **Warnings:** a rule that is a warning is listed with its backlog, and the exit code is 0 if nothing else fails.
 - **Done:** `All 12 rules are enforced and within the budget.` Exit code 0.
 

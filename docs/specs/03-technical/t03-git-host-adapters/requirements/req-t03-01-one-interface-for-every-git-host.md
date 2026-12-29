@@ -2,7 +2,7 @@
 
 # 📌 REQ-T03-01 One interface for every Git host
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 

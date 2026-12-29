@@ -2,7 +2,7 @@
 
 # 🖥️ S-F3-01 Upgrade preview
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 👤 Personas
 
@@ -16,7 +16,7 @@ Lets the person see every change an upgrade would make to the managed files, and
 
 - `hscaffold upgrade`, after the render and before the write.
 - `hscaffold upgrade --dry-run`, which stops after the screen.
-- `hscaffold add` and `hscaffold remove` (Proposed), which show the same preview.
+- `hscaffold add` and `hscaffold remove`, which show the same preview.
 
 ## 🖼️ Mock-up
 
@@ -51,7 +51,7 @@ When packs or catalogues change, a block of their own follows the files ([UC-F3-
   ? overlap   .claude/agents/planner.md          line 12: keep your text (recommended), take the engine's, or edit
 ```
 
-The wording and the backup folder are Proposed. The columns shown are the change, the path and the reason.
+The columns shown are the change, the path and the reason.
 
 ## 🏷️ Prompts and fields
 
@@ -60,7 +60,7 @@ The wording and the backup folder are Proposed. The columns shown are the change
 | Change marker (`+` `~` `-` `!` `?`) with its word | Output | | The word always accompanies the symbol |
 | Path | Output | | Relative to the scope's root |
 | Reason | Output | | Template version change, override applied, no longer generated, edited by hand |
-| Replace this drifted file | Confirm, per file | No | Only for a drifted file; a backup is saved first (Proposed) |
+| Replace this drifted file | Confirm, per file | No | Only for a drifted file; a backup is saved first |
 | Merge the engine's changes into an overridden file | Confirm, per file | No | [BR-F3-10](../business-rules/br-f3-10-an-overridden-managed-file-is-merged-three-ways.md): without a yes, the file stays as it is today |
 | Write the changes | Confirm | No | [BR-F3-07](../../../02-functional/f03-harness-lifecycle/business-rules/br-f3-07-an-upgrade-shows-its-changes-before-it-writes.md) |
 
@@ -80,7 +80,7 @@ The wording and the backup folder are Proposed. The columns shown are the change
 
 ## ⌨️ Non-interactive mode
 
-With `--yes`, the screen is printed as plain text, no question is asked, drifted files are skipped, and the exit code is `1` when a file was skipped ([REQ-T09-02](../../../03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md)). With no TTY and no `--yes`, the screen is printed with a last line naming `--yes` (or the CI way to confirm), nothing is written and the exit code is `1` (Proposed). The `harness.yaml` key that replaces the question is not needed: the options are on the command line.
+With `--yes`, the screen is printed as plain text, no question is asked, drifted files are skipped, and the exit code is `1` when a file was skipped ([REQ-T09-02](../../../03-technical/t09-terminal-experience/requirements/req-t09-02-non-interactive-mode-asks-nothing.md)). With no TTY and no `--yes`, the screen is printed with a last line naming `--yes` (or the CI way to confirm), nothing is written and the exit code is `1`. The `harness.yaml` key that replaces the question is not needed: the options are on the command line.
 
 ## 📟 Narrow terminals and plain output
 

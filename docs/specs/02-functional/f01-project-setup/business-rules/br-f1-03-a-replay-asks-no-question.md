@@ -2,7 +2,7 @@
 
 # 📏 BR-F1-03 A replay asks no question
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## <a id="statement"></a>🗣️ Statement
 
@@ -20,7 +20,7 @@ A prompt in CI hangs the job until its timeout. A replay must give the same proj
 | `--config harness.yaml` in CI with no TTY | Passes: no question, plain output |
 | The file lacks `languages` | Fails with exit code 2: "Missing `languages`." and the expected values |
 | The file has an unknown Git host | Fails with exit code 2: the field, the value, the allowed values |
-| An option sets an answer next to `--config` | Refused: the file is the only source of answers (Proposed) |
+| An option sets an answer next to `--config` | Refused: the file is the only source of answers |
 | The file came from the interview ([UC-F11-03](../../../02-functional/f11-requirements-interview/use-cases/uc-f11-03-define-the-technical-requirements.md)) | Passes: replayed as it is, with no question ([BR-F11-07](../../../02-functional/f11-requirements-interview/business-rules/br-f11-07-a-technical-answer-already-given-is-not-asked-again-by-the-setup-wizard.md)) |
 | An interrupted setup is found | Resumes with no question ([UC-F1-09](../../../02-functional/f01-project-setup/use-cases/uc-f1-09-resume-an-interrupted-setup.md)) |
 

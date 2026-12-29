@@ -2,7 +2,7 @@
 
 # 🖥️ S-F4-01 Specification check report
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 👤 Personas
 
@@ -59,7 +59,7 @@ None: the report asks nothing. Its columns are:
 ## 🕹️ Actions
 
 - None are accepted: the screen is a report.
-- Options of the command: `--summary` (counts and the first 30 findings), `--format json` (the same findings, machine-readable), `--path <folder>` and `--changed --base <ref>` (Proposed).
+- Options of the command: `--summary` (counts and the first 30 findings), `--format json` (the same findings, machine-readable), `--path <folder>` and `--changed --base <ref>`.
 - The exit code is 0 when there is no breach, 1 when there is one, and 2 when the check could not run. A question is never a breach: it does not change the exit code.
 
 ## ♻️ States

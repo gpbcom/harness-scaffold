@@ -2,7 +2,7 @@
 
 # 📏 BR-F3-02 An override is never overwritten
 
-**Status:** 🔄 proposed, waiting for the owner's confirmation of its "(Proposed)" items
+**Status:** ✅ specified
 
 ## 🗣️ Statement
 
@@ -18,7 +18,7 @@ The overrides folder holds the team's work. [D15](../../../06-decisions/product/
 | --- | --- |
 | `hscaffold upgrade` with a newer template and an override for the file | The merged file is rewritten, the override file is unchanged |
 | `hscaffold uninstall --scope project` | The overrides folder is kept |
-| `hscaffold uninstall --purge-overrides` (Proposed) | The overrides folder is removed after the person confirms |
+| `hscaffold uninstall --purge-overrides` | The overrides folder is removed after the person confirms |
 | An override whose target is no longer generated | Kept and listed as an orphan, never deleted |
 
 ## 📍 Applies to

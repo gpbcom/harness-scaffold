@@ -54,6 +54,7 @@ project-management interface `ProjectToolAdapter` ([`tool.py`](../../extension/a
 
 | Ticket | Built | Where | Specification |
 | --- | --- | --- | --- |
+| T9.65 | The artefacts of a release: the version steps of the packs, one build step per package, image, binary and archive, the `.tar.gz` and `.zip` archives with the same bytes everywhere, the versioned outputs of a binary, the version check and `sha256sums.txt` | [`release/artefact/`](release/artefact/) | [REQ-T02-07](../../../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-07-a-language-pack-builds-a-release-s-artefacts.md), [BR-F6-11](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-11-every-release-produces-its-artefacts-and-its-release-note.md), [UC-F6-11](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-11-make-a-release-when-its-step-is-reached.md) |
 | T6.01 | `hscaffold board create [--dry-run]`: one board item per phase, epic and ticket, linked parent to child, recorded in `.hscaffold/board.json` as each is made, so that a second run creates nothing twice | [`board/`](board/), [`board/file/`](board/file/file.py), [`board/outline/`](board/outline/outline.py), [`board/creation/`](board/creation/creation.py), [`board/exception/`](board/exception/board_creation_errors.py), [`command/board/create.py`](../../command/board/create.py) | [UC-F6-01](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-01-create-the-board-from-the-roadmap.md), [BR-F6-05](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-05-one-board-item-per-phase-epic-and-ticket.md), [E-F6-01](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-01-board-item.md) |
 | T6.06 | `hscaffold release [<version>]`: the release on the host's workflow, or the files written here with `--local`, with the changelog and the notes on `release/<version>` | [`release/`](release/), [`command/board/release.py`](../../command/board/release.py) | [UC-F6-06](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-06-release-a-version.md), [FL-F6-02](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/flows/fl-f6-02-release-a-version.md), [E-F6-03](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-03-release.md), [BR-F6-03](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-03-a-release-reaches-the-main-branch-by-itself.md) |
 | T6.05 | One verdict per branch, local and on the host, and `prune` after a backup bundle | [`branch/`](branch/), [`flow.py`](flow.py), [`command/board/branches.py`](../../command/board/branches.py) | [UC-F6-05](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-05-give-each-branch-its-verdict-and-prune.md), [E-F6-02](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/data/e-f6-02-branch-verdict.md), [BR-F6-04](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-04-a-branch-is-deleted-only-after-a-backup.md) |
@@ -102,6 +103,7 @@ come.
 | Columns map to each tool's own states | The same six ticket states fit GitHub Projects, Jira, GitLab and the rest | [BR-F6-06](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-06-columns-map-to-each-tool-s-own-states.md) |
 | A card move updates the tickets that waited on it | A ticket blocked by a finished one becomes ready at once | [BR-F6-07](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-07-a-card-move-updates-the-tickets-that-waited-on-it.md) |
 | Several people work on one project | Claims, approvals by named roles and everyone's work in progress | [D27](../../../../docs/specs/06-decisions/product/d27-several-people-work-with-the-tool.md) |
+| A release builds every artefact it names, the same way every time | One version is written into each package, image and binary, each file gets a SHA-256 checksum in `sha256sums.txt`, and an archive has the same bytes on every system | [BR-F6-11](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-11-every-release-produces-its-artefacts-and-its-release-note.md) |
 | A customer issue becomes one board item | The issue is filed on the host first, then put in the first column, so that it is planned like any other item | [BR-F6-05](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-05-one-board-item-per-phase-epic-and-ticket.md) |
 | Agents never remove an approval | An issue an agent files waits for a person, who alone removes its approval label | [REQ-T08-04](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-04-agents-never-take-the-actions-reserved-to-a-person.md) |
 
@@ -733,6 +735,63 @@ into the development branch.
 > `ReleaseFlow` is a plain class that asks the other classes for each step. The suites run in `ReleaseSuites`, an
 > `AsyncRunnable` built by `ReleaseSuitesFactory`, and the writes are in `ReleaseDocuments`. The classes are in [`release/`](release/).
 
+### How a release's artefacts are built
+
+A release builds the artefacts its `harness.yaml` names under `release.artefacts` ([REQ-T02-07](../../../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-07-a-language-pack-builds-a-release-s-artefacts.md)).
+The steps are in [`release/artefact/`](release/artefact/), and they only render, write and check files: nothing in this
+folder publishes an artefact. The publication and the rendered release workflow belong to T9.66. The version of the
+release is the one the flow chose, `x.y.z` ([BR-F6-11](../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-11-every-release-produces-its-artefacts-and-its-release-note.md)).
+
+```mermaid
+flowchart TD
+    config[harness.yaml: release.artefacts] --> version[ArtefactSteps: the version step of each pack]
+    version --> builds[ArtefactSteps: one build step per artefact]
+    builds --> package[package: the build of its pack]
+    builds --> image[image: docker buildx build --tag image:version]
+    builds --> binary[binary: its command]
+    builds --> archive[ArtefactArchive: .tar.gz and .zip]
+    binary --> outputs[ArtefactOutputs: versioned copies]
+    package --> check[ArtefactVersionCheck: every package file gives the version]
+    check --> checksums[ArtefactChecksums: sha256sums.txt]
+    outputs --> checksums
+    archive --> checksums
+    image --> checksums
+```
+
+1. **Version.** `ArtefactSteps.version_steps` renders, pack by pack, the `release` command of each pack that builds a
+   package, for the folders of that pack's packages, in the order of `release.artefacts`. A harness without a `release`
+   section renders no step. A version that is not `x.y.z` is refused with `SEReleaseVersionRefused`, before any step
+   is rendered.
+2. **Build.** `ArtefactSteps.build_steps` renders one step per artefact, in the order of `release.artefacts`, but for an
+   archive, which the engine makes itself:
+   - a **package** runs the build of its pack, in its folder; a pack that is not given, or that returns no artefact of
+     the name, raises `SEArtefactPackMissingError`;
+   - an **image** runs `docker buildx build --file <dockerfile> --tag <image>:<version> <context>`, with `Dockerfile`
+     and `.` by default;
+   - a **binary** runs its `command` in its folder, as the arguments of one step, with no shell.
+3. **Outputs.** `ArtefactOutputs.collect` copies each output of a binary into the artefacts folder under its versioned
+   name. `ArtefactOutputs.versioned_name` puts the version before the first suffix, so `tool.bin` becomes
+   `tool-1.2.3.bin`, and a name that already holds the version is kept. An output that is not a file raises
+   `SEArtefactFileMissingError`.
+4. **Archive.** `ArtefactArchive.make` writes a `.tar.gz` and a `.zip` of the files that the `paths` of the artefact
+   match. The bytes depend only on the names and the contents of the files, never on the system, the file times, the
+   modes or the order of the listing: every member has the same date (1 January 1980), the same mode (`0644`) and the
+   same Unix system in its zip entries, and both archives are compressed at level 9. A link that leads outside the
+   project is refused, so that no file of the machine is published.
+5. **Version check.** `ArtefactVersionCheck.check` reads the version from the metadata of each package file, in memory:
+   the `METADATA` of a wheel, the `PKG-INFO` of a source distribution and the `package/package.json` of an npm package.
+   A file of another version raises `SEArtefactVersionMismatchError`, and metadata that cannot be read raises
+   `SEArtefactMetadataUnreadableError`.
+6. **Checksums.** `ArtefactChecksums.find` lists the files that match the patterns of an artefact under its folder, and
+   raises `SEArtefactFileMissingError` when none does. `ArtefactChecksums.record` gives each file an `ArtefactFile`
+   ([`model/module/board/release/artefact/file/`](../../model/module/board/release/artefact/file/file.py)) with its
+   relative path and its SHA-256 digest, read in chunks of 1 MiB. `ArtefactChecksums.write` writes `sha256sums.txt`, one
+   line `<sha256>  <path>` per file, sorted by path, with line feed endings on every system.
+
+The errors all extend `SEArtefactError`, whose exit code is a failure: `SEArtefactFileMissingError`,
+`SEArtefactMetadataUnreadableError`, `SEArtefactPackMissingError` and `SEArtefactVersionMismatchError`, each in
+[`release/artefact/exception/artefact_errors.py`](release/artefact/exception/artefact_errors.py).
+
 ### How the board is shown
 
 `hscaffold board` shows the board of the roadmap in the terminal (UC-F6-03, S-F6-01). The flow is [`BoardView`](view/view.py),
@@ -924,6 +983,8 @@ board/
 │   ├── exception/     # The SEPublication errors
 │   └── publication.py # BranchPublication: push, pull request, automerge label and automerge
 ├── release/           # ReleaseFlow: the release, its suites, its reports and its documents, one entity per folder
+│   └── artefact/      # ArtefactSteps, ArtefactArchive, ArtefactChecksums, ArtefactOutputs and ArtefactVersionCheck:
+│                      # the version, the builds, the archives, the checks and the checksums of a release
 ├── sync/              # BoardSync: the whole board recomputed from the repository, for hscaffold board sync
 │   ├── card/          # CardAlignment: each card moved to its target column, paced by WritePace
 │   ├── exception/     # The SEBoardSync errors

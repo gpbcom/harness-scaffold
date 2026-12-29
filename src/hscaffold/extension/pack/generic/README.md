@@ -28,6 +28,7 @@
 - [💼 Business logic](#-business-logic)
 - [⚙️ How it works](#️-how-it-works)
 - [🔍 Proposals for adopt](#-proposals-for-adopt)
+- [📦 Release](#-release)
 - [🕸️ Code graph](#️-code-graph)
 - [📁 Structure](#-structure)
 - [🚀 Usage](#-usage)
@@ -146,6 +147,40 @@ typecheck, test:
 The sources only read. A missing file gives nothing. A file that cannot be read or parsed, or a link that leaves the
 project folder, is logged as a warning with its path and gives nothing. No command text is logged, since a command may
 hold a secret. A command the declared-command rules refuse is left out.
+
+## 📦 Release
+
+A release of the generic pack builds and publishes the packages that the `generic` entry declares, and nothing else. The
+release is declared under a `release` key of the `generic` entry of `languages`, next to its commands
+([REQ-T02-07](../../../../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-07-a-language-pack-builds-a-release-s-artefacts.md)):
+
+- `version`, the command that writes a release's version. Its arguments hold the `{version}` placeholder, which the
+  release replaces with the version;
+- `build`, the command that builds the package;
+- `files`, the patterns of the files the build makes;
+- `publish`, the command that publishes those files.
+
+```yaml
+languages:
+  - id: generic
+    release:
+      version:
+        command: ./scripts/set-version {version}
+      build:
+        command: make package
+        working-folder: packaging
+      files:
+        - dist/*.zip
+      publish:
+        command: ./scripts/upload packaging/dist
+```
+
+The `files` patterns are relative to the build's `working-folder`, so `dist/*.zip` here matches `packaging/dist/*.zip`.
+
+Without a `build` command and a `release` section in `harness.yaml`, no package is built: `release_artefacts()` returns
+none, and the release goes on with its version step alone, if any. The artefacts come from the `release.artefacts`
+entries that name the `generic` pack, in the order declared. `release_version()` lists the `version` command as one step
+in its `working-folder`, and returns none when the entry declares no `version`.
 
 ## 🕸️ Code graph
 

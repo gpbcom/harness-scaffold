@@ -23,6 +23,7 @@ from hscaffold.model.core.config.module.config import ModulesConfig
 from hscaffold.model.core.config.orchestrator.config import OrchestratorConfig
 from hscaffold.model.core.config.pm.config import ProjectManagementConfig
 from hscaffold.model.core.config.project.config import ProjectConfig
+from hscaffold.model.core.config.release.config import ReleaseConfig
 from hscaffold.model.core.config.rule.config import RulesConfig
 from hscaffold.model.core.config.spec.config import SpecsConfig
 from hscaffold.model.core.config.team.config import TeamConfig
@@ -46,6 +47,7 @@ class HarnessConfig(HarnessSection):
         gui (Optional[GuiConfig]): The gui section, absent unless the file writes it.
         team (Optional[TeamConfig]): The team section, absent for a project of one person.
         board (Optional[BoardConfig]): The board section, absent unless the file writes it.
+        release (Optional[ReleaseConfig]): The release section, absent unless the file writes it.
     """
 
     SECTION: ClassVar[str] = ""
@@ -65,6 +67,7 @@ class HarnessConfig(HarnessSection):
     gui: Optional[GuiConfig] = Field(default=None, description="The gui section, absent unless written.")
     team: Optional[TeamConfig] = Field(default=None, description="The team section, absent unless written.")
     board: Optional[BoardConfig] = Field(default=None, description="The board section, absent unless written.")
+    release: Optional[ReleaseConfig] = Field(default=None, description="The release section, absent unless written.")
 
     @field_validator("languages", mode="before")
     def validate_languages(cls, value: JsonValue) -> JsonValue:
@@ -164,6 +167,20 @@ class HarnessConfig(HarnessSection):
 
         Returns:
             Union[JsonValue, BoardConfig]: ``None`` for ``None``, else the value.
+        """
+        if value is None:
+            return None
+        return value
+
+    @field_validator("release", mode="before")
+    def validate_release(cls, value: JsonValue) -> Union[JsonValue, ReleaseConfig]:
+        """Leave the release section to ``ReleaseConfig``, which raises its own exceptions.
+
+        Args:
+            value (JsonValue): The raw release section.
+
+        Returns:
+            Union[JsonValue, ReleaseConfig]: ``None`` for ``None``, else the value.
         """
         if value is None:
             return None

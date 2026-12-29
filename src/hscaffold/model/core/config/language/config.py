@@ -16,6 +16,7 @@ from hscaffold.model.core.config.language.exception import (
     SELanguageConfigInvalidToolchain,
     SELanguageConfigUnknownToolchain,
 )
+from hscaffold.model.core.config.language.release.config import LanguageReleaseConfig
 
 
 class LanguageConfig(HarnessSection):
@@ -26,9 +27,10 @@ class LanguageConfig(HarnessSection):
         id (str): The id of the language pack.
         toolchain (Optional[str]): The toolchain of the pack, or ``None`` for the pack's default.
         commands (Optional[Dict[LanguageCommand, LanguageCommandConfig]]): The commands the entry sets, or ``None``.
+        release (Optional[LanguageReleaseConfig]): The release commands the entry sets, or ``None``.
 
     Notes:
-        - An entry without a toolchain is written back as the bare pack id.
+        - An entry without a toolchain, commands or release is written back as the bare pack id.
     """
 
     SECTION: ClassVar[str] = "languages"
@@ -38,6 +40,7 @@ class LanguageConfig(HarnessSection):
     commands: Optional[Dict[LanguageCommand, LanguageCommandConfig]] = Field(
         default=None, description="The commands the entry sets, by name."
     )
+    release: Optional[LanguageReleaseConfig] = Field(default=None, description="The release commands of the entry.")
 
     @field_validator("id", mode="before")
     def validate_id(cls, value: JsonValue) -> JsonValue:
@@ -105,17 +108,29 @@ class LanguageConfig(HarnessSection):
             raise SELanguageConfigInvalidCommands("Invalid languages.commands: an unknown command name.", action)
         return {LanguageCommand(key): item for key, item in value.items()}
 
+    @field_validator("release", mode="before")
+    def validate_release(cls, value: JsonValue) -> Union[JsonValue, LanguageReleaseConfig]:
+        """Keep the raw release for its own model to check.
+
+        Args:
+            value (JsonValue): The raw release.
+
+        Returns:
+            Union[JsonValue, LanguageReleaseConfig]: ``None``, or the value unchanged.
+        """
+        return value
+
     @model_serializer(mode="wrap")
     def serialize_entry(self, handler: SerializerFunctionWrapHandler) -> Union[str, Dict[str, JsonValue]]:
-        """Write the entry as its bare id, or as a mapping when it has a toolchain or commands.
+        """Write the entry as its bare id, or as a mapping when it has more than an id.
 
         Args:
             handler (Callable): The default serialiser, unused.
 
         Returns:
-            Union[str, Dict[str, JsonValue]]: The id, or ``{id, toolchain, commands}`` for what is set.
+            Union[str, Dict[str, JsonValue]]: The id, or ``{id, toolchain, commands, release}`` for what is set.
         """
-        if self.toolchain is None and self.commands is None:
+        if self.toolchain is None and self.commands is None and self.release is None:
             return self.id
         written: Dict[str, JsonValue] = {"id": self.id}
         if self.toolchain is not None:
@@ -126,6 +141,8 @@ class LanguageConfig(HarnessSection):
                 for member in LanguageCommand
                 if member in self.commands
             }
+        if self.release is not None:
+            written["release"] = self.release.model_dump(mode="json", exclude_none=True)
         return written
 
     ############################

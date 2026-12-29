@@ -37,6 +37,7 @@
 - [🧩 Classes and operations](#-classes-and-operations)
 - [🧱 Templates](#-templates)
 - [🪝 Hooks](#-hooks)
+- [📦 Release](#-release)
 - [🕸️ Code graph](#️-code-graph)
 - [📁 Structure](#-structure)
 - [🚀 Usage](#-usage)
@@ -437,6 +438,49 @@ How the hooks run:
 
 The `{file}` item of the formatter is replaced by the edited path, and the `{files}` items of the checks by the changed
 paths. Each command is a list of arguments run in the project root, never a shell line.
+
+## 📦 Release
+
+A release writes its version into each package's `package.json`, packs each package and, when the artefact names a
+registry, publishes it ([BR-F6-11](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-11-every-release-produces-its-artefacts-and-its-release-note.md),
+[REQ-T02-07](../../../../../docs/specs/03-technical/t02-language-packs/requirements/req-t02-07-a-language-pack-builds-a-release-s-artefacts.md)).
+The pack answers the two optional operations of [I-T02-01](../../../../../docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md):
+
+| Operation | What it returns |
+| --- | --- |
+| `release_version(version, folders)` | One `pnpm version <version> --no-git-tag-version` step per package folder, in order. |
+| `release_artefacts(config)` | One package artefact per `package` entry of `release.artefacts` that names the `typescript` pack. |
+
+```mermaid
+flowchart LR
+    Release[Release at version X] --> Version["pnpm version X --no-git-tag-version, per folder"]
+    Version --> Pack["pnpm pack"]
+    Pack --> Files["*.tgz"]
+    Files --> Choice{"publish-to set?"}
+    Choice -->|yes| Publish["pnpm publish --registry publish-to"]
+    Choice -->|no| Kept["kept in the folder, not published"]
+```
+
+The steps run in this order:
+
+1. **Version.** `release_version()` returns `pnpm version <version> --no-git-tag-version` in each package folder. The
+   flag keeps Git out of it: the release's commit and tag are made by the release itself.
+2. **Pack.** Each artefact runs `pnpm pack` in its `folder`, which writes the package's `*.tgz` archive.
+3. **Publish.** An artefact with a `publish-to` registry publishes with `pnpm publish --registry <publish-to>`. An
+   artefact without one is packed and not published. Its `credential_key` names the host's secret, never the secret.
+
+A TypeScript artefact of `harness.yaml` looks like this:
+
+```yaml
+release:
+  artefacts:
+    - name: web-client
+      kind: package
+      pack: typescript
+      folder: packages/web-client
+      publish-to: https://npm.example.org/
+      credential-key: NPM_TOKEN
+```
 
 ## 🕸️ Code graph
 

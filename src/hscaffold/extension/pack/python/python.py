@@ -17,6 +17,7 @@ from hscaffold.extension.pack.python.code.model.model import PythonModelReader
 from hscaffold.extension.pack.python.linter.linter import PythonLinter
 from hscaffold.extension.pack.python.recognition.recogniser import PythonRecogniser
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
+from hscaffold.model.core.config.release.enums import ArtefactKind
 from hscaffold.model.core.file.enums import CommentStyle
 from hscaffold.model.extension.pack.ci.step.step import CiStep
 from hscaffold.model.extension.pack.code.item.item import CodeItem
@@ -29,6 +30,7 @@ from hscaffold.model.extension.pack.exception import (
 )
 from hscaffold.model.extension.pack.recognition.recognition import PackRecognition
 from hscaffold.model.extension.pack.relative.path.path import RelativePath
+from hscaffold.model.extension.pack.release.artefact.artefact import ReleaseArtefact
 from hscaffold.model.extension.pack.rule.rule import PackRule
 from hscaffold.model.extension.pack.settings.setting import PackSetting
 from hscaffold.model.extension.pack.skeleton.file.file import SkeletonFile
@@ -46,6 +48,10 @@ class PythonPack(LanguagePack):
         COMMENT_STYLES (ClassVar[Dict[str, CommentStyle]]): The comment style of the files the pack writes.
         DEFAULT_TOOLCHAIN (ClassVar[str]): The toolchain ``skeleton`` uses.
         TOOLCHAINS (ClassVar[Dict[str, Dict[str, Tuple[str, ...]]]]): The command lines of each toolchain.
+        RELEASE_VERSION_COMMAND (ClassVar[Tuple[str, ...]]): The command that writes a release's version.
+        RELEASE_BUILD_COMMAND (ClassVar[Tuple[str, ...]]): The command that builds a package's distributions.
+        RELEASE_FILES (ClassVar[Tuple[str, ...]]): The patterns of the distributions built.
+        RELEASE_PUBLISH_COMMAND (ClassVar[Tuple[str, ...]]): The command that publishes to an index, without it.
         TOOL_VERSIONS (ClassVar[Dict[str, Dict[str, str]]]): The tool versions of each toolchain's CI steps.
         CI_COMMAND_NAMES (ClassVar[Tuple[str, ...]]): The commands that become CI steps, in order.
         HEAVY_COMMANDS (ClassVar[Tuple[str, ...]]): The commands that are heavy work.
@@ -91,6 +97,10 @@ class PythonPack(LanguagePack):
             "test": ("poetry", "run", "pytest"),
         },
     }
+    RELEASE_VERSION_COMMAND: ClassVar[Tuple[str, ...]] = ("uv", "version")
+    RELEASE_BUILD_COMMAND: ClassVar[Tuple[str, ...]] = ("uv", "build", "--out-dir", "dist")
+    RELEASE_FILES: ClassVar[Tuple[str, ...]] = ("dist/*.tar.gz", "dist/*.whl")
+    RELEASE_PUBLISH_COMMAND: ClassVar[Tuple[str, ...]] = ("uv", "publish", "--publish-url")
     TOOL_VERSIONS: ClassVar[Dict[str, Dict[str, str]]] = {
         "default": {"python": "3.11", "uv": "0.12"},
         "poetry": {"python": "3.11", "poetry": "2"},
@@ -343,6 +353,55 @@ class PythonPack(LanguagePack):
         ]
         self.logger.debug("Listed %d CI steps for the %s toolchain.", len(steps), toolchain)
         return steps
+
+    def release_version(self, version: str, folders: Sequence[str]) -> List[CiStep]:
+        """List the commands that write a release's version into the Python manifests.
+
+        Args:
+            version (str): The version of the release.
+            folders (Sequence[str]): The folders whose manifests take the version.
+
+        Returns:
+            List[CiStep]: One ``uv version`` step per folder, in the order of the folders.
+        """
+        steps = [
+            CiStep(
+                name="release-version",
+                arguments=[*self.RELEASE_VERSION_COMMAND, version],
+                working_folder=folder,
+            )
+            for folder in folders
+        ]
+        self.logger.debug("Listed %d release version steps.", len(steps))
+        return steps
+
+    def release_artefacts(self, config: HarnessConfig) -> List[ReleaseArtefact]:
+        """List the package artefacts a release of the Python projects produces.
+
+        Args:
+            config (HarnessConfig): The configuration of the harness.
+
+        Returns:
+            List[ReleaseArtefact]: One per ``package`` artefact of the ``python`` pack, in the order of the
+                configuration, published only when the artefact names an index.
+        """
+        entries = config.release.artefacts if config.release else []
+        artefacts = [
+            ReleaseArtefact(
+                name=entry.name,
+                kind=ArtefactKind.PACKAGE,
+                build=list(self.RELEASE_BUILD_COMMAND),
+                working_folder=entry.folder,
+                files=list(self.RELEASE_FILES),
+                publish=[*self.RELEASE_PUBLISH_COMMAND, entry.publish_to] if entry.publish_to else [],
+                publish_to=entry.publish_to,
+                credential_key=entry.credential_key,
+            )
+            for entry in entries
+            if entry.kind == ArtefactKind.PACKAGE and entry.pack == self.ID
+        ]
+        self.logger.debug("Listed %d release artefacts.", len(artefacts))
+        return artefacts
 
     def config_files(self) -> List[str]:
         """List the name patterns of the tools' configuration files.

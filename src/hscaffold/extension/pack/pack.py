@@ -19,6 +19,7 @@ from hscaffold.model.extension.pack.exception import SELanguagePackCommandsRefus
 from hscaffold.model.extension.pack.lack.lack import PackLack
 from hscaffold.model.extension.pack.merge.file.file import MergeableFile
 from hscaffold.model.extension.pack.recognition.recognition import PackRecognition
+from hscaffold.model.extension.pack.release.artefact.artefact import ReleaseArtefact
 from hscaffold.model.extension.pack.rule.rule import PackRule
 from hscaffold.model.extension.pack.settings.setting import PackSetting
 from hscaffold.model.extension.pack.skeleton.file.file import SkeletonFile
@@ -141,6 +142,35 @@ class LanguagePack(ABC):
         self.logger.debug("Read %d mergeable files of the pack %s.", len(files), self.describe().id)
         return files
 
+    def release_version(self, version: str, folders: Sequence[str]) -> List[CiStep]:
+        """List the commands that write a release's version into the pack's manifests.
+
+        Args:
+            version (str): The version of the release.
+            folders (Sequence[str]): The folders whose manifests take the version.
+
+        Returns:
+            List[CiStep]: One neutral step per command, empty in the base.
+
+        Notes:
+            - This is an optional operation of I-T02-01. It is neither abstract nor in ``OPERATIONS``.
+        """
+        return []
+
+    def release_artefacts(self, config: HarnessConfig) -> List[ReleaseArtefact]:
+        """List the package artefacts a release of the pack's language produces.
+
+        Args:
+            config (HarnessConfig): The configuration of the harness.
+
+        Returns:
+            List[ReleaseArtefact]: The package artefacts, empty in the base.
+
+        Notes:
+            - This is an optional operation of I-T02-01. It is neither abstract nor in ``OPERATIONS``.
+        """
+        return []
+
     def configured(self, config: HarnessConfig) -> LanguagePack:
         """Return the pack as its entry of the configuration sets it.
 
@@ -151,7 +181,8 @@ class LanguagePack(ABC):
             LanguagePack: The pack itself.
 
         Raises:
-            SELanguagePackCommandsRefusedError: When the entry of the pack holds ``commands`` and the pack takes none.
+            SELanguagePackCommandsRefusedError: When the entry of the pack holds ``commands`` or ``release`` and the
+                pack takes no commands.
 
         Notes:
             - This is an optional operation of I-T02-01. It is not abstract, and not in ``OPERATIONS``.
@@ -164,6 +195,13 @@ class LanguagePack(ABC):
                     pack_id,
                     f"The languages entry {pack_id} sets commands, which its pack does not take.",
                     "Remove commands from the entry, or use the pack that takes them.",
+                )
+            if entry.id == pack_id and entry.release is not None and not self.TAKES_COMMANDS:
+                self.logger.error("The entry %s sets release, which this pack does not take.", pack_id)
+                raise SELanguagePackCommandsRefusedError(
+                    pack_id,
+                    f"The languages entry {pack_id} sets release, which its pack does not take.",
+                    "Remove release from the entry, or use the pack that takes it.",
                 )
         self.logger.debug("Kept the pack %s as its entry sets it.", pack_id)
         return self

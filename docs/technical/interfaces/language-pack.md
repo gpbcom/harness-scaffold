@@ -34,9 +34,12 @@ Each operation of `OPERATIONS` is one abstract method, and every pack implements
 | `scan` | Lists the code items of one source file. |
 
 The class also has optional operations that are not abstract and not in `OPERATIONS`: `scanned_kinds`, `tree_languages`,
-`code_models`, `mergeable_files`, `configured`, `lacks` and `propose_commands`. `code_models` lists the data models and
-migrations of one source file, to check against the data model pages; it returns an empty list unless a pack overrides
-it. `configured` refuses an entry of `languages` that sets `commands` for a
+`code_models`, `mergeable_files`, `release_version`, `release_artefacts`, `configured`, `lacks` and `propose_commands`.
+`code_models` lists the data models and migrations of one source file, to check against the data model pages; it returns
+an empty list unless a pack overrides it. `release_version` lists the commands that write a release's version into the
+manifests of the given folders, and `release_artefacts` lists the package artefacts a release builds and may publish;
+both return an empty list unless a pack overrides them, and a pack that builds no release keeps the base behaviour
+(REQ-T02-06, REQ-T02-07, BR-F6-11). `configured` refuses an entry of `languages` that sets `commands` or `release` for a
 pack that does not take them (`TAKES_COMMANDS` is `False` by default).
 
 ## Signatures
@@ -52,6 +55,8 @@ class LanguagePack(ABC):
     def tree_languages(self) -> List[TreeLanguage]: ...
     def code_models(self, path: str, source: str) -> List[CodeModel]: ...
     def mergeable_files(self) -> List[MergeableFile]: ...
+    def release_version(self, version: str, folders: Sequence[str]) -> List[CiStep]: ...
+    def release_artefacts(self, config: HarnessConfig) -> List[ReleaseArtefact]: ...
     def configured(self, config: HarnessConfig) -> LanguagePack: ...
     def lacks(self) -> List[PackLack]: ...
     def propose_commands(self, folder: Path) -> List[CommandProposal]: ...
@@ -87,6 +92,7 @@ The operations take and return these Pydantic models, each in the module named b
 | `PackRule` | `hscaffold.model.extension.pack.rule.rule` |
 | `PackLack` | `hscaffold.model.extension.pack.lack.lack` |
 | `MergeableFile` | `hscaffold.model.extension.pack.merge.file.file` |
+| `ReleaseArtefact` | `hscaffold.model.extension.pack.release.artefact.artefact` |
 
 ## Errors
 

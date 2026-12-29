@@ -12,6 +12,7 @@ from hscaffold.extension.pack.pack import LanguagePack
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.core.config.language.command.config import LanguageCommandConfig
 from hscaffold.model.core.config.language.config import LanguageConfig
+from hscaffold.model.core.config.release.enums import ArtefactKind
 from hscaffold.model.core.file.enums import CommentStyle
 from hscaffold.model.extension.pack.ci.step.step import CiStep
 from hscaffold.model.extension.pack.code.item.item import CodeItem
@@ -20,6 +21,7 @@ from hscaffold.model.extension.pack.enums import CostClass
 from hscaffold.model.extension.pack.exception import SELanguagePackToolchainUnknownError
 from hscaffold.model.extension.pack.lack.lack import PackLack
 from hscaffold.model.extension.pack.recognition.recognition import PackRecognition
+from hscaffold.model.extension.pack.release.artefact.artefact import ReleaseArtefact
 from hscaffold.model.extension.pack.rule.rule import PackRule
 from hscaffold.model.extension.pack.settings.setting import PackSetting
 from hscaffold.model.extension.pack.skeleton.file.file import SkeletonFile
@@ -41,6 +43,7 @@ class GenericPack(LanguagePack):
         CHECK_NAMES (ClassVar[Tuple[str, ...]]): The commands that check changed paths.
         STEP_NAMES (ClassVar[Tuple[str, ...]]): The commands that become CI steps.
         REPLACEMENTS (ClassVar[Dict[str, str]]): What replaces each undeclared command.
+        RELEASE_VERSION_STEP (ClassVar[str]): The name of the step that writes a release's version.
         declared (Optional[LanguageConfig]): The ``languages`` entry of the pack, ``None`` when none is declared.
         logger (Logger): Logger instance.
 
@@ -64,6 +67,7 @@ class GenericPack(LanguagePack):
         "typecheck": "the check is skipped",
         "test": "the check is skipped",
     }
+    RELEASE_VERSION_STEP: ClassVar[str] = "release-version"
 
     def __init__(self, declared: Optional[LanguageConfig] = None, logger: Optional[Logger] = None) -> None:
         """Create the pack.
@@ -302,6 +306,62 @@ class GenericPack(LanguagePack):
         ]
         self.logger.debug("Listed %d CI steps.", len(steps))
         return steps
+
+    def release_version(self, version: str, folders: Sequence[str]) -> List[CiStep]:
+        """List the command that writes a release's version, as the entry declares it.
+
+        Args:
+            version (str): The version of the release.
+            folders (Sequence[str]): The folders whose manifests take the version, not used here.
+
+        Returns:
+            List[CiStep]: One step in the version command's working folder, or none without a version command.
+
+        Notes:
+            - The entry's ``working-folder`` says where the command runs.
+        """
+        if self.declared is None or self.declared.release is None or self.declared.release.version is None:
+            self.logger.debug("The generic pack declares no version command.")
+            return []
+        step = CiStep(
+            name=self.RELEASE_VERSION_STEP,
+            arguments=self.declared.release.version_arguments(version),
+            working_folder=self.declared.release.version.working_folder,
+        )
+        self.logger.debug("Listed the version step.")
+        return [step]
+
+    def release_artefacts(self, config: HarnessConfig) -> List[ReleaseArtefact]:
+        """List the package artefacts that the entry's commands build and publish.
+
+        Args:
+            config (HarnessConfig): The configuration of the harness.
+
+        Returns:
+            List[ReleaseArtefact]: One per ``package`` artefact of the ``generic`` pack, in the order declared,
+                or none without a build command or a ``release`` section.
+        """
+        entry = next((item for item in config.languages if item.id == self.ID), None)
+        if entry is None or entry.release is None or entry.release.build is None or config.release is None:
+            self.logger.debug("The generic pack declares no package to release.")
+            return []
+        release, build = entry.release, entry.release.build
+        artefacts = [
+            ReleaseArtefact(
+                name=artefact.name,
+                kind=ArtefactKind.PACKAGE,
+                build=build.arguments,
+                working_folder=build.working_folder,
+                files=list(release.files),
+                publish=release.publish.arguments if release.publish else [],
+                publish_to=artefact.publish_to,
+                credential_key=artefact.credential_key,
+            )
+            for artefact in config.release.artefacts
+            if artefact.kind is ArtefactKind.PACKAGE and artefact.pack == self.ID
+        ]
+        self.logger.debug("Listed %d release artefacts.", len(artefacts))
+        return artefacts
 
     def config_files(self) -> List[str]:
         """List the name patterns of the tools' configuration files.

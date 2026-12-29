@@ -7,6 +7,7 @@ from typing import ClassVar, List, Optional, Tuple
 
 # First-party imports
 from hscaffold.core.runnable.asynchronous import AsyncRunnable
+from hscaffold.engine.brief.untrusted.untrusted import UntrustedBlock
 from hscaffold.engine.orchestrator.run.agent.agent import AgentRun
 from hscaffold.engine.orchestrator.run.agent.ending.ending import AgentEnding
 from hscaffold.engine.orchestrator.run.agent.exception import SEAgentOutputUnreadable
@@ -26,11 +27,14 @@ class AgentRetry(AsyncRunnable):
 
     Attributes:
         ATTEMPTS_MAX (ClassVar[int]): The most runs of one task, the first included.
+        WORK_SOURCE (ClassVar[str]): The source named on the block of the worktree changes.
+        NOTES_SOURCE (ClassVar[str]): The source named on the block of the earlier notes.
         RETRY_BRIEF (ClassVar[str]): The prompt of the second run.
         adapter (AiToolAdapter): The adapter of the tool.
         request (AgentRequest): The request of the first run.
         worktree (Optional[Worktree]): The worktree of the task, if it has one.
         work (WorktreeWork): The reader of what the worktree holds.
+        block (UntrustedBlock): The mark that the work and the notes are data.
         ending (AgentEnding): The reader of the endings.
         attempts (int): The runs started, 0 until ``run()``.
         causes (List[AgentEndCause]): One cause for each ending without its result.
@@ -41,13 +45,16 @@ class AgentRetry(AsyncRunnable):
     Notes:
         - It starts no process itself: each attempt is a new ``AgentRun`` from ``AgentRunFactory``.
         - **Never more than ``ATTEMPTS_MAX`` runs, and an ending without result is never a done result.**
+        - **The work and the notes of the first run are outside text, so each is in an untrusted block.**
         - No prompt, answer or note is logged, only the task id, the cause and the counts.
     """
 
     ATTEMPTS_MAX: ClassVar[int] = 2
+    WORK_SOURCE: ClassVar[str] = "worktree changes"
+    NOTES_SOURCE: ClassVar[str] = "earlier run notes"
     RETRY_BRIEF: ClassVar[str] = (
         "{prompt}\n\nYour earlier run of this task ended without its result ({cause}). "
-        "Continue from your earlier work.\nChanges in your worktree:\n{work}\nYour notes:\n{notes}"
+        "Continue from your earlier work.\n{instruction}\nChanges in your worktree:\n{work}\nYour notes:\n{notes}"
     )
 
     def __init__(
@@ -70,6 +77,7 @@ class AgentRetry(AsyncRunnable):
         self.request = request
         self.worktree = worktree
         self.work = WorktreeWork()
+        self.block = UntrustedBlock()
         self.ending = AgentEnding()
         self.attempts = 0
         self.causes: List[AgentEndCause] = []
@@ -159,7 +167,7 @@ class AgentRetry(AsyncRunnable):
             error (Optional[SEAgentOutputUnreadable]): The error of the first run, if any.
 
         Returns:
-            str: The first prompt, the cause, the work done and the notes of the first run.
+            str: The first prompt, the cause, and the work done and the notes of the first run in untrusted blocks.
         """
         self.logger.debug("Building the retry brief of %s for %s.", self.request.task_id, cause.value)
         work = WorktreeWork.NONE
@@ -171,7 +179,11 @@ class AgentRetry(AsyncRunnable):
         elif error is not None:
             notes = error.cause
         return self.RETRY_BRIEF.format(
-            prompt=self.request.prompt, cause=cause.value, work=work, notes=notes.strip() or WorktreeWork.NONE
+            prompt=self.request.prompt,
+            cause=cause.value,
+            instruction=UntrustedBlock.INSTRUCTION,
+            work=self.block.wrap(self.WORK_SOURCE, work),
+            notes=self.block.wrap(self.NOTES_SOURCE, notes.strip() or WorktreeWork.NONE),
         )
 
     ############################

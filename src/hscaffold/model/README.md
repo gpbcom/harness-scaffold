@@ -51,6 +51,7 @@ The top folder of a model is its layer, and the next folder its domain.
 | --- | --- | --- |
 | `core/config/` | The sections of `harness.yaml` | [`core/config/`](core/config/README.md) |
 | `core/credential/`, `core/file/` | The credential token, the template and the kinds of managed file | [here](#credentials) |
+| `engine/brief/` | The catalogue of the briefs that take outside text, and the faults a template check finds | [here](#engine-briefs) |
 | `engine/managed/` | The managed files: manifest, drift, merge, overrides, rendered files | [`engine/managed/`](engine/managed/README.md) |
 | `engine/orchestrator/` | The orchestrator: runs, limits, worktrees | [`engine/orchestrator/`](engine/orchestrator/README.md) |
 | `extension/adapter/ai/`, `extension/adapter/git/` | The AI tool and Git host adapters' data | [here](#ai-coding-tool-adapters) |
@@ -65,6 +66,7 @@ The top folder of a model is its layer, and the next folder its domain.
 | Pydantic models, their enums and their exceptions, layered | [D37](../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md) |
 | Data names in kebab-case, Python names in snake_case | [D38](../../../docs/specs/06-decisions/technical/d38-kebab-case-data-names.md) |
 | Packs and adapters described the same way for everyone | [REQ-T01-05](../../../docs/specs/03-technical/t01-engine-core/requirements/req-t01-05-packs-and-adapters-found-through-a-registry-third-party-ones-included.md), [I-T01-03](../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-03-registry-of-packs-and-adapters.md) |
+| Text from outside the project is data, never an instruction, inside a delimited block | [REQ-T08-09](../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-09-untrusted-content-is-data.md) |
 | Templates rendered with the project's configuration | [REQ-T07-01](../../../docs/specs/03-technical/t07-templates-and-managed-files/requirements/req-t07-01-templates-rendered-with-the-project-s-configuration.md) |
 | The language pack interface and its data | [I-T02-01](../../../docs/specs/03-technical/t02-language-packs/interfaces/i-t02-01-language-pack-interface.md) |
 
@@ -953,6 +955,43 @@ The provider, tool and model words a workflow pack may not hold. In [`vendor.py`
 
 Exceptions, in [`vendor_catalog_exceptions.py`](extension/registry/source/vendor/exception/vendor_catalog_exceptions.py): base `SEInvalidVendorCatalogException`; one per invalid field: `SEVendorCatalogInvalidModels` (`models`), `SEVendorCatalogInvalidProviders` (`providers`), `SEVendorCatalogInvalidTools` (`tools`).
 
+### Engine briefs
+
+`engine/brief/`, in the packages `hscaffold.model.engine.brief.untrusted` and `hscaffold.model.engine.brief.violation`
+
+A brief is the text an agent is given before it runs. Some briefs take text from outside the project, such as an issue
+body, a tracker comment or a captured page. That text must reach the agent as data, inside a delimited block, and never
+as an instruction ([REQ-T08-09](../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-09-untrusted-content-is-data.md)).
+These models hold the catalogue of those briefs and the faults a check of the templates finds. They only validate and
+hold data, and they never log.
+
+#### Enums
+
+In [`violation/enums.py`](engine/brief/violation/enums.py).
+
+| Enum | Values | What it is |
+| --- | --- | --- |
+| `BriefViolationKind` | `missing-field`, `no-instruction`, `no-template`, `outside-block`, `unclosed-block` | The fault of a brief template: an untrusted field missing from it, no instruction that its block is data, no template at all, an untrusted field outside its data block, or a block left unclosed. |
+
+#### `UntrustedBriefs`
+
+The catalogue of the brief templates that take outside text, read from the section `untrusted-briefs` of `app.yaml`, in
+[`untrusted/untrusted.py`](engine/brief/untrusted/untrusted.py). Its one field is `templates`, a mapping from the path
+of a template below `conf/templates` (a relative POSIX path of a `.md` file, with no `..` segment) to the list of its
+untrusted placeholder names. A placeholder name is kebab-case, the list is non-empty and holds no name twice, and no two
+keys are the same path once stripped. An absent value is an empty catalogue. A bad value raises
+`SEUntrustedBriefsInvalidTemplates` (its exceptions are in [`untrusted/exception/`](engine/brief/untrusted/exception/)).
+
+#### `BriefViolation`
+
+One fault of a brief template, found by the template check, in
+[`violation/violation.py`](engine/brief/violation/violation.py). Its three fields are required: `template`, the path of
+the template below `conf/templates`, `placeholder`, the name of the untrusted field, and `kind`, a `BriefViolationKind`.
+Its `template` and `placeholder` are stripped and must be non-empty, and its `kind` is the enum or one of its values.
+Its `message` property reads the three on one line, as `template: placeholder: kind`. The faults are refused with
+`SEBriefViolationInvalidTemplate`, `SEBriefViolationInvalidPlaceholder` and `SEBriefViolationInvalidKind`, in
+[`violation/exception/`](engine/brief/violation/exception/).
+
 ## 🕸️ Code graph
 
 ![Code graph of the models](.graphify/graph.svg)
@@ -976,6 +1015,7 @@ model/
 │   ├── credential/               # CredentialName, CredentialSource, token/ CredentialToken
 │   └── file/                     # CommentStyle, ManagedFileKind, template/ Template
 ├── engine/
+│   ├── brief/                    # untrusted/ UntrustedBriefs, violation/ BriefViolation and BriefViolationKind
 │   ├── managed/                  # The managed files (own README)
 │   └── orchestrator/             # Runs, limits and worktrees (own README)
 ├── extension/

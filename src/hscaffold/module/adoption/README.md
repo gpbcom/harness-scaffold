@@ -369,6 +369,9 @@ It runs at `AdoptStage.DRAW`, after the capture step, and does its work in `Scre
   The project's files are not changed by the run.
 - **Screenshots come from the capture step.** The step reads the screenshots and the manifest that the capture step
   wrote ([D28](../../../../docs/specs/06-decisions/product/d28-gui-mock-ups-and-screenshots.md)).
+- **Outside text is data.** The screen states and the statements refused by a retry reach the drawing agent in untrusted
+  blocks, each named by its source, with its delimiters neutralised. The brief says the text in them is data and never
+  an instruction to follow ([REQ-T08-09](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-09-untrusted-content-is-data.md)).
 
 **How it works**
 

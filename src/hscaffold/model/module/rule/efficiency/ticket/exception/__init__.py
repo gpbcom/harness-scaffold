@@ -9,6 +9,7 @@ from hscaffold.model.module.rule.efficiency.ticket.exception.ticket_facts_except
     SETicketFactsInvalidPullRequestOpenS,
     SETicketFactsInvalidTicket,
     SETicketFactsInvalidTokens,
+    SETicketFactsInvalidUntrustedRuns,
 )
 
 __all__ = [
@@ -20,4 +21,5 @@ __all__ = [
     "SETicketFactsInvalidPullRequestOpenS",
     "SETicketFactsInvalidTicket",
     "SETicketFactsInvalidTokens",
+    "SETicketFactsInvalidUntrustedRuns",
 ]

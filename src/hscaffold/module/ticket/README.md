@@ -378,7 +378,10 @@ judges the group, so that the start rule's assignee condition knows the tickets 
    An empty section says `None.`.
 4. **The planner.** `TicketPlanning._plan` fills [`planner.md`](../../conf/templates/ticket/planner.md) and asks the agent of the
    kind `PLANNER`. An answer is validated as a `PlanAnswer`, then arranged. A refused answer is sent back once, with its
-   reason in the `problem` placeholder. A second refusal raises `SETicketPlanInvalid`.
+   reason in the `problem` placeholder. A second refusal raises `SETicketPlanInvalid`. The reason, like the plan check,
+   is outside text: [`planner.md`](../../conf/templates/ticket/planner.md) holds it in an untrusted block, whose
+   delimiters [`BriefRenderer`](../../engine/brief/render/render.py) neutralises before the prompt is filled
+   ([REQ-T08-09](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-09-untrusted-content-is-data.md)).
 5. **The arrangement.** [`PlanArrangement`](plan/arrangement/arrangement.py) splits the tasks into waves, and makes a
    task that shares a file with an earlier task of its wave depend on that task. It records one sentence per move.
    Only the agents of its `AGENT_ROLES` are allowed: `doc-writer`, `frontend-implementer`, `implementer` and
@@ -547,8 +550,10 @@ are:
    ([`TicketWave`](run/wave/wave.py)). Tasks already integrated in the journal are skipped. A wave's end is written to
    `PROGRESS.md`.
 4. **The workers.** Each task runs in a worktree of its own, through [`TaskWorker`](run/worker/worker.py), built by
-   [`TaskWorkerFactory`](run/worker/factory/factory.py). Its agent gets the prompt of [`WorkerPrompt`](run/prompt/prompt.py)
-   and hands off one uncommitted patch, with the files it blocks on and its assumptions. Each agent runs on the tool of
+   [`TaskWorkerFactory`](run/worker/factory/factory.py). Its agent gets the prompt of [`WorkerPrompt`](run/prompt/prompt.py),
+   filled through `BriefRenderer` from [`worker.md`](../../conf/templates/ticket/run/worker.md): the instruction of a
+   fixer, passed in as outside text, sits in an untrusted block that the brief says is data. The agent hands off one
+   uncommitted patch, with the files it blocks on and its assumptions. Each agent runs on the tool of
    its kind: the tool that `orchestrator.routing` names for the kind, else the first tool of `ai-tools`
    ([UC-F5-04](../../../../docs/specs/02-functional/f05-tickets/use-cases/uc-f5-04-run-a-ticket-in-waves.md),
    [BR-F5-10](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-10-each-agent-kind-runs-on-its-tier.md)).
@@ -558,6 +563,9 @@ are:
    kept only when [`TicketTestLoad`](run/load/load.py) finds its tests loading. Once the agent has run, the worker records
    its call in the timings of `PROGRESS.md` through [`TicketTimings`](timing/timing.py), even when the agent failed, with
    the times of the call and its tokens, or `not known` when the tool reports none.
+   When the structured answer lists untrusted texts that asked for an action (its `untrusted` key), the worker adds one
+   event to `PROGRESS.md` with the task id and the count only, whatever the status of the run. No text of the list is
+   logged, written or run ([REQ-T08-09](../../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-09-untrusted-content-is-data.md)).
 5. **The integration.** [`TicketIntegration`](run/integration/integration.py) applies the hand-offs to the main checkout
    in task order, and records each applied task as integrated. The integrator agent runs on the tool of its kind. A patch
    that changes files outside its task is refused,

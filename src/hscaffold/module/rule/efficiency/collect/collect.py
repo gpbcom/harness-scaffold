@@ -23,6 +23,7 @@ class EfficiencyCollection(RulesFlow):
         PHASE_LINE (ClassVar[str]): The first line, about the phase.
         TICKET_LINE (ClassVar[str]): The line of each ticket.
         HOST_LINE (ClassVar[str]): The line printed when no Git host adapter is available.
+        UNTRUSTED_LINE (ClassVar[str]): The line that counts the runs that reported untrusted content.
         reader (PhaseFactsReader): The reader of the facts of a phase.
         phase_end (PhaseEnd): The step run after the lines are printed.
         logger (Logger): The logger of the class.
@@ -38,6 +39,7 @@ class EfficiencyCollection(RulesFlow):
         "{ticket}: {calls} calls, agent time {time} s, tokens {tokens}, {events} events, pull request {pull} s."
     )
     HOST_LINE: ClassVar[str] = "Pull-request figures: not known, no Git host adapter."
+    UNTRUSTED_LINE: ClassVar[str] = "Runs that reported untrusted content asking for an action: {count}."
 
     def __init__(
         self,
@@ -112,11 +114,14 @@ class EfficiencyCollection(RulesFlow):
             facts (PhaseFacts): The facts of the phase.
 
         Returns:
-            List[str]: The phase line, one line per ticket in order, then the host line when no host is available.
+            List[str]: The phase line, one line per ticket in order, the total of the runs that reported untrusted
+            content, then the host line when no host is available.
         """
         done = sum(1 for ticket in facts.tickets if ticket.done)
         result = [self.PHASE_LINE.format(phase=facts.phase, count=len(facts.tickets), done=done)]
         result.extend(self.ticket_line(ticket) for ticket in facts.tickets)
+        untrusted = sum(ticket.untrusted_runs for ticket in facts.tickets)
+        result.append(self.UNTRUSTED_LINE.format(count=untrusted))
         if not facts.host_available:
             result.append(self.HOST_LINE)
         self.logger.debug("Wrote %d lines for %s.", len(result), facts.phase)

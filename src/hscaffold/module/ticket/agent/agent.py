@@ -10,7 +10,7 @@ from pydantic import BaseModel, JsonValue, ValidationError
 
 # First-party imports
 from hscaffold.core.exception import SEInvalidModelException
-from hscaffold.engine.managed.file.template.template import TemplateRenderer
+from hscaffold.engine.brief.render.render import BriefRenderer
 from hscaffold.engine.orchestrator.run.agent.factory.factory import AgentRunFactory
 from hscaffold.engine.orchestrator.run.agent.request import AgentRunRequestBuilder
 from hscaffold.extension.adapter.ai.tool import AiToolAdapter
@@ -35,6 +35,7 @@ class TicketAgent:
 
     Notes:
         - **The prompt and the answer are never logged or quoted**, only the ticket, the kind and the status.
+        - The untrusted values of a brief are neutralised by ``BriefRenderer`` before they fill it.
     """
 
     TIMEOUT_S: ClassVar[int] = 1800
@@ -154,7 +155,7 @@ class TicketAgent:
             SETemplateVariableMissing: When a placeholder has no value.
             SETicketToolMissing: When there is no adapter to run with.
         """
-        prompt = TemplateRenderer().fill(template, values)
+        prompt = BriefRenderer().fill(template, values)
         adapter = self.adapter_for(config)
         builder = AgentRunRequestBuilder()
         request = builder.build(ticket_id, kind, prompt, str(self.root), self.TIMEOUT_S)

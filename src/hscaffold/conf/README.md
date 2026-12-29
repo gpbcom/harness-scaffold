@@ -126,6 +126,7 @@ asks, and a word is changed in `app.yaml`, not in Python. A check that finds a f
 or rewrites, as [D47](../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md) requires.
 
 The `head-to-head` section is data for the benchmark only: the engine's behaviour does not change with it, as [D47](../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md) requires. The maintainer may add criteria rows to its `criteria` list, and each row is read as it stands, with no change to the engine.
+| `untrusted-briefs` | The brief templates that take text from outside the engine (an issue body, a tracker comment, a captured page, a tool's result), one entry per template path under `templates:`, each with the list of its untrusted fields. A field is a text that the brief wraps in an `<untrusted source="...">` block, and that the agent reads as data and never as an instruction ([REQ-T08-09](../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-09-untrusted-content-is-data.md)) | [`engine/brief/render/render.py`](../engine/brief/render/render.py) and [`engine/brief/check/check.py`](../engine/brief/check/check.py) |
 | `qa-runner` | The settings of the isolated QA runner, one key each (see below) | [`module/qa/runner/settings/settings.py`](../module/qa/runner/settings/settings.py) |
 The `qa-runner` section is read by `RunnerSettingsSection`, which validates it into `RunnerSettings`. Its keys are:
 | Key | Holds |
@@ -279,6 +280,17 @@ A template is found through [`AppConfigFile.templates`](../core/config/app/file.
 
 The templates of an owner are the files of its folder, rendered by the engine's managed files of
 [`engine/managed/`](../engine/managed/README.md), so that the change of a template is a change to one file of `conf/`.
+
+The brief templates that take outside text are listed in the `untrusted-briefs` section of `app.yaml`. The templates of
+`templates/ticket/` (the worker's brief `run/worker.md`, the planner's prompt and the two review prompts of `review/`)
+and `templates/adoption/screen/` (`brief.md`) carry the instruction line and one `<untrusted source="...">` block for each
+outside text, so that the agent reads that text as data, as
+[REQ-T08-09](../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-09-untrusted-content-is-data.md)
+requires and [D61](../../../docs/specs/06-decisions/product/d61-extensible-at-every-level-team-owned-files-layered-packs-company-and-personal-levels.md)
+allows only for team-owned files. The worker brief asks the agent for an `untrusted` answer key, which lists the texts it
+found to be instructions and did not act on. The efficiency report template of `templates/rule/` is not a brief with
+`<untrusted>` blocks: it asks for the count of the runs that reported an `untrusted` key. The launch of
+an AI coding tool is described in the [AI coding tool interface](../../../docs/technical/interfaces/ai-tool.md).
 
 ### The review templates
 

@@ -754,6 +754,20 @@ it checks that the recording holds one event for each wired hook and no other.
 **Running one tool.** The tests are parametrised by the tool's `ID`, so `-k` selects one tool's cases, for example
 `uv run pytest tests/contract/hook -k codex -n 2`.
 
+### The brief suite
+
+The brief suite, `brief/`, checks that text from outside the engine is data and never an instruction
+([REQ-T08-09](../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-09-untrusted-content-is-data.md)).
+`PlantedTool` is a stand-in executable that records what it was asked and answers nothing else. `conftest.py` launches it
+through every headless AI adapter (Claude Code, Codex, Gemini, Cursor, OpenCode and Antigravity), with a `sh` launcher on
+Linux and macOS and a `.cmd` launcher on Windows. `test_planted.py` plants one instruction in each of four outside texts:
+an issue body, a tracker comment, a captured page and an MCP result. It checks that the run asks for nothing beyond the
+request, that the worktree and the remote are left as they were, and that the progress event holds no planted text.
+`test_delimiter.py` checks that a closing `</untrusted>` written inside an issue body does not end the block early, so the
+planted text stays inside it. `test_template.py` checks the shipped brief templates through `BriefTemplateCheck`: each
+untrusted text sits in its block, and the `untrusted-briefs` section of [`app.yaml`](../../src/hscaffold/conf/app.yaml) lists
+the same templates and fields. The suite runs on Windows, macOS and Linux, as [the platforms](../../docs/specs/05-non-functional/platforms.md) require.
+
 ### The guide suite
 
 [`guide/`](guide/) checks the two guides that teach a person to write a language pack or an adapter, under
@@ -867,6 +881,12 @@ tests/contract/
 │   ├── test_upgrade.py                  # TestCommonLayerUpgrade: the upgrade, the byte limit and the five full adapters
 │   ├── output/test_output.py            # TestAgentsMdOutputReader: the output of the layer is always refused
 │   └── rule/test_layout.py              # TestAgentsMdRuleLayout: the layout of the instructions file and its limit
+├── brief/                               # The brief suite: text from outside the engine is data, never an instruction
+│   ├── conftest.py                      # Parametrises the headless adapters and launches the planted stand-in
+│   ├── planted_tool.py                  # PlantedTool: the stand-in executable that records the planted instructions
+│   ├── test_planted.py                  # TestPlantedInstruction: the four planted texts through every headless adapter
+│   ├── test_delimiter.py                # TestDelimiter: a closing delimiter inside an issue body stays in its block
+│   └── test_template.py                 # TestBriefTemplates: the shipped brief templates hold their untrusted fields in blocks
 ├── guide/                               # The guide suite: the two guides, followed step by step
 │   ├── conftest.py                      # The throw-away site, the harness configuration and the agent request
 │   ├── script.py                        # GuideScript: reads a guide's headings, sections, files and entry points
@@ -1083,6 +1103,9 @@ The catalog suite alone runs with `uv run pytest tests/contract/ai/catalog -n 2`
 
 The pack suite alone runs with `uv run pytest tests/contract/ai/pack -n 2`. Its run tests start the stand-in executable
 in the same way as the headless suite, so they need the packages of the repository installed, as `uv sync` does.
+
+The brief suite alone runs with `uv run pytest tests/contract/brief -n 2`. Its planted-instruction tests start the stand-in
+executable in a child process, so they need the packages of the repository installed, as `uv sync` does.
 
 The guide suite alone runs with `uv run pytest tests/contract/guide -n 2`. Its two guide tests start the contract
 suites in child processes, so they need the packages of the repository installed, as `uv sync` does.

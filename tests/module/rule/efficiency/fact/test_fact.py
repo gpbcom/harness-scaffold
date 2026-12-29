@@ -7,6 +7,7 @@ from typing import List
 
 import pytest
 
+from hscaffold.engine.brief.report.report import UntrustedReport
 from hscaffold.model.module.rule.efficiency.phase.phase import PhaseFacts
 from hscaffold.module.rule.efficiency.exception import (
     SEEfficiencyPhaseInvalidError,
@@ -121,6 +122,24 @@ class TestPhaseFactsReader:
 
         assert (facts.calls, facts.agent_time_s, facts.tokens, facts.events) == (0, None, None, [])
         assert facts.pull_request_open_s is None
+
+    def test_the_untrusted_runs_of_a_ticket_count_its_untrusted_events_only(self, tmp_path: Path) -> None:
+        reader = self._reader(tmp_path, [])
+        report = UntrustedReport()
+        events = [report.event("K01", 1), "Task K01 integrated.", report.event("K02", 3)]
+        with_timings(tmp_path, "T5.01", [a_call("c1", tokens={"opus": 1})], events)
+
+        facts = reader.ticket("T5.01", False)
+
+        assert facts.untrusted_runs == 2
+        assert facts.events == events
+
+    def test_a_ticket_without_an_untrusted_event_has_no_untrusted_run(self, tmp_path: Path) -> None:
+        reader = self._reader(tmp_path, [])
+        with_timings(tmp_path, "T5.01", [a_call("c1", tokens={"opus": 1})], ["Task K01 integrated."])
+
+        assert reader.ticket("T5.01", False).untrusted_runs == 0
+        assert reader.ticket("T5.10", False).untrusted_runs == 0
 
     def test_read_gives_the_tickets_of_the_phase_with_their_done_state(self, tmp_path: Path) -> None:
         reader = self._reader(tmp_path, ["T5.01", "T4.01"])

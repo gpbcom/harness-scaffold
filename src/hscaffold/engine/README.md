@@ -41,6 +41,7 @@ It knows no feature, so `init`, `upgrade` and a ticket all go through the same c
 | --- | --- | --- |
 | [`managed/`](managed/README.md) | The files the engine writes: templates, manifest, overrides, drift | [T7](../../../docs/specs/03-technical/t07-templates-and-managed-files/README.md) |
 | [`orchestrator/`](orchestrator/README.md) | The agents the engine runs: runs, worktrees, hand-offs, limits | [T6](../../../docs/specs/03-technical/t06-orchestrator/README.md) |
+| `brief/` | The briefs the engine writes for the agents: outside texts in untrusted blocks, checked and reported | [REQ-T08-09](../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-09-untrusted-content-is-data.md) |
 
 ### `managed/`: the classes
 
@@ -89,6 +90,16 @@ The errors are in [`exception/`](managed/exception) (`generation_errors.py`, `ma
 
 The errors are in the `exception/` folder of each of these folders.
 
+### `brief/`: the classes
+
+| Class | File | Public methods | What it does |
+| --- | --- | --- | --- |
+| `UntrustedBlock` | [`brief/untrusted/untrusted.py`](brief/untrusted/untrusted.py) | `neutralise`, `source`, `wrap` | Wraps a text from outside the reviewed files in a `<untrusted source="...">` block, neutralises any delimiter the text holds, and gives the instruction line that goes before the blocks |
+| `UntrustedReport` | [`brief/report/report.py`](brief/report/report.py) | `entries`, `event`, `runs` | Reads the `untrusted` key of a run's answer, and formats the PROGRESS.md event with the count of texts that asked for an action; `TaskWorker` writes that event; no entry is logged |
+| `BriefRenderer` | [`brief/render/render.py`](brief/render/render.py) | `catalog`, `name_of`, `fields`, `fill` | Fills a brief template as `TemplateRenderer` does, after neutralising each untrusted field, and only the fields the `untrusted-briefs` catalogue lists |
+| `BriefTemplateCheck` | [`brief/check/check.py`](brief/check/check.py) | `check`, `check_all` | Checks that every untrusted field of a template sits in an untrusted block after the instruction line, and returns the violations |
+| `BriefViolation` | [`model/engine/brief/violation/violation.py`](../model/engine/brief/violation/violation.py) | (a model) | One violation: the template, the field and the kind of the fault, so that the message names both |
+
 ### Who calls it today
 
 | Class | Called from | State |
@@ -115,6 +126,9 @@ The errors are in the `exception/` folder of each of these folders.
 - **One credit check for every session.** Two runs on one machine share what the provider allows
   ([D41](../../../docs/specs/06-decisions/technical/d41-one-credit-check-shared-by-every-session.md)).
 - **No agent takes a reserved Git action.** `GitGuard` refuses it, and only the engine commits.
+- **Text from outside is data, never an order.** A ticket, a finding or a note that comes from outside the reviewed files
+  reaches an agent inside an untrusted block, and an agent that reports such a text as asking for an action is counted,
+  so the team can see it ([REQ-T08-09](../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-09-untrusted-content-is-data.md)).
 
 ## ⚙️ How it works
 
@@ -135,6 +149,12 @@ flowchart LR
     GATE["orchestrator: LimitGate"] --> METER["orchestrator: MachineMeter"]
     PROG["orchestrator: ProgressReporter"] --> METER
     JR["orchestrator: JournalRecorder"] --> RES["orchestrator: JournalResumePlanner"]
+    BR["brief: BriefRenderer"] --> UB["brief: UntrustedBlock"]
+    BR --> TPL
+    BC["brief: BriefTemplateCheck"] --> BR
+    RETRY["orchestrator: AgentRetry"] --> UB
+    RETRY --> AR
+    WORKER["module/ticket: TaskWorker"] --> UR["brief: UntrustedReport"]
 ```
 
 Each arrow is an import or a call in the code. `LimitGate`, `ProgressReporter`, `JournalRecorder` and the worktree and
@@ -151,7 +171,18 @@ credit classes have no caller in `src/` yet, so they wait for P5 (T5.07 and late
 5. **A plan is arranged.** `TaskGraph.validate` and `waves` order the tasks of a plan.
 6. **An agent or a command runs.** `AgentRunRequestBuilder.build` builds the request, `AgentRun` runs it through the
    adapter, and `FixedCommand` runs a fixed command with no agent.
-7. **To come: the limits and the worktrees.** `LimitGate` and `CreditCheck` decide when an agent starts, each worker gets
+7. **A brief is filled with its outside texts.** The template itself holds the `<untrusted source="...">` block around
+   each field listed for it in the `untrusted-briefs` catalogue of `conf/app.yaml`, and the instruction line before the
+   blocks. `BriefRenderer.fill` only neutralises the delimiters of each untrusted field through `UntrustedBlock`, so that
+   no delimiter in the text can close the block early, and then fills the template. `BriefTemplateCheck` checks that
+   each untrusted field sits in its block after the instruction line, and names the template and the field of each
+   violation.
+8. **A retry carries the earlier work.** When an agent ends without its result, `AgentRetry` briefs the second run with
+   the first prompt, the cause, and the changes and notes of the first run, each in an untrusted block
+   (REQ-T06-11). This step is separate from the run's report: after any run, `TaskWorker` passes the answer's
+   `untrusted` key to `UntrustedReport`, which formats the count of texts that asked for an action, and `TaskWorker`
+   writes it as one PROGRESS.md event.
+9. **To come: the limits and the worktrees.** `LimitGate` and `CreditCheck` decide when an agent starts, each worker gets
    a `WorktreeFolder`, and `HandoffFile` brings its patch back.
 
 ## 🕸️ Code graph
@@ -173,6 +204,11 @@ src/hscaffold/engine/
 ├── .graphify/              # The code graph of this folder, drawn by readmes.py
 ├── README.md               # This page
 ├── __init__.py             # Makes the package importable
+├── brief/
+│   ├── check/              # The check of the brief templates: untrusted fields in their blocks
+│   ├── render/             # The brief renderer, neutralising the untrusted fields before the fill
+│   ├── report/             # What a run reports about untrusted texts, as a count
+│   └── untrusted/          # The untrusted block: its delimiters, source and instruction line
 ├── managed/
 │   ├── drift/              # What changed since the files were written
 │   ├── exception/          # The errors of the managed files
@@ -198,5 +234,7 @@ uv run pytest tests/engine -n 2
 - [D54, the engine's code in layers](../../../docs/specs/06-decisions/technical/d54-the-engine-s-code-in-layers-and-one-class-per-entity-or-action.md) and [D13, the engine orchestrates the agents](../../../docs/specs/06-decisions/technical/d13-engine-orchestrator.md).
 - [T6 Orchestrator](../../../docs/specs/03-technical/t06-orchestrator/README.md) and [T7 Templates and managed files](../../../docs/specs/03-technical/t07-templates-and-managed-files/README.md).
 - [The repository layout](../../../docs/specs/03-technical/repository-layout.md).
+- [REQ-T08-09, untrusted content is data](../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-09-untrusted-content-is-data.md) and [D61, extensible at every level](../../../docs/specs/06-decisions/product/d61-extensible-at-every-level-team-owned-files-layered-packs-company-and-personal-levels.md).
+- [The six layers of the architecture](../../../docs/technical/architecture.md#the-six-layers).
 
 <p align="center"><sub>Part of <a href="../../../README.md">Harness-Scaffold</a>, the generic engine of the SimpleERP ticket harness · Apache-2.0</sub></p>

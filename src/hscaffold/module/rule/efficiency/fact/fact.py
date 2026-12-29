@@ -9,6 +9,7 @@ from typing import ClassVar, Dict, List, Optional, Set
 # First-party imports
 from hscaffold.core.config.exception import SEHarnessFileError
 from hscaffold.core.config.file import HarnessConfigFile
+from hscaffold.engine.brief.report.report import UntrustedReport
 from hscaffold.model.core.config.harness.config.exception import SEInvalidHarnessConfigException
 from hscaffold.model.module.rule.efficiency.phase.phase import PhaseFacts
 from hscaffold.model.module.rule.efficiency.ticket.ticket import TicketFacts
@@ -170,6 +171,7 @@ class PhaseFactsReader:
                 "agent-time-s": agent_time_s,
                 "tokens": tokens,
                 "events": events,
+                "untrusted-runs": UntrustedReport().runs(events),
                 "pull-request-open-s": None,
             }
         )

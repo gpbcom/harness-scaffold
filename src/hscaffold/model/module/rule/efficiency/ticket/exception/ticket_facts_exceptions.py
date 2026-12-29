@@ -33,3 +33,7 @@ class SETicketFactsInvalidTicket(SEInvalidTicketFactsException):
 
 class SETicketFactsInvalidTokens(SEInvalidTicketFactsException):
     """Exception raised when an invalid ``tokens`` is provided."""
+
+
+class SETicketFactsInvalidUntrustedRuns(SEInvalidTicketFactsException):
+    """Exception raised when an invalid ``untrusted_runs`` is provided."""

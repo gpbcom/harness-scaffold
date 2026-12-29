@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 from logging import Logger, getLogger
 from pathlib import Path
-from typing import ClassVar, List, Optional
+from typing import ClassVar, List, Optional, Tuple
 
 # First-party imports
 from bootstrap_harness.docs.readme_shape import ReadmeShape
@@ -17,6 +17,7 @@ class ReadmeChecker:
     Attributes:
         STAMP (re.Pattern[str]): The comment a graph carries: the digest of its sources and its node count.
         STAMP_WINDOW (int): The characters at the start of a graph where the stamp is looked for.
+        ROOT_FOLDERS (Tuple[str, ...]): The names ``--folder`` gives the root, whose README has the root shape.
         sources (ReadmeSources): The folders and the code files of the tree.
         shape (ReadmeShape): The shape of a README.
         logger (Logger): Logger instance.
@@ -32,6 +33,7 @@ class ReadmeChecker:
 
     STAMP: ClassVar[re.Pattern[str]] = re.compile(r"<!-- graphify sources sha256:([0-9a-f]{64}) nodes:(\d+) -->")
     STAMP_WINDOW: ClassVar[int] = 4000
+    ROOT_FOLDERS: ClassVar[Tuple[str, ...]] = ("", ".")
 
     def __init__(
         self,
@@ -121,9 +123,17 @@ class ReadmeChecker:
 
         Returns:
             List[str]: One line per problem, none when every README is in shape.
+
+        Notes:
+            - **The root ``README.md`` is never judged by the folder shape**: it has the root shape (Architecture,
+              Project structure, no Business logic), which ``tests/layout/documentation/readme/`` checks, so
+              ``--folder .`` checks nothing (L-199).
         """
         problems: List[str] = []
         for folder in folders:
+            if folder in self.ROOT_FOLDERS:
+                self.logger.info("The root README has its own shape, checked by its layout test, not by this check.")
+                continue
             readme = self.sources.root / folder / "README.md"
             if not readme.is_file():
                 self.logger.warning("%s has no README.", folder)

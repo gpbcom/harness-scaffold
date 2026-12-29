@@ -198,6 +198,7 @@ happened, so that each problem is closed once and never met twice
 | [L-196](#l-196) | 2026-12-28 | A root file in a ticket's area widened the lock to whole folders | 🟢 Closed |
 | [L-197](#l-197) | 2026-12-28 | The watch stopped a healthy run inside a long tool call | 🟢 Closed |
 | [L-198](#l-198) | 2026-12-29 | The README check wanted a drawn graph shown that no ticket may show | 🟢 Closed |
+| [L-199](#l-199) | 2026-12-29 | The README check judged the root README by the folder shape | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
 
@@ -3008,5 +3009,18 @@ happened, so that each problem is closed once and never met twice
   when none is.
 - **Fix:** A README that says '> No code graph:' passes even when a graph is drawn; readmes.py graph --all writes the
   paragraph again when the phase ends.
+- **Test:** `tests/harness/docs/test_readmes.py`
+- **Rule:** [TKT-29](../../.claude/rules/tickets.md#tkt-29)
+
+### <a id="l-199"></a>L-199: The README check judged the root README by the folder shape
+
+- **Status:** 🟢 Closed
+- **Seen:** T9.35, 2026-12-29
+- **What happened:** A plan's done condition ran readmes.py check --folder . for the root README. The check asked for
+  the folder sections (Business logic, Code graph, Structure), which the root README's own layout test forbids, so the
+  doc writer could satisfy neither and the run stopped in wave 7.
+- **Cause:** ReadmeChecker.check judged every folder it was given by the folder shape, the root included, although
+  readme_folders leaves the root out and tests/layout/documentation/readme/ checks its root shape.
+- **Fix:** check leaves the root (. or an empty name) to its own layout test, so check --folder . prints nothing.
 - **Test:** `tests/harness/docs/test_readmes.py`
 - **Rule:** [TKT-29](../../.claude/rules/tickets.md#tkt-29)

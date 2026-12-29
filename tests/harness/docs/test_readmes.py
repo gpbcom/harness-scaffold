@@ -107,6 +107,20 @@ class TestReadmes:
         root = repository(tmp_path, {**files, "sdk/README.md": "# x\n", "sdk/tests/README.md": "# x\n"})
         assert sources(root).readme_folders() == ["sdk"]
 
+    @pytest.mark.parametrize("folder", [".", ""])
+    def test_the_root_readme_is_never_judged_by_the_folder_shape(self, tmp_path: Path, folder: str) -> None:
+        root_readme = "# Root\n\n## 🏗️ Architecture\n\nx\n\n## 📁 Project structure\n\nx\n"
+        root = repository(tmp_path, {"README.md": root_readme, **CODE, f"{FOLDER}/README.md": GOOD_README})
+        stamp_graph(root, FOLDER, nodes=3)
+        assert checker(root).check([folder, FOLDER]) == []
+
+    def test_the_command_checks_nothing_of_the_root_readme(self) -> None:
+        result = subprocess.run(
+            [sys.executable, str(SCRIPT), "check", "--folder", "."], capture_output=True, text=True, check=False
+        )
+        assert result.returncode == 0
+        assert result.stdout == ""
+
     def test_the_command_lists_the_folders_of_the_repository(self) -> None:
         result = subprocess.run([sys.executable, str(SCRIPT), "folders"], capture_output=True, text=True, check=False)
         assert result.returncode == 0

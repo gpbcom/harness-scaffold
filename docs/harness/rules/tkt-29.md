@@ -86,7 +86,7 @@ connected nodes, never a fresh one, removes those no README shows, and
 fails without `uvx`), `tests/harness/docs/milestone/test_milestone_graph_time.py` (the graphs are drawn at once, the
 largest first, a hung graphify is stopped and named while the others are drawn, and its time grows with its graph), `tests/harness/docs/test_readmes_arguments.py` (`graph` draws nothing without `--all` or
 `--folder`), `tests/harness/docs/test_readmes.py` (the shape, the diagram, a graph not drawn yet or stale that is no
-problem of the check), `tests/harness/docs/drawer/` (NumPy and OpenBLAS draw with their baseline kernels on one thread,
+problem of the check, and the root README left to its own shape, never judged by the folder one, L-199), `tests/harness/docs/drawer/` (NumPy and OpenBLAS draw with their baseline kernels on one thread,
 and a drawing leaves the SVG and no report), `tests/harness/docs/test_readme_sources.py` (a deleted or moved README is
 not reported missing), `tests/harness/docs/test_readme_manifests.py` (a dependency bump leaves a graph fresh, a new
 dependency makes it stale), `tests/harness/tidy_staged/` (the pre-commit step draws no graph),

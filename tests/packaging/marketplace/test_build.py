@@ -1,32 +1,73 @@
 from __future__ import annotations
 
+import hashlib
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
 import tomllib
 from pathlib import Path
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 import pytest
+from pydantic import JsonValue
 
 
 class TestMarketplaceBuild:
-    """Build the marketplace plugins as the release does, from the repository's real inputs."""
+    """Build the marketplace bundle as the release does, from the repository's real inputs."""
 
     ROOT = Path(__file__).resolve().parents[3]
-    PLUGIN_SCRIPT = ROOT / "packaging" / "marketplaces" / "plugin.py"
-    CHECK_SCRIPT = ROOT / "packaging" / "marketplaces" / "check.py"
-    SKILLS_FOLDER = ROOT / "src" / "hscaffold" / "conf" / "templates" / "adapter" / "ai" / "command"
-    MANIFESTS = {"claude-code": ".claude-plugin/plugin.json", "codex": ".codex-plugin/plugin.json"}
-    INSTALL_SKILL = "hscaffold-install"
+    MARKETPLACE = ROOT / "packaging" / "marketplaces"
+    PLUGIN_SCRIPT = MARKETPLACE / "plugin.py"
+    CHECK_SCRIPT = MARKETPLACE / "check.py"
+    SOURCE_FOLDER = ROOT / "src" / "hscaffold"
+    COMMAND_FOLDER = SOURCE_FOLDER / "conf" / "templates" / "adapter" / "ai" / "command"
+    MARKETPLACE_NAMES = re.compile(r"(?:packaging|build)\W+marketplaces")
+    CATALOGUE = ".claude-plugin/marketplace.json"
+    MANIFESTS = (".claude-plugin/plugin.json", "plugin.json")
+    MCP_FILES = (".mcp.json", "mcp.json")
+    SKILLS = ("hscaffold-install", "hscaffold-setup")
+    TREE = (
+        ".claude-plugin/marketplace.json",
+        "hscaffold/.claude-plugin/plugin.json",
+        "hscaffold/.mcp.json",
+        "hscaffold/mcp.json",
+        "hscaffold/plugin.json",
+        "hscaffold/skills/hscaffold-install/SKILL.md",
+        "hscaffold/skills/hscaffold-install/scripts/wheel.json",
+        "hscaffold/skills/hscaffold-install/scripts/wheel.py",
+        "hscaffold/skills/hscaffold-setup/SKILL.md",
+    )
     TIMEOUT_S = 180
 
-    def _run(self, script: Path, folder: Path) -> subprocess.CompletedProcess[str]:
+    def _version(self) -> str:
+        """Read the engine's version from the project file."""
+        project = tomllib.loads((self.ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
+        return str(project["version"])
+
+    def _wheel(self) -> str:
+        """Give the name of the engine's wheel of that version."""
+        return f"harness_scaffold-{self._version()}-py3-none-any.whl"
+
+    def _checksum(self) -> str:
+        """Give the checksum the stand-in release lists for the wheel."""
+        return hashlib.sha256(self._wheel().encode("utf-8")).hexdigest()
+
+    def _checksums(self, tmp_path: Path) -> Path:
+        """Write a stand-in SHA256SUMS that holds the line of the wheel."""
+        path = tmp_path / "SHA256SUMS"
+        other = hashlib.sha256(b"another artefact").hexdigest()
+        lines = f"{other}  another-artefact.tar.gz\n{self._checksum()}  {self._wheel()}\n"
+        path.write_text(lines, encoding="utf-8")
+        return path
+
+    def _run(self, script: Path, folder: Path, checksums: Path) -> subprocess.CompletedProcess[str]:
         """Run one script of the release from the repository root, building into the folder."""
         env = {key: value for key, value in os.environ.items() if not key.startswith("HSCAFFOLD_")}
         env["HSCAFFOLD_MARKETPLACE_FOLDER"] = str(folder)
+        env["HSCAFFOLD_CHECKSUMS"] = str(checksums)
         return subprocess.run(
             [sys.executable, str(script.relative_to(self.ROOT))],
             env=env,
@@ -39,32 +80,28 @@ class TestMarketplaceBuild:
         )
 
     def _build(self, tmp_path: Path) -> Path:
-        """Build the plugins and give the folder that holds them."""
+        """Build the bundle and give the folder that holds it."""
         folder = tmp_path / "marketplaces"
-        built = self._run(self.PLUGIN_SCRIPT, folder)
+        built = self._run(self.PLUGIN_SCRIPT, folder, self._checksums(tmp_path))
         assert built.returncode == 0, built.stdout + built.stderr
         return folder
-
-    def _plugins(self, folder: Path) -> Dict[str, Path]:
-        """Give the plugin folder of each tool."""
-        return {tool: folder / tool / "hscaffold" for tool in self.MANIFESTS}
-
-    def _skills(self, plugin: Path) -> Dict[str, str]:
-        """Give the text of each skill of a plugin by the skill's name."""
-        folders = sorted((plugin / "skills").iterdir())
-        return {folder.name: (folder / "SKILL.md").read_text(encoding="utf-8") for folder in folders}
-
-    def _version(self) -> str:
-        """Read the engine's version from the project file."""
-        project = tomllib.loads((self.ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
-        return str(project["version"])
 
     def _check_lines(self, tmp_path: Path) -> List[str]:
         """Build, check, and give the lines the check printed once it passed."""
         folder = self._build(tmp_path)
-        checked = self._run(self.CHECK_SCRIPT, folder)
+        checked = self._run(self.CHECK_SCRIPT, folder, self._checksums(tmp_path))
         assert checked.returncode == 0, checked.stdout + checked.stderr
         return checked.stdout.splitlines()
+
+    def _json(self, path: Path) -> Dict[str, JsonValue]:
+        """Read one JSON file of the bundle."""
+        document: Dict[str, JsonValue] = json.loads(path.read_text(encoding="utf-8"))
+        return document
+
+    def _skill(self, folder: Path, name: str) -> str:
+        """Give the text of one skill of the plugin, its whitespace collapsed."""
+        text = (folder / "hscaffold" / "skills" / name / "SKILL.md").read_text(encoding="utf-8")
+        return " ".join(text.split())
 
     def _status(self) -> str:
         """Give what git reports as changed or new in the repository."""
@@ -77,79 +114,106 @@ class TestMarketplaceBuild:
             timeout=self.TIMEOUT_S,
         ).stdout
 
-    def test_the_build_makes_exactly_one_plugin_for_claude_code_and_one_for_codex(self, tmp_path: Path) -> None:
-        folder = tmp_path / "marketplaces"
-
-        built = self._run(self.PLUGIN_SCRIPT, folder)
-
-        assert built.returncode == 0, built.stdout + built.stderr
-        assert sorted(path.name for path in folder.iterdir()) == sorted(self.MANIFESTS)
-        plugins = self._plugins(folder)
-        assert all(plugin.is_dir() for plugin in plugins.values())
-        assert sorted(built.stdout.splitlines()) == sorted(str(plugin) for plugin in plugins.values())
-
-    def test_each_plugin_carries_the_version_of_the_engine(self, tmp_path: Path) -> None:
+    def test_the_bundle_holds_exactly_the_pinned_tree(self, tmp_path: Path) -> None:
         folder = self._build(tmp_path)
 
-        versions = {
-            tool: json.loads((plugin / self.MANIFESTS[tool]).read_text(encoding="utf-8"))["version"]
-            for tool, plugin in self._plugins(folder).items()
-        }
+        files = sorted(path.relative_to(folder).as_posix() for path in folder.rglob("*") if path.is_file())
 
-        assert versions == {tool: self._version() for tool in self.MANIFESTS}
+        assert files == sorted(self.TREE)
 
-    def test_each_plugin_holds_every_command_skill_of_the_engine_and_the_install_skill(self, tmp_path: Path) -> None:
-        expected = {path.stem for path in self.SKILLS_FOLDER.glob("*.md")}
-        assert expected
+    def test_the_bundle_carries_the_install_script_of_the_repository_unchanged(self, tmp_path: Path) -> None:
         folder = self._build(tmp_path)
 
-        for tool, plugin in self._plugins(folder).items():
-            assert set(self._skills(plugin)) == expected | {self.INSTALL_SKILL}, tool
+        copied = folder / "hscaffold" / "skills" / "hscaffold-install" / "scripts" / "wheel.py"
 
-    def test_no_skill_of_a_plugin_keeps_an_unfilled_placeholder(self, tmp_path: Path) -> None:
+        assert copied.read_bytes() == (self.MARKETPLACE / "wheel.py").read_bytes()
+
+    def test_the_catalogue_lists_the_one_plugin_at_the_version_of_the_engine(self, tmp_path: Path) -> None:
         folder = self._build(tmp_path)
 
-        unfilled = [
-            f"{tool}/{name}"
-            for tool, plugin in self._plugins(folder).items()
-            for name, text in self._skills(plugin).items()
-            if "{{" in text
-        ]
+        plugins = self._json(folder / self.CATALOGUE)["plugins"]
 
-        assert unfilled == []
+        assert isinstance(plugins, list)
+        assert len(plugins) == 1
+        entry = plugins[0]
+        assert isinstance(entry, dict)
+        assert (entry["name"], entry["source"], entry["version"]) == ("hscaffold", "./hscaffold", self._version())
 
-    @pytest.mark.parametrize(
-        "phrase",
-        [
-            "hscaffold --version",
-            "uv tool install harness-scaffold=={version}",
-            "pipx install harness-scaffold=={version}",
-            "ask the person",
-            "wait for their answer",
-            "install nothing",
-        ],
-    )
-    def test_the_install_skill_names_the_exact_version_and_asks_before_installing(
-        self, tmp_path: Path, phrase: str
+    @pytest.mark.parametrize("manifest", MANIFESTS)
+    def test_each_manifest_carries_the_version_of_the_engine(self, tmp_path: Path, manifest: str) -> None:
+        folder = self._build(tmp_path)
+
+        document = self._json(folder / "hscaffold" / manifest)
+
+        assert (document["name"], document["version"]) == ("hscaffold", self._version())
+
+    def test_the_root_manifest_names_the_setup_skill_as_the_onboarding_skill(self, tmp_path: Path) -> None:
+        folder = self._build(tmp_path)
+
+        extensions = self._json(folder / "hscaffold" / "plugin.json")["extensions"]
+
+        assert isinstance(extensions, dict)
+        openai = extensions["com.openai"]
+        assert isinstance(openai, dict)
+        assert openai["onboardingSkill"] == "skills/hscaffold-setup/SKILL.md"
+
+    @pytest.mark.parametrize("mcp_file", MCP_FILES)
+    def test_each_mcp_file_declares_only_the_read_only_server_with_no_environment(
+        self, tmp_path: Path, mcp_file: str
     ) -> None:
         folder = self._build(tmp_path)
 
-        for tool, plugin in self._plugins(folder).items():
-            text = " ".join(self._skills(plugin)[self.INSTALL_SKILL].split())
-            assert phrase.format(version=self._version()) in text, tool
+        servers = self._json(folder / "hscaffold" / mcp_file)["mcpServers"]
 
-    @pytest.mark.parametrize("tool", sorted(MANIFESTS))
-    def test_the_check_passes_the_plugin_of_each_tool(self, tmp_path: Path, tool: str) -> None:
+        assert servers == {"hscaffold": {"command": "hscaffold", "args": ["mcp", "serve"]}}
+
+    def test_the_bundle_holds_no_hooks_and_no_bin_folder(self, tmp_path: Path) -> None:
+        folder = self._build(tmp_path)
+
+        forbidden = [path for path in folder.rglob("*") if path.name in ("hooks", "hooks.json", "bin")]
+
+        assert forbidden == []
+
+    def test_the_plugin_holds_the_two_skills_and_no_command_skill(self, tmp_path: Path) -> None:
+        commands = {path.stem for path in self.COMMAND_FOLDER.glob("*.md")}
+        assert commands
+        folder = self._build(tmp_path)
+
+        skills = sorted(path.name for path in (folder / "hscaffold" / "skills").iterdir())
+
+        assert skills == sorted(self.SKILLS)
+        assert commands.isdisjoint(skills)
+
+    def test_the_install_skill_and_its_settings_carry_the_checksum_of_the_release(self, tmp_path: Path) -> None:
+        folder = self._build(tmp_path)
+        settings = folder / "hscaffold" / "skills" / "hscaffold-install" / "scripts" / "wheel.json"
+
+        text = self._skill(folder, "hscaffold-install")
+
+        assert self._checksum() in text
+        assert self._json(settings)["sha256"] == self._checksum()
+        assert self._json(settings)["wheel"] == self._wheel()
+        assert self._json(settings)["version"] == self._version()
+
+    @pytest.mark.parametrize("tool", ["claude-code", "codex"])
+    def test_the_check_passes_the_bundle_for_each_tool(self, tmp_path: Path, tool: str) -> None:
         lines = self._check_lines(tmp_path)
 
         assert any(line.startswith(f"{tool}: passed (own check: ") for line in lines), lines
 
     def test_the_plugin_passes_the_own_check_of_claude_code_where_it_is_installed(self, tmp_path: Path) -> None:
+        claude: Optional[str] = shutil.which("claude")
+        if claude is None:
+            pytest.skip("claude is not on PATH, so its own plugin check cannot run.")
+
         lines = self._check_lines(tmp_path)
 
-        if shutil.which("claude") is None:
-            pytest.skip("claude is not on PATH, so its own plugin check cannot run.")
         assert "claude-code: passed (own check: passed)" in lines
+
+    def test_a_build_without_a_checksums_file_is_refused(self, tmp_path: Path) -> None:
+        built = self._run(self.PLUGIN_SCRIPT, tmp_path / "marketplaces", tmp_path / "absent")
+
+        assert built.returncode == 1, built.stdout + built.stderr
 
     def test_building_and_checking_writes_nothing_in_the_repository(self, tmp_path: Path) -> None:
         before = self._status()
@@ -157,3 +221,15 @@ class TestMarketplaceBuild:
         self._check_lines(tmp_path)
 
         assert self._status() == before
+
+    def test_no_module_of_the_engine_names_the_bundle_so_other_channels_are_unchanged(self) -> None:
+        modules = sorted(self.SOURCE_FOLDER.rglob("*.py"))
+        assert modules
+
+        naming = [
+            path.relative_to(self.ROOT).as_posix()
+            for path in modules
+            if self.MARKETPLACE_NAMES.search(path.read_text(encoding="utf-8"))
+        ]
+
+        assert naming == []

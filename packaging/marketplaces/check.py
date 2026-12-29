@@ -18,18 +18,30 @@ from pydantic import JsonValue, ValidationError
 
 # First-party imports
 from hscaffold.core.exception.base_exceptions import SEInvalidModelException
+from hscaffold.model.core.packaging.marketplace.agent.agent import AgentPluginManifest
 from hscaffold.model.core.packaging.marketplace.catalogue.catalogue import MarketplaceCatalogue
 from hscaffold.model.core.packaging.marketplace.layout.layout import ToolLayout
 from hscaffold.model.core.packaging.marketplace.manifest.manifest import PluginManifest
+from hscaffold.model.core.packaging.marketplace.mcp.mcp import McpDocument
 
 
 class PluginCheck:
-    """Check of one built plugin against the documented format and the tool's own plugin check.
+    """Check of the built plugin against what one tool documents, and with the tool's own plugin check.
 
     Attributes:
         REQUIRED (Tuple[str, ...]): Keys a manifest must hold, not blank.
         NAME (re.Pattern[str]): Pattern of a plugin name.
         INSTALL_SKILL (str): Name of the install skill.
+        SETUP_SKILL (str): Name of the setup skill.
+        SKILLS (Tuple[str, ...]): Names of the only skills of the bundle.
+        SERVER (str): Name of the only MCP server of the plugin.
+        SERVER_COMMAND (str): Program that starts that server.
+        SERVER_ARGS (Tuple[str, ...]): Arguments of that program.
+        SCRIPT (str): Path of the install script in the install skill.
+        SETTINGS (str): Path of the settings of that script in the install skill.
+        SETTINGS_KEYS (Tuple[str, ...]): Keys those settings must hold, each a text that is not blank.
+        CHECKSUM (re.Pattern[str]): Pattern of a SHA-256 checksum in a text.
+        HOOKS (Tuple[str, ...]): Names at the top of a plugin that would give it hooks.
         TIMEOUT_S (int): Longest time the tool's own check may take.
         FRONT_MATTER (re.Pattern[str]): Pattern of a leading front matter block.
         SKILL_NAME (re.Pattern[str]): Pattern of the name line of a front matter block.
@@ -48,6 +60,16 @@ class PluginCheck:
     REQUIRED: ClassVar[Tuple[str, ...]] = ("name", "version", "description")
     NAME: ClassVar[re.Pattern[str]] = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
     INSTALL_SKILL: ClassVar[str] = "hscaffold-install"
+    SETUP_SKILL: ClassVar[str] = "hscaffold-setup"
+    SKILLS: ClassVar[Tuple[str, ...]] = ("hscaffold-install", "hscaffold-setup")
+    SERVER: ClassVar[str] = "hscaffold"
+    SERVER_COMMAND: ClassVar[str] = "hscaffold"
+    SERVER_ARGS: ClassVar[Tuple[str, ...]] = ("mcp", "serve")
+    SCRIPT: ClassVar[str] = "scripts/wheel.py"
+    SETTINGS: ClassVar[str] = "scripts/wheel.json"
+    SETTINGS_KEYS: ClassVar[Tuple[str, ...]] = ("distribution", "sha256", "url", "version", "wheel")
+    CHECKSUM: ClassVar[re.Pattern[str]] = re.compile(r"\b[0-9a-f]{64}\b")
+    HOOKS: ClassVar[Tuple[str, ...]] = ("hooks", "hooks.json")
     TIMEOUT_S: ClassVar[int] = 120
     FRONT_MATTER: ClassVar[re.Pattern[str]] = re.compile(r"\A---\n(?P<block>(?:(?!---$).*\n)*?)---$", re.MULTILINE)
     SKILL_NAME: ClassVar[re.Pattern[str]] = re.compile(r"^name:[ \t]*(?P<name>\S.*?)[ \t]*$", re.MULTILINE)
@@ -60,7 +82,7 @@ class PluginCheck:
 
         Args:
             tool (str): Name of the AI coding tool.
-            folder (Path): Folder of the plugin.
+            folder (Path): Folder of the plugin, inside the folder of the bundle.
             version (str): Version of the engine.
             layout (ToolLayout): Where the tool expects the parts of a plugin.
             logger (Optional[Logger]): Logger to use, a default one when ``None``.
@@ -126,6 +148,7 @@ class PluginCheck:
 
         Notes:
             - A missing key or a bad name is reported alone, without the refusal of the model it also causes.
+            - A tool with an onboarding skill reads the agent-plugins manifest, which names that skill.
         """
         blank: List[str] = []
         for key in self.REQUIRED:
@@ -138,14 +161,44 @@ class PluginCheck:
         if bad_name:
             problems.append(f"The manifest name {name!r} is not kebab-case.")
         if not blank and not bad_name:
+            model = AgentPluginManifest if self.layout.onboarding else PluginManifest
             try:
-                PluginManifest.model_validate(manifest)
+                parsed = model.model_validate(manifest)
             except (ValidationError, SEInvalidModelException) as error:
                 problems.append(f"The manifest is not a valid plugin manifest ({self._reason(error)}).")
+            else:
+                if isinstance(parsed, AgentPluginManifest) and parsed.onboarding_skill != self.layout.onboarding:
+                    problems.append(f"The manifest does not name the onboarding skill {self.layout.onboarding!r}.")
         version = manifest.get("version")
         if isinstance(version, str) and "version" not in blank and version.strip() != self.version:
             problems.append(f"The manifest version {version!r} is not the engine's {self.version!r}.")
         self.logger.debug("Checked the manifest of %s.", self.tool)
+
+    def _mcp_problems(self, problems: List[str]) -> None:
+        """Check the MCP file of the plugin.
+
+        Args:
+            problems (List[str]): Problems found, completed by this check.
+
+        Notes:
+            - The file is read by its documented key ``mcpServers`` alone.
+        """
+        path = self.folder / self.layout.mcp
+        content = self._read_object(path, "MCP file", problems)
+        if content is None:
+            return
+        try:
+            document = McpDocument.model_validate(content, by_alias=True, by_name=False)
+        except (ValidationError, SEInvalidModelException) as error:
+            problems.append(f"The MCP file {path} is not a valid MCP file ({self._reason(error)}).")
+            return
+        servers = {name: (server.command, tuple(server.args)) for name, server in document.mcp_servers.items()}
+        if servers != {self.SERVER: (self.SERVER_COMMAND, self.SERVER_ARGS)}:
+            started = " ".join((self.SERVER_COMMAND, *self.SERVER_ARGS))
+            problems.append(
+                f"The MCP file {path} does not declare only the server '{self.SERVER}', started as '{started}'."
+            )
+        self.logger.debug("Checked the MCP file of %s.", self.tool)
 
     def _skill_problems(self, skill: Path, problems: List[str]) -> None:
         """Check one skill folder.
@@ -175,19 +228,117 @@ class PluginCheck:
             problems.append(f"The skill {source} keeps a placeholder.")
         self.logger.debug("Checked the skill %s.", skill.name)
 
+    def _settings(self, path: Path) -> Optional[Dict[str, str]]:
+        """Read the settings of the install script.
+
+        Args:
+            path (Path): Path of the settings.
+
+        Returns:
+            Optional[Dict[str, str]]: Each expected key with its value stripped, ``None`` when the file is missing,
+                is not a JSON object or lacks a text for one of the keys.
+        """
+        if not path.is_file():
+            self.logger.debug("There are no settings %s.", path)
+            return None
+        try:
+            content: JsonValue = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError, RecursionError) as error:
+            self.logger.debug("Cannot read %s: %s.", path, type(error).__name__)
+            return None
+        if not isinstance(content, dict):
+            self.logger.debug("The settings %s are not a JSON object.", path)
+            return None
+        settings: Dict[str, str] = {}
+        for key in self.SETTINGS_KEYS:
+            value = content.get(key)
+            if not isinstance(value, str) or not value.strip():
+                self.logger.debug("The settings %s give no %s.", path, key)
+                return None
+            settings[key] = value.strip()
+        self.logger.debug("Read the settings %s.", path)
+        return settings
+
+    def _checksum(self, source: Path, problems: List[str]) -> Optional[str]:
+        """Read the checksum the install skill carries.
+
+        Args:
+            source (Path): The ``SKILL.md`` of the install skill.
+            problems (List[str]): Problems found, completed when the skill carries no checksum.
+
+        Returns:
+            Optional[str]: The first checksum of the text, ``None`` when there is none to read.
+
+        Notes:
+            - A skill that is missing or cannot be read is reported by the check of the skill, not here.
+        """
+        if not source.is_file():
+            self.logger.debug("There is no skill %s.", source)
+            return None
+        try:
+            text = source.read_text(encoding="utf-8")
+        except (OSError, ValueError) as error:
+            self.logger.debug("Cannot read %s: %s.", source, type(error).__name__)
+            return None
+        match = self.CHECKSUM.search(text)
+        if match is None:
+            problems.append(f"The install skill {source} carries no SHA-256 checksum.")
+            return None
+        self.logger.debug("Read the checksum of %s.", source)
+        return match.group(0)
+
+    def _install_problems(self, skill: Path, problems: List[str]) -> None:
+        """Check what the install skill needs to install the engine.
+
+        Args:
+            skill (Path): Folder of the install skill.
+            problems (List[str]): Problems found, completed by this check.
+
+        Notes:
+            - The checksum is carried twice, by the skill and by the settings, and the two must agree (NFR-SEC-09).
+        """
+        script = skill / self.SCRIPT
+        if not script.is_file():
+            problems.append(f"The install script {script} is missing.")
+        path = skill / self.SETTINGS
+        settings = self._settings(path)
+        if settings is None:
+            problems.append(f"The install settings {path} are missing or invalid.")
+        checksum = self._checksum(skill / "SKILL.md", problems)
+        if settings is None:
+            return
+        if checksum is not None and settings["sha256"] != checksum:
+            problems.append(f"The install settings {path} carry another checksum than the install skill.")
+        if settings["version"] != self.version:
+            problems.append(
+                f"The install settings {path} name the version {settings['version']!r}, "
+                f"not the engine's {self.version!r}."
+            )
+        self.logger.debug("Checked the install skill of %s.", self.tool)
+
     def _skills_problems(self, problems: List[str]) -> None:
         """Check the skills folder.
 
         Args:
             problems (List[str]): Problems found, completed by this check.
+
+        Notes:
+            - A skill that is not of the bundle is reported alone, its content left unread.
         """
         skills = self.folder / self.layout.skills
         if not skills.is_dir():
             problems.append(f"The skills folder {skills} is missing.")
             return
         for skill in sorted(path for path in skills.iterdir() if path.is_dir()):
-            self._skill_problems(skill, problems)
-        if not (skills / self.INSTALL_SKILL).is_dir():
+            if skill.name in self.SKILLS:
+                self._skill_problems(skill, problems)
+            else:
+                problems.append(f"The skill {skill.name} is not a skill of the bundle.")
+        if not (skills / self.SETUP_SKILL).is_dir():
+            problems.append(f"The setup skill {self.SETUP_SKILL} is missing from {skills}.")
+        if (skills / self.INSTALL_SKILL).is_dir():
+            self._install_problems(skills / self.INSTALL_SKILL, problems)
+        else:
             problems.append(f"The install skill {self.INSTALL_SKILL} is missing from {skills}.")
         self.logger.debug("Checked the skills of %s.", self.tool)
 
@@ -199,7 +350,7 @@ class PluginCheck:
             problems (List[str]): Problems found, completed by this check.
 
         Notes:
-            - The listing is compared only when the manifest gives a name and a version.
+            - A catalogue lists one plugin, compared only when the manifest gives a name and a version.
         """
         if not self.layout.catalogue:
             return
@@ -212,6 +363,9 @@ class PluginCheck:
         except (ValidationError, SEInvalidModelException) as error:
             problems.append(f"The catalogue {path} is not a valid marketplace catalogue ({self._reason(error)}).")
             return
+        if len(catalogue.plugins) != 1:
+            problems.append(f"The catalogue {path} lists {len(catalogue.plugins)} plugins, not one.")
+            return
         name = manifest.get("name") if manifest else None
         version = manifest.get("version") if manifest else None
         if isinstance(name, str) and isinstance(version, str) and name.strip() and version.strip():
@@ -220,12 +374,27 @@ class PluginCheck:
                 problems.append(f"The catalogue {path} does not list the plugin {name!r} at version {version!r}.")
         self.logger.debug("Checked the catalogue of %s.", self.tool)
 
+    def _forbidden_problems(self, problems: List[str]) -> None:
+        """Check that the plugin holds neither hooks nor programs.
+
+        Args:
+            problems (List[str]): Problems found, completed by this check.
+        """
+        for name in self.HOOKS:
+            path = self.folder / name
+            if path.exists():
+                problems.append(f"The plugin holds hooks: {path}.")
+        programs = self.folder / "bin"
+        if programs.is_dir():
+            problems.append(f"The plugin holds a top-level bin folder {programs}.")
+        self.logger.debug("Looked for hooks and programs in the plugin of %s.", self.tool)
+
     ############################
     # Publicly Exposed Methods #
     ############################
 
     def problems(self) -> List[str]:
-        """Check the plugin against the documented format.
+        """Check the plugin against what the tool documents.
 
         Returns:
             List[str]: One sentence per problem, empty when the plugin passes.
@@ -237,8 +406,13 @@ class PluginCheck:
             manifest = self._read_object(self.folder / self.layout.manifest, "manifest", found)
             if manifest is not None:
                 self._manifest_problems(manifest, found)
+            onboarding = self.folder / self.layout.onboarding
+            if self.layout.onboarding and not onboarding.is_file():
+                found.append(f"The onboarding skill {onboarding} is missing.")
+            self._mcp_problems(found)
             self._skills_problems(found)
             self._catalogue_problems(manifest, found)
+            self._forbidden_problems(found)
         except OSError as error:
             self.logger.warning("Cannot read the plugin %s: %s.", self.folder, type(error).__name__)
             found.append(f"The plugin {self.folder} cannot be read.")
@@ -285,15 +459,15 @@ class PluginCheck:
 
     @staticmethod
     def main() -> int:
-        """Check the plugin of every tool, as the environment names the inputs.
+        """Check the one plugin for every tool, as the environment names the inputs.
 
         Returns:
-            int: 0 when every plugin passes, 1 when one fails or an input cannot be read, 2 when the marketplace
-                folder does not exist.
+            int: 0 when the plugin passes for every tool, 1 when it fails for one or an input cannot be read, 2 when the
+                marketplace folder does not exist.
 
         Notes:
             - The logs go to the standard error, so the standard output holds the answer alone.
-            - The own check runs only for a plugin without problems.
+            - The own check of a tool runs only when the plugin has no problem for it.
         """
         logging.basicConfig(stream=sys.stderr, level=logging.WARNING)
         logger = getLogger(__name__)
@@ -316,8 +490,8 @@ class PluginCheck:
                 return 2
             tools: List[str] = builder.tools()
             for tool in tools:
-                layout: ToolLayout = builder(tool, version, Path(builder.SKILLS_FOLDER)).layout()
-                checks.append(PluginCheck(tool, folder / tool / builder.PROGRAM, version, layout))
+                layout: ToolLayout = builder(version, Path(builder.CHECKSUMS)).layout(tool)
+                checks.append(PluginCheck(tool, folder / builder.PROGRAM, version, layout))
         except (OSError, ValueError, ValidationError, SEInvalidModelException) as error:
             logger.error("Cannot read the version or a tool layout: %s.", type(error).__name__)
             sys.stdout.write("The project file or a tool layout cannot be read.\n")
@@ -334,7 +508,7 @@ class PluginCheck:
             sys.stdout.write(f"{check.tool}: passed (own check: {answer})\n")
             if own is False:
                 status = 1
-        logger.info("Checked %d plugins.", len(checks))
+        logger.info("Checked the plugin for %d tools.", len(checks))
         return status
 
 

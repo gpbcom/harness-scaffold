@@ -1,0 +1,78 @@
+{
+ "ticket": "T9.36",
+ "passed": true,
+ "checks": [
+  {
+   "name": "onto develop",
+   "command": "# onto develop",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T9.36/tests-evidences/onto-develop.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff check",
+   "command": "$ uv run ruff check packaging/marketplaces/check.py packaging/marketplaces/plugin.py packaging/marketplaces/wheel.py src/hscaffold/model/core/packaging/marketplace/agent/__init__.py src/hscaffold/model/core/packaging/marketplace/agent/agent.py src/hscaffold/model/core/packaging/marketplace/agent/exception/__init__.py src/hscaffold/model/core/packaging/marketplace/agent/exception/agent_plugin_manifest_exceptions.py src/hscaffold/model/core/packaging/marketplace/layout/exception/__init__.py src/hscaffold/model/core/packaging/marketplace/layout/exception/tool_layout_exceptions.py src/hscaffold/model/core/packaging/marketplace/layout/layout.py src/hscaffold/model/core/packaging/marketplace/mcp/__init__.py src/hscaffold/model/core/packaging/marketplace/mcp/exception/__init__.py src/hscaffold/model/core/packaging/marketplace/mcp/exception/mcp_document_exceptions.py src/hscaffold/model/core/packaging/marketplace/mcp/mcp.py src/hscaffold/model/core/packaging/marketplace/server/__init__.py src/hscaffold/model/core/packaging/marketplace/server/exception/__init__.py src/hscaffold/model/core/packaging/marketplace/server/exception/mcp_server_exceptions.py src/hscaffold/model/core/packaging/marketplace/server/server.py tests/contract/ai/skill/run/test_missing.py tests/model/core/packaging/marketplace/agent/test_agent.py tests/model/core/packaging/marketplace/layout/test_layout.py tests/model/core/packaging/marketplace/mcp/test_mcp.py tests/model/core/packaging/marketplace/server/test_server.py tests/packaging/marketplace/test_build.py tests/packaging/marketplace/test_check.py tests/packaging/marketplace/test_parity.py tests/packaging/marketplace/test_plugin.py tests/packaging/marketplace/test_skill.py tests/packaging/marketplace/wheel/conftest.py tests/packaging/marketplace/wheel/installer/stand_in_installer.py tests/packaging/marketplace/wheel/stand_in_server.py tests/packaging/marketplace/wheel/test_wheel.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.36/tests-evidences/ruff-check.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ruff format",
+   "command": "$ uv run ruff format --check packaging/marketplaces/check.py packaging/marketplaces/plugin.py packaging/marketplaces/wheel.py src/hscaffold/model/core/packaging/marketplace/agent/__init__.py src/hscaffold/model/core/packaging/marketplace/agent/agent.py src/hscaffold/model/core/packaging/marketplace/agent/exception/__init__.py src/hscaffold/model/core/packaging/marketplace/agent/exception/agent_plugin_manifest_exceptions.py src/hscaffold/model/core/packaging/marketplace/layout/exception/__init__.py src/hscaffold/model/core/packaging/marketplace/layout/exception/tool_layout_exceptions.py src/hscaffold/model/core/packaging/marketplace/layout/layout.py src/hscaffold/model/core/packaging/marketplace/mcp/__init__.py src/hscaffold/model/core/packaging/marketplace/mcp/exception/__init__.py src/hscaffold/model/core/packaging/marketplace/mcp/exception/mcp_document_exceptions.py src/hscaffold/model/core/packaging/marketplace/mcp/mcp.py src/hscaffold/model/core/packaging/marketplace/server/__init__.py src/hscaffold/model/core/packaging/marketplace/server/exception/__init__.py src/hscaffold/model/core/packaging/marketplace/server/exception/mcp_server_exceptions.py src/hscaffold/model/core/packaging/marketplace/server/server.py tests/contract/ai/skill/run/test_missing.py tests/model/core/packaging/marketplace/agent/test_agent.py tests/model/core/packaging/marketplace/layout/test_layout.py tests/model/core/packaging/marketplace/mcp/test_mcp.py tests/model/core/packaging/marketplace/server/test_server.py tests/packaging/marketplace/test_build.py tests/packaging/marketplace/test_check.py tests/packaging/marketplace/test_parity.py tests/packaging/marketplace/test_plugin.py tests/packaging/marketplace/test_skill.py tests/packaging/marketplace/wheel/conftest.py tests/packaging/marketplace/wheel/installer/stand_in_installer.py tests/packaging/marketplace/wheel/stand_in_server.py tests/packaging/marketplace/wheel/test_wheel.py",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.36/tests-evidences/ruff-format.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "mypy",
+   "command": "$ uv run mypy src tests --exclude ^tests/(harness|ci)/",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.36/tests-evidences/mypy.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "pytest",
+   "command": "$ uv run pytest tests -q -n 2 -o verbosity_assertions=2 --ignore=tests/harness --ignore=tests/ci --basetemp /home/guillaume/Documents/Projects/Others/.harness-scaffold-erp-checks/erp-checks-3891412-T9.36-pytest/tests",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.36/tests-evidences/pytest.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "structure with open tickets",
+   "command": "# structure with open tickets",
+   "exit_code": null,
+   "status": "passed",
+   "output": "docs/tickets/T9.36/tests-evidences/structure-with-open-tickets.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "ticket refs",
+   "command": "$ python3 .claude/scripts/tickets/ticket_refs.py check --ticket T9.36",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.36/tests-evidences/ticket-refs.txt",
+   "reason": "",
+   "failures": []
+  },
+  {
+   "name": "plan view",
+   "command": "$ python3 .claude/scripts/tickets/plan.py check --ticket T9.36",
+   "exit_code": 0,
+   "status": "passed",
+   "output": "docs/tickets/T9.36/tests-evidences/plan-view.txt",
+   "reason": "",
+   "failures": []
+  }
+ ]
+}

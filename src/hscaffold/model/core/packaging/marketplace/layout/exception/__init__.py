@@ -4,6 +4,8 @@ from hscaffold.model.core.packaging.marketplace.layout.exception.tool_layout_exc
     SEInvalidToolLayoutException,
     SEToolLayoutInvalidCatalogue,
     SEToolLayoutInvalidManifest,
+    SEToolLayoutInvalidMcp,
+    SEToolLayoutInvalidOnboarding,
     SEToolLayoutInvalidSkills,
     SEToolLayoutInvalidValidator,
 )
@@ -12,6 +14,8 @@ __all__ = [
     "SEInvalidToolLayoutException",
     "SEToolLayoutInvalidCatalogue",
     "SEToolLayoutInvalidManifest",
+    "SEToolLayoutInvalidMcp",
+    "SEToolLayoutInvalidOnboarding",
     "SEToolLayoutInvalidSkills",
     "SEToolLayoutInvalidValidator",
 ]

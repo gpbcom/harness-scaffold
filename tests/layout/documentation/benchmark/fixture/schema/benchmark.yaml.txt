@@ -1,0 +1,30 @@
+date: 2026-12-20
+engine-version: "0.1.0"
+key-figures: [contenders, criteria, groups]
+groups:
+  - {id: control, title: Delivery control}
+  - {id: reach, title: Reach}
+  - {id: measured, title: Measured}
+criteria:
+  - {id: approval-gates, title: Approval gates, group: control}
+  - {id: spec-ids, title: Specifications with IDs, group: control}
+  - {id: ai-tool-reach, title: Reach of AI coding tools, group: reach}
+  - {id: tokens, title: Tokens used, group: measured, head-to-head: tokens}
+contenders:
+  - {id: harness-scaffold, name: Harness-Scaffold, maker: "the Harness-Scaffold project", version: "1.0", summary: "A harness for agents."}
+  - {id: bmad, name: BMAD, maker: "BMad Code", version: "1.0", summary: "An agile method for agents.", sources: [{url: "https://github.com/bmad-code-org/BMAD-METHOD", read: 2026-12-18}]}
+  - {id: openspec, name: OpenSpec, maker: "Fission AI", version: "1.0", summary: "A change format for specifications.", sources: [{url: "https://github.com/Fission-AI/OpenSpec", read: 2026-12-18}]}
+  - {id: kiro, name: Kiro, maker: "Amazon", version: "1.0", summary: "An editor driven by specifications.", sources: [{url: "https://kiro.dev/docs/", read: 2026-12-18}]}
+cells:
+  - {contender: harness-scaffold, criterion: approval-gates, score: "⭐", words: "A gate stops the run until the person approves", evidence: ../head-to-head/result.md}
+  - {contender: bmad, criterion: approval-gates, score: "🟡", words: "A review step the agent may skip", sources: [{url: "https://github.com/bmad-code-org/BMAD-METHOD", read: 2026-12-18}]}
+  - {contender: openspec, criterion: approval-gates, score: "❌", words: "No gate", sources: [{url: "https://github.com/Fission-AI/OpenSpec", read: 2026-12-18}]}
+  - {contender: kiro, criterion: approval-gates, score: "🟡", words: "A review the person may skip", sources: [{url: "https://kiro.dev/docs/", read: 2026-12-18}]}
+  - {contender: harness-scaffold, criterion: spec-ids, score: "✅", words: "Every page has an identifier", evidence: ../head-to-head/result.md}
+  - {contender: bmad, criterion: spec-ids, score: "❌", words: "No identifiers", sources: [{url: "https://github.com/bmad-code-org/BMAD-METHOD", read: 2026-12-18}]}
+  - {contender: openspec, criterion: spec-ids, score: "✅", words: "Requirements are named", sources: [{url: "https://github.com/Fission-AI/OpenSpec", read: 2026-12-18}]}
+  - {contender: kiro, criterion: spec-ids, score: "🟡", words: "Some pages are named", sources: [{url: "https://kiro.dev/docs/", read: 2026-12-18}]}
+  - {contender: harness-scaffold, criterion: ai-tool-reach, score: "🟡", words: "Some coding tools", evidence: ../head-to-head/result.md, judgement: true}
+  - {contender: bmad, criterion: ai-tool-reach, score: "🔌", words: "Many coding tools through installers", sources: [{url: "https://github.com/bmad-code-org/BMAD-METHOD", read: 2026-12-18}]}
+  - {contender: openspec, criterion: ai-tool-reach, score: "❌", words: "Few coding tools", sources: [{url: "https://github.com/Fission-AI/OpenSpec", read: 2026-12-18}]}
+  - {contender: kiro, criterion: ai-tool-reach, score: "✅", words: "Its own editor and command line", sources: [{url: "https://kiro.dev/docs/", read: 2026-12-18}]}

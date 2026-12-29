@@ -1,0 +1,66 @@
+# Harness-Scaffold and the other agent harnesses
+
+A harness that keeps the work of an agent checked, compared from public sources.
+
+<!-- benchmark:figures -->
+<!-- /benchmark:figures -->
+
+## What Harness-Scaffold does best
+
+Harness-Scaffold is the only tool read that holds Approval gates.
+The evidence is in [the head-to-head](../head-to-head/result.md).
+
+<!-- benchmark:evidence -->
+<!-- /benchmark:evidence -->
+
+## The measured head-to-head
+
+<!-- benchmark:head-to-head -->
+<!-- /benchmark:head-to-head -->
+
+## Who is best for what
+
+<!-- benchmark:best-for -->
+<!-- /benchmark:best-for -->
+
+<!-- benchmark:contexts -->
+<!-- /benchmark:contexts -->
+
+<!-- benchmark:combinations -->
+<!-- /benchmark:combinations -->
+
+## The matrix by group
+
+<!-- benchmark:matrix -->
+<!-- /benchmark:matrix -->
+
+<!-- benchmark:ambiguity -->
+<!-- /benchmark:ambiguity -->
+
+<!-- benchmark:coming-next -->
+<!-- /benchmark:coming-next -->
+
+## Tool by tool
+
+<!-- benchmark:tools -->
+<!-- /benchmark:tools -->
+
+## The method
+
+The scores are read from public sources. An AI assistant helped to write this page.
+
+## Where others are a better fit
+
+- Reach of AI coding tools: choose [Kiro](https://kiro.dev/docs/) or [BMAD](https://github.com/bmad-code-org/BMAD-METHOD) when you need many coding tools.
+
+<!-- benchmark:better-fit -->
+<!-- /benchmark:better-fit -->
+
+## The sources
+
+<!-- benchmark:sources -->
+<!-- /benchmark:sources -->
+
+## Install Harness-Scaffold
+
+Read [the result](../head-to-head/result.md) first.

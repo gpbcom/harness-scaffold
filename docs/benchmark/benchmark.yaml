@@ -1,0 +1,4156 @@
+# The published benchmark (REQ-T11-10). Every fact carries its public source and the date it was read.
+# Keys are kebab-case (D38). The page is rendered from this file and from docs/head-to-head/result.md.
+
+date: 2026-12-29
+engine-version: 1.0.0
+key-figures:
+- contenders
+- criteria
+- sources
+groups:
+- id: identity
+  title: Identity
+- id: specifications
+  title: Specifications
+- id: execution
+  title: Execution
+- id: control
+  title: Control
+- id: team
+  title: Team and product
+- id: operations
+  title: Operations
+- id: measured
+  title: Measured by the head-to-head
+- id: ambiguity
+  title: Ambiguity, wording and scale
+  part: ambiguity
+criteria:
+- id: form-factor
+  title: Form factor
+  group: identity
+- id: licence
+  title: Licence
+  group: identity
+- id: maturity
+  title: Maturity
+  group: identity
+- id: install-and-platforms
+  title: Install and platforms
+  group: identity
+- id: ai-tools
+  title: AI tools
+  group: identity
+- id: languages
+  title: Languages
+  group: identity
+- id: spec-model
+  title: Spec model
+  group: specifications
+- id: ids-and-traceability
+  title: IDs and traceability
+  group: specifications
+- id: elicitation
+  title: Elicitation
+  group: specifications
+- id: defining-the-needs
+  title: Defining the needs
+  group: specifications
+- id: semantic-ambiguity
+  title: Semantic ambiguity
+  group: specifications
+- id: entities-and-data-model
+  title: Entities and data model
+  group: specifications
+- id: personas
+  title: Personas
+  group: specifications
+- id: brownfield-and-reverse-engineering
+  title: Brownfield and reverse engineering
+  group: specifications
+- id: planning-graph
+  title: Planning graph
+  group: execution
+- id: parallel-execution-and-worktrees
+  title: Parallel execution and worktrees
+  group: execution
+- id: who-runs-the-agents
+  title: Who runs the agents
+  group: execution
+- id: headless-or-ci
+  title: Headless or CI
+  group: execution
+- id: deterministic-gates
+  title: Deterministic gates
+  group: control
+- id: rule-enforcement
+  title: Rule enforcement
+  group: control
+- id: ai-tool-settings-and-hooks
+  title: AI tool settings and hooks
+  group: control
+- id: review
+  title: Review
+  group: control
+- id: git-workflow-and-pull-requests
+  title: Git workflow and pull requests
+  group: control
+- id: pm-and-board
+  title: PM and board
+  group: control
+- id: several-people
+  title: Several people
+  group: team
+- id: black-box-qa
+  title: Black-box QA
+  group: team
+- id: ui-mock-ups-and-screenshots
+  title: UI mock-ups and screenshots
+  group: team
+- id: upgrades-and-overrides
+  title: Upgrades and overrides
+  group: team
+- id: progress-and-cost-observability
+  title: Progress and cost observability
+  group: operations
+- id: documentation
+  title: Documentation
+  group: operations
+- id: learning-curve-and-process-weight
+  title: Learning curve and process weight
+  group: operations
+- id: lock-in
+  title: Lock-in
+  group: operations
+- id: tokens
+  title: Tokens used
+  group: measured
+  head-to-head: tokens
+- id: time-s
+  title: Elapsed time
+  group: measured
+  head-to-head: time-s
+- id: person-minutes
+  title: Minutes of the person
+  group: measured
+  head-to-head: person-minutes
+- id: defects-after-merge
+  title: Defects found after the merge
+  group: measured
+  head-to-head: defects-after-merge
+- id: ambiguities-found
+  title: Ambiguities found
+  group: measured
+  head-to-head: ambiguities-found
+- id: finding-and-resolving-ambiguity
+  title: Finding and resolving ambiguity
+  group: ambiguity
+- id: wording-and-vocabulary
+  title: Wording and vocabulary
+  group: ambiguity
+- id: modelling-complex-business-logic
+  title: Modelling complex business logic
+  group: ambiguity
+- id: scale-of-the-specification-corpus
+  title: Scale of the specification corpus
+  group: ambiguity
+- id: traceability-and-change
+  title: Traceability and change
+  group: ambiguity
+contenders:
+- id: harness-scaffold
+  name: Harness-Scaffold
+  maker: The Harness-Scaffold project (repository gpbcom/harness-scaffold)
+  version: 1.0.0
+  summary: A generic engine that runs a ticket harness for AI coding agents, from specifications to a reviewed commit.
+  sources:
+  - &id043
+    url: https://github.com/gpbcom/harness-scaffold
+    read: 2026-12-29
+    vendor: true
+- id: bmad
+  name: BMAD Method
+  maker: BMad Code Organization
+  version: v7.3.0
+  summary: A method of agent skills with persona agents, a ticket tree, modules and layered customisation, for planning and building software.
+  sources: &id011
+  - &id067
+    url: https://github.com/bmad-code-org/BMAD-METHOD/releases/tag/v7.3.0
+    read: &id001 2026-12-23
+    vendor: true
+  - &id068
+    url: https://github.com/bmad-code-org/BMAD-METHOD/blob/main/docs/customize/customize-bmad.md
+    read: *id001
+    vendor: true
+  - &id069
+    url: https://github.com/bmad-code-org/BMAD-METHOD/blob/main/docs/toolsmith/bmad-eval.md
+    read: *id001
+    vendor: true
+  - &id070
+    url: https://github.com/bmad-code-org/BMAD-METHOD/blob/main/docs/learn/learn-and-adjust.md
+    read: *id001
+    vendor: true
+  scored: true
+- id: spec-kit
+  name: Spec Kit
+  maker: GitHub
+  version: v1.5.1 (2026-12-15)
+  summary: A Python CLI, specify, with integrations for many AI tools, and extensions, presets, overlays and a workflow engine for spec-driven development.
+  sources: &id012
+  - url: https://github.com/github/spec-kit/blob/main/docs/workflows/overview.md
+    read: *id001
+    vendor: true
+  - url: https://github.com/github/spec-kit/blob/main/docs/how-to/customization.md
+    read: *id001
+    vendor: true
+  - url: https://github.com/github/spec-kit/blob/main/docs/workflows/overlays.md
+    read: *id001
+    vendor: true
+  - url: https://github.com/github/spec-kit/blob/main/docs/overview/catalogs.md
+    read: *id001
+    vendor: true
+  - url: https://raw.githubusercontent.com/github/spec-kit/main/integrations/catalog.json
+    read: *id001
+    vendor: true
+  scored: true
+- id: openspec
+  name: OpenSpec
+  maker: Fission AI
+  version: 2.4.2 (2026-12-21)
+  summary: A Node CLI and skills in which living specifications change through deltas, with schemas, profiles and presets.
+  sources: &id013
+  - &id071
+    url: https://github.com/Fission-AI/OpenSpec/releases/tag/v2.4.2
+    read: *id001
+    vendor: true
+  - &id072
+    url: https://github.com/Fission-AI/OpenSpec/blob/main/docs-lab/customize/presets.md
+    read: *id001
+    vendor: true
+  - &id073
+    url: https://github.com/Fission-AI/OpenSpec/blob/main/docs-lab/customize/schemas.md
+    read: *id001
+    vendor: true
+  - &id074
+    url: https://github.com/Fission-AI/OpenSpec/blob/main/docs-lab/customize/skills.md
+    read: *id001
+    vendor: true
+  - &id075
+    url: https://www.thoughtworks.com/radar/tools/openspec
+    read: *id001
+  scored: true
+- id: gsd-core
+  name: GSD Core
+  maker: Open GSD (the project formerly named GSD)
+  version: v1.25.0 (2026-12-12)
+  summary: Commands, agents, skills and a gsd-tools CLI for a discuss, plan, execute, verify and ship loop across many runtimes.
+  sources: &id014
+  - &id080
+    url: https://github.com/open-gsd/gsd-core/releases/tag/v1.25.0
+    read: *id001
+    vendor: true
+  - &id081
+    url: https://github.com/open-gsd/gsd-core/blob/main/CHANGELOG.md
+    read: *id001
+    vendor: true
+  - &id082
+    url: https://github.com/open-gsd/gsd-core/blob/main/docs/CONFIGURATION.md
+    read: *id001
+    vendor: true
+  - &id083
+    url: https://github.com/open-gsd/gsd-core/blob/main/docs/explanation/capability-overlay-model.md
+    read: *id001
+    vendor: true
+  scored: true
+- id: kiro
+  name: Kiro
+  maker: Amazon Web Services
+  version: IDE 1.7.76 (2026-12-22), CLI 3.13.0 (2026-12-18)
+  summary: A spec-driven IDE, CLI and web service with steering, hooks, powers, custom agents, workflows and memories.
+  sources: &id015
+  - &id057
+    url: https://kiro.dev/changelog/
+    read: *id001
+    vendor: true
+  - &id058
+    url: https://kiro.dev/docs/steering/
+    read: *id001
+    vendor: true
+  - &id059
+    url: https://kiro.dev/docs/enterprise/governance/
+    read: *id001
+    vendor: true
+  scored: true
+- id: superpowers
+  name: Superpowers
+  maker: obra
+  version: v7.1.0 (2026-12-12)
+  summary: Fifteen composable skills for coding agents, from brainstorming and planning to test-driven development, subagent execution and review.
+  sources: &id016
+  - &id076
+    url: https://github.com/obra/superpowers
+    read: *id001
+    vendor: true
+  - &id077
+    url: https://github.com/obra/superpowers/blob/main/RELEASE-NOTES.md
+    read: *id001
+    vendor: true
+  - &id078
+    url: https://github.com/prime-radiant-inc/superpowers-evals
+    read: *id001
+    vendor: true
+  scored: true
+- id: ruflo
+  name: Ruflo
+  maker: The Ruflo project (repository ruvnet/ruflo, formerly claude-flow)
+  version: v3.88.1 (2026-12-22)
+  summary: An agent meta-harness of swarms, memory, MCP, plugins, a model router and a cost tracker.
+  sources: &id017
+  - url: https://github.com/ruvnet/ruflo/releases
+    read: *id001
+  - url: https://github.com/ruvnet/ruflo/blob/main/README.md
+    read: *id001
+    vendor: true
+  - url: https://github.com/ruvnet/ruflo/blob/main/docs/USERGUIDE.md
+    read: *id001
+    vendor: true
+  scored: true
+- id: task-master
+  name: Task Master
+  maker: The claude-task-master project (repository eyaltoledano/claude-task-master)
+  version: 0.43.1 (2026-03-31)
+  summary: An MCP server and CLI that parses a PRD into a dependency-aware task list.
+  sources: &id018
+  - url: https://github.com/eyaltoledano/claude-task-master/blob/main/docs/configuration.md
+    read: *id001
+    vendor: true
+  - url: https://github.com/eyaltoledano/claude-task-master/blob/main/apps/docs/capabilities/loop.mdx
+    read: *id001
+    vendor: true
+  scored: true
+- id: claude-code
+  name: Claude Code
+  maker: Anthropic
+  version: 2.1.357 (2026-12-23)
+  summary: An agentic coding tool that runs in the terminal, with skills, subagents, hooks, plugins, workflows and managed settings.
+  sources: &id019
+  - &id044
+    url: https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md
+    read: *id001
+    vendor: true
+  - &id045
+    url: https://code.claude.com/docs/en/settings.md
+    read: *id001
+    vendor: true
+  - &id046
+    url: https://code.claude.com/docs/en/hooks.md
+    read: *id001
+    vendor: true
+  - &id047
+    url: https://code.claude.com/docs/en/plugins/plugin-evals
+    read: *id001
+    vendor: true
+  - &id048
+    url: https://code.claude.com/docs/en/plugins/org.md
+    read: *id001
+    vendor: true
+  scored: true
+- id: codex
+  name: Codex CLI
+  maker: OpenAI
+  version: CLI 0.180.0 (2026-12-23)
+  summary: A coding agent from OpenAI with AGENTS.md, skills, custom agents, hooks, plugins, enterprise requirements and memories.
+  scored: false
+  sources: &id020
+  - &id049
+    url: https://learn.chatgpt.com/docs/changelog
+    read: *id001
+    vendor: true
+  - &id050
+    url: https://learn.chatgpt.com/docs/agent-configuration/agents-md.md
+    read: *id001
+    vendor: true
+  - &id051
+    url: https://learn.chatgpt.com/docs/enterprise/managed-configuration.md
+    read: *id001
+    vendor: true
+  - &id052
+    url: https://learn.chatgpt.com/docs/hooks.md
+    read: *id001
+    vendor: true
+- id: github-copilot
+  name: GitHub Copilot
+  maker: GitHub
+  version: Changelog to 2026-12-21
+  summary: The AI coding agent of GitHub, with custom agents, skills, plugins, enterprise policies, third-party agents and memory.
+  scored: false
+  sources: &id021
+  - &id053
+    url: https://blog.github.com/changelog/?label=copilot
+    read: *id001
+    vendor: true
+  - &id054
+    url: https://docs.github.com/en/copilot/concepts/agents/about-third-party-agents
+    read: *id001
+    vendor: true
+  - &id055
+    url: https://docs.github.com/en/copilot/concepts/agents/about-plugins
+    read: *id001
+    vendor: true
+  - &id056
+    url: https://docs.github.com/en/copilot/concepts/agents/copilot-memory
+    read: *id001
+    vendor: true
+- id: tessl
+  name: Tessl
+  maker: Tessl
+  version: CLI 0.131.0 (2026-12-22, npm)
+  summary: A registry of plugins of skills, rules, hooks and MCP servers, with evals, learning loops and install policies.
+  scored: false
+  sources: &id022
+  - &id060
+    url: https://registry.npmjs.org/@tessl/cli
+    read: *id001
+    vendor: true
+  - &id061
+    url: https://docs.tessl.io/improving-your-skills/evaluate-skill-quality-using-scenarios.md
+    read: *id001
+    vendor: true
+  - &id062
+    url: https://docs.tessl.io/automations/learn-from-past-work.md
+    read: *id001
+    vendor: true
+  - &id063
+    url: https://docs.tessl.io/tutorials/protecting-against-insecure-skills.md
+    read: *id001
+    vendor: true
+- id: ecc
+  name: Everything Claude Code (ECC)
+  maker: affaan-m
+  version: v2.2.3 (2026-10-01); pushed 2026-12-23
+  summary: An agent harness performance optimisation system of agents, skills, hooks, rules and a learning observer.
+  scored: false
+  sources: &id023
+  - &id064
+    url: https://github.com/affaan-m/ECC
+    read: *id001
+    vendor: true
+  - &id065
+    url: https://raw.githubusercontent.com/affaan-m/ECC/main/skills/continuous-learning-v2/SKILL.md
+    read: *id001
+    vendor: true
+- id: superclaude
+  name: SuperClaude
+  maker: The SuperClaude project (repository SuperClaude-Org/SuperClaude_Framework)
+  version: v4.3.1 (2026-11-27)
+  summary: Slash commands, agents and modes for Claude Code.
+  scored: false
+  sources: &id024
+  - url: https://github.com/SuperClaude-Org/SuperClaude_Framework
+    read: *id001
+    vendor: true
+- id: prps
+  name: PRPs (Wirasm/prp)
+  maker: Wirasm (repository Wirasm/prp)
+  version: No release; last push 2026-10-02
+  summary: A Claude Code plugin with PRD, context and validation commands, and a review and fix loop.
+  scored: false
+  sources: &id025
+  - url: https://github.com/Wirasm/prp
+    read: *id001
+    vendor: true
+- id: spec-kitty
+  name: Spec Kitty
+  maker: The Spec Kitty project (repository open-kitty/spec-kitty)
+  version: 3.2.7 (2026-09-09); 4.0.0rc9 (2026-12-16)
+  summary: A Python CLI after Spec Kit, with work-package lanes, worktrees, and review, accept and consolidate commands.
+  scored: false
+  sources: &id026
+  - url: https://github.com/open-kitty/spec-kitty/releases/tag/v4.0.0rc9
+    read: *id001
+    vendor: true
+  - url: https://github.com/open-kitty/spec-kitty/blob/main/docs/guides/how-to/installation/upgrade-to-4-0.md
+    read: *id001
+    vendor: true
+- id: agent-os
+  name: Agent OS
+  maker: Builder Methods (repository buildermethods/agent-os)
+  version: v3.0.0 (2026-01-20)
+  summary: Coding standards discovered and injected into agents; version 3 retired its own task breakdown and orchestration.
+  scored: false
+  sources: &id027
+  - url: https://github.com/buildermethods/agent-os/blob/main/CHANGELOG.md
+    read: *id001
+    vendor: true
+  - url: https://github.com/buildermethods/agent-os/blob/main/config.yml
+    read: *id001
+    vendor: true
+- id: conductor
+  name: Conductor
+  maker: Google (repository gemini-cli-extensions/conductor)
+  version: v0.4.1 (2026-03-11)
+  summary: A context, spec and plan protocol for Antigravity and Claude Code, with a git-aware revert by track, phase and task.
+  scored: false
+  sources: &id028
+  - url: https://github.com/gemini-cli-extensions/conductor
+    read: *id001
+    vendor: true
+- id: ai-dev-tasks
+  name: AI Dev Tasks
+  maker: The AI Dev Tasks project (repository snarktank/ai-dev-tasks)
+  version: No release; last push 2025-11-05
+  summary: Two Markdown prompts, one for a PRD and one for a task list.
+  scored: false
+  sources: &id029
+  - url: https://github.com/snarktank/ai-dev-tasks
+    read: *id001
+    vendor: true
+- id: grok-build
+  name: Grok Build (formerly Cursor)
+  maker: Grok Build (documented at docs.grok.com)
+  version: CLI 2.0.13, Desktop 3.35 (2026-12-23)
+  summary: A commercial coding agent with rules, team rules, skills, subagents, hooks that can fail closed, workflows and Bugbot review.
+  scored: false
+  sources: &id030
+  - url: https://grok.com/product/build/changelog
+    read: *id001
+    vendor: true
+  - url: https://docs.grok.com/build/agents-window/rules.md
+    read: *id001
+    vendor: true
+  - url: https://docs.grok.com/build/agents-window/hooks.md
+    read: *id001
+    vendor: true
+  - url: https://docs.grok.com/build/enterprise.md
+    read: *id001
+    vendor: true
+- id: gemini-cli
+  name: Gemini CLI
+  maker: Google (repository google-gemini/gemini-cli)
+  version: CLI v0.74.0 (2026-12-15)
+  summary: Google's command-line coding agent, with skills, subagents, JSON hooks, plugins, rules, workflows and MDM admin settings.
+  scored: false
+  sources: &id031
+  - url: https://geminicli.com/docs/changelogs/
+    read: *id001
+    vendor: true
+- id: antigravity-cli
+  name: Antigravity CLI
+  maker: Google (documented at antigravity.google)
+  version: agy 1.6.3 (2026-12-23)
+  summary: Google's command-line agent (agy), with skills, subagents, hooks, plugins, rules, workflows and headless output.
+  scored: false
+  sources: &id032
+  - url: https://raw.githubusercontent.com/google-antigravity/antigravity-cli/main/CHANGELOG.md
+    read: *id001
+    vendor: true
+  - url: https://antigravity.google/docs/cli/headless.md
+    read: *id001
+    vendor: true
+  - url: https://agent-plugins.org
+    read: *id001
+    vendor: true
+- id: devin
+  name: Devin
+  maker: Devin (documented at devin.ai)
+  version: Release notes read 2026-12-23; no version stated
+  summary: A cloud engineer customised by plugins of skills, rules, MCP and hooks at personal, organisation and enterprise layers.
+  scored: false
+  sources: &id033
+  - url: https://docs.devin.ai/release-notes/overview
+    read: *id001
+    vendor: true
+  - url: https://docs.devin.ai/product-guides/knowledge
+    read: *id001
+    vendor: true
+- id: factory
+  name: Factory
+  maker: Factory (documented at factory.com)
+  version: CLI v1.40; documentation read 2026-12-23
+  summary: Droids in the terminal, the web, Slack and CI, with custom droids and organisation hard limits.
+  scored: false
+  sources: &id034
+  - url: https://docs.factory.com/changelog/release-notes
+    read: *id001
+    vendor: true
+  - url: https://docs.factory.com/cli/configuration/custom-droids
+    read: *id001
+    vendor: true
+  - url: https://docs.factory.com/cli/configuration/settings
+    read: *id001
+    vendor: true
+- id: jules
+  name: Jules
+  maker: Google (documented at jules.google)
+  version: 'Discontinued: read-only since 2026-11-11; shut down on 2026-12-31'
+  summary: A cloud coding agent that plans an issue in a cloud VM and opens a pull request; kept here only to record its end.
+  scored: false
+  sources: &id035
+  - url: https://jules.google/docs/changelog/
+    read: *id001
+    vendor: true
+- id: spec-workflow-mcp
+  name: spec-workflow-mcp
+  maker: Pimzino (repository Pimzino/spec-workflow-mcp)
+  version: npm 2.2.5 (2026-03-02)
+  summary: An MCP server with an approval dashboard, templates and steering folders.
+  scored: false
+  sources: &id036
+  - url: https://github.com/Pimzino/spec-workflow-mcp
+    read: *id001
+    vendor: true
+  - url: https://registry.npmjs.org/@pimzino/spec-workflow-mcp
+    read: *id001
+- id: mattpocock-skills
+  name: mattpocock/skills
+  maker: mattpocock (repository mattpocock/skills)
+  version: v1.3.2 (2026-10)
+  summary: Small composable workflow skills, such as grill-me, to-spec, to-tickets, implement-spec, tdd and retro.
+  scored: false
+  sources: &id037
+  - &id079
+    url: https://github.com/mattpocock/skills
+    read: *id001
+    vendor: true
+- id: opencode
+  name: OpenCode
+  maker: anomalyco (repository anomalyco/opencode)
+  version: v2.6.7 (2026-12-22)
+  summary: An open multi-provider coding agent with layered configuration, agents, permissions and plugins.
+  scored: false
+  sources: &id038
+  - &id085
+    url: https://github.com/anomalyco/opencode
+    read: *id001
+    vendor: true
+  - &id086
+    url: https://opencode.ai/docs/config/
+    read: *id001
+    vendor: true
+  - &id087
+    url: https://opencode.ai/docs/agents/
+    read: *id001
+    vendor: true
+- id: pi
+  name: Pi
+  maker: earendil-works (repository earendil-works/pi)
+  version: v1.11.0 (2026-12-21)
+  summary: A minimal, extensible agent harness with extensions, skills, prompt templates and packages.
+  scored: false
+  sources: &id039
+  - url: https://github.com/earendil-works/pi
+    read: *id001
+    vendor: true
+  - url: https://www.thoughtworks.com/radar/tools/pi
+    read: *id001
+- id: oh-my-openagent
+  name: oh-my-openagent
+  maker: code-yeongyu (repository code-yeongyu/oh-my-openagent)
+  version: v5.1.184 (2026-12-23)
+  summary: A standalone agent built on a fork of Pi, with per-agent model chains and layered configuration; not open source.
+  scored: false
+  sources: &id040
+  - url: https://github.com/code-yeongyu/oh-my-openagent
+    read: *id001
+    vendor: true
+  - url: https://raw.githubusercontent.com/code-yeongyu/oh-my-openagent/dev/docs/reference/configuration.md
+    read: *id001
+    vendor: true
+  - url: https://raw.githubusercontent.com/code-yeongyu/oh-my-openagent/dev/LICENSE.md
+    read: *id001
+    vendor: true
+- id: oh-my-claudecode
+  name: oh-my-claudecode
+  maker: Yeachan-Heo (repository Yeachan-Heo/oh-my-claudecode)
+  version: v5.29.0 (2026-12-21)
+  summary: A team pipeline over tmux workers for several command-line agents, with per-role model routing.
+  scored: false
+  sources: &id041
+  - &id084
+    url: https://github.com/Yeachan-Heo/oh-my-claudecode
+    read: *id001
+    vendor: true
+- id: backpass
+  name: Backpass
+  maker: kunchenguid (repository kunchenguid/backpass)
+  version: v0.1.47 (2026-12)
+  summary: A tool named by the Thoughtworks Radar for proposing changes to agent instructions from past sessions.
+  scored: false
+  sources: &id042
+  - &id066
+    url: https://github.com/kunchenguid/backpass
+    read: *id001
+    vendor: true
+cells:
+- contender: harness-scaffold
+  criterion: form-factor
+  score: ➖
+  words: Python engine and the `hscaffold` command, which runs workflow packs and generates each AI tool's files as managed files (`src/hscaffold/command/`, `src/hscaffold/engine/managed/`).
+  evidence: ../technical/architecture.md#overview
+- contender: harness-scaffold
+  criterion: licence
+  score: ➖
+  words: Apache-2.0, as the footer of the technical documentation states.
+  evidence: ../technical/architecture.md
+- contender: harness-scaffold
+  criterion: maturity
+  score: ➖
+  words: Version 1.0.0; `hscaffold release` runs every suite and writes the changelog and the release notes.
+  evidence: ../manual/f06-board-gitflow-and-release.md#release-a-version
+- contender: harness-scaffold
+  criterion: install-and-platforms
+  score: ✅
+  words: Binary, PyPI, Homebrew, winget and Scoop channels, and install scripts with checksums and signing (`packaging/`); one release pipeline for every channel and a plugin in the Claude Code and Codex marketplaces (ships in 1.0.0, T9.07, T9.13).
+  evidence: https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/00-vision/roadmap/phases/10-p9-distribution-and-documentation.md
+- contender: harness-scaffold
+  criterion: ai-tools
+  score: ✅
+  words: Adapters for Claude Code, Codex, Gemini, Cursor and Antigravity, and the `AGENTS.md` common layer for any other tool (`src/hscaffold/extension/adapter/ai/`); an adapter for an open multi-provider coding agent (ships in 1.0.0, T5.26).
+  evidence: https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/00-vision/roadmap/phases/06-p5-orchestrator-and-tickets.md
+- contender: harness-scaffold
+  criterion: languages
+  score: ✅
+  words: Python and TypeScript language packs, and a generic pack whose commands the project declares (`src/hscaffold/extension/pack/`); rules in any language.
+  evidence: ../technical/architecture.md
+- contender: harness-scaffold
+  criterion: spec-model
+  score: ✅
+  words: One page per item with its ID, sections, links and flowcharts checked (`src/hscaffold/module/spec/`); delta changes, opt-in (`src/hscaffold/module/spec/change/`).
+  evidence: ../manual/f04-specifications.md
+- contender: harness-scaffold
+  criterion: ids-and-traceability
+  score: ✅
+  words: IDs checked, and a gate on code the specifications do not cover (`src/hscaffold/module/spec/coverage/`); `hscaffold spec impact` (`src/hscaffold/module/spec/impact/`); `covers` in plan tasks (`src/hscaffold/module/ticket/plan/`).
+  evidence: ../manual/f04-specifications.md
+- contender: harness-scaffold
+  criterion: elicitation
+  score: 🟡
+  words: The requirements interview, facilitated by a panel of role agents, with objectives in three bands (`src/hscaffold/module/setup/interview/`); a test keeps the technical coverage of its topics.
+  evidence: ../manual/f11-requirements-interview.md
+  judgement: true
+- contender: harness-scaffold
+  criterion: defining-the-needs
+  score: 🟡
+  words: An interview record cannot be confirmed until every topic has a state (`src/hscaffold/module/setup/`); the pages are drafted by writer and reviewer agents, and a person reads them.
+  evidence: ../manual/f11-requirements-interview.md
+  judgement: true
+- contender: harness-scaffold
+  criterion: semantic-ambiguity
+  score: 🟡
+  words: Scripts find vague words, placeholders, missing measures, glossary drift and contradiction candidates (`src/hscaffold/module/spec/wording/`, `src/hscaffold/module/spec/contradiction/`); they only ask and never block a change, and an agent confirms each contradiction.
+  evidence: ../manual/f04-specifications.md
+  judgement: true
+- contender: harness-scaffold
+  criterion: entities-and-data-model
+  score: 🟡
+  words: Entity pages, a gate on unspecified states, and a data model drafted by agents and enforced by the engine (`src/hscaffold/module/spec/`); every entity used and named once (ships in 1.0.0, T3.38).
+  evidence: https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/00-vision/roadmap/phases/04-p3-rules-and-specifications.md
+  judgement: true
+- contender: harness-scaffold
+  criterion: personas
+  score: 🟡
+  words: Persona pages named by use cases and screens, and checked by the engine (`src/hscaffold/module/spec/`); used and named once (ships in 1.0.0, T3.38); the pages are written by agents.
+  evidence: https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/00-vision/roadmap/phases/04-p3-rules-and-specifications.md
+  judgement: true
+- contender: harness-scaffold
+  criterion: brownfield-and-reverse-engineering
+  score: 🟡
+  words: A scan of an existing repository, rules taken from its instructions, linters and CI (`src/hscaffold/module/adoption/`); installation with backups after a review of the proposed rules (ships in 1.0.0, T7.07); conventions inferred by agents and screen specifications drawn from code, as proposals (ships in 1.0.0, T7.05, T7.10).
+  evidence: https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/00-vision/roadmap/phases/08-p7-project-adoption.md
+  judgement: true
+- contender: harness-scaffold
+  criterion: planning-graph
+  score: 🟡
+  words: A planner agent drafts the plan; waves, file ownership, the plan check and the plan's questions are run by the engine (`src/hscaffold/module/ticket/plan/`).
+  evidence: ../manual/f05-tickets.md
+  judgement: true
+- contender: harness-scaffold
+  criterion: parallel-execution-and-worktrees
+  score: ✅
+  words: Waves run in their own git worktrees (`src/hscaffold/engine/orchestrator/worktree/`), with hand-offs and limits on the agents at once.
+  evidence: ../manual/f05-tickets.md
+- contender: harness-scaffold
+  criterion: who-runs-the-agents
+  score: ✅
+  words: The Python engine runs each agent through its tool's headless mode, with a journal to resume a run (`src/hscaffold/module/ticket/run/`); the step performers are wired to the workflow pack (ships in 1.0.0, T5.07).
+  evidence: https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/00-vision/roadmap/phases/06-p5-orchestrator-and-tickets.md
+- contender: harness-scaffold
+  criterion: headless-or-ci
+  score: ✅
+  words: Replay from `harness.yaml` and pipelines for each Git host (`src/hscaffold/extension/adapter/git/`); Antigravity needs cached credentials, which `agy login --no-browser` obtains.
+  evidence: ../manual/f01-project-setup.md
+- contender: harness-scaffold
+  criterion: deterministic-gates
+  score: ✅
+  words: 'Fixed commands run by the engine decide by exit code: the done check on the change merged onto its target (`src/hscaffold/module/ticket/done/`), and the specification, drift and coverage gates (`src/hscaffold/module/spec/coverage/`).'
+  evidence: ../manual/f05-tickets.md
+- contender: harness-scaffold
+  criterion: rule-enforcement
+  score: ✅
+  words: A rule index and pages, and a registry with a non-agent enforcer for each rule (`src/hscaffold/module/rule/enforcer/`); rules proved on a broken and a clean example, enforcer kinds and rule packs (`src/hscaffold/module/rule/pack/`).
+  evidence: ../manual/f07-rules-and-enforcement.md
+- contender: harness-scaffold
+  criterion: ai-tool-settings-and-hooks
+  score: ✅
+  words: Five tools configured fully, their settings merged key by key (`src/hscaffold/engine/managed/`), and a hook catalogue (`src/hscaffold/module/rule/hook/`); MCP files merged key by key for every tool, TOML included, guards that refuse when they are missing or crash, and team-owned files that never drift (ships in 1.0.0, T9.38, T9.39, T9.42).
+  evidence: https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/00-vision/roadmap/phases/10-p9-distribution-and-documentation.md
+- contender: harness-scaffold
+  criterion: review
+  score: 🟡
+  words: A read-only reviewer agent, with two rounds before the person decides, and the person's code review recorded (`src/hscaffold/module/ticket/review/`); review lenses run in parallel (ships in 1.0.0, T5.21).
+  evidence: https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/00-vision/roadmap/phases/06-p5-orchestrator-and-tickets.md
+  judgement: true
+- contender: harness-scaffold
+  criterion: git-workflow-and-pull-requests
+  score: ✅
+  words: GitFlow with one commit and one automerge pull request per ticket (`src/hscaffold/module/ticket/finish/`), branch verdicts (`src/hscaffold/module/board/branch/`), and open pull requests rebased after a merge (`src/hscaffold/module/board/branch/rebase/`).
+  evidence: ../manual/f06-board-gitflow-and-release.md
+- contender: harness-scaffold
+  criterion: pm-and-board
+  score: ✅
+  words: Adapters for GitHub Projects, Jira, GitLab, Linear, Trello, Notion and Shortcut (`src/hscaffold/extension/adapter/pm/`), and a board created from the roadmap (`src/hscaffold/module/board/`); cards moved as tickets progress and the board shown in the terminal (ships in 1.0.0, T6.02, T6.03).
+  evidence: https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/00-vision/roadmap/phases/07-p6-board-gitflow-and-release.md
+- contender: harness-scaffold
+  criterion: several-people
+  score: ✅
+  words: People and roles, claims, approvals by the people named and a verified assignee (`src/hscaffold/module/ticket/assignee/`, `src/hscaffold/module/ticket/approval/`); a start rule across machines (ships in 1.0.0, T6.10).
+  evidence: https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/00-vision/roadmap/phases/07-p6-board-gitflow-and-release.md
+- contender: harness-scaffold
+  criterion: black-box-qa
+  score: 🟡
+  words: Fleet contracts, an isolated runner, verdicts by script, and bugs filed and replayed (`src/hscaffold/module/qa/`, `src/hscaffold/module/qa/verdict/`); the personas are played by agents.
+  evidence: ../manual/f08-qa-persona-fleet.md
+  judgement: true
+- contender: harness-scaffold
+  criterion: ui-mock-ups-and-screenshots
+  score: 🟡
+  words: Screenshots per device and theme with their checks (`src/hscaffold/module/spec/screenshot/`), and the screens of a running app found; mock-ups of every screen state are drawn by agents (`src/hscaffold/module/spec/mockup/`), and screens drawn from code are proposals (ships in 1.0.0, T7.10).
+  evidence: https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/00-vision/roadmap/phases/08-p7-project-adoption.md
+  judgement: true
+- contender: harness-scaffold
+  criterion: upgrades-and-overrides
+  score: ✅
+  words: A manifest with hashes, overrides, a drift check and a three-way merge at upgrade (`src/hscaffold/engine/managed/`, `src/hscaffold/module/lifecycle/upgrade/`); team-owned files are never rewritten and never drift (ships in 1.0.0, T9.38).
+  evidence: https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/00-vision/roadmap/phases/10-p9-distribution-and-documentation.md
+- contender: harness-scaffold
+  criterion: progress-and-cost-observability
+  score: ✅
+  words: A report every two minutes with each agent's state and turns (`src/hscaffold/module/ticket/progress/`), and tokens per agent kind and model; the cost from the catalogue's prices (ships in 1.0.0, T5.25), once the prices are catalogued.
+  evidence: https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/00-vision/roadmap/phases/06-p5-orchestrator-and-tickets.md
+- contender: harness-scaffold
+  criterion: documentation
+  score: ✅
+  words: Technical documentation and guides to write a pack or an adapter (`docs/technical/`); the user manual, this site and the README, published at each release (ships in 1.0.0, T9.08, T9.10, T9.11).
+  evidence: https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/00-vision/roadmap/phases/10-p9-distribution-and-documentation.md
+- contender: harness-scaffold
+  criterion: learning-curve-and-process-weight
+  score: 🟡
+  words: Heavy by default; a `quick` workflow pack for a small ticket keeps the plan approval and the code review (ships in 1.0.0, T5.18).
+  evidence: https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/00-vision/roadmap/phases/06-p5-orchestrator-and-tickets.md
+- contender: harness-scaffold
+  criterion: lock-in
+  score: ➖
+  words: 'Low to medium: Markdown files, each tool''s own files, Apache-2.0 and an uninstall; the engine, `harness.yaml` and the packs'' schema are what a team keeps.'
+  evidence: ../technical/architecture.md
+- contender: harness-scaffold
+  criterion: finding-and-resolving-ambiguity
+  score: ✅
+  words: Clarification questions in place of refusals, with vague words and missing measures found by script (`src/hscaffold/module/spec/clarification/`); a finding asks and never blocks a change.
+  evidence: ../manual/f04-specifications.md
+- contender: harness-scaffold
+  criterion: wording-and-vocabulary
+  score: ✅
+  words: Wording rules (SHALL or MUST, a scenario, no TBD, a length and a vague-word list), with a glossary and terminology drift (`src/hscaffold/module/spec/wording/`, `src/hscaffold/module/spec/glossary/`).
+  evidence: ../manual/f04-specifications.md
+- contender: harness-scaffold
+  criterion: modelling-complex-business-logic
+  score: 🟡
+  words: Rule pages with examples and exceptions, and entity lifecycles under a gate (`src/hscaffold/module/spec/`); the edge and prohibition probes come from the facilitated interview, drafted by agents.
+  evidence: ../manual/f11-requirements-interview.md
+  judgement: true
+- contender: harness-scaffold
+  criterion: scale-of-the-specification-corpus
+  score: 🟡
+  words: One item per page, a byte budget, a whole-tree check, and a contradiction search across the corpus from the ID graph (`src/hscaffold/module/spec/contradiction/`); an agent confirms each candidate pair.
+  evidence: ../manual/f04-specifications.md
+  judgement: true
+- contender: harness-scaffold
+  criterion: traceability-and-change
+  score: ✅
+  words: Code-to-specification gate, `hscaffold spec impact`, deltas and `covers` (`src/hscaffold/module/spec/impact/`, `src/hscaffold/module/spec/change/`).
+  evidence: ../manual/f04-specifications.md
+- contender: bmad
+  criterion: form-factor
+  score: ➖
+  words: Skills pack, npx installer, modules; optional BMad Loop CLI
+  sources:
+  - url: https://github.com/bmad-code-org/BMAD-METHOD/releases/tag/v7.3.0
+    read: 2026-12-23
+    vendor: true
+- contender: spec-kit
+  criterion: form-factor
+  score: ➖
+  words: Python CLI, integrations, extensions, presets, workflow engine
+  sources:
+  - url: https://github.com/github/spec-kit/blob/main/docs/workflows/overview.md
+    read: 2026-12-23
+    vendor: true
+- contender: openspec
+  criterion: form-factor
+  score: ➖
+  words: Node CLI, skills, schemas, presets
+  sources:
+  - url: https://github.com/Fission-AI/OpenSpec/releases/tag/v2.4.2
+    read: 2026-12-23
+    vendor: true
+- contender: gsd-core
+  criterion: form-factor
+  score: ➖
+  words: npx installer of commands, agents, skills and a `gsd-tools` CLI
+  sources:
+  - url: https://github.com/open-gsd/gsd-core/releases/tag/v1.25.0
+    read: 2026-12-23
+    vendor: true
+- contender: kiro
+  criterion: form-factor
+  score: ➖
+  words: Proprietary IDE, CLI, web
+  sources:
+  - url: https://kiro.dev/changelog/
+    read: 2026-12-23
+    vendor: true
+- contender: superpowers
+  criterion: form-factor
+  score: ➖
+  words: Skills plugin
+  sources:
+  - url: https://github.com/obra/superpowers
+    read: 2026-12-23
+    vendor: true
+- contender: ruflo
+  criterion: form-factor
+  score: ➖
+  words: npm CLI, MCP, daemon, plugins
+  sources:
+  - url: https://github.com/ruvnet/ruflo/blob/main/README.md
+    read: 2026-12-23
+    vendor: true
+- contender: task-master
+  criterion: form-factor
+  score: ➖
+  words: MCP server plus CLI
+  sources:
+  - url: https://github.com/eyaltoledano/claude-task-master/blob/main/docs/configuration.md
+    read: 2026-12-23
+    vendor: true
+- contender: claude-code
+  criterion: form-factor
+  score: ➖
+  words: The AI tool itself
+  sources:
+  - url: https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md
+    read: 2026-12-23
+    vendor: true
+- contender: bmad
+  criterion: licence
+  score: ➖
+  words: MIT with a trademark notice
+  sources:
+  - url: https://github.com/bmad-code-org/BMAD-METHOD/releases/tag/v7.3.0
+    read: 2026-12-23
+    vendor: true
+- contender: spec-kit
+  criterion: licence
+  score: ➖
+  words: MIT
+  sources:
+  - url: https://github.com/github/spec-kit/blob/main/docs/workflows/overview.md
+    read: 2026-12-23
+    vendor: true
+- contender: openspec
+  criterion: licence
+  score: ➖
+  words: MIT
+  sources:
+  - url: https://github.com/Fission-AI/OpenSpec/releases/tag/v2.4.2
+    read: 2026-12-23
+    vendor: true
+- contender: gsd-core
+  criterion: licence
+  score: ➖
+  words: MIT
+  sources:
+  - url: https://github.com/open-gsd/gsd-core/releases/tag/v1.25.0
+    read: 2026-12-23
+    vendor: true
+- contender: kiro
+  criterion: licence
+  score: ➖
+  words: Proprietary
+  sources:
+  - url: https://kiro.dev/changelog/
+    read: 2026-12-23
+    vendor: true
+- contender: superpowers
+  criterion: licence
+  score: ➖
+  words: MIT
+  sources:
+  - url: https://github.com/obra/superpowers
+    read: 2026-12-23
+    vendor: true
+- contender: ruflo
+  criterion: licence
+  score: ➖
+  words: MIT
+  sources:
+  - url: https://github.com/ruvnet/ruflo/blob/main/README.md
+    read: 2026-12-23
+    vendor: true
+- contender: task-master
+  criterion: licence
+  score: ➖
+  words: MIT plus Commons Clause
+  sources:
+  - url: https://github.com/eyaltoledano/claude-task-master/blob/main/docs/configuration.md
+    read: 2026-12-23
+    vendor: true
+- contender: claude-code
+  criterion: licence
+  score: ➖
+  words: Commercial
+  sources:
+  - url: https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md
+    read: 2026-12-23
+    vendor: true
+- contender: bmad
+  criterion: maturity
+  score: ➖
+  words: 57k stars, about 170 contributors, 3 releases in 20 days
+  sources:
+  - url: https://github.com/bmad-code-org/BMAD-METHOD/releases/tag/v7.3.0
+    read: 2026-12-23
+    vendor: true
+- contender: spec-kit
+  criterion: maturity
+  score: ➖
+  words: 157k stars, about 391 contributors, GitHub-backed
+  sources:
+  - url: https://github.com/github/spec-kit/blob/main/docs/workflows/overview.md
+    read: 2026-12-23
+    vendor: true
+- contender: openspec
+  criterion: maturity
+  score: ➖
+  words: 78k stars, Radar Trial
+  sources:
+  - url: https://github.com/Fission-AI/OpenSpec/releases/tag/v2.4.2
+    read: 2026-12-23
+    vendor: true
+- contender: gsd-core
+  criterion: maturity
+  score: ➖
+  words: 12.5k stars (64k archived)
+  sources:
+  - url: https://github.com/open-gsd/gsd-core/releases/tag/v1.25.0
+    read: 2026-12-23
+    vendor: true
+- contender: kiro
+  criterion: maturity
+  score: ➖
+  words: AWS; IDE released almost daily
+  sources:
+  - url: https://kiro.dev/changelog/
+    read: 2026-12-23
+    vendor: true
+- contender: superpowers
+  criterion: maturity
+  score: ➖
+  words: 343k stars
+  sources:
+  - url: https://github.com/obra/superpowers
+    read: 2026-12-23
+    vendor: true
+- contender: ruflo
+  criterion: maturity
+  score: ➖
+  words: 85k stars, 15 releases in 20 days
+  sources:
+  - url: https://github.com/ruvnet/ruflo/blob/main/README.md
+    read: 2026-12-23
+    vendor: true
+- contender: task-master
+  criterion: maturity
+  score: ➖
+  words: 29k stars, no release since 2026-03-31
+  sources:
+  - url: https://github.com/eyaltoledano/claude-task-master/blob/main/docs/configuration.md
+    read: 2026-12-23
+    vendor: true
+- contender: claude-code
+  criterion: maturity
+  score: ➖
+  words: Vendor product, about 21 versions in 20 days
+  sources:
+  - url: https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md
+    read: 2026-12-23
+    vendor: true
+- contender: bmad
+  criterion: install-and-platforms
+  score: ➖
+  words: npx; native plugin marketplaces of Claude Code, Codex, Copilot and Cursor
+  sources:
+  - url: https://github.com/bmad-code-org/BMAD-METHOD/releases/tag/v7.3.0
+    read: 2026-12-23
+    vendor: true
+- contender: spec-kit
+  criterion: install-and-platforms
+  score: ➖
+  words: uv; three OS; PowerShell 7 from the next minor
+  sources:
+  - url: https://github.com/github/spec-kit/blob/main/docs/workflows/overview.md
+    read: 2026-12-23
+    vendor: true
+- contender: openspec
+  criterion: install-and-platforms
+  score: ➖
+  words: curl, PowerShell, npm, brew
+  sources:
+  - url: https://github.com/Fission-AI/OpenSpec/releases/tag/v2.4.2
+    read: 2026-12-23
+    vendor: true
+- contender: gsd-core
+  criterion: install-and-platforms
+  score: ➖
+  words: npx, Node
+  sources:
+  - url: https://github.com/open-gsd/gsd-core/releases/tag/v1.25.0
+    read: 2026-12-23
+    vendor: true
+- contender: kiro
+  criterion: install-and-platforms
+  score: ➖
+  words: Installer per OS; account
+  sources:
+  - url: https://kiro.dev/changelog/
+    read: 2026-12-23
+    vendor: true
+- contender: superpowers
+  criterion: install-and-platforms
+  score: ➖
+  words: Plugin per harness, in both vendors' marketplaces
+  sources:
+  - url: https://github.com/obra/superpowers
+    read: 2026-12-23
+    vendor: true
+- contender: ruflo
+  criterion: install-and-platforms
+  score: ➖
+  words: npx; SLSA provenance
+  sources:
+  - url: https://github.com/ruvnet/ruflo/blob/main/README.md
+    read: 2026-12-23
+    vendor: true
+- contender: task-master
+  criterion: install-and-platforms
+  score: ➖
+  words: npm or MCP add
+  sources:
+  - url: https://github.com/eyaltoledano/claude-task-master/blob/main/docs/configuration.md
+    read: 2026-12-23
+    vendor: true
+- contender: claude-code
+  criterion: install-and-platforms
+  score: ➖
+  words: Native
+  sources:
+  - url: https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md
+    read: 2026-12-23
+    vendor: true
+- contender: bmad
+  criterion: ai-tools
+  score: ➖
+  words: Claude Code, Codex, Cursor, Copilot CLI, Qwen, Antigravity and any skills tool
+  sources:
+  - url: https://github.com/bmad-code-org/BMAD-METHOD/releases/tag/v7.3.0
+    read: 2026-12-23
+    vendor: true
+- contender: spec-kit
+  criterion: ai-tools
+  score: ✅
+  words: 43 built-in integrations plus 1 community (the previous benchmark said 48)
+  sources:
+  - url: https://github.com/github/spec-kit/blob/main/docs/workflows/overview.md
+    read: 2026-12-23
+    vendor: true
+- contender: openspec
+  criterion: ai-tools
+  score: ✅
+  words: 30 or more (vendor)
+  sources:
+  - url: https://github.com/Fission-AI/OpenSpec/releases/tag/v2.4.2
+    read: 2026-12-23
+    vendor: true
+- contender: gsd-core
+  criterion: ai-tools
+  score: ✅
+  words: Many runtimes, a `capability.json` each
+  sources:
+  - url: https://github.com/open-gsd/gsd-core/releases/tag/v1.25.0
+    read: 2026-12-23
+    vendor: true
+- contender: kiro
+  criterion: ai-tools
+  score: ➖
+  words: Itself
+  sources:
+  - url: https://kiro.dev/changelog/
+    read: 2026-12-23
+    vendor: true
+- contender: superpowers
+  criterion: ai-tools
+  score: ✅
+  words: About 15
+  sources:
+  - url: https://github.com/obra/superpowers
+    read: 2026-12-23
+    vendor: true
+- contender: ruflo
+  criterion: ai-tools
+  score: ➖
+  words: Claude Code, Codex, Grok Build, Antigravity
+  sources:
+  - url: https://github.com/ruvnet/ruflo/blob/main/README.md
+    read: 2026-12-23
+    vendor: true
+- contender: task-master
+  criterion: ai-tools
+  score: ➖
+  words: Many editors
+  sources:
+  - url: https://github.com/eyaltoledano/claude-task-master/blob/main/docs/configuration.md
+    read: 2026-12-23
+    vendor: true
+- contender: claude-code
+  criterion: ai-tools
+  score: ➖
+  words: Itself
+  sources:
+  - url: https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md
+    read: 2026-12-23
+    vendor: true
+- contender: bmad
+  criterion: languages
+  score: ➖
+  words: Any
+  sources:
+  - url: https://github.com/bmad-code-org/BMAD-METHOD/releases/tag/v7.3.0
+    read: 2026-12-23
+    vendor: true
+- contender: spec-kit
+  criterion: languages
+  score: ➖
+  words: Any
+  sources:
+  - url: https://github.com/github/spec-kit/blob/main/docs/workflows/overview.md
+    read: 2026-12-23
+    vendor: true
+- contender: openspec
+  criterion: languages
+  score: ➖
+  words: Any
+  sources:
+  - url: https://github.com/Fission-AI/OpenSpec/releases/tag/v2.4.2
+    read: 2026-12-23
+    vendor: true
+- contender: gsd-core
+  criterion: languages
+  score: ➖
+  words: Any
+  sources:
+  - url: https://github.com/open-gsd/gsd-core/releases/tag/v1.25.0
+    read: 2026-12-23
+    vendor: true
+- contender: kiro
+  criterion: languages
+  score: ➖
+  words: Any
+  sources:
+  - url: https://kiro.dev/changelog/
+    read: 2026-12-23
+    vendor: true
+- contender: superpowers
+  criterion: languages
+  score: ➖
+  words: Any
+  sources:
+  - url: https://github.com/obra/superpowers
+    read: 2026-12-23
+    vendor: true
+- contender: ruflo
+  criterion: languages
+  score: ➖
+  words: Any
+  sources:
+  - url: https://github.com/ruvnet/ruflo/blob/main/README.md
+    read: 2026-12-23
+    vendor: true
+- contender: task-master
+  criterion: languages
+  score: ➖
+  words: Any
+  sources:
+  - url: https://github.com/eyaltoledano/claude-task-master/blob/main/docs/configuration.md
+    read: 2026-12-23
+    vendor: true
+- contender: claude-code
+  criterion: languages
+  score: ➖
+  words: Any
+  sources:
+  - url: https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md
+    read: 2026-12-23
+    vendor: true
+- contender: bmad
+  criterion: spec-model
+  score: ✅
+  words: Ticket tree, PRD, architecture; EARS criteria (7.2)
+  sources:
+  - url: https://github.com/bmad-code-org/BMAD-METHOD/releases/tag/v7.3.0
+    read: 2026-12-23
+    vendor: true
+- contender: spec-kit
+  criterion: spec-model
+  score: ✅
+  words: Constitution; spec, plan, tasks
+  sources:
+  - url: https://github.com/github/spec-kit/blob/main/docs/workflows/overview.md
+    read: 2026-12-23
+    vendor: true
+- contender: openspec
+  criterion: spec-model
+  score: ✅
+  words: Living specs plus deltas
+  sources:
+  - url: https://github.com/Fission-AI/OpenSpec/releases/tag/v2.4.2
+    read: 2026-12-23
+    vendor: true
+- contender: gsd-core
+  criterion: spec-model
+  score: ✅
+  words: '`.planning/` per phase'
+  sources:
+  - url: https://github.com/open-gsd/gsd-core/releases/tag/v1.25.0
+    read: 2026-12-23
+    vendor: true
+- contender: kiro
+  criterion: spec-model
+  score: ✅
+  words: EARS, design, tasks
+  sources:
+  - url: https://kiro.dev/changelog/
+    read: 2026-12-23
+    vendor: true
+- contender: superpowers
+  criterion: spec-model
+  score: 🟡
+  words: Design doc and plan, skipped for small fixes (7.1)
+  sources:
+  - url: https://github.com/obra/superpowers
+    read: 2026-12-23
+    vendor: true
+- contender: ruflo
+  criterion: spec-model
+  score: ❌
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/ruvnet/ruflo/blob/main/README.md
+    read: 2026-12-23
+    vendor: true
+- contender: task-master
+  criterion: spec-model
+  score: 🟡
+  words: PRD to tasks
+  sources:
+  - url: https://github.com/eyaltoledano/claude-task-master/blob/main/docs/configuration.md
+    read: 2026-12-23
+    vendor: true
+- contender: claude-code
+  criterion: spec-model
+  score: ❌
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md
+    read: 2026-12-23
+    vendor: true
+- contender: bmad
+  criterion: ids-and-traceability
+  score: ✅
+  words: '`covers`, `after`, and requirement IDs traced to review with `tickets.py trace` (7.2)'
+  sources:
+  - url: https://github.com/bmad-code-org/BMAD-METHOD/releases/tag/v7.3.0
+    read: 2026-12-23
+    vendor: true
+- contender: spec-kit
+  criterion: ids-and-traceability
+  score: 🟡
+  words: By convention; LLM `analyze`
+  sources:
+  - url: https://github.com/github/spec-kit/blob/main/docs/workflows/overview.md
+    read: 2026-12-23
+    vendor: true
+- contender: openspec
+  criterion: ids-and-traceability
+  score: 🟡
+  words: Requirement names; `validate`
+  sources:
+  - url: https://github.com/Fission-AI/OpenSpec/releases/tag/v2.4.2
+    read: 2026-12-23
+    vendor: true
+- contender: gsd-core
+  criterion: ids-and-traceability
+  score: 🟡
+  words: REQ-IDs, coverage gate
+  sources:
+  - url: https://github.com/open-gsd/gsd-core/releases/tag/v1.25.0
+    read: 2026-12-23
+    vendor: true
+- contender: kiro
+  criterion: ids-and-traceability
+  score: 🟡
+  words: IDE links
+  sources:
+  - url: https://kiro.dev/changelog/
+    read: 2026-12-23
+    vendor: true
+- contender: superpowers
+  criterion: ids-and-traceability
+  score: ❌
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/obra/superpowers
+    read: 2026-12-23
+    vendor: true
+- contender: ruflo
+  criterion: ids-and-traceability
+  score: ❌
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/ruvnet/ruflo/blob/main/README.md
+    read: 2026-12-23
+    vendor: true
+- contender: task-master
+  criterion: ids-and-traceability
+  score: 🟡
+  words: Task IDs
+  sources:
+  - url: https://github.com/eyaltoledano/claude-task-master/blob/main/docs/configuration.md
+    read: 2026-12-23
+    vendor: true
+- contender: claude-code
+  criterion: ids-and-traceability
+  score: ❌
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md
+    read: 2026-12-23
+    vendor: true
+- contender: bmad
+  criterion: elicitation
+  score: ✅
+  words: Deepest; a brief that adapts to the stakes (7.2)
+  sources:
+  - url: https://github.com/bmad-code-org/BMAD-METHOD/releases/tag/v7.3.0
+    read: 2026-12-23
+    vendor: true
+- contender: spec-kit
+  criterion: elicitation
+  score: 🟡
+  words: '`clarify`'
+  sources:
+  - url: https://github.com/github/spec-kit/blob/main/docs/workflows/overview.md
+    read: 2026-12-23
+    vendor: true
+- contender: openspec
+  criterion: elicitation
+  score: 🟡
+  words: '`explore`'
+  sources:
+  - url: https://github.com/Fission-AI/OpenSpec/releases/tag/v2.4.2
+    read: 2026-12-23
+    vendor: true
+- contender: gsd-core
+  criterion: elicitation
+  score: ✅
+  words: Questioning, ambiguity score
+  sources:
+  - url: https://github.com/open-gsd/gsd-core/releases/tag/v1.25.0
+    read: 2026-12-23
+    vendor: true
+- contender: kiro
+  criterion: elicitation
+  score: 🟡
+  words: Chat drafting
+  sources:
+  - url: https://kiro.dev/changelog/
+    read: 2026-12-23
+    vendor: true
+- contender: superpowers
+  criterion: elicitation
+  score: ✅
+  words: Brainstorming
+  sources:
+  - url: https://github.com/obra/superpowers
+    read: 2026-12-23
+    vendor: true
+- contender: ruflo
+  criterion: elicitation
+  score: ❌
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/ruvnet/ruflo/blob/main/README.md
+    read: 2026-12-23
+    vendor: true
+- contender: task-master
+  criterion: elicitation
+  score: ❌
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/eyaltoledano/claude-task-master/blob/main/docs/configuration.md
+    read: 2026-12-23
+    vendor: true
+- contender: claude-code
+  criterion: elicitation
+  score: 🟡
+  words: Plan mode
+  sources:
+  - url: https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md
+    read: 2026-12-23
+    vendor: true
+- contender: bmad
+  criterion: defining-the-needs
+  score: ✅
+  words: Brief and PRD, three bands
+  sources:
+  - url: https://github.com/bmad-code-org/BMAD-METHOD/releases/tag/v7.3.0
+    read: 2026-12-23
+    vendor: true
+- contender: spec-kit
+  criterion: defining-the-needs
+  score: ✅
+  words: Prioritised stories, `FR-nnn`, success criteria
+  sources:
+  - url: https://github.com/github/spec-kit/blob/main/docs/workflows/overview.md
+    read: 2026-12-23
+    vendor: true
+- contender: openspec
+  criterion: defining-the-needs
+  score: 🟡
+  words: Proposal
+  sources:
+  - url: https://github.com/Fission-AI/OpenSpec/releases/tag/v2.4.2
+    read: 2026-12-23
+    vendor: true
+- contender: gsd-core
+  criterion: defining-the-needs
+  score: ✅
+  words: Requirements with out of scope
+  sources:
+  - url: https://github.com/open-gsd/gsd-core/releases/tag/v1.25.0
+    read: 2026-12-23
+    vendor: true
+- contender: kiro
+  criterion: defining-the-needs
+  score: ✅
+  words: EARS stories
+  sources:
+  - url: https://kiro.dev/changelog/
+    read: 2026-12-23
+    vendor: true
+- contender: superpowers
+  criterion: defining-the-needs
+  score: 🟡
+  words: Goals and non-goals
+  sources:
+  - url: https://github.com/obra/superpowers
+    read: 2026-12-23
+    vendor: true
+- contender: ruflo
+  criterion: defining-the-needs
+  score: 🔌
+  words: SPARC plugin
+  sources:
+  - url: https://github.com/ruvnet/ruflo/blob/main/README.md
+    read: 2026-12-23
+    vendor: true
+- contender: task-master
+  criterion: defining-the-needs
+  score: 🟡
+  words: PRD templates
+  sources:
+  - url: https://github.com/eyaltoledano/claude-task-master/blob/main/docs/configuration.md
+    read: 2026-12-23
+    vendor: true
+- contender: claude-code
+  criterion: defining-the-needs
+  score: ❌
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md
+    read: 2026-12-23
+    vendor: true
+- contender: bmad
+  criterion: semantic-ambiguity
+  score: 🟡
+  words: Tags, open questions, rubric
+  sources:
+  - url: https://github.com/bmad-code-org/BMAD-METHOD/releases/tag/v7.3.0
+    read: 2026-12-23
+    vendor: true
+- contender: spec-kit
+  criterion: semantic-ambiguity
+  score: ✅
+  words: Markers, `clarify`, `analyze` (prompts)
+  sources:
+  - url: https://github.com/github/spec-kit/blob/main/docs/workflows/overview.md
+    read: 2026-12-23
+    vendor: true
+- contender: openspec
+  criterion: semantic-ambiguity
+  score: 🟡
+  words: '`validate` keywords'
+  sources:
+  - url: https://github.com/Fission-AI/OpenSpec/releases/tag/v2.4.2
+    read: 2026-12-23
+    vendor: true
+- contender: gsd-core
+  criterion: semantic-ambiguity
+  score: ✅
+  words: Ambiguity gate scored by the agent
+  sources:
+  - url: https://github.com/open-gsd/gsd-core/releases/tag/v1.25.0
+    read: 2026-12-23
+    vendor: true
+- contender: kiro
+  criterion: semantic-ambiguity
+  score: ✅
+  words: Solver over formalised requirements
+  sources:
+  - url: https://kiro.dev/changelog/
+    read: 2026-12-23
+    vendor: true
+- contender: superpowers
+  criterion: semantic-ambiguity
+  score: 🟡
+  words: Builder-guess check
+  sources:
+  - url: https://github.com/obra/superpowers
+    read: 2026-12-23
+    vendor: true
+- contender: ruflo
+  criterion: semantic-ambiguity
+  score: ❌
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/ruvnet/ruflo/blob/main/README.md
+    read: 2026-12-23
+    vendor: true
+- contender: task-master
+  criterion: semantic-ambiguity
+  score: 🟡
+  words: Glossary heading
+  sources:
+  - url: https://github.com/eyaltoledano/claude-task-master/blob/main/docs/configuration.md
+    read: 2026-12-23
+    vendor: true
+- contender: claude-code
+  criterion: semantic-ambiguity
+  score: 🟡
+  words: Asks
+  sources:
+  - url: https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md
+    read: 2026-12-23
+    vendor: true
+- contender: bmad
+  criterion: entities-and-data-model
+  score: 🟡
+  words: Shared nouns
+  sources:
+  - url: https://github.com/bmad-code-org/BMAD-METHOD/releases/tag/v7.3.0
+    read: 2026-12-23
+    vendor: true
+- contender: spec-kit
+  criterion: entities-and-data-model
+  score: ✅
+  words: '`data-model.md`'
+  sources:
+  - url: https://github.com/github/spec-kit/blob/main/docs/workflows/overview.md
+    read: 2026-12-23
+    vendor: true
+- contender: openspec
+  criterion: entities-and-data-model
+  score: ❌
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/Fission-AI/OpenSpec/releases/tag/v2.4.2
+    read: 2026-12-23
+    vendor: true
+- contender: gsd-core
+  criterion: entities-and-data-model
+  score: 🟡
+  words: Schema-drift gate
+  sources:
+  - url: https://github.com/open-gsd/gsd-core/releases/tag/v1.25.0
+    read: 2026-12-23
+    vendor: true
+- contender: kiro
+  criterion: entities-and-data-model
+  score: 🟡
+  words: Design data models
+  sources:
+  - url: https://kiro.dev/changelog/
+    read: 2026-12-23
+    vendor: true
+- contender: superpowers
+  criterion: entities-and-data-model
+  score: ❌
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/obra/superpowers
+    read: 2026-12-23
+    vendor: true
+- contender: ruflo
+  criterion: entities-and-data-model
+  score: 🔌
+  words: SPARC
+  sources:
+  - url: https://github.com/ruvnet/ruflo/blob/main/README.md
+    read: 2026-12-23
+    vendor: true
+- contender: task-master
+  criterion: entities-and-data-model
+  score: 🟡
+  words: Template section
+  sources:
+  - url: https://github.com/eyaltoledano/claude-task-master/blob/main/docs/configuration.md
+    read: 2026-12-23
+    vendor: true
+- contender: claude-code
+  criterion: entities-and-data-model
+  score: ❌
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md
+    read: 2026-12-23
+    vendor: true
+- contender: bmad
+  criterion: personas
+  score: ❌
+  words: By design
+  sources:
+  - url: https://github.com/bmad-code-org/BMAD-METHOD/releases/tag/v7.3.0
+    read: 2026-12-23
+    vendor: true
+- contender: spec-kit
+  criterion: personas
+  score: 🟡
+  words: Journeys
+  sources:
+  - url: https://github.com/github/spec-kit/blob/main/docs/workflows/overview.md
+    read: 2026-12-23
+    vendor: true
+- contender: openspec
+  criterion: personas
+  score: ❌
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/Fission-AI/OpenSpec/releases/tag/v2.4.2
+    read: 2026-12-23
+    vendor: true
+- contender: gsd-core
+  criterion: personas
+  score: ❌
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/open-gsd/gsd-core/releases/tag/v1.25.0
+    read: 2026-12-23
+    vendor: true
+- contender: kiro
+  criterion: personas
+  score: 🟡
+  words: Stories name the user
+  sources:
+  - url: https://kiro.dev/changelog/
+    read: 2026-12-23
+    vendor: true
+- contender: superpowers
+  criterion: personas
+  score: ❌
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/obra/superpowers
+    read: 2026-12-23
+    vendor: true
+- contender: ruflo
+  criterion: personas
+  score: ❔
+  words: Unknown in the sources read on 2026-12-23.
+  sources:
+  - url: https://github.com/ruvnet/ruflo/blob/main/README.md
+    read: 2026-12-23
+    vendor: true
+- contender: task-master
+  criterion: personas
+  score: 🟡
+  words: Template heading
+  sources:
+  - url: https://github.com/eyaltoledano/claude-task-master/blob/main/docs/configuration.md
+    read: 2026-12-23
+    vendor: true
+- contender: claude-code
+  criterion: personas
+  score: ❌
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md
+    read: 2026-12-23
+    vendor: true
+- contender: bmad
+  criterion: brownfield-and-reverse-engineering
+  score: ✅
+  words: Deep recon
+  sources:
+  - url: https://github.com/bmad-code-org/BMAD-METHOD/releases/tag/v7.3.0
+    read: 2026-12-23
+    vendor: true
+- contender: spec-kit
+  criterion: brownfield-and-reverse-engineering
+  score: 🟡
+  words: '`init --here`'
+  sources:
+  - url: https://github.com/github/spec-kit/blob/main/docs/workflows/overview.md
+    read: 2026-12-23
+    vendor: true
+- contender: openspec
+  criterion: brownfield-and-reverse-engineering
+  score: ✅
+  words: Brownfield-first
+  sources:
+  - url: https://github.com/Fission-AI/OpenSpec/releases/tag/v2.4.2
+    read: 2026-12-23
+    vendor: true
+- contender: gsd-core
+  criterion: brownfield-and-reverse-engineering
+  score: ✅
+  words: Onboard, map
+  sources:
+  - url: https://github.com/open-gsd/gsd-core/releases/tag/v1.25.0
+    read: 2026-12-23
+    vendor: true
+- contender: kiro
+  criterion: brownfield-and-reverse-engineering
+  score: 🟡
+  words: Steering; imports Claude Code and Codex memories
+  sources:
+  - url: https://kiro.dev/changelog/
+    read: 2026-12-23
+    vendor: true
+- contender: superpowers
+  criterion: brownfield-and-reverse-engineering
+  score: 🟡
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/obra/superpowers
+    read: 2026-12-23
+    vendor: true
+- contender: ruflo
+  criterion: brownfield-and-reverse-engineering
+  score: 🟡
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/ruvnet/ruflo/blob/main/README.md
+    read: 2026-12-23
+    vendor: true
+- contender: task-master
+  criterion: brownfield-and-reverse-engineering
+  score: 🟡
+  words: '`migrate`'
+  sources:
+  - url: https://github.com/eyaltoledano/claude-task-master/blob/main/docs/configuration.md
+    read: 2026-12-23
+    vendor: true
+- contender: claude-code
+  criterion: brownfield-and-reverse-engineering
+  score: 🟡
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md
+    read: 2026-12-23
+    vendor: true
+- contender: bmad
+  criterion: planning-graph
+  score: 🟡
+  words: Stories with `after`
+  sources:
+  - url: https://github.com/bmad-code-org/BMAD-METHOD/releases/tag/v7.3.0
+    read: 2026-12-23
+    vendor: true
+- contender: spec-kit
+  criterion: planning-graph
+  score: 🟡
+  words: '`[P]` marks'
+  sources:
+  - url: https://github.com/github/spec-kit/blob/main/docs/workflows/overview.md
+    read: 2026-12-23
+    vendor: true
+- contender: openspec
+  criterion: planning-graph
+  score: ❌
+  words: Checklist
+  sources:
+  - url: https://github.com/Fission-AI/OpenSpec/releases/tag/v2.4.2
+    read: 2026-12-23
+    vendor: true
+- contender: gsd-core
+  criterion: planning-graph
+  score: ✅
+  words: Waves, plan checker
+  sources:
+  - url: https://github.com/open-gsd/gsd-core/releases/tag/v1.25.0
+    read: 2026-12-23
+    vendor: true
+- contender: kiro
+  criterion: planning-graph
+  score: ✅
+  words: Dependency waves
+  sources:
+  - url: https://kiro.dev/changelog/
+    read: 2026-12-23
+    vendor: true
+- contender: superpowers
+  criterion: planning-graph
+  score: 🟡
+  words: Bite-sized tasks
+  sources:
+  - url: https://github.com/obra/superpowers
+    read: 2026-12-23
+    vendor: true
+- contender: ruflo
+  criterion: planning-graph
+  score: 🟡
+  words: Swarms
+  sources:
+  - url: https://github.com/ruvnet/ruflo/blob/main/README.md
+    read: 2026-12-23
+    vendor: true
+- contender: task-master
+  criterion: planning-graph
+  score: ✅
+  words: '`next`'
+  sources:
+  - url: https://github.com/eyaltoledano/claude-task-master/blob/main/docs/configuration.md
+    read: 2026-12-23
+    vendor: true
+- contender: claude-code
+  criterion: planning-graph
+  score: 🟡
+  words: Workflows, agent teams
+  sources:
+  - url: https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md
+    read: 2026-12-23
+    vendor: true
+- contender: bmad
+  criterion: parallel-execution-and-worktrees
+  score: ✅
+  words: An `orchestrator` setting runs parallel workers in worktrees (7.3, one day old)
+  sources:
+  - url: https://github.com/bmad-code-org/BMAD-METHOD/releases/tag/v7.3.0
+    read: 2026-12-23
+    vendor: true
+- contender: spec-kit
+  criterion: parallel-execution-and-worktrees
+  score: 🔌
+  words: Community
+  sources:
+  - url: https://github.com/github/spec-kit/blob/main/docs/workflows/overview.md
+    read: 2026-12-23
+    vendor: true
+- contender: openspec
+  criterion: parallel-execution-and-worktrees
+  score: 🟡
+  words: One store checkout per worktree (2.4.0); no runner
+  sources:
+  - url: https://github.com/Fission-AI/OpenSpec/releases/tag/v2.4.2
+    read: 2026-12-23
+    vendor: true
+- contender: gsd-core
+  criterion: parallel-execution-and-worktrees
+  score: ✅
+  words: Waves, optional worktrees
+  sources:
+  - url: https://github.com/open-gsd/gsd-core/releases/tag/v1.25.0
+    read: 2026-12-23
+    vendor: true
+- contender: kiro
+  criterion: parallel-execution-and-worktrees
+  score: ✅
+  words: Parallel subagents (CLI 3.10.3)
+  sources:
+  - url: https://kiro.dev/changelog/
+    read: 2026-12-23
+    vendor: true
+- contender: superpowers
+  criterion: parallel-execution-and-worktrees
+  score: 🟡
+  words: Subagent per task
+  sources:
+  - url: https://github.com/obra/superpowers
+    read: 2026-12-23
+    vendor: true
+- contender: ruflo
+  criterion: parallel-execution-and-worktrees
+  score: ✅
+  words: Swarms (vendor)
+  sources:
+  - url: https://github.com/ruvnet/ruflo/blob/main/README.md
+    read: 2026-12-23
+    vendor: true
+- contender: task-master
+  criterion: parallel-execution-and-worktrees
+  score: 🟡
+  words: Loop
+  sources:
+  - url: https://github.com/eyaltoledano/claude-task-master/blob/main/docs/configuration.md
+    read: 2026-12-23
+    vendor: true
+- contender: claude-code
+  criterion: parallel-execution-and-worktrees
+  score: ✅
+  words: Subagents up to 64, workflows
+  sources:
+  - url: https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md
+    read: 2026-12-23
+    vendor: true
+- contender: bmad
+  criterion: who-runs-the-agents
+  score: ➖
+  words: The chat; BMad Loop
+  sources:
+  - url: https://github.com/bmad-code-org/BMAD-METHOD/releases/tag/v7.3.0
+    read: 2026-12-23
+    vendor: true
+- contender: spec-kit
+  criterion: who-runs-the-agents
+  score: ➖
+  words: The chat; workflow engine
+  sources:
+  - url: https://github.com/github/spec-kit/blob/main/docs/workflows/overview.md
+    read: 2026-12-23
+    vendor: true
+- contender: openspec
+  criterion: who-runs-the-agents
+  score: ➖
+  words: The chat
+  sources:
+  - url: https://github.com/Fission-AI/OpenSpec/releases/tag/v2.4.2
+    read: 2026-12-23
+    vendor: true
+- contender: gsd-core
+  criterion: who-runs-the-agents
+  score: ➖
+  words: A top-level chat agent
+  sources:
+  - url: https://github.com/open-gsd/gsd-core/releases/tag/v1.25.0
+    read: 2026-12-23
+    vendor: true
+- contender: kiro
+  criterion: who-runs-the-agents
+  score: ➖
+  words: Kiro
+  sources:
+  - url: https://kiro.dev/changelog/
+    read: 2026-12-23
+    vendor: true
+- contender: superpowers
+  criterion: who-runs-the-agents
+  score: ➖
+  words: The chat
+  sources:
+  - url: https://github.com/obra/superpowers
+    read: 2026-12-23
+    vendor: true
+- contender: ruflo
+  criterion: who-runs-the-agents
+  score: ➖
+  words: The chat, a daemon
+  sources:
+  - url: https://github.com/ruvnet/ruflo/blob/main/README.md
+    read: 2026-12-23
+    vendor: true
+- contender: task-master
+  criterion: who-runs-the-agents
+  score: ➖
+  words: The chat; `tm loop`
+  sources:
+  - url: https://github.com/eyaltoledano/claude-task-master/blob/main/docs/configuration.md
+    read: 2026-12-23
+    vendor: true
+- contender: claude-code
+  criterion: who-runs-the-agents
+  score: ➖
+  words: Itself; workflows resume after a failure (2.1.345)
+  sources:
+  - url: https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md
+    read: 2026-12-23
+    vendor: true
+- contender: bmad
+  criterion: headless-or-ci
+  score: 🟡
+  words: Loop contract
+  sources:
+  - url: https://github.com/bmad-code-org/BMAD-METHOD/releases/tag/v7.3.0
+    read: 2026-12-23
+    vendor: true
+- contender: spec-kit
+  criterion: headless-or-ci
+  score: ✅
+  words: Workflow engine, resume
+  sources:
+  - url: https://github.com/github/spec-kit/blob/main/docs/workflows/overview.md
+    read: 2026-12-23
+    vendor: true
+- contender: openspec
+  criterion: headless-or-ci
+  score: 🟡
+  words: '`--json`'
+  sources:
+  - url: https://github.com/Fission-AI/OpenSpec/releases/tag/v2.4.2
+    read: 2026-12-23
+    vendor: true
+- contender: gsd-core
+  criterion: headless-or-ci
+  score: 🟡
+  words: Autonomous mode, autopause
+  sources:
+  - url: https://github.com/open-gsd/gsd-core/releases/tag/v1.25.0
+    read: 2026-12-23
+    vendor: true
+- contender: kiro
+  criterion: headless-or-ci
+  score: ✅
+  words: Headless CLI; untrusted headless runs (3.11.0)
+  sources:
+  - url: https://kiro.dev/changelog/
+    read: 2026-12-23
+    vendor: true
+- contender: superpowers
+  criterion: headless-or-ci
+  score: ❌
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/obra/superpowers
+    read: 2026-12-23
+    vendor: true
+- contender: ruflo
+  criterion: headless-or-ci
+  score: 🟡
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/ruvnet/ruflo/blob/main/README.md
+    read: 2026-12-23
+    vendor: true
+- contender: task-master
+  criterion: headless-or-ci
+  score: 🟡
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/eyaltoledano/claude-task-master/blob/main/docs/configuration.md
+    read: 2026-12-23
+    vendor: true
+- contender: claude-code
+  criterion: headless-or-ci
+  score: ✅
+  words: '`-p`, SDK, Action'
+  sources:
+  - url: https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md
+    read: 2026-12-23
+    vendor: true
+- contender: bmad
+  criterion: deterministic-gates
+  score: 🟡
+  words: '`tickets.py`; reviews are prompts'
+  sources:
+  - url: https://github.com/bmad-code-org/BMAD-METHOD/releases/tag/v7.3.0
+    read: 2026-12-23
+    vendor: true
+- contender: spec-kit
+  criterion: deterministic-gates
+  score: 🟡
+  words: Gate steps; hooks
+  sources:
+  - url: https://github.com/github/spec-kit/blob/main/docs/workflows/overview.md
+    read: 2026-12-23
+    vendor: true
+- contender: openspec
+  criterion: deterministic-gates
+  score: ✅
+  words: Structural `validate`
+  sources:
+  - url: https://github.com/Fission-AI/OpenSpec/releases/tag/v2.4.2
+    read: 2026-12-23
+    vendor: true
+- contender: gsd-core
+  criterion: deterministic-gates
+  score: 🟡
+  words: Mixed
+  sources:
+  - url: https://github.com/open-gsd/gsd-core/releases/tag/v1.25.0
+    read: 2026-12-23
+    vendor: true
+- contender: kiro
+  criterion: deterministic-gates
+  score: ✅
+  words: Hooks
+  sources:
+  - url: https://kiro.dev/changelog/
+    read: 2026-12-23
+    vendor: true
+- contender: superpowers
+  criterion: deterministic-gates
+  score: 🟡
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/obra/superpowers
+    read: 2026-12-23
+    vendor: true
+- contender: ruflo
+  criterion: deterministic-gates
+  score: 🟡
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/ruvnet/ruflo/blob/main/README.md
+    read: 2026-12-23
+    vendor: true
+- contender: task-master
+  criterion: deterministic-gates
+  score: 🟡
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/eyaltoledano/claude-task-master/blob/main/docs/configuration.md
+    read: 2026-12-23
+    vendor: true
+- contender: claude-code
+  criterion: deterministic-gates
+  score: ✅
+  words: Hooks you write
+  sources:
+  - url: https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md
+    read: 2026-12-23
+    vendor: true
+- contender: bmad
+  criterion: rule-enforcement
+  score: 🟡
+  words: '`rules.toml` with globs, prompts'
+  sources:
+  - url: https://github.com/bmad-code-org/BMAD-METHOD/releases/tag/v7.3.0
+    read: 2026-12-23
+    vendor: true
+- contender: spec-kit
+  criterion: rule-enforcement
+  score: 🟡
+  words: Constitution
+  sources:
+  - url: https://github.com/github/spec-kit/blob/main/docs/workflows/overview.md
+    read: 2026-12-23
+    vendor: true
+- contender: openspec
+  criterion: rule-enforcement
+  score: 🟡
+  words: Rules in config
+  sources:
+  - url: https://github.com/Fission-AI/OpenSpec/releases/tag/v2.4.2
+    read: 2026-12-23
+    vendor: true
+- contender: gsd-core
+  criterion: rule-enforcement
+  score: 🟡
+  words: Guard hooks
+  sources:
+  - url: https://github.com/open-gsd/gsd-core/releases/tag/v1.25.0
+    read: 2026-12-23
+    vendor: true
+- contender: kiro
+  criterion: rule-enforcement
+  score: ✅
+  words: Steering, hooks, managed policy
+  sources:
+  - url: https://kiro.dev/changelog/
+    read: 2026-12-23
+    vendor: true
+- contender: superpowers
+  criterion: rule-enforcement
+  score: 🟡
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/obra/superpowers
+    read: 2026-12-23
+    vendor: true
+- contender: ruflo
+  criterion: rule-enforcement
+  score: 🟡
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/ruvnet/ruflo/blob/main/README.md
+    read: 2026-12-23
+    vendor: true
+- contender: task-master
+  criterion: rule-enforcement
+  score: 🟡
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/eyaltoledano/claude-task-master/blob/main/docs/configuration.md
+    read: 2026-12-23
+    vendor: true
+- contender: claude-code
+  criterion: rule-enforcement
+  score: ✅
+  words: Mechanism; no catalogue
+  sources:
+  - url: https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md
+    read: 2026-12-23
+    vendor: true
+- contender: bmad
+  criterion: ai-tool-settings-and-hooks
+  score: 🔌
+  words: TEA hooks for Claude Code
+  sources:
+  - url: https://github.com/bmad-code-org/BMAD-METHOD/releases/tag/v7.3.0
+    read: 2026-12-23
+    vendor: true
+- contender: spec-kit
+  criterion: ai-tool-settings-and-hooks
+  score: 🟡
+  words: Its hooks in ten tools' configs
+  sources:
+  - url: https://github.com/github/spec-kit/blob/main/docs/workflows/overview.md
+    read: 2026-12-23
+    vendor: true
+- contender: openspec
+  criterion: ai-tool-settings-and-hooks
+  score: ❌
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/Fission-AI/OpenSpec/releases/tag/v2.4.2
+    read: 2026-12-23
+    vendor: true
+- contender: gsd-core
+  criterion: ai-tool-settings-and-hooks
+  score: ✅
+  words: Hooks wired per runtime; settings for Claude Code
+  sources:
+  - url: https://github.com/open-gsd/gsd-core/releases/tag/v1.25.0
+    read: 2026-12-23
+    vendor: true
+- contender: kiro
+  criterion: ai-tool-settings-and-hooks
+  score: ✅
+  words: Native
+  sources:
+  - url: https://kiro.dev/changelog/
+    read: 2026-12-23
+    vendor: true
+- contender: superpowers
+  criterion: ai-tool-settings-and-hooks
+  score: 🟡
+  words: One hook
+  sources:
+  - url: https://github.com/obra/superpowers
+    read: 2026-12-23
+    vendor: true
+- contender: ruflo
+  criterion: ai-tool-settings-and-hooks
+  score: ✅
+  words: Claude Code settings; keeps others' since v3.84
+  sources:
+  - url: https://github.com/ruvnet/ruflo/blob/main/README.md
+    read: 2026-12-23
+    vendor: true
+- contender: task-master
+  criterion: ai-tool-settings-and-hooks
+  score: 🟡
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/eyaltoledano/claude-task-master/blob/main/docs/configuration.md
+    read: 2026-12-23
+    vendor: true
+- contender: claude-code
+  criterion: ai-tool-settings-and-hooks
+  score: ✅
+  words: Mechanism
+  sources:
+  - url: https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md
+    read: 2026-12-23
+    vendor: true
+- contender: bmad
+  criterion: review
+  score: ✅
+  words: Rewritten with effort levels and `review_model` (7.3)
+  sources:
+  - url: https://github.com/bmad-code-org/BMAD-METHOD/releases/tag/v7.3.0
+    read: 2026-12-23
+    vendor: true
+- contender: spec-kit
+  criterion: review
+  score: 🟡
+  words: '`analyze`'
+  sources:
+  - url: https://github.com/github/spec-kit/blob/main/docs/workflows/overview.md
+    read: 2026-12-23
+    vendor: true
+- contender: openspec
+  criterion: review
+  score: 🟡
+  words: '`verify`'
+  sources:
+  - url: https://github.com/Fission-AI/OpenSpec/releases/tag/v2.4.2
+    read: 2026-12-23
+    vendor: true
+- contender: gsd-core
+  criterion: review
+  score: ✅
+  words: Verifier
+  sources:
+  - url: https://github.com/open-gsd/gsd-core/releases/tag/v1.25.0
+    read: 2026-12-23
+    vendor: true
+- contender: kiro
+  criterion: review
+  score: ✅
+  words: Reviewer, timing configurable
+  sources:
+  - url: https://kiro.dev/changelog/
+    read: 2026-12-23
+    vendor: true
+- contender: superpowers
+  criterion: review
+  score: ✅
+  words: Fix loop, five rounds at most
+  sources:
+  - url: https://github.com/obra/superpowers
+    read: 2026-12-23
+    vendor: true
+- contender: ruflo
+  criterion: review
+  score: 🟡
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/ruvnet/ruflo/blob/main/README.md
+    read: 2026-12-23
+    vendor: true
+- contender: task-master
+  criterion: review
+  score: ❌
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/eyaltoledano/claude-task-master/blob/main/docs/configuration.md
+    read: 2026-12-23
+    vendor: true
+- contender: claude-code
+  criterion: review
+  score: ✅
+  words: '`/code-review`, Code Review'
+  sources:
+  - url: https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md
+    read: 2026-12-23
+    vendor: true
+- contender: bmad
+  criterion: git-workflow-and-pull-requests
+  score: 🟡
+  words: Local commits; refuses `main` without consent
+  sources:
+  - url: https://github.com/bmad-code-org/BMAD-METHOD/releases/tag/v7.3.0
+    read: 2026-12-23
+    vendor: true
+- contender: spec-kit
+  criterion: git-workflow-and-pull-requests
+  score: 🔌
+  words: Git extension
+  sources:
+  - url: https://github.com/github/spec-kit/blob/main/docs/workflows/overview.md
+    read: 2026-12-23
+    vendor: true
+- contender: openspec
+  criterion: git-workflow-and-pull-requests
+  score: ❌
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/Fission-AI/OpenSpec/releases/tag/v2.4.2
+    read: 2026-12-23
+    vendor: true
+- contender: gsd-core
+  criterion: git-workflow-and-pull-requests
+  score: ✅
+  words: Atomic commits, `/gsd-ship` with `gh`
+  sources:
+  - url: https://github.com/open-gsd/gsd-core/releases/tag/v1.25.0
+    read: 2026-12-23
+    vendor: true
+- contender: kiro
+  criterion: git-workflow-and-pull-requests
+  score: 🟡
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://kiro.dev/changelog/
+    read: 2026-12-23
+    vendor: true
+- contender: superpowers
+  criterion: git-workflow-and-pull-requests
+  score: 🟡
+  words: Branches off `main` (7.1)
+  sources:
+  - url: https://github.com/obra/superpowers
+    read: 2026-12-23
+    vendor: true
+- contender: ruflo
+  criterion: git-workflow-and-pull-requests
+  score: ❌
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/ruvnet/ruflo/blob/main/README.md
+    read: 2026-12-23
+    vendor: true
+- contender: task-master
+  criterion: git-workflow-and-pull-requests
+  score: ❌
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/eyaltoledano/claude-task-master/blob/main/docs/configuration.md
+    read: 2026-12-23
+    vendor: true
+- contender: claude-code
+  criterion: git-workflow-and-pull-requests
+  score: 🟡
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md
+    read: 2026-12-23
+    vendor: true
+- contender: bmad
+  criterion: pm-and-board
+  score: 🟡
+  words: Mappings for Jira, Linear, GitHub Issues, Notion, Trello
+  sources:
+  - url: https://github.com/bmad-code-org/BMAD-METHOD/releases/tag/v7.3.0
+    read: 2026-12-23
+    vendor: true
+- contender: spec-kit
+  criterion: pm-and-board
+  score: 🔌
+  words: Jira, GitHub Issues
+  sources:
+  - url: https://github.com/github/spec-kit/blob/main/docs/workflows/overview.md
+    read: 2026-12-23
+    vendor: true
+- contender: openspec
+  criterion: pm-and-board
+  score: ❌
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/Fission-AI/OpenSpec/releases/tag/v2.4.2
+    read: 2026-12-23
+    vendor: true
+- contender: gsd-core
+  criterion: pm-and-board
+  score: ❔
+  words: Unknown in the sources read on 2026-12-23.
+  sources:
+  - url: https://github.com/open-gsd/gsd-core/releases/tag/v1.25.0
+    read: 2026-12-23
+    vendor: true
+- contender: kiro
+  criterion: pm-and-board
+  score: 🟡
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://kiro.dev/changelog/
+    read: 2026-12-23
+    vendor: true
+- contender: superpowers
+  criterion: pm-and-board
+  score: ❌
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/obra/superpowers
+    read: 2026-12-23
+    vendor: true
+- contender: ruflo
+  criterion: pm-and-board
+  score: ❌
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/ruvnet/ruflo/blob/main/README.md
+    read: 2026-12-23
+    vendor: true
+- contender: task-master
+  criterion: pm-and-board
+  score: 🟡
+  words: Paid cloud
+  sources:
+  - url: https://github.com/eyaltoledano/claude-task-master/blob/main/docs/configuration.md
+    read: 2026-12-23
+    vendor: true
+- contender: claude-code
+  criterion: pm-and-board
+  score: 🔌
+  words: MCP
+  sources:
+  - url: https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md
+    read: 2026-12-23
+    vendor: true
+- contender: bmad
+  criterion: several-people
+  score: ✅
+  words: Team and personal customisation, workspace layer
+  sources:
+  - url: https://github.com/bmad-code-org/BMAD-METHOD/releases/tag/v7.3.0
+    read: 2026-12-23
+    vendor: true
+- contender: spec-kit
+  criterion: several-people
+  score: 🟡
+  words: Shared `.specify/`, bundles
+  sources:
+  - url: https://github.com/github/spec-kit/blob/main/docs/workflows/overview.md
+    read: 2026-12-23
+    vendor: true
+- contender: openspec
+  criterion: several-people
+  score: 🟡
+  words: Stores (beta)
+  sources:
+  - url: https://github.com/Fission-AI/OpenSpec/releases/tag/v2.4.2
+    read: 2026-12-23
+    vendor: true
+- contender: gsd-core
+  criterion: several-people
+  score: 🟡
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/open-gsd/gsd-core/releases/tag/v1.25.0
+    read: 2026-12-23
+    vendor: true
+- contender: kiro
+  criterion: several-people
+  score: ✅
+  words: Organisation sign-in
+  sources:
+  - url: https://kiro.dev/changelog/
+    read: 2026-12-23
+    vendor: true
+- contender: superpowers
+  criterion: several-people
+  score: ❌
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/obra/superpowers
+    read: 2026-12-23
+    vendor: true
+- contender: ruflo
+  criterion: several-people
+  score: ❔
+  words: Unknown in the sources read on 2026-12-23.
+  sources:
+  - url: https://github.com/ruvnet/ruflo/blob/main/README.md
+    read: 2026-12-23
+    vendor: true
+- contender: task-master
+  criterion: several-people
+  score: 🟡
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/eyaltoledano/claude-task-master/blob/main/docs/configuration.md
+    read: 2026-12-23
+    vendor: true
+- contender: claude-code
+  criterion: several-people
+  score: 🟡
+  words: Managed settings
+  sources:
+  - url: https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md
+    read: 2026-12-23
+    vendor: true
+- contender: bmad
+  criterion: black-box-qa
+  score: 🔌
+  words: TEA; `bmad-qa-generate-e2e-tests` retired (7.3)
+  sources:
+  - url: https://github.com/bmad-code-org/BMAD-METHOD/releases/tag/v7.3.0
+    read: 2026-12-23
+    vendor: true
+- contender: spec-kit
+  criterion: black-box-qa
+  score: 🔌
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/github/spec-kit/blob/main/docs/workflows/overview.md
+    read: 2026-12-23
+    vendor: true
+- contender: openspec
+  criterion: black-box-qa
+  score: ❌
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/Fission-AI/OpenSpec/releases/tag/v2.4.2
+    read: 2026-12-23
+    vendor: true
+- contender: gsd-core
+  criterion: black-box-qa
+  score: 🟡
+  words: UAT
+  sources:
+  - url: https://github.com/open-gsd/gsd-core/releases/tag/v1.25.0
+    read: 2026-12-23
+    vendor: true
+- contender: kiro
+  criterion: black-box-qa
+  score: 🟡
+  words: Property tests
+  sources:
+  - url: https://kiro.dev/changelog/
+    read: 2026-12-23
+    vendor: true
+- contender: superpowers
+  criterion: black-box-qa
+  score: ❌
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/obra/superpowers
+    read: 2026-12-23
+    vendor: true
+- contender: ruflo
+  criterion: black-box-qa
+  score: 🔌
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/ruvnet/ruflo/blob/main/README.md
+    read: 2026-12-23
+    vendor: true
+- contender: task-master
+  criterion: black-box-qa
+  score: ❌
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/eyaltoledano/claude-task-master/blob/main/docs/configuration.md
+    read: 2026-12-23
+    vendor: true
+- contender: claude-code
+  criterion: black-box-qa
+  score: ❌
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md
+    read: 2026-12-23
+    vendor: true
+- contender: bmad
+  criterion: ui-mock-ups-and-screenshots
+  score: 🟡
+  words: UX agent
+  sources:
+  - url: https://github.com/bmad-code-org/BMAD-METHOD/releases/tag/v7.3.0
+    read: 2026-12-23
+    vendor: true
+- contender: spec-kit
+  criterion: ui-mock-ups-and-screenshots
+  score: 🔌
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/github/spec-kit/blob/main/docs/workflows/overview.md
+    read: 2026-12-23
+    vendor: true
+- contender: openspec
+  criterion: ui-mock-ups-and-screenshots
+  score: ❌
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/Fission-AI/OpenSpec/releases/tag/v2.4.2
+    read: 2026-12-23
+    vendor: true
+- contender: gsd-core
+  criterion: ui-mock-ups-and-screenshots
+  score: ✅
+  words: UI contract, Playwright or Chrome MCP
+  sources:
+  - url: https://github.com/open-gsd/gsd-core/releases/tag/v1.25.0
+    read: 2026-12-23
+    vendor: true
+- contender: kiro
+  criterion: ui-mock-ups-and-screenshots
+  score: ❔
+  words: Unknown in the sources read on 2026-12-23.
+  sources:
+  - url: https://kiro.dev/changelog/
+    read: 2026-12-23
+    vendor: true
+- contender: superpowers
+  criterion: ui-mock-ups-and-screenshots
+  score: 🟡
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/obra/superpowers
+    read: 2026-12-23
+    vendor: true
+- contender: ruflo
+  criterion: ui-mock-ups-and-screenshots
+  score: 🔌
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/ruvnet/ruflo/blob/main/README.md
+    read: 2026-12-23
+    vendor: true
+- contender: task-master
+  criterion: ui-mock-ups-and-screenshots
+  score: ❌
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/eyaltoledano/claude-task-master/blob/main/docs/configuration.md
+    read: 2026-12-23
+    vendor: true
+- contender: claude-code
+  criterion: ui-mock-ups-and-screenshots
+  score: ❌
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md
+    read: 2026-12-23
+    vendor: true
+- contender: bmad
+  criterion: upgrades-and-overrides
+  score: ✅
+  words: Sparse overrides survive; setup moves them on renames
+  sources:
+  - url: https://github.com/bmad-code-org/BMAD-METHOD/releases/tag/v7.3.0
+    read: 2026-12-23
+    vendor: true
+- contender: spec-kit
+  criterion: upgrades-and-overrides
+  score: ✅
+  words: Refresh only untouched files, block on edits
+  sources:
+  - url: https://github.com/github/spec-kit/blob/main/docs/workflows/overview.md
+    read: 2026-12-23
+    vendor: true
+- contender: openspec
+  criterion: upgrades-and-overrides
+  score: 🟡
+  words: Asks before replacing edits (2.4.1)
+  sources:
+  - url: https://github.com/Fission-AI/OpenSpec/releases/tag/v2.4.2
+    read: 2026-12-23
+    vendor: true
+- contender: gsd-core
+  criterion: upgrades-and-overrides
+  score: ✅
+  words: Local patches reapplied interactively
+  sources:
+  - url: https://github.com/open-gsd/gsd-core/releases/tag/v1.25.0
+    read: 2026-12-23
+    vendor: true
+- contender: kiro
+  criterion: upgrades-and-overrides
+  score: ✅
+  words: Auto-update
+  sources:
+  - url: https://kiro.dev/changelog/
+    read: 2026-12-23
+    vendor: true
+- contender: superpowers
+  criterion: upgrades-and-overrides
+  score: ✅
+  words: Plugin updates
+  sources:
+  - url: https://github.com/obra/superpowers
+    read: 2026-12-23
+    vendor: true
+- contender: ruflo
+  criterion: upgrades-and-overrides
+  score: 🟡
+  words: Install manifest (v3.84)
+  sources:
+  - url: https://github.com/ruvnet/ruflo/blob/main/README.md
+    read: 2026-12-23
+    vendor: true
+- contender: task-master
+  criterion: upgrades-and-overrides
+  score: 🟡
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/eyaltoledano/claude-task-master/blob/main/docs/configuration.md
+    read: 2026-12-23
+    vendor: true
+- contender: claude-code
+  criterion: upgrades-and-overrides
+  score: ✅
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md
+    read: 2026-12-23
+    vendor: true
+- contender: bmad
+  criterion: progress-and-cost-observability
+  score: 🟡
+  words: Through `bmad-eval` and Loop
+  sources:
+  - url: https://github.com/bmad-code-org/BMAD-METHOD/releases/tag/v7.3.0
+    read: 2026-12-23
+    vendor: true
+- contender: spec-kit
+  criterion: progress-and-cost-observability
+  score: 🔌
+  words: Community
+  sources:
+  - url: https://github.com/github/spec-kit/blob/main/docs/workflows/overview.md
+    read: 2026-12-23
+    vendor: true
+- contender: openspec
+  criterion: progress-and-cost-observability
+  score: ❌
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/Fission-AI/OpenSpec/releases/tag/v2.4.2
+    read: 2026-12-23
+    vendor: true
+- contender: gsd-core
+  criterion: progress-and-cost-observability
+  score: 🟡
+  words: Session report with an estimate
+  sources:
+  - url: https://github.com/open-gsd/gsd-core/releases/tag/v1.25.0
+    read: 2026-12-23
+    vendor: true
+- contender: kiro
+  criterion: progress-and-cost-observability
+  score: 🟡
+  words: Credits, no tokens
+  sources:
+  - url: https://kiro.dev/changelog/
+    read: 2026-12-23
+    vendor: true
+- contender: superpowers
+  criterion: progress-and-cost-observability
+  score: 🟡
+  words: Maintainer tool
+  sources:
+  - url: https://github.com/obra/superpowers
+    read: 2026-12-23
+    vendor: true
+- contender: ruflo
+  criterion: progress-and-cost-observability
+  score: ✅
+  words: Cost tracker
+  sources:
+  - url: https://github.com/ruvnet/ruflo/blob/main/README.md
+    read: 2026-12-23
+    vendor: true
+- contender: task-master
+  criterion: progress-and-cost-observability
+  score: 🟡
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/eyaltoledano/claude-task-master/blob/main/docs/configuration.md
+    read: 2026-12-23
+    vendor: true
+- contender: claude-code
+  criterion: progress-and-cost-observability
+  score: ✅
+  words: '`/usage`, OTel cost per request'
+  sources:
+  - url: https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md
+    read: 2026-12-23
+    vendor: true
+- contender: bmad
+  criterion: documentation
+  score: ✅
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/bmad-code-org/BMAD-METHOD/releases/tag/v7.3.0
+    read: 2026-12-23
+    vendor: true
+- contender: spec-kit
+  criterion: documentation
+  score: ✅
+  words: Cheat sheet, environment reference
+  sources:
+  - url: https://github.com/github/spec-kit/blob/main/docs/workflows/overview.md
+    read: 2026-12-23
+    vendor: true
+- contender: openspec
+  criterion: documentation
+  score: 🟡
+  words: Several docs-lab pages are skeletons
+  sources:
+  - url: https://github.com/Fission-AI/OpenSpec/releases/tag/v2.4.2
+    read: 2026-12-23
+    vendor: true
+- contender: gsd-core
+  criterion: documentation
+  score: ✅
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/open-gsd/gsd-core/releases/tag/v1.25.0
+    read: 2026-12-23
+    vendor: true
+- contender: kiro
+  criterion: documentation
+  score: ✅
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://kiro.dev/changelog/
+    read: 2026-12-23
+    vendor: true
+- contender: superpowers
+  criterion: documentation
+  score: 🟡
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/obra/superpowers
+    read: 2026-12-23
+    vendor: true
+- contender: ruflo
+  criterion: documentation
+  score: 🟡
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/ruvnet/ruflo/blob/main/README.md
+    read: 2026-12-23
+    vendor: true
+- contender: task-master
+  criterion: documentation
+  score: ✅
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://github.com/eyaltoledano/claude-task-master/blob/main/docs/configuration.md
+    read: 2026-12-23
+    vendor: true
+- contender: claude-code
+  criterion: documentation
+  score: ✅
+  words: The benchmark of 2026-12-23 gives this score with no note.
+  sources:
+  - url: https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md
+    read: 2026-12-23
+    vendor: true
+- contender: bmad
+  criterion: learning-curve-and-process-weight
+  score: ✅
+  words: Effort levels, routing by blast radius
+  sources:
+  - url: https://github.com/bmad-code-org/BMAD-METHOD/releases/tag/v7.3.0
+    read: 2026-12-23
+    vendor: true
+- contender: spec-kit
+  criterion: learning-curve-and-process-weight
+  score: ➖
+  words: Medium; `lean` preset
+  sources:
+  - url: https://github.com/github/spec-kit/blob/main/docs/workflows/overview.md
+    read: 2026-12-23
+    vendor: true
+- contender: openspec
+  criterion: learning-curve-and-process-weight
+  score: ✅
+  words: Light; `propose` or `ff`
+  sources:
+  - url: https://github.com/Fission-AI/OpenSpec/releases/tag/v2.4.2
+    read: 2026-12-23
+    vendor: true
+- contender: gsd-core
+  criterion: learning-curve-and-process-weight
+  score: ➖
+  words: Heavy surface; `/gsd-quick`
+  sources:
+  - url: https://github.com/open-gsd/gsd-core/releases/tag/v1.25.0
+    read: 2026-12-23
+    vendor: true
+- contender: kiro
+  criterion: learning-curve-and-process-weight
+  score: ➖
+  words: Medium; Quick Spec
+  sources:
+  - url: https://kiro.dev/changelog/
+    read: 2026-12-23
+    vendor: true
+- contender: superpowers
+  criterion: learning-curve-and-process-weight
+  score: ✅
+  words: Light; short path (7.1)
+  sources:
+  - url: https://github.com/obra/superpowers
+    read: 2026-12-23
+    vendor: true
+- contender: ruflo
+  criterion: learning-curve-and-process-weight
+  score: ➖
+  words: Heavy
+  sources:
+  - url: https://github.com/ruvnet/ruflo/blob/main/README.md
+    read: 2026-12-23
+    vendor: true
+- contender: task-master
+  criterion: learning-curve-and-process-weight
+  score: ✅
+  words: Light
+  sources:
+  - url: https://github.com/eyaltoledano/claude-task-master/blob/main/docs/configuration.md
+    read: 2026-12-23
+    vendor: true
+- contender: claude-code
+  criterion: learning-curve-and-process-weight
+  score: ✅
+  words: None added
+  sources:
+  - url: https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md
+    read: 2026-12-23
+    vendor: true
+- contender: bmad
+  criterion: lock-in
+  score: ➖
+  words: Low
+  sources:
+  - url: https://github.com/bmad-code-org/BMAD-METHOD/releases/tag/v7.3.0
+    read: 2026-12-23
+    vendor: true
+- contender: spec-kit
+  criterion: lock-in
+  score: ➖
+  words: Low
+  sources:
+  - url: https://github.com/github/spec-kit/blob/main/docs/workflows/overview.md
+    read: 2026-12-23
+    vendor: true
+- contender: openspec
+  criterion: lock-in
+  score: ➖
+  words: Low
+  sources:
+  - url: https://github.com/Fission-AI/OpenSpec/releases/tag/v2.4.2
+    read: 2026-12-23
+    vendor: true
+- contender: gsd-core
+  criterion: lock-in
+  score: ➖
+  words: Low
+  sources:
+  - url: https://github.com/open-gsd/gsd-core/releases/tag/v1.25.0
+    read: 2026-12-23
+    vendor: true
+- contender: kiro
+  criterion: lock-in
+  score: ➖
+  words: Medium to high
+  sources:
+  - url: https://kiro.dev/changelog/
+    read: 2026-12-23
+    vendor: true
+- contender: superpowers
+  criterion: lock-in
+  score: ➖
+  words: Very low
+  sources:
+  - url: https://github.com/obra/superpowers
+    read: 2026-12-23
+    vendor: true
+- contender: ruflo
+  criterion: lock-in
+  score: ➖
+  words: Medium; `eject` exists
+  sources:
+  - url: https://github.com/ruvnet/ruflo/blob/main/README.md
+    read: 2026-12-23
+    vendor: true
+- contender: task-master
+  criterion: lock-in
+  score: ➖
+  words: Low to medium
+  sources:
+  - url: https://github.com/eyaltoledano/claude-task-master/blob/main/docs/configuration.md
+    read: 2026-12-23
+    vendor: true
+- contender: claude-code
+  criterion: lock-in
+  score: ➖
+  words: The vendor
+  sources:
+  - url: https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md
+    read: 2026-12-23
+    vendor: true
+- contender: bmad
+  criterion: finding-and-resolving-ambiguity
+  score: 🟡
+  words: Prompts.
+  sources: &id002
+  - url: https://github.com/bmad-code-org/BMAD-METHOD/releases/tag/v7.3.0
+    read: 2026-12-23
+    vendor: true
+- contender: bmad
+  criterion: wording-and-vocabulary
+  score: 🟡
+  words: Prompt-only or partial.
+  sources: *id002
+- contender: bmad
+  criterion: modelling-complex-business-logic
+  score: 🟡
+  words: EARS (read in v7.2).
+  sources: *id002
+- contender: bmad
+  criterion: scale-of-the-specification-corpus
+  score: ✅
+  words: Sharding.
+  sources: *id002
+- contender: bmad
+  criterion: traceability-and-change
+  score: ✅
+  words: '`covers`, drift, trace to review (read in v7.2).'
+  sources: *id002
+- contender: spec-kit
+  criterion: finding-and-resolving-ambiguity
+  score: ✅
+  words: Markers, `clarify`, `analyze` (prompts).
+  sources: &id003
+  - url: https://github.com/github/spec-kit/blob/main/docs/workflows/overview.md
+    read: 2026-12-23
+    vendor: true
+- contender: spec-kit
+  criterion: wording-and-vocabulary
+  score: ✅
+  words: Native or deterministic, documented.
+  sources: *id003
+- contender: spec-kit
+  criterion: modelling-complex-business-logic
+  score: 🟡
+  words: Prompt-only or partial.
+  sources: *id003
+- contender: spec-kit
+  criterion: scale-of-the-specification-corpus
+  score: 🟡
+  words: One feature.
+  sources: *id003
+- contender: spec-kit
+  criterion: traceability-and-change
+  score: 🟡
+  words: Prompt-only or partial.
+  sources: *id003
+- contender: openspec
+  criterion: finding-and-resolving-ambiguity
+  score: 🟡
+  words: Prompt-only or partial.
+  sources: &id004
+  - url: https://github.com/Fission-AI/OpenSpec/releases/tag/v2.4.2
+    read: 2026-12-23
+    vendor: true
+- contender: openspec
+  criterion: wording-and-vocabulary
+  score: ✅
+  words: Native or deterministic, documented.
+  sources: *id004
+- contender: openspec
+  criterion: modelling-complex-business-logic
+  score: 🟡
+  words: Prompt-only or partial.
+  sources: *id004
+- contender: openspec
+  criterion: scale-of-the-specification-corpus
+  score: ✅
+  words: Native or deterministic, documented.
+  sources: *id004
+- contender: openspec
+  criterion: traceability-and-change
+  score: ✅
+  words: Deltas.
+  sources: *id004
+- contender: gsd-core
+  criterion: finding-and-resolving-ambiguity
+  score: ✅
+  words: Ambiguity gate.
+  sources: &id005
+  - url: https://github.com/open-gsd/gsd-core/releases/tag/v1.25.0
+    read: 2026-12-23
+    vendor: true
+- contender: gsd-core
+  criterion: wording-and-vocabulary
+  score: 🟡
+  words: Prompt-only or partial.
+  sources: *id005
+- contender: gsd-core
+  criterion: modelling-complex-business-logic
+  score: ✅
+  words: Probes.
+  sources: *id005
+- contender: gsd-core
+  criterion: scale-of-the-specification-corpus
+  score: 🟡
+  words: Prompt-only or partial.
+  sources: *id005
+- contender: gsd-core
+  criterion: traceability-and-change
+  score: ✅
+  words: Coverage gate.
+  sources: *id005
+- contender: kiro
+  criterion: finding-and-resolving-ambiguity
+  score: ✅
+  words: Solver.
+  sources: &id006
+  - url: https://kiro.dev/changelog/
+    read: 2026-12-23
+    vendor: true
+- contender: kiro
+  criterion: wording-and-vocabulary
+  score: ✅
+  words: EARS.
+  sources: *id006
+- contender: kiro
+  criterion: modelling-complex-business-logic
+  score: ✅
+  words: Native or deterministic, documented.
+  sources: *id006
+- contender: kiro
+  criterion: scale-of-the-specification-corpus
+  score: 🟡
+  words: One feature.
+  sources: *id006
+- contender: kiro
+  criterion: traceability-and-change
+  score: 🟡
+  words: Prompt-only or partial.
+  sources: *id006
+- contender: superpowers
+  criterion: finding-and-resolving-ambiguity
+  score: 🟡
+  words: Prompt-only or partial.
+  sources: &id007
+  - url: https://github.com/obra/superpowers
+    read: 2026-12-23
+    vendor: true
+- contender: superpowers
+  criterion: wording-and-vocabulary
+  score: ❌
+  words: None.
+  sources: *id007
+- contender: superpowers
+  criterion: modelling-complex-business-logic
+  score: 🟡
+  words: TDD.
+  sources: *id007
+- contender: superpowers
+  criterion: scale-of-the-specification-corpus
+  score: ❌
+  words: None.
+  sources: *id007
+- contender: superpowers
+  criterion: traceability-and-change
+  score: ❌
+  words: None.
+  sources: *id007
+- contender: ruflo
+  criterion: finding-and-resolving-ambiguity
+  score: ❌
+  words: None.
+  sources: &id008
+  - url: https://github.com/ruvnet/ruflo/blob/main/README.md
+    read: 2026-12-23
+    vendor: true
+- contender: ruflo
+  criterion: wording-and-vocabulary
+  score: ❌
+  words: None.
+  sources: *id008
+- contender: ruflo
+  criterion: modelling-complex-business-logic
+  score: 🔌
+  words: Through an extension or plugin.
+  sources: *id008
+- contender: ruflo
+  criterion: scale-of-the-specification-corpus
+  score: 🟡
+  words: Prompt-only or partial.
+  sources: *id008
+- contender: ruflo
+  criterion: traceability-and-change
+  score: ❌
+  words: None.
+  sources: *id008
+- contender: task-master
+  criterion: finding-and-resolving-ambiguity
+  score: ❌
+  words: None.
+  sources: &id009
+  - url: https://github.com/eyaltoledano/claude-task-master/blob/main/docs/configuration.md
+    read: 2026-12-23
+    vendor: true
+- contender: task-master
+  criterion: wording-and-vocabulary
+  score: 🟡
+  words: Prompt-only or partial.
+  sources: *id009
+- contender: task-master
+  criterion: modelling-complex-business-logic
+  score: ❌
+  words: None.
+  sources: *id009
+- contender: task-master
+  criterion: scale-of-the-specification-corpus
+  score: 🟡
+  words: Prompt-only or partial.
+  sources: *id009
+- contender: task-master
+  criterion: traceability-and-change
+  score: 🟡
+  words: Prompt-only or partial.
+  sources: *id009
+- contender: claude-code
+  criterion: finding-and-resolving-ambiguity
+  score: 🟡
+  words: Prompt-only or partial.
+  sources: &id010
+  - url: https://raw.githubusercontent.com/anthropics/claude-code/main/CHANGELOG.md
+    read: 2026-12-23
+    vendor: true
+- contender: claude-code
+  criterion: wording-and-vocabulary
+  score: ❌
+  words: None.
+  sources: *id010
+- contender: claude-code
+  criterion: modelling-complex-business-logic
+  score: ❌
+  words: None.
+  sources: *id010
+- contender: claude-code
+  criterion: scale-of-the-specification-corpus
+  score: 🟡
+  words: Prompt-only or partial.
+  sources: *id010
+- contender: claude-code
+  criterion: traceability-and-change
+  score: ❌
+  words: None.
+  sources: *id010
+coming-next:
+- title: The engine runs a real ticket of SimpleERP end to end, timed against the bootstrap harness
+  ticket: T10.05
+- title: SimpleERP's harness replaced by the engine, with its redundant code removed
+  ticket: T10.03
+profiles:
+- contender: bmad
+  what: A method of Agent Skills with persona agents, a ticket tree, modules and layered TOML customisation, for planning and building software. Version v7.3.0.
+  strengths:
+  - 'Layered customisation today: a team writes sparse overrides in its custom folder, a person keeps a gitignored file, and a workspace layer sits above the project.'
+  - 'Skill evaluation built in: bmad-eval has six modes, from a baseline against the bare model to a matrix, with blind A/B tests and a judge from another model family.'
+  - A retrospective, bmad-retrospective, mines session logs and proposes rule and check changes for the person to approve.
+  - Discovery by sharding, and about 170 contributors; modules are Git repositories pinned by tag.
+  gaps:
+  - An override cannot delete a base item, and the merge rules work by type, so a conflict is not put to the person.
+  - Its rules.toml is read by the agent, not enforced by a check that runs without one.
+  - Modules are pinned by tag, not signed.
+  choose-when: A team wants a full SDLC method with discovery, persona agents and layered customisation, on a platform that runs Agent Skills.
+  sources: *id011
+- contender: spec-kit
+  what: A Python CLI, specify, with integrations for 43 tools and one community integration, plus extensions, presets, overlays and a workflow engine for spec-driven development. Version v1.5.1.
+  strengths:
+  - 'The widest reach of the field: 44 integrations in its catalogue.'
+  - 'The largest community read: 219 community extensions, 45 presets and 5 workflows, which its catalogue says are not security endorsements.'
+  - Overlays change a workflow step by name, with no copy, and each step can name its integration, its model and its reasoning effort.
+  - A lean preset trims the method for a lighter run.
+  gaps:
+  - No evaluation of its method was found, and no lessons from past runs.
+  - On a conflict, its documentation tells the person to merge their changes back manually.
+  - Its steps name exact model IDs, which age with each model release.
+  choose-when: A team wants the most AI tools supported, and the largest set of community extensions and presets.
+  sources: *id012
+- contender: openspec
+  what: A Node CLI and skills in which living specifications change through deltas, with schemas, profiles and presets. Version 2.4.2.
+  strengths:
+  - Light and quick to learn, with update --dry-run --json to show changes before they land.
+  - In 2.4.2 the Explore skill was cut from about 3,300 words to 1,400, which is a removal of guidance the agents no longer need.
+  - Presets from a Git repository pinned by SHA bring a schema, context, rules and actions, and schema which says which file wins.
+  - A large community, and an entry in the Thoughtworks Technology Radar in trial.
+  gaps:
+  - The skill prompts cannot be customised; the project says 'No good answer yet'.
+  - A schema fork stops receiving improvements.
+  - No model setting, and no cost report, lessons or evaluation were found.
+  - Telemetry is on by default, with an opt-out.
+  choose-when: A team wants living specifications that change through deltas, with a quick start and little process.
+  sources: *id013
+- contender: gsd-core
+  what: Commands, agents, skills and a gsd-tools CLI for a discuss, plan, execute, verify and ship loop across many runtimes. Version v1.25.0.
+  strengths:
+  - 'Runs a plan on another vendor''s command line and on local models today: reviewer lanes on Claude, Codex, OpenCode, Cursor, Kimi, Antigravity, Ollama, LM Studio and llama.cpp.'
+  - An interactive reapply shows each local edit beside the new text on upgrade, rather than leaving a merge marker.
+  - 'About 1,301 deterministic tests, and a CI budget on the size of its agent files: growth needs an acknowledgement.'
+  - Global learnings per phase, off by default, injected into the planner.
+  gaps:
+  - No LLM evaluation was found.
+  - Capabilities can only add, and first-party always wins, so a team cannot drop a shipped control.
+  - Its learnings are written by a person per phase, not taken from every session.
+  choose-when: A team wants several vendors' agents in one run today, with a deterministic test suite behind the tool.
+  sources: *id014
+- contender: kiro
+  what: A spec-driven IDE, CLI and web service with steering, hooks, powers, custom agents, workflows and memories. IDE 1.7.76, CLI 3.13.0.
+  strengths:
+  - An organisation pushes steering by MDM and managed-settings.json, with the order deny, then ask, then allow, a sandbox policy and model and MCP allow lists.
+  - Memories are kept apart from rules, which keeps the two separate; they are off by default.
+  - Custom agents with their own model and tools, workflow recipes overridden by name, and powers.
+  gaps:
+  - Proprietary and credit-priced.
+  - No evaluation was found in its documentation.
+  - Two of its documentation pages disagree on the precedence of steering.
+  choose-when: A team wants a spec-driven IDE with managed policy pushed through MDM, and does not need a method that moves between tools.
+  sources: *id015
+- contender: superpowers
+  what: Fifteen composable skills for coding agents, from brainstorming and planning to test-driven development, subagent execution, review and finishing. Version v7.1.0.
+  strengths:
+  - 'The best published record of removing scaffolding: versions 5.1.0, 6.1.0 and 6.4.2 removed guidance that modern agents already follow.'
+  - 'Skill changes are evaluated: the contributing rule says ''Skill Changes Require Evaluation'', and the project publishes the results.'
+  - A short path for small fixes, and reach to about fifteen harnesses.
+  - Version 7.1 measured a regression, committed to main without permission in 21 of 21 runs, and fixed it.
+  gaps:
+  - 'There is no configuration: a user adds skills beside the shipped ones, and editing a shipped skill is a fork.'
+  - Model choice is prose, such as 'the least powerful model that can handle each role'.
+  - Its gates are its skills' own text, so no deterministic gate runs before a change is merged.
+  choose-when: A solo developer or a small team wants a set of practices for coding agents, with a short path for small fixes.
+  sources: *id016
+- contender: ruflo
+  what: An agent meta-harness of swarms, memory, MCP, plugins, a three-tier model router, provider failover and a cost tracker. Version v3.88.1.
+  strengths:
+  - Provider failover and adaptive routing today, with Thompson sampling in its router.
+  - Plugins with an install manifest that carries hashes and removes only unchanged files; in v3.84 it removes its own MCP and settings entries too.
+  - SLSA provenance on its releases, and Ed25519 signatures.
+  - An opt-in scan of MCP output for prompt injection, from v3.83.
+  gaps:
+  - Its user guide suggests --dangerously-skip-permissions 'for faster setup'.
+  - Its policy failed open until v3.82.1.
+  - Its MetaHarness readiness score and ReasoningBank are vendor claims.
+  choose-when: A team wants swarms, memory and failover across providers in one meta-harness, more than a fixed method.
+  sources: *id017
+- contender: task-master
+  what: An MCP server and CLI that parses a PRD into a dependency-aware task list, with a provider and a model for each role. Version 0.43.1.
+  strengths:
+  - 'A provider and model per role today: main, research and fallback.'
+  - Prompts are bundled, so a PRD becomes a task list with little setup.
+  gaps:
+  - No learning from past work and no self-improvement were found.
+  - Its licence is MIT with the Commons Clause, which limits commercial resale.
+  - No release since 2026-03-31.
+  choose-when: A team wants a PRD turned into tasks quickly, with a different model for each role.
+  sources: *id018
+- contender: claude-code
+  what: Anthropic's agentic coding tool for the terminal, with settings, CLAUDE.md, rules, skills, subagents, hooks, workflows, MCP and plugins at managed, project and user scope. Version 2.1.357.
+  strengths:
+  - Locks on managed settings, among them requiredMinimumVersion, lockedEffortLevel and strictKnownMarketplaces.
+  - 'Evaluations built in: claude plugin eval runs against a baseline without the plugin and can gate CI, and /eval-builder (beta) tests a review change on past pull requests.'
+  - 35 hook events and OpenTelemetry cost per plugin and skill.
+  - The vendor reports that its own team removed over 80 per cent of its system prompt with no measurable loss.
+  gaps:
+  - It runs Claude models only.
+  - AGENTS.md is read only when there is no CLAUDE.md.
+  - A method across several AI tools is left to the team to build on top.
+  choose-when: A team on Claude models wants the platform's full depth, with managed settings and built evaluations.
+  sources: *id019
+- contender: codex
+  what: OpenAI's coding agent, with AGENTS.md, skills, custom agents, hooks, plugins, enterprise requirements, memories and several model providers. CLI 0.180.0.
+  strengths:
+  - Local models and custom providers today, among them Ollama, LM Studio, Bedrock, GCP and custom endpoints.
+  - Enterprise requirements that users cannot override, and managed hooks.
+  - Agent Plugins and workspace marketplaces pinned to a commit.
+  gaps:
+  - 'Hooks fail open: a hook error does not block the run.'
+  - No eval command; the vendor publishes a recipe on codex exec --json instead.
+  - No workflow files, so a deterministic workflow has to be written on top of it.
+  choose-when: A team on OpenAI models, or one that runs local models, wants enterprise requirements on the platform itself.
+  sources: *id020
+- contender: github-copilot
+  what: GitHub's AI coding agent, with instructions, custom agents, skills, plugins, marketplaces, organisation policies and third-party agents from Claude and Codex. Changelog read to 2026-12-21.
+  strengths:
+  - 'Several vendors'' agents in one product: Claude and Codex run as third-party agents, in preview.'
+  - The largest reach of any platform read.
+  - Enterprise policies, marketplaces with the same strictKnownMarketplaces keys as Claude Code, and Evals in preview since 2026-11-17.
+  gaps:
+  - Its memory, with citations, expires after 90 days.
+  - The Local harness of VS Code retires in February 2027, and switching does not convert every customisation.
+  - A method and its gates are not part of the product; a team adds them on top.
+  choose-when: An organisation on GitHub wants several vendors' agents and enterprise policies in one product.
+  sources: *id021
+- contender: tessl
+  what: A registry of plugins of skills, rules, commands, hooks and MCP servers, with evaluations, learning loops and install policies. CLI 0.131.0.
+  strengths:
+  - Evaluations of a skill with and without it, variants across model, agent and effort, and a cost per solve.
+  - Four learn-from-past-work loops mine review threads and transcripts and propose an AGENTS.md line, a rule, a skill or a verifier.
+  - A Snyk review of skills before install, a minimum score, and install policies at organisation, workspace and project levels.
+  gaps:
+  - It manages context, not tickets, so it does not run the work.
+  - The learning loops propose changes; a person accepts them.
+  - Its CLI is commercial, and its CLI repository is stale.
+  choose-when: A team wants to evaluate and distribute skills with a security review and install policies, and runs the work with another tool.
+  sources: *id022
+- contender: ecc
+  what: 'The agent harness performance optimisation system: 72 agents, 329 skills, hooks, rules, a learning observer that writes instincts, and the AgentShield scanner. Version v2.2.3.'
+  strengths:
+  - 'The strongest automatic learning loop read: hooks on every tool call feed an observer on Haiku, which writes instincts.'
+  - Instincts carry a confidence from 0.3 to 0.9, and one seen in two or more projects is promoted to global.
+  - Install profiles, minimal, core and full, with user, project or local scope; user-owned skill folders survive an upgrade with a warning.
+  gaps:
+  - An instinct is an agent's guess with a confidence, not a rule proved by a test.
+  - No gates and no specifications.
+  choose-when: A developer on Claude Code, Codex, Qoder or Devin wants a harness that learns from every session by itself.
+  sources: *id023
+- contender: superclaude
+  what: Slash commands, agents and modes for Claude Code. Version v4.3.1.
+  strengths:
+  - Ready-made commands, agents and modes to install on Claude Code.
+  - A reflexion memory, reported by the project.
+  gaps:
+  - The install skips existing files, so edits survive and fixes are missed.
+  - Its agents have no tools or model field.
+  choose-when: A Claude Code user wants ready-made commands, agents and modes, and accepts that an install does not update edited files.
+  sources: *id024
+- contender: prps
+  what: A Claude Code plugin with PRD, context and validation commands, and a review and fix loop. No release; the last push was on 2026-10-02.
+  strengths:
+  - A slimming command, prp-meta-skill, for fat skills, and a bound on the fix loop with --max-cycles.
+  - A namespaced plugin with a model per agent.
+  gaps:
+  - No version is stated in plugin.json.
+  - No release since 2026-10-02.
+  choose-when: A Claude Code user wants PRD-driven commands with a review loop, added as a plugin.
+  sources: *id025
+- contender: spec-kitty
+  what: A Python CLI after Spec Kit, with work-package lanes, worktrees, and review, accept and consolidate commands. Version 3.2.7; release candidate 4.0.0rc9.
+  strengths:
+  - Mission definitions pinned by SHA-256.
+  - Retrospectives per mission, read by people.
+  - The 3.x line had an organisation doctrine layer and overrides.
+  gaps:
+  - The main branch for 4.0 has no override tier.
+  - 'In transition: its layers change with the 4.0 release.'
+  choose-when: A team on Spec Kitty 3.x with work-package lanes and worktrees, or one that will follow its 4.0 release.
+  sources: *id026
+- contender: agent-os
+  what: Coding standards discovered and injected into agents, with profiles that inherit from one another. Version 3.0.0.
+  strengths:
+  - Profiles with inherits_from, and sync-to-profile.sh pushes project standards up to a shared profile.
+  - 'The clearest published removal: version 3 retired its spec writing, task breakdown and orchestration, because frontier models handle this well on their own now.'
+  gaps:
+  - 'It does not run the work: its orchestration was retired in version 3.'
+  - No learning from past work was found.
+  choose-when: A team wants its coding standards injected into agents and shared across projects, and runs its own orchestration.
+  sources: *id027
+- contender: conductor
+  what: A context, spec and plan protocol for Antigravity and Claude Code, with a git-aware revert by track, phase and task. Version v0.4.1.
+  strengths:
+  - A git-aware revert by track, phase and task.
+  - Works in Antigravity and in Claude Code.
+  gaps:
+  - A custom skill needs a clone and a symlink.
+  - No self-improvement was found.
+  choose-when: A team on Antigravity or Claude Code wants a context, spec and plan protocol with a revert by phase.
+  sources: *id028
+- contender: ai-dev-tasks
+  what: Two Markdown prompts, one for a PRD and one for a task list. No release; the last push was on 2025-11-05.
+  strengths:
+  - Two prompts to read and edit, with nothing to install.
+  gaps:
+  - Nothing on adaptation, evaluation or learning, and no release since 2025-11-05.
+  choose-when: A team wants two prompts to start from, and will write the rest itself.
+  sources: *id029
+- contender: grok-build
+  what: A commercial coding agent with rules, team rules, skills, subagents, hooks, JavaScript workflows and Bugbot review, formerly Cursor. CLI 2.0.13, Desktop 3.35.
+  strengths:
+  - Team rules that cannot be disabled, and /etc/grok/requirements.toml pins that fail closed.
+  - It reads CLAUDE.md, .claude/rules/ and Claude Code's hooks, so a team's files work there as they are.
+  gaps:
+  - Commercial, and no learning or evaluation was found.
+  choose-when: A team wants team rules and fail-closed pins in a commercial environment, and already keeps Claude Code's files.
+  sources: *id030
+- contender: gemini-cli
+  what: Google's command-line coding agent, with skills, subagents, JSON hooks, plugins, rules, workflows and MDM admin settings. CLI v0.74.0.
+  strengths:
+  - MDM admin settings for an organisation.
+  - The /learn command appends to rule files.
+  gaps:
+  - Gemini models only.
+  choose-when: A team on Google's models wants an admin-managed command-line agent that appends learnings to its rules.
+  sources: *id031
+- contender: antigravity-cli
+  what: Google's command-line agent, agy, with skills, subagents, hooks, plugins, rules, workflows and headless output. Version agy 1.6.3.
+  strengths:
+  - Headless output for scripts and continuous integration.
+  - Agent Plugins 1.1 are read.
+  gaps:
+  - Gemini models only, as its entry states.
+  choose-when: A team on Google's models wants a command-line agent with headless output.
+  sources: *id032
+- contender: devin
+  what: A cloud engineer that works until a pull request is ready, customised by plugins of skills, rules, MCP and hooks at personal, organisation and enterprise levels.
+  strengths:
+  - Plugin layers delivered at personal, organisation and enterprise level.
+  - Suggests knowledge from feedback.
+  gaps:
+  - 'Hosted: the work runs in its cloud.'
+  - Its precedence between layers is not stated in its documentation.
+  - Knowledge is deprecated in favour of Skills.
+  choose-when: A team wants a hosted engineer on its tasks, with plugins at each level.
+  sources: *id033
+- contender: factory
+  what: Droids in the terminal, the web, Slack and CI, with custom droids, Missions for long work and organisation hard limits. CLI v1.40.
+  strengths:
+  - Custom droids per project and per person, where the project wins; bring your own key.
+  - Imports .claude/agents/.
+  gaps:
+  - Hosted and commercial, and no learning was found.
+  choose-when: A team wants droids across terminal, web, Slack and CI, with organisation limits.
+  sources: *id034
+- contender: jules
+  what: 'A cloud coding agent that plans an issue in a cloud machine, shows the diff for approval and opens a pull request. It is discontinued: read-only since 2026-11-11, and it shuts down on 2026-12-31.'
+  strengths:
+  - A plan and a diff are shown for approval before a pull request opens.
+  gaps:
+  - 'Discontinued: it shuts down on 2026-12-31.'
+  choose-when: Not for new work. It is kept here to record that a target can vanish within a month.
+  sources: *id035
+- contender: spec-workflow-mcp
+  what: An MCP server with an approval dashboard, templates and steering folders. npm 2.2.5.
+  strengths:
+  - An approval dashboard for specifications over MCP.
+  - Templates and steering folders.
+  gaps:
+  - No code change since 2026-05, and no release since 2026-03-02.
+  - No adaptation, learning or evaluation was found.
+  choose-when: A team wants an approval dashboard over MCP and accepts a project that no longer changes.
+  sources: *id036
+- contender: mattpocock-skills
+  what: Small composable workflow skills, such as grill-me, to-spec, to-tickets, implement-spec, tdd and retro. Version v1.3.2.
+  strengths:
+  - 'Lighter and pinned: editable copies or self-updating plugins, pinned in skills-lock.json.'
+  - A retro skill suggests changes to the agent's environment.
+  - Low process weight.
+  gaps:
+  - A set of skills, not a method with gates or specifications.
+  choose-when: A developer wants a few composable skills with low process weight, and a retro step.
+  sources: *id037
+- contender: opencode
+  what: An open multi-provider coding agent with layered configuration, agents, permissions and plugins. Version v2.6.7.
+  strengths:
+  - Global, project, system and managed settings, where the managed layer has the highest precedence.
+  - A model per agent across providers, including local ones.
+  gaps:
+  - No learning built in.
+  choose-when: A team wants an open multi-provider agent with managed settings and local models.
+  sources: *id038
+- contender: pi
+  what: A minimal, extensible agent harness that you can make your own, with extensions, skills, prompt templates and packages across providers. Version v1.11.0.
+  strengths:
+  - Minimal and extensible, and multi-provider.
+  - It can write its own extensions, as the Radar notes.
+  gaps:
+  - 'No permissions at all: a harness built on it has to bring them.'
+  - No learning built in.
+  choose-when: A team wants a minimal base to build its own harness on, and will add the permissions itself.
+  sources: *id039
+- contender: oh-my-openagent
+  what: A standalone agent built on a fork of Pi, with per-agent model chains, profiles and layered configuration. Version v5.1.184.
+  strengths:
+  - The closest file wins in its configuration, and each agent has a model chain.
+  - Memory kept in a Git repository of Markdown.
+  gaps:
+  - 'Not open source: it is under the Sustainable Use License 1.0.'
+  choose-when: A team accepts its licence and wants per-agent model chains on a standalone agent.
+  sources: *id040
+- contender: oh-my-claudecode
+  what: A team pipeline over tmux workers for several command-line agents, with per-role model routing. Version v5.29.0.
+  strengths:
+  - Several command-line agents run in one team pipeline.
+  - A model routed per role.
+  gaps:
+  - Its licence is not confirmed in the sources read.
+  - No learning or evaluation was found.
+  choose-when: A team runs several command-line agents as parallel workers and routes a model to each role.
+  sources: *id041
+- contender: backpass
+  what: A tool named by the Thoughtworks Radar for proposing changes to agent instructions from past sessions. Its own page was read only through a search summary, so its details are not stated here.
+  strengths:
+  - Named by the Radar as a learning loop over past sessions.
+  gaps:
+  - Its details are not stated here, because its page was read only through a search summary.
+  choose-when: A team wants a learning loop over its past sessions, and will check each proposal itself.
+  sources: *id042
+contexts:
+- context: A team that must change its method often, across AI tools, and keep its controls
+  use:
+  - harness-scaffold
+  why: Packs are data, merged three ways at an upgrade, and the controls stay in place whatever a pack changes.
+  engine: 'Built, with the upgrades and overrides row at ✅: a manifest with hashes, overrides, a drift check and a three-way merge at upgrade; and five AI tools configured fully.'
+  sources:
+  - *id043
+- context: A company that must push one policy to every developer now
+  use:
+  - claude-code
+  - codex
+  - github-copilot
+  - kiro
+  - tessl
+  why: Admin consoles, locks and device-management pushes are delivered today, and Tessl's install policies apply at three levels.
+  engine: 'Built: each AI tool''s settings are merged key by key (the settings and hooks row at ✅). There is no company layer and no admin console in the cells, so a company pushes its policy through each tool.'
+  sources:
+  - *id044
+  - *id045
+  - *id046
+  - *id047
+  - *id048
+  - *id049
+  - *id050
+  - *id051
+  - *id052
+  - *id053
+  - *id054
+  - *id055
+  - *id056
+  - *id057
+  - *id058
+  - *id059
+  - *id060
+  - *id061
+  - *id062
+  - *id063
+- context: A team that wants the harness to learn from its sessions now
+  use:
+  - ecc
+  - tessl
+  - backpass
+  - claude-code
+  why: Automatic or human-gated learning is built in these tools, and the host's memory keeps notes between sessions.
+  engine: 'Not built: Harness-Scaffold has no memory and reads no transcript. Its levers come from counted facts in the phase reports, and a person writes each lesson.'
+  sources:
+  - *id064
+  - *id065
+  - *id060
+  - *id061
+  - *id062
+  - *id063
+  - *id066
+  - *id044
+  - *id045
+  - *id046
+  - *id047
+  - *id048
+- context: Testing whether a skill or prompt change helps
+  use:
+  - tessl
+  - bmad
+  - claude-code
+  why: These tools have evaluations with baselines built today; GitHub Copilot's Evals are in preview.
+  engine: 'Partly built: black-box QA is 🟡, with fleet contracts, an isolated runner and verdicts by script. No test of whether a skill''s description triggers, and no blind A/B.'
+  sources:
+  - *id060
+  - *id061
+  - *id062
+  - *id063
+  - *id067
+  - *id068
+  - *id069
+  - *id070
+  - *id044
+  - *id045
+  - *id046
+  - *id047
+  - *id048
+- context: The lightest start, for small changes
+  use:
+  - openspec
+  - superpowers
+  - mattpocock-skills
+  why: These tools carry little process, so a small change needs few steps.
+  engine: 'Heavy by default: learning-curve-and-process-weight is 🟡. A quick pack for a small ticket keeps the plan approval and the code review, and ships in 1.0.0.'
+  sources:
+  - *id071
+  - *id072
+  - *id073
+  - *id074
+  - *id075
+  - *id076
+  - *id077
+  - *id078
+  - *id079
+- context: A full SDLC method, with discovery
+  use:
+  - bmad
+  - harness-scaffold
+  why: BMAD covers discovery with its persona agents; Harness-Scaffold runs the tickets with gates, and BMAD's method can be imported into it.
+  engine: 'Built: spec-model and ids-and-traceability are ✅, with one page per item and a gate on code that no specification covers. Discovery is 🟡 on elicitation and defining the needs.'
+  sources:
+  - *id067
+  - *id068
+  - *id069
+  - *id070
+  - *id043
+- context: Several vendors' agents in one run, today
+  use:
+  - gsd-core
+  - github-copilot
+  - oh-my-claudecode
+  why: Cross-runtime execution is built in these tools, so one run can use agents from several vendors.
+  engine: Built for five AI tools, one at a time (ai-tools ✅). Routing agent kinds to several tools in one run is specified, not built.
+  sources:
+  - *id080
+  - *id081
+  - *id082
+  - *id083
+  - *id053
+  - *id054
+  - *id055
+  - *id056
+  - *id084
+- context: Local or open-weight models
+  use:
+  - codex
+  - opencode
+  - gsd-core
+  why: These tools have providers for local and open-weight models built in, and GSD Core runs reviewer lanes on them.
+  engine: 'Not built: no cell covers local or open-weight models, and a sixth adapter for another provider is not built.'
+  sources:
+  - *id049
+  - *id050
+  - *id051
+  - *id052
+  - *id085
+  - *id086
+  - *id087
+  - *id080
+  - *id081
+  - *id082
+  - *id083
+- context: A regulated team, where every rule needs proof
+  use:
+  - harness-scaffold
+  why: Each rule is proved on a broken and a clean example, each has an enforcer that is not an agent, and each run keeps a record.
+  engine: 'Built: rule-enforcement and deterministic-gates are ✅, with a non-agent enforcer for each rule and fixed commands decided by exit code.'
+  sources:
+  - *id043
+- context: A solo developer on one tool
+  use:
+  - claude-code
+  - superpowers
+  - openspec
+  why: The tool's own features cover most of the need, and a skill pack or a light change format adds the rest with nothing to orchestrate.
+  engine: 'Not the best fit: the engine''s default is the heaviest read, and it needs a repository with specifications to run.'
+  sources:
+  - *id044
+  - *id045
+  - *id046
+  - *id047
+  - *id048
+  - *id076
+  - *id077
+  - *id078
+  - *id071
+  - *id072
+  - *id073
+  - *id074
+  - *id075
+combinations:
+- title: Harness-Scaffold with Tessl
+  tools:
+  - harness-scaffold
+  - tessl
+  how: Tessl evaluates and distributes skills, and Harness-Scaffold runs the tickets with those skills under its gates.
+  why: Each tool does the part it does best, and neither has to build the other's.
+  sources: []
+- title: BMAD or OpenSpec imported into Harness-Scaffold
+  tools:
+  - bmad
+  - openspec
+  - harness-scaffold
+  how: The team keeps its discovery in BMAD or its deltas in OpenSpec, and the importer brings them into Harness-Scaffold to run.
+  why: The importer for each is built (T7.11), so the method moves without a rewrite.
+  sources: []
+- title: Superpowers or mattpocock/skills as a skill pack
+  tools:
+  - superpowers
+  - mattpocock-skills
+  - harness-scaffold
+  how: The skills of the two tools become a skill pack, which runs under Harness-Scaffold's gates.
+  why: 'This needs a skill pack the release does not yet hold: it is a gap of the design note, not built, so the team installs the skills by hand.'
+  sources: []
+- title: Any of them on Claude Code or Codex with managed settings
+  tools:
+  - claude-code
+  - codex
+  how: The method runs on Claude Code or Codex, and the organisation's managed settings hold the policy for every developer.
+  why: Both platforms deliver managed settings with locks, so a company's policy is set once for each developer.
+  sources: []
+better-fit:
+- id: fast-lane
+  need: A fast lane for a small change
+  tools:
+  - openspec
+  - superpowers
+  - bmad
+  why: for a small change or a first week, with fewer steps than the heavy default
+  criteria:
+  - learning-curve-and-process-weight
+  weak-point: true
+- id: community
+  need: A large community and an ecosystem of extensions
+  tools:
+  - spec-kit
+  - bmad
+  why: where a team wants many extensions, presets and contributors already in place
+  weak-point: true
+- id: reach
+  need: Reach across many AI tools
+  tools:
+  - spec-kit
+  - openspec
+  why: for a team that must run one method on many AI tools, with integrations already written
+  weak-point: true
+- id: learning
+  need: A harness that learns from its sessions by itself
+  tools:
+  - ecc
+  - tessl
+  - backpass
+  - bmad
+  why: where lessons come from sessions without a person writing each one
+  weak-point: true
+- id: evaluation
+  need: Measuring whether a skill or prompt change helped
+  tools:
+  - tessl
+  - bmad
+  - claude-code
+  why: with built evaluations, baselines and a cost per solve, where Harness-Scaffold's replay of reference tickets is still to be built
+  weak-point: true
+- id: company-layer
+  need: One company policy pushed to every developer
+  tools:
+  - claude-code
+  - codex
+  - github-copilot
+  - kiro
+  - grok-build
+  - opencode
+  - tessl
+  why: with managed settings, locks and device-management pushes that are delivered today
+  weak-point: true
+- id: removing-scaffolding
+  need: Removing guidance that models no longer need
+  tools:
+  - superpowers
+  - agent-os
+  - openspec
+  - bmad
+  - claude-code
+  why: where the record of pruning, with its results, is already kept and published
+  weak-point: true
+- id: prompt-injection
+  need: Scanning skills and tool output for prompt injection
+  tools:
+  - tessl
+  - ruflo
+  why: with a security review before an install, and a scan of MCP output
+  weak-point: true
+- id: discovery-and-corpus
+  need: Discovery, interviews and large specification corpora
+  tools:
+  - bmad
+  - spec-kit
+  - openspec
+  - gsd-core
+  - kiro
+  - ruflo
+  criteria:
+  - elicitation
+  - defining-the-needs
+  - semantic-ambiguity
+  - entities-and-data-model
+  - brownfield-and-reverse-engineering
+  - modelling-complex-business-logic
+  - scale-of-the-specification-corpus
+  why: where interviews, brownfield code or a very large set of pages come first
+- id: planning-review-and-screens
+  need: Planning graphs, review, black-box tests and screens
+  tools:
+  - gsd-core
+  - kiro
+  - task-master
+  - superpowers
+  - claude-code
+  - bmad
+  - ruflo
+  - spec-kit
+  criteria:
+  - planning-graph
+  - review
+  - black-box-qa
+  - ui-mock-ups-and-screenshots
+  why: where a planning graph, a review agent, black-box testers or screenshot checks already exist
+evidence:
+- id: p0-tokens
+  label: Tokens used by SimpleERP's harness in its phase P0
+  value: 1.24 billion
+  basis: The project's own measurement of SimpleERP's harness, the harness Harness-Scaffold generalises, on its phase P0, read on 2026-12-03. The saving the engine brings is not measured.
+- id: p0-tickets
+  label: Tickets delivered in SimpleERP's phase P0
+  value: '25'
+  basis: The project's own measurement of SimpleERP's harness, the harness Harness-Scaffold generalises, on its phase P0, read on 2026-12-03. The saving the engine brings is not measured.
+- id: coordinator-tokens
+  label: Tokens of the coordinating agent, which the engine replaces with code
+  value: 754 million
+  basis: The project's own measurement of SimpleERP's harness, the harness Harness-Scaffold generalises, on its phase P0, read on 2026-12-03. The saving the engine brings is not measured.
+- id: bootstrap-lessons-closed
+  label: Lessons of the bootstrap harness closed with a fix, a test and a rule
+  value: 112 of 138
+  basis: The lesson log of this repository's bootstrap harness, read on 2026-12-23. Eleven lessons were worked around by hand, fourteen are open and one is closed by design.
+  sources:
+  - url: https://github.com/gpbcom/harness-scaffold/blob/develop/docs/tickets/LESSONS.md
+    read: 2026-12-23
+    vendor: true
+- id: bootstrap-p0-tokens
+  label: Tokens counted in the phase P0 report of the bootstrap harness
+  value: 113.14 million
+  basis: The phase report of P0 of this repository's bootstrap harness, read on 2026-12-23. It measures the tokens of the phase's runs; the saving the engine brings is not measured.
+  sources:
+  - url: https://github.com/gpbcom/harness-scaffold/blob/develop/docs/tickets/HARNESS-EFFICIENCY-P0.md
+    read: 2026-12-23
+    vendor: true
+- id: bootstrap-p1-tokens
+  label: Tokens counted in the phase P1 report of the bootstrap harness
+  value: 244.70 million
+  basis: The phase report of P1 of this repository's bootstrap harness, read on 2026-12-23. It measures the tokens of the phase's runs; the saving the engine brings is not measured.
+  sources:
+  - url: https://github.com/gpbcom/harness-scaffold/blob/develop/docs/tickets/HARNESS-EFFICIENCY-P1.md
+    read: 2026-12-23
+    vendor: true
+- id: bootstrap-p2-tokens
+  label: Tokens counted in the phase P2 report of the bootstrap harness
+  value: 373.77 million
+  basis: The phase report of P2 of this repository's bootstrap harness, read on 2026-12-23. It measures the tokens of the phase's runs; the saving the engine brings is not measured.
+  sources:
+  - url: https://github.com/gpbcom/harness-scaffold/blob/develop/docs/tickets/HARNESS-EFFICIENCY-P2.md
+    read: 2026-12-23
+    vendor: true
+- id: bootstrap-p4-tokens
+  label: Tokens counted in the phase P4 report of the bootstrap harness
+  value: 409.98 million
+  basis: The phase report of P4 of this repository's bootstrap harness, read on 2026-12-23. It measures the tokens of the phase's runs; the saving the engine brings is not measured.
+  sources:
+  - url: https://github.com/gpbcom/harness-scaffold/blob/develop/docs/tickets/HARNESS-EFFICIENCY-P4.md
+    read: 2026-12-23
+    vendor: true
+- id: bootstrap-p8-tokens
+  label: Tokens counted in the phase P8 report of the bootstrap harness
+  value: 179.87 million
+  basis: The phase report of P8 of this repository's bootstrap harness, read on 2026-12-23. It measures the tokens of the phase's runs; the saving the engine brings is not measured.
+  sources:
+  - url: https://github.com/gpbcom/harness-scaffold/blob/develop/docs/tickets/HARNESS-EFFICIENCY-P8.md
+    read: 2026-12-23
+    vendor: true

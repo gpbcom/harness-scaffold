@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+import re
 import subprocess
 import tomllib
 from pathlib import Path
@@ -45,7 +46,8 @@ class TestDocumentationSite:
         "technical/guides/adapter.md",
     ]
     HEAD_TO_HEAD_PAGES: ClassVar[List[str]] = ["head-to-head/result.md"]
-    SECTIONS: ClassVar[List[str]] = ["Home", "User manual", "Technical documentation", "Head-to-head"]
+    BENCHMARK_PAGES: ClassVar[List[str]] = ["benchmark/index.md"]
+    SECTIONS: ClassVar[List[str]] = ["Home", "User manual", "Technical documentation", "Head-to-head", "Benchmark"]
 
     def _env(self, reader: yaml.SafeLoader, node: yaml.Node) -> JsonValue:
         assert isinstance(node, yaml.SequenceNode)
@@ -145,6 +147,7 @@ class TestDocumentationSite:
         )
         assert self._paths(nav[2]) == ["technical/index.md", *self.TECHNICAL_PAGES, *adapters]
         assert self._paths(nav[3]) == self.HEAD_TO_HEAD_PAGES
+        assert self._paths(nav[4]) == self.BENCHMARK_PAGES
 
     def test_every_navigation_page_exists_and_starts_with_a_title(self) -> None:
         for path in self._paths(self._nav()):
@@ -187,6 +190,36 @@ class TestDocumentationSite:
         _, site = built_site
         assert (site / "head-to-head" / "result" / "index.html").is_file()
         assert not (site / "head-to-head" / "index.html").exists()
+
+    def test_the_benchmark_page_is_not_excluded(self) -> None:
+        excluded = self._get("exclude_docs")
+        assert isinstance(excluded, str)
+        matching = [
+            line
+            for line in excluded.splitlines()
+            if GitIgnoreSpec.from_lines([line]).match_file(self.BENCHMARK_PAGES[0])
+        ]
+        assert matching == []
+
+    def test_the_benchmark_page_and_its_charts_are_built(self, built_site: Built) -> None:
+        _, site = built_site
+        with open(self.ROOT / "docs" / "benchmark" / "index.md", encoding="utf-8") as handle:
+            targets = re.findall(r'(?:\]\(|\bsrc(?:set)?=")(chart/[^)\s"#]+\.svg)', handle.read())
+        charts = site / "benchmark" / "chart"
+        expected = [site / "benchmark" / "index.html", charts / "matrix.svg"]
+        expected.extend(site / "benchmark" / target for target in targets)
+        missing = [str(path) for path in expected if not path.is_file()]
+        assert missing == []
+        themed = [path.name for path in charts.iterdir() if path.name.endswith(("-light.svg", "-dark.svg"))]
+        assert themed == []
+
+    def test_every_image_of_the_benchmark_page_has_a_text_alternative(self, built_site: Built) -> None:
+        _, site = built_site
+        with open(site / "benchmark" / "index.html", encoding="utf-8") as handle:
+            images = re.findall(r'<img\b(?:[^>"]|"[^"]*")*>', handle.read())
+        assert images
+        missing = [image for image in images if not re.search(r'\salt="[^"]*[^"\s][^"]*"', image)]
+        assert missing == []
 
     def test_the_home_page_names_the_project_version(self) -> None:
         with open(self.ROOT / "pyproject.toml", "rb") as handle:

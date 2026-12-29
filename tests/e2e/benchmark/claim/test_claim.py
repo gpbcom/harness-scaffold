@@ -1,9 +1,11 @@
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Optional
 
 import pytest
+import yaml
 
 from tests.e2e.benchmark.catalog.criterion import Criterion
 from tests.e2e.benchmark.claim.claim import ClaimCheck
@@ -12,6 +14,14 @@ from tests.e2e.benchmark.score.row import ScoredCriterion
 
 
 class TestClaimCheck:
+    NAMED = (
+        ("bmad", "BMAD"),
+        ("kiro", "Kiro"),
+        ("copilot", "GitHub Copilot"),
+        ("claude-code", "Claude Code"),
+        ("harness-scaffold", "Harness-Scaffold"),
+    )
+
     def _page(self, root: Path, name: str, text: str) -> Path:
         page = root / name
         page.parent.mkdir(parents=True, exist_ok=True)
@@ -34,6 +44,14 @@ class TestClaimCheck:
         )
         row = ScoredCriterion(criterion=criterion, values={}, ranks={}, winner=winner)
         return ScoreMatrix(rows=[row], gaps=[], versions={}, usage={}, tracked=[])
+
+    def _data(self, root: Path, text: str) -> Path:
+        return self._page(root, "docs/benchmark/benchmark.yaml", text)
+
+    def _named(self, root: Path) -> Path:
+        contenders = [{"id": identity, "name": name} for identity, name in self.NAMED]
+        self._data(root, yaml.safe_dump({"contenders": contenders}))
+        return root
 
     def test_a_claim_without_a_result_is_reported_with_its_page_and_line(self, tmp_path: Path) -> None:
         root = self._root(tmp_path, "Harness-Scaffold beats BMAD on approval gates.")
@@ -135,3 +153,77 @@ class TestClaimCheck:
     def test_no_page_of_the_repository_claims_to_beat_a_contender(self) -> None:
         root = Path(__file__).resolve().parents[4]
         assert ClaimCheck(root).claims(None) == []
+
+    def test_without_a_data_file_the_contenders_are_bmad_and_openspec(self, tmp_path: Path) -> None:
+        assert ClaimCheck(tmp_path).contenders() == ["bmad", "openspec"]
+
+    def test_the_contenders_are_every_id_and_name_of_the_data_but_the_subject(self, tmp_path: Path) -> None:
+        assert ClaimCheck(self._named(tmp_path)).contenders() == [
+            "bmad",
+            "claude code",
+            "claude-code",
+            "copilot",
+            "github copilot",
+            "kiro",
+            "openspec",
+        ]
+
+    @pytest.mark.parametrize(
+        "line",
+        [
+            "Harness-Scaffold beats Kiro.",
+            "It outperforms GitHub Copilot.",
+            "Claude Code is better than this.",
+        ],
+    )
+    def test_a_claim_over_a_tool_the_data_names_is_reported(self, tmp_path: Path, line: str) -> None:
+        root = self._named(self._root(tmp_path, line))
+        check = ClaimCheck(root)
+        assert check.claims(None) == ["docs/guide.md:3"]
+        assert re.search(check.pattern(), line, re.IGNORECASE) is not None
+
+    @pytest.mark.parametrize(
+        "line",
+        [
+            "Harness-Scaffold beats Kiro.",
+            "It outperforms GitHub Copilot.",
+            "Claude Code is better than this.",
+        ],
+    )
+    def test_without_a_data_file_a_tool_it_would_name_is_no_contender(self, tmp_path: Path, line: str) -> None:
+        assert ClaimCheck(self._root(tmp_path, line)).claims(None) == []
+
+    @pytest.mark.parametrize(
+        "line",
+        [
+            "Harness-Scaffold beats Kirov.",
+            "Kirov is better than this.",
+            "Harness-Scaffold is better than before.",
+        ],
+    )
+    def test_a_name_inside_another_word_or_the_subject_is_no_claim(self, tmp_path: Path, line: str) -> None:
+        check = ClaimCheck(self._named(self._root(tmp_path, line)))
+        assert re.search(check.pattern(), line, re.IGNORECASE) is None
+        assert check.claims(None) == []
+
+    def test_a_name_is_matched_as_written_and_not_as_a_regular_expression(self, tmp_path: Path) -> None:
+        root = self._root(tmp_path, "Harness-Scaffold beats SpecXKit.")
+        self._page(root, "README.md", "Harness-Scaffold beats Spec.Kit.\n")
+        self._data(root, yaml.safe_dump({"contenders": [{"id": "spec-kit", "name": "Spec.Kit"}]}))
+        assert ClaimCheck(root).claims(None) == ["README.md:1"]
+
+    @pytest.mark.parametrize(
+        "text",
+        [
+            "",
+            "just text\n",
+            "- id: kiro\n  name: Kiro\n",
+            "contenders: kiro\n",
+            "contenders:\n  id: kiro\n  name: Kiro\n",
+            "contenders:\n  - kiro\n",
+        ],
+    )
+    def test_a_data_file_of_the_wrong_shape_is_refused(self, tmp_path: Path, text: str) -> None:
+        self._data(tmp_path, text)
+        with pytest.raises(ValueError, match=r"\S"):
+            ClaimCheck(tmp_path).contenders()

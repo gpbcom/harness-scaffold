@@ -53,7 +53,7 @@ has its own tests beside it:
 | `spread/` | How a measure that depends on a model spreads over repeated runs |
 | `score/` | The re-scored matrix, its rows and its gaps |
 | `page/` | The result written as a Markdown page |
-| `claim/` | The check that no page, nor the root `CHANGELOG.md`, claims to beat a contender without a result showing it |
+| `claim/` | The check that no page, nor the root `CHANGELOG.md`, states a superiority claim over a contender without a result showing it: it matches the four phrases of `ClaimCheck.WORDING` beside the id or name of any contender of [`docs/benchmark/benchmark.yaml`](../../../docs/benchmark/benchmark.yaml), scored or not (the thirty-two tools of its `contenders` other than the subject) |
 | `install/` | The engine built into a wheel and installed into an environment of its own |
 | `run/` | The orchestration of all of the above |
 
@@ -72,7 +72,13 @@ has its own tests beside it:
   cannot change a score ([D46](../../../docs/specs/06-decisions/vision/d46-scope-of-v2-and-the-head-to-head.md)).
 - **A claim needs a result.** A page of the repository that says a contender is beaten on a criterion must name a
   criterion the result shows the subject winning. The check reads every page outside the specifications and the tickets, and
-  the root `CHANGELOG.md`, the changelog of a release (`ClaimCheck.ROOT_PAGES`).
+  the root `CHANGELOG.md`, the changelog of a release (`ClaimCheck.ROOT_PAGES`). The check covers BMAD, OpenSpec and every
+  contender that the published benchmark names in [`docs/benchmark/benchmark.yaml`](../../../docs/benchmark/benchmark.yaml):
+  Spec Kit, GSD Core, Kiro, Superpowers, Ruflo, Task Master, Claude Code, Codex CLI, GitHub Copilot, Tessl, Everything
+  Claude Code (ECC), SuperClaude, PRPs (Wirasm/prp), Spec Kitty, Agent OS, Conductor, AI Dev Tasks, Grok Build, Gemini
+  CLI, Antigravity CLI, Devin, Factory, Jules, spec-workflow-mcp, mattpocock/skills, OpenCode, Pi, oh-my-openagent,
+  oh-my-claudecode and Backpass
+  ([REQ-T11-06](../../../docs/specs/03-technical/t11-documentation/requirements/req-t11-06-the-head-to-head-against-bmad-and-openspec.md) criterion 4, [REQ-T11-10](../../../docs/specs/03-technical/t11-documentation/requirements/req-t11-10-the-published-benchmark.md) criterion 14).
 - **Nothing in the engine changes.** The head-to-head reads its own section of `app.yaml`, and the engine's behaviour
   stays as it is ([D47](../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md)).
 
@@ -166,6 +172,8 @@ HSCAFFOLD_BENCHMARK_FULL=1 HSCAFFOLD_BENCHMARK_RUNS=2 uv run pytest tests/e2e/be
 - [REQ-T11-06, the head-to-head against BMAD and OpenSpec](../../../docs/specs/03-technical/t11-documentation/requirements/req-t11-06-the-head-to-head-against-bmad-and-openspec.md).
 - [D46, the scope of v2 and the head-to-head](../../../docs/specs/06-decisions/vision/d46-scope-of-v2-and-the-head-to-head.md).
 - [D47, v2 keeps today's behaviour and asks when in doubt](../../../docs/specs/06-decisions/vision/d47-v2-keeps-today-s-behaviour-and-asks-when-in-doubt.md).
+- [REQ-T11-10, the published benchmark](../../../docs/specs/03-technical/t11-documentation/requirements/req-t11-10-the-published-benchmark.md), whose data file names the contenders that the claim check covers.
+- [REQ-T11-02, the documentation site published at each release](../../../docs/specs/03-technical/t11-documentation/requirements/req-t11-02-documentation-site-published-at-each-release.md).
 - [The head-to-head catalogue in `app.yaml`](../../../src/hscaffold/conf/README.md).
 - [The end-to-end tests](../README.md), of which this folder is one part.
 

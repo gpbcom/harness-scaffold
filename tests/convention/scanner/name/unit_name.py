@@ -12,7 +12,9 @@ class UnitNameScanner(RuleScanner):
     """A duration or a size carries its unit (``timeout_s``, ``width_cols``), a bound is ``<FIELD>_MIN`` or ``_MAX``.
 
     A name is judged when it holds a duration or size word and is annotated with ``int`` or ``float``. A bound suffix
-    is set aside before its unit is looked for: ``WIDTH_COLS_MIN`` is the bound of ``width_cols``.
+    is set aside before its unit is looked for: ``WIDTH_COLS_MIN`` is the bound of ``width_cols``. A bound named after
+    a field of its file is well named even when that field's name holds ``min`` or ``max``:
+    ``CALIBRATION_MIN_TICKETS_MIN`` is the bound of ``calibration_min_tickets``.
     """
 
     WORDS: ClassVar[Tuple[str, ...]] = (
@@ -35,9 +37,13 @@ class UnitNameScanner(RuleScanner):
     def breaches(self) -> List[str]:
         found: List[str] = []
         for path in self.source_files():
-            for number, name, annotation in self._names(path):
+            names = list(self._names(path))
+            fields = {other for _, other, _ in names if not other.isupper()}
+            for number, name, annotation in names:
                 where = f"{self.where(path, number)} {name}"
-                if name.isupper() and self.MISPLACED_BOUND.search(self.BOUND.sub("", name)):
+                field = self.BOUND.sub("", name)
+                bound_of_a_field = field != name and field.lower() in fields
+                if name.isupper() and not bound_of_a_field and self.MISPLACED_BOUND.search(field):
                     found.append(f"{where} is a bound not named <FIELD>_MIN or <FIELD>_MAX")
                     continue
                 bare = self.BOUND.sub("", name).lower()

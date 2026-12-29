@@ -11,5 +11,9 @@ class SETicketLimitInvalidCount(SEInvalidTicketLimitException):
     """Exception raised when an invalid ``count`` is provided."""
 
 
+class SETicketLimitInvalidReviewMinTickets(SEInvalidTicketLimitException):
+    """Exception raised when an invalid ``review_min_tickets`` is provided."""
+
+
 class SETicketLimitInvalidWavesMax(SEInvalidTicketLimitException):
     """Exception raised when an invalid ``waves_max`` is provided."""

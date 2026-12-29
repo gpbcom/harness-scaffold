@@ -85,6 +85,18 @@ jobs:
     needs: "scope"
     runs-on: "${{ matrix.os }}"
     timeout-minutes: 30
+    # GitHub gives this repository one macOS runner at a time. The macOS legs of package-binaries.yml and
+    # package-homebrew.yml share one group per ref and commit, so the second waits in the concurrency queue, which has
+    # no time limit, rather than in the runner queue, which cancels it unstarted after 15 minutes. The commit keeps a
+    # later push from cancelling its own leg, since a group holds one pending job and a newer one replaces it. Every
+    # other leg has a group of its own, per workflow, run and system, and is never held.
+    concurrency:
+      group: >-
+        ${{ startsWith(matrix.os, 'macos')
+        && format('macos-packaging-{0}-{1}', github.head_ref || github.ref,
+        github.event.pull_request.head.sha || github.sha)
+        || format('package-binaries-{0}-{1}', github.run_id, matrix.os) }}
+      cancel-in-progress: false
     strategy:
       fail-fast: false
       matrix:

@@ -210,7 +210,9 @@ flowchart TD
 Every workflow sets `permissions: contents: read` at the top, and only the `merge` job of `automerge.yml` raises it, and
 the `checksums` job of `package-checksums.yml`, which also needs `actions`, `id-token` and `attestations`. `ci.yml` has `concurrency` group `ci-<ref>` with
 `cancel-in-progress: true`, so a new push cancels the run before it. `automerge.yml` has group
-`automerge-<head branch>` with `cancel-in-progress: false`, so a merge in progress is never cut.
+`automerge-<head branch>` with `cancel-in-progress: false`, so a merge in progress is never cut. The `binary` job of
+`package-binaries.yml` and the `formula` job of `package-homebrew.yml` hold their macOS legs one at a time, by a
+job-level `concurrency` (see [section 8](#8-package-binariesyml-jobs-scope-and-binary)).
 
 ### 1. `ci.yml`, job `scope`
 
@@ -302,6 +304,16 @@ A pull request whose head is neither `release/*` nor `hotfix/*` and whose base i
 cancelled unstarted ("not acquired by Runner of type hosted"). A release, a hotfix, a pull request to `master`, a push
 and a run by hand keep `macos-latest`, which builds the arm64 binary that is shipped.
 
+GitHub gives the repository one macOS runner at a time, so the macOS legs of `binary` and of the `formula` job of
+`package-homebrew.yml` run one after the other. Both jobs have the same job-level `concurrency`: a macOS leg, on
+`macos-15-intel` or `macos-latest`, takes the group `macos-packaging-<head ref or ref>-<pull request head commit or
+commit>`, shared by the two workflows, with `cancel-in-progress: false`. The second leg waits in GitHub's concurrency
+queue, which has no time limit, rather than in the runner queue, which cancelled it unstarted after 15 minutes ("not
+acquired by Runner of type hosted"). The commit is in the group because a group holds one pending job, which a newer
+one replaces: keyed on the ref alone, the legs of a later push would cancel each other. Every other leg takes a group of
+its own, `package-binaries-<run id>-<system>` or `package-homebrew-<run id>-<system>`, and is never held, even when
+`release.yml` calls both workflows in one run. Neither workflow has a workflow-level `concurrency`.
+
 `binary` waits for `scope` and runs on each of its `systems` (`fail-fast: false`, 30 minutes), Python 3.11, with
 `astral-sh/setup-uv@v6` and its cache. Its triggers are a `pull_request`, a `push` to `develop` or `master`, and a
 `workflow_dispatch`, and each of the first two runs only when a change touches `packaging/**`, `src/**`,
@@ -327,7 +339,8 @@ with `build_archive.py`, tests the archive too, and uploads `build/archive` on e
 
 `scope` (named `Homebrew · scope`) is the `scope` of `package-binaries.yml`, word for word, with `SYSTEMS`
 `["ubuntu-latest", "macos-latest"]`: a pull request that changes neither `packaging/` nor one of the two workflows
-runs the formula on Linux only.
+runs the formula on Linux only. Its macOS leg shares the `concurrency` group of the macOS leg of `binary` (see
+[section 8](#8-package-binariesyml-jobs-scope-and-binary)), so the two never wait for the one macOS runner at once.
 
 `formula` waits for `scope` and runs on each of its `systems` (`fail-fast: false`, 45 minutes), Python 3.11, with
 `astral-sh/setup-uv@v6` and its cache. Its triggers are the same as `package-binaries.yml`: a `pull_request`, a `push` to

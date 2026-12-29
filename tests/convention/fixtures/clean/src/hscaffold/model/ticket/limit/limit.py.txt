@@ -7,7 +7,11 @@ from typing import ClassVar
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator
 
 # First-party imports
-from hscaffold.model.ticket.limit.exception import SETicketLimitInvalidCount, SETicketLimitInvalidWavesMax
+from hscaffold.model.ticket.limit.exception import (
+    SETicketLimitInvalidCount,
+    SETicketLimitInvalidReviewMinTickets,
+    SETicketLimitInvalidWavesMax,
+)
 
 
 class TicketLimit(BaseModel):
@@ -18,8 +22,11 @@ class TicketLimit(BaseModel):
         COUNT_MAX (ClassVar[int]): The largest count.
         WAVES_MAX_MIN (ClassVar[int]): The smallest value of ``waves_max``.
         WAVES_MAX_MAX (ClassVar[int]): The largest value of ``waves_max``.
+        REVIEW_MIN_TICKETS_MIN (ClassVar[int]): The smallest value of ``review_min_tickets``.
+        REVIEW_MIN_TICKETS_MAX (ClassVar[int]): The largest value of ``review_min_tickets``.
         count (int): The most tickets that run at once.
         waves_max (int): The most waves of one ticket.
+        review_min_tickets (int): The fewest tickets reviewed together.
     """
 
     model_config = ConfigDict(extra="forbid", frozen=True)
@@ -28,9 +35,12 @@ class TicketLimit(BaseModel):
     COUNT_MAX: ClassVar[int] = 8
     WAVES_MAX_MIN: ClassVar[int] = 1
     WAVES_MAX_MAX: ClassVar[int] = 10
+    REVIEW_MIN_TICKETS_MIN: ClassVar[int] = 1
+    REVIEW_MIN_TICKETS_MAX: ClassVar[int] = 8
 
     count: int = Field(default=2, description="The most tickets that run at once.")
     waves_max: int = Field(default=4, description="The most waves of one ticket.")
+    review_min_tickets: int = Field(default=1, description="The fewest tickets reviewed together.")
 
     @field_validator("count", mode="before")
     def validate_count(cls, value: JsonValue) -> JsonValue:
@@ -74,5 +84,28 @@ class TicketLimit(BaseModel):
             raise SETicketLimitInvalidWavesMax(
                 f"Invalid waves_max: {value!r}.",
                 f"Give a whole number from {cls.WAVES_MAX_MIN} to {cls.WAVES_MAX_MAX}.",
+            )
+        return value
+
+    @field_validator("review_min_tickets", mode="before")
+    def validate_review_min_tickets(cls, value: JsonValue) -> JsonValue:
+        """Validate ``review_min_tickets``.
+
+        Args:
+            value (JsonValue): The raw input.
+
+        Returns:
+            JsonValue: The fewest tickets, or the default when none is given.
+
+        Raises:
+            SETicketLimitInvalidReviewMinTickets: When it is not a whole number between the bounds.
+        """
+        if value is None:
+            return 1
+        bounded = isinstance(value, int) and cls.REVIEW_MIN_TICKETS_MIN <= value <= cls.REVIEW_MIN_TICKETS_MAX
+        if isinstance(value, bool) or not bounded:
+            raise SETicketLimitInvalidReviewMinTickets(
+                f"Invalid review_min_tickets: {value!r}.",
+                f"Give a whole number from {cls.REVIEW_MIN_TICKETS_MIN} to {cls.REVIEW_MIN_TICKETS_MAX}.",
             )
         return value

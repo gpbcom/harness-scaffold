@@ -120,7 +120,6 @@ Not known.
 
         assert any("efficiency" in reason.lower() for reason in verdict.reasons)
 
-    @pytest.mark.xfail(strict=True, reason="The engine lacks the calibration and the parallel plan of the roadmap.")
     def test_the_estimates_of_the_next_phase_are_calibrated(self, command_options: List[Set[str]]) -> None:
         """Proves the parity row of ``.claude/scripts/reports/roadmap_gantt.py``."""
-        assert any("--from-phase" in options for options in command_options)
+        assert any({"--calibrate", "--pilots", "--check"} <= options for options in command_options)

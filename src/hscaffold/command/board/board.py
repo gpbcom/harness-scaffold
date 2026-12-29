@@ -10,6 +10,7 @@ import typer
 # First-party imports
 from hscaffold.command.board.branches import BranchesCommand
 from hscaffold.command.board.create import CreateCommand
+from hscaffold.command.board.gantt.gantt import GanttCommand
 from hscaffold.command.board.publish import PublishCommand
 from hscaffold.command.board.release import ReleaseCommand
 from hscaffold.command.board.show.show import ShowCommand
@@ -25,6 +26,7 @@ class BoardCommand(LifecycleCommand):
         HELP (str): Help of the group.
         branches (BranchesCommand): The command class of ``branches`` and ``prune``.
         create (CreateCommand): The command class of ``create``.
+        gantt (GanttCommand): The command class of ``gantt``.
         publish (PublishCommand): The command class of ``publish``.
         release (ReleaseCommand): The command class of the top-level ``release``.
         show (ShowCommand): The command class of ``board`` with no sub-command.
@@ -45,6 +47,7 @@ class BoardCommand(LifecycleCommand):
         self.logger = logger if logger else getLogger(__name__)
         self.branches = BranchesCommand()
         self.create = CreateCommand()
+        self.gantt = GanttCommand()
         self.publish = PublishCommand()
         self.release = ReleaseCommand()
         self.sync = SyncCommand()
@@ -73,6 +76,7 @@ class BoardCommand(LifecycleCommand):
         self.show.register(group)
         self.branches.register(group)
         self.create.register(group)
+        self.gantt.register(group)
         self.publish.register(group)
         self.sync.register(group)
         app.add_typer(group, name=self.NAME, help=self.HELP)

@@ -1098,6 +1098,55 @@ flowchart LR
     I[TicketIntegration] -. refuses a hand-off with a .graphify path .-> X[Event in PROGRESS.md]
 ```
 
+### Drawing the parallel plan
+
+The schedule of the roadmap is the package `schedule/`, run by [`RoadmapGantt`](schedule/gantt/gantt.py) for
+`hscaffold board gantt`. It reads the roadmap and the merge history, works out which tickets can run together, and writes
+two outputs: the plan page and the interactive chart. Each step has its own class:
+
+1. **The graph file.** [`TicketGraphFile`](schedule/graph/graph.py) reads `phases/gantt/ticket-graph.json`, the prerequisites
+   of each ticket, its size and the calibrated hours, and writes the calibration into it when asked.
+2. **The merge history.** [`MergeHistory`](schedule/history/history.py) lists the tickets merged on the development branch,
+   and the day of the last one, read from Git. The tickets already merged are done and take no time.
+3. **The areas.** [`TicketAreas`](schedule/area/area.py) reads the paths each ticket changes, so that two tickets touching
+   the same area are not put on parallel lanes.
+4. **The working days.** [`WorkingDays`](schedule/day/day.py) counts Monday to Friday only, from the day the schedule starts.
+5. **The lanes.** [`LaneSchedule`](schedule/lane/lane.py) simulates the tickets on parallel lanes, with one person
+   reviewing them, and gives the start and merge hour of each.
+6. **The plan builder.** [`ParallelPlanBuilder`](schedule/plan/plan.py) runs the lanes for each scenario and builds the
+   plan the page and the chart draw.
+7. **The calibration.** [`SizeCalibrator`](schedule/calibration/calibration.py) works out the agent hours of each size from
+   the time measured on the merged tickets of a phase. A size with at least the calibration minimum of measured tickets
+   (`board-gantt.calibration-min-tickets`) takes their median; a size with fewer takes its estimate times the phase's
+   ratio. Only a phase with no measured merged ticket is refused.
+8. **The pilots.** [`PilotFinder`](schedule/pilot/pilot.py) picks one pilot ticket per kind of new area of a phase, to run
+   first.
+9. **The page and the chart.** [`PlanPage`](schedule/page/page.py) keeps the text between the markers of the plan page, and
+   [`GanttChart`](schedule/chart/chart.py) draws the chart from the template.
+
+The flow `RoadmapGantt` reads its inputs first, and builds every output before it writes one file, so a refused input
+writes nothing. Each output is compared without regard to its line ends, and a second run that finds both outputs up to
+date writes nothing. The shared errors of the package are in [`schedule/exception/`](schedule/exception/ticket_schedule_errors.py),
+under `SETicketScheduleError`.
+
+The package's folders:
+
+```text
+schedule/
+├── area/          # TicketAreas: the paths each ticket changes
+├── calibration/   # SizeCalibrator: the agent hours of each size, from the measured time
+├── chart/         # GanttChart: the interactive chart, from its template
+├── day/           # WorkingDays: Monday to Friday
+├── exception/     # SETicketScheduleError and its family
+├── gantt/         # RoadmapGantt: the flow of hscaffold board gantt
+├── graph/         # TicketGraphFile: ticket-graph.json, read and written
+├── history/       # MergeHistory: the tickets merged on the development branch
+├── lane/          # LaneSchedule: the simulation on parallel lanes
+├── page/          # PlanPage: the plan page and its generated text
+├── pilot/         # PilotFinder: the pilot tickets of a phase
+└── plan/          # ParallelPlanBuilder: the parallel plan of the roadmap
+```
+
 ## 🕸️ Code graph
 
 ![Code graph of the ticket module](.graphify/graph.svg)

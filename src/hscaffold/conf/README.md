@@ -297,6 +297,20 @@ found to be instructions and did not act on. The efficiency report template of `
 `<untrusted>` blocks: it asks for the count of the runs that reported an `untrusted` key. The launch of
 an AI coding tool is described in the [AI coding tool interface](../../../docs/technical/interfaces/ai-tool.md).
 
+### The board-gantt section and the schedule templates
+The `board-gantt` section of [`app.yaml`](app.yaml) holds the settings of `hscaffold board gantt`, read by
+[`GanttSettings`](../model/module/ticket/schedule/setting/setting.py) ([REQ-T04-12](../../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-12-the-roadmap-s-parallel-plan-calibrated-from-the-time-measured.md)):
+| Key | Value | Meaning |
+| --- | --- | --- |
+| `board-gantt.calibration-min-tickets` | `3` | The fewest measured tickets of one size for that size's hours to be the median of them; a size with fewer takes its estimate times the phase's measured-to-estimated ratio |
+| `board-gantt.unlocked-lanes` | `6` | The lane count of the extra `unlocked` scenario, which ignores the area lock; each graph scenario keeps its own lanes |
+| `board-gantt.calendar-days` | `400` | The number of working days (Monday to Friday) the schedule calendar lists |
+| `board-gantt.area-kinds` | a list of `kind`, `label` and `pattern` | The kinds of area a ticket changes, each matched by its path pattern (front end, shared library, Helm, plugin, harness...), and the label shown in the chart |
+The two templates of the schedule sit in `templates/ticket/schedule/`, and are written by the command, never by hand:
+| Template | Holds | Read by |
+| --- | --- | --- |
+| `templates/ticket/schedule/page.md` | The head of the plan page, `parallel-plan.md`, with the markers between which the command writes the generated text | [`PlanPage`](../module/ticket/schedule/page/page.py) |
+| `templates/ticket/schedule/chart.html` | The page of the interactive chart, `gantt/parallel-plan.html`, with its styles and the data of the plan | [`GanttChart`](../module/ticket/schedule/chart/chart.py) |
 ### The review templates
 
 The three templates of `templates/ticket/review/` are the prompts and the note of the code review of a ticket

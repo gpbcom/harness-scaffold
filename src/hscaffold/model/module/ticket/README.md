@@ -327,6 +327,23 @@ and each other class is named after one field and raised by its validator.
 
 The planner's answer is validated by `TicketPlanning` in [`module/ticket/plan/planning.py`](../../../module/ticket/plan/planning.py), which sends a refused answer back once.
 
+### The schedule models
+
+The models of the parallel plan are in `schedule/`, one folder per entity, each with its exceptions in its own
+`exception/` folder ([REQ-T04-12](../../../../../docs/specs/03-technical/t04-project-management-adapters/requirements/req-t04-12-the-roadmap-s-parallel-plan-calibrated-from-the-time-measured.md)):
+
+- `graph/` (`TicketGraph`) is the ticket graph file, `node/` (`GraphTicket`) one ticket of it, `hour/` (`GraphHours`) the
+  agent and review hours of each size, and `scenario/` (`GraphScenario`) one scenario, a triple of the graph's lanes.
+- `calibration/` (`Calibration`) holds the hours calibrated from a phase, and `size/` (`SizeCalibration`) one size of it.
+- `merge/` (`MergedTickets`) holds the tickets merged on the development branch and the day the schedule starts.
+- `setting/` (`GanttSettings`) is the `board-gantt` section of `conf/app.yaml`, and `kind/` (`AreaKind`) one entry of its
+  area kinds.
+- `wait/` (`FieldWait`) is an external item a ticket only exists after, and `pilot/` (`Pilot`) one pilot ticket of a phase.
+- `plan/` (`RoadmapPlan`) is the parallel plan the page and the chart draw, and `timeline/` (`ScenarioSchedule`) the start
+  and merge hour of every software ticket in one scenario.
+
+The models never log, and they raise their own exceptions, as every model of this folder does.
+
 ## 🕸️ Code graph
 
 ![Code graph of the ticket models](.graphify/graph.svg)

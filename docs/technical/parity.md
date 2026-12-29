@@ -122,7 +122,7 @@ passing test, and `failing` means the engine does not yet do it, as the failing 
 | script | `.claude/scripts/reports/efficiency.py` | `hscaffold.module.rule.efficiency.fact.fact.PhaseFactsReader` | `tests/e2e/parity/progress/test_efficiency.py` | `TestEfficiencyParity.test_the_facts_of_a_phase_are_read_from_its_tickets` | carried |  |  |
 | script | `.claude/scripts/reports/lessons.py` | a record of lessons | `tests/e2e/parity/hook/test_enforcer.py` | `TestEnforcerParity.test_the_engine_has_a_command_that_records_the_lessons` | failing |  |  |
 | script | `.claude/scripts/reports/progress.py` | a progress source that reads the journal of a run | `tests/e2e/parity/progress/test_report.py` | `TestProgressParity.test_the_journal_of_a_run_can_be_reported` | failing |  |  |
-| script | `.claude/scripts/reports/roadmap_gantt.py` | the calibration and the parallel plan of the roadmap | `tests/e2e/parity/progress/test_efficiency.py` | `TestEfficiencyParity.test_the_estimates_of_the_next_phase_are_calibrated` | failing |  |  |
+| script | `.claude/scripts/reports/roadmap_gantt.py` | `hscaffold.module.ticket.schedule.gantt.gantt.RoadmapGantt` | `tests/e2e/parity/progress/test_efficiency.py` | `TestEfficiencyParity.test_the_estimates_of_the_next_phase_are_calibrated` | carried |  |  |
 | script | `.claude/scripts/reports/statusline.py` | `hscaffold.module.rule.status.line.StatusLine` | `tests/e2e/parity/progress/test_report.py` | `TestProgressParity.test_the_status_line_shows_the_branch_the_running_tickets_and_the_board` | carried |  |  |
 | script | `.claude/scripts/team/worker_checks.py` | a record of each check a worker runs | `tests/e2e/parity/team/test_worker.py` | `TestWorkerParity.test_a_hand_off_holds_the_checks_and_commits_of_the_worker` | failing |  |  |
 | script | `.claude/scripts/team/worker_handoff.py` | the holding back of a blocked hand-off | `tests/e2e/parity/team/test_worker.py` | `TestWorkerParity.test_nothing_of_a_blocked_hand_off_is_integrated` | failing |  |  |
@@ -184,7 +184,6 @@ Each row below is in the state `failing`: its test is marked `xfail`, and the en
 - `.claude/scripts/repair/repair.py`: The engine lacks a request for a new plan for a finding no task owns.
 - `.claude/scripts/reports/lessons.py`: The engine lacks a record of lessons.
 - `.claude/scripts/reports/progress.py`: The engine lacks a progress source that reads the journal of a run.
-- `.claude/scripts/reports/roadmap_gantt.py`: The engine lacks the calibration and the parallel plan of the roadmap.
 - `.claude/scripts/team/worker_checks.py`: The engine lacks a record of each check a worker runs.
 - `.claude/scripts/team/worker_handoff.py`: The engine lacks the holding back of a blocked hand-off.
 - `.claude/scripts/team/worker_worktrees.py`: The engine lacks a branch of each worker of its own.

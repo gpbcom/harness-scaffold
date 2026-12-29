@@ -28,6 +28,8 @@
         source:
           branch:
             name: feature/x
+          commit:
+            hash: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
         destination:
           branch:
             name: develop
@@ -58,6 +60,8 @@
     source:
       branch:
         name: feature/x
+      commit:
+        hash: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
     destination:
       branch:
         name: develop
@@ -85,6 +89,8 @@
     source:
       branch:
         name: feature/x
+      commit:
+        hash: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
     destination:
       branch:
         name: develop
@@ -95,6 +101,7 @@
       - type: participant
         role: REVIEWER
         approved: true
+        state: approved
         participated_on: "2025-03-02T10:15:00.000000+00:00"
         user:
           type: user
@@ -103,6 +110,7 @@
       - type: participant
         role: REVIEWER
         approved: false
+        state: null
         participated_on: null
         user:
           type: user
@@ -147,6 +155,8 @@
         source:
           branch:
             name: feature/old
+          commit:
+            hash: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
         destination:
           branch:
             name: develop
@@ -170,6 +180,8 @@
         source:
           branch:
             name: feature/older
+          commit:
+            hash: "cccccccccccccccccccccccccccccccccccccccc"
         destination:
           branch:
             name: develop
@@ -188,6 +200,8 @@
     source:
       branch:
         name: feature/x
+      commit:
+        hash: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
     destination:
       branch:
         name: develop
@@ -195,3 +209,149 @@
       html:
         href: https://bitbucket.org/acme/demo/pull-requests/1
     participants: []
+- method: GET
+  path: /repositories/acme/demo/pullrequests/4
+  status: 200
+  body:
+    type: pullrequest
+    id: 4
+    state: OPEN
+    draft: false
+    source:
+      branch:
+        name: feature/review-4
+      commit:
+        hash: "dddddddddddddddddddddddddddddddddddddddd"
+    destination:
+      branch:
+        name: develop
+    links:
+      html:
+        href: https://bitbucket.org/acme/demo/pull-requests/4
+    participants:
+      - type: participant
+        role: REVIEWER
+        approved: true
+        state: approved
+        participated_on: "2025-03-02T11:00:00.000000+00:00"
+        user:
+          type: user
+          nickname: ada
+      - type: participant
+        role: REVIEWER
+        approved: false
+        state: changes_requested
+        participated_on: "2025-03-02T11:00:00.000000+00:00"
+        user:
+          type: user
+          nickname: grace
+- method: GET
+  path: /repositories/acme/demo/pullrequests/4/statuses
+  status: 200
+  body:
+    pagelen: 10
+    page: 1
+    values: []
+- method: GET
+  path: /repositories/acme/demo/pullrequests/5
+  status: 200
+  body:
+    type: pullrequest
+    id: 5
+    state: OPEN
+    draft: false
+    source:
+      branch:
+        name: feature/review-5
+    destination:
+      branch:
+        name: develop
+    links:
+      html:
+        href: https://bitbucket.org/acme/demo/pull-requests/5
+    participants:
+      - type: participant
+        role: REVIEWER
+        approved: false
+        state: null
+        participated_on: null
+        user:
+          type: user
+          nickname: ada
+- method: GET
+  path: /repositories/acme/demo/pullrequests/5/statuses
+  status: 200
+  body:
+    pagelen: 10
+    page: 1
+    values: []
+- method: GET
+  path: /repositories/acme/demo/pullrequests/6
+  status: 200
+  body:
+    type: pullrequest
+    id: 6
+    state: OPEN
+    draft: false
+    source:
+      branch:
+        name: feature/review-6
+      commit:
+        hash: "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+    destination:
+      branch:
+        name: develop
+    links:
+      html:
+        href: https://bitbucket.org/acme/demo/pull-requests/6
+    participants:
+      - type: participant
+        role: REVIEWER
+        approved: true
+        state: null
+        participated_on: "2025-03-02T11:00:00.000000+00:00"
+        user:
+          type: user
+          nickname: ada
+- method: GET
+  path: /repositories/acme/demo/pullrequests/6/statuses
+  status: 200
+  body:
+    pagelen: 10
+    page: 1
+    values: []
+- method: GET
+  path: /repositories/acme/demo/pullrequests/7
+  status: 200
+  body:
+    type: pullrequest
+    id: 7
+    state: OPEN
+    draft: false
+    source:
+      branch:
+        name: feature/review-7
+      commit:
+        hash: "ffffffffffffffffffffffffffffffffffffffff"
+    destination:
+      branch:
+        name: develop
+    links:
+      html:
+        href: https://bitbucket.org/acme/demo/pull-requests/7
+    participants:
+      - type: participant
+        role: REVIEWER
+        approved: false
+        state: approved
+        participated_on: "2025-03-02T11:00:00.000000+00:00"
+        user:
+          type: user
+          nickname: grace
+- method: GET
+  path: /repositories/acme/demo/pullrequests/7/statuses
+  status: 200
+  body:
+    pagelen: 10
+    page: 1
+    values: []

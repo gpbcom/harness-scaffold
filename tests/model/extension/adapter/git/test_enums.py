@@ -14,6 +14,7 @@ from hscaffold.model.extension.adapter.git.enums import (
     GitCaller,
     GitHostCapability,
     PullRequestState,
+    ReviewState,
 )
 
 PINNED = [
@@ -31,10 +32,12 @@ PINNED = [
             "labels",
             "pipeline",
             "pull-requests",
+            "review-comments",
             "workflows",
         ],
     ),
     (PullRequestState, ["closed", "merged", "open"]),
+    (ReviewState, ["approved", "changes-requested", "none"]),
 ]
 
 
@@ -60,10 +63,12 @@ class TestEnums:
                     "LABELS",
                     "PIPELINE",
                     "PULL_REQUESTS",
+                    "REVIEW_COMMENTS",
                     "WORKFLOWS",
                 ],
             ),
             (PullRequestState, ["CLOSED", "MERGED", "OPEN"]),
+            (ReviewState, ["APPROVED", "CHANGES_REQUESTED", "NONE"]),
         ],
     )
     def test_each_enum_has_exactly_its_pinned_member_names(self, enum_class: Type[Enum], names: List[str]) -> None:

@@ -58,6 +58,7 @@ class GitHostCapability(StrEnum):
         LABELS: Labelling pull requests and issues.
         PIPELINE: The continuous integration pipeline.
         PULL_REQUESTS: Pull requests.
+        REVIEW_COMMENTS: Reading the review comments of a pull request and replying to them.
         WORKFLOWS: Workflow runs.
     """
 
@@ -69,6 +70,7 @@ class GitHostCapability(StrEnum):
     LABELS = "labels"
     PIPELINE = "pipeline"
     PULL_REQUESTS = "pull-requests"
+    REVIEW_COMMENTS = "review-comments"
     WORKFLOWS = "workflows"
 
 
@@ -85,3 +87,18 @@ class PullRequestState(StrEnum):
     CLOSED = "closed"
     MERGED = "merged"
     OPEN = "open"
+
+
+@unique
+class ReviewState(StrEnum):
+    """Review decision of a pull request.
+
+    Attributes:
+        APPROVED: The review approved the changes.
+        CHANGES_REQUESTED: The review asked for changes.
+        NONE: There is no review decision.
+    """
+
+    APPROVED = "approved"
+    CHANGES_REQUESTED = "changes-requested"
+    NONE = "none"

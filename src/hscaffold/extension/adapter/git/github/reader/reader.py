@@ -12,11 +12,12 @@ from pydantic import JsonValue
 from hscaffold.model.extension.adapter.git.account.account import GitAccount
 from hscaffold.model.extension.adapter.git.approval.approval import Approval
 from hscaffold.model.extension.adapter.git.branch.branch import GitBranch
-from hscaffold.model.extension.adapter.git.enums import CheckState, GitAccountKind, PullRequestState
+from hscaffold.model.extension.adapter.git.enums import CheckState, GitAccountKind, PullRequestState, ReviewState
 from hscaffold.model.extension.adapter.git.exception import SEGitHostRefusedError
 from hscaffold.model.extension.adapter.git.issue.issue import GitIssue
 from hscaffold.model.extension.adapter.git.protection.protection import BranchProtection
 from hscaffold.model.extension.adapter.git.pull.request.request import PullRequest
+from hscaffold.model.extension.adapter.git.review.comment.comment import ReviewComment
 from hscaffold.model.extension.adapter.git.run.check.run import CheckRun
 from hscaffold.model.extension.adapter.git.run.workflow.run import WorkflowRun
 
@@ -29,6 +30,7 @@ class GitHubAnswer:
         SUCCESS_CONCLUSIONS (Tuple[str, ...]): The conclusions of a completed run that count as a success.
         SUCCESS_STATUSES (Tuple[str, ...]): The commit statuses that count as a success.
         PENDING_STATUSES (Tuple[str, ...]): The commit statuses that count as pending.
+        VERDICT_STATES (Tuple[str, ...]): The review states that change what a reviewer said of a pull request.
         logger (Logger): The logger of the class.
     """
 
@@ -36,6 +38,7 @@ class GitHubAnswer:
     SUCCESS_CONCLUSIONS: ClassVar[Tuple[str, ...]] = ("success", "neutral", "skipped")
     SUCCESS_STATUSES: ClassVar[Tuple[str, ...]] = ("success",)
     PENDING_STATUSES: ClassVar[Tuple[str, ...]] = ("pending",)
+    VERDICT_STATES: ClassVar[Tuple[str, ...]] = ("APPROVED", "CHANGES_REQUESTED", "DISMISSED")
 
     def __init__(self, logger: Optional[Logger] = None) -> None:
         """Create one answer reader.
@@ -356,6 +359,7 @@ class GitHubAnswer:
         data: JsonValue,
         checks: Optional[List[CheckRun]] = None,
         approvals: Optional[List[Approval]] = None,
+        review_state: ReviewState = ReviewState.NONE,
     ) -> PullRequest:
         """Read a pull request.
 
@@ -363,6 +367,7 @@ class GitHubAnswer:
             data (JsonValue): The body of a pull request.
             checks (Optional[List[CheckRun]]): Its checks, none when ``None``.
             approvals (Optional[List[Approval]]): Its approvals, none when ``None``.
+            review_state (ReviewState): What its reviewers said of it.
 
         Returns:
             PullRequest: The pull request, ``MERGED`` when it has a merge date.
@@ -376,16 +381,21 @@ class GitHubAnswer:
         else:
             state = PullRequestState.CLOSED
         labels = [self._text(label, "name", "pull_request") for label in self._items(body, "labels", "pull_request")]
+        head = self._child(body, "head", "pull_request")
+        mergeable = body.get("mergeable")
         return PullRequest(
             number=self._number(body, "number", "pull_request"),
             address=self._text(body, "html_url", "pull_request"),
-            head=self._text(self._child(body, "head", "pull_request"), "ref", "pull_request"),
+            head=self._text(head, "ref", "pull_request"),
             base=self._text(self._child(body, "base", "pull_request"), "ref", "pull_request"),
             state=state,
             draft=bool(body.get("draft")),
             labels=labels,
             checks=checks if checks else [],
             approvals=approvals if approvals else [],
+            head_commit=self._optional_text(head, "sha"),
+            review_state=review_state,
+            mergeable=mergeable if isinstance(mergeable, bool) else None,
         )
 
     def check_runs(self, runs: JsonValue, statuses: JsonValue) -> List[CheckRun]:
@@ -430,6 +440,66 @@ class GitHubAnswer:
         ]
         self.logger.debug("Read %d approvals.", len(found))
         return sorted(found, key=self._approval_time)
+
+    def review_state(self, reviews: JsonValue) -> ReviewState:
+        """Read what the reviewers of a pull request said of it.
+
+        Args:
+            reviews (JsonValue): The reviews of the pull request, in the order of the API.
+
+        Returns:
+            ReviewState: ``CHANGES_REQUESTED`` when any reviewer asks for changes, else ``APPROVED`` when any
+                approves, else ``NONE``.
+
+        Notes:
+            - Only the latest approval, request for changes or dismissal of each reviewer counts.
+        """
+        latest: Dict[str, str] = {}
+        for item in self._array(reviews, "review_state", "reviews"):
+            review = self._object(item, "review_state", "reviews")
+            state = self._text(review, "state", "review_state")
+            if state not in self.VERDICT_STATES:
+                continue
+            latest[self._text(self._child(review, "user", "review_state"), "login", "review_state")] = state
+        self.logger.debug("Read the verdict of %d reviewers.", len(latest))
+        if "CHANGES_REQUESTED" in latest.values():
+            return ReviewState.CHANGES_REQUESTED
+        if "APPROVED" in latest.values():
+            return ReviewState.APPROVED
+        return ReviewState.NONE
+
+    def review_comment(self, data: JsonValue) -> ReviewComment:
+        """Read one comment of a pull request, inline or of its conversation.
+
+        Args:
+            data (JsonValue): The body of a comment.
+
+        Returns:
+            ReviewComment: The comment, in the thread of the comment it answers, else in its own.
+
+        Raises:
+            SEGitHostRefusedError: If the body is not an object, or lacks what a comment needs.
+        """
+        body = self._object(data, "review_comment", "review_comment")
+        identifier = str(self._number(body, "id", "review_comment"))
+        self.logger.debug("Reading the comment %s.", identifier)
+        text = "" if body.get("body") is None else self._text(body, "body", "review_comment")
+        line = body.get("line")
+        replied = body.get("in_reply_to_id")
+        posted_at = self._time(body, "created_at", "review_comment")
+        updated_at = self._time(body, "updated_at", "review_comment")
+        edited = updated_at != posted_at
+        return ReviewComment(
+            id=identifier,
+            author=self._text(self._child(body, "user", "review_comment"), "login", "review_comment"),
+            body=text,
+            path=self._optional_text(body, "path"),
+            line=line if isinstance(line, int) and not isinstance(line, bool) else None,
+            thread=identifier if replied is None else str(self._number(body, "in_reply_to_id", "review_comment")),
+            posted_at=posted_at,
+            edited=edited,
+            changed_at=updated_at if edited else None,
+        )
 
     def protection(self, branch: str, data: JsonValue) -> BranchProtection:
         """Read the protection of a branch.

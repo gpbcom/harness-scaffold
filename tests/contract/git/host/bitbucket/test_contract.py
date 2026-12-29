@@ -24,7 +24,7 @@ class TestBitbucketContract:
     def test_the_adapter_is_identified_as_bitbucket(self) -> None:
         assert BitbucketAdapter.ID == "bitbucket"
 
-    def test_the_capabilities_are_exactly_the_five_bitbucket_has(self) -> None:
+    def test_the_capabilities_are_exactly_the_six_bitbucket_has(self) -> None:
         capabilities = BitbucketAdapter.CAPABILITIES
 
         assert capabilities == {
@@ -33,6 +33,7 @@ class TestBitbucketContract:
             GitHostCapability.CHECK_STATUS,
             GitHostCapability.PIPELINE,
             GitHostCapability.PULL_REQUESTS,
+            GitHostCapability.REVIEW_COMMENTS,
         }
 
     def test_the_pipeline_is_a_capability(self) -> None:

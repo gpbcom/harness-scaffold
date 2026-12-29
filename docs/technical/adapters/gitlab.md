@@ -20,7 +20,7 @@ GitLab names its objects differently from GitHub, and the adapter hides the diff
 | Branch protection | Protected branch, with the approval rules and push rules of the project |
 | Issue form | Markdown issue template, with no form fields |
 
-The adapter opens, reads and lists merge requests, applies labels, sets automerge, reads the jobs of the latest
+The adapter opens, reads and lists merge requests, reads and answers their comments, applies labels, sets automerge, reads the jobs of the latest
 pipeline as checks, and reads and writes the protection of a branch. Pushes go through Git, and the branch deletions
 and the merges go through the REST API.
 
@@ -120,6 +120,34 @@ The adapter reads the token `gitlab` of the credential store, which holds it in 
 The GitLab Git host adapter and the GitLab issues and boards adapter read the same `gitlab` token. Both need the scope
 `api`, and the issues and boards adapter needs no other, so the one token holds `api` for both. Its per-feature table is
 in [gitlab-issues.md](gitlab-issues.md).
+
+## Merge request fields, comments and leases
+
+The adapter reads three fields of a merge request beside its checks and approvals:
+
+| Field | Read from | How it is read |
+| --- | --- | --- |
+| `head_commit` | `GET /projects/{id}/merge_requests/{iid}` | The `sha` of the merge request, so a lease can name the commit read. `None` when GitLab gives none. |
+| `mergeable` | `GET /projects/{id}/merge_requests/{iid}` | `True` when `detailed_merge_status` is `mergeable`, `False` for any other status, and `None` while GitLab is still checking (`checking`, `unchecked`, `preparing`) or gives none. |
+| `review_state` | The approval system notes of the merge request | `APPROVED` while an approval stands, else `NONE`. GitLab has no request for changes, so `CHANGES_REQUESTED` never comes from it. |
+
+`review_comments(number, since)` returns a list of `ReviewComment` models, read from the discussions of the merge request with
+`GET /projects/{id}/merge_requests/{iid}/discussions`, every page. Each note that is not a system note is a comment, and
+its thread is the id of its discussion. When `since` is given, the comments are kept by their posting or change time, as
+on GitHub. They are sorted by posting date, then by id.
+
+`reply_to_comment(number, comment, body)` posts the answer as a note of the discussion of the comment, with
+`POST /projects/{id}/merge_requests/{iid}/discussions/{discussion}/notes`. The adapter never resolves a discussion: no
+call sets its `resolved` state. The answer returns with the thread of the comment it answers.
+
+`push_branch(branch, lease)` pushes through Git from the working folder of the process, the same way a branch push does.
+The lease is checked first: the commit it names must be an ancestor of the branch, else nothing is pushed. The push then
+uses `--force-with-lease` on that one reference, so a remote branch that has moved is refused and nothing is
+overwritten, and a rewrite of its history is refused too. The refusal messages are those of
+[the Git host interface](../interfaces/git-host.md#leases).
+
+The token scope is unchanged: `api` already covers the merge request reads and the Git push, and the comment reads and
+answers use the same scope.
 
 ## Token scopes
 

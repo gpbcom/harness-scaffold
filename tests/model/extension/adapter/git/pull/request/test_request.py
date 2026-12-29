@@ -8,7 +8,7 @@ from pydantic import JsonValue, ValidationError
 
 from hscaffold.model.extension.adapter.git.account.account import GitAccount
 from hscaffold.model.extension.adapter.git.approval.approval import Approval
-from hscaffold.model.extension.adapter.git.enums import CheckState, PullRequestState
+from hscaffold.model.extension.adapter.git.enums import CheckState, PullRequestState, ReviewState
 from hscaffold.model.extension.adapter.git.pull.request.exception import (
     SEPullRequestInvalidAddress,
     SEPullRequestInvalidApprovals,
@@ -16,8 +16,11 @@ from hscaffold.model.extension.adapter.git.pull.request.exception import (
     SEPullRequestInvalidChecks,
     SEPullRequestInvalidDraft,
     SEPullRequestInvalidHead,
+    SEPullRequestInvalidHeadCommit,
     SEPullRequestInvalidLabels,
+    SEPullRequestInvalidMergeable,
     SEPullRequestInvalidNumber,
+    SEPullRequestInvalidReviewState,
     SEPullRequestInvalidState,
 )
 from hscaffold.model.extension.adapter.git.pull.request.request import PullRequest
@@ -41,6 +44,9 @@ class TestPullRequest:
         assert pull_request.labels == []
         assert pull_request.checks == []
         assert pull_request.approvals == []
+        assert pull_request.head_commit is None
+        assert pull_request.review_state == ReviewState.NONE
+        assert pull_request.mergeable is None
 
     def test_the_minimum_number_is_one(self) -> None:
         assert PullRequest.NUMBER_MIN == 1
@@ -59,6 +65,9 @@ class TestPullRequest:
                 "labels": [" automerge ", "bug"],
                 "checks": [CheckRun(name="ci", state=CheckState.SUCCESS), {"name": "lint", "state": "failure"}],
                 "approvals": [approval, {"account": {"login": "bob"}, "approved_at": approved_at.isoformat()}],
+                "head_commit": " 0a1b2c3 ",
+                "review_state": "changes-requested",
+                "mergeable": False,
             }
         )
         assert pull_request.number == 12
@@ -73,6 +82,15 @@ class TestPullRequest:
         assert all(isinstance(check, CheckRun) for check in pull_request.checks)
         assert [item.account.login for item in pull_request.approvals] == ["ann", "bob"]
         assert all(isinstance(item, Approval) for item in pull_request.approvals)
+        assert pull_request.head_commit == "0a1b2c3"
+        assert pull_request.review_state == ReviewState.CHANGES_REQUESTED
+        assert pull_request.mergeable is False
+
+    @pytest.mark.parametrize("review_state", [ReviewState.APPROVED, "approved"])
+    def test_a_review_state_is_a_member_or_its_value(self, values: Dict[str, JsonValue], review_state: str) -> None:
+        values["review_state"] = review_state
+        pull_request = PullRequest.model_validate(values)
+        assert pull_request.review_state is ReviewState.APPROVED
 
     @pytest.mark.parametrize(
         ("field", "default"),
@@ -82,6 +100,9 @@ class TestPullRequest:
             ("labels", []),
             ("checks", []),
             ("approvals", []),
+            ("head_commit", None),
+            ("review_state", ReviewState.NONE),
+            ("mergeable", None),
         ],
     )
     def test_none_becomes_the_default(self, values: Dict[str, JsonValue], field: str, default: JsonValue) -> None:
@@ -121,6 +142,14 @@ class TestPullRequest:
             ("approvals", "ann", SEPullRequestInvalidApprovals),
             ("approvals", [3], SEPullRequestInvalidApprovals),
             ("approvals", ["ann"], SEPullRequestInvalidApprovals),
+            ("head_commit", "", SEPullRequestInvalidHeadCommit),
+            ("head_commit", "   ", SEPullRequestInvalidHeadCommit),
+            ("head_commit", 3, SEPullRequestInvalidHeadCommit),
+            ("review_state", "dismissed", SEPullRequestInvalidReviewState),
+            ("review_state", 3, SEPullRequestInvalidReviewState),
+            ("mergeable", "yes", SEPullRequestInvalidMergeable),
+            ("mergeable", 1, SEPullRequestInvalidMergeable),
+            ("mergeable", 0, SEPullRequestInvalidMergeable),
         ],
     )
     def test_rejects_bad_values(
@@ -147,6 +176,9 @@ class TestPullRequest:
                 "labels": ["bug"],
                 "checks": [{"name": "ci", "state": "success"}],
                 "approvals": [{"account": {"login": "ann"}, "approved_at": "2026-01-02T03:04:05+00:00"}],
+                "head_commit": "0a1b2c3",
+                "review_state": "approved",
+                "mergeable": True,
             }
         )
         pull_request = PullRequest.model_validate(values)

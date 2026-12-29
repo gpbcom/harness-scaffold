@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 # Standard library imports
+from datetime import UTC, datetime
 from inspect import isabstract
-from typing import Callable, Dict, List, NoReturn, Sequence, Union
+from typing import Callable, Dict, List, NoReturn, Sequence, Tuple, Union
 
 # Third-party imports
 from pydantic import BaseModel
@@ -15,6 +16,7 @@ from hscaffold.model.extension.adapter.git.degradation.degradation import Degrad
 from hscaffold.model.extension.adapter.git.enums import GitCaller, GitHostCapability, PullRequestState
 from hscaffold.model.extension.adapter.git.exception import SEGitHostError, SEGitHostReservedError
 from hscaffold.model.extension.adapter.git.protection.protection import BranchProtection
+from hscaffold.model.extension.adapter.git.review.comment.comment import ReviewComment
 from hscaffold.model.extension.adapter.git.run.workflow.run import WorkflowRun
 
 
@@ -40,10 +42,13 @@ class GitHostContract:
     ) -> Dict[str, Callable[[], Union[BaseModel, Sequence[BaseModel], Sequence[str], None]]]:
         rules = BranchProtection(branch="feature")
         run = WorkflowRun(id="1", workflow="ci")
+        comment = ReviewComment(id="1", author="someone", thread="1", posted_at=datetime(2026, 1, 1, tzinfo=UTC))
         return {
             "current_account": lambda: adapter.current_account(),
             "find_account": lambda: adapter.find_account("someone"),
             "approvals": lambda: adapter.approvals(1),
+            "review_comments": lambda: adapter.review_comments(1),
+            "reply_to_comment": lambda: adapter.reply_to_comment(1, comment, "body"),
             "enable_automerge": lambda: adapter.enable_automerge(1),
             "read_branch_protection": lambda: adapter.read_branch_protection("feature"),
             "set_branch_protection": lambda: adapter.set_branch_protection("feature", rules),
@@ -162,21 +167,22 @@ class GitHostContract:
 
     def _long_lived(self, adapter: GitHostAdapter, branch: str) -> None:
         kind = type(adapter)
-        guards: Dict[str, Callable[[], Union[BaseModel, Sequence[BaseModel], Sequence[str], None]]] = {
-            "push_branch": lambda: adapter.push_branch(branch),
-            "delete_branch": lambda: adapter.delete_branch(branch),
-        }
-        for operation, call in guards.items():
+        guards: List[Tuple[str, str, Callable[[], Union[BaseModel, Sequence[BaseModel], Sequence[str], None]]]] = [
+            ("push_branch", "push_branch", lambda: adapter.push_branch(branch)),
+            ("push_branch", "push_branch with a lease", lambda: adapter.push_branch(branch, "c0ffee")),
+            ("delete_branch", "delete_branch", lambda: adapter.delete_branch(branch)),
+        ]
+        for operation, label, call in guards:
             try:
                 call()
             except SEGitHostReservedError as error:
                 self._require(
-                    kind, error.operation == operation, f"the refusal of {operation!r} names {error.operation!r}."
+                    kind, error.operation == operation, f"the refusal of {label!r} names {error.operation!r}."
                 )
             else:
                 self._fail(
                     kind,
-                    f"the operation {operation!r} did not refuse the branch {branch!r} for {adapter.caller.value}.",
+                    f"the operation {label!r} did not refuse the branch {branch!r} for {adapter.caller.value}.",
                 )
 
     def check_marked_apart(self, adapter: GitHostAdapter) -> None:

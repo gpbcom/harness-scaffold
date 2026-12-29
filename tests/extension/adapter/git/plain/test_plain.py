@@ -2,6 +2,7 @@ from __future__ import annotations
 
 # Standard library imports
 import logging
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Callable, Dict, List
 
@@ -17,6 +18,7 @@ from hscaffold.model.extension.adapter.git.degradation.degradation import Degrad
 from hscaffold.model.extension.adapter.git.enums import GitCaller, PullRequestState
 from hscaffold.model.extension.adapter.git.exception import SEGitHostReservedError
 from hscaffold.model.extension.adapter.git.protection.protection import BranchProtection
+from hscaffold.model.extension.adapter.git.review.comment.comment import ReviewComment
 from hscaffold.model.extension.adapter.git.run.workflow.run import WorkflowRun
 
 LOGGER = "hscaffold.extension.adapter.git.plain.plain"
@@ -41,6 +43,12 @@ HOSTING_CALLS: Dict[str, Call] = {
         "main", BranchProtection(branch="main")
     ),
     "approvals": lambda adapter, harness: adapter.approvals(1),
+    "review_comments": lambda adapter, harness: adapter.review_comments(1),
+    "reply_to_comment": lambda adapter, harness: adapter.reply_to_comment(
+        1,
+        ReviewComment(id="1", author="someone", thread="1", posted_at=datetime(2026, 1, 1, tzinfo=UTC)),
+        "Done.",
+    ),
     "milestones": lambda adapter, harness: adapter.milestones(),
     "close_milestone": lambda adapter, harness: adapter.close_milestone("v1"),
     "create_issue": lambda adapter, harness: adapter.create_issue("Title", "Body", ["bug"]),
@@ -70,6 +78,8 @@ FEATURE_OF: Dict[str, str] = {
     "create_issue": "issue-forms",
     "open_pull_request": "pull-requests",
     "approvals": "accounts",
+    "review_comments": "review-comments",
+    "reply_to_comment": "review-comments",
 }
 
 

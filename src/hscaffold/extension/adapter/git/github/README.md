@@ -161,7 +161,7 @@ The mechanism, step by step, in the order it runs:
 
 ## 🧾 Operations
 
-`GitHubAdapter` implements the 27 operations of [`GitHostAdapter.OPERATIONS`](../host.py). Six of them are public
+`GitHubAdapter` implements the 29 operations of [`GitHostAdapter.OPERATIONS`](../host.py). Six of them are public
 wrappers in `host.py`, which check the caller or the branch and then call a private method of the adapter
 (`_push_branch`, `_delete_branch`, `_merge_pull_request`, `_set_branch_protection`, `_start_workflow`,
 `_create_release`). Every path below is under `/repos/<owner>/<name>`, written `{repo}`, taken from `git.repository`. A
@@ -196,6 +196,9 @@ missing `git.repository` raises `SEGitHostNotFoundError` before any call.
 | `start_workflow` | Dispatches a workflow, then finds its run | `POST {repo}/actions/workflows/{name}/dispatches`, then `GET .../runs?branch=<ref>&event=workflow_dispatch&per_page=1` | `WorkflowRun` | `SEGitHostReservedError` to an agent; a `Degradation` when no run is listed yet |
 | `follow_run` | Reads a run again | `GET {repo}/actions/runs/{id}` | `WorkflowRun` | nothing special |
 | `create_release` | Creates a release named after its tag | `POST {repo}/releases` with `tag_name`, `name`, `body` | `None` | `SEGitHostReservedError` to an agent |
+| `review_comments` | Lists the review comments of a pull request, inline ones with their file and line, and its conversation comments | `GET {repo}/pulls/{n}/comments` and `GET {repo}/issues/{n}/comments`, paged | `List[ReviewComment]`, with the thread of each | nothing special; a host refusal is raised |
+| `reply_to_comment` | Answers one review comment in its thread, and never resolves the thread. A conversation comment is answered with a new conversation comment | `POST {repo}/pulls/{n}/comments/{thread}/replies` for an inline comment, `POST {repo}/issues/{n}/comments` for a conversation one, with the text | `ReviewComment` of the answer, with the thread | `SEGitHostRefusedError` when GitHub refuses |
+| `push_branch` with a lease | Pushes only when the remote branch is still at the commit the lease names | `git push --force-with-lease=refs/heads/<branch>:<lease>` after a check that the lease is an ancestor of the branch, through `_push_with_git` | `GitBranch` | `SEGitHostRefusedError` when the remote branch moved or the push would rewrite it |
 
 The class has one public method of its own, `automerge_label`: it gives `git.automerge-label`, or `automerge` when it
 is unset. The label colours are `0e8a16` for it and `d93f0b` for `needs-person`. The reserved-operation, long-lived-branch

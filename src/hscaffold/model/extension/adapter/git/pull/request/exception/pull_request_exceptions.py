@@ -31,12 +31,24 @@ class SEPullRequestInvalidHead(SEInvalidPullRequestException):
     """Exception raised when an invalid ``head`` is provided."""
 
 
+class SEPullRequestInvalidHeadCommit(SEInvalidPullRequestException):
+    """Exception raised when an invalid ``head_commit`` is provided."""
+
+
 class SEPullRequestInvalidLabels(SEInvalidPullRequestException):
     """Exception raised when an invalid ``labels`` is provided."""
 
 
+class SEPullRequestInvalidMergeable(SEInvalidPullRequestException):
+    """Exception raised when an invalid ``mergeable`` is provided."""
+
+
 class SEPullRequestInvalidNumber(SEInvalidPullRequestException):
     """Exception raised when an invalid ``number`` is provided."""
+
+
+class SEPullRequestInvalidReviewState(SEInvalidPullRequestException):
+    """Exception raised when an invalid ``review_state`` is provided."""
 
 
 class SEPullRequestInvalidState(SEInvalidPullRequestException):

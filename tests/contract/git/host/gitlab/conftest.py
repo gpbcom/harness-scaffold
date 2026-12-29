@@ -30,3 +30,16 @@ def recorded_gitlab() -> Iterator[RecordedGitLab]:
 @pytest.fixture
 def gitlab_config(recorded_gitlab: RecordedGitLab) -> GitConfig:
     return GitConfig.model_validate({"host": "gitlab", "site": recorded_gitlab.url, "repository": "hscaffold/demo"})
+
+
+@pytest.fixture
+def recorded_comments() -> Iterator[RecordedGitLab]:
+    server = RecordedGitLab(Path(__file__).resolve().parent / "cassette" / "comment.yaml")
+    server.start()
+    yield server
+    server.stop()
+
+
+@pytest.fixture
+def comments_config(recorded_comments: RecordedGitLab) -> GitConfig:
+    return GitConfig.model_validate({"host": "gitlab", "site": recorded_comments.url, "repository": "hscaffold/demo"})

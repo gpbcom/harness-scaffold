@@ -6,7 +6,7 @@ from tests.contract.git.host.fake.host import FakeGitHost
 
 
 class IncompleteGitHost:
-    """Builds Git host classes that miss exactly one operation, so that one builder stands in for 27 fakes."""
+    """Builds Git host classes that miss exactly one operation, so that one builder stands for every such fake."""
 
     def without(self, operation: str) -> type:
         """Return a plain class named after the missing operation, with every other operation of the fake."""

@@ -1,0 +1,93 @@
+# The GitLab REST API v4 answers for the review comments of a merge request, written after the GitLab documentation.
+interactions:
+  - method: GET
+    path: /api/v4/projects/hscaffold%2Fdemo/merge_requests/7/discussions
+    query:
+      page: "1"
+    responses:
+      - status: 200
+        headers:
+          X-Next-Page: "2"
+        body:
+          - id: 1a1a1a
+            individual_note: false
+            notes:
+              - id: 301
+                type: DiffNote
+                body: Rename this variable.
+                system: false
+                created_at: "2026-01-02T09:00:00.000Z"
+                updated_at: "2026-01-02T09:00:00.000Z"
+                author: {id: 1, username: alice, name: Alice Ng}
+                position: &position {new_path: src/app.py, new_line: 12, old_path: src/app.py, old_line: null}
+                resolvable: true
+                resolved: false
+              - id: 302
+                type: DiffNote
+                body: I agree.
+                system: false
+                created_at: "2026-01-02T10:00:00.000Z"
+                updated_at: "2026-01-02T10:00:00.000Z"
+                author: {id: 2, username: bob, name: Bob Li}
+                position: *position
+                resolvable: true
+                resolved: false
+          - id: 2b2b2b
+            individual_note: true
+            notes:
+              - id: 303
+                type: null
+                body: added 1 commit
+                system: true
+                created_at: "2026-01-02T11:00:00.000Z"
+                updated_at: "2026-01-02T11:00:00.000Z"
+                author: {id: 1, username: alice, name: Alice Ng}
+  - method: GET
+    path: /api/v4/projects/hscaffold%2Fdemo/merge_requests/7/discussions
+    query:
+      page: "2"
+    responses:
+      - status: 200
+        headers:
+          X-Next-Page: ""
+        body:
+          - id: 3c3c3c
+            individual_note: true
+            notes:
+              - id: 304
+                type: null
+                body: Please add a test.
+                system: false
+                created_at: "2026-01-01T08:00:00.000Z"
+                updated_at: "2026-01-03T12:00:00.000Z"
+                author: {id: 3, username: carol, name: Carol}
+          - id: 4d4d4d
+            individual_note: false
+            notes:
+              - id: 305
+                type: DiffNote
+                body: This line has gone.
+                system: false
+                created_at: "2026-01-01T09:00:00.000Z"
+                updated_at: "2026-01-01T09:00:00.000Z"
+                author: {id: 1, username: alice, name: Alice Ng}
+                position: {new_path: src/old.py, new_line: null, old_path: src/old.py, old_line: 3}
+  - method: POST
+    path: /api/v4/projects/hscaffold%2Fdemo/merge_requests/7/discussions/1a1a1a/notes
+    responses:
+      - status: 201
+        body:
+          id: 306
+          type: DiffNote
+          body: Fixed in the next commit.
+          system: false
+          created_at: "2026-01-04T09:00:00.000Z"
+          updated_at: "2026-01-04T09:00:00.000Z"
+          author: {id: 7, username: demo-bot, name: Demo Bot}
+          position: {new_path: src/app.py, new_line: 12, old_path: src/app.py, old_line: null}
+  - method: POST
+    path: /api/v4/projects/hscaffold%2Fdemo/merge_requests/7/discussions/4d4d4d/notes
+    responses:
+      - status: 403
+        body:
+          message: 403 Forbidden

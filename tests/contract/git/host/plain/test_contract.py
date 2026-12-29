@@ -2,6 +2,7 @@ from __future__ import annotations
 
 # Standard library imports
 import logging
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Callable, Sequence, Tuple, Union
 
@@ -16,6 +17,7 @@ from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.extension.adapter.git.degradation.degradation import Degradation
 from hscaffold.model.extension.adapter.git.enums import GitCaller, PullRequestState
 from hscaffold.model.extension.adapter.git.protection.protection import BranchProtection
+from hscaffold.model.extension.adapter.git.review.comment.comment import ReviewComment
 from hscaffold.model.extension.adapter.git.run.workflow.run import WorkflowRun
 from tests.contract.git.host.contract import GitHostContract
 
@@ -27,11 +29,14 @@ class TestPlainGitContract:
     def _hosting_calls(
         self, adapter: PlainGitAdapter
     ) -> Tuple[Tuple[str, str, Callable[[], Union[BaseModel, Sequence[BaseModel], Sequence[str], None]]], ...]:
+        comment = ReviewComment(id="1", author="someone", thread="1", posted_at=datetime(2026, 1, 1, tzinfo=UTC))
         return (
             ("check_access", "accounts", lambda: adapter.check_access()),
             ("current_account", "accounts", lambda: adapter.current_account()),
             ("find_account", "accounts", lambda: adapter.find_account("someone")),
             ("approvals", "accounts", lambda: adapter.approvals(1)),
+            ("review_comments", "review-comments", lambda: adapter.review_comments(1)),
+            ("reply_to_comment", "review-comments", lambda: adapter.reply_to_comment(1, comment, "Done.")),
             ("enable_automerge", "automerge", lambda: adapter.enable_automerge(1)),
             ("read_branch_protection", "branch-protection", lambda: adapter.read_branch_protection("feature")),
             (

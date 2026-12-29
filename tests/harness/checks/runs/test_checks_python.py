@@ -19,6 +19,9 @@ TEST = "tests/core/config/test_loader.py"
 # imports into ``packaging/``) and ``pytest tests`` on a change of ``packaging/`` (T9.13).
 PACKAGING = "packaging/marketplaces/plugin.py"
 PACKAGING_TEST = "tests/packaging/marketplace/test_plugin.py"
+# CI's ``ruff format --check .`` formats the Python blocks of Markdown pages too: T9.31's interface page failed it
+# after its checks passed (L-200).
+PAGE = "docs/technical/interfaces/git-host.md"
 
 
 def python_run(root: Path, changed: List[str]) -> Tuple[List[List[str]], List[str]]:
@@ -37,7 +40,7 @@ class TestChecksPython:
     def test_an_engine_change_runs_ci_s_engine_job(self, tmp_path: Path) -> None:
         commands, _ = python_run(tmp_path, [SOURCE])
         assert ["uv", "run", "ruff", "check", SOURCE] in commands
-        assert ["uv", "run", "ruff", "format", "--check", SOURCE] in commands
+        assert ["uv", "run", "ruff", "format", "--check", "--force-exclude", SOURCE] in commands
         assert ["uv", "run", "mypy", "src", "tests", "--exclude", "^tests/(harness|ci)/"] in commands
         assert [
             "uv",
@@ -56,7 +59,7 @@ class TestChecksPython:
     def test_a_packaging_change_runs_ci_s_engine_job_on_it(self, tmp_path: Path, changed: str) -> None:
         commands, skipped = python_run(tmp_path, [changed])
         assert ["uv", "run", "ruff", "check", changed] in commands
-        assert ["uv", "run", "ruff", "format", "--check", changed] in commands
+        assert ["uv", "run", "ruff", "format", "--check", "--force-exclude", changed] in commands
         assert ["uv", "run", "mypy", "src", "tests", "--exclude", "^tests/(harness|ci)/"] in commands
         pytests = [command[: command.index("--basetemp")] for command in commands if "--basetemp" in command]
         assert [cmd[3] for cmd in pytests] == ["tests"]
@@ -78,10 +81,23 @@ class TestChecksPython:
         assert not any("mypy" in command for command in runner.commands)
         assert any(entry.startswith("mypy: not run") for entry in checks.not_applicable)
 
-    def test_a_change_with_no_python_file_runs_nothing(self, tmp_path: Path) -> None:
-        commands, skipped = python_run(tmp_path, [".claude/rules/tickets.md"])
+    def test_a_change_with_no_python_file_nor_page_runs_nothing(self, tmp_path: Path) -> None:
+        commands, skipped = python_run(tmp_path, [".claude/rules/enforcement.json"])
         assert commands == []
         assert skipped == ["python: no Python project file changed"]
+
+    @pytest.mark.parametrize("page", [PAGE, ".claude/rules/tickets.md", "README.md"], ids=["docs", "harness", "root"])
+    def test_a_changed_markdown_page_gets_ruff_format_as_ci_formats_its_python_blocks(
+        self, tmp_path: Path, page: str
+    ) -> None:
+        commands, skipped = python_run(tmp_path, [page])
+        assert commands == [["uv", "run", "ruff", "format", "--check", "--force-exclude", page]]
+        assert skipped == ["python: no Python project file changed"]
+
+    def test_the_python_files_and_the_pages_are_formatted_in_one_check(self, tmp_path: Path) -> None:
+        commands, _ = python_run(tmp_path, [SOURCE, PAGE])
+        assert ["uv", "run", "ruff", "format", "--check", "--force-exclude", SOURCE, PAGE] in commands
+        assert ["uv", "run", "ruff", "check", SOURCE] in commands
 
     @pytest.mark.parametrize(
         ("changed", "expected"),

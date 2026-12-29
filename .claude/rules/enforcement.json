@@ -531,6 +531,16 @@
     "kind": "test",
     "path": "tests/harness/checks/runs/test_checks_python.py",
     "what": "a ticket that changes packaging/ gets CI's engine job on it, as one that changes src/ does: ruff check and ruff format --check on its changed files, mypy src tests and the engine's pytest (L-188)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/checks/runs/test_checks_python.py",
+    "what": "a changed Markdown page, wherever it is, gets ruff format --check as CI's ruff format --check . formats its Python blocks, and an engine change's Python files and pages are formatted in one check (L-200)"
+   },
+   {
+    "kind": "test",
+    "path": "tests/harness/layout/test_derived_files.py",
+    "what": "integrate formats the Python blocks of a changed Markdown page, as CI's ruff format --check . wants them (L-200)"
    }
   ],
   "TKT-7": [

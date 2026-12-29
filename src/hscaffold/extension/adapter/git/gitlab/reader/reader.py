@@ -11,9 +11,10 @@ from pydantic import JsonValue
 # First-party imports
 from hscaffold.model.extension.adapter.git.account.account import GitAccount
 from hscaffold.model.extension.adapter.git.approval.approval import Approval
-from hscaffold.model.extension.adapter.git.enums import CheckState, GitAccountKind, PullRequestState
+from hscaffold.model.extension.adapter.git.enums import CheckState, GitAccountKind, PullRequestState, ReviewState
 from hscaffold.model.extension.adapter.git.protection.protection import BranchProtection
 from hscaffold.model.extension.adapter.git.pull.request.request import PullRequest
+from hscaffold.model.extension.adapter.git.review.comment.comment import ReviewComment
 from hscaffold.model.extension.adapter.git.run.check.run import CheckRun
 from hscaffold.model.extension.adapter.git.run.workflow.run import WorkflowRun
 
@@ -35,12 +36,15 @@ class GitLabReader:
         NOTE_CHECKS_OPTIONAL (ClassVar[str]): The note for required checks when no pipeline is required.
         NOTE_NO_RULES (ClassVar[str]): The note when GitLab gave no approval rules.
         NOTE_NO_PUSH_RULE (ClassVar[str]): The note when GitLab gave no push rule.
+        MERGEABLE_STATUS (ClassVar[str]): The detailed merge status of a mergeable merge request.
+        PENDING_STATUSES (ClassVar[Tuple[str, ...]]): The detailed merge statuses GitLab has not yet decided.
         logger (Logger): Logger of the class.
 
     Notes:
         - **No token key of the answer is ever copied.**
-        - It reads users into accounts, merge requests and their notes into pull requests and approvals, the jobs and
-          the status of a pipeline into checks and a run, and the rules of a branch into its protection.
+        - It reads users into accounts, merge requests and their notes into pull requests, approvals and review
+          comments, the jobs and the status of a pipeline into checks and a run, and the rules of a branch into its
+          protection.
     """
 
     SUCCESS_STATUSES: ClassVar[Tuple[str, ...]] = ("success",)
@@ -69,6 +73,8 @@ class GitLabReader:
     )
     NOTE_NO_RULES: ClassVar[str] = "required_approvals: GitLab gave no approval rules for this project."
     NOTE_NO_PUSH_RULE: ClassVar[str] = "signed_commits: GitLab gave no push rule for this project."
+    MERGEABLE_STATUS: ClassVar[str] = "mergeable"
+    PENDING_STATUSES: ClassVar[Tuple[str, ...]] = ("checking", "unchecked", "preparing")
 
     def __init__(self, logger: Optional[Logger] = None) -> None:
         """Create the reader.
@@ -188,6 +194,20 @@ class GitLabReader:
                 counts.append(required)
         self.logger.debug("Branch %s needs %d approvals.", branch, max(counts))
         return max(counts)
+
+    def _mergeable(self, status: JsonValue) -> Optional[bool]:
+        """Tell whether a detailed merge status lets the merge request merge.
+
+        Args:
+            status (JsonValue): The ``detailed_merge_status`` of the merge request.
+
+        Returns:
+            Optional[bool]: ``None`` while GitLab has not decided or gives no status.
+        """
+        if status is None or status in self.PENDING_STATUSES:
+            self.logger.debug("GitLab has not said whether the merge request is mergeable.")
+            return None
+        return status == self.MERGEABLE_STATUS
 
     ############################
     # Publicly Exposed Methods #
@@ -321,6 +341,8 @@ class GitLabReader:
         raw_labels = data.get("labels")
         labels = [label for label in raw_labels if isinstance(label, str)] if isinstance(raw_labels, list) else []
         self.logger.debug("Read merge request %s as a draft: %s.", data["iid"], draft)
+        sha = data.get("sha")
+        review_state = ReviewState.APPROVED if approvals else ReviewState.NONE
         fields: Dict[str, JsonValue] = {
             "number": data["iid"],
             "address": data["web_url"],
@@ -331,8 +353,40 @@ class GitLabReader:
             "labels": list(labels),
             "checks": [],
             "approvals": [],
+            "head_commit": sha if isinstance(sha, str) and sha else None,
+            "mergeable": self._mergeable(data.get("detailed_merge_status")),
+            "review_state": review_state.value,
         }
         return PullRequest.model_validate(fields).model_copy(update={"checks": checks, "approvals": approvals})
+
+    def to_review_comment(self, discussion: str, note: Dict[str, JsonValue]) -> ReviewComment:
+        """Translate one note of a discussion into a review comment.
+
+        Args:
+            discussion (str): The id of the discussion, which is the thread of the comment.
+            note (Dict[str, JsonValue]): The note, as the API answers it.
+
+        Returns:
+            ReviewComment: The comment, on a file and a line when the note has a position.
+        """
+        author = note["author"]
+        position = note.get("position")
+        placed = position if isinstance(position, dict) else {}
+        line = placed.get("new_line")
+        edited = note.get("updated_at") != note.get("created_at")
+        self.logger.debug("Read the note %s of the discussion %s.", note["id"], discussion)
+        fields: Dict[str, JsonValue] = {
+            "id": str(note["id"]),
+            "author": author["username"] if isinstance(author, dict) else None,
+            "body": note["body"],
+            "path": placed.get("new_path"),
+            "line": line if isinstance(line, int) else None,
+            "thread": discussion,
+            "posted_at": note["created_at"],
+            "edited": edited,
+            "changed_at": note["updated_at"] if edited else None,
+        }
+        return ReviewComment.model_validate(fields)
 
     def to_approvals(self, notes: List[JsonValue]) -> List[Approval]:
         """Replay the system notes of a merge request into the approvals still standing.

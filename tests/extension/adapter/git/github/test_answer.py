@@ -2,7 +2,7 @@ from __future__ import annotations
 
 # Standard library imports
 from datetime import UTC, datetime
-from typing import ClassVar, Dict, List
+from typing import ClassVar, Dict, List, Optional, Tuple
 
 # Third-party imports
 import pytest
@@ -13,11 +13,12 @@ from hscaffold.extension.adapter.git.github.reader.reader import GitHubAnswer
 from hscaffold.model.extension.adapter.git.account.account import GitAccount
 from hscaffold.model.extension.adapter.git.approval.approval import Approval
 from hscaffold.model.extension.adapter.git.branch.branch import GitBranch
-from hscaffold.model.extension.adapter.git.enums import CheckState, GitAccountKind, PullRequestState
+from hscaffold.model.extension.adapter.git.enums import CheckState, GitAccountKind, PullRequestState, ReviewState
 from hscaffold.model.extension.adapter.git.exception import SEGitHostRefusedError
 from hscaffold.model.extension.adapter.git.issue.issue import GitIssue
 from hscaffold.model.extension.adapter.git.protection.protection import BranchProtection
 from hscaffold.model.extension.adapter.git.pull.request.request import PullRequest
+from hscaffold.model.extension.adapter.git.review.comment.comment import ReviewComment
 from hscaffold.model.extension.adapter.git.run.check.run import CheckRun
 from hscaffold.model.extension.adapter.git.run.workflow.run import WorkflowRun
 
@@ -32,6 +33,15 @@ class TestGitHubAnswer:
         "head": {"ref": "feature/x"},
         "base": {"ref": "develop"},
         "labels": [{"name": "automerge"}, {"name": "bug"}],
+    }
+    COMMENT: ClassVar[Dict[str, JsonValue]] = {
+        "id": 101,
+        "user": {"login": "ada", "type": "User"},
+        "body": "Rename this.",
+        "path": "src/demo.py",
+        "line": 12,
+        "created_at": "2026-01-02T10:00:00Z",
+        "updated_at": "2026-01-02T10:00:00Z",
     }
 
     def _run(self, name: str, started_at: str, run_id: int, status: str, conclusion: str) -> Dict[str, JsonValue]:
@@ -321,4 +331,89 @@ class TestGitHubAnswer:
     def test_a_body_missing_a_key_is_refused(self, method: str, body: JsonValue) -> None:
         with pytest.raises(SEGitHostRefusedError) as raised:
             self._call(method, body)
+        assert raised.value.adapter_id == "github"
+
+    def test_a_pull_request_gives_the_sha_of_its_head_as_its_head_commit(self) -> None:
+        body: Dict[str, JsonValue] = {**self.PULL, "head": {"ref": "feature/x", "sha": "abc123"}}
+        assert GitHubAnswer().pull_request(body).head_commit == "abc123"
+
+    def test_a_pull_request_with_no_head_sha_has_no_head_commit(self) -> None:
+        assert GitHubAnswer().pull_request(self.PULL).head_commit is None
+
+    @pytest.mark.parametrize(
+        ("extra", "expected"),
+        [({"mergeable": True}, True), ({"mergeable": False}, False), ({"mergeable": None}, None), ({}, None)],
+    )
+    def test_a_pull_request_is_mergeable_only_as_far_as_the_body_says(
+        self, extra: Dict[str, JsonValue], expected: Optional[bool]
+    ) -> None:
+        assert GitHubAnswer().pull_request({**self.PULL, **extra}).mergeable is expected
+
+    def test_a_pull_request_has_no_review_state_unless_one_is_passed_in(self) -> None:
+        assert GitHubAnswer().pull_request(self.PULL).review_state == ReviewState.NONE
+
+    def test_a_pull_request_keeps_the_review_state_passed_in(self) -> None:
+        pull = GitHubAnswer().pull_request(self.PULL, review_state=ReviewState.APPROVED)
+        assert pull.review_state == ReviewState.APPROVED
+
+    @pytest.mark.parametrize(
+        ("reviews", "expected"),
+        [
+            ([], ReviewState.NONE),
+            ([("ada", "APPROVED")], ReviewState.APPROVED),
+            ([("ada", "CHANGES_REQUESTED")], ReviewState.CHANGES_REQUESTED),
+            ([("ada", "APPROVED"), ("bob", "CHANGES_REQUESTED")], ReviewState.CHANGES_REQUESTED),
+            ([("ada", "CHANGES_REQUESTED"), ("ada", "APPROVED")], ReviewState.APPROVED),
+            ([("ada", "APPROVED"), ("ada", "CHANGES_REQUESTED")], ReviewState.CHANGES_REQUESTED),
+            ([("ada", "APPROVED"), ("ada", "COMMENTED")], ReviewState.APPROVED),
+            ([("ada", "CHANGES_REQUESTED"), ("ada", "PENDING")], ReviewState.CHANGES_REQUESTED),
+            ([("ada", "CHANGES_REQUESTED"), ("ada", "DISMISSED")], ReviewState.NONE),
+            ([("ada", "APPROVED"), ("ada", "DISMISSED")], ReviewState.NONE),
+            ([("ada", "COMMENTED"), ("bob", "PENDING")], ReviewState.NONE),
+        ],
+    )
+    def test_the_review_state_follows_the_latest_verdict_of_each_reviewer(
+        self, reviews: List[Tuple[str, str]], expected: ReviewState
+    ) -> None:
+        body: List[JsonValue] = [
+            self._review(login, state, f"2026-01-01T{10 + index}:00:00Z")
+            for index, (login, state) in enumerate(reviews)
+        ]
+        assert GitHubAnswer().review_state(body) == expected
+
+    def test_an_inline_comment_gives_its_fields(self) -> None:
+        assert GitHubAnswer().review_comment(self.COMMENT) == ReviewComment(
+            id="101",
+            author="ada",
+            body="Rename this.",
+            path="src/demo.py",
+            line=12,
+            thread="101",
+            posted_at=datetime(2026, 1, 2, 10, tzinfo=UTC),
+        )
+
+    def test_a_reply_takes_the_thread_of_the_comment_it_answers(self) -> None:
+        comment = GitHubAnswer().review_comment({**self.COMMENT, "id": 102, "in_reply_to_id": 101})
+        assert (comment.id, comment.thread) == ("102", "101")
+
+    def test_an_edited_comment_gives_the_time_it_changed(self) -> None:
+        comment = GitHubAnswer().review_comment({**self.COMMENT, "updated_at": "2026-01-02T13:00:00Z"})
+        assert (comment.edited, comment.changed_at) == (True, datetime(2026, 1, 2, 13, tzinfo=UTC))
+
+    def test_an_outdated_comment_has_no_line(self) -> None:
+        comment = GitHubAnswer().review_comment({**self.COMMENT, "line": None, "original_line": 4})
+        assert (comment.path, comment.line) == ("src/demo.py", None)
+
+    def test_a_conversation_comment_has_no_path_and_no_line(self) -> None:
+        body = {key: value for key, value in self.COMMENT.items() if key not in ("path", "line")}
+        comment = GitHubAnswer().review_comment(body)
+        assert (comment.path, comment.line, comment.thread) == (None, None, "101")
+
+    def test_a_comment_with_a_null_body_has_an_empty_one(self) -> None:
+        assert GitHubAnswer().review_comment({**self.COMMENT, "body": None}).body == ""
+
+    @pytest.mark.parametrize("body", [None, "comment", [], 3])
+    def test_a_comment_that_is_not_an_object_is_refused(self, body: JsonValue) -> None:
+        with pytest.raises(SEGitHostRefusedError) as raised:
+            GitHubAnswer().review_comment(body)
         assert raised.value.adapter_id == "github"

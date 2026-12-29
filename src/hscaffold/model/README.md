@@ -363,8 +363,9 @@ In [`enums.py`](extension/adapter/git/enums.py).
 | `CheckState` | `failure`, `pending`, `success` | State of a check run on a Git host. |
 | `GitAccountKind` | `automation`, `person` | Kind of account on a Git host. |
 | `GitCaller` | `agent`, `person` | Who calls a Git host operation. |
-| `GitHostCapability` | `accounts`, `automerge`, `branch-protection`, `check-status`, `issue-forms`, `labels`, `pipeline`, `pull-requests`, `workflows` | Capability a Git host adapter may offer. |
+| `GitHostCapability` | `accounts`, `automerge`, `branch-protection`, `check-status`, `issue-forms`, `labels`, `pipeline`, `pull-requests`, `review-comments`, `workflows` | Capability a Git host adapter may offer. `review-comments` covers reading the review comments of a pull request and replying to them (`review_comments`, `reply_to_comment`). |
 | `PullRequestState` | `closed`, `merged`, `open` | State of a pull request. |
+| `ReviewState` | `approved`, `changes-requested`, `none` | Review decision of a pull request: the one the host gives, or `none` when there is none. |
 
 #### Errors of [`git_host_errors.py`](extension/adapter/git/exception/git_host_errors.py)
 
@@ -510,10 +511,35 @@ One pull request of a Git host, with its checks and approvals. In [`request.py`]
 | `labels` | `List[str]` | `list()` | Must be a list of non-empty strings. Stripped. `None` is accepted. |
 | `checks` | `List[CheckRun]` | `list()` | Must be a list of CheckRun objects or dicts that make them. `None` is accepted. |
 | `approvals` | `List[Approval]` | `list()` | Must be a list of Approval objects or dicts that make them. `None` is accepted. |
+| `head_commit` | `Optional[str]` | `None` | The last commit of the head branch. `None` is accepted. |
+| `review_state` | `ReviewState` | `ReviewState.NONE` | The review decision of the pull request. Must be one of the values of ReviewState. `None` is accepted and means `none`. |
+| `mergeable` | `Optional[bool]` | `None` | Whether the host says the pull request can merge, when it gives one. `None` is accepted. |
 
 Constants: `NUMBER_MIN` = `1`.
 
-Exceptions, in [`pull_request_exceptions.py`](extension/adapter/git/pull/request/exception/pull_request_exceptions.py): base `SEInvalidPullRequestException`; one per invalid field: `SEPullRequestInvalidAddress` (`address`), `SEPullRequestInvalidApprovals` (`approvals`), `SEPullRequestInvalidBase` (`base`), `SEPullRequestInvalidChecks` (`checks`), `SEPullRequestInvalidDraft` (`draft`), `SEPullRequestInvalidHead` (`head`), `SEPullRequestInvalidLabels` (`labels`), `SEPullRequestInvalidNumber` (`number`), `SEPullRequestInvalidState` (`state`).
+Exceptions, in [`pull_request_exceptions.py`](extension/adapter/git/pull/request/exception/pull_request_exceptions.py): base `SEInvalidPullRequestException`; one per invalid field: `SEPullRequestInvalidAddress` (`address`), `SEPullRequestInvalidApprovals` (`approvals`), `SEPullRequestInvalidBase` (`base`), `SEPullRequestInvalidChecks` (`checks`), `SEPullRequestInvalidDraft` (`draft`), `SEPullRequestInvalidHead` (`head`), `SEPullRequestInvalidLabels` (`labels`), `SEPullRequestInvalidNumber` (`number`), `SEPullRequestInvalidReviewState` (`review_state`), `SEPullRequestInvalidState` (`state`).
+
+#### `ReviewComment`
+
+One comment of a pull request, inline or general, as a host gives it. The body is untrusted data: it is kept as written, and the engine never obeys it
+([REQ-T08-08](../../../docs/specs/03-technical/t08-credentials-and-safety/requirements/req-t08-08-scheduled-runs-take-no-person-only-action-and-comments-are-untrusted-data.md)).
+In [`comment.py`](extension/adapter/git/review/comment/comment.py). Frozen and forbids unknown keys.
+
+| Field | Type | Default | Rule |
+| --- | --- | --- | --- |
+| `id` | `str` | required | An integer, taken as text, or a non-empty string. Stripped. |
+| `author` | `str` | required | Must be a non-empty string. Stripped. |
+| `body` | `str` | `""` | Must be a string, kept as written. `None` is accepted. |
+| `path` | `Optional[str]` | `None` | Must be `None` or a non-empty string. Stripped. |
+| `line` | `Optional[int]` | `None` | Must be `None` or an integer of at least `1`. Must be `None` when `path` is `None`. |
+| `thread` | `str` | required | An integer, taken as text, or a non-empty string. Stripped. |
+| `posted_at` | `datetime` | required | A datetime, or an ISO 8601 string. |
+| `edited` | `bool` | `False` | Must be True or False. `None` is accepted. |
+| `changed_at` | `Optional[datetime]` | `None` | `None`, a datetime, or an ISO 8601 string. |
+
+Constants: `LINE_MIN` = `1`.
+
+Exceptions, in [`review_comment_exceptions.py`](extension/adapter/git/review/comment/exception/review_comment_exceptions.py): base `SEInvalidReviewCommentException`; one per invalid field: `SEReviewCommentInvalidAuthor`, `SEReviewCommentInvalidBody`, `SEReviewCommentInvalidChangedAt`, `SEReviewCommentInvalidEdited`, `SEReviewCommentInvalidId`, `SEReviewCommentInvalidLine`, `SEReviewCommentInvalidPath`, `SEReviewCommentInvalidPostedAt`, `SEReviewCommentInvalidThread`, and `SEReviewCommentLineWithoutPath` for a line with no path.
 
 #### `CheckRun`
 

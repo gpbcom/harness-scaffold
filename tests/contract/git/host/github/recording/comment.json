@@ -1,0 +1,169 @@
+[
+  {
+    "method": "GET",
+    "path": "/api/v3/repos/octo/demo/pulls/1/comments",
+    "status": 200,
+    "body": [
+      {
+        "id": 101,
+        "user": {
+          "login": "ada",
+          "id": 101,
+          "type": "User"
+        },
+        "body": "Rename this variable.",
+        "path": "src/demo.py",
+        "line": 12,
+        "original_line": 12,
+        "diff_hunk": "@@ -1,3 +1,4 @@",
+        "commit_id": "6dcb09b5b57875f334f61aebed695e2e4193db5e",
+        "created_at": "2026-01-02T10:00:00Z",
+        "updated_at": "2026-01-02T10:00:00Z",
+        "html_url": "{site}/octo/demo/pull/1#comment-101"
+      },
+      {
+        "id": 102,
+        "user": {
+          "login": "grace",
+          "id": 102,
+          "type": "User"
+        },
+        "body": "I agree.",
+        "path": "src/demo.py",
+        "line": 12,
+        "original_line": 12,
+        "diff_hunk": "@@ -1,3 +1,4 @@",
+        "commit_id": "6dcb09b5b57875f334f61aebed695e2e4193db5e",
+        "in_reply_to_id": 101,
+        "created_at": "2026-01-02T11:00:00Z",
+        "updated_at": "2026-01-02T11:00:00Z",
+        "html_url": "{site}/octo/demo/pull/1#comment-102"
+      },
+      {
+        "id": 103,
+        "user": {
+          "login": "ada",
+          "id": 103,
+          "type": "User"
+        },
+        "body": "Handle the empty list.",
+        "path": "src/demo.py",
+        "line": 20,
+        "original_line": 20,
+        "diff_hunk": "@@ -1,3 +1,4 @@",
+        "commit_id": "6dcb09b5b57875f334f61aebed695e2e4193db5e",
+        "created_at": "2026-01-02T09:00:00Z",
+        "updated_at": "2026-01-02T13:00:00Z",
+        "html_url": "{site}/octo/demo/pull/1#comment-103"
+      },
+      {
+        "id": 104,
+        "user": {
+          "login": "grace",
+          "id": 104,
+          "type": "User"
+        },
+        "body": "This line is gone.",
+        "path": "src/demo.py",
+        "line": null,
+        "original_line": 4,
+        "diff_hunk": "@@ -1,3 +1,4 @@",
+        "commit_id": "6dcb09b5b57875f334f61aebed695e2e4193db5e",
+        "created_at": "2026-01-02T08:00:00Z",
+        "updated_at": "2026-01-02T08:00:00Z",
+        "html_url": "{site}/octo/demo/pull/1#comment-104"
+      }
+    ],
+    "repeat": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/v3/repos/octo/demo/issues/1/comments",
+    "status": 200,
+    "body": [
+      {
+        "id": 201,
+        "user": {
+          "login": "linus",
+          "id": 201,
+          "type": "User"
+        },
+        "body": "Please add a test.",
+        "created_at": "2026-01-02T12:00:00Z",
+        "updated_at": "2026-01-02T12:00:00Z",
+        "html_url": "{site}/octo/demo/pull/1#comment-201"
+      }
+    ],
+    "repeat": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/v3/repos/octo/demo/pulls/1/comments/101/replies",
+    "status": 201,
+    "body": {
+      "id": 301,
+      "user": {
+        "login": "octocat",
+        "id": 301,
+        "type": "User"
+      },
+      "body": "Renamed.",
+      "path": "src/demo.py",
+      "line": 12,
+      "original_line": 12,
+      "diff_hunk": "@@ -1,3 +1,4 @@",
+      "commit_id": "6dcb09b5b57875f334f61aebed695e2e4193db5e",
+      "in_reply_to_id": 101,
+      "created_at": "2026-01-02T14:00:00Z",
+      "updated_at": "2026-01-02T14:00:00Z",
+      "html_url": "{site}/octo/demo/pull/1#comment-301"
+    },
+    "repeat": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/v3/repos/octo/demo/issues/1/comments",
+    "status": 201,
+    "body": {
+      "id": 302,
+      "user": {
+        "login": "octocat",
+        "id": 302,
+        "type": "User"
+      },
+      "body": "Test added.",
+      "created_at": "2026-01-02T14:00:00Z",
+      "updated_at": "2026-01-02T14:00:00Z",
+      "html_url": "{site}/octo/demo/pull/1#comment-302"
+    },
+    "repeat": true
+  },
+  {
+    "method": "POST",
+    "path": "/api/v3/repos/octo/demo/pulls/1/comments/104/replies",
+    "status": 403,
+    "body": {
+      "message": "Resource not accessible by personal access token",
+      "documentation_url": "https://docs.github.com/rest/pulls/comments"
+    },
+    "repeat": true
+  },
+  {
+    "method": "GET",
+    "path": "/api/v3/repos/octo/demo/pulls/99/comments",
+    "status": 404,
+    "body": {
+      "message": "Not Found",
+      "documentation_url": "https://docs.github.com/rest/pulls/comments"
+    }
+  },
+  {
+    "method": "POST",
+    "path": "/api/v3/repos/octo/demo/pulls/99/comments/101/replies",
+    "status": 404,
+    "body": {
+      "message": "Not Found",
+      "documentation_url": "https://docs.github.com/rest/pulls/comments"
+    }
+  }
+]

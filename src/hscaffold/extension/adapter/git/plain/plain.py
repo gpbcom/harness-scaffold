@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+from datetime import datetime
 from logging import Logger, getLogger
 from pathlib import Path
 from typing import ClassVar, Dict, FrozenSet, List, Optional, Set, Union
@@ -23,6 +24,7 @@ from hscaffold.model.extension.adapter.git.issue.issue import GitIssue
 from hscaffold.model.extension.adapter.git.pipeline.file.file import PipelineFile
 from hscaffold.model.extension.adapter.git.protection.protection import BranchProtection
 from hscaffold.model.extension.adapter.git.pull.request.request import PullRequest
+from hscaffold.model.extension.adapter.git.review.comment.comment import ReviewComment
 from hscaffold.model.extension.adapter.git.run.check.run import CheckRun
 from hscaffold.model.extension.adapter.git.run.workflow.run import WorkflowRun
 
@@ -151,6 +153,22 @@ class PlainGitAdapter(GitHostAdapter):
             return self.degrade("push_branch", self.NO_REMOTE, self.ADD_REMOTE)
         self.logger.info("Pushing the branch %s to %s.", branch, remote)
         return self.repository.push(branch, remote)
+
+    def _push_branch_with_lease(self, branch: str, lease: str) -> Union[GitBranch, Degradation]:
+        """Push one branch with a lease to the remote, when there is one.
+
+        Args:
+            branch (str): The branch to push.
+            lease (str): The commit the remote branch must still be at.
+
+        Returns:
+            Union[GitBranch, Degradation]: The pushed branch, or the degradation when there is no remote.
+        """
+        remote = self.repository.remote()
+        if remote is None:
+            return self.degrade("push_branch", self.NO_REMOTE, self.ADD_REMOTE)
+        self.logger.info("Pushing the branch %s to %s with a lease.", branch, remote)
+        return self.repository.push(branch, remote, lease)
 
     def _delete_branch(self, name: str) -> Optional[Degradation]:
         """Delete one branch on the remote, when there is one.
@@ -493,6 +511,31 @@ class PlainGitAdapter(GitHostAdapter):
             Union[List[Approval], Degradation]: The off degradation.
         """
         return self.off("approvals")
+
+    def review_comments(self, number: int, since: Optional[datetime] = None) -> Union[List[ReviewComment], Degradation]:
+        """Answer that review comments are off.
+
+        Args:
+            number (int): The number of the pull request.
+            since (Optional[datetime]): Only the comments posted or changed at or after it, every one when ``None``.
+
+        Returns:
+            Union[List[ReviewComment], Degradation]: The off degradation.
+        """
+        return self.off("review_comments")
+
+    def reply_to_comment(self, number: int, comment: ReviewComment, body: str) -> Union[ReviewComment, Degradation]:
+        """Answer that replying to a review comment is off.
+
+        Args:
+            number (int): The number of the pull request.
+            comment (ReviewComment): The comment answered.
+            body (str): The text of the answer.
+
+        Returns:
+            Union[ReviewComment, Degradation]: The off degradation.
+        """
+        return self.off("reply_to_comment")
 
     def milestones(self) -> Union[List[str], Degradation]:
         """Answer that milestones are off.

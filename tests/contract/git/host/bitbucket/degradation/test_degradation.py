@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+from datetime import UTC, datetime
 from typing import Callable
 
 # Third-party imports
@@ -13,9 +14,12 @@ from hscaffold.extension.adapter.git.bitbucket.client.client import BitbucketApi
 from hscaffold.model.core.config.git.config import GitConfig
 from hscaffold.model.core.config.harness.config.config import HarnessConfig
 from hscaffold.model.extension.adapter.git.degradation.degradation import Degradation
-from hscaffold.model.extension.adapter.git.enums import GitCaller
+from hscaffold.model.extension.adapter.git.enums import GitCaller, GitHostCapability
 from hscaffold.model.extension.adapter.git.exception import SEGitHostReservedError
+from hscaffold.model.extension.adapter.git.review.comment.comment import ReviewComment
 from hscaffold.model.extension.adapter.git.run.workflow.run import WorkflowRun
+from tests.contract.git.host.bitbucket.fake.adapter.adapter import RecordedBitbucketHost
+from tests.contract.git.host.bitbucket.fake.server.server import RecordedBitbucketServer
 
 
 class TestBitbucketDegradation:
@@ -86,3 +90,20 @@ class TestBitbucketDegradation:
         }
         with pytest.raises(SEGitHostReservedError):
             calls[operation]()
+
+    def test_review_comments_are_a_capability_so_they_have_no_reason_to_degrade(self) -> None:
+        assert GitHostCapability.REVIEW_COMMENTS in BitbucketAdapter.CAPABILITIES
+        for operation in ("review_comments", "reply_to_comment"):
+            assert operation not in BitbucketAdapter.REASONS
+            assert operation not in BitbucketAdapter.INSTEAD
+
+    def test_reading_and_answering_comments_no_longer_degrade(
+        self, git_config: GitConfig, serve: Callable[[str], RecordedBitbucketServer]
+    ) -> None:
+        serve("comment")
+        host = RecordedBitbucketHost(git_config)
+        comment = ReviewComment(
+            id="102", author="ada", thread="101", posted_at=datetime(2025, 3, 1, 10, 30, tzinfo=UTC)
+        )
+        assert isinstance(host.review_comments(1), list)
+        assert isinstance(host.reply_to_comment(1, comment, "Fixed."), ReviewComment)

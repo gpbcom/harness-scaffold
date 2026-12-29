@@ -122,7 +122,7 @@ class TestGitHostRecognition:
         assert adapter.ci_files(tmp_path) == []
 
     def test_the_new_members_leave_the_operations_and_the_contract_unchanged(self) -> None:
-        assert len(GitHostAdapter.OPERATIONS) == 27
+        assert len(GitHostAdapter.OPERATIONS) == 29
         assert "claims_remote" not in GitHostAdapter.OPERATIONS
         assert "ci_files" not in GitHostAdapter.OPERATIONS
         assert GitHostAdapter.CONTRACT.operations == list(GitHostAdapter.OPERATIONS)

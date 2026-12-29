@@ -199,6 +199,7 @@ happened, so that each problem is closed once and never met twice
 | [L-197](#l-197) | 2026-12-28 | The watch stopped a healthy run inside a long tool call | 🟢 Closed |
 | [L-198](#l-198) | 2026-12-29 | The README check wanted a drawn graph shown that no ticket may show | 🟢 Closed |
 | [L-199](#l-199) | 2026-12-29 | The README check judged the root README by the folder shape | 🟢 Closed |
+| [L-200](#l-200) | 2026-12-29 | A Markdown page's Python blocks passed the checks and failed CI's ruff format | 🟢 Closed |
 | [L-201](#l-201) | 2026-12-29 | The suite outgrew a third of the checks' time cap, which could not rise | 🟢 Closed |
 
 ## <a id="lessons"></a>📋 Lessons
@@ -3025,6 +3026,19 @@ happened, so that each problem is closed once and never met twice
 - **Fix:** check leaves the root (. or an empty name) to its own layout test, so check --folder . prints nothing.
 - **Test:** `tests/harness/docs/test_readmes.py`
 - **Rule:** [TKT-29](../../.claude/rules/tickets.md#tkt-29)
+
+### <a id="l-200"></a>L-200: A Markdown page's Python blocks passed the checks and failed CI's ruff format
+
+- **Status:** 🟢 Closed
+- **Seen:** T9.31, #630
+- **What happened:** T9.31's checks passed, and its pull request failed CI's ruff format --check . on a signature past
+  120 characters in a Python block of docs/technical/interfaces/git-host.md.
+- **Cause:** checks.py ran ruff format --check on the changed .py files only, and integrate formatted only those, while
+  ruff 0.17 formats the Python blocks of Markdown pages and CI checks every file.
+- **Fix:** checks.py runs ruff format --check --force-exclude on the changed .md pages too, and the formatter formats
+  them at integrate and in the pre-commit step; the finish's clean tree is still made for Python files only.
+- **Test:** `tests/harness/checks/runs/test_checks_python.py`
+- **Rule:** [TKT-6](../../.claude/rules/tickets.md#tkt-6)
 
 ### <a id="l-201"></a>L-201: The suite outgrew a third of the checks' time cap, which could not rise
 

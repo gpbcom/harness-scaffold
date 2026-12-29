@@ -1,27 +1,35 @@
 from __future__ import annotations
 
 # Standard library imports
+from datetime import datetime
 from typing import ClassVar, Dict, FrozenSet, List, Optional, Union
 
 # First-party imports
+from hscaffold.extension.adapter.git.host import GitHostAdapter
 from hscaffold.model.extension.adapter.git.account.account import GitAccount
 from hscaffold.model.extension.adapter.git.approval.approval import Approval
+from hscaffold.model.extension.adapter.git.branch.branch import GitBranch
 from hscaffold.model.extension.adapter.git.degradation.degradation import Degradation
 from hscaffold.model.extension.adapter.git.enums import GitHostCapability
 from hscaffold.model.extension.adapter.git.issue.issue import GitIssue
 from hscaffold.model.extension.adapter.git.pipeline.file.file import PipelineFile
 from hscaffold.model.extension.adapter.git.protection.protection import BranchProtection
+from hscaffold.model.extension.adapter.git.review.comment.comment import ReviewComment
 from hscaffold.model.extension.adapter.git.run.workflow.run import WorkflowRun
 from tests.contract.git.host.fake.host import FakeGitHost
 
 
 class LimitedGitHost(FakeGitHost):
-    """A Git host that lacks five capabilities and degrades each of their operations.
+    """A Git host that lacks six capabilities and degrades each of their operations.
 
     Attributes:
         ID (str): ``limited``.
         CAPABILITIES (FrozenSet[GitHostCapability]): Every capability but ``AUTOMERGE``, ``ACCOUNTS``, ``WORKFLOWS``,
-            ``ISSUE_FORMS`` and ``BRANCH_PROTECTION``.
+            ``ISSUE_FORMS``, ``BRANCH_PROTECTION`` and ``REVIEW_COMMENTS``.
+
+    Notes:
+        - The lease push and the two review comment operations are the defaults of ``GitHostAdapter``, not those of
+          the fake it subclasses.
     """
 
     ID: ClassVar[str] = "limited"
@@ -31,7 +39,11 @@ class LimitedGitHost(FakeGitHost):
         GitHostCapability.WORKFLOWS,
         GitHostCapability.ISSUE_FORMS,
         GitHostCapability.BRANCH_PROTECTION,
+        GitHostCapability.REVIEW_COMMENTS,
     }
+
+    def _push_branch_with_lease(self, branch: str, lease: str) -> Union[GitBranch, Degradation]:
+        return GitHostAdapter._push_branch_with_lease(self, branch, lease)
 
     def _set_branch_protection(self, branch: str, rules: BranchProtection) -> Optional[Degradation]:
         return self.degrade("set_branch_protection", "This host has no branch protection.", "Protect it by hand.")
@@ -47,6 +59,12 @@ class LimitedGitHost(FakeGitHost):
 
     def approvals(self, number: int) -> Union[List[Approval], Degradation]:
         return self.degrade("approvals", "This host has no accounts.", "Read the approvals on the host.")
+
+    def review_comments(self, number: int, since: Optional[datetime] = None) -> Union[List[ReviewComment], Degradation]:
+        return GitHostAdapter.review_comments(self, number, since)
+
+    def reply_to_comment(self, number: int, comment: ReviewComment, body: str) -> Union[ReviewComment, Degradation]:
+        return GitHostAdapter.reply_to_comment(self, number, comment, body)
 
     def enable_automerge(self, number: int) -> Optional[Degradation]:
         return self.degrade("enable_automerge", "This host has no automerge.", "Merge the pull request by hand.")

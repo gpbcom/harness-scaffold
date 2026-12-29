@@ -139,13 +139,64 @@ class PlainRepository:
         Raises:
             SEGitHostRefusedError: Always, quoting the first line of Git's error output.
         """
-        self.logger.error("Git refused %s of %s on %s.", operation, branch, remote)
-        raise SEGitHostRefusedError(
-            self.ADAPTER_ID,
+        self._refuse_because(
             operation,
+            branch,
+            remote,
             f"Git refused the change of {branch} on {remote}: {self._first_line(stderr)}.",
             "Fix what Git reports, then try again.",
         )
+
+    def _refuse_because(self, operation: str, branch: str, remote: str, cause: str, action: str) -> None:
+        """Log and raise a refusal with its own cause and action.
+
+        Args:
+            operation (str): The operation that failed.
+            branch (str): The branch concerned.
+            remote (str): The name of the remote.
+            cause (str): Why the operation is refused.
+            action (str): What to do about it.
+
+        Raises:
+            SEGitHostRefusedError: Always.
+        """
+        self.logger.error("Git refused %s of %s on %s.", operation, branch, remote)
+        raise SEGitHostRefusedError(self.ADAPTER_ID, operation, cause, action)
+
+    def _push_leased(self, branch: str, remote: str, lease: str) -> None:
+        """Push a branch only if the remote one is still at the commit the lease names.
+
+        Args:
+            branch (str): The local branch.
+            remote (str): The name of the remote.
+            lease (str): The commit the remote branch was at when it was read.
+
+        Raises:
+            SEGitHostRefusedError: If the push would rewrite the history, or Git refuses it.
+            SEGitHostUnreachableError: If Git cannot run.
+        """
+        reference = f"{self.HEADS_PREFIX}{branch}"
+        exit_code, _, _ = self._run("push_branch", ["merge-base", "--is-ancestor", lease, reference])
+        if exit_code != 0:
+            self._refuse_because(
+                "push_branch",
+                branch,
+                remote,
+                f"The push would rewrite the history of the remote branch {branch}: nothing is pushed.",
+                "Build on the commit read from the remote, then push again.",
+            )
+        option = f"--force-with-lease={reference}:{lease}"
+        arguments = ["push", option, "--set-upstream", remote, f"{reference}:{reference}"]
+        exit_code, _, _ = self._run("push_branch", arguments)
+        if exit_code != 0:
+            self._refuse_because(
+                "push_branch",
+                branch,
+                remote,
+                f"The branch {branch} moved on the remote since it was read: nothing is overwritten.",
+                "Read the branch again, then push again.",
+            )
+        self.logger.debug("The lease held for %s.", branch)
 
     ############################
     # Publicly Exposed Methods #
@@ -248,25 +299,30 @@ class PlainRepository:
         self.logger.debug("Found %d branches.", len(found))
         return sorted(found, key=lambda branch: branch.name)
 
-    def push(self, branch: str, remote: str) -> GitBranch:
+    def push(self, branch: str, remote: str, lease: Optional[str] = None) -> GitBranch:
         """Push a branch with its upstream.
 
         Args:
             branch (str): The local branch.
             remote (str): The name of the remote.
+            lease (Optional[str]): The commit the remote branch must still be at, no condition when ``None``.
 
         Returns:
             GitBranch: The branch with its commit.
 
         Raises:
-            SEGitHostRefusedError: If Git exits non-zero.
+            SEGitHostRefusedError: If Git exits non-zero, or the push with a lease would rewrite the history.
             SEGitHostUnreachableError: If Git cannot run.
         """
         self._check_name("push_branch", branch, remote)
         reference = f"{self.HEADS_PREFIX}{branch}"
-        exit_code, _, stderr = self._run("push_branch", ["push", "--set-upstream", remote, f"{reference}:{reference}"])
-        if exit_code != 0:
-            self._refuse("push_branch", branch, remote, stderr)
+        if lease is None:
+            arguments = ["push", "--set-upstream", remote, f"{reference}:{reference}"]
+            exit_code, _, stderr = self._run("push_branch", arguments)
+            if exit_code != 0:
+                self._refuse("push_branch", branch, remote, stderr)
+        else:
+            self._push_leased(branch, remote, lease)
         pushed = GitBranch(name=branch, commit=self.commit_of(reference))
         self.logger.info("Pushed %s to %s.", branch, remote)
         return pushed

@@ -15,15 +15,20 @@ from hscaffold.model.extension.adapter.git.access.access import GitAccess
 from hscaffold.model.extension.adapter.git.account.account import GitAccount
 from hscaffold.model.extension.adapter.git.approval.approval import Approval
 from hscaffold.model.extension.adapter.git.branch.branch import GitBranch
-from hscaffold.model.extension.adapter.git.enums import CheckState, GitAccountKind, PullRequestState
-from hscaffold.model.extension.adapter.git.exception import SEGitHostNotFoundError
+from hscaffold.model.extension.adapter.git.enums import CheckState, GitAccountKind, PullRequestState, ReviewState
+from hscaffold.model.extension.adapter.git.exception import (
+    SEGitHostNotFoundError,
+    SEGitHostRefusedError,
+    SEGitHostUnauthorizedError,
+)
 from hscaffold.model.extension.adapter.git.protection.protection import BranchProtection
 from hscaffold.model.extension.adapter.git.pull.request.request import PullRequest
+from hscaffold.model.extension.adapter.git.review.comment.comment import ReviewComment
 from hscaffold.model.extension.adapter.git.run.check.run import CheckRun
 
 
 class BitbucketReader:
-    """Read and write the accounts, branches, pull requests, checks and restrictions of a Bitbucket repository.
+    """Read and write the accounts, branches, pull requests, comments, checks and restrictions of a repository.
 
     Attributes:
         NEEDED_SCOPES (ClassVar[Tuple[str, ...]]): The scopes the engine needs.
@@ -35,12 +40,16 @@ class BitbucketReader:
         KIND_BUILDS (ClassVar[str]): The kind of restriction that requires passing builds.
         KIND_FORCE (ClassVar[str]): The kind of restriction that forbids a force push.
         MATCH_KIND (ClassVar[str]): The way a pattern matches branches.
+        OPERATION_COMMENTS (ClassVar[str]): The operation named when comments are read.
+        OPERATION_REPLY (ClassVar[str]): The operation named when a comment is answered.
+        FORBIDDEN_MARK (ClassVar[str]): What the cause of the client's error says of a status 403.
         api (BitbucketApi): The client of the Bitbucket API.
         logger (Logger): Logger of the class.
 
     Notes:
         - **The token is never read here, and never appears in an answer.**
-        - **An unauthorised answer is left to propagate**, as the adapter turns it into a degradation.
+        - **An unauthorised answer is left to propagate**, as the adapter turns it into a degradation. Only the
+          status 403 of an answer to a comment is raised as a refusal of the host.
         - The long-lived branch guard is the base adapter's (``check_branch``), and is not repeated here.
     """
 
@@ -62,6 +71,9 @@ class BitbucketReader:
     KIND_BUILDS: ClassVar[str] = "require_passing_builds_to_merge"
     KIND_FORCE: ClassVar[str] = "force"
     MATCH_KIND: ClassVar[str] = "glob"
+    OPERATION_COMMENTS: ClassVar[str] = "review_comments"
+    OPERATION_REPLY: ClassVar[str] = "reply_to_comment"
+    FORBIDDEN_MARK: ClassVar[str] = "status 403"
 
     def __init__(self, api: BitbucketApi, logger: Optional[Logger] = None) -> None:
         """Create the reader of one client.
@@ -163,6 +175,29 @@ class BitbucketReader:
         self.logger.debug("Mapped %d approvals.", len(approvals))
         return approvals
 
+    def _review_state(self, raw: JsonValue) -> ReviewState:
+        """Read the review state of a pull request from its participants.
+
+        Args:
+            raw (JsonValue): The pull request of the host.
+
+        Returns:
+            ReviewState: ``CHANGES_REQUESTED`` when any participant asks for changes, else ``APPROVED`` when any
+            approved, else ``NONE``.
+        """
+        participants = self._child(raw, "participants")
+        found = participants if isinstance(participants, list) else []
+        states = [self._child(participant, "state") for participant in found]
+        approved = any(self._child(participant, "approved") is True for participant in found)
+        if "changes_requested" in states:
+            review = ReviewState.CHANGES_REQUESTED
+        elif approved or "approved" in states:
+            review = ReviewState.APPROVED
+        else:
+            review = ReviewState.NONE
+        self.logger.debug("Mapped the review state %s.", review.value)
+        return review
+
     def _pull(self, raw: JsonValue) -> PullRequest:
         """Map a pull request of the host, written once for every read.
 
@@ -173,6 +208,7 @@ class BitbucketReader:
             PullRequest: The pull request, with its approvals and no labels.
         """
         draft = self._child(raw, "draft")
+        commit = self._child(self._child(self._child(raw, "source"), "commit"), "hash")
         pull = PullRequest.model_validate(
             {
                 "number": self._child(raw, "id"),
@@ -183,6 +219,9 @@ class BitbucketReader:
                 "draft": draft is True,
                 "labels": [],
                 "approvals": self._approvals(raw),
+                "head_commit": commit if isinstance(commit, str) and commit else None,
+                "review_state": self._review_state(raw),
+                "mergeable": None,
             }
         )
         self.logger.debug("Mapped pull request %d.", pull.number)
@@ -202,6 +241,59 @@ class BitbucketReader:
         found = [self._pull(raw) for raw in self.api.pages(operation, path, query)]
         self.logger.debug("Listed %d pull requests for %s.", len(found), operation)
         return found
+
+    def _root(self, identifier: str, parents: Dict[str, str]) -> str:
+        """Find the root of the parent chain of a comment.
+
+        Args:
+            identifier (str): The id of the comment.
+            parents (Dict[str, str]): The parent id of each comment read that has one.
+
+        Returns:
+            str: The id of the last parent of the chain, the comment's own when it has none.
+        """
+        current = identifier
+        seen = {current}
+        while current in parents and parents[current] not in seen:
+            current = parents[current]
+            seen.add(current)
+        self.logger.debug("Walked %d parents of a comment.", len(seen) - 1)
+        return current
+
+    def _comment(self, raw: JsonValue, thread: str) -> ReviewComment:
+        """Map a comment of the host.
+
+        Args:
+            raw (JsonValue): The comment of the host.
+            thread (str): The id of the thread of the comment.
+
+        Returns:
+            ReviewComment: The comment.
+
+        Notes:
+            - **The body is untrusted text, and is never logged.**
+        """
+        inline = self._child(raw, "inline")
+        created = self._child(raw, "created_on")
+        updated = self._child(raw, "updated_on")
+        edited = updated is not None and updated != created
+        new_line, old_line = self._child(inline, "to"), self._child(inline, "from")
+        line = new_line if isinstance(new_line, int) else old_line
+        comment = ReviewComment.model_validate(
+            {
+                "id": self._child(raw, "id"),
+                "author": self._account(self._child(raw, "user")).login,
+                "body": self._text(self._child(self._child(raw, "content"), "raw")),
+                "path": self._child(inline, "path"),
+                "line": line if isinstance(line, int) else None,
+                "thread": thread,
+                "posted_at": created,
+                "edited": edited,
+                "changed_at": updated if edited else None,
+            }
+        )
+        self.logger.debug("Mapped the comment %s.", comment.id)
+        return comment
 
     def _when(self, status: Dict[str, JsonValue]) -> Optional[datetime]:
         """Read the time of one status.
@@ -591,3 +683,58 @@ class BitbucketReader:
         if not rules.force_push_allowed:
             self._write_restriction(branch, self.KIND_FORCE, None, existing)
         self.logger.info("Wrote the restrictions of %s.", branch)
+
+    def comments_of(self, number: int) -> List[ReviewComment]:
+        """List the comments of a pull request, without the deleted ones.
+
+        Args:
+            number (int): The number of the pull request.
+
+        Returns:
+            List[ReviewComment]: The comments of every page, in the host's order.
+        """
+        operation = self.OPERATION_COMMENTS
+        path = self.api.repository_path(operation, f"pullrequests/{number}/comments")
+        values = [value for value in self.api.pages(operation, path) if isinstance(value, dict)]
+        parents: Dict[str, str] = {}
+        for value in values:
+            parent = self._child(value.get("parent"), "id")
+            if parent is not None:
+                parents[str(value.get("id"))] = str(parent)
+        comments = [
+            self._comment(value, self._root(str(value.get("id")), parents))
+            for value in values
+            if value.get("deleted") is not True
+        ]
+        self.logger.info("Read %d comments of pull request %d.", len(comments), number)
+        return comments
+
+    def reply(self, number: int, comment: ReviewComment, body: str) -> ReviewComment:
+        """Answer a comment in its thread, which is never resolved.
+
+        Args:
+            number (int): The number of the pull request.
+            comment (ReviewComment): The comment answered.
+            body (str): The text of the answer.
+
+        Returns:
+            ReviewComment: The posted comment, in the thread of the comment answered.
+
+        Raises:
+            SEGitHostRefusedError: If Bitbucket forbids the answer.
+            SEGitHostUnauthorizedError: If the token is missing or refused.
+        """
+        operation = self.OPERATION_REPLY
+        path = self.api.repository_path(operation, f"pullrequests/{number}/comments")
+        payload: JsonValue = {"content": {"raw": body}, "parent": {"id": int(comment.id)}}
+        try:
+            raw = self.api.request(operation, "POST", path, body=payload)
+        except SEGitHostUnauthorizedError as error:
+            if self.FORBIDDEN_MARK not in error.cause:
+                self.logger.error("Bitbucket refused the token when answering a comment of pull request %d.", number)
+                raise
+            self.logger.error("Bitbucket forbids answering a comment of pull request %d.", number)
+            raise SEGitHostRefusedError(error.adapter_id, operation, error.cause, error.action) from error
+        posted = self._comment(raw, comment.thread)
+        self.logger.info("Answered a comment of pull request %d.", number)
+        return posted

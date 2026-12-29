@@ -28,13 +28,15 @@ described below. A host that cannot do an operation returns a `Degradation` for 
 | `check_access` | Checks the access the credentials give. |
 | `current_account` | Gives the account the credentials belong to. |
 | `find_account` | Finds an account by its handle. |
-| `push_branch` | Pushes one branch, through Git. |
+| `push_branch` | Pushes one branch, through Git. With an optional `lease`, pushes only while the remote branch is still at that commit. |
 | `list_branches` | Lists the branches of the repository. |
 | `delete_branch` | Deletes one branch. |
 | `find_pull_request` | Finds the pull request of a branch. |
 | `open_pull_request` | Opens a pull request, or gives the first one of the branch. |
 | `get_pull_request` | Reads one pull request. |
 | `list_pull_requests` | Lists the pull requests in one state. |
+| `review_comments` | Lists the comments of a pull request, inline and in the conversation, optionally those changed since a time. |
+| `reply_to_comment` | Answers one comment of a pull request in its thread. The thread is never resolved. |
 | `ensure_label` | Creates a label when it is missing. |
 | `label_pull_request` | Puts a label on a pull request. |
 | `enable_automerge` | Turns automerge on for a pull request. |
@@ -66,7 +68,20 @@ ones `agent_operations()` gives.
 
 `LONG_LIVED_OPERATIONS` lists `push_branch` and `delete_branch`. `check_branch` refuses any caller those operations on
 the main branch or the development branch of the configuration (`long_lived_branches()`), with `SEGitHostReservedError`.
-A pull request is the way a change reaches a long-lived branch.
+A pull request is the way a change reaches a long-lived branch. A lease never opens one: `check_branch` runs before the
+lease is read, so a `push_branch` with a `lease` is refused on those branches as it is without one.
+
+## Leases
+
+`push_branch(branch, lease)` pushes only while the remote branch is still at the commit `lease` names, the commit read
+before the change. The adapter first checks that the lease is an ancestor of the branch, so the push builds on it, then
+pushes with a force-with-lease option on that one reference. When the remote branch has moved, Git refuses the push,
+and the host raises `SEGitHostRefusedError` with the reason "The branch <branch> moved on the remote since it was read:
+nothing is overwritten." A push that would rewrite the history of the remote branch is refused the same way, with
+"The push would rewrite the history of the remote branch <branch>: nothing is pushed." Nothing is overwritten in either
+case, and a rewrite is never forced through. A host without the lease degrades it through `degrade()`, and pushes
+nothing. An adapter that can push with a lease overrides the private `_push_branch_with_lease`, which the Signatures block
+leaves out, as it leaves out every private method that is not abstract.
 
 ## Degradations
 
@@ -83,6 +98,7 @@ A host declares its capabilities in `CAPABILITIES`, and each capability stands f
 | `labels` | `ensure_label`, `label_pull_request` |
 | `pipeline` | `pipeline_files` |
 | `pull-requests` | `find_pull_request`, `open_pull_request`, `get_pull_request`, `list_pull_requests` |
+| `review-comments` | `review_comments`, `reply_to_comment` |
 | `workflows` | `start_workflow`, `follow_run` |
 
 When a host does not have a capability, each of its operations returns a `Degradation` through `degrade()`, which
@@ -118,7 +134,7 @@ class GitHostAdapter(ABC):
     def check_caller(self, operation: str) -> None: ...
     def check_branch(self, operation: str, branch: str) -> None: ...
     def degrade(self, operation: str, reason: str, instead: str, off: bool = False) -> Degradation: ...
-    def push_branch(self, branch: str) -> Union[GitBranch, Degradation]: ...
+    def push_branch(self, branch: str, lease: Optional[str] = None) -> Union[GitBranch, Degradation]: ...
     def delete_branch(self, name: str) -> Optional[Degradation]: ...
     def merge_pull_request(self, number: int) -> Union[PullRequest, Degradation]: ...
     def set_branch_protection(self, branch: str, rules: BranchProtection) -> Optional[Degradation]: ...
@@ -134,6 +150,10 @@ class GitHostAdapter(ABC):
     ) -> Union[PullRequest, Degradation]: ...
     def get_pull_request(self, number: int) -> Union[PullRequest, Degradation]: ...
     def list_pull_requests(self, state: PullRequestState) -> Union[List[PullRequest], Degradation]: ...
+    def review_comments(
+        self, number: int, since: Optional[datetime] = None
+    ) -> Union[List[ReviewComment], Degradation]: ...
+    def reply_to_comment(self, number: int, comment: ReviewComment, body: str) -> Union[ReviewComment, Degradation]: ...
     def ensure_label(self, name: str, colour: str) -> Optional[Degradation]: ...
     def label_pull_request(self, number: int, label: str) -> Optional[Degradation]: ...
     def enable_automerge(self, number: int) -> Optional[Degradation]: ...
@@ -166,6 +186,7 @@ The operations take and return these Pydantic models, each in the module named b
 | `WorkflowRun` | `hscaffold.model.extension.adapter.git.run.workflow.run` |
 | `GitIssue` | `hscaffold.model.extension.adapter.git.issue.issue` |
 | `PipelineFile` | `hscaffold.model.extension.adapter.git.pipeline.file.file` |
+| `ReviewComment` | `hscaffold.model.extension.adapter.git.review.comment.comment` |
 
 ## Errors
 

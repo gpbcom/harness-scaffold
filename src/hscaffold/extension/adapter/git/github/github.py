@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 # Standard library imports
+from datetime import UTC, datetime
 from logging import Logger, getLogger
 from pathlib import Path
 from typing import ClassVar, Dict, FrozenSet, List, Optional, Tuple, Union
@@ -32,6 +33,7 @@ from hscaffold.model.extension.adapter.git.issue.issue import GitIssue
 from hscaffold.model.extension.adapter.git.pipeline.file.file import PipelineFile
 from hscaffold.model.extension.adapter.git.protection.protection import BranchProtection
 from hscaffold.model.extension.adapter.git.pull.request.request import PullRequest
+from hscaffold.model.extension.adapter.git.review.comment.comment import ReviewComment
 from hscaffold.model.extension.adapter.git.run.check.run import CheckRun
 from hscaffold.model.extension.adapter.git.run.workflow.run import WorkflowRun
 
@@ -84,6 +86,7 @@ class GitHubAdapter(GitHostAdapter):
             GitHostCapability.LABELS,
             GitHostCapability.PIPELINE,
             GitHostCapability.PULL_REQUESTS,
+            GitHostCapability.REVIEW_COMMENTS,
             GitHostCapability.WORKFLOWS,
         }
     )
@@ -297,6 +300,33 @@ class GitHubAdapter(GitHostAdapter):
         """
         self.logger.debug("Pushing the branch %s.", branch)
         return self._push_with_git(self.folder, branch)
+
+    def _push_branch_with_lease(self, branch: str, lease: str) -> Union[GitBranch, Degradation]:
+        """Push one branch through Git, only if the remote one is still at the lease.
+
+        Args:
+            branch (str): The branch to push.
+            lease (str): The commit the remote branch must still be at.
+
+        Returns:
+            Union[GitBranch, Degradation]: The pushed branch.
+        """
+        self.logger.debug("Pushing the branch %s with a lease.", branch)
+        return self._push_with_git(self.folder, branch, lease)
+
+    def _reviews(self, number: int) -> List[JsonValue]:
+        """Read every review of a pull request.
+
+        Args:
+            number (int): The number of the pull request.
+
+        Returns:
+            List[JsonValue]: The reviews, in the order of the API.
+        """
+        operation = "approvals"
+        reviews = self.client.pages(operation, f"{self._repository(operation)}/pulls/{number}/reviews")
+        self.logger.debug("Read %d reviews of the pull request %d.", len(reviews), number)
+        return reviews
 
     def _delete_branch(self, name: str) -> Optional[Degradation]:
         """Delete one branch on GitHub.
@@ -530,7 +560,7 @@ class GitHubAdapter(GitHostAdapter):
         return self._apply_automerge(pull, label)
 
     def get_pull_request(self, number: int) -> Union[PullRequest, Degradation]:
-        """Read one pull request with its checks and approvals.
+        """Read one pull request with its checks, approvals and review state.
 
         Args:
             number (int): The number of the pull request.
@@ -541,12 +571,13 @@ class GitHubAdapter(GitHostAdapter):
         operation = "get_pull_request"
         data = self.client.request(operation, "GET", f"{self._repository(operation)}/pulls/{number}")
         checks = self.check_status(self._head_sha(operation, data))
-        approvals = self.approvals(number)
+        reviews = self._reviews(number)
         self.logger.debug("Read the pull request %d.", number)
         return self.answer.pull_request(
             data,
             checks if isinstance(checks, list) else None,
-            approvals if isinstance(approvals, list) else None,
+            self.answer.approvals(reviews),
+            self.answer.review_state(reviews),
         )
 
     def list_pull_requests(self, state: PullRequestState) -> Union[List[PullRequest], Degradation]:
@@ -708,10 +739,49 @@ class GitHubAdapter(GitHostAdapter):
         Returns:
             Union[List[Approval], Degradation]: The latest approved review of each reviewer.
         """
-        operation = "approvals"
-        reviews = self.client.pages(operation, f"{self._repository(operation)}/pulls/{number}/reviews")
-        self.logger.debug("Read %d reviews of the pull request %d.", len(reviews), number)
-        return self.answer.approvals(reviews)
+        return self.answer.approvals(self._reviews(number))
+
+    def review_comments(self, number: int, since: Optional[datetime] = None) -> Union[List[ReviewComment], Degradation]:
+        """List the inline and conversation comments of a pull request.
+
+        Args:
+            number (int): The number of the pull request.
+            since (Optional[datetime]): Only the comments posted or changed at or after it, every one when ``None``.
+
+        Returns:
+            Union[List[ReviewComment], Degradation]: The comments, sorted by posting date then id.
+        """
+        operation = "review_comments"
+        repository = self._repository(operation)
+        query = None if since is None else {"since": self._in_utc(since).astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")}
+        items = self.client.pages(operation, f"{repository}/pulls/{number}/comments", query)
+        items.extend(self.client.pages(operation, f"{repository}/issues/{number}/comments", query))
+        self.logger.debug("Read %d comments of the pull request %d.", len(items), number)
+        return self._comments_since([self.answer.review_comment(item) for item in items], since)
+
+    def reply_to_comment(self, number: int, comment: ReviewComment, body: str) -> Union[ReviewComment, Degradation]:
+        """Answer one comment of a pull request in its thread, which is never resolved.
+
+        Args:
+            number (int): The number of the pull request.
+            comment (ReviewComment): The comment answered.
+            body (str): The text of the answer.
+
+        Returns:
+            Union[ReviewComment, Degradation]: The posted answer, in the thread of the comment answered.
+
+        Notes:
+            - A conversation comment has no thread on GitHub, so its answer is a new conversation comment.
+        """
+        operation = "reply_to_comment"
+        repository = self._repository(operation)
+        if comment.path is None:
+            path = f"{repository}/issues/{number}/comments"
+        else:
+            path = f"{repository}/pulls/{number}/comments/{quote(comment.thread, safe='')}/replies"
+        posted = self.client.request(operation, "POST", path, body={"body": body})
+        self.logger.info("Answered the comment %s of the pull request %d.", comment.id, number)
+        return self.answer.review_comment(posted).model_copy(update={"thread": comment.thread})
 
     def milestones(self) -> Union[List[str], Degradation]:
         """List the open milestones.

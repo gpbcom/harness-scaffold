@@ -43,6 +43,9 @@ A rule of the Harness-Scaffold bootstrap harness: [all the rules](README.md), an
    `ruff format --check` on its changed files, `mypy src tests`, which follows the imports of `tests/packaging/` into
    it, and the engine's `pytest tests`; CI's `ruff check .` and `ruff format --check .` read every file, and a
    `packaging/` file the checks left out would fail CI after the push (L-188).
+   **A changed Markdown page gets `ruff format --check` too, wherever it is**, and `integrate` formats it: ruff
+   formats the Python blocks of Markdown pages, and CI's `ruff format --check .` failed T9.31's pull request on an
+   interface page whose checks had passed (L-200).
    **For a change to shared back-end paths, the local checks select the same front-end packages CI would**: a change
    outside `frontend/` and the pnpm workspace files runs lint, type check and tests on each front-end project that
    CI's `detect_changes.py` selects for it (`CiSelection`), so `backend/models/` and `backend/shared/` check every
@@ -186,7 +189,7 @@ checks queue for a heavy-work slot (`test_heavy_slots.py`), that a timed-out com
 (`test_group_runs.py`), that the cap of one command holds three times the longest recorded suite run and fits in the
 run's deadline, and the deadline with its cleanup in the verifier's Bash call (`test_timeout_room.py`), and that a run
 never outlives its deadline: a second command gets only the time left, a command past it is not started, the cleanup
-still runs and the wait for a slot ends at it with a verdict flagged `environment` (`test_run_deadline.py`, L-201); `tests/harness/checks/runs/test_mypy_error_codes.py` fails when the repository's mypy
+still runs and the wait for a slot ends at it with a verdict flagged `environment` (`test_run_deadline.py`, L-201); `tests/harness/checks/runs/test_checks_python.py` fails when a changed Markdown page gets no `ruff format --check` and `tests/harness/layout/test_derived_files.py` when its Python blocks are left unformatted; `tests/harness/checks/runs/test_mypy_error_codes.py` fails when the repository's mypy
 settings pass an unawaited coroutine used as a condition or a dropped awaitable; `tests/harness/wiring/test_agent_definitions.py` that the verifier and its prompt in
 `ticket-run.js` run `checks.py` once, in the foreground, and never relaunch it; that a verdict is reused only on unchanged code
 (`test_checks_reuse.py`), and that the

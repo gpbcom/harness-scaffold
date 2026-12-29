@@ -2,7 +2,7 @@ from __future__ import annotations
 
 # Standard library imports
 from datetime import UTC, datetime
-from typing import Callable, ClassVar, Dict, List, Union
+from typing import Callable, ClassVar, Dict, List, Optional, Union
 
 # Third-party imports
 import pytest
@@ -11,7 +11,7 @@ from pydantic import JsonValue
 # First-party imports
 from hscaffold.model.core.config.git.config import GitConfig
 from hscaffold.model.extension.adapter.git.degradation.degradation import Degradation
-from hscaffold.model.extension.adapter.git.enums import CheckState, GitCaller, PullRequestState
+from hscaffold.model.extension.adapter.git.enums import CheckState, GitCaller, PullRequestState, ReviewState
 from hscaffold.model.extension.adapter.git.exception import SEGitHostRefusedError
 from hscaffold.model.extension.adapter.git.pull.request.request import PullRequest
 from tests.contract.git.host.bitbucket.fake.adapter.adapter import RecordedBitbucketHost
@@ -136,3 +136,52 @@ class TestBitbucketPullRequest:
         with pytest.raises(SEGitHostRefusedError) as raised:
             host.open_pull_request("feature/y", "develop", "Title", "Body")
         assert "source branch feature/y does not exist" in raised.value.cause
+
+    @pytest.mark.parametrize(
+        ("number", "review_state"),
+        [
+            (1, ReviewState.APPROVED),
+            (4, ReviewState.CHANGES_REQUESTED),
+            (5, ReviewState.NONE),
+            (6, ReviewState.APPROVED),
+            (7, ReviewState.APPROVED),
+        ],
+        ids=["approved", "changes-requested-wins", "none", "approved-flag-alone", "approved-state-alone"],
+    )
+    def test_the_review_state_of_a_pull_request_comes_from_its_participants(
+        self,
+        serve: Callable[[str], RecordedBitbucketServer],
+        git_config: GitConfig,
+        number: int,
+        review_state: ReviewState,
+    ) -> None:
+        serve("pull-request")
+        pull = self._pull(RecordedBitbucketHost(git_config).get_pull_request(number))
+        assert pull.review_state == review_state
+
+    @pytest.mark.parametrize(("number", "commit"), [(1, "a" * 40), (5, None)], ids=["given", "missing"])
+    def test_the_head_commit_of_a_pull_request_is_the_commit_of_its_source(
+        self,
+        serve: Callable[[str], RecordedBitbucketServer],
+        git_config: GitConfig,
+        number: int,
+        commit: Optional[str],
+    ) -> None:
+        serve("pull-request")
+        pull = self._pull(RecordedBitbucketHost(git_config).get_pull_request(number))
+        assert pull.head_commit == commit
+
+    def test_a_listed_pull_request_has_its_head_commit_too(
+        self, serve: Callable[[str], RecordedBitbucketServer], git_config: GitConfig
+    ) -> None:
+        serve("pull-request")
+        pulls = RecordedBitbucketHost(git_config).list_pull_requests(PullRequestState.CLOSED)
+        assert isinstance(pulls, list)
+        assert [pull.head_commit for pull in pulls] == ["b" * 40, "c" * 40]
+
+    def test_bitbucket_says_nothing_about_merging_so_mergeable_is_unknown(
+        self, serve: Callable[[str], RecordedBitbucketServer], git_config: GitConfig
+    ) -> None:
+        serve("pull-request")
+        pull = self._pull(RecordedBitbucketHost(git_config).get_pull_request(1))
+        assert pull.mergeable is None

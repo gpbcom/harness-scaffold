@@ -88,9 +88,9 @@ class StandInHost(GitHostAdapter):
     def _create_release(self, tag: str, notes: str) -> Optional[Degradation]:
         return self._off("create_release")
 
-    def push_branch(self, branch: str) -> Union[GitBranch, Degradation]:
+    def push_branch(self, branch: str, lease: Optional[str] = None) -> Union[GitBranch, Degradation]:
         self.calls.append("push_branch")
-        return super().push_branch(branch)
+        return super().push_branch(branch, lease)
 
     def delete_branch(self, name: str) -> Optional[Degradation]:
         self.calls.append("delete_branch")

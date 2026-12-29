@@ -31,6 +31,8 @@ from hscaffold.model.core.config.interface.gui.config import GuiConfig
 from hscaffold.model.core.config.language.exception import SELanguageConfigUnknownToolchain
 from hscaffold.model.core.config.language.toolchain.toolchain import PackToolchains
 from hscaffold.model.core.config.module.config import ModulesConfig
+from hscaffold.model.core.config.module.qa.config import QaConfig
+from hscaffold.model.core.config.module.qa.exception import SEQaConfigInvalidBuildEnvironment
 from hscaffold.model.core.config.orchestrator.config import OrchestratorConfig
 from hscaffold.model.core.config.orchestrator.exception import SEOrchestratorConfigInvalidCiRoles
 from hscaffold.model.core.config.rule.config import RulesConfig
@@ -333,6 +335,7 @@ modules:
             "team",
             "board",
             "release",
+            "qa",
         ]
 
     def test_a_config_without_a_rules_key_has_no_rules(self) -> None:
@@ -630,3 +633,39 @@ modules:
 
         with pytest.raises(SEBoardConfigInvalidCloseDone):
             HarnessConfig.model_validate(data)
+
+    def test_a_config_without_a_qa_key_has_no_qa(self) -> None:
+        config = HarnessConfig.model_validate(self.minimal())
+
+        assert config.qa is None
+
+    def test_a_none_qa_section_stays_none(self) -> None:
+        data = self.minimal()
+        data["qa"] = None
+
+        assert HarnessConfig.model_validate(data).qa is None
+
+    def test_a_qa_mapping_becomes_a_qa_config(self) -> None:
+        data = self.minimal()
+        data["qa"] = {"build-environment": ["python", "env.py"]}
+
+        config = HarnessConfig.model_validate(data)
+
+        assert isinstance(config.qa, QaConfig)
+        assert config.qa.build_environment == ["python", "env.py"]
+
+    def test_an_invalid_qa_build_environment_is_refused_through_the_config(self) -> None:
+        data = self.minimal()
+        data["qa"] = {"build-environment": "python env.py"}
+
+        with pytest.raises(SEQaConfigInvalidBuildEnvironment):
+            HarnessConfig.model_validate(data)
+
+    def test_an_unknown_key_under_qa_is_refused(self) -> None:
+        data = self.minimal()
+        data["qa"] = {"colour": "red"}
+
+        with pytest.raises(SEHarnessConfigUnknownKey) as caught:
+            HarnessConfig.model_validate(data)
+
+        assert "qa.colour" in caught.value.cause

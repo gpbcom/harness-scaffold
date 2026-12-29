@@ -71,6 +71,16 @@ class SEScenarioSpecUnreadable(SEScenarioError):
     EXIT_CODE: ClassVar[ExitCode] = ExitCode.FAILURE
 
 
+class SEScenarioTicketUnreadable(SEScenarioError):
+    """Raised when the ticket's ``TICKET.md`` is missing or cannot be read.
+
+    Attributes:
+        EXIT_CODE (ClassVar[ExitCode]): The exit code of an unreadable ticket, ``ExitCode.FAILURE``.
+    """
+
+    EXIT_CODE: ClassVar[ExitCode] = ExitCode.FAILURE
+
+
 class SEScenarioToolMissing(SEScenarioError):
     """Raised when no adapter was given and ``harness.yaml`` lists no AI tool.
 

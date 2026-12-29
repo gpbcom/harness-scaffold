@@ -39,6 +39,19 @@ class SEQaRunnerEgressFailed(SEQaRunnerError):
     EXIT_CODE: ClassVar[ExitCode] = ExitCode.FAILURE
 
 
+class SEQaRunnerEnvironmentFailed(SEQaRunnerError):
+    """Raised when the ``build-environment`` command gives no test environment.
+
+    Attributes:
+        EXIT_CODE (ClassVar[ExitCode]): The exit code of a failed build environment, ``ExitCode.FAILURE``.
+
+    Notes:
+        - The command cannot start, fails, or prints no accepted address and build within its time limit.
+    """
+
+    EXIT_CODE: ClassVar[ExitCode] = ExitCode.FAILURE
+
+
 class SEQaRunnerLedgerUnreadable(SEQaRunnerError):
     """Raised when a run record cannot be read, written or locked.
 

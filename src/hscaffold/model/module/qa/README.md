@@ -29,6 +29,7 @@
 - [🔭 Overview](#-overview)
 - [💼 Business logic](#-business-logic)
 - [⚙️ How it works](#️-how-it-works)
+- [🚦 The commit models](#-the-commit-models)
 - [🕸️ Code graph](#️-code-graph)
 - [📁 Structure](#-structure)
 - [✅ Testing](#-testing)
@@ -301,6 +302,40 @@ The enums of [`judge/enums.py`](judge/enums.py) are `FindingSource` (`agent`, `s
   The models refuse an inconsistent verdict, and never decide one.
 - **The reading of the specifications**, the personas and the scenarios drawn from them, is in T8.02 and T8.03.
 
+## 🚦 The commit models
+
+The commit run of the QA module ([`module/qa/runner/commit/`](../../../module/qa/runner/commit/commit.py)) reads and
+writes three models of the folder [`commit/`](commit/). They are the record of the test environment of a build, and the
+verdict of the fleet on the fix of one commit (UC-F6-09, BR-F6-09).
+
+| Model | File | What it holds |
+| --- | --- | --- |
+| [`BuildEnvironment`](commit/environment/environment.py) | `commit/environment/environment.py` | The one JSON line that the `qa.build-environment` command prints: the test environment of a build |
+| [`CommitVerdict`](commit/verdict/verdict.py) | `commit/verdict/verdict.py` | The verdict of the fleet on one commit: whether the fix may go on, and why |
+| [`CommitVerdictReason`](commit/enums.py) | `commit/enums.py` | The reasons of a commit verdict, as a `StrEnum` |
+
+`BuildEnvironment` has three fields:
+
+- **`address`**: the public address of the test environment, an HTTP or HTTPS URL without user information.
+- **`build`**: the build identifier, a string without white space.
+- **`contract`**: the URL of the test-environment contract, or nothing when the command gives none.
+
+`CommitVerdict` has seven fields:
+
+- **`commit`**: the commit, 7 to 40 lower-case hexadecimal characters.
+- **`passed`**: whether the fix may go on to the push question (BR-F6-09).
+- **`reason`**: why it may, or may not, as a `CommitVerdictReason`.
+- **`release_status`**: the release status of the run, or nothing when no verdict was read.
+- **`run_id`**: the ID of the isolated run, or nothing when there was none.
+- **`build`**: the build identifier, or nothing.
+- **`new_fingerprints`**: the fingerprints of the findings that the baseline run did not have, sorted. It is filled only
+  for the reason `new-finding`.
+
+`CommitVerdictReason` takes seven values: `pass`, `known-findings` (the run left only findings the baseline already
+had), `new-finding`, `degraded`, `blocked`, `aborted` and `not-set-up`. The model refuses a reason that does not agree
+with the release status: `pass` needs a `pass` status, `blocked` a `blocked` one, and `aborted` no status or an
+`aborted` one. The rule that chooses the reason is in [`runner/commit/rule/`](../../../module/qa/runner/commit/rule/rule.py).
+
 ## 🕸️ Code graph
 
 ![graphify graph of model/module/qa](.graphify/graph.svg)
@@ -382,6 +417,11 @@ the enums are checked by `test_enums.py`.
   and [BR-F8-03](../../../../../docs/specs/02-functional/f08-qa-persona-fleet/business-rules/br-f8-03-every-bug-cites-the-specification-it-contradicts.md): the business rules of the verdicts and of the citations.
 - [D37](../../../../../docs/specs/06-decisions/technical/d37-pydantic-models-layers-and-no-classmethods.md): the layer rule of the models.
 - [The repository layout](../../../../../docs/specs/03-technical/repository-layout.md): where the models sit.
+- [UC-F6-09](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/use-cases/uc-f6-09-fix-a-pull-request-s-simple-comments.md) and
+  [BR-F6-09](../../../../../docs/specs/02-functional/f06-board-gitflow-and-release/business-rules/br-f6-09-every-fix-goes-through-the-ticket-flow-its-tests-and-the-qa-fleet.md):
+  the fix that goes through the QA fleet, and the verdict that lets it go on.
+- [UC-F8-03](../../../../../docs/specs/02-functional/f08-qa-persona-fleet/use-cases/uc-f8-03-run-the-fleet-against-a-test-environment.md) and
+  [E-F8-03](../../../../../docs/specs/02-functional/f08-qa-persona-fleet/data/e-f8-03-verdict.md): the run against a test environment, and its verdict file.
 - [The roadmap of phase P8](../../../../../docs/specs/00-vision/roadmap/phases/09-p8-qa-persona-fleet.md): the phase that brings the fleet.
 
 <p align="center"><sub>Part of <a href="../../../../../README.md">Harness-Scaffold</a>, the generic engine of the ticket harness · Apache-2.0</sub></p>

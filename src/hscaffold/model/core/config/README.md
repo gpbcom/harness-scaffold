@@ -701,6 +701,31 @@ Only a pack that takes commands accepts a `release` mapping: the `generic` pack 
 Python and TypeScript packs give their own commands, and an entry of theirs with a `release` mapping is refused with
 `SELanguagePackCommandsRefusedError`.
 
+### The qa section
+
+`qa` configures the QA module of [`module/qa/`](../../../module/qa/README.md), the fleet that plays the scenarios of a
+release and of a fix. It is read by the commit run, which starts the test environment of each commit it judges
+(UC-F6-09, BR-F6-09). The section is optional, and the module is on only when `modules.qa` is `true`. Without the
+`build-environment` key the commit run is not set up, so its verdict does not pass. Its model is
+[`QaConfig`](module/qa/config.py), and the keys follow
+[I-T01-02](../../../../../docs/specs/03-technical/t01-engine-core/interfaces/i-t01-02-harness-yaml-schema.md).
+
+```yaml
+modules:
+  qa: true
+qa:
+  build-environment: [python, env.py]
+```
+
+- **`build-environment`** is the command, given as a list of arguments, that starts the test environment of a commit.
+  It must be a non-empty list of non-blank strings. The commit is appended last to the arguments, so the command above
+  runs as `python env.py <commit>`, and the commit is also given as the environment variable
+  `HSCAFFOLD_COMMIT`. The command runs in the project folder, and it must print one JSON line with `address` and `build`,
+  and optionally `contract`, as described in [`module/qa/`](../../../module/qa/README.md).
+
+Other values than a list of strings are refused with `SEQaConfigInvalidBuildEnvironment`, which names the key and
+gives an example of the form to write.
+
 ## 🚨 Exceptions
 
 Every exception of a section is in the `exception/` folder of its entity, in one grouped file whose first class is the base of the section. Each base derives from `SEInvalidHarnessConfigException`, which derives from `SEInvalidModelException`, so a caller catches the whole file, one section or one field. The exit code of each is `2`, a usage error. Each message says what was given and what to do.

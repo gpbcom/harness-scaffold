@@ -7,6 +7,7 @@ from hscaffold.module.qa.scenario.exception.scenario_errors import (
     SEScenarioPersonaMissing,
     SEScenarioRefused,
     SEScenarioSpecUnreadable,
+    SEScenarioTicketUnreadable,
     SEScenarioToolMissing,
     SEScenarioUnwritable,
 )
@@ -18,6 +19,7 @@ __all__ = [
     "SEScenarioPersonaMissing",
     "SEScenarioRefused",
     "SEScenarioSpecUnreadable",
+    "SEScenarioTicketUnreadable",
     "SEScenarioToolMissing",
     "SEScenarioUnwritable",
 ]

@@ -11,6 +11,7 @@ from hscaffold.module.qa.runner import exception
 from hscaffold.module.qa.runner.exception import (
     SEQaRunnerAllowlistUnreadable,
     SEQaRunnerEgressFailed,
+    SEQaRunnerEnvironmentFailed,
     SEQaRunnerError,
     SEQaRunnerIsolationAborted,
     SEQaRunnerLedgerUnreadable,
@@ -21,6 +22,7 @@ from hscaffold.module.qa.runner.exception import (
 PLAIN_SUBCLASSES = [
     SEQaRunnerAllowlistUnreadable,
     SEQaRunnerEgressFailed,
+    SEQaRunnerEnvironmentFailed,
     SEQaRunnerLedgerUnreadable,
     SEQaRunnerRuntimeMissing,
     SEQaRunnerSettingsUnreadable,
@@ -68,6 +70,7 @@ class TestRunnerErrors:
         assert names == [
             "SEQaRunnerAllowlistUnreadable",
             "SEQaRunnerEgressFailed",
+            "SEQaRunnerEnvironmentFailed",
             "SEQaRunnerError",
             "SEQaRunnerIsolationAborted",
             "SEQaRunnerLedgerUnreadable",

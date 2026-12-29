@@ -14,6 +14,7 @@ from hscaffold.module.qa.scenario.exception import (
     SEScenarioPersonaMissing,
     SEScenarioRefused,
     SEScenarioSpecUnreadable,
+    SEScenarioTicketUnreadable,
     SEScenarioToolMissing,
     SEScenarioUnwritable,
 )
@@ -24,6 +25,7 @@ LEAF_CLASSES = [
     SEScenarioPersonaMissing,
     SEScenarioRefused,
     SEScenarioSpecUnreadable,
+    SEScenarioTicketUnreadable,
     SEScenarioToolMissing,
     SEScenarioUnwritable,
 ]
@@ -60,6 +62,7 @@ class TestScenarioErrors:
             "SEScenarioPersonaMissing",
             "SEScenarioRefused",
             "SEScenarioSpecUnreadable",
+            "SEScenarioTicketUnreadable",
             "SEScenarioToolMissing",
             "SEScenarioUnwritable",
         ]

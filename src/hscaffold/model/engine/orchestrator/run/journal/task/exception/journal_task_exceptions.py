@@ -12,6 +12,10 @@ class SEJournalTaskEndedBeforeStarted(SEInvalidJournalTaskException):
     """Exception raised when ``ended`` is earlier than ``started``."""
 
 
+class SEJournalTaskInvalidDefinition(SEInvalidJournalTaskException):
+    """Exception raised when an invalid ``definition`` is provided."""
+
+
 class SEJournalTaskInvalidDigest(SEInvalidJournalTaskException):
     """Exception raised when an invalid ``digest`` is provided."""
 

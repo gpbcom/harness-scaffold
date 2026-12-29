@@ -28,6 +28,16 @@ class SETicketRunConflictUnresolved(SETicketRunError):
     EXIT_CODE: ClassVar[ExitCode] = ExitCode.FAILURE
 
 
+class SETicketRunDocumentClaimed(SETicketRunError):
+    """Raised when a task's files, a fix or an adoption would give a ticket's own document to a task whose plan entry does not list it.
+
+    Attributes:
+        EXIT_CODE (ClassVar[ExitCode]): The exit code of the error, ``ExitCode.FAILURE``.
+    """  # noqa: E501
+
+    EXIT_CODE: ClassVar[ExitCode] = ExitCode.FAILURE
+
+
 class SETicketRunPathMissing(SETicketRunError):
     """Raised when a path the plan reads as existing is missing.
 

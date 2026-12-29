@@ -58,6 +58,7 @@ sure a journal on disk says only what a run can act on.
 | A task with a hand-off names its patch | A handed-off or integrated task that lost its patch cannot be integrated, so the journal refuses it | [E-F5-04](../../../../../../../docs/specs/02-functional/f05-tickets/data/e-f5-04-hand-off.md) |
 | A running task has a start time, and no task ends before it starts | The timings a person reads in the progress report are true | [E-F5-03](../../../../../../../docs/specs/02-functional/f05-tickets/data/e-f5-03-run-journal.md) |
 | Times are kept in UTC | A journal written on one machine reads the same on another | [E-F5-03](../../../../../../../docs/specs/02-functional/f05-tickets/data/e-f5-03-run-journal.md) |
+| A task's definition is a digest of its material fields | A wording change keeps an integrated task, and a material change runs it again | [REQ-T06-30](../../../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-30-only-a-material-change-of-an-approved-task-runs-it-again.md) |
 
 ## ⚙️ How it works
 
@@ -81,6 +82,7 @@ classDiagram
         +datetime ended
         +str handoff
         +str tool
+        +str definition
     }
     class TaskDigest {
         +str id
@@ -101,7 +103,7 @@ classDiagram
 ```
 
 **Keys.** Every model reads and writes its keys in kebab-case (D38): `plan-digest`, `own-files`, `started`, `handoff`,
-`tool`.
+`tool` and `definition`.
 Each model forbids unknown keys, freezes its values and validates its defaults. The enum values are kebab-case too,
 such as `handed-off`.
 
@@ -128,6 +130,14 @@ itself: each method returns a new journal.
    when a choice of tool is in doubt.
 6. The consistency check then makes the times and the hand-off agree with the state: `ended` is not earlier than
    `started`, a `running` task has a `started`, and a `handed-off` or `integrated` task has a `handoff`.
+
+7. `definition` is optional. When it is given, it is `sha256:` then 64 lowercase hexadecimal characters, the digest of
+   the task's material fields (`agent`, `files`, `interface`, `depends-on` and `done-when`, a missing one as null) and of
+   the code its brief quotes, as the orchestrator's `JournalResumePlanner.definition` computes it. The title and the
+   prose of a brief do not count. A journal written by an earlier engine has no `definition`, which reads as `None`.
+   On an unchanged plan, `begin` returns such a journal as it is, and its integrated tasks are still skipped. They run
+   again only when a changed plan is approved again and adopted, because a task with no `definition` counts as changed.
+   It is left out of the file when unknown.
 
 The provider, model, reasoning and turns of a step are not in this journal: they are recorded by the step's own
 record, as [REQ-T06-18](../../../../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-18-each-step-records-its-provider-model-reasoning-and-turns.md)
@@ -156,6 +166,7 @@ get).
 | `JournalTask` | `ended` | `Optional[datetime]` | `None` | Timezone-aware, kept in UTC, not before `started` |
 | `JournalTask` | `handoff` | `Optional[str]` | `None` | Stripped and non-empty when given. Its shape as a POSIX path is not checked here |
 | `JournalTask` | `tool` | `Optional[str]` | `None` | Kebab-case name of the tool the task last started on, stripped. Left out when unknown |
+| `JournalTask` | `definition` | `Optional[str]` | `None` | `sha256:` and 64 lowercase hexadecimal characters when given. Left out when unknown, as in an earlier engine's journal |
 | `TaskDigest` | `id` | `str` | required | Stripped, non-empty |
 | `TaskDigest` | `digest` | `str` | required | `sha256:` and 64 lowercase hexadecimal characters |
 
@@ -180,6 +191,7 @@ value, and says what must hold. The task refusals are in
 | `SEJournalTaskInvalidStarted`, `SEJournalTaskInvalidEnded` | `started` or `ended` is not a timezone-aware ISO 8601 time |
 | `SEJournalTaskInvalidHandoff` | `handoff` is given and is no string or is empty |
 | `SEJournalTaskInvalidTool` | `tool` is given and is no string or is not a kebab-case name |
+| `SEJournalTaskInvalidDefinition` | `definition` is given and is not a `sha256:` value of 64 lowercase hexadecimal characters |
 | `SEJournalTaskEndedBeforeStarted` | `ended` is earlier than `started` |
 | `SEJournalTaskMissingStarted` | The task is `running` and has no `started` |
 | `SEJournalTaskMissingHandoff` | The task is `handed-off` or `integrated` and has no `handoff` |

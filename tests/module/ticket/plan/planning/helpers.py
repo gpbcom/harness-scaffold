@@ -91,8 +91,13 @@ def a_task(
     depends_on: Optional[List[str]] = None,
     files: Optional[List[str]] = None,
     brief: str = "Do the work.",
+    interface: Optional[str] = None,
 ) -> Dict[str, JsonValue]:
-    """Build one task of the planner's answer, keyed in kebab-case."""
+    """Build one task of the planner's answer, keyed in kebab-case.
+
+    Notes:
+        With no ``interface``, a ``test-writer`` task pins one and every other agent's task pins none.
+    """
     empty: List[JsonValue] = []
     return {
         "id": task_id,
@@ -103,7 +108,9 @@ def a_task(
         "brief": brief,
         "done-when": "It is done.",
         "covers": empty,
-        "interface": "",
+        "interface": interface
+        if interface is not None
+        else (f"The interface of {task_id}." if agent == "test-writer" else ""),
     }
 
 

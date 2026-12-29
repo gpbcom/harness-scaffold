@@ -3,8 +3,9 @@ from __future__ import annotations
 # Standard library imports
 import hashlib
 import json
+import re
 from logging import Logger, getLogger
-from typing import ClassVar, Dict, List, Optional, Sequence
+from typing import ClassVar, Dict, List, Optional, Sequence, Tuple
 
 # Third-party imports
 from pydantic import JsonValue
@@ -28,6 +29,11 @@ class JournalResumePlanner:
         ACTION (ClassVar[str]): The action a changed plan suggests.
         IDS_ACTION (ClassVar[str]): The action a plan with a bad task id suggests.
         PREFIX (ClassVar[str]): The prefix of every digest.
+        MATERIAL_FIELDS (ClassVar[Tuple[str, ...]]): The keys of a task whose change runs it again (REQ-T06-30).
+        CODE_KEY (ClassVar[str]): The key of the quoted code in the value a definition digests.
+        FENCE_PATTERN (ClassVar[str]): A fenced code block, its second group the code, its info string left out.
+        SPAN_PATTERN (ClassVar[str]): An inline code span between two runs of as many backticks, its second group
+            the code.
         logger (Logger): The logger of the planner.
 
     Notes:
@@ -35,12 +41,18 @@ class JournalResumePlanner:
         - **A changed plan is never resumed**: it needs a new approval first (BR-F5-01).
         - A changed plan is seen by its digests, which the run journal records (E-F5-03). The key order and the
           whitespace of the json block do not count, and the task order does.
+        - **Once approved again, only a material change runs an integrated task again** (REQ-T06-30): the
+          definition digests the material fields and the code the brief quotes, never the title or the prose.
         - **Nothing of a task's content is logged**, only ids and counts.
     """
 
     ACTION: ClassVar[str] = "Approve the plan again before the run resumes."
     IDS_ACTION: ClassVar[str] = "Give every task of the plan one distinct, non-empty string id."
     PREFIX: ClassVar[str] = "sha256:"
+    MATERIAL_FIELDS: ClassVar[Tuple[str, ...]] = ("agent", "depends-on", "done-when", "files", "interface")
+    CODE_KEY: ClassVar[str] = "code"
+    FENCE_PATTERN: ClassVar[str] = r"^[ \t]*(`{3,})[^`\n]*\n(.*?)^[ \t]*\1"
+    SPAN_PATTERN: ClassVar[str] = r"(?<!`)(`+)(?!`)(.+?)(?<!`)\1(?!`)"
 
     def __init__(self, logger: Optional[Logger] = None) -> None:
         """Create the planner.
@@ -101,6 +113,19 @@ class JournalResumePlanner:
                         f"The task {task_id} is not in the journal.",
                         "Plan the waves from the tasks of the approved plan.",
                     )
+
+    def _spans(self, prose: str) -> List[str]:
+        """List the text of each inline code span of a piece of Markdown that holds no fenced block.
+
+        Args:
+            prose (str): The Markdown outside the fences.
+
+        Returns:
+            List[str]: The text between the backticks of each span, in order of appearance.
+        """
+        spans = [match.group(2) for match in re.finditer(self.SPAN_PATTERN, prose, re.DOTALL)]
+        self.logger.debug("Found %d inline code spans.", len(spans))
+        return spans
 
     ############################
     # Publicly Exposed Methods #
@@ -210,6 +235,84 @@ class JournalResumePlanner:
             f"The changed tasks are: {names}.",
             self.ACTION,
         )
+
+    def quoted_code(self, brief: str) -> List[str]:
+        """List the code a brief quotes.
+
+        Args:
+            brief (str): The brief of a task, in Markdown.
+
+        Returns:
+            List[str]: The text of each fenced block and of each inline code span outside the fences, in order of
+                appearance, stripped, the empty ones left out.
+        """
+        quoted: List[str] = []
+        position = 0
+        for fence in re.finditer(self.FENCE_PATTERN, brief, re.DOTALL | re.MULTILINE):
+            quoted.extend(self._spans(brief[position : fence.start()]))
+            quoted.append(fence.group(2))
+            position = fence.end()
+        quoted.extend(self._spans(brief[position:]))
+        result = [code.strip() for code in quoted if code.strip()]
+        self.logger.debug("Found %d pieces of quoted code.", len(result))
+        return result
+
+    def definition(self, task: Dict[str, JsonValue]) -> str:
+        """Compute the digest of the material fields of a task.
+
+        Args:
+            task (Dict[str, JsonValue]): The task object of the plan.
+
+        Returns:
+            str: The digest of the material fields, a missing one as null, and of the code the brief quotes.
+        """
+        brief = task.get("brief")
+        value: Dict[str, JsonValue] = {field: task.get(field) for field in self.MATERIAL_FIELDS}
+        value[self.CODE_KEY] = [*self.quoted_code(brief if isinstance(brief, str) else "")]
+        self.logger.debug("Digesting the definition of a task.")
+        return self.digest(value)
+
+    def changed_definitions(self, journal: RunJournal, tasks: Sequence[Dict[str, JsonValue]]) -> List[str]:
+        """List the integrated tasks of a plan whose material fields changed.
+
+        Args:
+            journal (RunJournal): The journal of the run.
+            tasks (Sequence[Dict[str, JsonValue]]): The task objects of the plan.
+
+        Returns:
+            List[str]: The ids, in plan order, of the tasks integrated with a definition other than the plan's.
+
+        Raises:
+            SEJournalPlanInvalid: If a plan task has no valid id.
+        """
+        ids = self._check_ids(tasks)
+        recorded = {
+            task.id: task.definition
+            for task in journal.tasks
+            if task.state == JournalTaskState.INTEGRATED and task.definition is not None
+        }
+        changed = [
+            task_id
+            for task_id, task in zip(ids, tasks, strict=True)
+            if task_id in recorded and recorded[task_id] != self.definition(task)
+        ]
+        self.logger.debug("Found %d integrated tasks with a changed definition.", len(changed))
+        return changed
+
+    def undefined_ids(self, journal: RunJournal) -> List[str]:
+        """List the integrated tasks of a journal that recorded no definition.
+
+        Args:
+            journal (RunJournal): The journal of the run.
+
+        Returns:
+            List[str]: The ids of those tasks, in journal order.
+        """
+        undefined = [
+            task.id for task in journal.tasks if task.state == JournalTaskState.INTEGRATED and task.definition is None
+        ]
+        self.logger.debug("Found %d integrated tasks with no definition.", len(undefined))
+        return undefined
 
     def remaining_waves(self, journal: RunJournal, waves: Sequence[Sequence[str]]) -> List[List[str]]:
         """List the waves without their integrated tasks.

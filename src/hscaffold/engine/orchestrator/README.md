@@ -216,6 +216,9 @@ and raises the first that fails, each error naming the tasks and the plan field 
 latest dependency, and each wave keeps the plan order. All these errors derive from `SEGraphError`, whose exit code is
 `2` (usage), because the plan is what needs a fix.
 
+The plan's arrangement, which calls `waves()`, adds one refusal of its own: `SEGraphInterfaceMissing`, field `interface`,
+raised when a tests task pins no module path, class, signature or exception in its `interface`. It names the tasks.
+
 `uncovered(requirements)` is the other method of the graph. It takes the requirement ids of a ticket and returns, once
 each and in the order given, those that no task lists in its `covers`: the comparison is exact. It validates nothing
 and refuses nothing, so it works on a graph that `validate()` would reject. The tickets module turns its result into
@@ -377,7 +380,7 @@ file, changes it and saves it before it returns, so a killed run loses at most t
 | `leftovers()` | The `.state.json.*.tmp` files a killed write left in the folder, sorted |
 | `save(journal)` | Removes the leftovers, then writes a temporary file, `fsync`s it and renames it over the journal. It writes nothing when the bytes are already the file's |
 | `begin(own_files, tasks)` | Creates the journal with every task `pending`, or, when one exists, checks the plan against it and returns it |
-| `adopt_plan(own_files, tasks)` | Rebuilds the journal for a plan the person approved again: a task whose digest did not change keeps its state, a changed or new one restarts as `pending` |
+| `adopt_plan(own_files, tasks)` | Rebuilds the journal for a plan the person approved again. An integrated task is kept when its recorded definition is the plan's, and runs again otherwise, or when it recorded none. A task not integrated is kept when its digest is unchanged, and restarts as `pending` when it changed or is new. See [the adoption of a plan](#the-adoption-of-a-plan) |
 | `task_started(task_id, tool)` | Records `running` with the start time and the AI coding tool the task starts on, which is `None` when no tool is given. An integrated task is refused, and a tool the model refuses raises `SEJournalTransitionRefused` |
 | `task_ended(id, state, handoff)` | Records `handed-off` (the hand-off is required), `blocked` or `failed`, for a running task only |
 | `task_integrated(id)` | Records `integrated` for a handed-off task. A task already integrated is returned as it is, so a second call changes nothing |
@@ -394,12 +397,36 @@ The refusals: `SEJournalMissing` when a transition comes before `begin`, `SEJour
 | `digest(value)` | `sha256:` and the 64 hexadecimal characters of the canonical JSON |
 | `task_digests(tasks)`, `plan_digest(tasks)` | One [`TaskDigest`](../../model/engine/orchestrator/run/journal/digest/digest.py) (`id`, `digest`) per task, in plan order, and the digest of the whole list, whose order counts. A task with no non-empty string id, or a repeated id, is `SEJournalPlanInvalid` |
 | `changed_tasks(journal, tasks)` | The changed and added ids in plan order, then the removed ones, or the ids whose position changed when only the order differs |
+| `definition(task)` | The `sha256:` digest of the task's material fields (`agent`, `depends-on`, `done-when`, `files` and `interface`, a missing one as null) and of the code its brief quotes, in fenced blocks and inline spans. The title and the prose do not count ([REQ-T06-30](../../../../docs/specs/03-technical/t06-orchestrator/requirements/req-t06-30-only-a-material-change-of-an-approved-task-runs-it-again.md)) |
+| `changed_definitions(journal, tasks)`, `undefined_ids(journal)` | The integrated tasks whose recorded definition differs from the plan's, in plan order, and those that recorded none. Adoption runs both again |
 | `check_plan(journal, tasks)` | Raises `SEJournalPlanChanged`, which names the changed tasks, unless the plan is the recorded one: **a changed plan is never resumed** before the person approves it again ([BR-F5-01](../../../../docs/specs/02-functional/f05-tickets/business-rules/br-f5-01-nothing-is-built-before-a-person-approves-the-plan.md)) |
 | `remaining_waves(journal, waves)` | The waves without their integrated tasks, the empty waves dropped |
 | `first_wave_with_work(journal, waves)` | The index, from 0, of the first wave with a task not integrated, `None` when all are |
 | `pending_handoffs(journal)` | The handed-off tasks that have a patch, as `JournalTask` records, in journal order |
 
 A wave that names an id the journal does not hold is `SEJournalUnknownTask`.
+
+#### The adoption of a plan
+
+`adopt_plan` is the only place a journal changes its tasks when a person approves a plan again. It keeps an earlier
+entry only when the entry still stands for the plan's task, so a material change runs the task again and a wording
+change does not. The decision is made per task, in the order of the plan:
+
+```mermaid
+flowchart TD
+    A[Plan approved again] --> B{Earlier entry?}
+    B -->|none| P[Pending entry]
+    B -->|integrated| C{Recorded definition is the plan's?}
+    C -->|yes| K[Kept, with the plan's digest]
+    C -->|no, or none recorded| P
+    B -->|not integrated| D{Digest unchanged?}
+    D -->|yes| S[Kept with its state, definition filled in]
+    D -->|no| P
+```
+
+A kept task keeps its times, its hand-off and its tool. The definition is the one
+[`JournalResumePlanner`](run/journal/resume/resume.py) computes from the material fields of the plan's task, and the
+model's field is described in [the run journal models](../../model/engine/orchestrator/run/journal/README.md).
 
 ### The worktrees
 
@@ -639,7 +666,7 @@ exit code is `1`, except the graph's, which is `2`.
 | `SECreditError` | Base of the credit errors. `SECreditDelayError`: a delay is a bool, negative, not finite or not a number. `SECreditFolderError`: the folder or a ledger file cannot be created, read or written, or is invalid. `SECreditShareAboveBudgetError`: a share exceeds the whole budget. `SECreditTimeoutError`: `take` waited longer than its timeout |
 | `SEAgentRunError` | Base, with the task and the tool. `SEAgentUnavailable`: the tool's executable is not found, it has no headless mode, it cannot map the tier, or its process cannot be started (an `OSError`). `SEAgentTimeout`: the process ran past its timeout, and is stopped. `SEAgentOutputUnreadable`: the adapter cannot read the tool's answer, with the exit code and the sizes of the outputs logged |
 | `SEFixedCommandError` | Base. `SEFixedCommandUnstartable`: no argument, the folder is missing, the executable cannot be found, or the process cannot be started |
-| `SEGraphError` | Base, exit code `2`, with `task_ids` and `field`. Its seven subclasses are the checks above: `SEGraphEmpty`, `SEGraphTaskDuplicated`, `SEGraphAgentUnknown`, `SEGraphDependencyUnknown`, `SEGraphCycle`, `SEGraphFileShared`, `SEGraphTestsMissing` |
+| `SEGraphError` | Base, exit code `2`, with `task_ids` and `field`. Its eight subclasses are the checks above: `SEGraphEmpty`, `SEGraphTaskDuplicated`, `SEGraphAgentUnknown`, `SEGraphDependencyUnknown`, `SEGraphCycle`, `SEGraphFileShared`, `SEGraphTestsMissing`, and `SEGraphInterfaceMissing`, raised by the plan's arrangement |
 | `SEJournalError` | Base. `SEJournalUnreadable`: `state.json` cannot be read, is not UTF-8 or JSON, fails the model, or holds another ticket. `SEJournalUnwritable`: a write or the removal of a leftover temporary file fails. `SEJournalMissing`: a task is recorded before `begin`. `SEJournalUnknownTask`: an id is not in the journal, or a wave names one that is not. `SEJournalTaskIntegrated`: a start or an end of an integrated task. `SEJournalTransitionRefused`: the order start, end, integrate is broken, or the model refuses the new state. `SEJournalPlanInvalid`: a plan task has no non-empty string id, repeats one, or the journal cannot be built from it. `SEJournalPlanChanged`: the plan's digests differ from the journal's, carrying the changed `task_ids` |
 | `SEProgressError` | Base. `SEProgressSourceError` is declared for a journal that cannot be read for the report, and is raised by no code yet: `ProgressSource` has no implementation (T5.07) |
 | `SEWorktreeError` | Base. `SEWorktreeActionRefusedError`: `GitGuard.check` finds a command that commits, merges, rebases, stashes, resets or pushes. A worktree that cannot be created raises `SEGitError` of `core`, not this family |

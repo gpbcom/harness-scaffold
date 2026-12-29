@@ -12,6 +12,7 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue, field_validator, m
 from hscaffold.model.engine.orchestrator.run.journal.enums import JournalTaskState
 from hscaffold.model.engine.orchestrator.run.journal.task.exception import (
     SEJournalTaskEndedBeforeStarted,
+    SEJournalTaskInvalidDefinition,
     SEJournalTaskInvalidDigest,
     SEJournalTaskInvalidEnded,
     SEJournalTaskInvalidHandoff,
@@ -40,6 +41,7 @@ class JournalTask(BaseModel):
         ended (Optional[datetime]): When the task last ended, in UTC.
         handoff (Optional[str]): The POSIX path of the patch the task handed off.
         tool (Optional[str]): The AI coding tool the task last started on.
+        definition (Optional[str]): The digest of the task's material fields when it was approved.
     """
 
     DIGEST_PREFIX: ClassVar[str] = "sha256:"
@@ -63,6 +65,11 @@ class JournalTask(BaseModel):
     ended: Optional[datetime] = Field(default=None, description="When the task last ended, in UTC.")
     handoff: Optional[str] = Field(default=None, description="The POSIX path of the patch the task handed off.")
     tool: Optional[str] = Field(default=None, description="The AI coding tool the task last started on.")
+    definition: Optional[str] = Field(
+        default=None,
+        description="The digest of the task's material fields when it was approved: "
+        "agent, files, interface, depends-on, done-when and the code its brief quotes.",
+    )
 
     @field_validator("id", mode="before")
     def validate_id(cls, value: JsonValue) -> str:
@@ -216,6 +223,31 @@ class JournalTask(BaseModel):
         if not fullmatch(cls.TOOL_PATTERN, text):
             raise SEJournalTaskInvalidTool(
                 f"Invalid tool: {value!r}.", "Must be the kebab-case name of a tool of ai-tools."
+            )
+        return text
+
+    @field_validator("definition", mode="before")
+    def validate_definition(cls, value: JsonValue) -> Optional[str]:
+        """Check that ``definition`` is the prefix and lowercase hexadecimal characters, and strip it.
+
+        Args:
+            value (JsonValue): The raw input.
+
+        Returns:
+            Optional[str]: The stripped digest, or ``None``.
+
+        Raises:
+            SEJournalTaskInvalidDefinition: If the value is no string or has a bad format.
+        """
+        if value is None:
+            return None
+        text = value.strip() if isinstance(value, str) else ""
+        prefix = cls.DIGEST_PREFIX
+        digits = text[len(prefix) :] if text.startswith(prefix) else ""
+        if len(digits) != cls.DIGEST_HEX_LENGTH or any(char not in "0123456789abcdef" for char in digits):
+            raise SEJournalTaskInvalidDefinition(
+                f"Invalid definition: {value!r}.",
+                f"Must be {prefix!r} followed by {cls.DIGEST_HEX_LENGTH} lowercase hexadecimal characters.",
             )
         return text
 

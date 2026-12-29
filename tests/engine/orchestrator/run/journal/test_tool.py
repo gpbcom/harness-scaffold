@@ -40,13 +40,20 @@ class TestJournalRecorderTool:
 
     def _text_without_tools(self, recorder: JournalRecorder) -> str:
         digests = {entry.id: entry.digest for entry in recorder.planner.task_digests(self.PLAN)}
+        first, second = (recorder.planner.definition(task) for task in self.PLAN)
         data: Dict[str, JsonValue] = {
             "ticket": self.TICKET,
             "plan-digest": recorder.planner.plan_digest(self.PLAN),
             "own-files": list(self.OWN_FILES),
             "tasks": [
-                {"id": "K01", "digest": digests["K01"], "state": "running", "started": "2026-12-03T09:12:00Z"},
-                {"id": "K02", "digest": digests["K02"], "state": "pending"},
+                {
+                    "id": "K01",
+                    "digest": digests["K01"],
+                    "definition": first,
+                    "state": "running",
+                    "started": "2026-12-03T09:12:00Z",
+                },
+                {"id": "K02", "digest": digests["K02"], "definition": second, "state": "pending"},
             ],
         }
         return json.dumps(data, sort_keys=True, indent=2, ensure_ascii=False) + "\n"

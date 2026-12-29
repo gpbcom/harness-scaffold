@@ -426,6 +426,23 @@ The issue forms are rendered from the `form/` folder of GitHub and the `issue/` 
 
 Bitbucket and plain Git have no issue form template: the adapter says what it could not render, as a degradation.
 
+### The mcp section
+
+The `mcp` section of [`app.yaml`](app.yaml) is the catalogue of the read-only MCP server, `hscaffold mcp serve` (D411,
+REQ-T06-24). Each entry of `mcp.tools` is one tool that an AI coding tool can call, and it holds:
+
+- `name`, the kebab-case name the client sees, and `description`, what the tool reads and that it changes nothing;
+- `operation`, the value of `McpOperation` the dispatch maps to a read-only module of the engine;
+- `input-schema`, the JSON schema of its arguments, with `additionalProperties: false`, so that an unknown argument is refused;
+- `output-model`, the Pydantic model the answer is built from, and `untrusted`, the paths of the fields that hold text from
+  outside the engine (a title, an assignee, a check's detail). That text is moved into the answer's `untrusted` list, and
+  it never reads as an instruction.
+
+The four tools shipped are `board-show`, `ticket-status`, `progress-report` and `doctor`. A catalogue entry that names an
+unknown operation, or an output model that does not exist, fails the contract suite `tests/contract/mcp/catalog/`, so the
+catalogue and the code cannot drift apart. The section is read by [`McpCatalog`](../module/mcp/catalog/catalog.py), and
+the entries are models of [`model/module/mcp/catalog/`](../model/module/mcp/catalog/entry/entry.py).
+
 ## 🕸️ Code graph
 
 ![graphify graph of conf](.graphify/graph.svg)

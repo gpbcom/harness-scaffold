@@ -32,6 +32,7 @@ from hscaffold.model.module.lifecycle.doctor.diagnostic.diagnostic import Diagno
 from hscaffold.model.module.lifecycle.root.roots import ScopeRoots
 from hscaffold.module.lifecycle.doctor.team.team import TeamCheck
 from hscaffold.module.lifecycle.flow import LifecycleFlow
+from hscaffold.module.mcp.library.library import McpLibrary
 from hscaffold.module.setup.generation.pack.exception import SEPackSetPackInvalid
 from hscaffold.module.setup.generation.pack.set import PackSet
 
@@ -54,6 +55,7 @@ class Doctor(LifecycleFlow):
         lookup (AdapterLookup): The adapters of the configuration.
         packs (PackSet): The language packs of the configuration.
         git_host (bool): Whether the Git host section is checked.
+        library (McpLibrary): The probe of the optional MCP library.
         console (TerminalConsole): The console the report is printed through.
         team_check (Optional[TeamCheck]): The Team check of the last diagnosis, ``None`` when it had none.
         logger (Logger): Logger instance.
@@ -105,6 +107,7 @@ class Doctor(LifecycleFlow):
         console: Optional[TerminalConsole] = None,
         git_host: bool = True,
         packs: Optional[PackSet] = None,
+        library: Optional[McpLibrary] = None,
         logger: Optional[Logger] = None,
     ) -> None:
         """Create the doctor.
@@ -118,6 +121,7 @@ class Doctor(LifecycleFlow):
             console (Optional[TerminalConsole]): The console to print through, a new one when ``None``.
             git_host (bool): Whether to check the Git host credential, ``False`` for the setup verification.
             packs (Optional[PackSet]): The language packs, a new set when ``None``.
+            library (Optional[McpLibrary]): The probe of the MCP library, a new one when ``None``.
             logger (Optional[Logger]): Logger to use, a module logger when ``None``.
         """
         super().__init__(roots, scope, console)
@@ -127,6 +131,7 @@ class Doctor(LifecycleFlow):
         self.lookup = lookup if lookup else AdapterLookup()
         self.git_host = git_host
         self.packs = packs if packs else PackSet()
+        self.library = library if library else McpLibrary()
         self.team_check: Optional[TeamCheck] = None
 
     ############################
@@ -374,6 +379,29 @@ class Doctor(LifecycleFlow):
             for lack in lacks
         ]
 
+    def _mcp_checks(self) -> List[DoctorCheck]:
+        """Report the lack of the optional MCP library.
+
+        Returns:
+            List[DoctorCheck]: One information line when the library is not installed, none otherwise.
+
+        Notes:
+            - An information line counts as neither a problem nor a warning, so the exit code is unchanged.
+        """
+        if self.library.available():
+            self.logger.debug("The MCP library is installed.")
+            return []
+        self.logger.warning("The MCP library is not installed.")
+        return [
+            DoctorCheck(
+                section=CheckSection.PROJECT_SCOPE,
+                status=CheckStatus.INFO,
+                subject="mcp",
+                detail="the MCP library is not installed, so hscaffold mcp serve cannot run",
+                fix="Run: pip install 'harness-scaffold[mcp]'",
+            )
+        ]
+
     def _show_section(self, diagnostic: Diagnostic, section: CheckSection) -> None:
         """Print one section, when it has something to show.
 
@@ -551,6 +579,8 @@ class Doctor(LifecycleFlow):
                 checks.extend(self._override_checks(scope, manifest))
         if config is not None and not self.drift_only and AiToolScope.PROJECT in installed:
             checks.extend(self._pack_checks(config))
+        if not self.drift_only:
+            checks.extend(self._mcp_checks())
         if self.git_host and not self.drift_only and config is not None:
             checks.extend(self._git_host_checks(config))
             checks.extend(self._team_checks(config))

@@ -159,3 +159,52 @@ The sub-commands of `hscaffold workflow` are:
   when omitted.
 
 Every sub-command accepts `--help`, which shows its options and exits.
+
+## Serve the read-only MCP server
+
+Use `hscaffold mcp serve` to let an AI coding tool read the state of the project: the board, the status of a ticket, its
+progress and the diagnosis of the installation. The server is read-only: its four tools change no file, board card or
+ticket, so an AI tool that reaches it cannot take an action reserved to a person. Each answer moves the text that came
+from the board or the Git host into a separate untrusted list, and masks the secrets of its own mask. A secret registered through the logging kit is not yet masked in a served
+answer, so keep secrets out of the board, the ticket and the progress files that the tools read. See
+[REQ-T06-24](https://github.com/gpbcom/harness-scaffold/blob/develop/docs/specs/03-technical/t06-orchestrator/requirements/req-t06-24-the-read-only-hscaffold-mcp-server.md).
+
+The server needs the optional library of the extra `harness-scaffold[mcp]`. Without it, the command stops at once with
+one message that names the extra, and `hscaffold doctor` reports the missing library as an information line. Install the
+extra from the clone of the engine with `uv sync --extra mcp`.
+
+You do not normally run the server yourself: the AI coding tool starts `hscaffold mcp serve` as a child process and
+talks to it over standard input and output, and no network port is opened. The help of the group and of the command is:
+
+```console
+$ hscaffold mcp --help
+Usage: hscaffold mcp [OPTIONS] COMMAND [ARGS]...
+
+  Serve the read-only MCP server of the engine to an AI coding tool.
+
+Options:
+  --help  Show this message and exit.
+
+Commands:
+  serve  Serve the read-only tools over standard input and output until...
+```
+
+> **In a terminal:** the same help, with colour when the terminal supports it.
+
+```console
+$ hscaffold mcp serve --help
+Usage: hscaffold mcp serve [OPTIONS]
+
+  Serve the read-only tools over standard input and output until the input
+  closes.
+
+Options:
+  --help  Show this message and exit.
+```
+
+> **In a terminal:** the same help, with colour when the terminal supports it.
+
+The sub-commands of `hscaffold mcp` are:
+
+- `serve` serves the four read-only tools, `board-show`, `ticket-status`, `progress-report` and `doctor`, until the input
+  closes. Its only option is `--help`, which shows the help of the command and exits.

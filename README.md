@@ -58,6 +58,9 @@ Git host, project manager and AI coding tool plug into it. The engine's full des
   through the `ticket` command.
 - **Board and GitFlow.** The project board, through the `board` command, and the claims of tickets, through `claim`. The branches and their pruning, through `branches` and `prune`, publishing with automerge, through `publish`, and the release, through `release`.
 - **QA persona fleet.** Black-box agents that test the product from the outside, through the `qa` command.
+- **Read-only MCP server.** `hscaffold mcp serve` lets an AI coding tool read the board, a ticket's status and progress,
+  and the diagnosis of the installation, over standard input and output, and changes nothing. It needs the optional
+  extra `harness-scaffold[mcp]`, and the plugin bundle of T9.36 declares it to the AI coding tools.
 - **Language packs and adapters.** A Python pack and a TypeScript pack, and adapters for the AI coding tools, Git hosts
   and project managers, all in the engine today.
 
@@ -77,6 +80,9 @@ flowchart TD
     EXT --> CORE["core/: configuration, files, Git, credentials, terminal"]
     CORE --> MODELS["model/: the Pydantic models"]
 ```
+
+The MCP server is the read side of the engine for an AI coding tool, and its module is described in
+[`module/mcp/`](src/hscaffold/module/mcp/README.md).
 
 The layout is described in [the repository layout](docs/specs/03-technical/repository-layout.md).
 
@@ -99,6 +105,17 @@ each command with `uv run`:
 uv sync
 uv run hscaffold --version
 ```
+
+**The MCP server** (optional): from the same clone, install the extra, then serve the read-only tools to an AI coding tool
+over standard input and output:
+
+```bash
+uv sync --extra mcp
+uv run hscaffold mcp serve
+```
+
+Without the extra, the command stops at once with one message that names `harness-scaffold[mcp]`. The plugin bundle
+(T9.36) declares this command to the AI coding tools, so that they start it themselves.
 
 **Frozen binaries for every platform** (coming with the 1.0 release). Download the archive of your system from the
 [releases page](https://github.com/gpbcom/harness-scaffold/releases) and unpack it.
@@ -161,6 +178,9 @@ Then set up a project, from its folder, with `hscaffold init`:
 hscaffold init
 ```
 
+`hscaffold mcp serve` is the command an AI coding tool starts for the read-only MCP server. A person does not normally run it
+by hand: it waits on standard input until that input closes.
+
 `hscaffold init` sets up the harness and the skeleton of a new project. Its language packs come with P2
 ([the roadmap](docs/specs/00-vision/roadmap/phases/03-p2-language-packs-and-init.md)).
 
@@ -199,6 +219,7 @@ and its review. The rules are in [docs/harness/rules/](docs/harness/rules/README
 harness-scaffold/
 ├── pyproject.toml, uv.lock     the uv project and the console script
 ├── src/hscaffold/             the engine, in layers: command, module, engine, extension, core, model
+│                               (its MCP server is in module/mcp/, its conf/ holds app.yaml)
 ├── tests/                      the tests, mirroring src/hscaffold/
 ├── packaging/                  the frozen binaries and the install scripts (P9)
 ├── docs/                       the manual, the technical documentation, the specifications and the tickets

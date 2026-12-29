@@ -97,7 +97,7 @@ class StagedTidier:
             Tuple[List[str], List[str], List[str]]: The files formatted and staged again, the refusals and the notes.
         """
         formatter = self.derived.formatter
-        python = formatter.python_files(root, staged)
+        python = formatter.formatted_files(root, staged)
         if not python:
             self.logger.debug("No staged Python file.")
             return [], [], []

@@ -42,7 +42,7 @@ class TestChecksHarnessPython:
     ) -> None:
         commands, _ = python_run(tmp_path, [changed])
         assert ["uv", "run", "ruff", "check", changed] in commands
-        assert ["uv", "run", "ruff", "format", "--check", changed] in commands
+        assert ["uv", "run", "ruff", "format", "--check", "--force-exclude", changed] in commands
         assert not any("mypy" in command for command in commands)
         options = ["-q", "-n", "2", *PythonPackages.ASSERTIONS_IN_FULL]
         pytests = [command[: command.index("--basetemp")] for command in commands if "--basetemp" in command]
@@ -71,6 +71,6 @@ class TestChecksHarnessPython:
         assert ["uv", "run", "mypy", "src", "tests", "--exclude", "^tests/(harness|ci)/"] in commands
 
     def test_a_change_with_no_python_file_runs_nothing(self, tmp_path: Path) -> None:
-        commands, skipped = python_run(tmp_path, [".claude/rules/tickets.md"])
+        commands, skipped = python_run(tmp_path, [".claude/rules/enforcement.json"])
         assert commands == []
         assert skipped == ["python: no Python project file changed"]
